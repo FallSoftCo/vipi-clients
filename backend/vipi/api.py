@@ -47,6 +47,11 @@ from .auth import AuthenticationError, FixedVerifierSet, Principal, WorkOSVerifi
 from .config import Settings
 from .db import Block, Database, PushOutbox, PushToken, SurveyDecision, User
 from .delivery import CHAT_FEATURE_LEASE, DeliveryError, chat_features_version, utc
+from .invitations import (
+    INVITATION_HEAD,
+    PRE_INVITATION_HEAD,
+    install as install_invitations,
+)
 from .rates import consume
 from .prekeys import PublishInput, claim, inventory, publish
 from .deletion import (
@@ -320,6 +325,8 @@ def create_app(
                 limit=limit,
             )
 
+    install_invitations(app, settings, db, principal, user_for, profile, rate, now)
+
     from .media import install as install_media
 
     install_media(app, settings, db, principal, user_for, phone_for, rate, now)
@@ -342,7 +349,9 @@ def create_app(
                         text("SELECT version_num FROM alembic_version")
                     )
                 ).all()
-                if revisions != ["20261126_01"]:
+                if revisions != [INVITATION_HEAD] and (
+                    settings.invitations_enabled or revisions != [PRE_INVITATION_HEAD]
+                ):
                     return JSONResponse(
                         {"status": "schema_unavailable"}, status_code=503
                     )

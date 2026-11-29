@@ -17,6 +17,7 @@ from vipi.db import (
     Database,
     Device,
     Entitlement,
+    FriendInvitation,
     Reservation,
     UsageBucket,
     User,
@@ -493,3 +494,22 @@ async def test_recovery_preserves_exact_post_snapshot_trial_eligibility_and_reje
     bad = evidence(trial_eligibility=[record | {"ends_at": NOW + timedelta(days=30)}])
     with pytest.raises(ValueError, match="conflicting trial eligibility"):
         await reconcile_offline(recovery_db, bad, snapshot_sha256="a" * 64, now=NOW)
+
+
+async def test_reconciliation_purges_invitations_even_without_deletion_evidence(
+    recovery_db,
+):
+    async with recovery_db.sessions.begin() as s:
+        s.add(
+            FriendInvitation(
+                token_hash="a" * 64,
+                inviter_id="alice",
+                claimed_by="bob",
+                expires_at=NOW + timedelta(days=4),
+            )
+        )
+    await reconcile_offline(
+        recovery_db, evidence(deletions=[]), snapshot_sha256="a" * 64, now=NOW
+    )
+    async with recovery_db.sessions() as s:
+        assert (await s.scalars(select(FriendInvitation))).all() == []

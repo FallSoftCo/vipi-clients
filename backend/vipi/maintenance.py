@@ -37,6 +37,9 @@ async def main():
 
             await expire_groups(session, now=now)
             await expire_claims(session, now)
+            from .invitations import expire_invitations
+
+            await expire_invitations(session, now)
             await session.execute(
                 delete(RateWindow).where(
                     RateWindow.window < int(now.timestamp()) // 60 - 120

@@ -74,7 +74,7 @@ async def test_upgrade_keeps_existing_feature_data(db, start, table, feature_val
         assert dict(after) == dict(before)
         assert (
             await conn.scalars(text("SELECT version_num FROM alembic_version"))
-        ).all() == ["20261126_01"]
+        ).all() == ["20261129_01"]
         assert (
             await conn.run_sync(
                 lambda sync: compare_metadata(

@@ -85,3 +85,85 @@ async def test_link_associations_bind_only_production_apps_and_invite_route():
         assert target["sha256_cert_fingerprints"] == [
             "42:58:FE:AF:D4:BF:C9:EE:88:5D:A6:F1:FF:CE:AE:6A:BF:98:C0:03:93:04:C2:29:1F:D3:E6:23:0A:DB:EF:82"
         ]
+
+
+async def test_one_time_invite_landing_carries_only_the_selected_store_handoff():
+    import logging
+    from urllib.parse import parse_qs, urlsplit
+    from html.parser import HTMLParser
+
+    class Links(HTMLParser):
+        def __init__(self):
+            super().__init__()
+            self.hrefs = []
+            self.banner = None
+
+        def handle_starttag(self, tag, attrs):
+            attrs = dict(attrs)
+            if tag == "a":
+                self.hrefs.append(attrs["href"])
+            if tag == "meta" and attrs.get("name") == "apple-itunes-app":
+                self.banner = attrs["content"]
+
+    app = FastAPI()
+    install(app)
+    token = "S" * 43
+    path = "/invite/join/" + token
+    url = "https://api.mambovipi.app" + path
+    async with httpx.AsyncClient(
+        transport=httpx.ASGITransport(app=app), base_url="https://vipi.test"
+    ) as client:
+        page = await client.get(path)
+        assert page.status_code == 200
+        assert (
+            page.headers["Cache-Control"] == "no-store"
+            and page.headers["Referrer-Policy"] == "no-referrer"
+        )
+        assert page.headers["X-Robots-Tag"] == "noindex, nofollow, noarchive"
+        assert (
+            "set-cookie" not in page.headers
+            and "<script" not in page.text
+            and "<form" not in page.text
+        )
+        links = Links()
+        links.feed(page.text)
+        assert (
+            url in links.hrefs
+            and "https://apps.apple.com/app/id6832624092" in links.hrefs
+        )
+        assert (
+            "app-id=6832624092" in links.banner
+            and "app-clip-bundle-id=co.fallsoft.vipi.Clip" in links.banner
+        )
+        assert (
+            "app-argument=" + url in links.banner
+            and "app-clip-display=card" in links.banner
+        )
+        play = next(
+            link for link in links.hrefs if link.startswith("https://play.google.com/")
+        )
+        assert parse_qs(urlsplit(play).query) == {
+            "id": ["co.fallsoft.vipi"],
+            "referrer": ["vipi_invite=" + token],
+        }
+        assert not any(link.startswith("co.fallsoft.vipi:") for link in links.hrefs)
+        assert (await client.head(path)).content == b""
+        bad = await client.get("/invite/join/bad%3Cscript%3E")
+        assert bad.status_code == 404 and "<script>" not in bad.text
+        assoc = (await client.get("/.well-known/apple-app-site-association")).json()
+        assert assoc["appclips"] == {"apps": ["3TNL2455JT.co.fallsoft.vipi.Clip"]}
+    access = logging.getLogger("uvicorn.access")
+    record = access.makeRecord(
+        access.name,
+        logging.INFO,
+        "",
+        0,
+        "%s %s %s %s %s",
+        ("peer", "GET", path + "?x=1", "1.1", 200),
+        None,
+    )
+    assert not access.filter(record)
+    record.args = ("peer", "POST", "/v1/invitations/claim?token=" + token, "1.1", 422)
+    assert not access.filter(record)
+    record.args = ("peer", "GET", "/help", "1.1", 200)
+    assert access.filter(record)

@@ -25,7 +25,7 @@ async def test_initial_migration_matches_models_and_preserves_data_on_repeat(db)
         await connection.run_sync(upgrade)
         assert (
             await connection.execute(text("SELECT version_num FROM alembic_version"))
-        ).scalar_one() == "20261126_01"
+        ).scalar_one() == "20261129_01"
     async with db.sessions.begin() as s:
         s.add(
             User(
@@ -223,6 +223,25 @@ async def test_staging_lifespan_readiness_tracks_real_postgres_alembic_head(db):
         ) as client:
             response = await client.get("/health/ready")
             assert response.status_code == 200 and response.json() == {"status": "ok"}
+            # A single compatible generation spans both actual database layouts.
+            # Only the expanded layout may advertise readiness with issuance on.
+            for revision in ("20261126_01", "20261129_01"):
+                async with db.engine.begin() as connection:
+
+                    def change(sync):
+                        config.attributes["connection"] = sync
+                        if revision == "20261126_01":
+                            command.downgrade(config, revision)
+                        else:
+                            command.upgrade(config, revision)
+
+                    await connection.run_sync(change)
+                for enabled in (False, True):
+                    options.invitations_enabled = enabled
+                    status = await client.get("/health/ready")
+                    expected = 503 if enabled and revision == "20261126_01" else 200
+                    assert status.status_code == expected
+            options.invitations_enabled = False
             app.state.events.ready.clear()
             response = await client.get("/health/ready")
             assert response.status_code == 503 and response.json() == {

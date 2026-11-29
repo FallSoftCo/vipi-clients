@@ -148,6 +148,19 @@ async def request_deletion(
     from .media import erase_account_media
 
     await erase_account_media(session, account_id, now)
+    # SQLite can run without FK enforcement (including local recovery copies).
+    if session.get_bind().dialect.name == "sqlite":
+        from .db import FriendInvitation
+        from .invitations import purge_invitations
+
+        await purge_invitations(
+            session,
+            or_(
+                FriendInvitation.inviter_id == account_id,
+                FriendInvitation.claimed_by == account_id,
+            ),
+        )
+
     await session.execute(delete(PushOutbox).where(PushOutbox.device_id.in_(devices)))
     await session.execute(delete(PushToken).where(PushToken.device_id.in_(devices)))
     await session.execute(

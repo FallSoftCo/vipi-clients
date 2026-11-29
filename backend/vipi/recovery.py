@@ -223,6 +223,9 @@ async def reconcile_offline(
             elif not user.suspended:
                 user.suspended = True
                 counts["suspensions_applied"] += 1
+        from .invitations import purge_invitations
+
+        await purge_invitations(s)
         await s.execute(update(Device).values(active=False))
         # Excluded transport/report content must not be resurrected even when a
         # supplied snapshot was created with the wrong table exclusions.

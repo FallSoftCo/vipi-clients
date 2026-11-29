@@ -1,12 +1,15 @@
 """Product information served without trackers, external assets, or browser JS."""
 
 from html import escape
+import logging
+from urllib.parse import unquote, urlencode
 from pathlib import Path
 
 from starlette.responses import HTMLResponse, JSONResponse, Response
 
 from .accounts import normalize_username
 from .delivery import DeliveryError
+from .invitations import JOIN_ORIGIN, TOKEN
 
 VERSION = "2026-11-20"
 COMPANY_PRIVACY = "https://fallsoft.co/privacy-policy"
@@ -71,7 +74,21 @@ PAGE_HEADERS = {
 }
 
 
+def omit_invite_access_record(record):
+    # Uvicorn access records carry (peer, method, request target, version, status).
+    # The URL is a bearer secret, including for HEAD, malformed, and expired links.
+    if not isinstance(record.args, tuple) or len(record.args) != 5:
+        return True
+    path = unquote(str(record.args[2])).partition("?")[0]
+    return not (
+        path.startswith("/invite/join/")
+        or path in {"/v1/invitations", "/v1/invitations/claim"}
+    )
+
+
 def install(app):
+    logging.getLogger("uvicorn.access").addFilter(omit_invite_access_record)
+
     @app.api_route("/vipi-legal.css", methods=["GET", "HEAD"], include_in_schema=False)
     async def legal_stylesheet():
         return Response(
@@ -84,6 +101,7 @@ def install(app):
     async def apple_app_links():
         return JSONResponse(
             {
+                "appclips": {"apps": ["3TNL2455JT.co.fallsoft.vipi.Clip"]},
                 "applinks": {
                     "details": [
                         {
@@ -96,7 +114,7 @@ def install(app):
                             ],
                         }
                     ]
-                }
+                },
             },
             headers={"Cache-Control": "public, max-age=3600"},
         )
@@ -121,12 +139,12 @@ def install(app):
             headers={"Cache-Control": "public, max-age=3600"},
         )
 
-    def render(title, body, *, status_code=200, private_link=False):
+    def render(title, body, *, status_code=200, private_link=False, app_banner=""):
         html = (
             '<!doctype html><html lang="en"><head><meta charset="utf-8">'
             '<meta name="viewport" content="width=device-width,initial-scale=1">'
             '<meta name="color-scheme" content="light dark">'
-            f'<title>{escape(title)} · Vipi</title><link rel="stylesheet" href="/delete-account/style.css"></head>'
+            f'{app_banner}<title>{escape(title)} · Vipi</title><link rel="stylesheet" href="/delete-account/style.css"></head>'
             '<body><main><a class="brand" href="/" aria-label="Vipi home">vipi<span>●</span></a>'
             f'<h1>{escape(title)}</h1>{body}</main><footer><nav aria-label="Product information">'
             '<a href="/help">Help</a> · <a href="/privacy">Privacy</a> · <a href="/terms">Terms</a> · '
@@ -136,6 +154,45 @@ def install(app):
         if private_link:
             headers["X-Robots-Tag"] = "noindex, nofollow, noarchive"
         return HTMLResponse(html, status_code=status_code, headers=headers)
+
+    @app.api_route(
+        "/invite/join/{token}", methods=["GET", "HEAD"], include_in_schema=False
+    )
+    async def join_invitation(token: str):
+        # Bots and message previews get the same page as a browser. No server
+        # session, token lookup, claim, identity, redirect or third-party assets.
+        if not TOKEN.fullmatch(token):
+            return render(
+                "This invitation isn't valid",
+                "<p>Ask your friend to send a new invitation.</p>",
+                status_code=404,
+                private_link=True,
+            )
+        url = JOIN_ORIGIN + token
+        play = "https://play.google.com/store/apps/details?" + urlencode(
+            {
+                "id": "co.fallsoft.vipi",
+                "referrer": "vipi_invite=" + token,
+            }
+        )
+        banner = (
+            '<meta name="apple-itunes-app" content="app-id=6832624092, '
+            f'app-argument={url}, app-clip-bundle-id=co.fallsoft.vipi.Clip, app-clip-display=card">'
+        )
+        return render(
+            "A friend invited you to Vipi",
+            f"""
+            <p class="lead">Open the invitation and sign in to find your friend. You choose what to say first.</p>
+            <p><a class="button" href="{url}">Open invitation in Vipi</a></p>
+            <h2>Get Vipi</h2>
+            <p><a href="https://apps.apple.com/app/id6832624092" rel="noreferrer">App Store</a>
+            · <a href="{escape(play)}" rel="noreferrer">Google Play</a></p>
+            <p>On iPhone, you can also open the invitation from the banner above. If you install the app first, return to your friend’s original message and tap the invitation again.</p>
+            <p class="small">This invitation works for one account for seven days. Opening Google Play passes the invitation code to the store so Vipi can pick it up after installation.</p>
+            """,
+            private_link=True,
+            app_banner=banner,
+        )
 
     @app.get("/invite/{username}", include_in_schema=False)
     async def friend_invitation(username: str):

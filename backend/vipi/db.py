@@ -50,6 +50,18 @@ class User(Base):
     )
 
 
+class FriendInvitation(Base):
+    __tablename__ = "friend_invitations"
+    token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
+    inviter_id: Mapped[str] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    claimed_by: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
 class SurveyDecision(Base):
     __tablename__ = "survey_decisions"
     user_id: Mapped[str] = mapped_column(
