@@ -49,14 +49,7 @@ class MamboOnboardingDeviceTest {
                 compose.onNodeWithText("I’ll wait by the ventana.").assertIsDisplayed()
                 compose.onNodeWithTag("mambo-message-input").assertDoesNotExist()
                 fun captureExample(name: String, text: String) {
-                    check(
-                        f.device.wait(
-                            androidx.test.uiautomator.Until.hasObject(
-                                androidx.test.uiautomator.By.text(text)
-                            ),
-                            5_000,
-                        )
-                    )
+                    compose.onNodeWithText(text).assertIsDisplayed()
                     // Wait for the new window frame to replace the previous step on the display.
                     f.device.waitForIdle(1_000)
                     android.os.SystemClock.sleep(350)
@@ -64,7 +57,7 @@ class MamboOnboardingDeviceTest {
                 }
                 captureExample("01-bundled-shallow", "I’ll wait by the ventana.")
                 compose.onNodeWithText(next).performClick()
-                compose.onNodeWithText("Te espero junto a la ventana.").assertIsDisplayed()
+                captureExample("02-bundled-deep", "Te espero junto a la ventana.")
                 val gesture =
                     compose.onNode(
                         hasAnyDescendant(hasTestTag("mambo-bundled-example")) and
@@ -89,7 +82,7 @@ class MamboOnboardingDeviceTest {
                         }
                         .action()
                 }
-                captureExample("02-bundled-deep", "Te espero junto a la ventana.")
+                compose.onNodeWithText("Te espero junto a la ventana.").assertIsDisplayed()
                 compose.onNodeWithText(next).performClick()
                 compose.onNodeWithTag("mambo-bundled-example").performClick()
                 compose
