@@ -42,13 +42,13 @@ def app():
     pg_path()
     key = json.loads(Path(os.environ["GROUP_FIXTURE"]).read_text())
     settings = Settings(
-            database_url=os.environ["GROUP_TEST_DB"],
-            workos_client_id=CLIENT_ID,
-            workos_issuer=ISSUER,
-            service_secret=SERVICE_SECRET,
-            groups_enabled=True,
-            foreground_connections_per_worker=10_000,
-            delivery_stream_enabled=True,
+        database_url=os.environ["GROUP_TEST_DB"],
+        workos_client_id=CLIENT_ID,
+        workos_issuer=ISSUER,
+        service_secret=SERVICE_SECRET,
+        groups_enabled=True,
+        foreground_connections_per_worker=10_000,
+        delivery_stream_enabled=True,
     )
     transport = httpx.MockTransport(lambda _: httpx.Response(200, json={"keys": [key]}))
     return create_app(
@@ -106,18 +106,45 @@ async def seed(db, groups, peers):
             secret = secrets.token_urlsafe(32)
             subject = f"user_fanout_{serial}"
             token = jwt.encode(
-                dict(iss=ISSUER, sub=subject, client_id=CLIENT_ID, sid="session_fixture",
-                     iat=issued, auth_time=issued, exp=issued + 3600),
-                key, algorithm="RS256", headers={"kid": jwk["kid"]},
+                dict(
+                    iss=ISSUER,
+                    sub=subject,
+                    client_id=CLIENT_ID,
+                    sid="session_fixture",
+                    iat=issued,
+                    auth_time=issued,
+                    exp=issued + 3600,
+                ),
+                key,
+                algorithm="RS256",
+                headers={"kid": jwk["kid"]},
             )
-            users.append(dict(id=user_id, subject=subject,
-                              username=f"load_{serial}", display_name="Load",
-                              created_at=now))
-            devices.append(dict(id=device_id, user_id=user_id,
-                                credential_hash=credential_hash(secret, SERVICE_SECRET), created_at=now))
-            memberships.append(dict(group_id=group_id, user_id=user_id,
-                                    role="member" if member else "owner",
-                                    joined_epoch=1, joined_at=now))
+            users.append(
+                dict(
+                    id=user_id,
+                    subject=subject,
+                    username=f"load_{serial}",
+                    display_name="Load",
+                    created_at=now,
+                )
+            )
+            devices.append(
+                dict(
+                    id=device_id,
+                    user_id=user_id,
+                    credential_hash=credential_hash(secret, SERVICE_SECRET),
+                    created_at=now,
+                )
+            )
+            memberships.append(
+                dict(
+                    group_id=group_id,
+                    user_id=user_id,
+                    role="member" if member else "owner",
+                    joined_epoch=1,
+                    joined_at=now,
+                )
+            )
             headers[device_id] = {
                 "Authorization": "Bearer " + token,
                 "X-Vipi-Device-ID": device_id,
@@ -130,25 +157,55 @@ async def seed(db, groups, peers):
     async with db.sessions.begin() as session:
         await insert_batches(session, User, users)
         await insert_batches(session, Device, devices)
-        await insert_batches(session, ChatGroup, [
-            dict(id=group_id, creator_id=roster[0][0], state="active", title="Fixture",
-                 epoch=1, created_at=now, creation_fingerprint="0" * 64)
-            for group_id, roster in rosters
-        ])
+        await insert_batches(
+            session,
+            ChatGroup,
+            [
+                dict(
+                    id=group_id,
+                    creator_id=roster[0][0],
+                    state="active",
+                    title="Fixture",
+                    epoch=1,
+                    created_at=now,
+                    creation_fingerprint="0" * 64,
+                )
+                for group_id, roster in rosters
+            ],
+        )
         await insert_batches(session, GroupMember, memberships)
     return jwk, headers, rosters
 
 
-async def start(role, port, case):
+async def start(role, port, case, workers):
     log = (case / f"{role}-{port}.log").open("x")
     try:
         return await asyncio.create_subprocess_exec(
-            sys.executable, "-m", "uvicorn", Path(__file__).stem + ":app", "--factory",
-            "--app-dir", str(Path(__file__).resolve().parent),
-            "--host", "127.0.0.1", "--port", str(port), "--ws", "websockets-sansio",
-            "--no-access-log", "--log-level", "warning",
-            env={**os.environ, "GROUP_ROLE": role, "GROUP_FIXTURE": str(case / "fixture.json")},
-            stdout=log, stderr=log,
+            sys.executable,
+            "-m",
+            "uvicorn",
+            Path(__file__).stem + ":app",
+            "--factory",
+            "--app-dir",
+            str(Path(__file__).resolve().parent),
+            "--host",
+            "127.0.0.1",
+            "--port",
+            str(port),
+            "--workers",
+            str(workers),
+            "--ws",
+            "websockets-sansio",
+            "--no-access-log",
+            "--log-level",
+            "warning",
+            env={
+                **os.environ,
+                "GROUP_ROLE": role,
+                "GROUP_FIXTURE": str(case / "fixture.json"),
+            },
+            stdout=log,
+            stderr=log,
         )
     finally:
         log.close()
@@ -177,7 +234,8 @@ async def run(args, db, case):
     handled = Counter()
     wake = asyncio.Condition()
     legacy_http = httpx.AsyncClient(
-        trust_env=False, timeout=15,
+        trust_env=False,
+        timeout=15,
         limits=httpx.Limits(max_connections=128, keepalive_expiry=2),
     )
 
@@ -225,8 +283,13 @@ async def run(args, db, case):
         mid = item["id"]
         _, target, gid, batch, wire, scheduled = pending[mid]
         assert item["group_kind"] == "message"
-        assert (device, item["recipient_device_id"], item["group_id"],
-                item["group_message_id"], item["ciphertext"]) == (target, target, gid, batch, wire)
+        assert (
+            device,
+            item["recipient_device_id"],
+            item["group_id"],
+            item["group_message_id"],
+            item["ciphertext"],
+        ) == (target, target, gid, batch, wire)
         deliveries.append(time.monotonic() - scheduled)
         return mid
 
@@ -235,11 +298,16 @@ async def run(args, db, case):
         socket = await websockets.connect(
             f"ws://127.0.0.1:{gateways[gateway]}/v1/events",
             additional_headers=headers[device] | extra,
-            open_timeout=40, ping_interval=None, close_timeout=2, compression=None,
+            open_timeout=40,
+            ping_interval=None,
+            close_timeout=2,
+            compression=None,
         )
         sockets[device] = socket
         ready = json.loads(await asyncio.wait_for(socket.recv(), 40))
-        assert ready["event"] == ("inbox_changed" if legacy else "delivery_ready"), ready
+        assert ready["event"] == ("inbox_changed" if legacy else "delivery_ready"), (
+            ready
+        )
         receivers.append(asyncio.create_task(receive(device, socket, gateway, legacy)))
 
     async def send(client, seq, scheduled):
@@ -252,9 +320,18 @@ async def run(args, db, case):
             data = hashlib.shake_256(f"{seq}:{pos}".encode()).digest(args.bytes)
             wire = base64.b64encode(data).decode()
             pending[mid] = (sender, device, gid, batch, wire, scheduled)
-            envs.append(dict(id=mid, recipient_id=recipient, recipient_device_id=device,
-                             cipher_type=3, ciphertext=wire))
-        body = dict(id=batch, epoch=1, created_at=datetime.now(UTC).isoformat(), envelopes=envs)
+            envs.append(
+                dict(
+                    id=mid,
+                    recipient_id=recipient,
+                    recipient_device_id=device,
+                    cipher_type=3,
+                    ciphertext=wire,
+                )
+            )
+        body = dict(
+            id=batch, epoch=1, created_at=datetime.now(UTC).isoformat(), envelopes=envs
+        )
         port = http_ports[(seq // len(groups) + seq) % 2]
         url = f"http://127.0.0.1:{port}/v1/groups/{gid}/messages"
         response = await client.post(url, headers=headers[sender], json=body)
@@ -265,7 +342,9 @@ async def run(args, db, case):
         handled[f"http_{port}"] += 1
         ids = [row["id"] for row in envs]
         async with wake:
-            await asyncio.wait_for(wake.wait_for(lambda: all(i in confirmed for i in ids)), 45)
+            await asyncio.wait_for(
+                wake.wait_for(lambda: all(i in confirmed for i in ids)), 45
+            )
         group_latency.append(max(confirmed[i] for i in ids))
         if seq % 100 == 0:
             replay = await client.post(url, headers=headers[sender], json=body)
@@ -275,21 +354,33 @@ async def run(args, db, case):
 
     try:
         async with httpx.AsyncClient(
-            trust_env=False, timeout=30,
+            trust_env=False,
+            timeout=30,
             limits=httpx.Limits(max_connections=256, keepalive_expiry=2),
         ) as client:
             for port in http_ports + gateways:
                 role = "http" if port in http_ports else "foreground"
-                processes.append(await start(role, port, case))
-            await asyncio.gather(*(health(client, p, child)
-                                   for p, child in zip(http_ports + gateways, processes, strict=True)))
+                workers = args.gateway_workers if role == "foreground" else 1
+                processes.append(await start(role, port, case, workers))
+            await asyncio.gather(
+                *(
+                    health(client, p, child)
+                    for p, child in zip(http_ports + gateways, processes, strict=True)
+                )
+            )
             clients = [
-                (device, (row + col) % 2, args.legacy_every > 0 and col > 0 and col % args.legacy_every == 0)
+                (
+                    device,
+                    (row + col) % 2,
+                    args.legacy_every > 0 and col > 0 and col % args.legacy_every == 0,
+                )
                 for row, (_, roster) in enumerate(groups)
                 for col, (_, device) in enumerate(roster)
             ]
             for offset in range(0, len(clients), 100):
-                await asyncio.gather(*(connect(*entry) for entry in clients[offset:offset + 100]))
+                await asyncio.gather(
+                    *(connect(*entry) for entry in clients[offset : offset + 100])
+                )
             begin = time.monotonic() + 0.1
             async with asyncio.TaskGroup() as tasks:
                 for seq in range(args.rate * args.seconds):
@@ -301,18 +392,33 @@ async def run(args, db, case):
             assert all(process.returncode is None for process in processes)
             assert len(confirmed) == len(pending) == len(deliveries)
             async with db.engine.connect() as connection:
-                ledger = (await connection.execute(text(
-                    "SELECT count(*), count(*) FILTER (WHERE state='delivered' AND ciphertext IS NULL) "
-                    "FROM pending_messages"
-                ))).one()
-                manifests = await connection.scalar(text("SELECT count(*) FROM group_messages"))
-            assert list(ledger) == [len(pending), len(pending)] and manifests == len(accepts)
+                ledger = (
+                    await connection.execute(
+                        text(
+                            "SELECT count(*), count(*) FILTER (WHERE state='delivered' AND ciphertext IS NULL) "
+                            "FROM pending_messages"
+                        )
+                    )
+                ).one()
+                manifests = await connection.scalar(
+                    text("SELECT count(*) FROM group_messages")
+                )
+            assert list(ledger) == [len(pending), len(pending)] and manifests == len(
+                accepts
+            )
             report = dict(
-                devices=len(sockets), group_count=len(groups), members=args.members,
-                offer_seconds=args.seconds, offered_group_sends=len(accepts),
-                delivered_envelopes=len(deliveries), durable_delivered=ledger[1],
-                backend_pids=[p.pid for p in processes], counts=handled,
-                accept_ms=percentile(accepts), recipient_ms=percentile(deliveries),
+                devices=len(sockets),
+                group_count=len(groups),
+                members=args.members,
+                offer_seconds=args.seconds,
+                offered_group_sends=len(accepts),
+                delivered_envelopes=len(deliveries),
+                durable_delivered=ledger[1],
+                backend_pids=[p.pid for p in processes],
+                gateway_worker_count=2 * args.gateway_workers,
+                counts=handled,
+                accept_ms=percentile(accepts),
+                recipient_ms=percentile(deliveries),
                 last_confirmation_ms=percentile(group_latency),
                 generator_lag_ms=percentile(scheduled_lag),
             )
@@ -321,11 +427,17 @@ async def run(args, db, case):
     finally:
         for task in receivers:
             if task.done() and not task.cancelled() and task.exception() is not None:
-                print(type(task.exception()).__name__, str(task.exception()), file=sys.stderr)
+                print(
+                    type(task.exception()).__name__,
+                    str(task.exception()),
+                    file=sys.stderr,
+                )
             task.cancel()
         await asyncio.gather(*receivers, return_exceptions=True)
         await legacy_http.aclose()
-        await asyncio.gather(*(ws.close() for ws in sockets.values()), return_exceptions=True)
+        await asyncio.gather(
+            *(ws.close() for ws in sockets.values()), return_exceptions=True
+        )
         for child in processes:
             if child.returncode is None:
                 child.terminate()
@@ -339,13 +451,21 @@ async def main():
     parser.add_argument("--rate", type=int, required=True)
     parser.add_argument("--seconds", type=int, required=True)
     parser.add_argument("--legacy-every", type=int, default=0)
+    parser.add_argument("--gateway-workers", type=int, choices=(1, 2, 3), default=1)
     parser.add_argument("--bytes", type=int, default=1024)
-    parser.add_argument("--port", type=int, nargs=4, default=[45533, 45534, 45535, 45536])
+    parser.add_argument(
+        "--port", type=int, nargs=4, default=[45533, 45534, 45535, 45536]
+    )
     args = parser.parse_args()
     assert 0 < args.groups * args.members <= 10_000 and 0 < args.rate <= 200
     assert 0 < args.seconds <= 600 and 32 <= args.bytes <= 4096
-    assert len(set(args.port)) == 4 and all(45_000 <= port <= 46_000 for port in args.port)
-    case = pg_path() / f"{args.groups}-{args.members}-{args.rate}-{args.seconds}-{args.legacy_every}"
+    assert len(set(args.port)) == 4 and all(
+        45_000 <= port <= 46_000 for port in args.port
+    )
+    case = (
+        pg_path()
+        / f"{args.groups}-{args.members}-{args.rate}-{args.seconds}-{args.legacy_every}"
+    )
     case.mkdir(mode=0o700)
     db = Database(os.environ["GROUP_TEST_DB"])
     try:
