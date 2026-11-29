@@ -32,6 +32,16 @@ async def notify(session, device_id):
         )
 
 
+async def notify_devices(session, device_ids):
+    if device_ids and session.get_bind().dialect.name == "postgresql":
+        await session.execute(
+            text(
+                "SELECT pg_notify(:channel, device) FROM unnest(CAST(:ids AS text[])) AS device"
+            ),
+            {"channel": CHANNEL, "ids": device_ids},
+        )
+
+
 async def notify_chat(session, device_id, event):
     if session.get_bind().dialect.name == "postgresql":
         payload = json.dumps({"device": device_id, **event}, separators=(",", ":"))
@@ -101,6 +111,14 @@ class EventQueue:
         if self.empty():
             self.available.clear()
         return event
+
+    def take_status_ids(self, limit):
+        keys = [key for key in self.pending if key[0] == "delivery_status"][:limit]
+        for key in keys:
+            del self.pending[key]
+        if self.empty():
+            self.available.clear()
+        return [key[1] for key in keys]
 
     async def get(self):
         while self.empty():
@@ -338,7 +356,9 @@ def install(app, settings, db, verifier, now, broker):
                 if time.monotonic() - checked >= AUTH_RECHECK_SECONDS:
                     await validate(socket)
                     checked = time.monotonic()
-                if pending in ready:
+                # The queue may become ready while an expired authorization
+                # check is awaiting PostgreSQL. Preserve the consumed hint.
+                if pending.done():
                     event = pending.result()
                     if event is None:
                         await socket.close(code=1013)
@@ -369,7 +389,11 @@ def install(app, settings, db, verifier, now, broker):
         except WebSocketDisconnect:
             pass
         except Exception as error:
-            logger.warning("Foreground socket closed: %s", type(error).__name__)
+            logger.warning(
+                "Foreground socket closed: %s.%s",
+                type(error).__module__,
+                type(error).__name__,
+            )
             try:
                 await socket.close(code=1013)
             except (RuntimeError, OSError, WebSocketDisconnect):

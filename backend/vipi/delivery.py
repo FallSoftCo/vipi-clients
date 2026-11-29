@@ -73,6 +73,31 @@ def fingerprint(envelope: Envelope) -> str:
     return hashlib.sha256(metadata + b"\0" + envelope.ciphertext).hexdigest()
 
 
+def validate_ciphertext(envelope, max_bytes):
+    if type(envelope.cipher_type) is not int or envelope.cipher_type not in (2, 3):
+        raise DeliveryError("invalid_cipher_type")
+    if not 32 <= len(envelope.ciphertext) <= max_bytes:
+        raise DeliveryError("invalid_ciphertext_size")
+
+
+def pending_envelope(envelope, *, now, sent, digest):
+    return PendingMessage(
+        id=envelope.id,
+        sender_id=envelope.sender_id,
+        sender_device_id=envelope.sender_device_id,
+        recipient_id=envelope.recipient_id,
+        recipient_device_id=envelope.recipient_device_id,
+        created_at=sent,
+        accepted_at=now,
+        expires_at=min(sent, now) + timedelta(hours=72),
+        ciphertext=envelope.ciphertext,
+        fingerprint=digest,
+        state="accepted",
+        cipher_type=envelope.cipher_type,
+        required_chat_features_version=envelope.required_chat_features_version,
+    )
+
+
 async def accept(
     session: AsyncSession,
     envelope: Envelope,
@@ -86,10 +111,7 @@ async def accept(
 ) -> PendingMessage:
     """Caller owns the transaction. Lock recipient before checking its queue cap."""
     now, sent = utc(now), utc(envelope.created_at)
-    if type(envelope.cipher_type) is not int or envelope.cipher_type not in (2, 3):
-        raise DeliveryError("invalid_cipher_type")
-    if len(envelope.ciphertext) < 32 or len(envelope.ciphertext) > max_bytes:
-        raise DeliveryError("invalid_ciphertext_size")
+    validate_ciphertext(envelope, max_bytes)
     if sent > now + timedelta(minutes=5):
         raise DeliveryError("clock_ahead")
     if envelope.required_chat_features_version not in (0, 1) or (
@@ -196,21 +218,7 @@ async def accept(
     ).scalar_one()
     if count >= max_pending:
         raise DeliveryError("recipient_queue_full", 429)
-    item = PendingMessage(
-        id=envelope.id,
-        sender_id=envelope.sender_id,
-        sender_device_id=envelope.sender_device_id,
-        recipient_id=envelope.recipient_id,
-        recipient_device_id=envelope.recipient_device_id,
-        created_at=sent,
-        accepted_at=now,
-        expires_at=min(sent, now) + timedelta(hours=72),
-        ciphertext=envelope.ciphertext,
-        fingerprint=digest,
-        state="accepted",
-        cipher_type=envelope.cipher_type,
-        required_chat_features_version=envelope.required_chat_features_version,
-    )
+    item = pending_envelope(envelope, now=now, sent=sent, digest=digest)
     session.add(item)
     await session.flush()
     if envelope.attachment_ids:

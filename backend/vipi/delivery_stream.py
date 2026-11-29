@@ -338,7 +338,11 @@ class DeliveryStreams:
         if notice == "inbox_changed":
             await self.fill(socket, connection)
         elif notice["event"] == "delivery_status":
-            statuses = await self.statuses(connection, [notice["message_id"]])
+            ids = [
+                notice["message_id"],
+                *connection.queue.take_status_ids(MAX_BATCH - 1),
+            ]
+            statuses = await self.statuses(connection, ids)
             for status in statuses:
                 await self.write(
                     socket,

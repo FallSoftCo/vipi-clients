@@ -10,7 +10,7 @@ import unicodedata
 from dataclasses import dataclass, replace
 from datetime import timedelta
 
-from sqlalchemy import and_, delete, or_, select, update
+from sqlalchemy import and_, delete, func, or_, select, update
 
 from .db import (
     Block,
@@ -30,7 +30,9 @@ from .delivery import (
     accept,
     chat_features_version,
     fingerprint,
+    pending_envelope,
     utc,
+    validate_ciphertext,
 )
 
 CAP = 16
@@ -1097,8 +1099,21 @@ async def cancel_operation(
 
 async def message_result(session, group_id, record, *, now):
     found = []
-    for message_id in json.loads(record.envelope_ids):
-        item = await session.get(PendingMessage, message_id)
+    ids = json.loads(record.envelope_ids)
+    rows = (
+        {
+            item.id: item
+            for item in (
+                await session.scalars(
+                    select(PendingMessage).where(PendingMessage.id.in_(ids))
+                )
+            ).all()
+        }
+        if ids
+        else {}
+    )
+    for message_id in ids:
+        item = rows.get(message_id)
         state = item.state if item else "expired"
         if item and state == "accepted" and utc(item.expires_at) <= utc(now):
             item.state, item.ciphertext, state = "expired", None, "expired"
@@ -1116,6 +1131,46 @@ async def message_result(session, group_id, record, *, now):
         "admitted": True,
         "deliveries": found,
     }
+
+
+async def queue_group_messages(
+    session, envelopes, *, now, sent, max_bytes, max_pending
+):
+    """Queue ordinary text under the complete, already locked group roster.
+
+    The caller checks the epoch, active devices, blocks, and exact envelope IDs
+    under the same user locks used by direct delivery and device replacement.
+    """
+    for envelope in envelopes:
+        validate_ciphertext(envelope, max_bytes)
+        if envelope.attachment_ids or envelope.required_chat_features_version:
+            raise DeliveryError("invalid_group_envelope")
+    if not envelopes:
+        return []
+    queues = (
+        select(PendingMessage.recipient_id)
+        .where(
+            PendingMessage.recipient_id.in_([e.recipient_id for e in envelopes]),
+            PendingMessage.state == "accepted",
+            PendingMessage.expires_at > now,
+        )
+        .group_by(PendingMessage.recipient_id)
+        .having(func.count() >= max_pending)
+    )
+    if max_pending < 1 or (await session.execute(queues)).first():
+        raise DeliveryError("recipient_queue_full", 429)
+    items = [
+        pending_envelope(e, now=now, sent=sent, digest=fingerprint(e))
+        for e in envelopes
+    ]
+    session.add_all(items)
+    from .events import notify_devices
+    from .push import enqueue_devices
+
+    devices = [e.recipient_device_id for e in envelopes]
+    await enqueue_devices(session, devices, now, items[0].expires_at)
+    await notify_devices(session, devices)
+    return items
 
 
 def fanout_fingerprint(group_id, actor_id, device_id, fanout):
@@ -1148,6 +1203,7 @@ async def send(
     max_pending=10000,
     chat_features_enabled=False,
 ):
+    now = utc(now)
     group, roster, users = await lock_group(
         session,
         group_id,
@@ -1284,21 +1340,35 @@ async def send(
             select(PendingMessage.id).where(PendingMessage.id.in_(ids)).limit(1)
         ):
             raise DeliveryError("message_id_conflict", 409)
-        for envelope in sorted(fanout.envelopes, key=lambda e: e.recipient_device_id):
-            if fanout.required_chat_features_version:
-                envelope = replace(
-                    envelope,
-                    required_chat_features_version=fanout.required_chat_features_version,
-                )
-            item = await accept(
+        envelopes = sorted(fanout.envelopes, key=lambda e: e.recipient_device_id)
+        if fanout.kind == "message" and not fanout.required_chat_features_version:
+            items = await queue_group_messages(
                 session,
-                envelope,
+                envelopes,
                 now=now,
+                sent=sent,
                 max_bytes=max_bytes,
                 max_pending=max_pending,
-                chat_features_enabled=chat_features_enabled,
-                enqueue_push=True,
             )
+        else:
+            items = [
+                await accept(
+                    session,
+                    replace(
+                        envelope,
+                        required_chat_features_version=fanout.required_chat_features_version,
+                    )
+                    if fanout.required_chat_features_version
+                    else envelope,
+                    now=now,
+                    max_bytes=max_bytes,
+                    max_pending=max_pending,
+                    chat_features_enabled=chat_features_enabled,
+                    enqueue_push=True,
+                )
+                for envelope in envelopes
+            ]
+        for item in items:
             item.group_id, item.group_epoch, item.group_message_id = (
                 group_id,
                 group.epoch,
