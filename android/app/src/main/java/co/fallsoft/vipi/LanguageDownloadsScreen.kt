@@ -85,7 +85,7 @@ internal fun PairDownloadsSheet(pair: DownloadPair, onDismiss: () -> Unit) {
                 "${languageName(pair.source)} → ${languageName(pair.target)}",
             )
             TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.continue_action))
+                Text(stringResource(R.string.ui_11a6767d5674))
             }
         }
     }
