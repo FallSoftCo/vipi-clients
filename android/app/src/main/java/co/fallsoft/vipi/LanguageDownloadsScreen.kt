@@ -319,13 +319,14 @@ internal fun LanguageChoiceMenu(
     options: List<VipiLanguage>,
     onDismiss: () -> Unit,
     onSelect: (String) -> Unit,
+    confirmCurrent: Boolean = false,
     label: ((VipiLanguage) -> String)? = null,
 ) {
     DropdownMenu(expanded = expanded, onDismissRequest = onDismiss) {
         options.forEach { language ->
             LanguageChoiceItem(language, current, label = label) {
                 onDismiss()
-                if (current != language.code) onSelect(language.code)
+                if (confirmCurrent || current != language.code) onSelect(language.code)
             }
         }
     }

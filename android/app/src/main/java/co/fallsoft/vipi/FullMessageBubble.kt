@@ -452,12 +452,13 @@ internal fun FullMessageBubble(
     audio: ConversationAutoplay,
     accessibilityContext: String? = null,
     previewOriginal: Boolean = false,
+    lesson: FullMessageTranslation? = null,
     metadata: @Composable () -> Unit,
 ) {
     val visibleTextPx = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.toPx() }
     val speech = audio.speech
     val state = translation.state(id, text)
-    val value = state?.value
+    val value = lesson ?: state?.value
     // Mounted rows remember the two prepared faces. Nothing here schedules
     // translation or audio, and disposing the row releases its presentation.
     val prepared =
@@ -482,7 +483,9 @@ internal fun FullMessageBubble(
     val spokenInk = palette.spokenInk.toArgb()
     val wordColor = palette.practiceFill.toArgb()
     val wordInk = palette.practiceInk.toArgb()
-    LaunchedEffect(translation, id, text) { translation.enqueue(id, text) }
+    LaunchedEffect(translation, id, text, lesson) {
+        if (lesson == null) translation.enqueue(id, text)
+    }
     val targetMode =
         if (value != null || translation.mode in prepared) translation.mode else lastReadyMode
     val shallow =

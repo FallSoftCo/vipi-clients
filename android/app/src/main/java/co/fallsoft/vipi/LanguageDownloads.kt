@@ -1,9 +1,18 @@
 package co.fallsoft.vipi
 
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
 import androidx.compose.runtime.*
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.channels.awaitClose
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 
 internal data class DownloadPair(val source: String, val target: String) {
@@ -174,5 +183,98 @@ internal class LanguageDownloads(
         invalidate()
         closed = true
         store.close()
+    }
+}
+
+internal data class PackNetwork(val connected: Boolean, val wifi: Boolean)
+
+internal fun packNetworks(manager: ConnectivityManager): Flow<PackNetwork> = callbackFlow {
+    fun update() {
+        val caps = manager.getNetworkCapabilities(manager.activeNetwork)
+        val connected = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+        trySend(
+            PackNetwork(
+                connected,
+                connected && caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true,
+            )
+        )
+    }
+    val callback =
+        object : ConnectivityManager.NetworkCallback() {
+            override fun onCapabilitiesChanged(network: Network, caps: NetworkCapabilities) =
+                update()
+
+            override fun onLost(network: Network) = update()
+        }
+    manager.registerDefaultNetworkCallback(callback)
+    update()
+    awaitClose { manager.unregisterNetworkCallback(callback) }
+}
+    .distinctUntilChanged()
+
+/**
+ * Each new choice has its own receipt of installation. A late SDK task cannot mark a newer pair
+ * ready.
+ */
+internal class OnboardingDownloads(
+    store: LanguageDownloadStore,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    networks: Flow<PackNetwork>,
+) : AutoCloseable {
+    val downloads = LanguageDownloads(store)
+    var selected by mutableStateOf<DownloadPair?>(null)
+        private set
+
+    var cellular by mutableStateOf(false)
+        private set
+
+    private var active: kotlinx.coroutines.Job? = null
+
+    private var network by mutableStateOf<PackNetwork?>(null)
+    val awaitingNetwork: Boolean
+        get() = network?.let { if (cellular) !it.connected else !it.wifi } == true
+
+    private val networkJob = scope.launch {
+        networks.collect { current ->
+            val wasWaiting = awaitingNetwork
+            network = current
+            // Some SDK failures are terminal even while Wi-Fi is unavailable.
+            // Re-submit that confirmed pair when its network condition becomes eligible.
+            if (wasWaiting && !awaitingNetwork && downloads.message == DownloadFailure.DOWNLOAD)
+                selected?.let { request(it, retry = true) }
+        }
+    }
+
+    fun request(pair: DownloadPair, retry: Boolean = false) {
+        if (!pair.valid || (selected == pair && !retry)) return
+        active?.cancel()
+        downloads.invalidate()
+        selected = pair
+        val useCellular = cellular
+        active =
+            scope.launch(start = kotlinx.coroutines.CoroutineStart.UNDISPATCHED) {
+                downloads.refresh(pair)
+                ensureActive()
+                downloads.download(useCellular)
+            }
+    }
+
+    fun allowCellular(value: Boolean) {
+        if (cellular == value) return
+        cellular = value
+        selected?.takeIf { !downloads.ready }?.let { request(it, retry = true) }
+    }
+
+    fun revisit() {
+        if (active?.isActive != true) {
+            selected = null
+            downloads.invalidate()
+        }
+    }
+
+    override fun close() {
+        networkJob.cancel()
+        active?.cancel()
+        downloads.close()
     }
 }

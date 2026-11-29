@@ -33,8 +33,9 @@
     <string name="inbox_account_detail">你的聊天透過 Signal 通訊協定進行端對端加密。</string>
     <string name="inbox_sign_in">登入</string>
     <string name="inbox_invited_account">登入後即可和 @%1$s 聊天。</string>
-    <string name="mambo_download_optional">先試試內建範例。想翻譯自己的訊息時，再下載所選語言。</string>
-    <string name="mambo_download_personal">為自己的訊息設定%1$s</string>
+    <string name="mambo_download_selection">選擇想學的語言後，就會開始下載聊天語言包。點選「繼續」會使用目前顯示的語言。</string>
+    <string name="mambo_pack_title">聊天語言 · %1$s → %2$s</string>
     <string name="mambo_bundled_example">內建範例 · %1$s → %2$s</string>
-    <string name="mambo_bundled_hint">長按查看原文，輕點聆聽西班牙語。</string>
+    <string name="mambo_downloading_wifi">正在等候 Wi-Fi…</string>
+    <string name="mambo_waiting_network">正在等候網際網路連線…</string>
 </resources>

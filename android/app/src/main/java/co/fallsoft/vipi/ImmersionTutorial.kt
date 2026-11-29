@@ -75,7 +75,9 @@ internal fun ImmersionTutorialContent(
             ImmersionTutorialTranslations(context, source, target, translatorFactory)
         }
     val translation = owners[mode]
-    val text = ImmersionTutorialSource.text(source)
+    val baseFace = rememberCoffeeFace(source, target, mode)
+    val face = rememberLessonReading(context, baseFace)
+    val text = baseFace.original
     val id = ImmersionTutorialSource.messageID(source, target)
     val scope = rememberCoroutineScope()
     val speech = remember(source, target) { SpeechPlayback(context, target, scope) }
@@ -83,9 +85,6 @@ internal fun ImmersionTutorialContent(
     val audio =
         remember(translation, speech) { ConversationAutoplay(translation, speech, scope) {} }
     val warmups = remember(target) { mapOf(target to "1") }
-    val state = translation.state(id, text)
-    var hasPresentedExample by remember(owners) { mutableStateOf(false) }
-    SideEffect { if (state?.value != null) hasPresentedExample = true }
     LaunchedEffect(speech) { speech.prepare(warmups) }
     LaunchedEffect(mode) {
         gestures.mode = mode
@@ -176,8 +175,7 @@ internal fun ImmersionTutorialContent(
             }
         }
     }
-    // The same source/id stays in place; the normal local translator generates
-    // the selected pair. No lookup outputs or example audio are supplied.
+    // The same authored message is immediately available in both modes.
     val ready = gestures.hasVisibleTranslation
     val resumed = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
     val animate =
@@ -241,6 +239,7 @@ internal fun ImmersionTutorialContent(
                 gestures,
                 audio,
                 previewOriginal = demonstration && !touched,
+                lesson = face,
             ) {}
         }
         if (!touched && ready && (ring || !animate)) {
@@ -254,37 +253,21 @@ internal fun ImmersionTutorialContent(
             )
         }
     }
-    if (hasPresentedExample || state?.value != null)
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-            if (
-                speech.state in setOf(SpeechState.READY, SpeechState.RENDERING, SpeechState.PLAYING)
-            )
-                Text(
-                    stringResource(R.string.tutorial_tap),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        if (speech.state in setOf(SpeechState.READY, SpeechState.RENDERING, SpeechState.PLAYING))
             Text(
-                stringResource(R.string.tutorial_hold),
+                stringResource(R.string.tutorial_tap),
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (gestures.canSwitchScript)
-                Text(
-                    stringResource(R.string.tutorial_script),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-        }
-    if (
-        state == null ||
-            state.phase in
-                setOf(MessageTranslationPhase.PREPARING, MessageTranslationPhase.TRANSLATING)
-    ) {
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        Text(
+            stringResource(R.string.tutorial_hold),
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (gestures.canSwitchScript)
             Text(
-                stringResource(R.string.tutorial_preparing_translation),
-                style = MaterialTheme.typography.bodyMedium,
+                stringResource(R.string.tutorial_script),
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-        }
     }
     if (speech.state == SpeechState.PREPARING)
         Text(
@@ -292,4 +275,36 @@ internal fun ImmersionTutorialContent(
             style = MaterialTheme.typography.bodyMedium,
         )
     SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
+}
+
+@Composable
+private fun rememberLessonReading(
+    context: android.content.Context,
+    base: FullMessageTranslation,
+): FullMessageTranslation {
+    var face by remember(base) { mutableStateOf(base) }
+    LaunchedEffect(base) {
+        val word = base.words?.singleOrNull()
+        val reading =
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Default) {
+                FullMessageReadings.read(
+                    context,
+                    word?.target ?: base.practiceText,
+                    base.practiceLanguage,
+                )
+            }
+        val words = word?.let { listOf(it.copy(reading = reading.text)) }
+        val guide =
+            if (words != null && reading.text != null)
+                WordReplacement.compose(base.original, words, true)
+            else reading.text
+        face =
+            base.copy(
+                words = words,
+                practiceReading = guide,
+                readingStatus = reading.status,
+                readingFailure = reading.failure,
+            )
+    }
+    return face
 }

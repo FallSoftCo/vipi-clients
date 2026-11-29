@@ -8,10 +8,11 @@
 
     <string name="mambo_languages_heading">Your languages</string>
     <string name="mambo_languages_detail">Choose what you speak and what you want to learn.</string>
-    <string name="mambo_download_optional">Try the built-in example now. Download your languages when you want to translate your own messages.</string>
-    <string name="mambo_download_personal">Set up %1$s for your own messages</string>
+    <string name="mambo_download_selection">Choosing a practice language starts its chat download. Continue uses the languages shown.</string>
+    <string name="mambo_pack_title">Chat languages · %1$s → %2$s</string>
     <string name="mambo_bundled_example">Built-in example · %1$s → %2$s</string>
-    <string name="mambo_bundled_hint">Hold to see the original. Tap to hear the Spanish.</string>
+    <string name="mambo_downloading_wifi">Waiting for Wi-Fi…</string>
+    <string name="mambo_waiting_network">Waiting for an internet connection…</string>
     <string name="mambo_i_speak">I speak</string>
     <string name="mambo_im_learning">I’m learning</string>
 

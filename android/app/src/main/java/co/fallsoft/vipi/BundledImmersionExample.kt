@@ -1,9 +1,7 @@
 package co.fallsoft.vipi
 
-import android.media.MediaPlayer
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.padding
+import android.content.Context
+import androidx.compose.foundation.layout.*
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
@@ -21,48 +19,95 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import org.json.JSONObject
 
-/** One authored conversation excerpt with its own recordings. Personal text never enters here. */
-@Composable
-internal fun BundledImmersionExample(mode: ImmersionMode) {
-    val context = LocalContext.current
-    val gestures = remember(mode) { FullMessageGestures().apply { this.mode = mode } }
-    val shallow = mode == ImmersionMode.NEW_WORD
-    val clip = if (shallow) R.raw.mambo_window_word else R.raw.mambo_window_full
-    var player by remember(clip) { mutableStateOf<MediaPlayer?>(null) }
-    var playbackFailed by remember(clip) { mutableStateOf(false) }
-    fun stopPlayback() {
-        player?.release()
-        player = null
+/** Exact authored slots belong only to this lesson. Personal messages use ML Kit. */
+internal class CoffeeLesson(context: Context) {
+    private val languages =
+        context.assets.open("tutorial/coffee-lesson.json").bufferedReader().use {
+            JSONObject(it.readText()).getJSONObject("languages")
+        }
+
+    fun face(source: String, target: String, mode: ImmersionMode): FullMessageTranslation {
+        val from = languages.getJSONObject(source)
+        val to = languages.getJSONObject(target)
+        val original = from.getString("text")
+        if (mode == ImmersionMode.FULL_MESSAGES)
+            return FullMessageTranslation(
+                original,
+                to.getString("text"),
+                original,
+                source,
+                target,
+                source,
+                mode = mode,
+            )
+        val slot =
+            if (from.getString("coffee").equals(to.getString("coffee"), ignoreCase = true))
+                "tomorrow"
+            else "coffee"
+        val sourceWord = from.getString(slot)
+        val replacement =
+            WordReplacement(
+                original.indexOf(sourceWord),
+                sourceWord.length,
+                sourceWord,
+                to.getString(slot),
+            )
+        val words = listOf(replacement)
+        return FullMessageTranslation(
+            original,
+            WordReplacement.compose(original, words, false),
+            original,
+            source,
+            target,
+            source,
+            words = words,
+            mode = mode,
+        )
     }
+}
+
+@Composable
+internal fun rememberCoffeeFace(
+    source: String,
+    target: String,
+    mode: ImmersionMode,
+): FullMessageTranslation {
+    val context = LocalContext.current.applicationContext
+    val lesson = remember(context) { CoffeeLesson(context) }
+    return remember(lesson, source, target, mode) { lesson.face(source, target, mode) }
+}
+
+@Composable
+internal fun BundledImmersionExample(source: String, target: String, mode: ImmersionMode) {
+    val face = rememberCoffeeFace(source, target, mode)
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val gestures = remember(face) { FullMessageGestures().apply { this.mode = mode } }
+    val speech = remember(target) { SpeechPlayback(context, target, scope) }
+    val warmup = remember(target) { mapOf(target to "1") }
+    LaunchedEffect(speech) { speech.prepare(warmup) }
+    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { speech.stop() }
+    DisposableEffect(speech) { onDispose { speech.close() } }
+    val sampleId = "bundled-coffee-$source-$target-${mode.name}"
+    val canPlay =
+        speech.state in setOf(SpeechState.READY, SpeechState.PLAYING, SpeechState.RENDERING)
     fun play() {
-        stopPlayback()
-        playbackFailed = false
-        try {
-            val sample = checkNotNull(MediaPlayer.create(context, clip))
-            player = sample
-            sample.setOnCompletionListener { if (player === it) stopPlayback() }
-            sample.setOnErrorListener { failed, _, _ ->
-                if (player === failed) {
-                    stopPlayback()
-                    playbackFailed = true
-                }
-                true
-            }
-            sample.start()
-        } catch (_: Exception) {
-            stopPlayback()
-            playbackFailed = true
+        if (speech.state in setOf(SpeechState.READY, SpeechState.PLAYING, SpeechState.RENDERING)) {
+            speech.showMutedVolumeControl()
+            speech.toggleTranslation(sampleId, face)
         }
     }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { stopPlayback() }
-    DisposableEffect(clip) { onDispose { stopPlayback() } }
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
-            stringResource(R.string.mambo_bundled_example, languageName("en"), languageName("es")),
+            stringResource(
+                R.string.mambo_bundled_example,
+                languageName(source),
+                languageName(target),
+            ),
             style = MaterialTheme.typography.labelLarge,
         )
-        val sampleId = "bundled-window"
         val listen = stringResource(R.string.mambo_listen_heading)
         ConversationMessageRow(
             outgoing = true,
@@ -72,38 +117,34 @@ internal fun BundledImmersionExample(mode: ImmersionMode) {
                         gestures.register(sampleId, it.boundsInWindow(), ::play)
                     }
                     .semantics {
-                        onClick(label = listen) {
-                            play()
-                            true
-                        }
+                        if (canPlay)
+                            onClick(label = listen) {
+                                play()
+                                true
+                            }
                     }
                     .testTag("mambo-bundled-example"),
         ) {
             val palette = vipiPalette()
             val displayed = buildAnnotatedString {
-                when {
-                    gestures.meaning -> append("I’ll wait by the window.")
-                    shallow -> {
-                        append("I’ll wait by the ")
-                        withStyle(
-                            SpanStyle(
-                                color = palette.practiceInk,
-                                background = palette.practiceFill,
-                            )
-                        ) {
-                            append("ventana")
-                        }
-                        append(".")
+                val word = face.words?.singleOrNull()
+                if (gestures.meaning) append(face.original)
+                else if (word == null) append(face.practiceText)
+                else {
+                    append(face.original.substring(0, word.start))
+                    withStyle(
+                        SpanStyle(color = palette.practiceInk, background = palette.practiceFill)
+                    ) {
+                        append(word.target)
                     }
-                    else -> append("Te espero junto a la ventana.")
+                    append(face.original.substring(word.start + word.length))
                 }
             }
             Text(displayed, Modifier.padding(16.dp), style = MaterialTheme.typography.bodyLarge)
         }
-        Text(
-            stringResource(R.string.mambo_bundled_hint),
-            style = MaterialTheme.typography.bodySmall,
-        )
-        if (playbackFailed) Text(stringResource(R.string.audio_play_failed))
+        Text(stringResource(R.string.tutorial_hold), style = MaterialTheme.typography.bodySmall)
+        if (canPlay)
+            Text(stringResource(R.string.tutorial_tap), style = MaterialTheme.typography.bodySmall)
+        SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmup) }
     }
 }

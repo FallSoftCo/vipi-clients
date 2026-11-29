@@ -178,7 +178,7 @@ android {
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
 // ML Kit handles personal text. Keep historical lookup catalogs out of the translation path.
-// The separate bundled tour has one authored example and its two local recordings.
+// The separate tour uses an authored multilingual lesson and local speech.
 val clientResourceOutput =
     objects.directoryProperty().apply {
         set(layout.buildDirectory.dir("generated/clientResources"))
@@ -186,6 +186,7 @@ val clientResourceOutput =
 val stageClientResources =
     tasks.register<Sync>("stageClientResources") {
         // Live pinyin transliteration data, not a message translation catalog.
+        from("../../data/tutorial/coffee-lesson.json") { into("tutorial") }
         from("../../data/readings") {
             include("chinese-ordinary.json")
             into("readings")
