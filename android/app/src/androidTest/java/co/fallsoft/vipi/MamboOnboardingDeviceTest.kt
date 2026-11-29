@@ -3,7 +3,6 @@ package co.fallsoft.vipi
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.LocaleList
-import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -45,13 +44,21 @@ class MamboOnboardingDeviceTest {
                 compose.onNodeWithText(next).performClick()
                 compose.onNodeWithText("I’ll wait by the ventana.").assertIsDisplayed()
                 compose.onNodeWithTag("mambo-message-input").assertDoesNotExist()
-                fun captureExample(name: String) {
-                    val image = compose.onRoot().captureToImage().asAndroidBitmap()
-                    java.io.File(f.output, "$name.png").outputStream().use {
-                        check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
-                    }
+                fun captureExample(name: String, text: String) {
+                    check(
+                        f.device.wait(
+                            androidx.test.uiautomator.Until.hasObject(
+                                androidx.test.uiautomator.By.text(text)
+                            ),
+                            5_000,
+                        )
+                    )
+                    // Wait for the new window frame to replace the previous step on the display.
+                    f.device.waitForIdle(1_000)
+                    android.os.SystemClock.sleep(350)
+                    f.capture(name)
                 }
-                captureExample("01-bundled-shallow")
+                captureExample("01-bundled-shallow", "I’ll wait by the ventana.")
                 compose.onNodeWithText(next).performClick()
                 compose.onNodeWithText("Te espero junto a la ventana.").assertIsDisplayed()
                 val gesture =
@@ -78,7 +85,7 @@ class MamboOnboardingDeviceTest {
                         }
                         .action()
                 }
-                captureExample("02-bundled-deep")
+                captureExample("02-bundled-deep", "Te espero junto a la ventana.")
                 compose.onNodeWithText(next).performClick()
                 compose.onNodeWithTag("mambo-bundled-example").performClick()
                 compose
