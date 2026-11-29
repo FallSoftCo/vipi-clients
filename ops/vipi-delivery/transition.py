@@ -113,10 +113,15 @@ def rendered_unit(source, role):
     result = change_once(
         result,
         "business:create --host 127.0.0.1 --port 26448 --workers 2 --limit-concurrency 32",
-        f"split:create --host 127.0.0.1 --port {PORTS[role]} --workers 2"
-        + (" --limit-concurrency 384" if role == "http" else ""),
+        f"split:create --host 127.0.0.1 --port {PORTS[role]}"
+        + (
+            " --workers 2 --limit-concurrency 384" if role == "http" else " --workers 4"
+        ),
     )
     result = change_once(result, "--ws-max-size 512", "--ws-max-size 98304")
+    if role == "foreground":
+        result = change_once(result, "MemoryMax=768M", "MemoryMax=1280M")
+        result = change_once(result, "CPUQuota=200%", "CPUQuota=300%")
     result = change_once(
         result, "UMask=0077", f"UMask=0077\nEnvironment=VIPI_SPLIT_ROLE={role}"
     )
@@ -268,9 +273,15 @@ def stage(root):
     smaller_pool = change_once(
         launcher.read_text(),
         "pool_size=3, max_overflow=2",
-        "pool_size=2, max_overflow=2",
+        "pool_size=1, max_overflow=1 if os.environ['VIPI_SPLIT_ROLE']=='foreground' else 3",
     )
-    launcher.write_text(smaller_pool)
+    launcher.write_text(
+        change_once(
+            smaller_pool,
+            "'vipi-'+generation+'-api'",
+            "'vipi-split-'+os.environ['VIPI_SPLIT_ROLE']",
+        )
+    )
     write_new(
         NEW / "launcher/split.py", (root / "split.py").read_bytes(), mode=0o640, gid=gid
     )
@@ -348,9 +359,58 @@ def replace_config(content):
     os.replace(file.name, VHOST)
 
 
+def drained_workers():
+    peers = command("ss", "-Hnt", "state", "established", "( sport = :26448 )")
+    if peers:
+        return False
+    workers = list(Path("/run/vipi-canonical-business").glob("worker-*.sock"))
+    if len(workers) != 2:
+        return False
+    for worker in workers:
+        with socket.socket(socket.AF_UNIX) as connection:
+            connection.settimeout(1)
+            connection.connect(worker)
+            with connection.makefile("rb") as report:
+                counts = json.loads(report.readline(4096))
+        if counts["http"] or counts["websocket"]:
+            return False
+    return True
+
+
+def retire(root):
+    completed = json.loads((root / "cutover-complete.json").read_text())
+    original = json.loads((root / "cutover-intent.json").read_text())
+    require(
+        digest(VHOST.read_bytes()) == completed["after"],
+        "Public route changed after cutover",
+    )
+    require(current_nginx() == completed["nginx"], "Nginx master changed after cutover")
+    require(identity(OLD_UNIT) == original["old"], "Original service process changed")
+    require(
+        "127.0.0.1:26448" not in command("nginx", "-T"),
+        "An Nginx caller still targets the old listener",
+    )
+    healthy()
+    require(drained_workers(), "The original service still has accepted traffic")
+    event(root, "retire-intent", {"old": original["old"]})
+    require(drained_workers(), "Accepted traffic appeared before retirement")
+    command("systemctl", "disable", "--no-reload", OLD_UNIT)
+    command("systemctl", "stop", OLD_UNIT)
+    require(
+        identity(OLD_UNIT)["ActiveState"] == "inactive",
+        "Original service has not stopped",
+    )
+    require(
+        not command("ss", "-Hln", "( sport = :26448 )"), "Original listener is still on"
+    )
+    healthy()
+    event(root, "retire-complete", {"old": identity(OLD_UNIT)})
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("mode", choices=("stage", "deploy"))
+    operations = {"stage": stage, "deploy": deploy, "retire": retire}
+    parser.add_argument("mode", choices=operations)
     args = parser.parse_args()
     os.umask(0o077)
     root = Path(__file__).resolve().parent
@@ -366,7 +426,7 @@ def main():
     with (root / "operator.lock").open("a") as guard:
         fcntl.flock(guard, fcntl.LOCK_EX | fcntl.LOCK_NB)
         try:
-            (stage if args.mode == "stage" else deploy)(root)
+            operations[args.mode](root)
         except subprocess.CalledProcessError as error:
             print(error.stderr, file=sys.stderr)
             raise
