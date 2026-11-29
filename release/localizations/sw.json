@@ -1,0 +1,13 @@
+{
+  "locale": "sw",
+  "status": "free_launch_localized_candidate",
+  "apple_locale": null,
+  "google_play_locale": "sw",
+  "app_name": "Vipi: Gumzo na marafiki",
+  "apple_subtitle": "",
+  "apple_promotional_text": "",
+  "google_short_description": "Jifunze lugha unapochati na marafiki, kwa neno moja au ujumbe mzima.",
+  "description_without_subscription_terms": "Waandikie marafiki kwa lugha unayoitumia kila siku. Kwenye simu yako, unaweza kuchagua ni kiasi gani cha lugha unayojifunza kitakachoonekana katika mazungumzo yenu.\n\nKatika hali ya “Kina kifupi”, ujumbe unaweza kuwa na neno moja jipya. Maneno uliyoyaona awali yanaweza kujitokeza tena. Ukichagua “Kina kirefu”, unasoma ujumbe mzima kwa lugha unayojifunza. Unaweza kubadili hali wakati wowote mnapochati.\n\nGusa ujumbe ili usikie neno au sentensi. Gusa na ushikilie sehemu ya mazungumzo ili uone ujumbe wa awali. Kwa mifumo ya maandishi inayotumika, gusa mara mbili ili ubadilishe kati ya maandishi ya asili na mwongozo wa kuyasoma kwa herufi za Kilatini.\n\nUnaweza kupata rafiki kwa jina lake la mtumiaji au kupitia mwaliko. Vipi hutumia itifaki ya Signal kulinda ujumbe wenu kwa usimbaji fiche kutoka kwa mtumaji hadi kwa mpokeaji. Tafsiri na usomaji wa sauti hufanyika kwenye kifaa chako. Huenda ukahitaji kupakua baadhi ya lugha na sauti. Tafsiri zinaweza kuwa na makosa.\n\nKuchati na marafiki ni bure. Unaweza kuhifadhi nakala rudufu iliyosimbwa kwa njia fiche ya mazungumzo yako mahali unapopachagua.\n\nFaragha: https://api.mambovipi.app/privacy\nMasharti ya matumizi: https://api.mambovipi.app/terms",
+  "subscription_paragraph": "",
+  "subscription_status": "FREE_LAUNCH"
+}

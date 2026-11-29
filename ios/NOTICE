@@ -1,0 +1,40 @@
+Vipi native client
+Copyright (C) 2026 FallSoft.Co
+SPDX-License-Identifier: AGPL-3.0-only
+
+This native client is distributed under the GNU Affero General Public License,
+version 3 only. See LICENSE. Corresponding source releases, build instructions,
+and third-party notices are available at:
+https://github.com/FallSoftCo/vipi-clients/releases
+
+This client uses Signal Messenger LLC’s libsignal, version 0.105.0,
+under AGPL-3.0-only: https://github.com/signalapp/libsignal/tree/v0.105.0
+Vipi is an independent application and is not affiliated with Signal.
+
+Local language identification uses Apple's NaturalLanguage framework. Earlier
+client revisions included CLD2 from the pinned pycld2 0.42 source, under Apache
+License 2.0. Copyright 2013 Google Inc. Its bundled upstream license and NOTICE
+preserve attribution and Vipi's two defined-behavior fixes. Historical source,
+patches and file hashes are retained in vendor/cld2.
+
+Vipi bundles 57 local speech profiles for its eSpeak NG fallback through the upstream Swift package,
+revision fd28f6460cc4cdf631528c8e2f7bd825747aac5c, under GPL version 3:
+https://github.com/espeak-ng/espeak-ng-spm/tree/fd28f6460cc4cdf631528c8e2f7bd825747aac5c
+The package pins its eSpeak NG and Sonic submodules. Their complete license
+texts and corresponding sources belong in the release source bundle.
+
+Mandarin pronunciation data in Vipi’s compiled eSpeak NG dictionary incorporates Unihan kMandarin readings from the Unicode Consortium and compound readings from CC-CEDICT contributors, with corrections incorporated by eSpeak NG, including contributions from the Ekho project. The historical CC-CEDICT data was offered under Creative Commons Attribution-ShareAlike 3.0 Unported.
+
+Historical CC-CEDICT notice: https://cc-cedict.org/wiki/start?rev=1324464519
+License: https://creativecommons.org/licenses/by-sa/3.0/
+
+Swahili translation uses Google ML Kit's on-device iOS SDK, pinned by
+Podfile.lock (GoogleMLKit/Translate 8.0.0). Its vendor license and privacy
+manifests remain applicable; this notice does not relicense that SDK.
+
+Complete dependency notice texts, including libsignal's Rust acknowledgments,
+are included in Vipi/ThirdPartyNotices and shown in Settings. CLIENT_SOURCE.md
+at the source archive root records the native preparation instructions. The
+corresponding source and applicable dependency notices must accompany
+distributed releases. This file does not relicense
+third-party dependencies.

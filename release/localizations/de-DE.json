@@ -1,0 +1,13 @@
+{
+  "locale": "de-DE",
+  "status": "free_launch_localized_candidate",
+  "apple_locale": "de-DE",
+  "google_play_locale": "de-DE",
+  "app_name": "Vipi: Immersiver Chat",
+  "apple_subtitle": "Lerne beim täglichen Chatten",
+  "apple_promotional_text": "Schreib einem Freund auf Deutsch. Entdecke ein spanisches Wort in seiner Nachricht oder lies sie ganz auf Spanisch. Tippe darauf, um die Aussprache zu hören.",
+  "google_short_description": "Lerne beim Chatten eine Sprache – Wort für Wort oder mit ganzen Nachrichten.",
+  "description_without_subscription_terms": "Schreib deinen Freunden in deiner eigenen Sprache. Auf deinem Handy entscheidest du, wie viel von deiner Lernsprache du beim Lesen sehen möchtest.\n\nIm Modus „Flachwasser“ kann in einer Nachricht ein neues Wort auftauchen. Wörter, die du schon gesehen hast, begegnen dir wieder. Mit „Tiefwasser“ liest du die ganze Nachricht in deiner Lernsprache. Du kannst mitten im Gespräch wechseln.\n\nTippe auf eine Nachricht, um das Wort oder den Satz zu hören. Halte den Chat gedrückt, um das Original zu sehen. Bei unterstützten Schriftsystemen wechselst du durch Doppeltippen zwischen lateinischer Umschrift und Originalschrift.\n\nFinde Freunde über ihren Benutzernamen oder eine Einladung. Vipi verschlüsselt eure Nachrichten mit dem Signal-Protokoll Ende zu Ende. Übersetzung und Sprachausgabe laufen auf deinem Gerät. Manche Sprachen und Stimmen musst du zuerst herunterladen. Übersetzungen können Fehler enthalten.\n\nChats mit Freunden sind kostenlos. Du kannst deinen Chatverlauf verschlüsselt sichern und den Speicherort selbst wählen.\n\nDatenschutz: https://api.mambovipi.app/privacy\nNutzungsbedingungen: https://api.mambovipi.app/terms",
+  "subscription_paragraph": "",
+  "subscription_status": "FREE_LAUNCH"
+}

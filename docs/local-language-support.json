@@ -1,0 +1,1834 @@
+{
+  "updated_utc": "2026-11-19T21:47:16.984368+00:00",
+  "policy": "Manual review and primary platform documentation establish support; automated test pass counts do not. Missing installed voice is not proof of permanent platform non-support.",
+  "inventory_scope": "macOS26.6 inventory only, not iOS or Android certification",
+  "languages": [
+    {
+      "code": "af",
+      "language": "Afrikaans",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "not observed in manually paged stock catalog; API unsupported status not established",
+        "stock_labels": [],
+        "ui_evidence": [],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "sq",
+      "language": "Albanian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Albanian (Albania)"
+        ],
+        "ui_evidence": [
+          "03-voice-data.xml",
+          "06-voice-list-b-c.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ar",
+      "language": "Arabic",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "مرحبًا! كيف حالك؟",
+        "language": "ar",
+        "output": "mrḥbaⁿạ! kyf ḥạlk?"
+      },
+      "reading_manual_notes": "Generic conversion does not recover unwritten vowels; observed mrḥbaⁿạ! kyf ḥạlk? is not a dependable beginner pronunciation guide.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "download explicitly required",
+        "stock_labels": [
+          "Arabic"
+        ],
+        "ui_evidence": [
+          "03-voice-data.xml",
+          "06-voice-list-b-c.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "be",
+      "language": "Belarusian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "Прывітанне! Як справы?",
+        "language": "be",
+        "output": "Pryvítanne! Âk spravy?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "not observed in manually paged stock catalog; API unsupported status not established",
+        "stock_labels": [],
+        "ui_evidence": [],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "bn",
+      "language": "Bengali",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "নমস্কার! কেমন আছেন?",
+        "language": "bn",
+        "output": "namaskāra! kēmana āchēna?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Bangla (Bangladesh)",
+          "Bangla (India)"
+        ],
+        "ui_evidence": [
+          "03-voice-data.xml",
+          "06-voice-list-b-c.xml",
+          "07-voice-list-b-e.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "bg",
+      "language": "Bulgarian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "Здравей! Как си?",
+        "language": "bg",
+        "output": "Zdravej! Kak si?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Bulgarian (Bulgaria)"
+        ],
+        "ui_evidence": [
+          "07-voice-list-b-e.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ca",
+      "language": "Catalan",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Catalan (Spain)"
+        ],
+        "ui_evidence": [
+          "07-voice-list-b-e.xml",
+          "08-voice-list-c-h.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "zh",
+      "language": "Chinese",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "pinyin-pro 3.29.5, tone marks retained",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "reading_manual_review": {
+        "date": "2026-11-19",
+        "platform": "iOS26.5 Simulator",
+        "surface": "Retained Vipi production reading component in manual QA view; supplied target text; no XCTest",
+        "status": "sample displayed and inspected; language-wide acceptance pending",
+        "evidence": [
+          "manual-chinese-reading-r01.png",
+          "manual-chinese-authored-r01.png"
+        ]
+      },
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Chinese (China)",
+          "Chinese (Taiwan)"
+        ],
+        "ui_evidence": [
+          "07-voice-list-b-e.xml",
+          "08-voice-list-c-h.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "hr",
+      "language": "Croatian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Croatian (Croatia)"
+        ],
+        "ui_evidence": [
+          "08-voice-list-c-h.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "cs",
+      "language": "Czech",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Czech (Czechia)"
+        ],
+        "ui_evidence": [
+          "08-voice-list-c-h.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "da",
+      "language": "Danish",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Danish (Denmark)"
+        ],
+        "ui_evidence": [
+          "08-voice-list-c-h.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "nl",
+      "language": "Dutch",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Dutch (Belgium)",
+          "Dutch (Netherlands)"
+        ],
+        "ui_evidence": [
+          "08-voice-list-c-h.xml",
+          "09-voice-list-d-g.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "en",
+      "language": "English",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "installed choices visible",
+        "stock_labels": [
+          "English (United States)",
+          "English (Australia)",
+          "English (India)",
+          "English (Nigeria)",
+          "English (United Kingdom)"
+        ],
+        "ui_evidence": [
+          "03-voice-data.xml",
+          "06-voice-list-b-c.xml",
+          "09-voice-list-d-g.xml",
+          "10-voice-list-f-h.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "eo",
+      "language": "Esperanto",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "not observed in manually paged stock catalog; API unsupported status not established",
+        "stock_labels": [],
+        "ui_evidence": [],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "et",
+      "language": "Estonian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Estonian (Estonia)"
+        ],
+        "ui_evidence": [
+          "09-voice-list-d-g.xml",
+          "10-voice-list-f-h.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "fi",
+      "language": "Finnish",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Finnish (Finland)"
+        ],
+        "ui_evidence": [
+          "09-voice-list-d-g.xml",
+          "10-voice-list-f-h.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "fr",
+      "language": "French",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "French (Canada)",
+          "French (France)"
+        ],
+        "ui_evidence": [
+          "10-voice-list-f-h.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "gl",
+      "language": "Galician",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "not observed in manually paged stock catalog; API unsupported status not established",
+        "stock_labels": [],
+        "ui_evidence": [],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ka",
+      "language": "Georgian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "გამარჯობა! როგორ ხარ?",
+        "language": "ka",
+        "output": "gamarjoba! rogor khar?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "not observed in manually paged stock catalog; API unsupported status not established",
+        "stock_labels": [],
+        "ui_evidence": [],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "de",
+      "language": "German",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "German (Germany)"
+        ],
+        "ui_evidence": [
+          "10-voice-list-f-h.xml",
+          "11-voice-list-h-k.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "el",
+      "language": "Greek",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "Γεια σου! Τι κάνεις;",
+        "language": "el",
+        "output": "Geia sou! Ti káneis?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Greek (Greece)"
+        ],
+        "ui_evidence": [
+          "10-voice-list-f-h.xml",
+          "11-voice-list-h-k.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "gu",
+      "language": "Gujarati",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "નમસ્તે! તમે કેમ છો?",
+        "language": "gu",
+        "output": "namastē! tamē kēma chō?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Gujarati (India)"
+        ],
+        "ui_evidence": [
+          "10-voice-list-f-h.xml",
+          "11-voice-list-h-k.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ht",
+      "language": "Haitian Creole",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "not observed in manually paged stock catalog; API unsupported status not established",
+        "stock_labels": [],
+        "ui_evidence": [],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "he",
+      "language": "Hebrew",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "שלום! מה שלומך?",
+        "language": "he",
+        "output": "şlwm! mh şlwmk?"
+      },
+      "reading_manual_notes": "Observed şlwm! mh şlwmk? does not recover unwritten vowels.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Hebrew (Israel)"
+        ],
+        "ui_evidence": [
+          "10-voice-list-f-h.xml",
+          "11-voice-list-h-k.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "hi",
+      "language": "Hindi",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "नमस्ते! आप कैसे हैं?",
+        "language": "hi",
+        "output": "namastē! āpa kaisē haiṁ?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Hindi (India)"
+        ],
+        "ui_evidence": [
+          "10-voice-list-f-h.xml",
+          "11-voice-list-h-k.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "hu",
+      "language": "Hungarian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Hungarian (Hungary)"
+        ],
+        "ui_evidence": [
+          "11-voice-list-h-k.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "is",
+      "language": "Icelandic",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Icelandic (Iceland)"
+        ],
+        "ui_evidence": [
+          "11-voice-list-h-k.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "id",
+      "language": "Indonesian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Indonesian (Indonesia)"
+        ],
+        "ui_evidence": [
+          "11-voice-list-h-k.xml",
+          "12-voice-list-j-m.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ga",
+      "language": "Irish",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "not observed in manually paged stock catalog; API unsupported status not established",
+        "stock_labels": [],
+        "ui_evidence": [],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "it",
+      "language": "Italian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Italian (Italy)"
+        ],
+        "ui_evidence": [
+          "11-voice-list-h-k.xml",
+          "12-voice-list-j-m.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ja",
+      "language": "Japanese",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "CF Japanese tokenizer and existing reading adapter",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "reading_manual_review": {
+        "date": "2026-11-19",
+        "platform": "iOS26.5 Simulator",
+        "surface": "Retained Vipi production reading component in manual QA view; supplied target text; no XCTest",
+        "status": "sample displayed and inspected; language-wide acceptance pending",
+        "evidence": [
+          "manual-japanese-reading-r01.png"
+        ]
+      },
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Japanese (Japan)"
+        ],
+        "ui_evidence": [
+          "11-voice-list-h-k.xml",
+          "12-voice-list-j-m.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "kn",
+      "language": "Kannada",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "ನಮಸ್ಕಾರ! ಹೇಗಿದ್ದೀರಾ?",
+        "language": "kn",
+        "output": "namaskāra! hēgiddīrā?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Kannada (India)"
+        ],
+        "ui_evidence": [
+          "12-voice-list-j-m.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ko",
+      "language": "Korean",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "CF Hangul and existing reading adapter",
+      "reading_sample": null,
+      "reading_manual_notes": "Visible gat-i haggyoe gabnida. is an orthographic reading, not the spoken phonetic form. Native-script audio remains the pronunciation source.",
+      "new_language_release_qualification": "pending",
+      "reading_manual_review": {
+        "date": "2026-11-19",
+        "platform": "iOS26.5 Simulator",
+        "surface": "Retained Vipi production reading component in manual QA view; supplied target text; no XCTest",
+        "status": "sample displayed and inspected; language-wide acceptance pending",
+        "evidence": [
+          "manual-korean-reading-r01.png"
+        ]
+      },
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Korean (South Korea)"
+        ],
+        "ui_evidence": [
+          "12-voice-list-j-m.xml",
+          "13-voice-list-k-n.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "lv",
+      "language": "Latvian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Latvian (Latvia)"
+        ],
+        "ui_evidence": [
+          "12-voice-list-j-m.xml",
+          "13-voice-list-k-n.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "lt",
+      "language": "Lithuanian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Lithuanian (Lithuania)"
+        ],
+        "ui_evidence": [
+          "13-voice-list-k-n.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "mk",
+      "language": "Macedonian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "Здраво! Како си?",
+        "language": "mk",
+        "output": "Zdravo! Kako si?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "not observed in manually paged stock catalog; API unsupported status not established",
+        "stock_labels": [],
+        "ui_evidence": [],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ms",
+      "language": "Malay",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Malay (Malaysia)"
+        ],
+        "ui_evidence": [
+          "13-voice-list-k-n.xml",
+          "14-voice-list-m-p.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "mt",
+      "language": "Maltese",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "not observed in manually paged stock catalog; API unsupported status not established",
+        "stock_labels": [],
+        "ui_evidence": [],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "mr",
+      "language": "Marathi",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "नमस्कार! कसे आहात?",
+        "language": "mr",
+        "output": "namaskāra! kasē āhāta?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Marathi (India)"
+        ],
+        "ui_evidence": [
+          "13-voice-list-k-n.xml",
+          "14-voice-list-m-p.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "no",
+      "language": "Norwegian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Norwegian Bokmål (Norway)"
+        ],
+        "ui_evidence": [
+          "14-voice-list-m-p.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "fa",
+      "language": "Persian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "سلام! حال شما چطور است؟",
+        "language": "fa",
+        "output": "slạm! ḥạl sẖmạ cẖṭwr ạst?"
+      },
+      "reading_manual_notes": "Generic letter conversion does not recover unwritten vowels; visible output uses unfamiliar marks.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "not observed in manually paged stock catalog; API unsupported status not established",
+        "stock_labels": [],
+        "ui_evidence": [],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "pl",
+      "language": "Polish",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Polish (Poland)"
+        ],
+        "ui_evidence": [
+          "14-voice-list-m-p.xml",
+          "15-voice-list-p-s.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "pt",
+      "language": "Portuguese",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Portuguese (Brazil)",
+          "Portuguese (Portugal)"
+        ],
+        "ui_evidence": [
+          "14-voice-list-m-p.xml",
+          "15-voice-list-p-s.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ro",
+      "language": "Romanian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Romanian (Romania)"
+        ],
+        "ui_evidence": [
+          "15-voice-list-p-s.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ru",
+      "language": "Russian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "Привет! Как дела?",
+        "language": "ru",
+        "output": "Privet! Kak dela?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Russian (Russia)"
+        ],
+        "ui_evidence": [
+          "15-voice-list-p-s.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "sk",
+      "language": "Slovak",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Slovak (Slovakia)"
+        ],
+        "ui_evidence": [
+          "16-voice-list-s-t.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "sl",
+      "language": "Slovenian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": false,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Slovenian (Slovenia)"
+        ],
+        "ui_evidence": [
+          "16-voice-list-s-t.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "es",
+      "language": "Spanish",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Spanish (Spain)",
+          "Spanish (United States)"
+        ],
+        "ui_evidence": [
+          "16-voice-list-s-t.xml",
+          "17-voice-list-s-v.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "sw",
+      "language": "Swahili",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Swahili (Kenya)"
+        ],
+        "ui_evidence": [
+          "17-voice-list-s-v.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "sv",
+      "language": "Swedish",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Swedish (Sweden)"
+        ],
+        "ui_evidence": [
+          "17-voice-list-s-v.xml",
+          "18-voice-list-end.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "tl",
+      "language": "Tagalog",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Filipino (Philippines)"
+        ],
+        "ui_evidence": [
+          "09-voice-list-d-g.xml",
+          "10-voice-list-f-h.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ta",
+      "language": "Tamil",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "வணக்கம்! எப்படி இருக்கிறீர்கள்?",
+        "language": "ta",
+        "output": "vaṇakkam! eppaṭi irukkiṟīrkaḷ?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Tamil (India)"
+        ],
+        "ui_evidence": [
+          "17-voice-list-s-v.xml",
+          "18-voice-list-end.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "te",
+      "language": "Telugu",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "నమస్కారం! ఎలా ఉన్నారు?",
+        "language": "te",
+        "output": "namaskāraṁ! elā unnāru?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Telugu (India)"
+        ],
+        "ui_evidence": [
+          "17-voice-list-s-v.xml",
+          "18-voice-list-end.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "th",
+      "language": "Thai",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "สวัสดี! สบายดีไหม",
+        "language": "th",
+        "output": "s̄wạs̄dī! s̄bāy dī h̄ịm"
+      },
+      "reading_manual_notes": "Observed s̄wạs̄dī uses stacked marks; beginner readability and tones remain unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Thai (Thailand)"
+        ],
+        "ui_evidence": [
+          "17-voice-list-s-v.xml",
+          "18-voice-list-end.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "tr",
+      "language": "Turkish",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Turkish (Türkiye)"
+        ],
+        "ui_evidence": [
+          "17-voice-list-s-v.xml",
+          "18-voice-list-end.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "uk",
+      "language": "Ukrainian",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "Привіт! Як справи?",
+        "language": "uk",
+        "output": "Privít! Âk spravi?"
+      },
+      "reading_manual_notes": "Output inspected as script conversion only; pronunciation and in-app presentation unverified.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Ukrainian (Ukraine)"
+        ],
+        "ui_evidence": [
+          "17-voice-list-s-v.xml",
+          "18-voice-list-end.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "ur",
+      "language": "Urdu",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Foundation toLatin",
+      "reading_sample": {
+        "input": "سلام! آپ کیسے ہیں؟",
+        "language": "ur",
+        "output": "slạm! ập ḵy̰sai ḥy̰◌̃?"
+      },
+      "reading_manual_notes": "Observed output contains the unresolved dotted-circle marker ◌. Current reader rejects it.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Urdu (India)",
+          "Urdu (Pakistan)"
+        ],
+        "ui_evidence": [
+          "18-voice-list-end.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "vi",
+      "language": "Vietnamese",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": true,
+      "macos26_6_voice_enumerated": true,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": true,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Vietnamese (Vietnam)"
+        ],
+        "ui_evidence": [
+          "18-voice-list-end.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    },
+    {
+      "code": "cy",
+      "language": "Welsh",
+      "translation_documented_mlkit": true,
+      "apple_macos26_6_translation_enumerated": false,
+      "macos26_6_voice_enumerated": false,
+      "ios_voice_manual_review": "pending",
+      "android_voice_manual_review": "pending",
+      "audible_quality_review": "pending; hosts muted by owner",
+      "reading_route_ios_candidate": "Latin script; normally no reading needed",
+      "reading_sample": null,
+      "reading_manual_notes": "Current in-app manual review pending.",
+      "new_language_release_qualification": "pending",
+      "apple_voiceover_documented": false,
+      "google_tts_talkback_documented": true,
+      "documented_voice_scope": "Official accessibility voice catalogs; not proof of installed/offline app synthesis. False means not listed in the cited catalog, not permanently unsupported.",
+      "android_stock_tts_manual_review": {
+        "stock_voice_manual_ui": "listed under Available languages",
+        "stock_labels": [
+          "Welsh (United Kingdom)"
+        ],
+        "ui_evidence": [
+          "18-voice-list-end.xml"
+        ],
+        "scope": "API35 emulator-5620 stock Settings only; no Vipi synthesis or listening acceptance"
+      }
+    }
+  ],
+  "voice_documentation": {
+    "apple": {
+      "url": "https://support.apple.com/en-asia/111748",
+      "published": "2023-12-28",
+      "candidate_codes": [
+        "ar",
+        "bg",
+        "bn",
+        "ca",
+        "cs",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "fa",
+        "fi",
+        "fr",
+        "gl",
+        "he",
+        "hi",
+        "hr",
+        "hu",
+        "id",
+        "it",
+        "ja",
+        "kn",
+        "ko",
+        "mr",
+        "ms",
+        "nl",
+        "no",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sk",
+        "sl",
+        "sv",
+        "ta",
+        "te",
+        "th",
+        "tr",
+        "uk",
+        "vi",
+        "zh"
+      ]
+    },
+    "google": {
+      "url": "https://support.google.com/accessibility/android/answer/11101402?hl=en",
+      "reviewed": "2026-11-19",
+      "candidate_codes": [
+        "ar",
+        "bg",
+        "bn",
+        "ca",
+        "cs",
+        "cy",
+        "da",
+        "de",
+        "el",
+        "en",
+        "es",
+        "et",
+        "fi",
+        "fr",
+        "gu",
+        "hi",
+        "hr",
+        "hu",
+        "id",
+        "is",
+        "it",
+        "ja",
+        "kn",
+        "ko",
+        "lt",
+        "lv",
+        "mr",
+        "ms",
+        "nl",
+        "no",
+        "pl",
+        "pt",
+        "ro",
+        "ru",
+        "sk",
+        "sq",
+        "sv",
+        "sw",
+        "ta",
+        "te",
+        "th",
+        "tl",
+        "tr",
+        "uk",
+        "ur",
+        "vi",
+        "zh"
+      ],
+      "caveat": "Google notes device and region differences. Filipino is recorded against the app Tagalog/tl candidate; verify locale mapping in the app."
+    }
+  },
+  "android_stock_tts_manual_evidence": {
+    "date": "2026-11-19",
+    "device": "API35 sdk_gphone64_x86_64",
+    "method": "Direct manually initiated stock TTS Settings navigation on emulator-5620; no instrumentation/tests, no downloads, no voice changes; prior task and absent default-engine preference restored",
+    "limits": "Stock catalog listing is not actual Vipi speech support. No acoustic judgment while muted. Absence in this UI is not proof of API permanent unsupported. Reader-route false does not imply Latin requires transliteration.",
+    "path": "../ux-copy/android-manual-language-review-r01/candidate59-manual-matrix.json",
+    "sha256": "e148c39a024a31a522e57d453faea5e4f71d42334b0f6ae37901741bef2b8ec1",
+    "listed_candidate_count": 49,
+    "not_observed_codes": [
+      "af",
+      "be",
+      "eo",
+      "fa",
+      "ga",
+      "gl",
+      "ht",
+      "ka",
+      "mk",
+      "mt"
+    ],
+    "new_languages_accepted": 0
+  }
+}

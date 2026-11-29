@@ -1,0 +1,13 @@
+{
+  "locale": "zh-Hant",
+  "status": "free_launch_localized_candidate",
+  "apple_locale": "zh-Hant",
+  "google_play_locale": "zh-TW",
+  "app_name": "Vipi：沉浸式聊天",
+  "apple_subtitle": "在日常聊天中學習",
+  "apple_promotional_text": "用中文和朋友聊天，順便學點西班牙文。你可以只看一個西班牙文單字，也可以切換成西班牙文讀整則訊息。點一下訊息就能聽發音。",
+  "google_short_description": "和朋友聊天，也練一門語言。學一個新詞，或用正在學的語言讀整則訊息。",
+  "description_without_subscription_terms": "用熟悉的語言傳訊息給朋友。在自己的手機上，你可以選擇要用正在學的語言閱讀多少內容。\n\n在「淺水」模式中，一則訊息裡可能出現一個新詞，以前看過的詞也可能再次出現。在「深水」模式中，整則訊息都會以你正在學的語言顯示。聊天時隨時可以切換。\n\n點一下訊息，就能聽單字或句子的發音。按住聊天畫面可以查看原文。部分文字支援點兩下，在原本的文字和用拉丁字母標示的讀音之間切換。\n\n透過使用者名稱或邀請找到朋友。Vipi 使用 Signal 通訊協定，為你們的訊息提供端對端加密。翻譯和朗讀都在你的裝置上執行。部分語言和語音需要先下載，翻譯結果也可能有誤。\n\n和朋友聊天是免費的。你可以將加密的聊天記錄備份儲存在自己選擇的位置。\n\n隱私權政策: https://api.mambovipi.app/privacy\n使用條款: https://api.mambovipi.app/terms",
+  "subscription_paragraph": "",
+  "subscription_status": "FREE_LAUNCH"
+}
