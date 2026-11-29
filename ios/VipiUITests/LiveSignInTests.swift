@@ -98,17 +98,20 @@ import UIKit
         XCTAssertTrue(learning.waitForExistence(timeout: 10))
         XCTAssertEqual(learning.value as? String, "Spanish")
         app.buttons["mambo-continue"].tap()
-        let example = app.descendants(matching: .any).matching(identifier: "mambo-message-input").firstMatch
-        XCTAssertTrue(example.waitForExistence(timeout: 10))
-        example.tap()
-        example.typeText("Jambo")
-        app.buttons["mambo-send"].tap()
         XCTAssertTrue(app.buttons["mambo-continue"].waitForExistence(timeout: 20))
         app.buttons["mambo-continue"].tap()
         XCTAssertTrue(app.staticTexts["mambo-deep-title"].waitForExistence(timeout: 10))
         app.buttons["mambo-continue"].tap()
         XCTAssertTrue(app.staticTexts["mambo-listen-title"].waitForExistence(timeout: 10))
         app.buttons["mambo-continue"].tap()
+        XCTAssertTrue(app.staticTexts["mambo-downloads-title"].waitForExistence(timeout: 10))
+        let downloadsNext = app.buttons.matching(
+            NSPredicate(
+                format: "identifier IN %@", ["mambo-downloads-skip", "mambo-downloads-continue"])
+        ).firstMatch
+        for _ in 0..<5 where !downloadsNext.isHittable { app.swipeUp() }
+        XCTAssertTrue(downloadsNext.isHittable)
+        downloadsNext.tap()
         XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
         app.buttons["mambo-invite-continue"].tap()
         XCTAssertTrue(app.staticTexts["mambo-privacy-title"].waitForExistence(timeout: 10))

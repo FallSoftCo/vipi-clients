@@ -13,9 +13,7 @@ import SwiftUI
             "One owned root qualification at a time")
         ConnectedDeletionUIQualification.prepareIfRequested()
         FirstMonthRootQualification.prepareIfRequested()
-        if ProcessInfo.processInfo.arguments.contains("-vipi-onboarding-screenshot-fixture") {
-            _state = State(initialValue: AppState(translationServices: OnboardingScreenshotTranslationFixture.services))
-        } else if ProcessInfo.processInfo.arguments.contains("-vipi-timeline-qa"),
+        if ProcessInfo.processInfo.arguments.contains("-vipi-timeline-qa"),
             ProcessInfo.processInfo.arguments.contains("-vipi-funding-qa")
         {
             _state = State(initialValue: AppState(translationServices: TimelineQualificationView.fundingServices))
@@ -172,22 +170,3 @@ import SwiftUI
         }
     }
 }
-
-#if DEBUG
-/// Simulator translation models are unavailable, so store captures use the
-/// production translation service boundary with authored tutorial output.
-/// Release builds contain no fixture path.
-@MainActor private enum OnboardingScreenshotTranslationFixture {
-    static let services = MessageTranslationServices(
-        status: { pair in pair.valid ? .installed : .unsupported },
-        translate: { text, pair in
-            guard pair.source == "en", pair.target == "es" else { return text }
-            switch text.trimmingCharacters(in: .whitespacesAndNewlines) {
-            case "Coffee tomorrow?", "Coffee tomorrow": return "¿Café mañana?"
-            case "Coffee", "coffee": return "Café"
-            case "tomorrow": return "mañana"
-            default: return text
-            }
-        })
-}
-#endif

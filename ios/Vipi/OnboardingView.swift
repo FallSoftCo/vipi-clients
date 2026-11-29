@@ -8,7 +8,7 @@ enum MamboOnboardingCopy {
 }
 
 private enum MamboPage: Int, CaseIterable {
-    case name, languages, shallow, deep, listen, invite, privacy
+    case name, languages, shallow, deep, listen, downloads, invite, privacy
 }
 
 private enum MamboLanguagePicker: String, Identifiable {
@@ -17,8 +17,7 @@ private enum MamboLanguagePicker: String, Identifiable {
 }
 
 #if DEBUG
-/// Store-capture state only. Release builds always begin at the namesake page
-/// with an empty composer.
+/// Store-capture entry point. Release builds begin at the welcome page.
 private enum MamboOnboardingCaptureState {
     private static func argument(_ name: String) -> String? {
         let args = ProcessInfo.processInfo.arguments
@@ -31,39 +30,24 @@ private enum MamboOnboardingCaptureState {
         else { return 0 }
         return value - 1
     }
-    static var message: String? {
-        ProcessInfo.processInfo.arguments.contains("-vipi-mambo-demo-message")
-            ? "Coffee tomorrow?" : argument("-vipi-mambo-message")
-    }
 }
 #endif
 
-/// Seven single-purpose pages. Every interactive example uses the same local
-/// translation, speech, water and bubble surfaces as a real conversation, but
-/// no message enters chat history and no account is required to continue.
+/// The tour uses bundled examples before offering downloads for real chats.
 struct OnboardingView: View {
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.scenePhase) private var scenePhase
     #if DEBUG
     @State private var page = MamboOnboardingCaptureState.page
     #else
     @State private var page = MamboPage.name.rawValue
     #endif
-    @State private var draft = ""
-    #if DEBUG
-    @State private var sentMessage = MamboOnboardingCaptureState.message
-    #else
-    @State private var sentMessage: String?
-    #endif
-    @State private var composing = false
     @State private var picker: MamboLanguagePicker?
     @State private var accountSheet = false
 
     private var current: MamboPage { MamboPage(rawValue: page) ?? .name }
     private var sceneMode: ImmersionMode { current == .deep || current == .listen ? .fullMessages : .incremental }
-    private var targetName: String { VipiLanguage.named(state.targetLanguage).localizedName }
 
     var body: some View {
         ZStack {
@@ -76,12 +60,20 @@ struct OnboardingView: View {
                     switch current {
                     case .name: namePage
                     case .languages: languagesPage
-                    case .shallow: shallowPage
+                    case .shallow:
+                        demoPage(
+                            title: "Shallow immersion", detail: "Shows one new word per message.",
+                            mode: .incremental)
                     case .deep:
                         demoPage(
-                            title: "Deep immersion", detail: "Shows the full message in \(targetName).",
+                            title: "Deep immersion",
+                            detail: "Shows the full message in \(VipiLanguage.named("es").localizedName).",
                             mode: .fullMessages)
                     case .listen: listenPage
+                    case .downloads:
+                        LanguageDownloadView(
+                            requestedPair: .init(source: state.knownLanguage, target: state.targetLanguage),
+                            onboardingContinue: { advance() })
                     case .invite: invitePage
                     case .privacy: privacyPage
                     }
@@ -94,11 +86,7 @@ struct OnboardingView: View {
         .sheet(isPresented: $accountSheet) {
             OnboardingAccountSheet(continueWithoutAccount: { state.continueWithoutAccount() })
         }
-        .onChange(of: current) { old, _ in
-            composing = false
-            if old == .shallow { draft = "" }
-        }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { composing = false } }
+
     }
 
     private var header: some View {
@@ -166,34 +154,10 @@ struct OnboardingView: View {
         }
     }
 
-    private var shallowPage: some View {
-        VStack(spacing: 0) {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 18) {
-                    onboardingCopy(
-                        "Shallow immersion", "Shows one new word per message.", titleIdentifier: "mambo-shallow-title")
-                    if let sentMessage {
-                        MamboDemoMessage(text: sentMessage, mode: .incremental)
-                    }
-                }
-                .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 12)
-                .frame(maxWidth: 644).frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            composer
-            if sentMessage != nil {
-                PrimaryButton(title: "Continue") { advance() }
-                    .accessibilityIdentifier("mambo-continue")
-                    .padding(.horizontal, 18).padding(.bottom, 12)
-            }
-        }
-    }
-
     private var listenPage: some View {
         chatPage {
-            onboardingCopy(
-                "Hear it", "Tap the message to hear it in \(targetName).", titleIdentifier: "mambo-listen-title")
-            MamboDemoMessage(text: demoText, mode: .fullMessages)
+            onboardingCopy("Hear it", nil, titleIdentifier: "mambo-listen-title")
+            BundledImmersionPreview(mode: .fullMessages)
             Spacer(minLength: 20)
             PrimaryButton(title: "Continue") { advance() }
                 .accessibilityIdentifier("mambo-continue")
@@ -204,7 +168,7 @@ struct OnboardingView: View {
         chatPage {
             onboardingCopy(
                 title, detail, titleIdentifier: mode == .fullMessages ? "mambo-deep-title" : "mambo-shallow-title")
-            MamboDemoMessage(text: demoText, mode: mode)
+            BundledImmersionPreview(mode: mode)
             Spacer(minLength: 20)
             PrimaryButton(title: "Continue") { advance() }
                 .accessibilityIdentifier("mambo-continue")
@@ -247,45 +211,6 @@ struct OnboardingView: View {
             PrimaryButton(title: "Start using Vipi") { start() }
                 .accessibilityIdentifier("mambo-start")
         }
-    }
-
-    private var composer: some View {
-        HStack(alignment: .bottom, spacing: 6) {
-            MessageEditor(
-                text: $draft, placeholder: String(localized: "Message"), focus: $composing,
-                maximumBytes: ConversationHistory.maximumDraftBytes, rejected: {}
-            )
-            .padding(13).background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 23))
-            .overlay(
-                RoundedRectangle(cornerRadius: 23).strokeBorder(
-                    composing ? VipiDesign.focus : VipiDesign.outline, lineWidth: composing ? 1.5 : 1)
-            )
-            .accessibilityIdentifier("mambo-message-input")
-            if !draft.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-                Button(action: send) {
-                    Image(systemName: "arrow.up").font(.body.weight(.semibold))
-                        .frame(minWidth: 46, minHeight: 46).padding(6)
-                        .foregroundStyle(VipiDesign.onHighlight)
-                        .background(VipiDesign.highlight, in: Circle())
-                }
-                .buttonStyle(.plain).accessibilityLabel("Send")
-                .accessibilityIdentifier("mambo-send")
-            }
-        }
-        .padding(.horizontal, 14).padding(.bottom, 10).background(VipiDesign.canvas)
-    }
-
-    private var demoText: String {
-        sentMessage?.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty == false
-            ? sentMessage! : ImmersionTutorialSource.text(state.knownLanguage)
-    }
-
-    private func send() {
-        let value = draft.trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !value.isEmpty else { return }
-        sentMessage = value
-        draft = ""
-        composing = false
     }
 
     private func start() {
@@ -332,14 +257,16 @@ struct OnboardingView: View {
     }
 
     private func onboardingCopy(
-        _ title: LocalizedStringKey, _ detail: LocalizedStringKey,
+        _ title: LocalizedStringKey, _ detail: LocalizedStringKey?,
         titleIdentifier: String
     ) -> some View {
         VStack(alignment: .leading, spacing: 14) {
             Text(title).font(.largeTitle.weight(.bold)).fixedSize(horizontal: false, vertical: true)
                 .accessibilityAddTraits(.isHeader).accessibilityIdentifier(titleIdentifier)
-            Text(detail).font(.body).foregroundStyle(VipiDesign.secondary).lineSpacing(4)
-                .fixedSize(horizontal: false, vertical: true)
+            if let detail {
+                Text(detail).font(.body).foregroundStyle(VipiDesign.secondary).lineSpacing(4)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
         }
     }
 
@@ -469,109 +396,5 @@ struct OnboardingAccountSheet: View {
                     .contentShape(Rectangle())
             }
         }.font(.subheadline)
-    }
-}
-
-/// Transient translation demo. It shares the production translation owner,
-/// bubble renderer and speech controls; closing it discards its display cache.
-private struct MamboDemoMessage: View {
-    let text: String
-    let mode: ImmersionMode
-    @Environment(AppState.self) private var state
-    @State private var immersion: ConversationImmersion?
-    @State private var configuredPair: TranslationPair?
-    @State private var speech = SpeechPlayback()
-    @State private var voiceHelp = false
-    @State private var translationHelp: TranslationPair?
-
-    private var pair: TranslationPair { .init(source: state.knownLanguage, target: state.targetLanguage) }
-    private var messageID: String { "mambo-demo-" + pair.source + "-" + pair.target }
-
-    var body: some View {
-        MessageBubbleRow(outgoing: true) {
-            Group {
-                if let immersion, configuredPair == pair, immersion.pair == pair {
-                    ConversationImmersionText(
-                        text: text, id: messageID, immersion: immersion, speech: speech,
-                        paused: false, metadata: AnyView(demoMetadata), onVoiceHelp: { voiceHelp = true },
-                        onTranslationSetup: { translationHelp = $0 }
-                    )
-                    .background { ConversationTranslationTask(immersion: immersion) }
-                } else {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Preparing this example…").font(.subheadline).foregroundStyle(
-                            VipiDesign.messageSecondary(true))
-                    }
-                    .padding(.horizontal, 15).padding(.vertical, 12)
-                }
-            }
-        }
-        .accessibilityIdentifier("mambo-message-bubble")
-        .task(id: "\(pair.source)-\(pair.target)-\(mode.rawValue)-\(text)") {
-            let owner = immersion ?? state.translationServices.makeOwner()
-            if immersion == nil { immersion = owner }
-            await owner.configure(pair: pair, mode: mode)
-            guard !Task.isCancelled else { return }
-            owner.selectInputLanguage(pair.source, for: messageID)
-            owner.warm([(id: messageID, text: text)])
-            configuredPair = pair
-            speech.prepare(
-                source: pair.target, target: pair.target,
-                warmups: [pair.target: VipiLanguage.named(pair.target).localName])
-        }
-        .onDisappear {
-            immersion?.close()
-            immersion = nil
-            configuredPair = nil
-            speech.close()
-            state.chatReading.cancelInteractions()
-        }
-        .alert("Speech isn’t available", isPresented: $voiceHelp) {
-            Button("Retry voices") {
-                speech.prepare(
-                    source: pair.target, target: pair.target,
-                    warmups: [pair.target: VipiLanguage.named(pair.target).localName])
-            }
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text(speech.error ?? String(localized: "The voice for this language isn’t ready."))
-        }
-        .sheet(
-            isPresented: Binding(get: { translationHelp != nil }, set: { if !$0 { translationHelp = nil } }),
-            onDismiss: {
-                guard let immersion else { return }
-                immersion.retry(immersion.identity(messageID: messageID, text: text))
-            }
-        ) {
-            if let translationHelp {
-                NavigationStack {
-                    LanguageDownloadView(requestedPair: translationHelp)
-                        .toolbar {
-                            ToolbarItem(placement: .confirmationAction) {
-                                Button("Done") { self.translationHelp = nil }
-                            }
-                        }
-                }
-            }
-        }
-    }
-
-    private var demoMetadata: some View {
-        let value: String = {
-            #if DEBUG
-            if ProcessInfo.processInfo.arguments.contains("-vipi-onboarding-screenshot-fixture") { return "9:41 AM" }
-            #endif
-            return Date().formatted(date: .omitted, time: .shortened)
-        }()
-        return HStack(spacing: 4) {
-            Text(value).monospacedDigit()
-            MessageDeliveryMark(state: "accepted")
-        }
-        .font(.caption2)
-        .fixedSize(horizontal: true, vertical: false)
-        .foregroundStyle(VipiDesign.messageSecondary(true))
-        .accessibilityElement(children: .contain)
-        .accessibilityIdentifier("mambo-message-meta")
     }
 }
