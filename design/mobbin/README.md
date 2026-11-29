@@ -14,6 +14,10 @@ When you add a feature, update the feature entries in [catalog.json](catalog.jso
 
 One **New** action opens the friend picker. Place the illustrated **New group** action above the saved contacts so either conversation can start there. Show FallSoft’s privacy promise on the existing phone-contact explanation before the system prompt. The manual invite remains available. [WhatsApp group creation](https://mobbin.com/flows/d6030e01-8122-4405-bb10-a279c976fb56?tab=screens) · [Luma contact permissions](https://mobbin.com/flows/70fb813d-410c-4932-a4e9-daa49581978f?tab=screens) · [Built for Mars permission example](https://builtformars.com/ux-bites/permission-to-do-list)
 
+### Accepting a friend's invitation
+
+Use one clear action and keep the destination visible through sign-in. Yubo's accept-to-chat flow shows how to move directly from a named invitation to a conversation. The Built for Mars messaging invitation shows why the recipient needs a clear decision. For Vipi, the store handoff carries the invitation through installation and the first chat opens with an empty composer. [Yubo · Accept and chat](https://mobbin.com/flows/0e356fab-45aa-448a-a7aa-b00a98609a9c?tab=screens) · [Built for Mars · Messaging invitations](https://builtformars.com/ux-bites/will-you-allow-messaging)
+
 ### First-reply notification invitation
 
 Mobbin’s settings flows show how people return to notification controls later. For the initial invitation, use the first successful local send as the moment a reply becomes relevant. Keep the composer available, allow dismissal and open the system prompt only after the person asks for notifications. Compare the real keyboard and permission transitions on both platforms. [Built for Mars · Asking for notifications well](https://builtformars.com/ux-bites/asking-for-notifications-well) · [Built for Mars · Turn on notifications](https://builtformars.com/ux-bites/turn-on-notifications)
