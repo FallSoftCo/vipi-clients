@@ -152,6 +152,7 @@ def create_app(
     clock=None,
     web_provider_transport=None,
     store_providers=None,
+    legacy_provider_contracts=False,
     bot_transport=None,
     notification_transport=None,
     shared_verifier=None,
@@ -187,9 +188,12 @@ def create_app(
     from .subscriptions import Subscriptions
     from .bot import BotGateway
 
-    # No new purchases in the free product. Historical reconciliation belongs
-    # to its separate worker; the chat API never opens a store provider.
-    providers = {} if store_providers is None else store_providers
+    # Only the dedicated compatibility role owns the retained store and bot URLs.
+    providers = store_providers
+    if providers is None:
+        from .store_providers import providers_for
+
+        providers = providers_for(settings) if legacy_provider_contracts else {}
     subscriptions = Subscriptions(settings, db, providers, now)
     bot = BotGateway(settings, db, subscriptions, now, transport=bot_transport)
     from .events import InboxEvents, install as install_events
@@ -407,7 +411,18 @@ def create_app(
         )
 
     async def purchase_sync(p, store, credential):
-        raise DeliveryError("purchases_unavailable", 410)
+        if not legacy_provider_contracts:
+            raise DeliveryError("purchases_unavailable", 410)
+        await rate(p, "purchase-sync", 10)
+        async with db.sessions() as session:
+            user = await user_for(session, p, allow_restricted=True)
+        try:
+            return await subscriptions.sync(
+                user.id, store, credential, expected_subject=p.subject
+            )
+        except IntegrityError:
+            # Concurrent first claims must not reveal another account binding.
+            raise DeliveryError("purchase_sync_conflict", 409) from None
 
     @app.post("/v1/purchases/apple")
     async def apple_purchase(
@@ -423,13 +438,29 @@ def create_app(
 
     @app.get("/v1/bot/allowance")
     async def bot_allowance(p: Annotated[Principal, Depends(principal)]):
-        raise DeliveryError("bot_unavailable", 410)
+        if not legacy_provider_contracts:
+            raise DeliveryError("bot_unavailable", 410)
+        await rate(p, "bot-allowance", 30)
+        async with db.sessions() as session:
+            user = await user_for(session, p)
+        return await bot.allowance(user.id)
 
     @app.post("/v1/bot/messages")
     async def bot_message(
         body: BotInput, request: Request, p: Annotated[Principal, Depends(principal)]
     ):
-        raise DeliveryError("bot_unavailable", 410)
+        if not legacy_provider_contracts:
+            raise DeliveryError("bot_unavailable", 410)
+        await rate(p, "bot-messages", 10)
+        async with db.sessions() as session:
+            user = await user_for(session, p)
+            await phone_for(session, request, user)
+        return await bot.reply(
+            user.id,
+            str(body.request_id),
+            [item.model_dump() for item in body.messages],
+            body.consent_version,
+        )
 
     @app.post("/v1/bot/reports", status_code=202)
     async def bot_report(
@@ -437,7 +468,15 @@ def create_app(
         request: Request,
         p: Annotated[Principal, Depends(principal)],
     ):
-        raise DeliveryError("bot_unavailable", 410)
+        if not legacy_provider_contracts:
+            raise DeliveryError("bot_unavailable", 410)
+        await rate(p, "bot-reports", 5)
+        async with db.sessions() as session:
+            user = await user_for(session, p)
+            await phone_for(session, request, user)
+        return await bot.report(
+            user.id, str(body.request_id), body.reason, body.selected_reply
+        )
 
     @app.post("/v1/bot/local-reports", status_code=202)
     async def local_bot_report(
