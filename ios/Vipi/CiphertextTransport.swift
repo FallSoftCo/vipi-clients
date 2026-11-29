@@ -6,9 +6,17 @@ struct MediaUploadState: Decodable, Sendable {
     let state: String
     let ciphertext_bytes: Int
     let ciphertext_sha256: String
+    let upload_url: String?
+    let upload_method: String?
     func matches(_ part: MediaPart) -> Bool {
         id == part.blobID && ciphertext_bytes == part.ciphertextBytes && ciphertext_sha256 == part.ciphertextSHA256
     }
+}
+private struct MediaDownloadDescriptor: Decodable, Sendable {
+    let id: String
+    let ciphertext_bytes: Int
+    let ciphertext_sha256: String
+    let url: String?
 }
 private struct MediaServiceError: Decodable { let error: String }
 private final class NoCiphertextRedirects: NSObject, URLSessionTaskDelegate, Sendable {
@@ -46,21 +54,44 @@ final class CiphertextTransport: Sendable {
         http = URLSession(configuration: configuration, delegate: NoCiphertextRedirects(), delegateQueue: nil)
     }
     deinit { http.invalidateAndCancel() }
-    private func request(_ method: String, part: MediaPart, device: DeviceCredential, token: String) throws
-        -> URLRequest
+    private func request(_ method: String, path: String, accept: String, device: DeviceCredential, token: String)
+        -> URLRequest?
     {
-        try part.validate()
-        guard let url = URL(string: "/v1/media/\(part.blobID)/ciphertext", relativeTo: endpoint)?.absoluteURL else {
-            throw ServiceFailure(status: 0, code: "invalid_request")
-        }
+        guard let url = URL(string: path, relativeTo: endpoint)?.absoluteURL else { return nil }
         var request = URLRequest(url: url)
         request.httpMethod = method
         request.setValue("Bearer " + token, forHTTPHeaderField: "Authorization")
         request.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
         request.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
-        request.setValue(
-            method == "GET" ? "application/octet-stream" : "application/json", forHTTPHeaderField: "Accept")
+        request.setValue(accept, forHTTPHeaderField: "Accept")
         return request
+    }
+    private func request(_ method: String, part: MediaPart, device: DeviceCredential, token: String) throws
+        -> URLRequest
+    {
+        try part.validate()
+        guard
+            let req = request(
+                method, path: "/v1/media/\(part.blobID)/ciphertext",
+                accept: method == "GET" ? "application/octet-stream" : "application/json",
+                device: device, token: token)
+        else {
+            throw ServiceFailure(status: 0, code: "invalid_request")
+        }
+        return req
+    }
+    private func validatedExternalURL(_ raw: String) throws -> URL {
+        guard let url = URL(string: raw), let scheme = url.scheme?.lowercased(), url.user == nil, url.password == nil,
+            url.fragment == nil
+        else {
+            throw ServiceFailure(status: 0, code: "invalid_media_response")
+        }
+        var permitted = scheme == "https"
+        #if DEBUG
+        permitted = permitted || (scheme == "http" && url.host == "127.0.0.1")
+        #endif
+        guard permitted else { throw ServiceFailure(status: 0, code: "invalid_media_response") }
+        return url
     }
     private func smallBody(_ stream: URLSession.AsyncBytes) async throws -> Data {
         var data = Data()
@@ -118,62 +149,140 @@ final class CiphertextTransport: Sendable {
             return state
         }
     }
+    func uploadDirect(_ part: MediaPart, source: URL, to rawURL: String, method: String = "PUT") async throws {
+        try part.validate()
+        guard method == "PUT" else { throw ServiceFailure(status: 0, code: "invalid_media_response") }
+        let values = try source.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey])
+        guard values.isRegularFile == true, values.fileSize == part.ciphertextBytes else {
+            throw MediaCryptography.Failure.invalidFile
+        }
+        let targetURL = try validatedExternalURL(rawURL)
+        var request = URLRequest(url: targetURL)
+        request.httpMethod = "PUT"
+        request.setValue("application/octet-stream", forHTTPHeaderField: "Content-Type")
+        request.setValue(String(part.ciphertextBytes), forHTTPHeaderField: "Content-Length")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        guard let input = InputStream(url: source) else { throw MediaCryptography.Failure.invalidFile }
+        request.httpBodyStream = input
+        let (stream, response) = try await http.bytes(for: request)
+        defer { stream.task.cancel() }
+        guard let response = response as? HTTPURLResponse else {
+            throw ServiceFailure(status: 0, code: "invalid_response")
+        }
+        let data = try await smallBody(stream)
+        try checked(response, body: data)
+    }
     func download(_ part: MediaPart, destination: URL, device: DeviceCredential) async throws -> URL {
         try part.validate()
-        return try await authenticated { token in
-            let request = try self.request("GET", part: part, device: device, token: token)
-            let (stream, response) = try await self.http.bytes(for: request)
+        if endpoint.scheme?.lowercased() == "https" {
+            let descriptor = try await fetchDownloadDescriptor(part, device: device)
+            if let rawURL = descriptor.url {
+                return try await downloadStream(
+                    part, request: URLRequest(url: try validatedExternalURL(rawURL)),
+                    requireHashHeader: false, destination: destination)
+            }
+            return try await downloadOriginCiphertext(part, destination: destination, device: device)
+        }
+        do {
+            return try await downloadOriginCiphertext(part, destination: destination, device: device)
+        } catch let error as ServiceFailure where error.status == 409 && error.code == "media_direct_download_required" {
+            let descriptor = try await fetchDownloadDescriptor(part, device: device)
+            guard let rawURL = descriptor.url else { throw ServiceFailure(status: 0, code: "invalid_media_response") }
+            return try await downloadStream(
+                part, request: URLRequest(url: try validatedExternalURL(rawURL)),
+                requireHashHeader: false, destination: destination)
+        }
+    }
+    private func fetchDownloadDescriptor(_ part: MediaPart, device: DeviceCredential) async throws
+        -> MediaDownloadDescriptor
+    {
+        try await authenticated { token in
+            guard
+                let req = self.request(
+                    "GET", path: "/v1/media/\(part.blobID)/download",
+                    accept: "application/json", device: device, token: token)
+            else {
+                throw ServiceFailure(status: 0, code: "invalid_request")
+            }
+            let (stream, response) = try await self.http.bytes(for: req)
             defer { stream.task.cancel() }
             guard let response = response as? HTTPURLResponse else {
                 throw ServiceFailure(status: 0, code: "invalid_response")
             }
-            if !(200...299).contains(response.statusCode) {
-                try self.checked(response, body: try await self.smallBody(stream))
-            }
-            guard response.expectedContentLength == Int64(part.ciphertextBytes),
-                response.value(forHTTPHeaderField: "X-Ciphertext-SHA256") == part.ciphertextSHA256
+            let data = try await self.smallBody(stream)
+            try self.checked(response, body: data)
+            let descriptor = try JSONDecoder().decode(MediaDownloadDescriptor.self, from: data)
+            guard descriptor.id == part.blobID, descriptor.ciphertext_bytes == part.ciphertextBytes,
+                descriptor.ciphertext_sha256 == part.ciphertextSHA256
             else {
                 throw MediaCryptography.Failure.authentication
             }
-            let temporary = destination.deletingLastPathComponent().appendingPathComponent("download-\(UUID()).partial")
-            guard
-                FileManager.default.createFile(
-                    atPath: temporary.path, contents: nil, attributes: [.posixPermissions: 0o600])
-            else {
-                throw MediaCryptography.Failure.invalidFile
-            }
-            defer { try? FileManager.default.removeItem(at: temporary) }
-            let output = try FileHandle(forWritingTo: temporary)
-            defer { try? output.close() }
-            var digest = SHA256(), count = 0, buffer = Data()
-            buffer.reserveCapacity(65536)
-            for try await byte in stream {
-                count += 1
-                guard count <= part.ciphertextBytes else { throw MediaCryptography.Failure.authentication }
-                buffer.append(byte)
-                if buffer.count == 65536 {
-                    try Task.checkCancellation()
-                    digest.update(data: buffer)
-                    try output.write(contentsOf: buffer)
-                    buffer.removeAll(keepingCapacity: true)
-                }
-            }
-            digest.update(data: buffer)
-            try output.write(contentsOf: buffer)
-            let hash = digest.finalize().map { String(format: "%02x", $0) }.joined()
-            guard count == part.ciphertextBytes, hash == part.ciphertextSHA256 else {
-                throw MediaCryptography.Failure.authentication
-            }
-            try output.synchronize()
-            try output.close()
-            try Task.checkCancellation()
-            if FileManager.default.fileExists(atPath: destination.path) {
-                _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
-            } else {
-                try FileManager.default.moveItem(at: temporary, to: destination)
-            }
-            try MediaDurability.sync(destination)
-            return destination
+            return descriptor
         }
+    }
+    private func downloadOriginCiphertext(_ part: MediaPart, destination: URL, device: DeviceCredential) async throws
+        -> URL
+    {
+        try await authenticated { token in
+            let request = try self.request("GET", part: part, device: device, token: token)
+            return try await self.downloadStream(
+                part, request: request, requireHashHeader: true, destination: destination)
+        }
+    }
+    private func downloadStream(
+        _ part: MediaPart, request: URLRequest, requireHashHeader: Bool, destination: URL
+    ) async throws -> URL {
+        let (stream, response) = try await http.bytes(for: request)
+        defer { stream.task.cancel() }
+        guard let response = response as? HTTPURLResponse else {
+            throw ServiceFailure(status: 0, code: "invalid_response")
+        }
+        if !(200...299).contains(response.statusCode) {
+            try checked(response, body: try await smallBody(stream))
+        }
+        guard response.expectedContentLength == Int64(part.ciphertextBytes),
+            !requireHashHeader || response.value(forHTTPHeaderField: "X-Ciphertext-SHA256") == part.ciphertextSHA256
+        else {
+            throw MediaCryptography.Failure.authentication
+        }
+        let temporary = destination.deletingLastPathComponent().appendingPathComponent("download-\(UUID()).partial")
+        guard
+            FileManager.default.createFile(
+                atPath: temporary.path, contents: nil, attributes: [.posixPermissions: 0o600])
+        else {
+            throw MediaCryptography.Failure.invalidFile
+        }
+        defer { try? FileManager.default.removeItem(at: temporary) }
+        let output = try FileHandle(forWritingTo: temporary)
+        defer { try? output.close() }
+        var digest = SHA256(), count = 0, buffer = Data()
+        buffer.reserveCapacity(65536)
+        for try await byte in stream {
+            count += 1
+            guard count <= part.ciphertextBytes else { throw MediaCryptography.Failure.authentication }
+            buffer.append(byte)
+            if buffer.count == 65536 {
+                try Task.checkCancellation()
+                digest.update(data: buffer)
+                try output.write(contentsOf: buffer)
+                buffer.removeAll(keepingCapacity: true)
+            }
+        }
+        digest.update(data: buffer)
+        try output.write(contentsOf: buffer)
+        let hash = digest.finalize().map { String(format: "%02x", $0) }.joined()
+        guard count == part.ciphertextBytes, hash == part.ciphertextSHA256 else {
+            throw MediaCryptography.Failure.authentication
+        }
+        try output.synchronize()
+        try output.close()
+        try Task.checkCancellation()
+        if FileManager.default.fileExists(atPath: destination.path) {
+            _ = try FileManager.default.replaceItemAt(destination, withItemAt: temporary)
+        } else {
+            try FileManager.default.moveItem(at: temporary, to: destination)
+        }
+        try MediaDurability.sync(destination)
+        return destination
     }
 }

@@ -847,10 +847,14 @@ internal class ChatSession(
 
     suspend fun activateInvitation(token: String, ownerSecret: String) {
         check(ready && profile != null && !needsReauthentication)
-        check(request(
-            "POST", "/v1/invitations/activate",
-            JSONObject().put("token", token).put("owner_secret", ownerSecret),
-        ).getBoolean("activated"))
+        check(
+            request(
+                    "POST",
+                    "/v1/invitations/activate",
+                    JSONObject().put("token", token).put("owner_secret", ownerSecret),
+                )
+                .getBoolean("activated")
+        )
     }
 
     suspend fun claimInvitation(token: String): ChatProfile? {

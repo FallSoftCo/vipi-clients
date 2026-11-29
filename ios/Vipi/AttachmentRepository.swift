@@ -196,7 +196,18 @@ final class AttachmentRepository: Sendable {
             guard state.matches(part) else { throw ServiceFailure(status: 0, code: "invalid_media_response") }
             switch state.state {
             case "ready": break
-            case "uploading": _ = try await bytes.upload(part, source: ciphertext(part), device: device)
+            case "uploading":
+                if let uploadURL = state.upload_url {
+                    try await bytes.uploadDirect(
+                        part, source: ciphertext(part), to: uploadURL, method: state.upload_method ?? "PUT")
+                    let completed: MediaUploadState = try await api.request(
+                        "POST", "/v1/media/uploads/\(part.blobID)/complete", body: nil, device: device)
+                    guard completed.state == "ready", completed.matches(part) else {
+                        throw ServiceFailure(status: 0, code: "invalid_media_response")
+                    }
+                } else {
+                    _ = try await bytes.upload(part, source: ciphertext(part), device: device)
+                }
             default: throw ServiceFailure(status: 404, code: "media_unavailable")
             }
         }

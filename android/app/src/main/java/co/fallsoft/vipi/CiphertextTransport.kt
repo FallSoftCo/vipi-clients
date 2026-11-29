@@ -55,22 +55,69 @@ internal class CiphertextTransport(
 
     private fun request(
         method: String,
-        part: MediaPart,
+        path: String,
+        accept: String,
         device: DeviceCredential,
         token: String,
         body: RequestBody? = null,
     ): Request =
         Request.Builder()
-            .url(base.newBuilder().encodedPath("/v1/media/${part.blobId}/ciphertext").build())
+            .url(base.newBuilder().encodedPath(path).build())
             .method(method, body)
             .header("Authorization", "Bearer $token")
             .header("X-Vipi-Device-ID", device.id.toString())
             .header("X-Vipi-Device-Secret", device.secret)
-            .header(
-                "Accept",
-                if (method == "GET") "application/octet-stream" else "application/json",
-            )
+            .header("Accept", accept)
             .build()
+
+    private fun request(
+        method: String,
+        part: MediaPart,
+        device: DeviceCredential,
+        token: String,
+        body: RequestBody? = null,
+    ): Request =
+        request(
+            method,
+            "/v1/media/${part.blobId}/ciphertext",
+            if (method == "GET") "application/octet-stream" else "application/json",
+            device,
+            token,
+            body,
+        )
+
+    private fun validatedExternalUrl(raw: String): okhttp3.HttpUrl {
+        val url = raw.toHttpUrl()
+        require(url.username.isEmpty() && url.password.isEmpty() && url.fragment == null)
+        require(
+            url.isHttps || (BuildConfig.DEBUG && url.scheme == "http" && url.host == "127.0.0.1")
+        )
+        return url
+    }
+
+    private fun streamingBody(part: MediaPart, source: File): RequestBody =
+        object : RequestBody() {
+            override fun contentType() = "application/octet-stream".toMediaType()
+
+            override fun contentLength() = part.ciphertextBytes
+
+            override fun writeTo(sink: BufferedSink) {
+                source.inputStream().use { input ->
+                    val buffer = ByteArray(65536)
+                    var count = 0L
+                    while (true) {
+                        val size = input.read(buffer)
+                        if (size < 0) break
+                        count += size
+                        if (count > part.ciphertextBytes)
+                            throw IOException("Encrypted attachment changed during upload")
+                        sink.write(buffer, 0, size)
+                    }
+                    if (count != part.ciphertextBytes)
+                        throw IOException("Encrypted attachment changed during upload")
+                }
+            }
+        }
 
     private fun json(response: Response): JSONObject {
         val source = response.body?.source() ?: throw IOException("Empty media response")
@@ -135,29 +182,7 @@ internal class CiphertextTransport(
         require(source.isFile && source.length() == part.ciphertextBytes) {
             "Encrypted attachment is missing or incomplete"
         }
-        val body =
-            object : RequestBody() {
-                override fun contentType() = "application/octet-stream".toMediaType()
-
-                override fun contentLength() = part.ciphertextBytes
-
-                override fun writeTo(sink: BufferedSink) {
-                    source.inputStream().use { input ->
-                        val buffer = ByteArray(65536)
-                        var count = 0L
-                        while (true) {
-                            val size = input.read(buffer)
-                            if (size < 0) break
-                            count += size
-                            if (count > part.ciphertextBytes)
-                                throw IOException("Encrypted attachment changed during upload")
-                            sink.write(buffer, 0, size)
-                        }
-                        if (count != part.ciphertextBytes)
-                            throw IOException("Encrypted attachment changed during upload")
-                    }
-                }
-            }
+        val body = streamingBody(part, source)
         return authenticated { token ->
             execute(request("PUT", part, device, token, body)) { response, active ->
                 active()
@@ -174,50 +199,149 @@ internal class CiphertextTransport(
         }
     }
 
+    suspend fun uploadDirect(
+        part: MediaPart,
+        source: File,
+        rawUrl: String,
+        method: String = "PUT",
+    ) {
+        part.validate()
+        require(method == "PUT") { "Unsupported direct media upload method" }
+        require(source.isFile && source.length() == part.ciphertextBytes) {
+            "Encrypted attachment is missing or incomplete"
+        }
+        val target = validatedExternalUrl(rawUrl)
+        val req =
+            Request.Builder()
+                .url(target)
+                .method("PUT", streamingBody(part, source))
+                .header("Accept", "application/json")
+                .build()
+        execute(req) { response, active ->
+            active()
+            checked(response)
+            Unit
+        }
+    }
+
     suspend fun download(part: MediaPart, destination: File, device: DeviceCredential): File {
         part.validate()
         require(destination.parentFile?.isDirectory == true)
-        return authenticated { token ->
-            execute(request("GET", part, device, token)) { response, active ->
-                checked(response)
-                require(response.header("Content-Length")?.toLongOrNull() == part.ciphertextBytes)
-                require(response.header("X-Ciphertext-SHA256") == part.ciphertextSHA256)
-                val temporary = File.createTempFile("download-", ".partial", destination.parentFile)
-                try {
-                    val digest = MessageDigest.getInstance("SHA-256")
-                    var count = 0L
-                    response.body!!.byteStream().use { input ->
-                        FileOutputStream(temporary).use { output ->
-                            val buffer = ByteArray(65536)
-                            while (true) {
-                                active()
-                                val size = input.read(buffer)
-                                if (size < 0) break
-                                count += size
-                                require(count <= part.ciphertextBytes) {
-                                    "Attachment download is too large"
-                                }
-                                digest.update(buffer, 0, size)
-                                output.write(buffer, 0, size)
-                            }
-                            require(
-                                count == part.ciphertextBytes &&
-                                    digest.digest().joinToString("") { "%02x".format(it) } ==
-                                        part.ciphertextSHA256
-                            ) {
-                                "Attachment download is incomplete or corrupt"
-                            }
-                            output.flush()
-                            output.fd.sync()
-                        }
+        if (base.isHttps) {
+            val signedUrl = fetchDownloadUrl(part, device)
+            return if (signedUrl != null) {
+                downloadStream(
+                    part,
+                    Request.Builder().url(validatedExternalUrl(signedUrl)).get().build(),
+                    requireHashHeader = false,
+                    destination = destination,
+                )
+            } else {
+                downloadOriginCiphertext(part, destination, device)
+            }
+        }
+        return try {
+            downloadOriginCiphertext(part, destination, device)
+        } catch (error: ServiceFailure) {
+            if (error.status == 409 && error.code == "media_direct_download_required") {
+                val signedUrl =
+                    requireNotNull(fetchDownloadUrl(part, device)) {
+                        "Missing signed download URL"
                     }
-                    active()
-                    MediaCryptography.publish(temporary, destination)
-                    destination
-                } finally {
-                    temporary.delete()
-                }
+                downloadStream(
+                    part,
+                    Request.Builder().url(validatedExternalUrl(signedUrl)).get().build(),
+                    requireHashHeader = false,
+                    destination = destination,
+                )
+            } else {
+                throw error
             }
         }
     }
+
+    private suspend fun fetchDownloadUrl(part: MediaPart, device: DeviceCredential): String? =
+        authenticated { token ->
+            execute(
+                request(
+                    "GET",
+                    "/v1/media/${part.blobId}/download",
+                    "application/json",
+                    device,
+                    token,
+                )
+            ) { response, active ->
+                active()
+                checked(response)
+                val payload = json(response)
+                require(
+                    payload.getString("id") == part.blobId.toString() &&
+                        payload.getLong("ciphertext_bytes") == part.ciphertextBytes &&
+                        payload.getString("ciphertext_sha256") == part.ciphertextSHA256
+                )
+                payload.optString("url", "").ifEmpty { null }
+            }
+        }
+
+    private suspend fun downloadOriginCiphertext(
+        part: MediaPart,
+        destination: File,
+        device: DeviceCredential,
+    ): File = authenticated { token ->
+        downloadStream(
+            part,
+            request("GET", part, device, token),
+            requireHashHeader = true,
+            destination = destination,
+        )
+    }
+
+    private suspend fun downloadStream(
+        part: MediaPart,
+        req: Request,
+        requireHashHeader: Boolean,
+        destination: File,
+    ): File =
+        execute(req) { response, active ->
+            checked(response)
+            require(response.header("Content-Length")?.toLongOrNull() == part.ciphertextBytes)
+            if (requireHashHeader) {
+                require(response.header("X-Ciphertext-SHA256") == part.ciphertextSHA256)
+            }
+            val temporary = File.createTempFile("download-", ".partial", destination.parentFile)
+            try {
+                val digest = MessageDigest.getInstance("SHA-256")
+                var count = 0L
+                response.body!!.byteStream().use { input ->
+                    FileOutputStream(temporary).use { output ->
+                        val buffer = ByteArray(65536)
+                        while (true) {
+                            active()
+                            val size = input.read(buffer)
+                            if (size < 0) break
+                            count += size
+                            require(count <= part.ciphertextBytes) {
+                                "Attachment download is too large"
+                            }
+                            digest.update(buffer, 0, size)
+                            output.write(buffer, 0, size)
+                        }
+                        require(
+                            count == part.ciphertextBytes &&
+                                digest.digest().joinToString("") { "%02x".format(it) } ==
+                                    part.ciphertextSHA256
+                        ) {
+                            "Attachment download is incomplete or corrupt"
+                        }
+                        output.flush()
+                        output.fd.sync()
+                    }
+                }
+                active()
+                MediaCryptography.publish(temporary, destination)
+                destination
+            } finally {
+                temporary.delete()
+            }
+        }
 }

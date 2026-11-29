@@ -140,8 +140,15 @@ internal class ServiceClient(
     ) = exchange(method, path, body, device, query, groupProtocol = false)
 
     suspend fun draftInvitation(): JSONObject =
-        exchange("POST", "/v1/invitations/draft", null, null, emptyMap(),
-            groupProtocol = false, authenticated = false)
+        exchange(
+            "POST",
+            "/v1/invitations/draft",
+            null,
+            null,
+            emptyMap(),
+            groupProtocol = false,
+            authenticated = false,
+        )
 
     override suspend fun groupInboxRequest(
         method: String,
