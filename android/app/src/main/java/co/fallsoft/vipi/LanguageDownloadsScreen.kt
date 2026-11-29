@@ -1,7 +1,9 @@
 package co.fallsoft.vipi
 
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Download
@@ -63,6 +65,32 @@ internal fun LanguageDownloadsScreen(model: VipiModel) {
     )
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+internal fun PairDownloadsSheet(pair: DownloadPair, onDismiss: () -> Unit) {
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        val downloads = remember { LanguageDownloads() }
+        DisposableEffect(downloads) { onDispose { downloads.close() } }
+        Column(
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.ui_e7cde359a05e),
+                style = MaterialTheme.typography.headlineSmall,
+            )
+            PairDownloadControls(
+                pair,
+                downloads,
+                "${languageName(pair.source)} → ${languageName(pair.target)}",
+            )
+            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
+                Text(stringResource(R.string.continue_action))
+            }
+        }
+    }
+}
+
 @Composable
 internal fun LanguageDownloadsContent(
     source: String,
@@ -71,26 +99,7 @@ internal fun LanguageDownloadsContent(
     onTarget: (String) -> Unit,
     downloads: LanguageDownloads,
 ) {
-    val mobileDataDescription = stringResource(R.string.ui_115f6d951109)
-    val checkingDescription = stringResource(R.string.ui_66201beae1d2)
-    val operationDescription = downloads.operation?.let { stringResource(it.label) }
     val voices = rememberPracticeOptions()
-    val pair = DownloadPair(source, target)
-    val scope = rememberCoroutineScope()
-    val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var cellular by rememberSaveable { mutableStateOf(false) }
-    var confirmRemoval by remember(pair) { mutableStateOf(false) }
-    LaunchedEffect(pair, downloads) { downloads.refresh(pair) }
-    DisposableEffect(lifecycle, pair, downloads) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) scope.launch { downloads.refresh(pair) }
-        }
-        lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.removeObserver(observer)
-            downloads.invalidate()
-        }
-    }
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Text(
             stringResource(R.string.ui_79a7ada4e1f1),
@@ -112,6 +121,35 @@ internal fun LanguageDownloadsContent(
         )
         if (voices.missingVoice(target))
             Text(stringResource(R.string.voice_download_needed, languageName(target)))
+        PairDownloadControls(DownloadPair(source, target), downloads)
+    }
+}
+
+@Composable
+private fun PairDownloadControls(
+    pair: DownloadPair,
+    downloads: LanguageDownloads,
+    title: String = stringResource(R.string.ui_e7cde359a05e),
+) {
+    val mobileDataDescription = stringResource(R.string.ui_115f6d951109)
+    val checkingDescription = stringResource(R.string.ui_66201beae1d2)
+    val operationDescription = downloads.operation?.let { stringResource(it.label) }
+    val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var cellular by rememberSaveable { mutableStateOf(false) }
+    var confirmRemoval by remember(pair) { mutableStateOf(false) }
+    LaunchedEffect(pair, downloads) { downloads.refresh(pair) }
+    DisposableEffect(lifecycle, pair, downloads) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) scope.launch { downloads.refresh(pair) }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.removeObserver(observer)
+            downloads.invalidate()
+        }
+    }
+    Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         Surface(
             shape = MaterialTheme.shapes.large,
             color = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -133,7 +171,7 @@ internal fun LanguageDownloadsContent(
                     )
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
                         Text(
-                            stringResource(R.string.ui_2e8bd38513f3),
+                            title,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
@@ -143,8 +181,8 @@ internal fun LanguageDownloadsContent(
                                 downloads.ready ->
                                     stringResource(
                                         R.string.languages_ready,
-                                        languageName(source),
-                                        languageName(target),
+                                        languageName(pair.source),
+                                        languageName(pair.target),
                                     )
                                 downloads.installed == null ->
                                     stringResource(R.string.languages_status_unavailable)
@@ -180,7 +218,7 @@ internal fun LanguageDownloadsContent(
                             onClick = { scope.launch { downloads.download(cellular) } },
                             modifier = Modifier.fillMaxWidth(),
                         ) {
-                            Text(stringResource(R.string.ui_5b80e534fb0c))
+                            Text(stringResource(R.string.lookup_download))
                         }
                     }
                     TextButton(onClick = { scope.launch { downloads.refresh(pair) } }) {

@@ -380,7 +380,7 @@
     <string name="languages_checking">이 휴대전화 확인 중…</string>
     <string name="languages_ready">%1$s 및 %2$s 전체 메시지 오프라인 번역이 준비되었습니다.</string>
     <string name="languages_status_unavailable">다운로드 상태를 확인할 수 없습니다.</string>
-    <string name="languages_download_explanation">전체 메시지를 오프라인으로 번역하려면 언어를 다운로드하세요.</string>
+    <string name="languages_download_explanation">언어를 다운로드하면 이 기기에서 단어와 메시지 전체를 번역할 수 있어요.</string>
     <string name="show_full_translation_language">%1$s 전체 번역 보기</string>
     <string name="translating_language">%1$s로 번역 중…</string>
     <string name="voice_download_needed">휴대전화 음성 설정에서 %1$s 음성을 다운로드한 후 다시 시도하세요.</string>

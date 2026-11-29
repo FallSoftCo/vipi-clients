@@ -33,4 +33,8 @@
     <string name="inbox_account_detail">채팅은 Signal 프로토콜로 종단 간 암호화됩니다.</string>
     <string name="inbox_sign_in">로그인</string>
     <string name="inbox_invited_account">로그인하고 @%1$s 님과 대화하세요.</string>
+    <string name="mambo_download_optional">먼저 내장 예시를 사용해 보세요. 내 메시지를 번역하려면 언어를 다운로드하세요.</string>
+    <string name="mambo_download_personal">내 메시지에 사용할 %1$s 설정</string>
+    <string name="mambo_bundled_example">내장 예시 · %1$s → %2$s</string>
+    <string name="mambo_bundled_hint">길게 누르면 원문이 보이고, 탭하면 스페인어 음성을 들을 수 있어요.</string>
 </resources>

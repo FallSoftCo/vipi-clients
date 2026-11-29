@@ -16,7 +16,7 @@
     <string name="languages_checking">Checking this phone…</string>
     <string name="languages_ready">%1$s and %2$s are ready for full-message translation offline.</string>
     <string name="languages_status_unavailable">Download status isn’t available.</string>
-    <string name="languages_download_explanation">Download your languages for full-message translation offline.</string>
+    <string name="languages_download_explanation">Download your languages to translate words and full messages on this device.</string>
     <string name="show_full_translation_language">Show full translation in %1$s</string>
     <string name="translating_language">Translating to %1$s…</string>
     <string name="voice_download_needed">Download a %1$s voice in your phone’s speech settings, then retry.</string>
