@@ -1,0 +1,44 @@
+{
+  "devices": 3072,
+  "group_count": 192,
+  "members": 16,
+  "offer_seconds": 60,
+  "offered_group_sends": 720,
+  "delivered_envelopes": 10800,
+  "durable_delivered": 10800,
+  "backend_pids": [
+    3190018,
+    3190019,
+    3190020,
+    3190021
+  ],
+  "gateway_worker_count": 4,
+  "counts": {
+    "http_45533": 360,
+    "stream_gateway_1": 5400,
+    "stream_gateway_0": 5400,
+    "stream_ack": 10800,
+    "http_45534": 360,
+    "verified_replays": 8
+  },
+  "accept_ms": {
+    "p50": 52.6,
+    "p95": 62.1,
+    "p99": 67.5
+  },
+  "recipient_ms": {
+    "p50": 70.6,
+    "p95": 102.9,
+    "p99": 193.8
+  },
+  "last_confirmation_ms": {
+    "p50": 127.3,
+    "p95": 197.0,
+    "p99": 335.8
+  },
+  "generator_lag_ms": {
+    "p50": 0.6,
+    "p95": 1.1,
+    "p99": 1.6
+  }
+}

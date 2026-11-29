@@ -273,3 +273,35 @@ async def test_purchase_api_never_dispatches_or_persists_tokens(db, store, field
     finally:
         await app.state.bot.close()
         await app.state.pubsub_verifier.close()
+
+
+@pytest.mark.parametrize(
+    "store,field", [("apple", "signed_transaction_info"), ("google", "purchase_token")]
+)
+async def test_dedicated_legacy_role_restores_existing_store_identity(db, store, field):
+    provider = Provider(purchase(store=store))
+    app = create_app(
+        settings(),
+        database=db,
+        verifier=TestVerifier(),
+        clock=lambda: NOW,
+        store_providers={store: provider},
+        legacy_provider_contracts=True,
+    )
+    try:
+        async with httpx.AsyncClient(
+            transport=httpx.ASGITransport(app=app), base_url="https://test"
+        ) as api:
+            user, _, headers = await identity(api, "alice")
+            body = {field: "synthetic-owner-store-credential"}
+            url = "/v1/purchases/" + store
+            assert (await api.post(url, json=body)).status_code == 401
+            assert provider.calls == 0
+            result = await api.post(url, headers=headers, json=body)
+            assert result.status_code == 200, result.text
+            assert result.json()["app_account_token"] == user["id"]
+            assert result.json()["base"]["access_source"] == "store"
+            assert provider.calls == provider.ack == 1
+    finally:
+        await app.state.bot.close()
+        await app.state.pubsub_verifier.close()

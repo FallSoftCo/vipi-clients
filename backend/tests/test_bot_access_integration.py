@@ -66,7 +66,7 @@ def auth(who):
 
 
 @asynccontextmanager
-async def application(db, calls, **options):
+async def application(db, calls, *, legacy_provider_contracts=False, **options):
     def provider(request):
         calls.append(request)
         raise AssertionError("Disabled route contacted bot provider")
@@ -80,6 +80,7 @@ async def application(db, calls, **options):
         clock=lambda: NOW,
         store_providers={},
         bot_transport=httpx.MockTransport(provider),
+        legacy_provider_contracts=legacy_provider_contracts,
     )
     try:
         async with httpx.AsyncClient(
@@ -207,3 +208,31 @@ async def test_existing_device_preserves_fresh_auth_and_account_revocation_rules
                 "error": "recent_sign_in_required"
             }
             assert (await client.get(path, headers=registered)).status_code == 200
+
+
+async def test_legacy_allowance_and_reports_preserve_device_and_purchase_checks(
+    owned_accounts,
+):
+    calls = []
+    async with application(
+        owned_accounts, calls, legacy_provider_contracts=True
+    ) as client:
+        headers = await register(client)
+        allowance = await client.get("/v1/bot/allowance", headers=headers)
+        assert allowance.status_code == 200 and not allowance.json()["available"]
+        result = await send(client, headers)
+        assert result.status_code == 402 and result.json() == {
+            "error": "bot_subscription_required"
+        }
+        report = {
+            "request_id": str(uuid4()),
+            "reason": "other",
+            "selected_reply": "fixture",
+        }
+        result = await client.post(
+            "/v1/bot/reports", json=report, headers=auth("owner")
+        )
+        assert result.status_code == 401 and result.json() == {
+            "error": "device_revoked"
+        }
+        assert calls == []

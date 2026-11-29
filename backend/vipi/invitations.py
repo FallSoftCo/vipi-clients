@@ -29,6 +29,12 @@ JOIN_ORIGIN = "https://api.mambovipi.app/invite/join/"
 TOKEN = re.compile(r"[a-zA-Z0-9_-]{43}")
 
 
+def ready_for_schema(revisions, *, invitations_enabled):
+    return revisions == [INVITATION_HEAD] or (
+        not invitations_enabled and revisions == [PRE_INVITATION_HEAD]
+    )
+
+
 class ClaimInvitation(Input):
     token: SecretStr = Field(repr=False)
 

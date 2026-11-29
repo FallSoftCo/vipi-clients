@@ -24,6 +24,7 @@ class Principal:
     session_id: str
     authenticated_at: int
     authority: str = "vipi-production"
+    expires_at: int | None = None
 
 
 class RSAKeyCache:
@@ -173,7 +174,11 @@ class WorkOSVerifier(RSAKeyCache):
             if self.authority == FALLSOFT_VIPI.id:
                 subject = canonical_shared_subject(subject)
             return Principal(
-                subject, claims["sid"], claims["auth_time"], self.authority
+                subject,
+                claims["sid"],
+                claims["auth_time"],
+                self.authority,
+                claims["exp"],
             )
         except (ValueError, KeyError, TypeError, jwt.PyJWTError) as error:
             raise AuthenticationError("sign_in_required") from error

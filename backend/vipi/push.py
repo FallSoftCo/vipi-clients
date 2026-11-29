@@ -197,16 +197,29 @@ async def register(
 
 
 async def enqueue(session, device_id, now, expires_at, *, group_event=False):
+    await enqueue_devices(
+        session, [device_id], now, expires_at, group_event=group_event
+    )
+
+
+async def enqueue_devices(session, device_ids, now, expires_at, *, group_event=False):
+    if not device_ids:
+        return
     insert = (
         pg_insert if session.get_bind().dialect.name == "postgresql" else sqlite_insert
     )
     statement = insert(PushOutbox).values(
-        device_id=device_id,
-        generation=1,
-        next_attempt_at=now,
-        expires_at=expires_at,
-        attempts=0,
-        group_event=group_event,
+        [
+            dict(
+                device_id=device_id,
+                generation=1,
+                next_attempt_at=now,
+                expires_at=expires_at,
+                attempts=0,
+                group_event=group_event,
+            )
+            for device_id in device_ids
+        ]
     )
     await session.execute(
         statement.on_conflict_do_update(

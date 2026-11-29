@@ -1,0 +1,14 @@
+# Group fan-out qualification, November 29
+
+An isolated fixture ran on the same Hetzner host as production. It used its own PostgreSQL 16 cluster, loopback-only network, 6 CPU equivalent quota, and 4 GiB memory limit. Two HTTP processes and four foreground workers shared that cluster. Each of 192 separate groups had 16 authenticated devices and submitted one opaque, separately addressed envelope per recipient. The fixture verified every envelope ID and ciphertext on its recipient socket, durable acknowledgement, clearance of the stored ciphertext, and the last sender confirmation for each group. Sampled retries reused original group and envelope IDs.
+
+| Profile | Connected devices | Logical group sends/sec | Recipient envelopes/sec | Durable acknowledgements | Accept p95 | Recipient p95 | Last confirmation in group p95 |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: | ---: |
+| Legacy and stream | 3,072 | 8 | 120 | 7,200 of 7,200 | 65.2 ms | 99.9 ms | 189.1 ms |
+| Stream only | 3,072 | 12 | 180 | 10,800 of 10,800 | 62.1 ms | 102.9 ms | 197.0 ms |
+
+The first run used both transport modes on both gateway endpoints. Each profile ran for sixty seconds. The local test with two foreground workers hit database pool timeouts at 3,072 connections. The deployed layout uses four foreground workers and two HTTP workers. Its production pool and resource caps differ from the fixture. This evidence places a measured bound on the tested workload. It does not establish a service-wide ceiling, a long-duration result, a single very hot group profile, cross-machine capacity, or mobile-network latency. The batch preserves each separate recipient envelope, PostgreSQL commit visibility, stable roster locking, idempotence, and push-outbox ownership. Feature controls continue to use their previous eligibility path.
+
+Production switched the canonical delivery routes to the HTTP service on 26451 and events to the foreground service on 26452 in one Nginx reload. On the first private stage, the process stopped before application startup because the release root was missing group execute permission. The forward recovery fixed this, checked the inherited private profile route contract, and adopted the original healthy cohorts. The old listener was stopped and disabled after the old accepting workers had drained and HTTP counters had reached zero. Only two original hint-only WebSockets remained and their clients could reconnect to the new route. The old package remains available to the services and recovery procedures that use it.
+
+Public signed-out HTTP routes returned 401 and the WebSocket closed with 4401. Both new units are enabled and private readiness returned 200. The database remained on `20261126_01`. The production Nginx configuration digest is `49fea79eebd9a5b42d9a3a63c15c181836b3463d5de5b3e8a59d3ed19a88a05f`. Private stage and cutover evidence is under `/srv/fallsoft/staging/vipi-split-delivery-20261129-r01`.

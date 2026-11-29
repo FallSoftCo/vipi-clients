@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, Header, Request
@@ -48,9 +48,8 @@ from .config import Settings
 from .db import Block, Database, PushOutbox, PushToken, SurveyDecision, User
 from .delivery import CHAT_FEATURE_LEASE, DeliveryError, chat_features_version, utc
 from .invitations import (
-    INVITATION_HEAD,
-    PRE_INVITATION_HEAD,
     install as install_invitations,
+    ready_for_schema,
 )
 from .rates import consume
 from .prekeys import PublishInput, claim, inventory, publish
@@ -157,10 +156,14 @@ def create_app(
     clock=None,
     web_provider_transport=None,
     store_providers=None,
+    legacy_provider_contracts=False,
     bot_transport=None,
     notification_transport=None,
     shared_verifier=None,
+    serving_role: Literal["combined", "http", "foreground"] = "combined",
 ):
+    if serving_role not in ("combined", "http", "foreground"):
+        raise ValueError("Invalid Vipi serving role")
     if settings.recovery_hold:
         from .recovery_gate import held_application
 
@@ -189,12 +192,28 @@ def create_app(
         else:
             token_verifier = FixedVerifierSet(primary_verifier, link_verifier)
     now = clock or (lambda: datetime.now(UTC))
+    if serving_role == "foreground":
+        from .foreground_gateway import gateway_app
+
+        return gateway_app(
+            settings,
+            db,
+            token_verifier,
+            now,
+            owned_verifiers,
+            owns_database=database is None,
+        )
     from .subscriptions import Subscriptions
     from .bot import BotGateway
 
-    # No new purchases in the free product. Historical reconciliation belongs
-    # to its separate worker; the chat API never opens a store provider.
-    providers = {} if store_providers is None else store_providers
+    serve_foreground = serving_role == "combined"
+
+    # Only the dedicated compatibility role owns the retained store and bot URLs.
+    providers = store_providers
+    if providers is None:
+        from .store_providers import providers_for
+
+        providers = providers_for(settings) if legacy_provider_contracts else {}
     subscriptions = Subscriptions(settings, db, providers, now)
     bot = BotGateway(settings, db, subscriptions, now, transport=bot_transport)
     from .events import InboxEvents, install as install_events
@@ -206,7 +225,8 @@ def create_app(
         try:
             if isinstance(db, Database):
                 await db.check_admission()
-            await events.start()
+            if serve_foreground:
+                await events.start()
             yield
         finally:
             await events.close()
@@ -237,7 +257,8 @@ def create_app(
     app.state.subscriptions = subscriptions
     app.state.bot = bot
     app.state.events = events
-    install_events(app, settings, db, token_verifier, now, events)
+    if serve_foreground:
+        install_events(app, settings, db, token_verifier, now, events)
     from .web_deletion import install as install_web_deletion
 
     install_web_deletion(
@@ -340,7 +361,7 @@ def create_app(
         async with db.sessions() as session:
             await session.execute(text("SELECT 1"))
             if settings.environment in {"staging", "production"}:
-                if not events.ready.is_set():
+                if serve_foreground and not events.ready.is_set():
                     return JSONResponse(
                         {"status": "events_unavailable"}, status_code=503
                     )
@@ -349,8 +370,8 @@ def create_app(
                         text("SELECT version_num FROM alembic_version")
                     )
                 ).all()
-                if revisions != [INVITATION_HEAD] and (
-                    settings.invitations_enabled or revisions != [PRE_INVITATION_HEAD]
+                if not ready_for_schema(
+                    revisions, invitations_enabled=settings.invitations_enabled
                 ):
                     return JSONResponse(
                         {"status": "schema_unavailable"}, status_code=503
@@ -416,7 +437,18 @@ def create_app(
         )
 
     async def purchase_sync(p, store, credential):
-        raise DeliveryError("purchases_unavailable", 410)
+        if not legacy_provider_contracts:
+            raise DeliveryError("purchases_unavailable", 410)
+        await rate(p, "purchase-sync", 10)
+        async with db.sessions() as session:
+            user = await user_for(session, p, allow_restricted=True)
+        try:
+            return await subscriptions.sync(
+                user.id, store, credential, expected_subject=p.subject
+            )
+        except IntegrityError:
+            # Concurrent first claims must not reveal another account binding.
+            raise DeliveryError("purchase_sync_conflict", 409) from None
 
     @app.post("/v1/purchases/apple")
     async def apple_purchase(
@@ -432,13 +464,29 @@ def create_app(
 
     @app.get("/v1/bot/allowance")
     async def bot_allowance(p: Annotated[Principal, Depends(principal)]):
-        raise DeliveryError("bot_unavailable", 410)
+        if not legacy_provider_contracts:
+            raise DeliveryError("bot_unavailable", 410)
+        await rate(p, "bot-allowance", 30)
+        async with db.sessions() as session:
+            user = await user_for(session, p)
+        return await bot.allowance(user.id)
 
     @app.post("/v1/bot/messages")
     async def bot_message(
         body: BotInput, request: Request, p: Annotated[Principal, Depends(principal)]
     ):
-        raise DeliveryError("bot_unavailable", 410)
+        if not legacy_provider_contracts:
+            raise DeliveryError("bot_unavailable", 410)
+        await rate(p, "bot-messages", 10)
+        async with db.sessions() as session:
+            user = await user_for(session, p)
+            await phone_for(session, request, user)
+        return await bot.reply(
+            user.id,
+            str(body.request_id),
+            [item.model_dump() for item in body.messages],
+            body.consent_version,
+        )
 
     @app.post("/v1/bot/reports", status_code=202)
     async def bot_report(
@@ -446,7 +494,15 @@ def create_app(
         request: Request,
         p: Annotated[Principal, Depends(principal)],
     ):
-        raise DeliveryError("bot_unavailable", 410)
+        if not legacy_provider_contracts:
+            raise DeliveryError("bot_unavailable", 410)
+        await rate(p, "bot-reports", 5)
+        async with db.sessions() as session:
+            user = await user_for(session, p)
+            await phone_for(session, request, user)
+        return await bot.report(
+            user.id, str(body.request_id), body.reason, body.selected_reply
+        )
 
     @app.post("/v1/bot/local-reports", status_code=202)
     async def local_bot_report(

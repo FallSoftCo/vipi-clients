@@ -17,6 +17,45 @@ from .inbox import message_status, pending_page
 from .rates import consume
 
 
+def validate_attachments(body, settings):
+    if body.attachment_ids and not settings.media_enabled:
+        raise DeliveryError("media_unavailable", 404)
+    if len(set(body.attachment_ids)) != len(body.attachment_ids):
+        raise DeliveryError("invalid_media_references")
+
+
+def decode_ciphertext(body):
+    try:
+        return base64.b64decode(body.ciphertext, validate=True)
+    except (ValueError, binascii.Error):
+        raise DeliveryError("invalid_ciphertext") from None
+
+
+async def accept_message(session, body, ciphertext, user_id, device_id, settings, now):
+    value = await accept(
+        session,
+        Envelope(
+            str(body.id),
+            user_id,
+            device_id,
+            str(body.recipient_id),
+            str(body.recipient_device_id),
+            body.created_at,
+            ciphertext,
+            body.cipher_type,
+            tuple(str(ident) for ident in body.attachment_ids),
+            body.required_chat_features_version,
+        ),
+        now=now,
+        max_bytes=settings.max_message_bytes,
+        max_pending=settings.max_pending_per_recipient,
+        enqueue_push=True,
+        media_draining=settings.media_draining,
+        chat_features_enabled=settings.chat_features_enabled,
+    )
+    return message_status(value)
+
+
 def install(app, settings, db, now, principal, user_for, phone_for, rate):
     def reads_groups(request, user):
         return (
@@ -28,51 +67,17 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
     async def send(
         body: SendInput, request: Request, p: Annotated[Principal, Depends(principal)]
     ):
-        if body.attachment_ids and not settings.media_enabled:
-            raise DeliveryError("media_unavailable", 404)
-        if len(set(body.attachment_ids)) != len(body.attachment_ids):
-            raise DeliveryError("invalid_media_references")
+        validate_attachments(body, settings)
         await rate(p, "send", 120)
         # Every authenticated, unrestricted account can send. No trial clock,
         # receipt, purchase provider or billing outage participates in delivery.
-        try:
-            ciphertext = base64.b64decode(body.ciphertext, validate=True)
-        except (ValueError, binascii.Error):
-            raise DeliveryError("invalid_ciphertext")
+        ciphertext = decode_ciphertext(body)
         async with db.sessions.begin() as session:
             user = await user_for(session, p)
             device = await phone_for(session, request, user)
-            value = await accept(
-                session,
-                Envelope(
-                    str(body.id),
-                    user.id,
-                    device.id,
-                    str(body.recipient_id),
-                    str(body.recipient_device_id),
-                    body.created_at,
-                    ciphertext,
-                    body.cipher_type,
-                    tuple(str(ident) for ident in body.attachment_ids),
-                    body.required_chat_features_version,
-                ),
-                now=now(),
-                max_bytes=settings.max_message_bytes,
-                max_pending=settings.max_pending_per_recipient,
-                media_draining=settings.media_draining,
-                chat_features_enabled=settings.chat_features_enabled,
+            return await accept_message(
+                session, body, ciphertext, user.id, device.id, settings, now()
             )
-            if (
-                value.state == "accepted"
-                and not value.required_chat_features_version
-                and not (body.attachment_ids and settings.media_draining)
-            ):
-                from .push import enqueue
-
-                await enqueue(
-                    session, value.recipient_device_id, now(), value.expires_at
-                )
-            return message_status(value)
 
     @app.post("/v1/notifications/envelope")
     async def notification_envelope(body: NotificationEnvelopeInput, request: Request):
@@ -157,6 +162,7 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
                 device.id,
                 now=now(),
                 allow_groups=reads_groups(request, user),
+                stream_status=settings.delivery_stream_enabled,
             )
             return {"id": str(message_id), "state": state}
 
