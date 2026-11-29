@@ -48,8 +48,13 @@ def publish():
     history = read_json(activity_path)
     new_ids = {c['id'] for c in new_cards}
     assert len(new_ids)==len(new_cards) and new_ids
-    old_vipi = {c['id']:c for c in old if c['id'].startswith('vipi-studio-')}
-    assert set(old_vipi) <= new_ids, 'Removal requires a separate change'
+    previous_shelf_ids = {
+        card['id'] for card in old
+        if card['id'].startswith('vipi-studio-') and card['poster'].startswith(base + '/')
+    }
+    assert previous_shelf_ids <= new_ids, 'Removal requires a separate change'
+    other_ids = {card['id'] for card in old} - previous_shelf_ids
+    assert new_ids.isdisjoint(other_ids), 'This shelf cannot replace another collection’s card'
     old_markup = (out / 'showcase-static.html').read_text()
     new_urls = set()
     for c in new_cards:
