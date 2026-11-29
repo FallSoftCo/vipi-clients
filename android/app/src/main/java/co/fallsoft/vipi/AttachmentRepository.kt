@@ -436,7 +436,32 @@ internal class AttachmentRepository(
             )
             when (response.getString("state")) {
                 "ready" -> Unit
-                "uploading" -> bytes.upload(part, ciphertext(part), device)
+                "uploading" -> {
+                    val uploadUrl = response.optString("upload_url", "")
+                    if (uploadUrl.isNotEmpty()) {
+                        bytes.uploadDirect(
+                            part,
+                            ciphertext(part),
+                            uploadUrl,
+                            response.optString("upload_method", "PUT"),
+                        )
+                        val completed =
+                            api.request(
+                                "POST",
+                                "/v1/media/uploads/${part.blobId}/complete",
+                                null,
+                                device,
+                            )
+                        require(
+                            completed.getString("id") == part.blobId.toString() &&
+                                completed.getString("state") == "ready" &&
+                                completed.getLong("ciphertext_bytes") == part.ciphertextBytes &&
+                                completed.getString("ciphertext_sha256") == part.ciphertextSHA256
+                        )
+                    } else {
+                        bytes.upload(part, ciphertext(part), device)
+                    }
+                }
                 else -> throw ServiceFailure(404, "media_unavailable")
             }
         }

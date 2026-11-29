@@ -213,10 +213,16 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                             TextButton(onClick = model::retryInvitation) {
                                                 Text(stringResource(R.string.ui_d8b8392e2c54))
                                             }
-                                            TextButton(onClick = {
-                                                model.dismissInvitationError(discard = true)
-                                            }) {
-                                                Text(stringResource(R.string.dismiss_friend_invitation))
+                                            TextButton(
+                                                onClick = {
+                                                    model.dismissInvitationError(discard = true)
+                                                }
+                                            ) {
+                                                Text(
+                                                    stringResource(
+                                                        R.string.dismiss_friend_invitation
+                                                    )
+                                                )
                                             }
                                         }
                                     }

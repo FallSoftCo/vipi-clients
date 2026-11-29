@@ -116,8 +116,10 @@ internal constructor(
 
     internal var invitationError by mutableStateOf<Int?>(null)
         private set
+
     internal var waitingForInviter by mutableStateOf(false)
         private set
+
     internal var invitationAttempt by mutableStateOf(0)
         private set
 
@@ -411,9 +413,11 @@ internal constructor(
     internal suspend fun continueInvitation() {
         val account = authentication.userID ?: return
         if (deletion.active) return
-        chat?.takeIf { it.userID == account && it.ready && !it.needsReauthentication }?.let {
-            activateInvitationDrafts(it)
-        }
+        chat
+            ?.takeIf { it.userID == account && it.ready && !it.needsReauthentication }
+            ?.let {
+                activateInvitationDrafts(it)
+            }
         val pending = pendingInvitation ?: return
         if (pending.owner != null && pending.owner != account) {
             updateInvitation(null)
@@ -445,7 +449,8 @@ internal constructor(
 
         claiming = true
         try {
-            val inviter = pending.inviter ?: waitForInviter(active, pending.token, ::current) ?: return
+            val inviter =
+                pending.inviter ?: waitForInviter(active, pending.token, ::current) ?: return
             if (!current()) return
             updateInvitation(PendingInvitation(pending.token, account, inviter))
             active.saveInvitedFriend(inviter)
@@ -471,11 +476,15 @@ internal constructor(
     }
 
     private suspend fun waitForInviter(
-        active: ChatSession, token: String, current: () -> Boolean,
+        active: ChatSession,
+        token: String,
+        current: () -> Boolean,
     ): ChatProfile? {
         repeat(8) {
             if (!current()) return null
-            active.claimInvitation(token)?.let { return it }
+            active.claimInvitation(token)?.let {
+                return it
+            }
             waitingForInviter = true
             kotlinx.coroutines.delay(15_000)
         }
@@ -483,31 +492,39 @@ internal constructor(
     }
 
     private fun outgoingInvitations(): List<JSONObject> {
-        val items = inviteRecords.read("outgoing-invitations")?.optJSONArray("items") ?: return emptyList()
+        val items =
+            inviteRecords.read("outgoing-invitations")?.optJSONArray("items") ?: return emptyList()
         val now = java.time.Instant.now()
         return (0 until items.length()).map(items::getJSONObject).filter {
-            runCatching { java.time.Instant.parse(it.getString("expires_at")).isAfter(now) }.getOrDefault(false)
+            runCatching { java.time.Instant.parse(it.getString("expires_at")).isAfter(now) }
+                .getOrDefault(false)
         }
     }
 
     private fun saveOutgoingInvitations(items: List<JSONObject>) {
-        inviteRecords.write("outgoing-invitations", JSONObject().put("items", org.json.JSONArray(items)))
+        inviteRecords.write(
+            "outgoing-invitations",
+            JSONObject().put("items", org.json.JSONArray(items)),
+        )
     }
 
     internal suspend fun onboardingInvitationText(context: Context): String {
         if (chat?.ready == true && chat?.profile != null && chat?.userID == authentication.userID)
             return personalInvitationText(context)
         check(outgoingInvitations().size < 4)
-        val draft = try {
-            ServiceClient(authentication, "").draftInvitation()
-        } catch (failure: ServiceFailure) {
-            if (failure.code in setOf("invitation_endpoint_missing", "invitations_unavailable"))
-                return mamboShareMessage(context)
-            throw failure
-        }
+        val draft =
+            try {
+                ServiceClient(authentication, "").draftInvitation()
+            } catch (failure: ServiceFailure) {
+                if (failure.code in setOf("invitation_endpoint_missing", "invitations_unavailable"))
+                    return mamboShareMessage(context)
+                throw failure
+            }
         val url = draft.getString("url")
         require(FriendInvitationLink.token(url) != null)
-        require(java.time.Instant.parse(draft.getString("expires_at")).isAfter(java.time.Instant.now()))
+        require(
+            java.time.Instant.parse(draft.getString("expires_at")).isAfter(java.time.Instant.now())
+        )
         saveOutgoingInvitations(outgoingInvitations() + draft)
         return context.getString(R.string.onboarding_personal_invite, url)
     }

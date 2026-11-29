@@ -5,14 +5,18 @@ these records. The filesystem backend is the isolated vertical-slice store.
 """
 
 import asyncio
+import base64
 from datetime import timedelta
 import errno
 import fcntl
 import hashlib
+import hmac
 import os
 from contextlib import ExitStack, contextmanager
 from pathlib import Path
 from uuid import UUID, uuid4
+
+import httpx
 
 from fastapi import Request
 from pydantic import BaseModel, ConfigDict, Field
@@ -122,6 +126,8 @@ def metadata(blob):
 
 
 class CiphertextStore:
+    is_remote = False
+
     def __init__(self, root, *, volume_id=None, require_existing=False):
         self.root = Path(root)
         self.volume_id = str(volume_id) if volume_id is not None else None
@@ -140,6 +146,8 @@ class CiphertextStore:
 
     @classmethod
     def configured(cls, settings):
+        if settings.media_backend == "bunny":
+            return BunnyCiphertextStore.configured(settings)
         return cls(
             settings.media_storage_path,
             volume_id=settings.media_volume_id,
@@ -239,6 +247,111 @@ class CiphertextStore:
         return count == expected_size and digest.hexdigest() == expected_hash
 
 
+class BunnyCiphertextStore:
+    """Off-host ciphertext store backed by Bunny Storage + Token-Auth Pull Zone."""
+
+    is_remote = True
+
+    def __init__(
+        self,
+        *,
+        storage_zone,
+        storage_host,
+        storage_access_key,
+        pull_zone_url,
+        token_key,
+        upload_origin,
+        upload_secret,
+        transport=None,
+    ):
+        self.storage_zone = storage_zone
+        self.storage_host = storage_host
+        self.storage_access_key = storage_access_key
+        self.pull_zone_url = pull_zone_url.rstrip("/")
+        self.token_key = token_key
+        self.upload_origin = upload_origin.rstrip("/")
+        self.upload_secret = upload_secret
+        self.transport = transport
+
+    @classmethod
+    def configured(cls, settings, *, transport=None):
+        return cls(
+            storage_zone=settings.bunny_storage_zone,
+            storage_host=settings.bunny_storage_host,
+            storage_access_key=settings.bunny_storage_access_key.get_secret_value(),
+            pull_zone_url=settings.bunny_pull_zone_url,
+            token_key=settings.bunny_token_key.get_secret_value(),
+            upload_origin=settings.bunny_upload_origin,
+            upload_secret=settings.media_upload_secret.get_secret_value(),
+            transport=transport,
+        )
+
+    def object_name(self, ident):
+        assert str(UUID(ident)) == ident
+        return f"{ident}.ciphertext"
+
+    def upload_url(self, ident, expected_size, expected_hash, now, ttl_seconds):
+        assert str(UUID(ident)) == ident
+        exp = int(utc(now).timestamp()) + ttl_seconds
+        path = f"/v1/media/{ident}/ciphertext"
+        message = f"PUT:{path}:{expected_size}:{expected_hash}:{exp}".encode()
+        sig = hmac.new(self.upload_secret.encode(), message, hashlib.sha256).hexdigest()
+        return (
+            f"{self.upload_origin}{path}"
+            f"?exp={exp}&bytes={expected_size}&sha256={expected_hash}&sig={sig}"
+        )
+
+    def download_url(self, ident, now, ttl_seconds):
+        path = f"/{self.object_name(ident)}"
+        exp = int(utc(now).timestamp()) + ttl_seconds
+        digest = hashlib.sha256(f"{self.token_key}{path}{exp}".encode()).digest()
+        token = base64.urlsafe_b64encode(digest).decode().rstrip("=")
+        return f"{self.pull_zone_url}{path}?token={token}&expires={exp}"
+
+    def _client(self):
+        kwargs = {"timeout": 15.0}
+        if self.transport is not None:
+            kwargs["transport"] = self.transport
+        return httpx.Client(**kwargs)
+
+    def finalized_matches(self, ident, expected_size, expected_hash):
+        url = (
+            f"https://{self.storage_host}/{self.storage_zone}/{self.object_name(ident)}"
+        )
+        try:
+            with self._client() as client:
+                response = client.request(
+                    "DESCRIBE",
+                    url,
+                    headers={"AccessKey": self.storage_access_key},
+                )
+        except httpx.HTTPError:
+            return False
+        if response.status_code != 200:
+            return False
+        try:
+            info = response.json()
+        except ValueError:
+            return False
+        return (
+            info.get("Length") == expected_size
+            and str(info.get("Checksum", "")).lower() == expected_hash
+        )
+
+    def remove(self, ident):
+        url = (
+            f"https://{self.storage_host}/{self.storage_zone}/{self.object_name(ident)}"
+        )
+        try:
+            with self._client() as client:
+                response = client.delete(
+                    url, headers={"AccessKey": self.storage_access_key}
+                )
+        except httpx.HTTPError:
+            return False
+        return response.status_code in {200, 204, 404}
+
+
 async def storage_operation(function, *args):
     """Finish an outstanding filesystem operation before relinquishing its DB lock."""
     work = asyncio.create_task(asyncio.to_thread(function, *args))
@@ -312,6 +425,9 @@ async def check_capacity(session, store, settings, *, new_bytes=None):
         or count + added > settings.media_global_blobs
     ):
         raise DeliveryError("media_storage_full", 429)
+
+    if store.is_remote:
+        return
 
     with store.directory() as directory:
         space = os.fstatvfs(directory)
@@ -530,14 +646,30 @@ async def drain_cleanup(db, store, limit=100, *, ident=None):
     return removed
 
 
-def install(app, settings, db, principal, user_for, phone_for, rate, now):
-    store = CiphertextStore.configured(settings) if settings.media_enabled else None
-    if store is not None:
+def install(
+    app, settings, db, principal, user_for, phone_for, rate, now, *, store=None
+):
+    if store is None:
+        store = CiphertextStore.configured(settings) if settings.media_enabled else None
+    if store is not None and not store.is_remote:
         app.add_middleware(
             MediaTransferLimits,
             seconds=settings.media_transfer_timeout_seconds,
             connections=settings.media_transfers_per_worker,
         )
+
+    def upload_metadata(blob):
+        payload = metadata(blob)
+        if store is not None and store.is_remote and blob.state == "uploading":
+            payload["upload_url"] = store.upload_url(
+                blob.id,
+                blob.ciphertext_bytes,
+                blob.ciphertext_sha256,
+                now(),
+                settings.bunny_url_ttl_seconds,
+            )
+            payload["upload_method"] = "PUT"
+        return payload
 
     def enabled():
         if store is None:
@@ -615,7 +747,8 @@ def install(app, settings, db, principal, user_for, phone_for, rate, now):
                     or utc(existing.expires_at) <= now()
                 ):
                     raise DeliveryError("media_unavailable", 404)
-                return metadata(existing)
+                await recover_finalized(existing, store)
+                return upload_metadata(existing)
             if settings.media_draining:
                 raise DeliveryError("media_draining", 503)
             used = await session.scalar(
@@ -651,7 +784,7 @@ def install(app, settings, db, principal, user_for, phone_for, rate, now):
             )
             session.add(blob)
             await session.flush()
-            return metadata(blob)
+            return upload_metadata(blob)
 
     @app.get("/v1/media/uploads/{ident}")
     async def upload_status(
@@ -665,6 +798,23 @@ def install(app, settings, db, principal, user_for, phone_for, rate, now):
                 session, str(ident), user.id, device.id, now(), lock=True
             )
             await recover_finalized(blob, store)
+            return upload_metadata(blob)
+
+    @app.post("/v1/media/uploads/{ident}/complete")
+    async def complete_upload(
+        ident: UUID, request: Request, p: Annotated[Principal, Depends(principal)]
+    ):
+        enabled()
+        await rate(p, "media-complete", 60)
+        async with db.sessions.begin() as session:
+            user, device = await identity(session, request, p)
+            blob = await owner_blob(
+                session, str(ident), user.id, device.id, now(), lock=True
+            )
+            if blob.state == "ready":
+                return metadata(blob)
+            if not await recover_finalized(blob, store):
+                raise DeliveryError("media_upload_incomplete", 409)
             return metadata(blob)
 
     @app.put("/v1/media/{ident}/ciphertext")
@@ -672,6 +822,8 @@ def install(app, settings, db, principal, user_for, phone_for, rate, now):
         ident: UUID, request: Request, p: Annotated[Principal, Depends(principal)]
     ):
         enabled()
+        if store.is_remote:
+            raise DeliveryError("media_direct_upload_required", 409)
         await rate(p, "media-upload", 30)
         ident = str(ident)
         token = str(uuid4())
@@ -805,11 +957,39 @@ def install(app, settings, db, principal, user_for, phone_for, rate, now):
             await drain_cleanup(db, store, ident=ident)
         return {"cancelled": True}
 
+    @app.get("/v1/media/{ident}/download")
+    async def download_descriptor(
+        ident: UUID, request: Request, p: Annotated[Principal, Depends(principal)]
+    ):
+        enabled()
+        ident_str = str(ident)
+        await rate(p, "media-download", 120)
+        async with db.sessions() as session:
+            user, device = await identity(session, request, p)
+            blob = await download_blob(session, ident_str, user.id, device.id, now())
+        url = (
+            store.download_url(ident_str, now(), settings.bunny_url_ttl_seconds)
+            if store.is_remote
+            else None
+        )
+        return JSONResponse(
+            {
+                "id": blob.id,
+                "ciphertext_bytes": blob.ciphertext_bytes,
+                "ciphertext_sha256": blob.ciphertext_sha256,
+                "url": url,
+                "expires_at": utc(blob.expires_at).isoformat(),
+            },
+            headers={"Cache-Control": "no-store"},
+        )
+
     @app.get("/v1/media/{ident}/ciphertext")
     async def download(
         ident: UUID, request: Request, p: Annotated[Principal, Depends(principal)]
     ):
         enabled()
+        if store.is_remote:
+            raise DeliveryError("media_direct_download_required", 409)
         ident = str(ident)
         await rate(p, "media-download", 120)
         async with db.sessions() as session:

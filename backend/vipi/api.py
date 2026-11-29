@@ -250,7 +250,11 @@ def create_app(
     app.add_middleware(
         BodyLimit,
         groups_enabled=settings.groups_enabled,
-        media_limit=settings.media_max_bytes if settings.media_enabled else 0,
+        media_limit=(
+            settings.media_max_bytes
+            if settings.media_enabled and settings.media_backend == "local"
+            else 0
+        ),
     )
     app.state.verifier = token_verifier
     app.state.allowed_subjects = settings.allowed_subjects

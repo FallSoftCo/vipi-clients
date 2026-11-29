@@ -98,8 +98,17 @@ class Settings(BaseSettings):
     # authenticated client ciphertext; attachment keys never enter these APIs.
     media_enabled: bool = False
     media_draining: bool = False
+    media_backend: Literal["local", "bunny"] = "local"
     media_storage_path: str | None = None
     media_volume_id: UUID | None = None
+    bunny_storage_zone: str | None = None
+    bunny_storage_host: str = "storage.bunnycdn.com"
+    bunny_storage_access_key: SecretStr | None = None
+    bunny_pull_zone_url: str | None = None
+    bunny_token_key: SecretStr | None = None
+    bunny_upload_origin: str | None = None
+    media_upload_secret: SecretStr | None = None
+    bunny_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
     media_max_bytes: int = Field(default=33_554_460, ge=1024, le=MAX_CIPHERTEXT_BYTES)
     media_owner_bytes: int = Field(default=134_217_840, ge=1024)
     media_global_bytes: int = Field(default=1 << 30, ge=1024)
@@ -112,16 +121,40 @@ class Settings(BaseSettings):
 
     @model_validator(mode="after")
     def media_drain_configuration(self):
-        if self.media_enabled and not self.media_storage_path:
-            raise ValueError("Enabled media requires its explicit storage path")
-        if (
-            self.media_enabled
-            and self.environment in {"staging", "production"}
-            and self.media_volume_id is None
-        ):
-            raise ValueError(
-                "Enabled deployed media requires its provisioned volume ID"
+        if self.media_enabled and self.media_backend == "local":
+            if not self.media_storage_path:
+                raise ValueError("Enabled media requires its explicit storage path")
+            if (
+                self.environment in {"staging", "production"}
+                and self.media_volume_id is None
+            ):
+                raise ValueError(
+                    "Enabled deployed media requires its provisioned volume ID"
+                )
+        if self.media_enabled and self.media_backend == "bunny":
+            required = (
+                self.bunny_storage_zone,
+                self.bunny_storage_host,
+                self.bunny_storage_access_key,
+                self.bunny_pull_zone_url,
+                self.bunny_token_key,
+                self.bunny_upload_origin,
+                self.media_upload_secret,
             )
+            if not all(required):
+                raise ValueError(
+                    "Bunny media backend requires storage zone, access key, pull zone URL, token key, upload origin, and upload secret"
+                )
+            for label, origin in (
+                ("bunny_pull_zone_url", self.bunny_pull_zone_url),
+                ("bunny_upload_origin", self.bunny_upload_origin),
+            ):
+                assert origin is not None
+                if self.environment in {
+                    "staging",
+                    "production",
+                } and not origin.startswith("https://"):
+                    raise ValueError(f"{label} must use https:// in deployed builds")
         if self.media_draining and not self.media_enabled:
             raise ValueError("Media drain requires the enabled media store")
         return self
