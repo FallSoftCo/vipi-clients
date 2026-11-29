@@ -1,34 +1,58 @@
-import AVFoundation
 import SwiftUI
 import VipiCore
 
-/// The same authored example appears in onboarding and Help. It never uses
-/// the learner’s selected pair or runs a translation task.
+/// An authored invitation, rendered in the same language pair selected for chat.
 enum BundledImmersionExample {
-    static let original = "I’ll wait by the window."
-    static let spanish = "Te espero junto a la ventana."
-    static let focus = "ventana"
+    struct Language: Decodable {
+        let text: String
+        let coffee: String
+        let tomorrow: String
+    }
 
-    static let presentation = ImmersionPresentation.complete(
-        ImmersionEngine().align(
-            original: original, translation: spanish,
-            entries: [.init(source: "window", targets: [focus])], density: 1, targetLanguage: "es"))
+    private struct Lesson: Decodable {
+        let languages: [String: Language]
+    }
+
+    static let languages: [String: Language] = {
+        guard let url = Bundle.main.url(forResource: "coffee-lesson", withExtension: "json"),
+            let data = try? Data(contentsOf: url),
+            let lesson = try? JSONDecoder().decode(Lesson.self, from: data)
+        else { return [:] }
+        return lesson.languages
+    }()
+
+    static func presentation(for pair: TranslationPair) -> ImmersionPresentation? {
+        guard let source = languages[pair.source], let target = languages[pair.target] else { return nil }
+        let useCoffee = source.coffee.caseInsensitiveCompare(target.coffee) != .orderedSame
+        let original = useCoffee ? source.coffee : source.tomorrow
+        let translated = useCoffee ? target.coffee : target.tomorrow
+        let range = (source.text as NSString).range(of: original)
+        let targetRange = (target.text as NSString).range(of: translated)
+        guard range.location != NSNotFound, targetRange.location != NSNotFound else { return nil }
+        return .complete(
+            .init(
+                original: source.text, translation: target.text,
+                spans: [.init(range: range, original: original, translated: translated, targetRange: targetRange)]))
+    }
 }
 
 struct BundledImmersionPreview: View {
+    let pair: TranslationPair
     let mode: ImmersionMode
+    @State private var speech = SpeechPlayback()
     @Environment(\.scenePhase) private var scenePhase
-    @State private var player: AVAudioPlayer?
-    @State private var playbackFailed = false
 
     private var shallow: Bool { mode == .incremental }
+    private var messageID: String { "coffee-invitation-" + pair.source + "-" + pair.target }
 
     var body: some View {
         VStack(alignment: .leading, spacing: 12) {
             Label {
                 VStack(alignment: .leading, spacing: 3) {
                     Text("Example")
-                    Text("\(VipiLanguage.named("en").localizedName) → \(VipiLanguage.named("es").localizedName)")
+                    Text(
+                        "\(VipiLanguage.named(pair.source).localizedName) → \(VipiLanguage.named(pair.target).localizedName)"
+                    )
                 }
             } icon: {
                 Image(systemName: "character.book.closed")
@@ -36,57 +60,40 @@ struct BundledImmersionPreview: View {
             .font(.subheadline.weight(.semibold))
             .foregroundStyle(VipiDesign.secondary)
             .accessibilityIdentifier("immersion-example-pair")
+            if let example = BundledImmersionExample.presentation(for: pair) {
+                MessageBubbleRow(outgoing: false) {
+                    ImmersionBubble(
+                        result: example, speech: speech, sourceLanguage: pair.source, targetLanguage: pair.target,
+                        messageID: messageID, embedded: true, incremental: shallow)
+                }
+                .accessibilityIdentifier("mambo-message-bubble")
 
-            MessageBubbleRow(outgoing: false) {
-                ImmersionBubble(
-                    result: BundledImmersionExample.presentation,
-                    messageID: "bundled-window-example",
-                    embedded: true, incremental: shallow)
-            }
-            .accessibilityIdentifier("mambo-message-bubble")
-
-            Label("Hold to see the original", systemImage: "hand.tap")
-                .font(.subheadline)
-                .foregroundStyle(VipiDesign.secondary)
-
-            Button(action: play) {
-                Label("Listen", systemImage: "speaker.wave.2")
-                    .font(.body.weight(.semibold))
-                    .frame(minHeight: 44)
-                    .contentShape(Rectangle())
-            }
-            .tint(VipiDesign.highlight)
-            .accessibilityIdentifier("immersion-example-play")
-
-            if playbackFailed {
-                Text("This message couldn’t play. Try again.")
+                Label("Hold to see the original", systemImage: "hand.tap")
                     .font(.subheadline)
                     .foregroundStyle(VipiDesign.secondary)
+
+                Button {
+                    let text = shallow ? example.spans.first?.translated : example.translation
+                    if let text { speech.toggle(message: messageID, spans: [(text, pair.target)]) }
+                } label: {
+                    Label("Listen", systemImage: "speaker.wave.2")
+                        .font(.body.weight(.semibold))
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .disabled(speech.state == .preparing || speech.state == .unavailable)
+                .accessibilityIdentifier("immersion-example-play")
+            } else {
+                Text("This example is unavailable.").foregroundStyle(VipiDesign.secondary)
             }
         }
-        .onChange(of: mode) { _, _ in stop() }
-        .onChange(of: scenePhase) { _, phase in if phase != .active { stop() } }
-        .onDisappear(perform: stop)
-    }
-
-    private func play() {
-        guard scenePhase == .active else { return }
-        stop()
-        // These two short clips are the Vipi website’s word and sentence
-        // recordings for this same example.
-        let clip = shallow ? "immersion-window-word" : "immersion-window-sentence"
-        guard let url = Bundle.main.url(forResource: clip, withExtension: "mp3"),
-            let audio = try? AVAudioPlayer(contentsOf: url), audio.play()
-        else {
-            playbackFailed = true
-            return
+        .task(id: pair.target) {
+            if let example = BundledImmersionExample.languages[pair.target] {
+                speech.prepare(source: pair.target, target: pair.target, warmups: [pair.target: example.coffee])
+            }
         }
-        player = audio
-        playbackFailed = false
-    }
-
-    private func stop() {
-        player?.stop()
-        player = nil
+        .onChange(of: mode) { _, _ in speech.stop() }
+        .onChange(of: scenePhase) { _, phase in if phase != .active { speech.stop() } }
+        .onDisappear { speech.close() }
     }
 }

@@ -28,14 +28,13 @@ import XCTest
         throw XCTSkip("Pinned ML Kit has no arm64 Simulator slice; real SDK inventory needs the iOS-on-Mac host")
         #endif
     }
-    func testExpandedDownloadsRetainTheirResolvedLocalProvider() async throws {
+    func testSelectingDownloadsUsesTheResolvedProviderAndOnlyTheCurrentPair() async throws {
         for (pair, provider) in [
             (TranslationPair(source: "en", target: "hi"), LocalTranslationProvider.apple),
             (TranslationPair(source: "en", target: "el"), LocalTranslationProvider.mlKit)
         ] {
             let model = LanguagePreparation(status: { _ in .downloadable }, resolveProvider: { _ in provider })
-            await model.refresh(pair)
-            model.prepare()
+            await model.downloadSelectedPair(pair)
             let request = try XCTUnwrap(model.request)
             XCTAssertEqual(request.pair, pair)
             XCTAssertEqual(request.provider, provider)

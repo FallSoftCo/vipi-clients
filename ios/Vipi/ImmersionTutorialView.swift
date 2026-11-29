@@ -2,6 +2,7 @@ import SwiftUI
 
 /// The in-app guide uses the same offline example as the first-run tour.
 struct ImmersionTutorialView: View {
+    @Environment(AppState.self) private var state
     @Environment(\.dismiss) private var dismiss
     @Environment(\.dynamicTypeSize) private var dynamicTypeSize
     @State private var mode: ImmersionMode = .incremental
@@ -16,9 +17,11 @@ struct ImmersionTutorialView: View {
                 Text(mode == .incremental ? "One new word at a time" : "The whole message")
                     .foregroundStyle(VipiDesign.secondary)
                     .fixedSize(horizontal: false, vertical: true)
-                BundledImmersionPreview(mode: mode)
-                    .id(mode)
-                    .accessibilityIdentifier("tutorial-message")
+                BundledImmersionPreview(
+                    pair: .init(source: state.knownLanguage, target: state.targetLanguage), mode: mode
+                )
+                .id(mode)
+                .accessibilityIdentifier("tutorial-message")
                 if dynamicTypeSize.isAccessibilitySize { finish }
             }
             .padding(26)

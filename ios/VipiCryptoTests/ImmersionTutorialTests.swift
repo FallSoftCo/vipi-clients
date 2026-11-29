@@ -1,18 +1,22 @@
-import AVFoundation
 import XCTest
 @testable import Vipi
 
 @MainActor final class ImmersionTutorialCoreTests: XCTestCase {
-    func testBundledExampleHasOneNewWordAndBothRecordedClips() throws {
-        let sample = BundledImmersionExample.presentation
-        XCTAssertEqual(sample.original, "I’ll wait by the window.")
-        XCTAssertEqual(sample.translation, "Te espero junto a la ventana.")
-        XCTAssertEqual(sample.spans.map(\.original), ["window"])
-        XCTAssertEqual(sample.spans.map(\.translated), ["ventana"])
-        for clip in ["immersion-window-word", "immersion-window-sentence"] {
-            let url = try XCTUnwrap(Bundle.main.url(forResource: clip, withExtension: "mp3"))
-            XCTAssertGreaterThan(try AVAudioPlayer(contentsOf: url).duration, 0)
+    func testBundledExampleFollowsTheChosenLanguages() throws {
+        XCTAssertEqual(Set(BundledImmersionExample.languages.keys), LocalLanguageCatalog.codes)
+        for (code, entry) in BundledImmersionExample.languages {
+            XCTAssertEqual(entry.text.components(separatedBy: entry.coffee).count, 2, code)
+            XCTAssertEqual(entry.text.components(separatedBy: entry.tomorrow).count, 2, code)
         }
+        let french = try XCTUnwrap(BundledImmersionExample.presentation(for: .init(source: "en", target: "fr")))
+        XCTAssertEqual(french.original, "Coffee tomorrow?")
+        XCTAssertEqual(french.translation, "Café demain ?")
+        XCTAssertEqual(french.spans.map(\.original), ["Coffee"])
+        XCTAssertEqual(french.spans.map(\.translated), ["Café"])
+
+        let cognate = try XCTUnwrap(BundledImmersionExample.presentation(for: .init(source: "es", target: "fr")))
+        XCTAssertEqual(cognate.spans.map(\.original), ["mañana"])
+        XCTAssertEqual(cognate.spans.map(\.translated), ["demain"])
     }
 
     func testTutorialModeAndStepPersistWithoutChangingPendingInvitation() {

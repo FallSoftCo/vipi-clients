@@ -144,15 +144,15 @@ python3 qa/immersion/evaluate_swahili_coverage.py \
 
 ## First-run immersion checks
 
-The first-run tour and the guide in Help use `BundledImmersionExample.swift`.
-It renders the authored English and Spanish sample with the chat bubble and
-plays the two recordings bundled from the website’s “by the window” example.
-The selected translation pair is only used by the separate download screen.
-Keep the sample independent of translation availability, model setup and
-account state.
+The first-run tour and Help render the selected language pair from the shared
+`data/tutorial/coffee-lesson.json` asset. Each row marks the coffee and tomorrow
+phrases so Shallow replaces one meaningful span and Deep shows the full
+target-language message. The example works before the model is installed.
+Audio uses the selected language's local speech engine.
 
-Run `VipiUITests/ImmersionTutorialTests` and
-`VipiCryptoTests/ImmersionTutorialCoreTests` on a fresh simulator.
-The UI tests reach guest chat after skipping language setup and check the
-Arabic tour at the largest accessibility text size. Verify actual model
-installation separately on an iPhone with a supported language pair.
+Choosing the practice language starts setup through the normal translation
+provider. The app keeps its download presenter mounted throughout the tour.
+Run `VipiUITests/ImmersionTutorialTests`,
+`VipiCryptoTests/ImmersionTutorialCoreTests` and
+`VipiCryptoTests/LanguagePreparationTests` on a fresh simulator.
+Test a successful provider download separately on a supported physical iPhone.

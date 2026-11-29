@@ -110,6 +110,17 @@ import SwiftUI
                     ? 375 : (ProcessInfo.processInfo.arguments.contains("-vipi-streaks-compact-qa") ? 320 : nil))
             #endif
             .modifier(ConversationStreakClock())
+            .task(id: state.onboardingDownloadPair) {
+                if let pair = state.onboardingDownloadPair {
+                    await state.onboardingLanguagePreparation.downloadSelectedPair(pair)
+                }
+            }
+            .background {
+                let preparation = state.onboardingLanguagePreparation
+                if let request = preparation.request {
+                    LanguagePreparationTask(request: request, preparation: preparation).id(request.id)
+                }
+            }
             .environment(state)
             .environment(authentication)
             .environment(deletion)

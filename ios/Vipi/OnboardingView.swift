@@ -8,7 +8,7 @@ enum MamboOnboardingCopy {
 }
 
 private enum MamboPage: Int, CaseIterable {
-    case name, languages, shallow, deep, listen, downloads, invite, privacy
+    case name, languages, shallow, deep, listen, invite, privacy
 }
 
 private enum MamboLanguagePicker: String, Identifiable {
@@ -33,7 +33,7 @@ private enum MamboOnboardingCaptureState {
 }
 #endif
 
-/// The tour uses bundled examples before offering downloads for real chats.
+/// The example follows the selected pair while its translation models download.
 struct OnboardingView: View {
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
@@ -44,8 +44,10 @@ struct OnboardingView: View {
     @State private var page = MamboPage.name.rawValue
     #endif
     @State private var picker: MamboLanguagePicker?
+    @State private var pendingLanguageSelection = false
     @State private var accountSheet = false
 
+    private var pair: TranslationPair { .init(source: state.knownLanguage, target: state.targetLanguage) }
     private var current: MamboPage { MamboPage(rawValue: page) ?? .name }
     private var sceneMode: ImmersionMode { current == .deep || current == .listen ? .fullMessages : .incremental }
 
@@ -67,13 +69,9 @@ struct OnboardingView: View {
                     case .deep:
                         demoPage(
                             title: "Deep immersion",
-                            detail: "Shows the full message in \(VipiLanguage.named("es").localizedName).",
+                            detail: "Shows the full message in \(VipiLanguage.named(pair.target).localizedName).",
                             mode: .fullMessages)
                     case .listen: listenPage
-                    case .downloads:
-                        LanguageDownloadView(
-                            requestedPair: .init(source: state.knownLanguage, target: state.targetLanguage),
-                            onboardingContinue: { advance() })
                     case .invite: invitePage
                     case .privacy: privacyPage
                     }
@@ -82,7 +80,7 @@ struct OnboardingView: View {
                 .id(current)
             }
         }
-        .sheet(item: $picker) { kind in languageSheet(kind) }
+        .sheet(item: $picker, onDismiss: applyLanguageSelection) { kind in languageSheet(kind) }
         .sheet(isPresented: $accountSheet) {
             OnboardingAccountSheet(continueWithoutAccount: { state.continueWithoutAccount() })
         }
@@ -138,7 +136,8 @@ struct OnboardingView: View {
     private var languagesPage: some View {
         fullPage {
             onboardingCopy(
-                "Your languages", "Choose what you speak and what you want to learn.",
+                "Your languages",
+                "Choose what you speak and what you want to learn. Vipi will download your languages for chat.",
                 titleIdentifier: "mambo-languages-title")
             VStack(alignment: .leading, spacing: 18) {
                 languageField("I speak", code: state.knownLanguage, identifier: "mambo-known-language") {
@@ -148,16 +147,21 @@ struct OnboardingView: View {
                     picker = .target
                 }
             }
+            downloadStatus
             Spacer(minLength: 20)
-            PrimaryButton(title: "Continue") { advance() }
-                .accessibilityIdentifier("mambo-continue")
+            PrimaryButton(title: "Continue") {
+                beginLanguageDownload()
+                advance()
+            }
+            .accessibilityIdentifier("mambo-continue")
         }
     }
 
     private var listenPage: some View {
         chatPage {
             onboardingCopy("Hear it", nil, titleIdentifier: "mambo-listen-title")
-            BundledImmersionPreview(mode: .fullMessages)
+            BundledImmersionPreview(pair: pair, mode: .fullMessages)
+            downloadStatus
             Spacer(minLength: 20)
             PrimaryButton(title: "Continue") { advance() }
                 .accessibilityIdentifier("mambo-continue")
@@ -168,11 +172,57 @@ struct OnboardingView: View {
         chatPage {
             onboardingCopy(
                 title, detail, titleIdentifier: mode == .fullMessages ? "mambo-deep-title" : "mambo-shallow-title")
-            BundledImmersionPreview(mode: mode)
+            BundledImmersionPreview(pair: pair, mode: mode)
+            downloadStatus
             Spacer(minLength: 20)
             PrimaryButton(title: "Continue") { advance() }
                 .accessibilityIdentifier("mambo-continue")
         }
+    }
+
+    @ViewBuilder private var downloadStatus: some View {
+        if state.onboardingDownloadPair == pair {
+            let preparation = state.onboardingLanguagePreparation
+            let checking = preparation.pair != pair || preparation.availability == .checking
+            VStack(alignment: .leading, spacing: 8) {
+                Label {
+                    Text(checking ? String(localized: "Checking this device…") : preparation.statusText)
+                        .fixedSize(horizontal: false, vertical: true)
+                } icon: {
+                    if checking || preparation.busy {
+                        ProgressView().controlSize(.small)
+                    } else {
+                        Image(
+                            systemName: preparation.availability == .installed
+                                ? "checkmark.circle" : "arrow.down.circle")
+                    }
+                }
+                .font(.callout)
+                .foregroundStyle(VipiDesign.secondary)
+                .accessibilityIdentifier("mambo-language-download-status")
+
+                if !checking, let message = preparation.message {
+                    Text(message).font(.callout).foregroundStyle(VipiDesign.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    if preparation.availability == .downloadable {
+                        Button("Try again") { preparation.prepare() }.frame(minHeight: 44)
+                    }
+                }
+            }
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .padding(14)
+            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14))
+        }
+    }
+
+    private func beginLanguageDownload() {
+        if state.onboardingDownloadPair != pair { state.onboardingDownloadPair = pair }
+    }
+
+    private func applyLanguageSelection() {
+        guard pendingLanguageSelection else { return }
+        pendingLanguageSelection = false
+        beginLanguageDownload()
     }
 
     private var invitePage: some View {
@@ -301,8 +351,18 @@ struct OnboardingView: View {
             kind == .known ? VipiLanguage.initial : VipiLanguage.initial.filter { $0.id != state.knownLanguage }
         let selection =
             kind == .known
-            ? Binding(get: { state.knownLanguage }, set: { state.selectKnownLanguage($0) })
-            : Binding(get: { state.targetLanguage }, set: { state.targetLanguage = $0 })
+            ? Binding(
+                get: { state.knownLanguage },
+                set: {
+                    state.selectKnownLanguage($0)
+                    pendingLanguageSelection = state.onboardingDownloadPair != nil
+                })
+            : Binding(
+                get: { state.targetLanguage },
+                set: {
+                    state.targetLanguage = $0
+                    pendingLanguageSelection = true
+                })
         return NavigationStack {
             LanguageSelectionView(
                 title: kind == .known ? "I speak" : "I’m learning", selection: selection,

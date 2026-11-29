@@ -1,166 +1,84 @@
 {
   "sourceLanguage": "en",
   "strings": {
-    "Download your languages to translate chats on this device, even offline.": {
+    "Choose what you speak and what you want to learn. Vipi will download your languages for chat.": {
       "localizations": {
         "en": {
           "stringUnit": {
             "state": "translated",
-            "value": "Download your languages to translate chats on this device, even offline."
+            "value": "Choose what you speak and what you want to learn. Vipi will download your languages for chat."
           }
         },
         "ar": {
           "stringUnit": {
             "state": "translated",
-            "value": "نزّل لغاتك لترجمة المحادثات على هذا الجهاز حتى بدون اتصال بالإنترنت."
+            "value": "اختر اللغة التي تتحدثها واللغة التي تريد تعلمها. سينزّل Vipi اللغات لاستخدامها في المحادثات."
           }
         },
         "de": {
           "stringUnit": {
             "state": "translated",
-            "value": "Lade deine Sprachen herunter, um Chats auf diesem Gerät auch offline zu übersetzen."
+            "value": "Wähle die Sprache, die du sprichst, und die Sprache, die du lernen möchtest. Vipi lädt beide für deine Chats herunter."
           }
         },
         "es": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descarga tus idiomas para traducir chats en este dispositivo, incluso sin conexión."
+            "value": "Elige el idioma que hablas y el que quieres aprender. Vipi descargará ambos para tus chats."
           }
         },
         "fr": {
           "stringUnit": {
             "state": "translated",
-            "value": "Téléchargez vos langues pour traduire les conversations sur cet appareil, même hors connexion."
+            "value": "Choisissez la langue que vous parlez et celle que vous voulez apprendre. Vipi les téléchargera pour vos conversations."
           }
         },
         "it": {
           "stringUnit": {
             "state": "translated",
-            "value": "Scarica le tue lingue per tradurre le chat su questo dispositivo, anche senza connessione."
+            "value": "Scegli la lingua che parli e quella che vuoi imparare. Vipi le scaricherà per le tue chat."
           }
         },
         "ja": {
           "stringUnit": {
             "state": "translated",
-            "value": "言語をダウンロードすると、オフラインでもこのデバイスでチャットを翻訳できます。"
+            "value": "話せる言語と学びたい言語を選んでください。Vipiがチャット用にその言語をダウンロードします。"
           }
         },
         "ko": {
           "stringUnit": {
             "state": "translated",
-            "value": "언어를 다운로드하면 인터넷에 연결되어 있지 않아도 이 기기에서 채팅을 번역할 수 있어요."
+            "value": "사용하는 언어와 배우고 싶은 언어를 선택하세요. Vipi가 채팅에 필요한 언어를 다운로드해요."
           }
         },
         "pt-BR": {
           "stringUnit": {
             "state": "translated",
-            "value": "Baixe seus idiomas para traduzir conversas neste dispositivo, mesmo sem internet."
+            "value": "Escolha o idioma que você fala e o que quer aprender. O Vipi vai baixar os dois para suas conversas."
           }
         },
         "pt-PT": {
           "stringUnit": {
             "state": "translated",
-            "value": "Descarregue os seus idiomas para traduzir conversas neste dispositivo, mesmo sem ligação à internet."
+            "value": "Escolha o idioma que fala e o que pretende aprender. O Vipi vai descarregar ambos para as suas conversas."
           }
         },
         "sw": {
           "stringUnit": {
             "state": "translated",
-            "value": "Pakua lugha zako ili kutafsiri mazungumzo kwenye kifaa hiki, hata bila muunganisho wa intaneti."
+            "value": "Chagua lugha unayozungumza na unayotaka kujifunza. Vipi itapakua lugha hizo kwa ajili ya mazungumzo yako."
           }
         },
         "zh-Hans": {
           "stringUnit": {
             "state": "translated",
-            "value": "下载所选语言后，即使没有网络，也能在此设备上翻译聊天消息。"
+            "value": "选择你会说的语言和想学的语言。Vipi 会下载这两种语言，供聊天时使用。"
           }
         },
         "zh-Hant": {
           "stringUnit": {
             "state": "translated",
-            "value": "下載所選語言後，即使沒有網路，也能在這部裝置上翻譯聊天訊息。"
-          }
-        }
-      }
-    },
-    "You can download languages later in Settings. You can still send and read messages.": {
-      "localizations": {
-        "en": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "You can download languages later in Settings. You can still send and read messages."
-          }
-        },
-        "ar": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "يمكنك تنزيل اللغات لاحقًا من الإعدادات. يمكنك إرسال الرسائل وقراءتها الآن."
-          }
-        },
-        "de": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Du kannst Sprachen später in den Einstellungen herunterladen. Nachrichten kannst du schon jetzt senden und lesen."
-          }
-        },
-        "es": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puedes descargar los idiomas más tarde en Ajustes. Ya puedes enviar y leer mensajes."
-          }
-        },
-        "fr": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Vous pourrez télécharger les langues plus tard dans les réglages. Vous pouvez déjà envoyer et lire des messages."
-          }
-        },
-        "it": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Puoi scaricare le lingue in seguito dalle impostazioni. Puoi già inviare e leggere i messaggi."
-          }
-        },
-        "ja": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "言語は後から設定でダウンロードできます。今すぐメッセージを送受信できます。"
-          }
-        },
-        "ko": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "언어는 나중에 설정에서 다운로드할 수 있어요. 지금도 메시지를 보내고 읽을 수 있어요."
-          }
-        },
-        "pt-BR": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Você pode baixar os idiomas depois nos ajustes. Já é possível enviar e ler mensagens."
-          }
-        },
-        "pt-PT": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Pode descarregar os idiomas mais tarde nas definições. Já pode enviar e ler mensagens."
-          }
-        },
-        "sw": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "Unaweza kupakua lugha baadaye kwenye Mipangilio. Tayari unaweza kutuma na kusoma ujumbe."
-          }
-        },
-        "zh-Hans": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你可以稍后在设置中下载语言。现在就可以发送和阅读消息。"
-          }
-        },
-        "zh-Hant": {
-          "stringUnit": {
-            "state": "translated",
-            "value": "你可以稍後在設定中下載語言。現在就能傳送與閱讀訊息。"
+            "value": "選擇你會說的語言和想學的語言。Vipi 會下載這兩種語言，供聊天時使用。"
           }
         }
       }
