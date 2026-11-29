@@ -232,9 +232,13 @@ def healthy():
         status_code(PORTS["foreground"], "/v1/messages/pending") == 404,
         "Gateway exposed HTTP routes",
     )
+    # The incumbent private allowlist includes GET /v1/me. Public profile
+    # routing is independent of this private signed-out compatibility check.
     require(
-        status_code(PORTS["http"], "/v1/me") == 404,
-        "Delivery role exposed account routes",
+        status_code(PORTS["http"], "/v1/me") == 401, "Private profile contract changed"
+    )
+    require(
+        status_code(PORTS["http"], "/v1/not-a-route") == 404, "HTTP allowlist changed"
     )
 
 
