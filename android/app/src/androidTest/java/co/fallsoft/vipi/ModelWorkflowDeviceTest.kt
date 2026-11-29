@@ -169,6 +169,89 @@ class ModelWorkflowDeviceTest {
         }
 
     @Test
+    fun legacyShareOnlyWhenMintEndpointIsMissingOrDisabled() =
+        runBlocking(Dispatchers.Main) {
+            Fixture(profileExists = true).use { f ->
+                val model = f.model()
+                model.activateChats()
+                for (failure in
+                    listOf(
+                        ServiceFailure(404, "invitation_endpoint_missing"),
+                        ServiceFailure(503, "invitations_unavailable"),
+                    )) {
+                    f.mintFailure = failure
+                    val draft = model.personalInvitationText(f.application)
+                    assertTrue(draft.contains("@first_user"))
+                    assertTrue(draft.endsWith("https://api.mambovipi.app/invite/first_user"))
+                }
+                for (failure in
+                    listOf(
+                        ServiceFailure(404, "profile_required"),
+                        ServiceFailure(429, "rate_limited"),
+                        ServiceFailure(503, "service_unavailable"),
+                        java.io.IOException("offline"),
+                    )) {
+                    f.mintFailure = failure
+                    assertSame(
+                        failure,
+                        runCatching { model.personalInvitationText(f.application) }
+                            .exceptionOrNull(),
+                    )
+                }
+                assertTrue(f.claims.isEmpty())
+            }
+        }
+
+    @Test
+    fun oldFastApiMissingRouteIsDistinguishedFromAnInvitationHandler404() =
+        runBlocking(Dispatchers.Main) {
+            Fixture(profileExists = true).use { f ->
+                val auth = f.model().authentication
+                java.net.ServerSocket(0, 1, java.net.InetAddress.getByName("127.0.0.1")).use {
+                    server ->
+                    server.soTimeout = 5_000
+                    val client =
+                        ServiceClient(
+                            auth,
+                            requireNotNull(auth.userID),
+                            "http://127.0.0.1:${server.localPort}",
+                        )
+                    for ((body, code) in
+                        listOf(
+                            """{"detail":"Not Found"}""" to "invitation_endpoint_missing",
+                            """{"error":"profile_required"}""" to "profile_required",
+                        )) {
+                        val reply =
+                            async(Dispatchers.IO) {
+                                server.accept().use { socket ->
+                                    socket.soTimeout = 5_000
+                                    val request = socket.getInputStream().bufferedReader()
+                                    assertEquals(
+                                        "POST /v1/invitations HTTP/1.1",
+                                        request.readLine(),
+                                    )
+                                    while (!request.readLine().isNullOrEmpty()) {
+                                        /* headers */
+                                    }
+                                    val response =
+                                        "HTTP/1.1 404 Not Found\r\nContent-Type: application/json\r\nContent-Length: ${body.length}\r\nConnection: close\r\n\r\n$body"
+                                    socket
+                                        .getOutputStream()
+                                        .write(response.toByteArray(Charsets.US_ASCII))
+                                }
+                            }
+                        val failure =
+                            runCatching { client.request("POST", "/v1/invitations") }
+                                .exceptionOrNull() as ServiceFailure
+                        assertEquals(404, failure.status)
+                        assertEquals(code, failure.code)
+                        reply.await()
+                    }
+                }
+            }
+        }
+
+    @Test
     fun directLinkWinsWhenPlayReturnsLaterAndStaysConsumedAfterRelaunch() =
         runBlocking(Dispatchers.Main) {
             Fixture().use { f ->
@@ -246,6 +329,7 @@ class ModelWorkflowDeviceTest {
         private val models = mutableListOf<ViewModelStore>()
 
         val inviter = ChatProfile(UUID.randomUUID(), "maya", "Maya")
+        var mintFailure: Exception? = null
         var mints = 0
         val claims = mutableListOf<String>()
         var claimFailure: ServiceFailure? = null
@@ -280,6 +364,7 @@ class ModelWorkflowDeviceTest {
                         "/v1/invitations" -> {
                             assertEquals("POST", method)
                             assertNull(body)
+                            mintFailure?.let { throw it }
                             val token = if (mints++ == 0) "a".repeat(43) else "b".repeat(43)
                             JSONObject()
                                 .put("url", "https://api.mambovipi.app/invite/join/$token")

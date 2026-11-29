@@ -828,7 +828,19 @@ internal class ChatSession(
 
     suspend fun mintInvitation(): String {
         check(ready && !needsReauthentication && profile != null)
-        val url = request("POST", "/v1/invitations").getString("url")
+        val url =
+            try {
+                request("POST", "/v1/invitations").getString("url")
+            } catch (failure: ServiceFailure) {
+                val unavailable =
+                    (failure.status == 404 && failure.code == "invitation_endpoint_missing") ||
+                        (failure.status == 503 && failure.code == "invitations_unavailable")
+                if (!unavailable) throw failure
+                val username = requireNotNull(profile).username
+                val legacy = "https://api.mambovipi.app/invite/$username"
+                require(FriendInvitationLink.username(legacy) == username)
+                return legacy
+            }
         require(FriendInvitationLink.token(url) != null)
         return url
     }
