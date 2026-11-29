@@ -41,12 +41,19 @@ async def notify_chat(session, device_id, event):
         )
 
 
+async def notify_delivered(session, device_id, message_id):
+    await notify_chat(
+        session, device_id, {"event": "delivery_status", "message_id": message_id}
+    )
+
+
 class EventQueue:
     """One coalesced hint per event/peer, with a bounded per-socket backlog."""
 
-    def __init__(self, chat_events=False):
+    def __init__(self, chat_events=False, delivery_stream=False):
         self.chat_events = chat_events
-        self.maxsize = 32 if chat_events else 1
+        self.delivery_stream = delivery_stream
+        self.maxsize = 32 if chat_events or delivery_stream else 1
         self.pending = OrderedDict()
         self.available = asyncio.Event()
 
@@ -56,13 +63,19 @@ class EventQueue:
     def put_nowait(self, event):
         if (None, None) in self.pending:
             return
+        if isinstance(event, dict) and event["event"] == "delivery_status":
+            if not self.delivery_stream:
+                event = "inbox_changed"
         if event is None:
             self.pending.clear()
             key = (None, None)
         elif isinstance(event, dict):
-            if not self.chat_events:
+            if event["event"] == "delivery_status":
+                key = (event["event"], event["message_id"])
+            elif self.chat_events:
+                key = (event["event"], event["peer"])
+            else:
                 return
-            key = (event["event"], event["peer"])
         else:
             key = (event, None)
         if key not in self.pending and len(self.pending) >= self.maxsize:
@@ -74,6 +87,8 @@ class EventQueue:
                 (k for k in self.pending if k[0] == "receipts_changed"), None
             )
             if victim is None:
+                if self.delivery_stream:
+                    self.put_nowait(None)
                 return
             del self.pending[victim]
         self.pending[key] = event
@@ -100,6 +115,7 @@ class InboxEvents:
         self.count = 0
         self.ready = asyncio.Event()
         self.task = None
+        self.streams = None
 
     def publish(self, device_id, event="inbox_changed"):
         for queue in self.subscribers.get(device_id, ()):
@@ -112,9 +128,18 @@ class InboxEvents:
         try:
             value = json.loads(payload)
             device = value.pop("device")
-            if str(UUID(device)) != device or str(UUID(value["peer"])) != value["peer"]:
+            if str(UUID(device)) != device:
                 return
             kind = value.get("event")
+            if kind == "delivery_status":
+                if (
+                    set(value) == {"event", "message_id"}
+                    and str(UUID(value["message_id"])) == value["message_id"]
+                ):
+                    self.publish(device, value)
+                return
+            if str(UUID(value["peer"])) != value["peer"]:
+                return
             if kind == "typing":
                 if (
                     set(value) != {"event", "peer", "active"}
@@ -130,14 +155,14 @@ class InboxEvents:
             return
         self.publish(device, value)
 
-    def subscribe(self, device_id, *, chat_events=False):
+    def subscribe(self, device_id, *, chat_events=False, delivery_stream=False):
         if (
             not self.ready.is_set()
             or self.count >= self.limit
             or len(self.subscribers.get(device_id, ())) >= 2
         ):
             raise DeliveryError("events_unavailable", 503)
-        queue = EventQueue(chat_events)
+        queue = EventQueue(chat_events, delivery_stream)
         self.subscribers[device_id].add(queue)
         self.count += 1
         queue.put_nowait("inbox_changed")  # catch up after any missed connection
@@ -176,6 +201,8 @@ class InboxEvents:
             self.task.cancel()
             await asyncio.gather(self.task, return_exceptions=True)
             self.task = None
+        if self.streams:
+            await self.streams.close()
 
     async def listen(self):
         delay = 1
@@ -209,6 +236,11 @@ class InboxEvents:
 
 
 def install(app, settings, db, verifier, now, broker):
+    if settings.delivery_stream_enabled:
+        from .delivery_stream import DeliveryStreams
+
+        broker.streams = DeliveryStreams(db, settings, now)
+
     async def validate(socket):
         bearer = socket.headers.get("Authorization", "")
         if not bearer.startswith("Bearer "):
@@ -266,6 +298,11 @@ def install(app, settings, db, verifier, now, broker):
         await socket.accept()
         try:
             principal, device_id, user_id = await validate(socket)
+            stream = (
+                broker.streams
+                if socket.headers.get("X-Vipi-Delivery-Stream") == "1"
+                else None
+            )
             async with db.sessions.begin() as session:
                 await consume(
                     session,
@@ -275,8 +312,13 @@ def install(app, settings, db, verifier, now, broker):
                     limit=30,
                 )
             queue = broker.subscribe(
-                device_id, chat_events=socket.headers.get("X-Vipi-Chat-Events") == "1"
+                device_id,
+                chat_events=socket.headers.get("X-Vipi-Chat-Events") == "1",
+                delivery_stream=stream is not None,
             )
+            if stream:
+                await stream.serve(socket, principal, user_id, device_id, queue)
+                return
             receive = asyncio.create_task(socket.receive())
             checked = time.monotonic()
             while True:

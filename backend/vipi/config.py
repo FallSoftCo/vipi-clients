@@ -92,6 +92,7 @@ class Settings(BaseSettings):
     apns_sandbox_private_key_path: str | None = None
     apns_bundle_id: str = "co.fallsoft.vipi"
     foreground_connections_per_worker: int = Field(default=200, ge=1, le=10000)
+    delivery_stream_enabled: bool = False
     # Independent upgrade, disabled in the text launch. Storage holds only
     # authenticated client ciphertext; attachment keys never enter these APIs.
     media_enabled: bool = False

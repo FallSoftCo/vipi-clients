@@ -94,18 +94,11 @@ async def pending_page(
     secret: str,
 ) -> dict:
     """Read one keyset page while the caller holds the authenticated user's row lock."""
-    query = select(PendingMessage).where(
-        PendingMessage.recipient_device_id == device.id,
-        PendingMessage.state == "accepted",
-        PendingMessage.expires_at > now,
-    )
+    query = pending_query(device.id, now, reads_chat_features, reads_groups)
     if not reads_chat_features:
         # A downgraded installation can retain the same device credentials.
         if device.chat_features_v1_until is not None:
             device.chat_features_v1_until = None
-        query = query.where(PendingMessage.required_chat_features_version == 0)
-    if not reads_groups:
-        query = query.where(PendingMessage.is_direct)
     if after:
         accepted_at, message_id = decode_cursor(after, device.id, secret)
         query = query.where(
@@ -125,3 +118,18 @@ async def pending_page(
         last = items[-1]
         cursor = encode_cursor(device.id, last.accepted_at, last.id, secret)
     return {"next_cursor": cursor, "messages": [inbox_message(item) for item in items]}
+
+
+def pending_query(
+    device_id: str, now: datetime, reads_chat_features: bool, reads_groups: bool
+):
+    query = select(PendingMessage).where(
+        PendingMessage.recipient_device_id == device_id,
+        PendingMessage.state == "accepted",
+        PendingMessage.expires_at > now,
+    )
+    if not reads_chat_features:
+        query = query.where(PendingMessage.required_chat_features_version == 0)
+    if not reads_groups:
+        query = query.where(PendingMessage.is_direct)
+    return query

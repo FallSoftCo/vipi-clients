@@ -246,32 +246,46 @@ async def acknowledge(
     device = await session.get(Device, device_id, populate_existing=True)
     if not user or not device or not device.active or device.user_id != recipient_id:
         raise DeliveryError("device_revoked", 401)
-    item = (
-        await session.execute(
-            select(PendingMessage)
-            .where(PendingMessage.id == message_id)
-            .with_for_update()
+    return (
+        await acknowledge_locked(
+            session,
+            [message_id],
+            recipient_id,
+            device_id,
+            now=now,
+            allow_groups=allow_groups,
         )
-    ).scalar_one_or_none()
-    if (
-        not item
-        or item.recipient_id != recipient_id
-        or item.recipient_device_id != device_id
-        or (not allow_groups and not item.is_direct)
-    ):
-        raise DeliveryError("message_not_found", 404)
-    if item.state in ("delivered", "read"):
-        return "delivered"
-    if item.state != "accepted":
-        return item.state
-    if utc(item.expires_at) <= utc(now):
-        item.ciphertext, item.state = None, "expired"
-        return "expired"
-    item.ciphertext, item.state = None, "delivered"
-    from .events import notify
+    )[message_id]
 
-    await notify(session, item.sender_device_id)
-    return "delivered"
+
+async def acknowledge_locked(
+    session, message_ids, recipient_id, device_id, *, now, allow_groups
+):
+    """Advance a batch while the caller holds the authenticated account lock."""
+    query = select(PendingMessage).where(
+        PendingMessage.id.in_(message_ids),
+        PendingMessage.recipient_id == recipient_id,
+        PendingMessage.recipient_device_id == device_id,
+    )
+    if not allow_groups:
+        query = query.where(PendingMessage.is_direct)
+    items = (
+        await session.scalars(query.order_by(PendingMessage.id).with_for_update())
+    ).all()
+    if len(items) != len(message_ids):
+        raise DeliveryError("message_not_found", 404)
+    from .events import notify_delivered
+
+    states = {}
+    for item in items:
+        if item.state == "accepted":
+            now_expired = utc(item.expires_at) <= utc(now)
+            item.ciphertext = None
+            item.state = "expired" if now_expired else "delivered"
+            if not now_expired:
+                await notify_delivered(session, item.sender_device_id, item.id)
+        states[item.id] = "delivered" if item.state == "read" else item.state
+    return states
 
 
 async def expire(session: AsyncSession, *, now: datetime) -> int:
