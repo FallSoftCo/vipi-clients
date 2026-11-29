@@ -141,3 +141,18 @@ python3 qa/immersion/evaluate_swahili_coverage.py \
   --report swahili-conversation-modes-001.json --corpus afriwoz-probe-001.json \
   --output swahili-summary.json
 ```
+
+## First-run immersion checks
+
+The first-run tour and the guide in Help use `BundledImmersionExample.swift`.
+It renders the authored English and Spanish sample with the chat bubble and
+plays the two recordings bundled from the website’s “by the window” example.
+The selected translation pair is only used by the separate download screen.
+Keep the sample independent of translation availability, model setup and
+account state.
+
+Run `VipiUITests/ImmersionTutorialTests` and
+`VipiCryptoTests/ImmersionTutorialCoreTests` on a fresh simulator.
+The UI tests reach guest chat after skipping language setup and check the
+Arabic tour at the largest accessibility text size. Verify actual model
+installation separately on an iPhone with a supported language pair.

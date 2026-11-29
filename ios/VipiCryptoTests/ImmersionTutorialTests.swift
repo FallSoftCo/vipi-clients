@@ -1,17 +1,20 @@
+import AVFoundation
 import XCTest
 @testable import Vipi
 
 @MainActor final class ImmersionTutorialCoreTests: XCTestCase {
-    func testKnownSourceSamplesCoverListedLanguagesAndModeWireKeysStayStable() {
-        XCTAssertEqual(Set(ImmersionTutorialSource.messages.keys), Set(LocalLanguageCatalog.codes))
-        XCTAssertEqual(ImmersionMode.incremental.rawValue, "incremental")
-        XCTAssertEqual(ImmersionMode.fullMessages.rawValue, "fullMessages")
-        XCTAssertEqual(ImmersionMode.incremental.symbolName, "water.waves")
-        XCTAssertEqual(ImmersionMode.fullMessages.symbolName, "anchor")
-        XCTAssertEqual(
-            ImmersionTutorialSource.messageID(source: "en", target: "es"),
-            ImmersionTutorialSource.messageID(source: "en", target: "es"))
+    func testBundledExampleHasOneNewWordAndBothRecordedClips() throws {
+        let sample = BundledImmersionExample.presentation
+        XCTAssertEqual(sample.original, "I’ll wait by the window.")
+        XCTAssertEqual(sample.translation, "Te espero junto a la ventana.")
+        XCTAssertEqual(sample.spans.map(\.original), ["window"])
+        XCTAssertEqual(sample.spans.map(\.translated), ["ventana"])
+        for clip in ["immersion-window-word", "immersion-window-sentence"] {
+            let url = try XCTUnwrap(Bundle.main.url(forResource: clip, withExtension: "mp3"))
+            XCTAssertGreaterThan(try AVAudioPlayer(contentsOf: url).duration, 0)
+        }
     }
+
     func testTutorialModeAndStepPersistWithoutChangingPendingInvitation() {
         let name = "tutorial-state-" + UUID().uuidString
         let defaults = UserDefaults(suiteName: name)!

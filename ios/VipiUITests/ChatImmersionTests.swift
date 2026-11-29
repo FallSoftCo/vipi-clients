@@ -417,11 +417,6 @@ final class ChatImmersionTests: XCTestCase {
         XCTAssertEqual(targetPicker.value as? String, "Swahili")
         XCTAssertTrue(app.buttons["mambo-continue"].exists)
         app.buttons["mambo-continue"].tap()
-        let input = app.descendants(matching: .any).matching(identifier: "mambo-message-input").firstMatch
-        XCTAssertTrue(input.waitForExistence(timeout: 10))
-        input.tap()
-        input.typeText("Jambo")
-        app.buttons["mambo-send"].tap()
         let paragraph = app.descendants(matching: .any).matching(identifier: "immersionText").firstMatch
         XCTAssertTrue(paragraph.waitForExistence(timeout: 20))
         for _ in 0..<3 {

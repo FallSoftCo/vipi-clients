@@ -1,6 +1,170 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Download your languages to translate chats on this device, even offline.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Download your languages to translate chats on this device, even offline."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "نزّل لغاتك لترجمة المحادثات على هذا الجهاز حتى بدون اتصال بالإنترنت."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Lade deine Sprachen herunter, um Chats auf diesem Gerät auch offline zu übersetzen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descarga tus idiomas para traducir chats en este dispositivo, incluso sin conexión."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Téléchargez vos langues pour traduire les conversations sur cet appareil, même hors connexion."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Scarica le tue lingue per tradurre le chat su questo dispositivo, anche senza connessione."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言語をダウンロードすると、オフラインでもこのデバイスでチャットを翻訳できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언어를 다운로드하면 인터넷에 연결되어 있지 않아도 이 기기에서 채팅을 번역할 수 있어요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Baixe seus idiomas para traduzir conversas neste dispositivo, mesmo sem internet."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Descarregue os seus idiomas para traduzir conversas neste dispositivo, mesmo sem ligação à internet."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pakua lugha zako ili kutafsiri mazungumzo kwenye kifaa hiki, hata bila muunganisho wa intaneti."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下载所选语言后，即使没有网络，也能在此设备上翻译聊天消息。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "下載所選語言後，即使沒有網路，也能在這部裝置上翻譯聊天訊息。"
+          }
+        }
+      }
+    },
+    "You can download languages later in Settings. You can still send and read messages.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "You can download languages later in Settings. You can still send and read messages."
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "يمكنك تنزيل اللغات لاحقًا من الإعدادات. يمكنك إرسال الرسائل وقراءتها الآن."
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Du kannst Sprachen später in den Einstellungen herunterladen. Nachrichten kannst du schon jetzt senden und lesen."
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puedes descargar los idiomas más tarde en Ajustes. Ya puedes enviar y leer mensajes."
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vous pourrez télécharger les langues plus tard dans les réglages. Vous pouvez déjà envoyer et lire des messages."
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Puoi scaricare le lingue in seguito dalle impostazioni. Puoi già inviare e leggere i messaggi."
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "言語は後から設定でダウンロードできます。今すぐメッセージを送受信できます。"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "언어는 나중에 설정에서 다운로드할 수 있어요. 지금도 메시지를 보내고 읽을 수 있어요."
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Você pode baixar os idiomas depois nos ajustes. Já é possível enviar e ler mensagens."
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Pode descarregar os idiomas mais tarde nas definições. Já pode enviar e ler mensagens."
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Unaweza kupakua lugha baadaye kwenye Mipangilio. Tayari unaweza kutuma na kusoma ujumbe."
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可以稍后在设置中下载语言。现在就可以发送和阅读消息。"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "你可以稍後在設定中下載語言。現在就能傳送與閱讀訊息。"
+          }
+        }
+      }
+    },
     "Create group": {
       "localizations": {
         "en": {

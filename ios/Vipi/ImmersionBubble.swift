@@ -392,7 +392,6 @@ struct ImmersionBubble: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.vipiOutgoingMessage) private var outgoingMessage
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @Environment(\.tutorialShowsOriginal) private var tutorialShowsOriginal
     @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
     private var controls: ChatReadingState { reading ?? localReading }
     private var binding: ImmersionRequestIdentity {
@@ -405,7 +404,7 @@ struct ImmersionBubble: View {
     private var practice: String { result.translation ?? result.original }
     private var faces: [String] { [result.original, practice] + (fullReading.map { [$0] } ?? []) }
     private var displayed: String {
-        if tutorialShowsOriginal || controls.showingMeaning || mode == .original { return result.original }
+        if controls.showingMeaning || mode == .original { return result.original }
         return controls.nativeScript ? practice : (fullReading ?? practice)
     }
     private func play(start: Bool) -> Bool {
@@ -462,7 +461,7 @@ struct ImmersionBubble: View {
     }
     private var native: StableImmersionText {
         let revealed =
-            tutorialShowsOriginal || controls.showingMeaning || mode == .original
+            controls.showingMeaning || mode == .original
             ? Set(result.spans.map(\.id)) : Set<Int>()
         var view = StableImmersionText(
             result: incremental ? result : .sourceOnly(original: displayed, target: targetLanguage),

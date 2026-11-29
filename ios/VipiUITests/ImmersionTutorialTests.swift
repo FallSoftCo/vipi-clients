@@ -3,12 +3,12 @@ import XCTest
 /// The signed-out wizard is the first-run experience. Each page owns one idea,
 /// and every page after the introduction must offer a visible forward action.
 final class ImmersionTutorialTests: XCTestCase {
-    @MainActor func testSevenPageWizardUsesRealSurfacesAndReachesGuestInbox() throws {
+    @MainActor func testBundledExamplesAndOptionalDownloadsBeforeGuestInbox() throws {
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
-            "-vipi-welcome", "-vipi-source", "en", "-vipi-target", "es", "-vipi-appearance-light",
-            "-vipi-onboarding-screenshot-fixture"
+            "-vipi-welcome", "-vipi-source", "en", "-vipi-target", "fr", "-vipi-appearance-light",
+            "-AppleLanguages", "(en)", "-AppleLocale", "en_US"
         ]
         app.launch()
         defer { app.terminate() }
@@ -27,27 +27,23 @@ final class ImmersionTutorialTests: XCTestCase {
 
         tapContinue(app)
         XCTAssertTrue(app.staticTexts["mambo-shallow-title"].waitForExistence(timeout: 10))
-        let input = element(app, "mambo-message-input")
-        XCTAssertTrue(input.waitForExistence(timeout: 10))
-        input.tap()
-        input.typeText("Coffee tomorrow?")
-        let send = app.buttons["mambo-send"]
-        XCTAssertTrue(send.waitForExistence(timeout: 5))
-        send.tap()
-        XCTAssertTrue(element(app, "mambo-message-bubble").waitForExistence(timeout: 20))
-        let translated = app.descendants(matching: .any).matching(
-            NSPredicate(format: "label CONTAINS[c] %@ OR label CONTAINS[c] %@", "Café", "mañana")
-        ).firstMatch
-        XCTAssertTrue(translated.waitForExistence(timeout: 20), "The production bubble must render translated text")
-        XCTAssertFalse(
-            app.descendants(matching: .any).matching(
-                NSPredicate(format: "label CONTAINS %@", "Translation isn’t supported")
-            ).firstMatch.exists)
+        let rendered = element(app, "immersionText")
+        XCTAssertTrue(rendered.waitForExistence(timeout: 10))
+        XCTAssertTrue(rendered.label.contains("I’ll wait by the ventana."))
+        XCTAssertTrue(element(app, "immersion-example-pair").exists)
+        XCTAssertFalse(app.buttons["language-download-start"].exists)
+        XCTAssertTrue(app.buttons["immersion-example-play"].exists)
+        let listen = app.buttons["immersion-example-play"]
+        for _ in 0..<5 where !listen.isHittable { app.swipeUp() }
+        XCTAssertTrue(listen.isHittable)
+        listen.tap()
         capture("ios-mambo-03-shallow", app: app)
 
         tapContinue(app)
         XCTAssertTrue(app.staticTexts["mambo-deep-title"].waitForExistence(timeout: 10))
         XCTAssertTrue(element(app, "mambo-message-bubble").waitForExistence(timeout: 20))
+        XCTAssertTrue(element(app, "immersionText").label.contains("Te espero junto a la ventana."))
+        XCTAssertFalse(app.buttons["language-download-start"].exists)
         capture("ios-mambo-04-deep", app: app)
 
         tapContinue(app)
@@ -56,15 +52,28 @@ final class ImmersionTutorialTests: XCTestCase {
         capture("ios-mambo-05-listen", app: app)
 
         tapContinue(app)
+        XCTAssertTrue(app.staticTexts["mambo-downloads-title"].waitForExistence(timeout: 10))
+        let selectedTarget = element(app, "language-download-target")
+        XCTAssertTrue(selectedTarget.exists)
+        XCTAssertTrue(
+            selectedTarget.label.contains("French") || (selectedTarget.value as? String)?.contains("French") == true,
+            "Download setup must use the chosen pair independently of the Spanish sample. \(selectedTarget.debugDescription)"
+        )
+        XCTAssertTrue(element(app, "language-download-status").waitForExistence(timeout: 10))
+        let skip = app.buttons["mambo-downloads-skip"]
+        for _ in 0..<5 where !skip.isHittable { app.swipeUp() }
+        XCTAssertTrue(skip.isHittable)
+        capture("ios-mambo-06-downloads", app: app)
+        skip.tap()
         XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["mambo-share"].exists)
         XCTAssertTrue(app.buttons["mambo-invite-continue"].exists)
-        capture("ios-mambo-06-invite", app: app)
+        capture("ios-mambo-07-invite", app: app)
 
         app.buttons["mambo-invite-continue"].tap()
         XCTAssertTrue(app.staticTexts["mambo-privacy-title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.staticTexts["mambo-privacy-title"].label.contains("Private"))
-        capture("ios-mambo-07-privacy", app: app)
+        capture("ios-mambo-08-privacy", app: app)
 
         app.buttons["mambo-start"].tap()
         XCTAssertTrue(app.buttons["mambo-not-now"].waitForExistence(timeout: 10))
@@ -91,6 +100,16 @@ final class ImmersionTutorialTests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "سواحيلية")).firstMatch.exists)
         capture("ios-mambo-arabic-largest", app: app)
+        for page in ["mambo-languages-title", "mambo-shallow-title", "mambo-deep-title", "mambo-listen-title"] {
+            tapContinue(app)
+            XCTAssertTrue(app.staticTexts[page].waitForExistence(timeout: 10))
+        }
+        tapContinue(app)
+        XCTAssertTrue(app.staticTexts["mambo-downloads-title"].waitForExistence(timeout: 10))
+        let skip = app.buttons["mambo-downloads-skip"]
+        for _ in 0..<8 where !skip.isHittable { app.swipeUp() }
+        XCTAssertTrue(skip.isHittable)
+        capture("ios-mambo-arabic-largest-downloads", app: app)
     }
 
     @MainActor func testColdInvitationOpensAccountActionAndSurvivesGuestEntry() throws {
