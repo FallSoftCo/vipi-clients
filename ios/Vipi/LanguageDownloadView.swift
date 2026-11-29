@@ -88,6 +88,30 @@ enum LocalTranslationProvider: Equatable { case apple, mlKit, unsupported }
         provider = resolved
         availability = observed
     }
+    /// Selecting a pair in onboarding is the download action. The same
+    /// provider presenter remains mounted when the person leaves the page.
+    func downloadSelectedPair(_ selected: TranslationPair) async {
+        guard !Task.isCancelled else { return }
+        if selected != pair { invalidate() }
+        await refresh(selected)
+        guard !Task.isCancelled, pair == selected, availability == .downloadable else { return }
+        prepare()
+    }
+
+    var statusText: String {
+        if busy {
+            return request == nil
+                ? String(localized: "Removing downloads…") : String(localized: "Preparing translation downloads…")
+        }
+        switch availability {
+        case .checking: return String(localized: "Checking this device…")
+        case .downloadable: return String(localized: "Translation needs a language download.")
+        case .installed: return String(localized: "Languages downloaded")
+        case .unsupported:
+            return String(localized: "Translation isn’t supported for this language pair on this device.")
+        }
+    }
+
     func prepare() {
         guard !busy, !prepared, availability == .downloadable || availability == .installed, let pair, pair.valid else {
             return
@@ -153,9 +177,7 @@ enum LocalTranslationProvider: Equatable { case apple, mlKit, unsupported }
 
 struct LanguageDownloadView: View {
     var requestedPair: TranslationPair? = nil
-    var onboardingContinue: (() -> Void)? = nil
     @Environment(AppState.self) private var state
-    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var preparation = LanguagePreparation()
     @State private var availableVoices: Set<String>?
@@ -166,26 +188,10 @@ struct LanguageDownloadView: View {
 
     var body: some View {
         Form {
-            if onboardingContinue != nil {
-                Section {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text("Translation downloads").font(.largeTitle.bold())
-                            .accessibilityAddTraits(.isHeader)
-                            .accessibilityIdentifier("mambo-downloads-title")
-                        Text("Download your languages to translate chats on this device, even offline.")
-                            .foregroundStyle(VipiDesign.secondary)
-                            .fixedSize(horizontal: false, vertical: true)
-                    }
-                    .padding(.vertical, 6)
-                    .listRowBackground(Color.clear)
-                }
-            }
             Section {
                 if let requestedPair {
                     LabeledContent("Message language", value: VipiLanguage.named(requestedPair.source).localizedName)
                     LabeledContent("I’m learning", value: VipiLanguage.named(requestedPair.target).localizedName)
-                        .accessibilityElement(children: .combine)
-                        .accessibilityIdentifier("language-download-target")
                 } else {
                     languagePicker("I already speak", language: state.knownLanguage) {
                         LanguageSelectionView(
@@ -203,23 +209,20 @@ struct LanguageDownloadView: View {
                     Image(systemName: preparation.availability == .installed ? "checkmark.circle" : "arrow.down.circle")
                         .foregroundStyle(VipiDesign.highlight)
                         .accessibilityHidden(true)
-                    Text(statusText)
+                    Text(preparation.statusText)
                         .font(.body).fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("language-download-status")
                     if preparation.busy || preparation.availability == .checking {
                         Spacer()
-                        ProgressView().accessibilityLabel(statusText)
+                        ProgressView().accessibilityLabel(preparation.statusText)
                     }
                 }.padding(.vertical, 5)
-                if onboardingContinue == nil {
-                    PracticeLanguageNotice(target: pair.target, availableVoices: availableVoices)
-                }
+                PracticeLanguageNotice(target: pair.target, availableVoices: availableVoices)
                 if preparation.availability == .downloadable && !preparation.busy {
                     Button {
                         preparation.prepare()
                     } label: {
-                        Text(preparation.message == nil ? "Download languages" : "Try again")
-                            .foregroundStyle(VipiDesign.highlight)
+                        Text("Download languages").foregroundStyle(VipiDesign.highlight)
                             .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                     }.accessibilityIdentifier("language-download-start")
                 }
@@ -227,9 +230,7 @@ struct LanguageDownloadView: View {
                     Text(message).font(.body).foregroundStyle(VipiDesign.secondary)
                         .accessibilityIdentifier("language-download-message")
                 }
-                if !preparation.busy && preparation.availability != .checking
-                    && (onboardingContinue == nil || preparation.availability == .unsupported)
-                {
+                if !preparation.busy && preparation.availability != .checking {
                     Button {
                         Task { await preparation.refresh(pair) }
                     } label: {
@@ -243,41 +244,41 @@ struct LanguageDownloadView: View {
                     .accessibilityIdentifier("language-download-check")
                 }
             }
-            if let onboardingContinue {
-                Section {
-                    if typeSize.isAccessibilitySize {
-                        onboardingAction(onboardingContinue)
+            Section {
+                if preparation.provider == .mlKit {
+                    if preparation.availability == .installed {
+                        Button(role: .destructive) {
+                            confirmRemoval = true
+                        } label: {
+                            Text("Remove these translation downloads").foregroundStyle(VipiDesign.destructive)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        }.disabled(preparation.busy).accessibilityIdentifier("language-download-remove")
                     }
-                    if preparation.availability != .installed {
-                        Text("You can download languages later in Settings. You can still send and read messages.")
-                            .font(.callout)
-                            .foregroundStyle(VipiDesign.secondary)
-                            .listRowBackground(Color.clear)
-                    }
+                    Text("Removing a language frees storage. You can download it again.")
+                        .font(.callout).foregroundStyle(VipiDesign.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("language-removal-explanation")
+                } else {
+                    Text(
+                        "To remove translation languages, open Settings → Apps → Translate → Downloaded Languages. The Translate app needs to be installed."
+                    )
+                    .font(.callout).foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("language-removal-explanation")
                 }
-            } else {
-                removalSection
             }
             if let request = preparation.request {
                 LanguagePreparationTask(request: request, preparation: preparation).id(request.id)
             }
         }
-        .listSectionSpacing(onboardingContinue == nil ? .default : .compact)
         .scrollContentBackground(.hidden)
         .background(VipiDesign.canvas)
-        .safeAreaInset(edge: .bottom, spacing: 0) {
-            if let onboardingContinue, !typeSize.isAccessibilitySize {
-                onboardingAction(onboardingContinue)
-                    .padding(.horizontal, 20)
-                    .padding(.vertical, 8)
-                    .background(VipiDesign.canvas)
-            }
-        }
         .frame(maxWidth: 760).frame(maxWidth: .infinity).background(VipiDesign.canvas)
         .navigationTitle("Your languages").navigationBarTitleDisplayMode(.inline)
         .task(id: pair) { await preparation.refresh(pair) }
         .task(id: scenePhase) {
-            guard scenePhase == .active, onboardingContinue == nil else { return }
+            guard scenePhase == .active else { return }
             let voices = await LocalVoice.availableLanguageCodes()
             guard !Task.isCancelled else { return }
             availableVoices = voices
@@ -295,51 +296,6 @@ struct LanguageDownloadView: View {
             )
         }
     }
-    @ViewBuilder private func onboardingAction(_ action: @escaping () -> Void) -> some View {
-        if preparation.availability == .installed {
-            PrimaryButton(title: "Continue", action: action)
-                .accessibilityIdentifier("mambo-downloads-continue")
-        } else {
-            Button(action: action) {
-                Text("Skip")
-                    .font(.body.weight(.semibold))
-                    .foregroundStyle(VipiDesign.highlight)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .contentShape(Rectangle())
-            }
-            .buttonStyle(.plain)
-            .disabled(preparation.busy)
-            .accessibilityIdentifier("mambo-downloads-skip")
-        }
-    }
-
-    private var removalSection: some View {
-        Section {
-            if preparation.provider == .mlKit {
-                if preparation.availability == .installed {
-                    Button(role: .destructive) {
-                        confirmRemoval = true
-                    } label: {
-                        Text("Remove these translation downloads").foregroundStyle(VipiDesign.destructive)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
-                    }.disabled(preparation.busy).accessibilityIdentifier("language-download-remove")
-                }
-                Text("Removing a language frees storage. You can download it again.")
-                    .font(.callout).foregroundStyle(VipiDesign.secondary)
-                    .fixedSize(horizontal: false, vertical: true)
-                    .accessibilityIdentifier("language-removal-explanation")
-            } else {
-                Text(
-                    "To remove translation languages, open Settings → Apps → Translate → Downloaded Languages. The Translate app needs to be installed."
-                )
-                .font(.callout).foregroundStyle(VipiDesign.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-                .accessibilityIdentifier("language-removal-explanation")
-            }
-        }
-    }
-
     private func languagePicker(
         _ title: LocalizedStringKey, language: String,
         @ViewBuilder destination: () -> some View
@@ -352,19 +308,7 @@ struct LanguageDownloadView: View {
                 .accessibilityElement(children: .combine)
         }.disabled(preparation.busy)
     }
-    private var statusText: String {
-        if preparation.busy {
-            return preparation.request == nil
-                ? String(localized: "Removing downloads…") : String(localized: "Preparing translation downloads…")
-        }
-        switch preparation.availability {
-        case .checking: return String(localized: "Checking this device…")
-        case .downloadable: return String(localized: "Download for full translation")
-        case .installed: return String(localized: "Languages downloaded")
-        case .unsupported:
-            return String(localized: "Translation isn’t supported for this language pair on this device.")
-        }
-    }
+
 }
 
 /// Device inventory is read without loading a synthesizer, downloading a model,

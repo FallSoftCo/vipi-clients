@@ -44,6 +44,8 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
     let chatReading: ChatReadingState
     let translationServices: MessageTranslationServices
+    let onboardingLanguagePreparation: LanguagePreparation
+    var onboardingDownloadPair: TranslationPair?
     var isAuthenticated = false
     /// A person may leave the wizard before creating an account. The inbox is
     /// then usable as a read-only account prompt, matching the signed-out app
@@ -76,7 +78,9 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     }
 
     init(defaults: UserDefaults = .standard, translationServices: MessageTranslationServices? = nil) {
-        self.translationServices = translationServices ?? MessageTranslationServices()
+        let services = translationServices ?? MessageTranslationServices()
+        self.translationServices = services
+        onboardingLanguagePreparation = services.makePreparation()
         chatReading = ChatReadingState(defaults: defaults)
         self.defaults = defaults
         invitationUsername = defaults.string(forKey: "invitationUsername").flatMap {

@@ -162,6 +162,12 @@ public struct ImmersionResult: Sendable, Equatable {
     public let translation: String
     public let spans: [ImmersionSpan]
 
+    public init(original: String, translation: String, spans: [ImmersionSpan]) {
+        self.original = original
+        self.translation = translation
+        self.spans = spans
+    }
+
     public func speech(source: String, target: String, revealed: Set<Int> = []) -> [SpeechSpan] {
         var result: [SpeechSpan] = []
         let ns = original as NSString

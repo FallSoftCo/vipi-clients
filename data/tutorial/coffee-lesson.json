@@ -1,0 +1,300 @@
+{
+  "provenance": "Vipi’s authored coffee invitation for the no-download preview. Each row marks the coffee and tomorrow phrases in that language.",
+  "languages": {
+    "en": {
+      "text": "Coffee tomorrow?",
+      "coffee": "Coffee",
+      "tomorrow": "tomorrow"
+    },
+    "es": {
+      "text": "¿Café mañana?",
+      "coffee": "Café",
+      "tomorrow": "mañana"
+    },
+    "fr": {
+      "text": "Café demain ?",
+      "coffee": "Café",
+      "tomorrow": "demain"
+    },
+    "de": {
+      "text": "Morgen Kaffee?",
+      "coffee": "Kaffee",
+      "tomorrow": "Morgen"
+    },
+    "it": {
+      "text": "Caffè domani?",
+      "coffee": "Caffè",
+      "tomorrow": "domani"
+    },
+    "pt": {
+      "text": "Café amanhã?",
+      "coffee": "Café",
+      "tomorrow": "amanhã"
+    },
+    "ja": {
+      "text": "明日、コーヒーでも？",
+      "coffee": "コーヒー",
+      "tomorrow": "明日"
+    },
+    "ko": {
+      "text": "내일 커피 마실까요?",
+      "coffee": "커피",
+      "tomorrow": "내일"
+    },
+    "zh": {
+      "text": "明天喝咖啡吗？",
+      "coffee": "咖啡",
+      "tomorrow": "明天"
+    },
+    "ar": {
+      "text": "قهوة غدًا؟",
+      "coffee": "قهوة",
+      "tomorrow": "غدًا"
+    },
+    "sw": {
+      "text": "Kahawa kesho?",
+      "coffee": "Kahawa",
+      "tomorrow": "kesho"
+    },
+    "af": {
+      "text": "Koffie môre?",
+      "coffee": "Koffie",
+      "tomorrow": "môre"
+    },
+    "be": {
+      "text": "Кава заўтра?",
+      "coffee": "Кава",
+      "tomorrow": "заўтра"
+    },
+    "bg": {
+      "text": "Кафе утре?",
+      "coffee": "Кафе",
+      "tomorrow": "утре"
+    },
+    "bn": {
+      "text": "আগামীকাল কফি খাবেন?",
+      "coffee": "কফি",
+      "tomorrow": "আগামীকাল"
+    },
+    "ca": {
+      "text": "Cafè demà?",
+      "coffee": "Cafè",
+      "tomorrow": "demà"
+    },
+    "cs": {
+      "text": "Zítra káva?",
+      "coffee": "káva",
+      "tomorrow": "Zítra"
+    },
+    "cy": {
+      "text": "Coffi yfory?",
+      "coffee": "Coffi",
+      "tomorrow": "yfory"
+    },
+    "da": {
+      "text": "Kaffe i morgen?",
+      "coffee": "Kaffe",
+      "tomorrow": "i morgen"
+    },
+    "el": {
+      "text": "Καφέ αύριο;",
+      "coffee": "Καφέ",
+      "tomorrow": "αύριο"
+    },
+    "eo": {
+      "text": "Kafon morgaŭ?",
+      "coffee": "Kafon",
+      "tomorrow": "morgaŭ"
+    },
+    "et": {
+      "text": "Homme kohvile?",
+      "coffee": "kohvile",
+      "tomorrow": "Homme"
+    },
+    "fa": {
+      "text": "فردا قهوه بخوریم؟",
+      "coffee": "قهوه",
+      "tomorrow": "فردا"
+    },
+    "fi": {
+      "text": "Huomenna kahville?",
+      "coffee": "kahville",
+      "tomorrow": "Huomenna"
+    },
+    "ga": {
+      "text": "Caife amárach?",
+      "coffee": "Caife",
+      "tomorrow": "amárach"
+    },
+    "gl": {
+      "text": "Café mañá?",
+      "coffee": "Café",
+      "tomorrow": "mañá"
+    },
+    "gu": {
+      "text": "કાલે કોફી પીશું?",
+      "coffee": "કોફી",
+      "tomorrow": "કાલે"
+    },
+    "he": {
+      "text": "קפה מחר?",
+      "coffee": "קפה",
+      "tomorrow": "מחר"
+    },
+    "hi": {
+      "text": "कल कॉफ़ी पिएँ?",
+      "coffee": "कॉफ़ी",
+      "tomorrow": "कल"
+    },
+    "hr": {
+      "text": "Kava sutra?",
+      "coffee": "Kava",
+      "tomorrow": "sutra"
+    },
+    "ht": {
+      "text": "Kafe demen?",
+      "coffee": "Kafe",
+      "tomorrow": "demen"
+    },
+    "hu": {
+      "text": "Holnap kávé?",
+      "coffee": "kávé",
+      "tomorrow": "Holnap"
+    },
+    "id": {
+      "text": "Minum kopi besok?",
+      "coffee": "kopi",
+      "tomorrow": "besok"
+    },
+    "is": {
+      "text": "Kaffi á morgun?",
+      "coffee": "Kaffi",
+      "tomorrow": "á morgun"
+    },
+    "ka": {
+      "text": "ხვალ ყავა დავლიოთ?",
+      "coffee": "ყავა",
+      "tomorrow": "ხვალ"
+    },
+    "kn": {
+      "text": "ನಾಳೆ ಕಾಫಿ ಕುಡಿಯೋಣವೇ?",
+      "coffee": "ಕಾಫಿ",
+      "tomorrow": "ನಾಳೆ"
+    },
+    "lt": {
+      "text": "Rytoj kavos?",
+      "coffee": "kavos",
+      "tomorrow": "Rytoj"
+    },
+    "lv": {
+      "text": "Rīt uz kafiju?",
+      "coffee": "kafiju",
+      "tomorrow": "Rīt"
+    },
+    "mk": {
+      "text": "Кафе утре?",
+      "coffee": "Кафе",
+      "tomorrow": "утре"
+    },
+    "mr": {
+      "text": "उद्या कॉफी पिऊया?",
+      "coffee": "कॉफी",
+      "tomorrow": "उद्या"
+    },
+    "ms": {
+      "text": "Minum kopi esok?",
+      "coffee": "kopi",
+      "tomorrow": "esok"
+    },
+    "mt": {
+      "text": "Kafè għada?",
+      "coffee": "Kafè",
+      "tomorrow": "għada"
+    },
+    "nl": {
+      "text": "Morgen koffie?",
+      "coffee": "koffie",
+      "tomorrow": "Morgen"
+    },
+    "no": {
+      "text": "Kaffe i morgen?",
+      "coffee": "Kaffe",
+      "tomorrow": "i morgen"
+    },
+    "pl": {
+      "text": "Jutro kawa?",
+      "coffee": "kawa",
+      "tomorrow": "Jutro"
+    },
+    "ro": {
+      "text": "O cafea mâine?",
+      "coffee": "cafea",
+      "tomorrow": "mâine"
+    },
+    "ru": {
+      "text": "Кофе завтра?",
+      "coffee": "Кофе",
+      "tomorrow": "завтра"
+    },
+    "sk": {
+      "text": "Zajtra káva?",
+      "coffee": "káva",
+      "tomorrow": "Zajtra"
+    },
+    "sl": {
+      "text": "Jutri kava?",
+      "coffee": "kava",
+      "tomorrow": "Jutri"
+    },
+    "sq": {
+      "text": "Kafe nesër?",
+      "coffee": "Kafe",
+      "tomorrow": "nesër"
+    },
+    "sv": {
+      "text": "Kaffe i morgon?",
+      "coffee": "Kaffe",
+      "tomorrow": "i morgon"
+    },
+    "ta": {
+      "text": "நாளை காபி குடிக்கலாமா?",
+      "coffee": "காபி",
+      "tomorrow": "நாளை"
+    },
+    "te": {
+      "text": "రేపు కాఫీ తాగుదామా?",
+      "coffee": "కాఫీ",
+      "tomorrow": "రేపు"
+    },
+    "th": {
+      "text": "พรุ่งนี้ดื่มกาแฟกันไหม",
+      "coffee": "กาแฟ",
+      "tomorrow": "พรุ่งนี้"
+    },
+    "tl": {
+      "text": "Kape bukas?",
+      "coffee": "Kape",
+      "tomorrow": "bukas"
+    },
+    "tr": {
+      "text": "Yarın kahve içelim mi?",
+      "coffee": "kahve",
+      "tomorrow": "Yarın"
+    },
+    "uk": {
+      "text": "Кава завтра?",
+      "coffee": "Кава",
+      "tomorrow": "завтра"
+    },
+    "ur": {
+      "text": "کل کافی پیئیں؟",
+      "coffee": "کافی",
+      "tomorrow": "کل"
+    },
+    "vi": {
+      "text": "Mai uống cà phê nhé?",
+      "coffee": "cà phê",
+      "tomorrow": "Mai"
+    }
+  }
+}

@@ -3747,14 +3747,6 @@ final class ChatConversationTests: XCTestCase {
         let listenContinue = app.buttons["mambo-continue"]
         reveal(listenContinue)
         listenContinue.tap()
-        XCTAssertTrue(app.staticTexts["mambo-downloads-title"].waitForExistence(timeout: 10))
-        let downloadsNext = app.buttons.matching(
-            NSPredicate(
-                format: "identifier IN %@", ["mambo-downloads-skip", "mambo-downloads-continue"])
-        ).firstMatch
-        for _ in 0..<5 where !downloadsNext.isHittable { app.swipeUp() }
-        XCTAssertTrue(downloadsNext.isHittable)
-        downloadsNext.tap()
         XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
         let inviteContinue = app.buttons["mambo-invite-continue"]
         reveal(inviteContinue)
