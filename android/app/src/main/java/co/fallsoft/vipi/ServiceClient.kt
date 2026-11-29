@@ -235,6 +235,16 @@ internal class ServiceClient(
                     }
                 }
             if (result.first in 200..299) return result.second
+            // An older FastAPI deployment has no invitation route. A structured 404 from the
+            // invitation handler (for example profile_required) retains its account semantics.
+            if (
+                method == "POST" &&
+                    path == "/v1/invitations" &&
+                    result.first == 404 &&
+                    !result.second.has("error") &&
+                    result.second.optString("detail") == "Not Found"
+            )
+                throw ServiceFailure(404, "invitation_endpoint_missing")
             val error = result.second.optString("error", "service_unavailable")
             if (attempt == 0 && result.first == 401 && error == "sign_in_required")
                 token = authentication.accessToken(userID, token)
