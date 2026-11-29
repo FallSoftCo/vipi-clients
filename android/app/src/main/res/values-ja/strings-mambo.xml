@@ -33,8 +33,9 @@
     <string name="inbox_account_detail">チャットは Signal プロトコルを使ってエンドツーエンドで暗号化されます。</string>
     <string name="inbox_sign_in">ログイン</string>
     <string name="inbox_invited_account">ログインして @%1$s とチャットしましょう。</string>
-    <string name="mambo_download_optional">まずは内蔵の例を試しましょう。自分のメッセージを翻訳したくなったら、言語をダウンロードしてください。</string>
-    <string name="mambo_download_personal">自分のメッセージ用に%1$sを設定</string>
+    <string name="mambo_download_selection">学ぶ言語を選ぶと、チャット用のダウンロードが始まります。「続ける」を押すと表示中の言語を使います。</string>
+    <string name="mambo_pack_title">チャットの言語 · %1$s → %2$s</string>
     <string name="mambo_bundled_example">内蔵の例 · %1$s → %2$s</string>
-    <string name="mambo_bundled_hint">長押しすると原文を表示します。タップするとスペイン語の音声が流れます。</string>
+    <string name="mambo_downloading_wifi">Wi-Fi 接続を待機中…</string>
+    <string name="mambo_waiting_network">インターネット接続を待機中…</string>
 </resources>

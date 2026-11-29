@@ -11,10 +11,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
-/**
- * Actual local ML Kit/TTS path in a fresh, isolated QA application. No account, transport, canned
- * translation, reading or speech boundary.
- */
+/** Authored language-pair lesson and actual local speech in a fresh guest account. */
 class ImmersionTutorialDeviceTest {
     @get:Rule val compose = createEmptyComposeRule()
 
@@ -36,7 +33,7 @@ class ImmersionTutorialDeviceTest {
                 )
                 f.capture(name)
             }
-            val source = ImmersionTutorialSource.text("en")
+            val source = CoffeeLesson(f.base).face("en", "es", ImmersionMode.NEW_WORD).original
             fun drawn(): String {
                 var value = ""
                 f.instrumentation.runOnMainSync {
@@ -129,7 +126,7 @@ class ImmersionTutorialDeviceTest {
                 File(f.output, "result.json")
                     .writeText(
                         JSONObject()
-                            .put("real_local_translation", true)
+                            .put("bundled_selected_lesson", true)
                             .put("actual_voice_started", actualPlayback)
                             .put("source", source)
                             .put("shallow", shallow)

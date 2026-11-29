@@ -10,10 +10,7 @@ import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
 
-/**
- * More than display fixtures: actual local selected-pair models/readings and native message
- * accessibility actions. The authored source is never an output.
- */
+/** Selected-pair lesson, local readings and the native message accessibility actions. */
 class ImmersionTutorialDirectionsDeviceTest {
     @get:Rule val compose = createEmptyComposeRule()
 
@@ -31,7 +28,8 @@ class ImmersionTutorialDirectionsDeviceTest {
     private fun exercise(source: String, target: String, script: Character.UnicodeScript?) {
         MainActivityJourneyFixture("tutorial-$source-$target-real-local", { VipiModel(it) }).use { f
             ->
-            val original = ImmersionTutorialSource.text(source)
+            val original =
+                CoffeeLesson(f.base).face(source, target, ImmersionMode.NEW_WORD).original
             fun drawn(): String {
                 var value = ""
                 f.instrumentation.runOnMainSync {

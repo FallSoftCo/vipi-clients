@@ -33,8 +33,9 @@
     <string name="inbox_account_detail">Deine Chats sind mit dem Signal-Protokoll Ende-zu-Ende-verschlüsselt.</string>
     <string name="inbox_sign_in">Anmelden</string>
     <string name="inbox_invited_account">Melde dich an, um mit @%1$s zu chatten.</string>
-    <string name="mambo_download_optional">Probiere das integrierte Beispiel aus. Lade deine Sprachen herunter, wenn du eigene Nachrichten übersetzen möchtest.</string>
-    <string name="mambo_download_personal">%1$s für eigene Nachrichten einrichten</string>
+    <string name="mambo_download_selection">Wenn du eine Lernsprache auswählst, startet der Download für Chats. Weiter übernimmt die angezeigten Sprachen.</string>
+    <string name="mambo_pack_title">Chatsprachen · %1$s → %2$s</string>
     <string name="mambo_bundled_example">Integriertes Beispiel · %1$s → %2$s</string>
-    <string name="mambo_bundled_hint">Gedrückt halten, um das Original zu sehen. Tippen, um die spanische Aussprache zu hören.</string>
+    <string name="mambo_downloading_wifi">Warten auf WLAN…</string>
+    <string name="mambo_waiting_network">Warten auf eine Internetverbindung…</string>
 </resources>

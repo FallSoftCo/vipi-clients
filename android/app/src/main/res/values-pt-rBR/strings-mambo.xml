@@ -33,8 +33,9 @@
     <string name="inbox_account_detail">Suas conversas são protegidas pela criptografia de ponta a ponta do protocolo Signal.</string>
     <string name="inbox_sign_in">Entrar</string>
     <string name="inbox_invited_account">Entre para conversar com @%1$s.</string>
-    <string name="mambo_download_optional">Experimente o exemplo incluído. Baixe seus idiomas quando quiser traduzir suas mensagens.</string>
-    <string name="mambo_download_personal">Configurar %1$s para suas mensagens</string>
+    <string name="mambo_download_selection">Ao escolher um idioma para praticar, o download para as conversas é iniciado. Continuar usa os idiomas exibidos.</string>
+    <string name="mambo_pack_title">Idiomas das conversas · %1$s → %2$s</string>
     <string name="mambo_bundled_example">Exemplo incluído · %1$s → %2$s</string>
-    <string name="mambo_bundled_hint">Mantenha pressionado para ver o original. Toque para ouvir em espanhol.</string>
+    <string name="mambo_downloading_wifi">Aguardando Wi-Fi…</string>
+    <string name="mambo_waiting_network">Aguardando uma conexão com a internet…</string>
 </resources>

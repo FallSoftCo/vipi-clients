@@ -17,56 +17,58 @@ class MamboOnboardingDeviceTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test
-    fun bundledTourWorksWithAnUninstalledPairAndKeepsTheSelection() {
+    fun pickingFrenchStartsTheRealPackAndShowsBothLessonsOffline() {
         val pair = DownloadPair("en", "fr")
-        fun installed() =
-            kotlinx.coroutines.runBlocking {
-                NativeLanguageDownloadStore().use { it.installed(pair) }
+        val calls = java.util.concurrent.CopyOnWriteArrayList<Pair<DownloadPair, Boolean>>()
+        val sdk = NativeLanguageDownloadStore()
+        val store =
+            object : LanguageDownloadStore by sdk {
+                override suspend fun download(pair: DownloadPair, cellular: Boolean) {
+                    calls.add(pair to cellular)
+                    sdk.download(pair, cellular)
+                }
             }
-        assertTrue("Run on an isolated device without French installed", installed().isEmpty())
+        assertTrue(
+            "Fresh offline device",
+            kotlinx.coroutines.runBlocking { sdk.installed(pair) }.isEmpty(),
+        )
         MainActivityJourneyFixture(
-                "bundled-window",
-                { app ->
-                    VipiModel(app).also { it.selectTarget(pair.target) }
-                },
+                "selected-french",
+                { app -> VipiModel(app, NoJourneyModelTranslation, null) { store } },
             )
             .use { f ->
                 f.launch()
                 val next = f.base.getString(R.string.continue_action)
                 compose.onNodeWithText(next).performClick()
-                compose.onNodeWithTag("mambo-downloads").performScrollTo().performClick()
                 compose
-                    .onNodeWithText(f.base.getString(R.string.lookup_download))
-                    .performScrollTo()
-                    .assertIsEnabled()
-                val done = f.base.getString(R.string.ui_11a6767d5674)
-                compose.onNodeWithText(done).performScrollTo().performClick()
-                compose.waitUntil(5_000) {
-                    compose.onAllNodesWithText(done).fetchSemanticsNodes().isEmpty()
-                }
-                compose.onNodeWithTag("mambo-languages-title").assertExists()
-                compose.onNodeWithText(next).performClick()
-                compose.onNodeWithText("I’ll wait by the ventana.").assertIsDisplayed()
-                compose.onNodeWithTag("mambo-message-input").assertDoesNotExist()
-                fun captureExample(name: String, text: String) {
-                    compose.onNodeWithText(text).assertIsDisplayed()
-                    // Wait for the new window frame to replace the previous step on the display.
-                    f.device.waitForIdle(1_000)
+                    .onNodeWithText(f.base.getString(R.string.mambo_download_selection))
+                    .assertExists()
+                compose.onNodeWithTag("mambo-target-language").performScrollTo().performClick()
+                compose.onNodeWithText("French", substring = true).performScrollTo().performClick()
+                compose.waitUntil(10_000) { calls.isNotEmpty() }
+                assertEquals(listOf(pair to false), calls.toList())
+                compose.onNodeWithTag("mambo-pack-status").performScrollTo().assertIsDisplayed()
+                fun capture(name: String) {
+                    f.device.waitForIdle(700)
                     android.os.SystemClock.sleep(350)
                     f.capture(name)
                 }
-                captureExample("01-bundled-shallow", "I’ll wait by the ventana.")
+                capture("01-french-pack")
                 compose.onNodeWithText(next).performClick()
-                captureExample("02-bundled-deep", "Te espero junto a la ventana.")
-                val gesture =
-                    compose.onNode(
-                        hasAnyDescendant(hasTestTag("mambo-bundled-example")) and
-                            SemanticsMatcher.keyIsDefined(
-                                androidx.compose.ui.semantics.SemanticsActions.CustomActions
-                            )
-                    )
+                compose.onNodeWithText("Café tomorrow?").assertIsDisplayed()
+                compose.onNode(hasSetTextAction()).assertDoesNotExist()
+                capture("02-french-shallow")
+                compose.onNodeWithText(next).performClick()
+                compose.onNodeWithText("Café demain ?").assertIsDisplayed()
+                capture("03-french-deep")
                 val actions =
-                    gesture
+                    compose
+                        .onNode(
+                            hasAnyDescendant(hasTestTag("mambo-bundled-example")) and
+                                SemanticsMatcher.keyIsDefined(
+                                    androidx.compose.ui.semantics.SemanticsActions.CustomActions
+                                )
+                        )
                         .fetchSemanticsNode()
                         .config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
                 compose.runOnIdle {
@@ -74,7 +76,7 @@ class MamboOnboardingDeviceTest {
                         .first { it.label == f.base.getString(R.string.full_translation_meaning) }
                         .action()
                 }
-                compose.onNodeWithText("I’ll wait by the window.").assertIsDisplayed()
+                compose.onNodeWithText("Coffee tomorrow?").assertIsDisplayed()
                 compose.runOnIdle {
                     actions
                         .first {
@@ -82,15 +84,99 @@ class MamboOnboardingDeviceTest {
                         }
                         .action()
                 }
-                compose.onNodeWithText("Te espero junto a la ventana.").assertIsDisplayed()
-                compose.onNodeWithText(next).performClick()
-                compose.onNodeWithTag("mambo-bundled-example").performClick()
-                compose
-                    .onNodeWithText(f.base.getString(R.string.audio_play_failed))
-                    .assertDoesNotExist()
+                compose.onNodeWithText("Café demain ?").assertIsDisplayed()
                 assertEquals(pair.target, f.model.targetLanguage)
-                assertTrue(installed().isEmpty())
+                assertEquals(listOf(pair to false), calls.toList())
+                assertTrue(kotlinx.coroutines.runBlocking { sdk.installed(pair) }.isEmpty())
+                java.io
+                    .File(f.output, "native-dispatch.json")
+                    .writeText(
+                        org.json
+                            .JSONObject()
+                            .put("source", pair.source)
+                            .put("target", pair.target)
+                            .put("method", "NativeLanguageDownloadStore.download")
+                            .put("cellular", false)
+                            .put("dispatches", calls.size)
+                            .put("installed_before", false)
+                            .put("installed_after", false)
+                            .put("shallow", "Café tomorrow?")
+                            .put("deep", "Café demain ?")
+                            .toString(2)
+                    )
             }
+    }
+
+    @Test
+    fun defaultsDownloadOnContinueAndHelpShowsCurrentPairWithoutARequest() {
+        val calls = java.util.concurrent.CopyOnWriteArrayList<Pair<DownloadPair, Boolean>>()
+        val store =
+            object : LanguageDownloadStore {
+                override suspend fun installed(pair: DownloadPair) = emptySet<String>()
+
+                override suspend fun download(pair: DownloadPair, cellular: Boolean) {
+                    calls.add(pair to cellular)
+                    kotlinx.coroutines.awaitCancellation()
+                }
+
+                override suspend fun remove(pair: DownloadPair) = error("unexpected removal")
+
+                override fun close() {}
+            }
+        MainActivityJourneyFixture(
+                "selected-help",
+                { app -> VipiModel(app, NoJourneyModelTranslation, null) { store } },
+            )
+            .use { f ->
+                f.launch()
+                val next = f.base.getString(R.string.continue_action)
+                compose.onNodeWithText(next).performClick()
+                val defaults = DownloadPair(f.model.knownLanguage, f.model.targetLanguage)
+                compose.onNodeWithText(next).performClick()
+                compose.waitUntil { calls.size == 1 }
+                assertEquals(listOf(defaults to false), calls.toList())
+                compose.runOnIdle {
+                    f.model.selectKnown("en")
+                    f.model.selectTarget("fr")
+                    f.model.selectImmersionMode(ImmersionMode.NEW_WORD)
+                    f.model.navigate(Screen.SETTINGS)
+                }
+                compose.onNodeWithTag("settings-help").performScrollTo().performClick()
+                compose.onNodeWithTag("tutorial-reentry").performScrollTo().performClick()
+                fun drawn(): String {
+                    var value = ""
+                    f.instrumentation.runOnMainSync {
+                        value = f.paragraphs().singleOrNull()?.text?.toString().orEmpty()
+                    }
+                    return value
+                }
+                compose.waitUntil(12_000) { drawn() == "Café tomorrow?" }
+                compose.onNodeWithTag("tutorial-mode-FULL_MESSAGES").performClick()
+                compose.waitUntil(12_000) { drawn() == "Café demain ?" }
+                assertEquals(listOf(defaults to false), calls.toList())
+            }
+    }
+
+    @Test
+    fun authoredLessonMatchesAllAvailablePairs() {
+        val lesson = CoffeeLesson(InstrumentationRegistry.getInstrumentation().targetContext)
+        assertEquals(59, translationCodes.size)
+        for (source in translationCodes) for (target in translationCodes - source) {
+            val shallow = lesson.face(source, target, ImmersionMode.NEW_WORD)
+            val deep = lesson.face(source, target, ImmersionMode.FULL_MESSAGES)
+            assertEquals(
+                lesson.face(target, source, ImmersionMode.NEW_WORD).original,
+                deep.practiceText,
+            )
+            assertEquals(source, shallow.inputLanguage)
+            assertEquals(target, deep.practiceLanguage)
+            val word = requireNotNull(shallow.words).single()
+            assertEquals(
+                shallow.original.replaceRange(word.start, word.start + word.length, word.target),
+                shallow.practiceText,
+            )
+        }
+        assertEquals("¿Café demain?", lesson.face("es", "fr", ImmersionMode.NEW_WORD).practiceText)
     }
 
     @Test

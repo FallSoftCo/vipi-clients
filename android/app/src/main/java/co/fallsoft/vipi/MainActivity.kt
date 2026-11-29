@@ -357,7 +357,7 @@ private fun VipiApp(model: VipiModel) {
             ) {
                 TopBar(model)
                 when (model.screen) {
-                    Screen.WELCOME -> Welcome(scrollState.isScrollInProgress, model.immersionMode)
+                    Screen.WELCOME -> Unit // MamboOnboarding handles Welcome above.
                     Screen.LANGUAGE -> LanguageSelection(model, scrollState.isScrollInProgress)
                     Screen.TUTORIAL ->
                         ImmersionTutorialContent(
@@ -506,19 +506,6 @@ internal fun PrimaryButton(
 }
 
 @Composable
-private fun Welcome(scrolling: Boolean, mode: ImmersionMode) {
-    Heading(
-        "",
-        stringResource(R.string.welcome_title_concise),
-        stringResource(
-            if (mode == ImmersionMode.FULL_MESSAGES) R.string.welcome_detail_full
-            else R.string.welcome_detail_concise
-        ),
-    )
-    ConversationPreview("en", "es", scrolling, mode)
-}
-
-@Composable
 private fun LanguageSelection(model: VipiModel, scrolling: Boolean) {
     var targetMenu by remember { mutableStateOf(false) }
     var knownMenu by remember { mutableStateOf(false) }
@@ -527,7 +514,12 @@ private fun LanguageSelection(model: VipiModel, scrolling: Boolean) {
         java.util.Locale.forLanguageTag(code).getDisplayLanguage(uiLocale).replaceFirstChar {
             it.titlecase(uiLocale)
         }
-    Heading("", stringResource(R.string.languages_title_concise), "")
+    Heading(
+        "",
+        stringResource(R.string.languages_title_concise),
+        stringResource(R.string.mambo_download_selection),
+    )
+    TourDownloadNetwork(model)
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         Text(
             stringResource(R.string.speak_concise),
@@ -551,7 +543,10 @@ private fun LanguageSelection(model: VipiModel, scrolling: Boolean) {
                 model.knownLanguage,
                 translationLanguages,
                 { knownMenu = false },
-                model::selectKnown,
+                {
+                    model.selectKnown(it)
+                    if (model.tourDownloads.selected != null) model.confirmTourLanguages()
+                },
             ) {
                 displayLanguage(it.code)
             }
@@ -581,10 +576,15 @@ private fun LanguageSelection(model: VipiModel, scrolling: Boolean) {
                     model.targetLanguage,
                     rememberPracticeOptions().targets(model.knownLanguage, model.targetLanguage),
                     { targetMenu = false },
-                    model::selectTarget,
+                    {
+                        model.selectTarget(it)
+                        model.confirmTourLanguages()
+                    },
+                    confirmCurrent = true,
                 )
         }
     }
+    TourDownloadStatus(model)
 }
 
 @Composable

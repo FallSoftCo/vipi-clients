@@ -11,7 +11,6 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.*
@@ -20,20 +19,15 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 
 internal const val VIPI_HOME_URL = "https://mambovipi.app"
 
@@ -54,33 +48,10 @@ private enum class OnboardingPage {
     PRIVACY,
 }
 
-/**
- * The tour opens on a bundled example. With installed models the user can also try a private
- * message through the same local translation engine used in chat.
- */
 @Composable
 internal fun MamboOnboarding(model: VipiModel) {
     var page by rememberSaveable { mutableIntStateOf(0) }
-    val pair = DownloadPair(model.knownLanguage, model.targetLanguage)
-    var draft by rememberSaveable(pair) { mutableStateOf("") }
-    var sentMessage by rememberSaveable(pair) { mutableStateOf<String?>(null) }
-    var sentRevision by rememberSaveable { mutableIntStateOf(0) }
     var accountSheet by rememberSaveable { mutableStateOf(false) }
-    var downloadsOpen by rememberSaveable { mutableStateOf(false) }
-    var pairReady by remember(pair) { mutableStateOf(false) }
-    LaunchedEffect(pair, downloadsOpen) {
-        if (!downloadsOpen) {
-            pairReady =
-                try {
-                    model.selectedPairInstalled(pair.source, pair.target)
-                } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    false
-                }
-        }
-    }
-    val practiceMessage = sentMessage.takeIf { pairReady }
     val pages = OnboardingPage.entries
     val current = pages[page.coerceIn(pages.indices)]
     val waterClock = rememberWaterClock()
@@ -88,7 +59,7 @@ internal fun MamboOnboarding(model: VipiModel) {
         if (current in setOf(OnboardingPage.DEEP, OnboardingPage.LISTEN))
             ImmersionMode.FULL_MESSAGES
         else ImmersionMode.NEW_WORD
-    BackHandler(enabled = (page > 0 || model.replayingGuide) && !accountSheet && !downloadsOpen) {
+    BackHandler(enabled = (page > 0 || model.replayingGuide) && !accountSheet) {
         if (page > 0) page-- else model.closeGuide()
     }
     Box(Modifier.fillMaxSize().testTag("mambo-background")) {
@@ -122,42 +93,14 @@ internal fun MamboOnboarding(model: VipiModel) {
                                 else null,
                         )
                     OnboardingPage.LANGUAGES ->
-                        MamboLanguagesPage(
-                            model,
-                            onDownloads = { downloadsOpen = true },
-                            onContinue = { page++ },
-                        )
-                    OnboardingPage.SHALLOW ->
-                        MamboShallowPage(
-                            model,
-                            draft,
-                            onDraft = { draft = it },
-                            sentMessage = practiceMessage,
-                            pairReady = pairReady,
-                            onDownloads = { downloadsOpen = true },
-                            sentRevision = sentRevision,
-                            onSend = { text ->
-                                draft = ""
-                                sentMessage = text
-                                sentRevision++
-                            },
-                            onContinue = { page++ },
-                        )
-                    OnboardingPage.DEEP ->
-                        MamboTranslationPage(
-                            model,
-                            practiceMessage,
-                            sentRevision,
-                            ImmersionMode.FULL_MESSAGES,
-                            onContinue = { page++ },
-                        )
+                        MamboLanguagesPage(model) {
+                            model.confirmTourLanguages()
+                            page++
+                        }
+                    OnboardingPage.SHALLOW,
+                    OnboardingPage.DEEP,
                     OnboardingPage.LISTEN ->
-                        MamboListenPage(
-                            model,
-                            practiceMessage,
-                            sentRevision,
-                            onContinue = { page++ },
-                        )
+                        MamboExamplePage(model, current, onContinue = { page++ })
                     OnboardingPage.INVITE -> MamboInvite(onContinue = { page++ })
                     OnboardingPage.PRIVACY ->
                         MamboPrivacy(
@@ -170,7 +113,6 @@ internal fun MamboOnboarding(model: VipiModel) {
                 }
             }
         }
-        if (downloadsOpen) PairDownloadsSheet(pair) { downloadsOpen = false }
         if (accountSheet)
             MamboAccountSheet(
                 model,
@@ -267,7 +209,7 @@ private fun MamboNamePage(onContinue: () -> Unit, onSignIn: (() -> Unit)?) {
 }
 
 @Composable
-private fun MamboLanguagesPage(model: VipiModel, onDownloads: () -> Unit, onContinue: () -> Unit) {
+private fun MamboLanguagesPage(model: VipiModel, onContinue: () -> Unit) {
     val practice = rememberPracticeOptions()
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Column(
@@ -280,6 +222,8 @@ private fun MamboLanguagesPage(model: VipiModel, onDownloads: () -> Unit, onCont
                 stringResource(R.string.mambo_languages_detail),
                 titleTag = "mambo-languages-title",
             )
+            Text(stringResource(R.string.mambo_download_selection))
+            TourDownloadNetwork(model)
             Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
                 LanguageField(
                     stringResource(R.string.mambo_i_speak),
@@ -288,6 +232,7 @@ private fun MamboLanguagesPage(model: VipiModel, onDownloads: () -> Unit, onCont
                     "mambo-known-language",
                 ) {
                     model.selectKnown(it)
+                    if (model.tourDownloads.selected != null) model.confirmTourLanguages()
                 }
                 LanguageField(
                     stringResource(R.string.mambo_im_learning),
@@ -296,6 +241,7 @@ private fun MamboLanguagesPage(model: VipiModel, onDownloads: () -> Unit, onCont
                     "mambo-target-language",
                 ) {
                     model.selectTarget(it)
+                    model.confirmTourLanguages()
                 }
                 if (practice.missingVoice(model.targetLanguage))
                     Text(
@@ -305,13 +251,7 @@ private fun MamboLanguagesPage(model: VipiModel, onDownloads: () -> Unit, onCont
                         )
                     )
             }
-            Text(stringResource(R.string.mambo_download_optional))
-            OutlinedButton(
-                onClick = onDownloads,
-                modifier = Modifier.fillMaxWidth().testTag("mambo-downloads"),
-            ) {
-                Text(stringResource(R.string.ui_e7cde359a05e))
-            }
+            TourDownloadStatus(model)
             Spacer(Modifier.height(4.dp))
         }
         PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
@@ -320,145 +260,39 @@ private fun MamboLanguagesPage(model: VipiModel, onDownloads: () -> Unit, onCont
 }
 
 @Composable
-private fun MamboShallowPage(
-    model: VipiModel,
-    draft: String,
-    onDraft: (String) -> Unit,
-    sentMessage: String?,
-    sentRevision: Int,
-    pairReady: Boolean,
-    onDownloads: () -> Unit,
-    onSend: (String) -> Unit,
-    onContinue: () -> Unit,
-) {
-    val scroll = rememberScrollState()
-    val keyboard = LocalSoftwareKeyboardController.current
-    val focus = LocalFocusManager.current
-    fun send() {
-        draft.trim().takeIf { it.isNotEmpty() }?.let(onSend)
+private fun MamboExamplePage(model: VipiModel, page: OnboardingPage, onContinue: () -> Unit) {
+    LaunchedEffect(model, model.knownLanguage, model.targetLanguage) {
+        model.confirmTourLanguages()
     }
-    Column(Modifier.fillMaxSize()) {
-        Column(
-            Modifier.weight(1f).verticalScroll(scroll).padding(horizontal = 18.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Spacer(Modifier.height(4.dp))
-            OnboardingCopy(
-                stringResource(R.string.mambo_shallow_heading),
-                stringResource(R.string.mambo_shallow_detail),
-                titleTag = "mambo-shallow-title",
-            )
-            Spacer(Modifier.height(6.dp))
-            if (sentMessage == null) {
-                BundledImmersionExample(ImmersionMode.NEW_WORD)
-            } else {
-                key(sentMessage, sentRevision, model.knownLanguage, model.targetLanguage) {
-                    MamboOutgoingMessage(
-                        sentMessage,
-                        model.knownLanguage,
-                        model.targetLanguage,
-                        ImmersionMode.NEW_WORD,
-                        model.translationFactory,
-                        scroll.value > 0,
-                    )
-                }
-            }
-        }
-        if (pairReady)
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                OutlinedTextField(
-                    value = draft,
-                    onValueChange = onDraft,
-                    modifier = Modifier.weight(1f).testTag("mambo-message-input"),
-                    placeholder = { Text(stringResource(R.string.mambo_type_message)) },
-                    minLines = 1,
-                    maxLines = 4,
-                    shape = RoundedCornerShape(24.dp),
-                    colors = vipiTextFieldColors(),
-                    keyboardOptions =
-                        androidx.compose.foundation.text.KeyboardOptions(
-                            imeAction = ImeAction.Send
-                        ),
-                    keyboardActions =
-                        androidx.compose.foundation.text.KeyboardActions(
-                            onSend = {
-                                send()
-                                keyboard?.hide()
-                                focus.clearFocus()
-                            }
-                        ),
-                )
-                FilledIconButton(
-                    onClick = {
-                        send()
-                        keyboard?.hide()
-                        focus.clearFocus()
-                    },
-                    enabled = draft.isNotBlank(),
-                    modifier = Modifier.size(48.dp).testTag("mambo-send"),
-                ) {
-                    Icon(Icons.Outlined.ArrowUpward, stringResource(R.string.mambo_send))
-                }
-            }
-        else
-            TextButton(onClick = onDownloads, modifier = Modifier.fillMaxWidth()) {
-                Text(
-                    stringResource(
-                        R.string.mambo_download_personal,
-                        languageName(model.targetLanguage),
-                    )
-                )
-            }
-        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-            PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
-        }
-        Spacer(Modifier.height(12.dp))
-    }
-}
-
-@Composable
-private fun MamboTranslationPage(
-    model: VipiModel,
-    message: String?,
-    revision: Int,
-    mode: ImmersionMode,
-    onContinue: () -> Unit,
-) {
-    val scroll = rememberScrollState()
+    val shallow = page == OnboardingPage.SHALLOW
+    val target = languageName(model.targetLanguage)
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Column(
-            Modifier.weight(1f).verticalScroll(scroll),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Spacer(Modifier.height(4.dp))
             OnboardingCopy(
-                stringResource(R.string.mambo_deep_heading),
                 stringResource(
-                    R.string.mambo_deep_detail,
-                    languageName(if (message == null) "es" else model.targetLanguage),
+                    when (page) {
+                        OnboardingPage.SHALLOW -> R.string.mambo_shallow_heading
+                        OnboardingPage.DEEP -> R.string.mambo_deep_heading
+                        else -> R.string.mambo_listen_heading
+                    }
                 ),
-                titleTag = "mambo-deep-title",
+                when (page) {
+                    OnboardingPage.SHALLOW -> stringResource(R.string.mambo_shallow_detail)
+                    OnboardingPage.DEEP -> stringResource(R.string.mambo_deep_detail, target)
+                    else -> stringResource(R.string.mambo_listen_detail, target)
+                },
+                titleTag = "mambo-${page.name.lowercase()}-title",
             )
-            Spacer(Modifier.height(6.dp))
-            if (message == null) {
-                BundledImmersionExample(ImmersionMode.FULL_MESSAGES)
-            } else {
-                key(message, revision, model.knownLanguage, model.targetLanguage) {
-                    MamboOutgoingMessage(
-                        message,
-                        model.knownLanguage,
-                        model.targetLanguage,
-                        mode,
-                        model.translationFactory,
-                        scroll.value > 0,
-                    )
-                }
-            }
-            Spacer(Modifier.height(4.dp))
+            BundledImmersionExample(
+                model.knownLanguage,
+                model.targetLanguage,
+                if (shallow) ImmersionMode.NEW_WORD else ImmersionMode.FULL_MESSAGES,
+            )
+            TourDownloadStatus(model)
         }
         PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
         Spacer(Modifier.height(12.dp))
@@ -466,44 +300,68 @@ private fun MamboTranslationPage(
 }
 
 @Composable
-private fun MamboListenPage(
-    model: VipiModel,
-    message: String?,
-    revision: Int,
-    onContinue: () -> Unit,
-) {
-    val scroll = rememberScrollState()
-    val targetName = languageName(if (message == null) "es" else model.targetLanguage)
-    Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
-        Column(
-            Modifier.weight(1f).verticalScroll(scroll),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Spacer(Modifier.height(4.dp))
-            OnboardingCopy(
-                stringResource(R.string.mambo_listen_heading),
-                stringResource(R.string.mambo_listen_detail, targetName),
-                titleTag = "mambo-listen-title",
-            )
-            Spacer(Modifier.height(6.dp))
-            if (message == null) {
-                BundledImmersionExample(ImmersionMode.FULL_MESSAGES)
-            } else {
-                key(message, revision, model.knownLanguage, model.targetLanguage) {
-                    MamboOutgoingMessage(
-                        message,
-                        model.knownLanguage,
-                        model.targetLanguage,
-                        ImmersionMode.FULL_MESSAGES,
-                        model.translationFactory,
-                        scroll.value > 0,
-                    )
-                }
+internal fun TourDownloadNetwork(model: VipiModel) {
+    val setup = model.tourDownloads
+    Row(
+        Modifier.fillMaxWidth()
+            .toggleable(
+                value = setup.cellular,
+                role = Role.Switch,
+                onValueChange = setup::allowCellular,
+            ),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(12.dp),
+    ) {
+        Switch(checked = setup.cellular, onCheckedChange = null)
+        Text(stringResource(R.string.ui_115f6d951109))
+    }
+}
+
+@Composable
+internal fun TourDownloadStatus(model: VipiModel) {
+    val setup = model.tourDownloads
+    val pair = setup.selected ?: return
+    if (pair != DownloadPair(model.knownLanguage, model.targetLanguage)) return
+    val state = setup.downloads
+    Column(
+        Modifier.fillMaxWidth().testTag("mambo-pack-status"),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        Text(
+            stringResource(
+                R.string.mambo_pack_title,
+                languageName(pair.source),
+                languageName(pair.target),
+            ),
+            style = MaterialTheme.typography.labelLarge,
+        )
+        if (state.checking || state.busy)
+            LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+        val message =
+            when {
+                state.checking -> R.string.languages_checking
+                setup.awaitingNetwork &&
+                    (state.busy || state.message == DownloadFailure.DOWNLOAD) ->
+                    if (setup.cellular) R.string.mambo_waiting_network
+                    else R.string.mambo_downloading_wifi
+                state.busy -> R.string.languages_downloading
+                state.ready -> R.string.languages_ready
+                else -> state.message?.label ?: R.string.languages_status_unavailable
             }
-            Spacer(Modifier.height(4.dp))
-        }
-        PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
-        Spacer(Modifier.height(12.dp))
+        Text(
+            if (message == R.string.languages_ready)
+                stringResource(message, languageName(pair.source), languageName(pair.target))
+            else stringResource(message)
+        )
+        if (
+            !state.ready &&
+                !state.checking &&
+                !state.busy &&
+                !(setup.awaitingNetwork && state.message == DownloadFailure.DOWNLOAD)
+        )
+            TextButton(onClick = { model.confirmTourLanguages(retry = true) }) {
+                Text(stringResource(R.string.try_again))
+            }
     }
 }
 
@@ -633,88 +491,16 @@ private fun LanguageField(
                 )
                 Icon(Icons.Outlined.ExpandMore, null)
             }
-            LanguageChoiceMenu(expanded, code, options, { expanded = false }, onSelect) {
+            LanguageChoiceMenu(
+                expanded,
+                code,
+                options,
+                { expanded = false },
+                onSelect,
+                confirmCurrent = true,
+            ) {
                 languageLabel(it.code)
             }
-        }
-    }
-}
-
-private class MamboTryItTranslations(
-    context: android.content.Context,
-    text: String,
-    source: String,
-    target: String,
-    translator: LanguageTranslation,
-) : AutoCloseable {
-    private val owners =
-        ImmersionMode.entries.associateWith { mode ->
-            ConversationTranslation(
-                context,
-                source,
-                target,
-                translator = translator,
-                mode = mode,
-                language =
-                    object : MessageTranslationLanguage {
-                        override suspend fun identify(text: String): String = source
-
-                        override fun close() = Unit
-                    },
-            )
-        }
-
-    operator fun get(mode: ImmersionMode) = owners.getValue(mode)
-
-    override fun close() = owners.values.forEach { it.close() }
-}
-
-@Composable
-private fun MamboOutgoingMessage(
-    text: String,
-    source: String,
-    target: String,
-    mode: ImmersionMode,
-    factory: (() -> LanguageTranslation)?,
-    scrolling: Boolean,
-) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val translator = remember(source, target) { factory?.invoke() ?: LocalTranslation() }
-    val owners =
-        remember(text, source, target, translator) {
-            MamboTryItTranslations(context, text, source, target, translator)
-        }
-    val translation = owners[mode]
-    val gestures = remember(owners, mode) { FullMessageGestures().also { it.mode = mode } }
-    val speech = remember(source, target) { SpeechPlayback(context, target, scope) }
-    val audio =
-        remember(translation, speech) { ConversationAutoplay(translation, speech, scope) {} }
-    val messageID =
-        remember(text, source, target) { "mambo-try-${text.hashCode()}-$source-$target" }
-    val timestamp = remember(messageID) { System.currentTimeMillis() }
-    val locale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
-    val warmups = remember(source, target) { mapOf(source to "1", target to "1") }
-    LaunchedEffect(speech) { speech.prepare(warmups) }
-    LaunchedEffect(mode, scrolling) {
-        gestures.mode = mode
-        if (scrolling) gestures.held = false
-    }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { audio.background() }
-    DisposableEffect(audio) { onDispose { audio.close() } }
-    DisposableEffect(owners, speech, translator) {
-        onDispose {
-            owners.close()
-            speech.close()
-            translator.close()
-        }
-    }
-    ConversationMessageRow(
-        outgoing = true,
-        modifier = Modifier.fullMessageGestures(gestures).testTag("mambo-message-bubble"),
-    ) {
-        FullMessageBubble(text, messageID, translation, gestures, audio) {
-            ChatMessageMetadata("accepted", timestamp, true, locale, "mambo-message-meta")
         }
     }
 }

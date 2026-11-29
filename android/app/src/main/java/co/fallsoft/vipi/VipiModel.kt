@@ -92,6 +92,7 @@ internal constructor(
     application: Application,
     private val translator: LanguageTranslation,
     private val workflow: VipiWorkflowBoundary?,
+    private val tourStore: () -> LanguageDownloadStore = { NativeLanguageDownloadStore() },
 ) : AndroidViewModel(application) {
     @JvmOverloads
     constructor(
@@ -274,6 +275,7 @@ internal constructor(
     private var tutorialReturnScreen = Screen.ACCOUNT
 
     fun openTutorial() {
+        if (screen == Screen.LANGUAGE) confirmTourLanguages()
         tutorialReturnScreen =
             when (screen) {
                 Screen.LANGUAGE -> Screen.ACCOUNT
@@ -486,6 +488,7 @@ internal constructor(
     internal fun openGuide() {
         if (guideReturnScreen == null)
             guideReturnScreen = if (screen == Screen.WELCOME) Screen.HOME else screen
+        if (tourSetup.isInitialized()) tourDownloads.revisit()
         screen = Screen.WELCOME
     }
 
@@ -536,8 +539,24 @@ internal constructor(
         chat?.useDefaultConversationLanguage(ref)
     }
 
-    internal suspend fun selectedPairInstalled(source: String, target: String): Boolean =
-        translator.isReady(source, target)
+    private val tourSetup = lazy {
+        OnboardingDownloads(
+            tourStore(),
+            viewModelScope,
+            packNetworks(
+                requireNotNull(
+                    getApplication<Application>()
+                        .getSystemService(android.net.ConnectivityManager::class.java)
+                )
+            ),
+        )
+    }
+    internal val tourDownloads: OnboardingDownloads
+        get() = tourSetup.value
+
+    internal fun confirmTourLanguages(retry: Boolean = false) {
+        tourDownloads.request(DownloadPair(knownLanguage, targetLanguage), retry)
+    }
 
     fun sentenceChanged() {
         translationRevision++
@@ -631,6 +650,7 @@ internal constructor(
     }
 
     override fun onCleared() {
+        if (tourSetup.isInitialized()) tourDownloads.close()
         translator.close()
         chat?.let(DeliverySessions::release)
     }
