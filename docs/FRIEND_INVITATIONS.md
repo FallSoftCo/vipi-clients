@@ -14,7 +14,7 @@ A personal invitation opens a one-to-one chat with the inviter after the recipie
 
 ## Store and host configuration
 
-The private infrastructure candidate is on `vipi/invitation-backup-policy-20261129`. It contains the matched backup runner and policy, as well as static Apple and Android association files under `services/vipi-relay/associations/friend-invitations`.
+The private infrastructure candidate is on `vipi/friend-invitations-infrastructure-20261129`. It contains the matched backup runner and policy, as well as static Apple and Android association files under `services/vipi-relay/associations/friend-invitations`.
 
 1. Keep `VIPI_INVITATIONS_ENABLED` off during the compatible server release. Confirm the old and expanded database heads are both ready with the flag off before applying the additive migration. Check current ingress owners and all active runtimes that check the database revision. The API and expiry service need their intended privileges on the new table. Enroll the exact expanded schema in the existing backup policy and exclude invitation rows. Verify the policy on the actual catalog before activation. [Human release procedure](HUMAN_RELEASE.md)
 2. The production edge serves the Apple association file from a static release directory. Publish the updated association there, preserving the existing full-app routes. Add `3TNL2455JT.co.fallsoft.vipi.Clip` to `appclips.apps`. Verify the HTTPS file and Apple’s cached copy. Preserve the existing Android signing fingerprint in `assetlinks.json` and verify against Play’s signing certificate. [Apple App Clip invocations](https://developer.apple.com/documentation/appclip/supporting-invocations-from-your-website-and-the-messages-app) · [Android App Links](https://developer.android.com/training/app-links/verify-applinks)
@@ -26,14 +26,14 @@ The private infrastructure candidate is on `vipi/invitation-backup-policy-202611
 
 Use dedicated test accounts on a physical iPhone and a physical Play-equipped Android phone. Save device, build, storefront and redacted test receipts. Test the following transitions with real signed builds.
 
-| Path                                          | Expected result                                                                                                                 |
-| --------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------- |
-| Installed app receives a new link             | The app retains the invite through sign-in and opens the inviter’s chat once.                                                   |
-| Android fresh Google Play install             | The first-launch referrer resumes the invite after account and device setup.                                                    |
-| iPhone fresh App Clip visit                   | Save the invite in the Clip, install the full app on the same device, then finish sign-up and open the chat.                    |
-| Direct storefront install                     | Opening the original invitation afterward resumes the flow on both platforms.                                                   |
-| Restart before claim or after server success  | The same recipient finishes once. Duplicate contact and conversation rows are absent.                                           |
-| Expiry, account switch, self-invite, or block | The app protects the active account and gives the recipient a way back to Chats.                                                |
-| Already has a conversation with the inviter   | The existing history opens at its normal position.                                                                              |
-| Newly created empty chat                      | The contact and empty row survive a relaunch. The inviter receives one encrypted message when the recipient actually taps Send. |
+| Path                                          | Expected result                                                                                                                     |
+| --------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------- |
+| Installed app receives a new link             | The app retains the invite through sign-in and opens the inviter’s chat once.                                                       |
+| Android fresh Google Play install             | The first-launch referrer resumes the invite after account and device setup.                                                        |
+| iPhone fresh App Clip visit                   | Save the invite in the Clip, install the full app on the same device, then finish sign-up and open the chat.                        |
+| Direct storefront install                     | Opening the original invitation afterward resumes the flow on both platforms.                                                       |
+| Restart before claim or after server success  | The same recipient finishes once. Duplicate contact and conversation rows are absent.                                               |
+| Expiry, account switch, self-invite, or block | The app protects the active account and gives the recipient a way back to Chats.                                                    |
+| Already has a conversation with the inviter   | The existing history opens at its normal position.                                                                                  |
+| Newly created empty chat                      | The contact and empty row survive a relaunch. The inviter receives one encrypted message when the recipient actually taps Send.     |
 | Inviter is signed out when sharing            | The saved draft binds after profile setup. Verify both signup orders, including a recipient who is already waiting for the inviter. |
