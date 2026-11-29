@@ -341,7 +341,7 @@ struct HomeView: View {
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
                         Text(chat.name(preview.peer)).font(.headline)
-                        Text(verbatim: preview.text).font(.body).lineLimit(2)
+                        Text(verbatim: chat.previewText(preview)).font(.body).lineLimit(2)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(14)
                 }.buttonStyle(.plain)
                     .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))

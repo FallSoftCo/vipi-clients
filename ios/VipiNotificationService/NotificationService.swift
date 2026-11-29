@@ -65,6 +65,23 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                     try Task.checkCancellation()
                     return try NotificationAccess.grant()
                 }
+                var body = card.body
+                if let plan = card.immersion {
+                    let prediction =
+                        plan.request == nil
+                        ? nil
+                        : await NotificationImmersion.boundedPrediction {
+                            await plan.installedPrediction()
+                        }
+                    let current = try match.currentLanguage(grant: grant, vault: vault, device: device) {
+                        try Task.checkCancellation()
+                        return try NotificationAccess.grant()
+                    }
+                    if current == plan.language {
+                        let line = NotificationAccess.line(plan.face(prediction: prediction))
+                        if !line.isEmpty { body = line }
+                    }
+                }
                 guard try NotificationAccess.grant() == grant else {
                     finish()
                     return
@@ -72,7 +89,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                 finish(
                     Display(
                         account: grant.account, peer: match.peer, message: match.id,
-                        sender: card.sender, body: card.body, repeated: card.repeated))
+                        sender: card.sender, body: body, repeated: card.repeated))
             } catch { finish() }
         }
         lock.unlock()

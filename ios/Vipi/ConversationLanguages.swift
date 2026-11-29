@@ -26,6 +26,15 @@ struct ConversationLanguageStore {
         let target: String
     }
 
+    /// Caller holds the account vault transaction.
+    func target(_ ref: ConversationRef) throws -> String? {
+        guard let bytes = try vault.get("conversation-language", ref.storageKey) else { return nil }
+        let row = try JSONDecoder().decode(Record.self, from: bytes)
+        guard row.version == 1 else { throw MessageVault.Failure.invalidRecord }
+        return row.target
+    }
+
+    #if !VIPI_NOTIFICATION_EXTENSION
     func all() throws -> [String: String] {
         try vault.transaction {
             var values: [String: String] = [:]
@@ -54,4 +63,5 @@ struct ConversationLanguageStore {
     func clear(storageKey: String) throws {
         try vault.transaction { try vault.remove("conversation-language", storageKey) }
     }
+    #endif
 }

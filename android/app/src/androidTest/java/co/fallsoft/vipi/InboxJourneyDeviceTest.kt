@@ -105,6 +105,25 @@ class InboxJourneyDeviceTest {
                 profileRequired = false,
                 accountDisplayName = "Alex",
                 peerDisplayName = "Maya",
+                translationFactory = {
+                    object : LanguageTranslation {
+                        override suspend fun prepare(
+                            source: String,
+                            target: String,
+                            cellularAllowed: Boolean,
+                        ) = error("Notification must never start a model download")
+
+                        override suspend fun isReady(source: String, target: String) = true
+
+                        override suspend fun translate(
+                            text: String,
+                            source: String,
+                            target: String,
+                        ) = if (text == "New reply after consent") "Nueva respuesta" else "palabra"
+
+                        override fun close() = Unit
+                    }
+                },
             )
         val incoming =
             Row(service.peer, "Maya", "Coffee at six?", System.currentTimeMillis(), unread = 1)
@@ -174,13 +193,21 @@ class InboxJourneyDeviceTest {
                         service.queueAdditionalPeerReplyAndSignalInbox("New reply after consent")
                     }
                     compose.waitUntil(15_000) { service.friendReplyReceipts.get() == 1 }
+                    // The encrypted arrival uses the same new-word selection as its chat bubble.
+                    compose.waitUntil(15_000) {
+                        body(notification(true)).contains("palabra")
+                    }
+                    val shallow = body(notification(true))
+                    assertNotEquals("palabra", shallow)
+                    compose.runOnIdle { f.model.selectImmersionMode(ImmersionMode.FULL_MESSAGES) }
+                    compose.waitUntil(15_000) { body(notification(true)) == "Nueva respuesta" }
                     compose.runOnIdle {
                         assertTrue(
                             "A preview never marked the message read",
                             service.seenMessages.isEmpty(),
                         )
                         val privateNote = notification(true)
-                        assertEquals("New reply after consent", body(privateNote))
+                        assertEquals("Nueva respuesta", body(privateNote))
                         assertEquals(
                             "Maya",
                             privateNote.extras.getString(android.app.Notification.EXTRA_TITLE),
@@ -194,9 +221,10 @@ class InboxJourneyDeviceTest {
                     }
                     f.relaunch(service::model)
                     screen(f, Screen.HOME)
+                    compose.waitUntil(15_000) { body(notification(true)) == "Nueva respuesta" }
                     compose.runOnIdle {
                         assertTrue(f.model.chat!!.notificationPreviews)
-                        assertEquals("New reply after consent", body(notification(true)))
+                        assertEquals("Nueva respuesta", body(notification(true)))
                         f.model.chat!!.markRead(service.peer)
                         assertTrue(
                             PushDelivery.buildNotifications(f.base, f.model.chat!!, true).isEmpty()
