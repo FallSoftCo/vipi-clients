@@ -3,6 +3,7 @@ package co.fallsoft.vipi
 import android.content.res.Configuration
 import android.net.Uri
 import android.os.LocaleList
+import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
@@ -44,7 +45,13 @@ class MamboOnboardingDeviceTest {
                 compose.onNodeWithText(next).performClick()
                 compose.onNodeWithText("I’ll wait by the ventana.").assertIsDisplayed()
                 compose.onNodeWithTag("mambo-message-input").assertDoesNotExist()
-                f.capture("01-bundled-shallow")
+                fun captureExample(name: String) {
+                    val image = compose.onRoot().captureToImage().asAndroidBitmap()
+                    java.io.File(f.output, "$name.png").outputStream().use {
+                        check(image.compress(android.graphics.Bitmap.CompressFormat.PNG, 100, it))
+                    }
+                }
+                captureExample("01-bundled-shallow")
                 compose.onNodeWithText(next).performClick()
                 compose.onNodeWithText("Te espero junto a la ventana.").assertIsDisplayed()
                 val gesture =
@@ -71,7 +78,7 @@ class MamboOnboardingDeviceTest {
                         }
                         .action()
                 }
-                f.capture("02-bundled-deep")
+                captureExample("02-bundled-deep")
                 compose.onNodeWithText(next).performClick()
                 compose.onNodeWithTag("mambo-bundled-example").performClick()
                 compose

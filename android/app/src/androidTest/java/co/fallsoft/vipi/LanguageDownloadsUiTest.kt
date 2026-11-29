@@ -87,26 +87,25 @@ class LanguageDownloadsUiTest {
                     }
                 }
         }
+        fun ready(source: String, target: String) =
+            instrumentation.targetContext.getString(
+                R.string.languages_ready,
+                languageName(source),
+                languageName(target),
+            )
         try {
-            compose
-                .onNodeWithText("English and Swahili are ready for offline translation.")
-                .assertIsDisplayed()
+            compose.onNodeWithText(ready("en", "sw")).performScrollTo().assertIsDisplayed()
             capture("android-languages-light.png")
-            compose.onNodeWithContentDescription("I already speak").performClick()
+            compose.onNodeWithContentDescription("I already speak").performScrollTo().performClick()
             compose.onNodeWithText("Spanish · Español").performClick()
-            compose
-                .onNodeWithText("Spanish and Swahili are ready for offline translation.")
-                .assertIsDisplayed()
+            compose.onNodeWithText(ready("es", "sw")).performScrollTo().assertIsDisplayed()
             compose.runOnIdle { theme.value = Appearance.DARK }
             compose.waitForIdle()
             capture("android-languages-dark.png")
-            compose.onNodeWithContentDescription("I want to learn").performClick()
+            compose.onNodeWithContentDescription("I want to learn").performScrollTo().performClick()
             compose.onNodeWithText("Japanese · 日本語").performClick()
             compose.onNodeWithText("Download languages").performScrollTo().performClick()
-            compose
-                .onNodeWithText("Spanish and Japanese are ready for offline translation.")
-                .performScrollTo()
-                .assertIsDisplayed()
+            compose.onNodeWithText(ready("es", "ja")).performScrollTo().assertIsDisplayed()
             compose.onNodeWithText("Remove translation downloads").performScrollTo().performClick()
             compose.onNodeWithText("Keep downloads").performClick()
             compose.onNodeWithText("Remove translation downloads").performClick()
