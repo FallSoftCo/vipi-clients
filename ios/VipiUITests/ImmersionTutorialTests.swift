@@ -36,8 +36,8 @@ final class ImmersionTutorialTests: XCTestCase {
         let listen = app.buttons["immersion-example-play"]
         for _ in 0..<5 where !listen.isHittable { app.swipeUp() }
         XCTAssertTrue(listen.isHittable)
-        listen.tap()
         capture("ios-mambo-03-shallow", app: app)
+        listen.tap()
 
         tapContinue(app)
         XCTAssertTrue(app.staticTexts["mambo-deep-title"].waitForExistence(timeout: 10))
@@ -61,8 +61,7 @@ final class ImmersionTutorialTests: XCTestCase {
         )
         XCTAssertTrue(element(app, "language-download-status").waitForExistence(timeout: 10))
         let skip = app.buttons["mambo-downloads-skip"]
-        for _ in 0..<5 where !skip.isHittable { app.swipeUp() }
-        XCTAssertTrue(skip.isHittable)
+        XCTAssertTrue(skip.isHittable, "Skipping downloads must be visible without scrolling at standard text size.")
         capture("ios-mambo-06-downloads", app: app)
         skip.tap()
         XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
