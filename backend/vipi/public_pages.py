@@ -182,12 +182,14 @@ def install(app):
         return render(
             "A friend invited you to Vipi",
             f"""
-            <p class="lead">Open the invitation and sign in to find your friend. You choose what to say first.</p>
-            <p><a class="button" href="{url}">Open invitation in Vipi</a></p>
-            <h2>Get Vipi</h2>
-            <p><a href="https://apps.apple.com/app/id6832624092" rel="noreferrer">App Store</a>
-            · <a href="{escape(play)}" rel="noreferrer">Google Play</a></p>
-            <p>On iPhone, you can also open the invitation from the banner above. If you install the app first, return to your friend’s original message and tap the invitation again.</p>
+            <p class="lead">Sign in to open a chat with your friend. You choose what to say first.</p>
+            <h2>iPhone</h2>
+            <p>Start with the Vipi banner above to save your invitation before installing. If you go straight to the App Store, tap your friend’s original invitation again after installing.</p>
+            <p><a class="button" href="https://apps.apple.com/app/id6832624092" rel="noreferrer">View in the App Store</a></p>
+            <h2>Android</h2>
+            <p><a class="button" href="{escape(play)}" rel="noreferrer">Get it on Google Play</a></p>
+            <h2>Already have Vipi?</h2>
+            <p>Tap the invitation in your friend’s message. In Safari, you can also tap Open in the banner.</p>
             <p class="small">This invitation works for one account for seven days. Opening Google Play passes the invitation code to the store so Vipi can pick it up after installation.</p>
             """,
             private_link=True,

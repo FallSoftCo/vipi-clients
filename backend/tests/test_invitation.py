@@ -127,10 +127,10 @@ async def test_one_time_invite_landing_carries_only_the_selected_store_handoff()
         )
         links = Links()
         links.feed(page.text)
-        assert (
-            url in links.hrefs
-            and "https://apps.apple.com/app/id6832624092" in links.hrefs
-        )
+        # Safari stays in the browser for same-domain links. Use its banner
+        # and the original message as the iPhone return path.
+        assert url not in links.hrefs
+        assert "https://apps.apple.com/app/id6832624092" in links.hrefs
         assert (
             "app-id=6832624092" in links.banner
             and "app-clip-bundle-id=co.fallsoft.vipi.Clip" in links.banner
