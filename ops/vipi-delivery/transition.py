@@ -403,7 +403,7 @@ def drained_workers(root, *, allow_legacy_hints):
     for worker in workers:
         with socket.socket(socket.AF_UNIX) as connection:
             connection.settimeout(1)
-            connection.connect(worker)
+            connection.connect(str(worker))
             with connection.makefile("rb") as report:
                 counts = json.loads(report.readline(4096))
         if counts["http"]:
