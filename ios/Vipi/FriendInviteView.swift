@@ -119,7 +119,7 @@ struct InviteDraft: Identifiable {
     }
 }
 
-private struct SystemInviteComposer: UIViewControllerRepresentable {
+struct SystemInviteComposer: UIViewControllerRepresentable {
     let draft: InviteDraft
     @Environment(\.dismiss) private var dismiss
 
@@ -163,6 +163,7 @@ private struct SystemInviteComposer: UIViewControllerRepresentable {
 }
 
 struct FriendInviteView: View {
+    let chat: ChatSession
     let username: String
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) private var phase
@@ -173,23 +174,55 @@ struct FriendInviteView: View {
     @State private var choosingLimited = false
     @State private var explainingContacts = false
     @State private var requestContactsAfterExplanation = false
-    private var message: String { FriendInvitation.message(username: username) }
+    @State private var creating = false
+    @State private var creationFailure: String?
+
+    private func compose(_ channel: InviteDraft.Channel, target: PhoneInviteTarget? = nil) {
+        guard !creating else { return }
+        creating = true
+        creationFailure = nil
+        selection = Task {
+            defer { creating = false }
+            do {
+                let url = try await chat.createInvitation()
+                try Task.checkCancellation()
+                if let target {
+                    let addresses = try await PhoneInviteContacts.readTargets(contactID: target.contactID)
+                    guard addresses.contains(target) else { return }
+                }
+                guard !Task.isCancelled, phase == .active else { return }
+                draft = .make(
+                    channel: channel, body: FriendInvitation.message(username: username, url: url),
+                    recipient: target?.address)
+            } catch {
+                if !Task.isCancelled {
+                    creationFailure = String(localized: "Couldn’t create an invitation. Try again.")
+                }
+            }
+        }
+    }
 
     var body: some View {
         NavigationStack {
             List {
                 Section {
                     Button {
-                        draft = .make(channel: .message, body: message)
+                        compose(.message)
                     } label: {
                         Label("Messages", systemImage: "message")
                     }
                     Button {
-                        draft = .make(channel: .mail, body: message)
+                        compose(.mail)
                     } label: {
                         Label("Mail", systemImage: "envelope")
                     }
-                    ShareLink(item: message) { Label("Share", systemImage: "square.and.arrow.up") }
+                    Button {
+                        compose(.share)
+                    } label: {
+                        Label("Share", systemImage: "square.and.arrow.up")
+                    }
+                    if creating { ProgressView("Creating invitation") }
+                    if let creationFailure { Text(creationFailure) }
                 }
                 Section {
                     if !contacts.enabled {
@@ -227,18 +260,7 @@ struct FriendInviteView: View {
                                     contacts.refresh()
                                     return
                                 }
-                                selection?.cancel()
-                                selection = Task {
-                                    // Recheck the selected address in the current grant before handing it to iOS.
-                                    let current = try? await PhoneInviteContacts.readTargets(
-                                        contactID: target.contactID)
-                                    guard !Task.isCancelled, phase == .active, current?.contains(target) == true else {
-                                        return
-                                    }
-                                    draft = .make(
-                                        channel: target.channel == .mail ? .mail : .message,
-                                        body: message, recipient: target.address)
-                                }
+                                compose(target.channel == .mail ? .mail : .message, target: target)
                             } label: {
                                 HStack {
                                     Image(systemName: target.channel == .mail ? "envelope" : "message")

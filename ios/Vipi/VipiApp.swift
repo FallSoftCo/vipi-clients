@@ -41,6 +41,17 @@ import SwiftUI
         PersistenceProbe.startIfRequested()
         #endif
     }
+    private func recoverInvitation() {
+        guard !deletion.active else { return }
+        do {
+            try state.invitations.restore()
+            try state.invitations.importClip(owner: authentication.session?.userID)
+            if let user = authentication.session?.userID { _ = try state.invitations.bind(to: user) }
+        } catch {
+            state.invitations.notice = String(localized: "Reopen your original invitation link to continue.")
+        }
+    }
+
     var body: some Scene {
         WindowGroup {
             Group {
@@ -126,26 +137,41 @@ import SwiftUI
             .environment(deletion)
             .tint(VipiDesign.highlight)
             .preferredColorScheme(state.appearance.scheme)
-            .onChange(of: authentication.session?.userID, initial: true) { _, value in
+            .onChange(of: authentication.session?.userID, initial: true) { previous, value in
                 #if DEBUG
                 if ProcessInfo.processInfo.arguments.contains("-vipi-preview-home") { return }
                 #endif
+                if let current = state.invitations.pending, let owner = current.owner, owner != value,
+                    previous != nil || value != nil
+                {
+                    state.invitations.cancel()
+                }
+                if let value { _ = try? state.invitations.bind(to: value) }
                 state.isAuthenticated = value != nil
             }
+            .task { recoverInvitation() }
+            .onReceive(
+                NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)
+            ) { _ in
+                recoverInvitation()
+            }
             .onOpenURL { url in
-                if deletion.active || !state.acceptInvitation(url) {
+                if deletion.active || !state.acceptInvitation(url, owner: authentication.session?.userID) {
                     Task { await authentication.complete(url) }
                 } else {
                     PushNotifications.shared.clearInboxPresentation()
                 }
             }
             .onContinueUserActivity(NSUserActivityTypeBrowsingWeb) { activity in
-                if let url = activity.webpageURL, !deletion.active, state.acceptInvitation(url) {
+                if let url = activity.webpageURL, !deletion.active,
+                    state.acceptInvitation(url, owner: authentication.session?.userID)
+                {
                     PushNotifications.shared.clearInboxPresentation()
                 }
             }
             .onChange(of: deletion.active, initial: true) { _, active in
                 if active {
+                    state.invitations.cancel()
                     state.invitationUsername = nil
                     PushNotifications.shared.clearInboxPresentation()
                 }

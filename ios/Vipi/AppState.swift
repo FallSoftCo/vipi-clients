@@ -56,10 +56,21 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var invitationUsername: String? {
         didSet { defaults.set(invitationUsername, forKey: "invitationUsername") }
     }
+    let invitations = InvitationInbox()
     private let defaults: UserDefaults
 
-    @discardableResult func acceptInvitation(_ url: URL) -> Bool {
+    @discardableResult func acceptInvitation(_ url: URL, owner: String? = nil) -> Bool {
+        if let token = InvitationContinuation.token(in: url) {
+            do {
+                try invitations.receive(token, owner: owner)
+                invitationUsername = nil
+            } catch {
+                invitations.notice = String(localized: "Couldn’t save this invitation. Reopen the original link.")
+            }
+            return true
+        }
         guard let name = FriendInvitationLink.username(in: url) else { return false }
+        invitations.cancel()
         invitationUsername = name
         return true
     }

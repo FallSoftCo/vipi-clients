@@ -7,15 +7,22 @@
 	<key>com.apple.developer.associated-domains</key>
 	<array>
 		<string>applinks:api.mambovipi.app</string>
+		<string>appclips:api.mambovipi.app</string>
 	</array>
 	<key>com.apple.security.application-groups</key>
 	<array>
 		<string>group.co.fallsoft.vipi.notifications</string>
+		<string>group.co.fallsoft.vipi.invitation</string>
 	</array>
 	<key>keychain-access-groups</key>
 	<array>
 		<string>$(AppIdentifierPrefix)$(PRODUCT_BUNDLE_IDENTIFIER)</string>
 		<string>$(AppIdentifierPrefix)co.fallsoft.vipi.notification-access</string>
+		<string>$(AppIdentifierPrefix)co.fallsoft.vipi.Clip</string>
+	</array>
+	<key>com.apple.developer.associated-appclip-app-identifiers</key>
+	<array>
+		<string>$(AppIdentifierPrefix)co.fallsoft.vipi.Clip</string>
 	</array>
 </dict>
 </plist>

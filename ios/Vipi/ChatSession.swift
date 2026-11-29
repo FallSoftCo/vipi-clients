@@ -448,7 +448,7 @@ struct AuthenticatedChatProfile: Decodable {
         let threads = ((try? history.threads()) ?? []).sorted { left, right in
             if left.peer == activePeer { return true }
             if right.peer == activePeer { return false }
-            return left.latest.createdAt > right.latest.createdAt
+            return (left.latest?.createdAt ?? .min) > (right.latest?.createdAt ?? .min)
         }
         let grouped = Dictionary(grouping: groups?.historyForImmersion() ?? [], by: \.groupID)
         translationReplay = Task { @MainActor [weak self] in
@@ -891,6 +891,47 @@ struct AuthenticatedChatProfile: Decodable {
         contacts[value.id] = value
         return value
     }
+    func createInvitation() async throws -> URL {
+        struct Created: Decodable { let url: URL; let expires_at: String }
+        guard let account = profile?.id, ready, !needsReauthentication else { throw CancellationError() }
+        do {
+            let response: Created = try await request("POST", "/v1/invitations")
+            guard profile?.id == account, InvitationContinuation.token(in: response.url) != nil else {
+                throw ServiceFailure(status: 0, code: "invalid_response")
+            }
+            return response.url
+        } catch let failure as ServiceFailure {
+            // Historical FastAPI has no matching route and returns its default 404.
+            let missing = failure.status == 404 && ["service_unavailable", "not_found"].contains(failure.code)
+            let disabled = failure.status == 503 && failure.code == "invitations_unavailable"
+            guard missing || disabled, let profile, profile.id == account, ready, !needsReauthentication
+            else { throw failure }
+            let url = URL(string: "https://api.mambovipi.app/invite")!.appendingPathComponent(profile.username)
+            guard FriendInvitationLink.username(in: url) == profile.username else { throw failure }
+            return url
+        }
+    }
+
+    func claimInvitation(_ invite: InvitationContinuation, isCurrent: () -> Bool) async throws -> UUID {
+        struct Claimed: Decodable { let inviter: ChatProfile }
+        guard invite.owner == userID, let account = profile?.id, ready, !needsReauthentication, let vault,
+            isCurrent()
+        else { throw CancellationError() }
+        let response: Claimed = try await request("POST", "/v1/invitations/claim", body: body(["token": invite.token]))
+        let peer = response.inviter
+        guard profile?.id == account, self.vault === vault, ready, !needsReauthentication, isCurrent()
+        else { throw CancellationError() }
+        guard peer.id != account else { throw ServiceFailure(status: 0, code: "own_username") }
+        guard !blockedPeers.contains(peer.id) else { throw ServiceFailure(status: 0, code: "contact_blocked") }
+        try vault.transaction {
+            try vault.put("contact", peer.id.uuidString.lowercased(), JSONEncoder().encode(peer))
+            try ConversationHistory.ensureThread(vault, peer: peer.id)
+        }
+        contacts[peer.id] = peer
+        try reload()
+        return peer.id
+    }
+
     func name(_ peer: UUID) -> String {
         contacts[peer]?.display_name ?? importedPeers[peer]?.displayName ?? String(localized: "New conversation")
     }

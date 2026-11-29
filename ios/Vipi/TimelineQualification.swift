@@ -1621,6 +1621,11 @@ struct PendingPairRootBinding: View {
         case ("GET", "/v1/groups")
         where Self.illustrationGroupsFixture && ProcessInfo.processInfo.arguments.contains("-vipi-inbox-populated-qa"):
             value = ["groups": [], "invitations": []]
+        case ("POST", "/v1/invitations"):
+            value = [
+                "url": InvitationContinuation.prefix + String(repeating: "a", count: 43),
+                "expires_at": "2099-01-01T00:00:00Z"
+            ]
         case ("GET", "/v1/me"):
             guard ledger.profiles == 1 else { throw ServiceFailure(status: 404, code: "profile_required") }
             value = profile
@@ -1999,7 +2004,8 @@ struct PendingPairRootBinding: View {
                     ? (chats.last?.threads.map { thread -> [String: Any] in
                         [
                             "peer": thread.peer.uuidString.lowercased(), "name": chats.last?.name(thread.peer) ?? "",
-                            "text": thread.latest.text, "unread": thread.unread, "state": thread.latest.state
+                            "text": thread.latest?.text ?? "", "unread": thread.unread,
+                            "state": thread.latest?.state ?? ""
                         ]
                     } ?? []) : [],
                 "controlled_peer_read_acknowledgement": ProcessInfo.processInfo.arguments.contains(
