@@ -7,6 +7,7 @@ import hashlib
 import json
 import os
 from pathlib import Path
+import re
 import shutil
 import socket
 import subprocess
@@ -22,7 +23,6 @@ OLD_UNIT = "vipi-canonical-business.service"
 UNIT_DIR = Path("/etc/systemd/system")
 VHOST = Path("/etc/nginx/conf.d/vipi-private-production.conf")
 PORTS = {"http": 26451, "foreground": 26452}
-PORT_OLD = 26448
 ORIGINAL = {
     "vhost": "21a0793c8845f3358a546fc00e571dffbb83ceab53f21a96c9b02273b8fb4989",
     "unit": "153e11ac40cf2842db7772ba2947b9d639167eec46d1e4b34cf571bcce85c714",
@@ -364,25 +364,55 @@ def replace_config(content):
     os.replace(file.name, VHOST)
 
 
-def drained_workers():
+def drained_workers(root, *, allow_legacy_hints):
     peers = command("ss", "-Hnt", "state", "established", "( sport = :26448 )")
-    if peers:
-        return False
+    open_sockets = len(peers.splitlines())
+    if open_sockets:
+        if not allow_legacy_hints:
+            return False
+        events = OLD / "runtime/deps/vipi/events.py"
+        require(
+            digest(events.read_bytes())
+            == "16c8c6ff6148e82832d102d9a2285056259a0b5d7e8412b17736cd1b20bff834",
+            "Original sockets lack the reviewed hint-only protocol",
+        )
+        original_workers = {
+            line.split()[0]
+            for line in (root / "nginx-workers-before.txt").read_text().splitlines()
+            if "worker process" in line
+        }
+        listeners = command("ss", "-Hlnpt", "( sport = :80 or sport = :443 )")
+        require(
+            not original_workers.intersection(re.findall(r"pid=(\d+)", listeners)),
+            "An original Nginx worker can still accept new connections",
+        )
+        clients = command(
+            "ss", "-Hntp", "state", "established", "( dport = :26448 )"
+        ).splitlines()
+        require(len(clients) == open_sockets, "Old connection counts disagree")
+        for line in clients:
+            match = re.search(r'\("nginx",pid=(\d+),fd=\d+\)', line)
+            require(
+                match and match[1] in original_workers,
+                "Found an unqualified old direct caller",
+            )
     workers = list(Path("/run/vipi-canonical-business").glob("worker-*.sock"))
     if len(workers) != 2:
         return False
+    hint_sockets = 0
     for worker in workers:
         with socket.socket(socket.AF_UNIX) as connection:
             connection.settimeout(1)
             connection.connect(worker)
             with connection.makefile("rb") as report:
                 counts = json.loads(report.readline(4096))
-        if counts["http"] or counts["websocket"]:
+        if counts["http"]:
             return False
-    return True
+        hint_sockets += counts["websocket"]
+    return hint_sockets == open_sockets
 
 
-def retire(root):
+def retire(root, *, allow_legacy_hints=False):
     completed = json.loads((root / "cutover-complete.json").read_text())
     original = json.loads((root / "cutover-intent.json").read_text())
     require(
@@ -396,9 +426,19 @@ def retire(root):
         "An Nginx caller still targets the old listener",
     )
     healthy()
-    require(drained_workers(), "The original service still has accepted traffic")
-    event(root, "retire-intent", {"old": original["old"]})
-    require(drained_workers(), "Accepted traffic appeared before retirement")
+    require(
+        drained_workers(root, allow_legacy_hints=allow_legacy_hints),
+        "The original service still has accepted work or unqualified sockets",
+    )
+    event(
+        root,
+        "retire-intent",
+        {"old": original["old"], "allow_legacy_hints": allow_legacy_hints},
+    )
+    require(
+        drained_workers(root, allow_legacy_hints=allow_legacy_hints),
+        "Accepted traffic appeared before retirement",
+    )
     command("systemctl", "disable", "--no-reload", OLD_UNIT)
     command("systemctl", "stop", OLD_UNIT)
     require(
@@ -414,7 +454,12 @@ def retire(root):
 
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
-    operations = {"stage": stage, "deploy": deploy, "retire": retire}
+    operations = {
+        "stage": stage,
+        "deploy": deploy,
+        "retire": retire,
+        "retire-hint-only": lambda root: retire(root, allow_legacy_hints=True),
+    }
     parser.add_argument("mode", choices=operations)
     args = parser.parse_args()
     os.umask(0o077)
