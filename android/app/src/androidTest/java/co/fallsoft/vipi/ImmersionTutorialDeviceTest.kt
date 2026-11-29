@@ -113,7 +113,8 @@ class ImmersionTutorialDeviceTest {
                 assertEquals("qa_friend", f.model.invitationUsername)
                 assertEquals(ImmersionMode.NEW_WORD, f.model.immersionMode)
                 f.relaunch { VipiModel(it) }
-                compose.waitUntil { f.model.screen == Screen.ACCOUNT }
+                // An outstanding invitation returns a guest to the inbox on a cold launch.
+                compose.waitUntil { f.model.screen == Screen.HOME }
                 assertEquals(ImmersionMode.NEW_WORD, f.model.immersionMode)
                 assertEquals("qa_friend", f.model.invitationUsername)
                 assertNull(f.model.chat)

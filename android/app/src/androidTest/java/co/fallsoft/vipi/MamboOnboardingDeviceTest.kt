@@ -17,6 +17,99 @@ class MamboOnboardingDeviceTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test
+    fun separateHardwarePackageSelectsFrenchAndChecksNativeInstallation() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        org.junit.Assume.assumeTrue(
+            InstrumentationRegistry.getArguments().getString("vipiFreshHardwareTour") == "true"
+        )
+        val base = instrumentation.targetContext
+        check(base.packageName == "co.fallsoft.vipi.tutorialqa")
+        val output = java.io.File(base.filesDir, "first-selection-hardware")
+        check(output.mkdir()) { "Preserve the original hardware run" }
+        val device = androidx.test.uiautomator.UiDevice.getInstance(instrumentation)
+        val pair = DownloadPair("en", "fr")
+        val native = NativeLanguageDownloadStore()
+        fun installed() =
+            kotlinx.coroutines.runBlocking { native.installed(pair).containsAll(pair.models) }
+        fun capture(name: String) {
+            device.waitForIdle(750)
+            android.os.SystemClock.sleep(350)
+            check(device.takeScreenshot(java.io.File(output, "$name.png")))
+        }
+        assertFalse("Fresh QA app must start without the French pack", installed())
+        val began = android.os.SystemClock.elapsedRealtime()
+        try {
+            androidx.test.core.app.ActivityScenario.launch(MainActivity::class.java).use {
+                compose.onNodeWithText(base.getString(R.string.continue_action)).performClick()
+                compose.onNodeWithTag("mambo-target-language").performScrollTo().performClick()
+                compose.onNodeWithText("French", substring = true).performScrollTo().performClick()
+                compose.onNodeWithTag("mambo-pack-status").performScrollTo().assertIsDisplayed()
+                capture("01-french-pack")
+                val next = base.getString(R.string.continue_action)
+                compose.onNodeWithText(next).performClick()
+                compose.onNodeWithText("Café tomorrow?").assertIsDisplayed()
+                compose.onNode(hasSetTextAction()).assertDoesNotExist()
+                capture("02-french-shallow")
+                compose.onNodeWithText(next).performClick()
+                compose.onNodeWithText("Café demain ?").assertIsDisplayed()
+                capture("03-french-deep")
+                val cutoff = android.os.SystemClock.elapsedRealtime() + 160_000L
+                val successText =
+                    base.getString(R.string.languages_ready, languageName("en"), languageName("fr"))
+                val failText = base.getString(R.string.languages_download_failed)
+                fun has(text: String) =
+                    compose.onAllNodesWithText(text).fetchSemanticsNodes().isNotEmpty()
+                while (
+                    !has(successText) &&
+                        !has(failText) &&
+                        android.os.SystemClock.elapsedRealtime() < cutoff
+                ) android.os.SystemClock.sleep(1_000)
+                val uiReady = has(successText)
+                val sdkReady = installed()
+                val sample =
+                    if (sdkReady)
+                        kotlinx.coroutines.runBlocking {
+                            LocalTranslation().use {
+                                it.translate("The train leaves tomorrow.", "en", "fr")
+                            }
+                        }
+                    else null
+                val status =
+                    when {
+                        uiReady -> successText
+                        has(failText) -> failText
+                        has(base.getString(R.string.mambo_downloading_wifi)) ->
+                            base.getString(R.string.mambo_downloading_wifi)
+                        has(base.getString(R.string.languages_downloading)) ->
+                            base.getString(R.string.languages_downloading)
+                        else -> "Unresolved status"
+                    }
+                capture("04-final-pack-state")
+                java.io
+                    .File(output, "native-result.json")
+                    .writeText(
+                        org.json
+                            .JSONObject()
+                            .put("package", base.packageName)
+                            .put("device", android.os.Build.MODEL)
+                            .put("source", "en")
+                            .put("target", "fr")
+                            .put("initial_model_installed", false)
+                            .put("ui_ready", uiReady)
+                            .put("sdk_model_installed", sdkReady)
+                            .put("status", status)
+                            .put("model_translation", sample ?: org.json.JSONObject.NULL)
+                            .put("elapsed_ms", android.os.SystemClock.elapsedRealtime() - began)
+                            .toString(2)
+                    )
+                assertEquals(uiReady, sdkReady)
+            }
+        } finally {
+            native.close()
+        }
+    }
+
+    @Test
     fun pickingFrenchStartsTheRealPackAndShowsBothLessonsOffline() {
         val pair = DownloadPair("en", "fr")
         val calls = java.util.concurrent.CopyOnWriteArrayList<Pair<DownloadPair, Boolean>>()

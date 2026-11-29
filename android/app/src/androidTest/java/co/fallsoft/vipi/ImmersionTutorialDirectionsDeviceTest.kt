@@ -28,8 +28,23 @@ class ImmersionTutorialDirectionsDeviceTest {
     private fun exercise(source: String, target: String, script: Character.UnicodeScript?) {
         MainActivityJourneyFixture("tutorial-$source-$target-real-local", { VipiModel(it) }).use { f
             ->
-            val original =
-                CoffeeLesson(f.base).face(source, target, ImmersionMode.NEW_WORD).original
+            val lesson = CoffeeLesson(f.base)
+            val shallowFace = lesson.face(source, target, ImmersionMode.NEW_WORD)
+            val deepFace = lesson.face(source, target, ImmersionMode.FULL_MESSAGES)
+            val original = shallowFace.original
+            val word = requireNotNull(shallowFace.words).single()
+            val wordReading = FullMessageReadings.read(f.base, word.target, target).text
+            val shallow =
+                if (wordReading != null)
+                    WordReplacement.compose(
+                        original,
+                        listOf(word.copy(reading = wordReading)),
+                        true,
+                    )
+                else shallowFace.practiceText
+            val deep =
+                FullMessageReadings.read(f.base, deepFace.practiceText, target).text
+                    ?: deepFace.practiceText
             fun drawn(): String {
                 var value = ""
                 f.instrumentation.runOnMainSync {
@@ -57,14 +72,10 @@ class ImmersionTutorialDirectionsDeviceTest {
                 }
                 f.launch()
                 compose.onNodeWithText(f.base.getString(R.string.continue_action)).performClick()
-                compose.waitUntil(180_000) { drawn().isNotBlank() && drawn() != original }
-                val shallow = drawn()
+                compose.waitUntil(15_000) { drawn() == shallow }
                 capture("01-shallow-$source-$target")
                 compose.onNodeWithTag("tutorial-mode-FULL_MESSAGES").performClick()
-                compose.waitUntil(180_000) {
-                    drawn().isNotBlank() && drawn() != original && drawn() != shallow
-                }
-                val deep = drawn()
+                compose.waitUntil(15_000) { drawn() == deep }
                 capture("02-deep-$source-$target")
                 // Invoke the genuine native screen-reader action by its public
                 // localized label, rather than manufacturing held display state.
