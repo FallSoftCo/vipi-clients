@@ -235,6 +235,7 @@ async def acknowledge(
     *,
     now: datetime,
     allow_groups: bool = False,
+    stream_status: bool = False,
 ) -> str:
     user = (
         await session.execute(
@@ -254,12 +255,13 @@ async def acknowledge(
             device_id,
             now=now,
             allow_groups=allow_groups,
+            stream_status=stream_status,
         )
     )[message_id]
 
 
 async def acknowledge_locked(
-    session, message_ids, recipient_id, device_id, *, now, allow_groups
+    session, message_ids, recipient_id, device_id, *, now, allow_groups, stream_status
 ):
     """Advance a batch while the caller holds the authenticated account lock."""
     query = select(PendingMessage).where(
@@ -274,7 +276,7 @@ async def acknowledge_locked(
     ).all()
     if len(items) != len(message_ids):
         raise DeliveryError("message_not_found", 404)
-    from .events import notify_delivered
+    from .events import notify, notify_delivered
 
     states = {}
     for item in items:
@@ -283,7 +285,10 @@ async def acknowledge_locked(
             item.ciphertext = None
             item.state = "expired" if now_expired else "delivered"
             if not now_expired:
-                await notify_delivered(session, item.sender_device_id, item.id)
+                if stream_status:
+                    await notify_delivered(session, item.sender_device_id, item.id)
+                else:
+                    await notify(session, item.sender_device_id)
         states[item.id] = "delivered" if item.state == "read" else item.state
     return states
 

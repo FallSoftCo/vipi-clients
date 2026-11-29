@@ -226,6 +226,7 @@ class DeliveryStreams:
                 connection.device_id,
                 now=now,
                 allow_groups=connection.reads_groups,
+                stream_status=True,
             )
         for message_id in ids:
             connection.in_flight.pop(message_id, None)

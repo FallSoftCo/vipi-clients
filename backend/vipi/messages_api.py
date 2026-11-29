@@ -162,6 +162,7 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
                 device.id,
                 now=now(),
                 allow_groups=reads_groups(request, user),
+                stream_status=settings.delivery_stream_enabled,
             )
             return {"id": str(message_id), "state": state}
 
