@@ -39,7 +39,11 @@ class MamboOnboardingDeviceTest {
                     .onNodeWithText(f.base.getString(R.string.lookup_download))
                     .performScrollTo()
                     .assertIsEnabled()
-                f.device.pressBack()
+                val done = f.base.getString(R.string.ui_11a6767d5674)
+                compose.onNodeWithText(done).performScrollTo().performClick()
+                compose.waitUntil(5_000) {
+                    compose.onAllNodesWithText(done).fetchSemanticsNodes().isEmpty()
+                }
                 compose.onNodeWithTag("mambo-languages-title").assertExists()
                 compose.onNodeWithText(next).performClick()
                 compose.onNodeWithText("I’ll wait by the ventana.").assertIsDisplayed()
