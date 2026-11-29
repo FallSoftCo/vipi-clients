@@ -108,6 +108,16 @@ internal constructor(
             workflow?.deletionTransport(authentication) ?: AccountDeletionService(authentication),
         )
     private val prefs = application.getSharedPreferences("preferences", 0)
+    private val inviteRecords = PrivateRecords(application)
+    internal var pendingInvitation by
+        mutableStateOf(inviteRecords.read("pending-invitation")?.let(PendingInvitation::from))
+        private set
+
+    internal var invitationError by mutableStateOf<Int?>(null)
+        private set
+
+    private var claiming = false
+
     internal var invitationUsername by
         mutableStateOf(
             prefs.getString("invitationUsername", null)?.let {
@@ -125,7 +135,8 @@ internal constructor(
     var screen by
         mutableStateOf(
             when {
-                invitationUsername != null ||
+                pendingInvitation != null ||
+                    invitationUsername != null ||
                     (authentication.userID != null && storedScreen in firstRunScreens) ->
                     Screen.HOME
                 prefs.getInt("onboardingVersion", 0) < ONBOARDING_VERSION &&
@@ -323,7 +334,7 @@ internal constructor(
             if (chat?.ready == true) {
                 requestPush(registration = true)
                 if (invitationUsername != null) navigate(Screen.NEW_CHAT)
-                else openPendingNotification()
+                else if (pendingInvitation == null) openPendingNotification()
             }
         } catch (error: CancellationException) {
             throw error
@@ -333,18 +344,134 @@ internal constructor(
     }
 
     internal fun acceptInvitation(url: String): Boolean {
-        val username = FriendInvitationLink.username(url) ?: return false
+        val token = FriendInvitationLink.token(url)
+        val username = FriendInvitationLink.username(url)
+        if (token == null && username == null) return false
         if (deletion.active) return true
         notificationPeer = null
         notificationRequested = false
+        updateInvitation(token?.let { PendingInvitation(it, authentication.userID) })
+        invitationError = null
         invitationUsername = username
-        prefs.edit().putString("invitationUsername", username).apply()
+        prefs
+            .edit()
+            .putBoolean("inviteReferrerRead", true)
+            .putString("invitationUsername", username)
+            .commit()
         when {
+            token != null ->
+                navigate(
+                    if (chat?.needsProfile == true && chat?.userID == authentication.userID)
+                        Screen.PROFILE
+                    else Screen.HOME
+                )
             authentication.userID == null -> navigate(Screen.HOME)
             chat?.ready == true && chat?.userID == authentication.userID ->
                 navigate(Screen.NEW_CHAT)
         }
         return true
+    }
+
+    internal suspend fun readInstallInvitation(read: suspend () -> String?) {
+        if (prefs.getBoolean("inviteReferrerRead", false) || deletion.active) return
+        val raw =
+            try {
+                read()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return
+            } ?: return
+        // A direct link can arrive while the Play Store connection is pending.
+        if (prefs.getBoolean("inviteReferrerRead", false) || deletion.active) return
+        val token = FriendInvitationLink.referrerToken(raw)
+        if (token != null && pendingInvitation == null && invitationUsername == null)
+            acceptInvitation("https://api.mambovipi.app/invite/join/$token")
+        else prefs.edit().putBoolean("inviteReferrerRead", true).apply()
+    }
+
+    private fun updateInvitation(next: PendingInvitation?) {
+        if (next == pendingInvitation) return
+        if (next == null) inviteRecords.remove("pending-invitation")
+        else inviteRecords.write("pending-invitation", next.json())
+        pendingInvitation = next
+    }
+
+    internal suspend fun continueInvitation() {
+        val pending = pendingInvitation ?: return
+        val account = authentication.userID ?: return
+        if (deletion.active) return
+        if (pending.owner != null && pending.owner != account) {
+            updateInvitation(null)
+            invitationError = null
+            return
+        }
+        if (pending.owner == null) updateInvitation(pending.copy(owner = account))
+        val active = chat ?: return
+        if (
+            active.userID != account ||
+                !active.ready ||
+                active.needsReauthentication ||
+                active.needsDeviceRecovery ||
+                active.needsProfile ||
+                active.busy ||
+                active.profile == null ||
+                screen != Screen.HOME ||
+                claiming ||
+                invitationError != null
+        )
+            return
+
+        fun current() =
+            !deletion.active &&
+                authentication.userID == account &&
+                chat === active &&
+                pendingInvitation?.token == pending.token &&
+                pendingInvitation?.owner == account
+
+        claiming = true
+        try {
+            val inviter = pending.inviter ?: active.claimInvitation(pending.token)
+            if (!current()) return
+            updateInvitation(PendingInvitation(pending.token, account, inviter))
+            active.saveInvitedFriend(inviter)
+            openConversation(inviter.id)
+            updateInvitation(null)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (!current()) return
+            when {
+                failure is ServiceFailure &&
+                    failure.status == 404 &&
+                    failure.code == "invite_unavailable" -> {
+                    updateInvitation(null)
+                    invitationError = R.string.invitation_unavailable
+                }
+                active.needsReauthentication || active.needsDeviceRecovery -> Unit
+                else -> invitationError = R.string.invitation_try_again
+            }
+        } finally {
+            claiming = false
+        }
+    }
+
+    internal fun dismissInvitationError(discard: Boolean) {
+        if (discard) updateInvitation(null)
+        invitationError = null
+    }
+
+    internal suspend fun personalInvitationText(context: Context): String {
+        val active = requireNotNull(chat)
+        val owner = requireNotNull(active.profile)
+        check(active.userID == authentication.userID)
+        val url = active.mintInvitation()
+        check(
+            active === chat &&
+                active.userID == authentication.userID &&
+                active.profile?.id == owner.id
+        )
+        return friendInviteText(context, owner.username, url)
     }
 
     private fun clearInvitation() {
@@ -421,6 +548,8 @@ internal constructor(
             if (workflow == null) PushDelivery.cancel(getApplication())
             else workflow.cancelPush(getApplication())
             clearInvitation()
+            updateInvitation(null)
+            invitationError = null
             DeliverySessions.delete(current)
             chat = null
             selectedPeer = null

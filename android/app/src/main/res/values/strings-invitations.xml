@@ -1,0 +1,8 @@
+<resources>
+    <string name="invitation_sign_in">Sign in to open your friend’s chat</string>
+    <string name="invitation_empty_thread">Start your conversation</string>
+    <string name="invitation_unavailable">This invitation is unavailable. Ask your friend for a new link.</string>
+    <string name="invitation_try_again">We couldn’t open your invitation. Check your connection and try again.</string>
+    <string name="invitation_retry">Try again</string>
+    <string name="invitation_share_failed">We couldn’t share your invitation. Try again.</string>
+</resources>

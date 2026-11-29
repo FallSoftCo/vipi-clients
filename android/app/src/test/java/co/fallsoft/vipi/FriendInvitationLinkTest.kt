@@ -5,6 +5,35 @@ import org.junit.Test
 
 class FriendInvitationLinkTest {
     @Test
+    fun opaqueLinksAndPlayReferrersRemainDistinctFromUsernameSearch() {
+        val token = "Aa_-" + "x".repeat(39)
+        val url = "https://api.mambovipi.app/invite/join/$token"
+        assertEquals(token, FriendInvitationLink.token(url))
+        assertNull(FriendInvitationLink.username(url))
+        assertEquals(
+            token,
+            FriendInvitationLink.referrerToken("utm_source=share&vipi_invite=$token"),
+        )
+        for (invalid in
+            listOf(
+                url + "x",
+                url.dropLast(1),
+                url + "#x",
+                url + "?x",
+                url.replace("https", "http"),
+                url.replace("api.", "unknown."),
+                url.replace("_", "%5F"),
+                url.replace("/join/", "/Join/"),
+            )) assertNull(invalid, FriendInvitationLink.token(invalid))
+        for (invalid in
+            listOf(
+                "vipi_invite=$token&vipi_invite=$token",
+                "utm_source=$token",
+                "vipi_invite=%2F$token",
+            )) assertNull(invalid, FriendInvitationLink.referrerToken(invalid))
+    }
+
+    @Test
     fun invitationAcceptsBothEntryPointsWithoutAnAuthOrMessageAction() {
         for (url in
             listOf(

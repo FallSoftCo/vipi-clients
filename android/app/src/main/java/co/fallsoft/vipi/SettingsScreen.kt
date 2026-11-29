@@ -29,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -43,6 +44,7 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun SettingsView(model: VipiModel) {
@@ -351,27 +353,38 @@ internal fun LanguageSettingsLink(language: String, onClick: () -> Unit) =
 
 @Composable
 internal fun InviteFriendButton(model: VipiModel, settings: Boolean = false) {
-    val username = model.chat?.profile?.username ?: return
+    if (model.chat?.profile == null) return
     val context = LocalContext.current
-    val inviteTitle = stringResource(R.string.nav_invite)
+    val title = stringResource(R.string.nav_invite)
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
     var error by remember { mutableStateOf(false) }
-    val share = {
-        val invitation =
-            Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, friendInviteText(context, username))
+    fun share() {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                val text = model.personalInvitationText(context)
+                val intent =
+                    Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                context.startActivity(Intent.createChooser(intent, title))
+                error = false
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                error = true
+            } finally {
+                busy = false
             }
-        try {
-            context.startActivity(Intent.createChooser(invitation, inviteTitle))
-            error = false
-        } catch (_: android.content.ActivityNotFoundException) {
-            error = true
         }
     }
-    if (settings) SettingsAction(inviteTitle, action = share)
-    else {
-        TextButton(onClick = share) { Text(inviteTitle) }
-    }
+    if (settings) SettingsAction(title, enabled = !busy, action = ::share)
+    else TextButton(onClick = ::share, enabled = !busy) { Text(title) }
     if (error)
-        Text(stringResource(R.string.ui_e5bd91ac481d), style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(R.string.invitation_share_failed),
+            style = MaterialTheme.typography.bodySmall,
+        )
 }

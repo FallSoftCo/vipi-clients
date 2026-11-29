@@ -19,6 +19,52 @@ class FriendDiscoveryDeviceTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test
+    fun installedJoinLinkOpensAnEmptyChatAndKeepsItsInboxRowAfterRelaunch() {
+        val service = JourneyServices(profileRequired = false, peerDisplayName = "Maya")
+        val token = "v".repeat(43)
+        try {
+            MainActivityJourneyFixture("invited-empty-chat", service::model).use { f ->
+                f.launch(android.net.Uri.parse("https://api.mambovipi.app/invite/join/$token"))
+                compose.waitUntil(20_000) { f.model.screen == Screen.CONVERSATION }
+                compose.onNodeWithTag("message-input").assertIsDisplayed()
+                f.capture("01-invited-conversation")
+                assertEquals(listOf(token), service.invitationClaims)
+                assertEquals(service.peer, f.model.selectedPeer)
+                assertEquals(ChatThread(service.peer, null, 0), f.model.chat!!.threads.single())
+                compose
+                    .onNodeWithContentDescription(f.base.getString(R.string.nav_back))
+                    .performClick()
+                compose.waitUntil(12_000) { f.model.screen == Screen.HOME }
+                compose.onNodeWithTag("inbox-row-${service.peer}").assertIsDisplayed()
+                assertNotNull(
+                    f.device.wait(
+                        Until.findObject(
+                            By.text(f.base.getString(R.string.invitation_empty_thread))
+                        ),
+                        8_000,
+                    )
+                )
+                f.device.waitForIdle(1_000)
+                f.capture("02-empty-inbox-row")
+                f.relaunch(service::model)
+                compose.waitUntil(20_000) { f.model.chat?.ready == true }
+                compose
+                    .onNodeWithTag("inbox-row-${service.peer}")
+                    .assertIsDisplayed()
+                    .performClick()
+                compose.onNodeWithTag("message-input").assertIsDisplayed()
+                assertEquals(listOf(token), service.invitationClaims)
+                assertTrue(service.lookups.isEmpty())
+                assertEquals(0, service.friendPosts.get())
+                assertTrue(service.typingPosts.isEmpty())
+                assertTrue(service.seenMessages.isEmpty())
+            }
+        } finally {
+            service.close()
+        }
+    }
+
+    @Test
     fun savedChatAndPrivateAddressedInvites() {
         require(
             BuildConfig.DEBUG && BuildConfig.APPLICATION_ID == "co.fallsoft.vipi.sourcecontextqa"
@@ -285,12 +331,16 @@ class FriendDiscoveryDeviceTest {
                     val draft =
                         addressedInvitation(
                             InviteAddress(true, email),
-                            friendInviteText(base, "alex"),
+                            friendInviteText(
+                                base,
+                                "alex",
+                                "https://api.mambovipi.app/invite/join/" + "a".repeat(43),
+                            ),
                         )
                     assertEquals(Intent.ACTION_SENDTO, draft.action)
                     assertEquals("mailto", draft.data?.scheme)
                     assertTrue(draft.data.toString().contains(email))
-                    assertTrue(draft.getStringExtra(Intent.EXTRA_TEXT)!!.contains("/invite/alex"))
+                    assertTrue(draft.getStringExtra(Intent.EXTRA_TEXT)!!.contains("/invite/join/"))
                 } finally {
                     f.finishAfterExternalIntent()
                     service.close()

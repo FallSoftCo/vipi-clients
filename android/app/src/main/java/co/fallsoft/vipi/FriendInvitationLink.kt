@@ -3,8 +3,20 @@ package co.fallsoft.vipi
 import java.net.URI
 import java.util.Locale
 
-/** An invitation selects a search, never signs in, sends a message, or trusts a peer. */
+/** Legacy usernames are search hints. A join URL carries an opaque server-issued invitation. */
 internal object FriendInvitationLink {
+    private val tokenPattern = Regex("[A-Za-z0-9_-]{43}")
+    private val joinUrl =
+        Regex("(?i:https://api[.]mambovipi[.]app)/invite/join/([A-Za-z0-9_-]{43})")
+
+    fun token(value: String): String? = joinUrl.matchEntire(value)?.groupValues?.get(1)
+
+    fun referrerToken(query: String): String? {
+        if (query.length > 4096) return null
+        val parameter = query.split('&').singleOrNull { it.substringBefore('=') == "vipi_invite" }
+        return parameter?.substringAfter('=', "")?.takeIf(tokenPattern::matches)
+    }
+
     private val names = Regex("[a-z][a-z0-9_]{2,23}")
     private val reserved =
         setOf(

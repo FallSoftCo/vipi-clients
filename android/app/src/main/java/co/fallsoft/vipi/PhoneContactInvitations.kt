@@ -30,17 +30,18 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 internal data class InviteAddress(val email: Boolean, val value: String)
 
 private data class PhoneInvitee(val id: Long, val name: String, val addresses: List<InviteAddress>)
 
-internal fun friendInviteText(context: Context, username: String) =
+internal fun friendInviteText(context: Context, username: String, url: String) =
     context.getString(
         R.string.invite_share_text,
         username,
-        "https://api.mambovipi.app/invite/$username",
+        url,
     )
 
 internal fun addressedInvitation(address: InviteAddress, text: String): Intent {
@@ -88,7 +89,9 @@ private fun readInvitees(context: Context): List<PhoneInvitee> {
 }
 
 @Composable
-internal fun PhoneContactInvitations(username: String, dismiss: () -> Unit) {
+internal fun PhoneContactInvitations(model: VipiModel, dismiss: () -> Unit) {
+    val scope = rememberCoroutineScope()
+    var preparing by remember { mutableStateOf(false) }
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val permission = Manifest.permission.READ_CONTACTS
@@ -222,11 +225,22 @@ internal fun PhoneContactInvitations(username: String, dismiss: () -> Unit) {
             denied = true
             return
         }
-        try {
-            context.startActivity(addressedInvitation(address, friendInviteText(context, username)))
-            error = null
-        } catch (_: android.content.ActivityNotFoundException) {
-            error = R.string.phone_no_draft
+        if (preparing) return
+        preparing = true
+        scope.launch {
+            try {
+                val text = model.personalInvitationText(context)
+                if (active && allowed()) context.startActivity(addressedInvitation(address, text))
+                error = null
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: android.content.ActivityNotFoundException) {
+                error = R.string.phone_no_draft
+            } catch (_: Exception) {
+                error = R.string.invitation_share_failed
+            } finally {
+                preparing = false
+            }
         }
     }
     Dialog(

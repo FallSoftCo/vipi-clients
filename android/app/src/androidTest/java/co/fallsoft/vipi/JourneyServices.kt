@@ -87,6 +87,7 @@ internal class JourneyServices(
     val botReply = botReplyText
     val botFollowupReply = "The new local reply is now fully reachable."
     val botRequestPrompts = mutableListOf<String>()
+    val invitationClaims = mutableListOf<String>()
     val lookups = mutableListOf<String>()
     var peerReceived: String? = null
     private var created = !profileRequired
@@ -197,6 +198,15 @@ internal class JourneyServices(
                         }
                         JSONObject().put("acknowledged", seen).put("read", read)
                     }
+                    method == "POST" && path == "/v1/invitations/claim" -> {
+                        invitationClaims += requireNotNull(body).getString("token")
+                        JSONObject()
+                            .put("inviter", ChatProfile(peer, "maya", peerDisplayName).json())
+                    }
+                    method == "POST" && path == "/v1/invitations" ->
+                        JSONObject()
+                            .put("url", "https://api.mambovipi.app/invite/join/" + "a".repeat(43))
+                            .put("expires_at", "2027-01-01T00:00:00Z")
                     method == "GET" && path == "/v1/me" -> {
                         if (profileUnavailable.get())
                             throw java.io.IOException("Controlled profile service unavailable")

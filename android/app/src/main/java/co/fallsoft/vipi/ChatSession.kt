@@ -826,6 +826,39 @@ internal class ChatSession(
         return value
     }
 
+    suspend fun mintInvitation(): String {
+        check(ready && !needsReauthentication && profile != null)
+        val url = request("POST", "/v1/invitations").getString("url")
+        require(FriendInvitationLink.token(url) != null)
+        return url
+    }
+
+    suspend fun claimInvitation(token: String): ChatProfile {
+        check(eventDevice() != null)
+        try {
+            val response =
+                request("POST", "/v1/invitations/claim", JSONObject().put("token", token))
+            return ChatProfile.parse(response.getJSONObject("inviter"))
+        } catch (failure: ServiceFailure) {
+            if (failure.status == 401) needsReauthentication = true
+            throw failure
+        }
+    }
+
+    fun saveInvitedFriend(friend: ChatProfile) {
+        val store = requireNotNull(vault)
+        check(ready && !closed && !needsReauthentication && store.account == profile?.id)
+        if (friend.id == store.account || friend.id in blockedPeers)
+            throw ServiceFailure(404, "invite_unavailable")
+        val id = friend.id.toString()
+        store.transaction {
+            store.put("contact", id, friend.json().toString().toByteArray(Charsets.UTF_8))
+            if (store.get("thread", id) == null) store.put("invited-thread", id, byteArrayOf(1))
+        }
+        contacts = contacts + (friend.id to friend)
+        reload()
+    }
+
     fun savedFriends(): List<SavedFriend> {
         val own = profile?.id ?: return emptyList()
         val recents = threads.map { it.peer }
