@@ -178,6 +178,8 @@ def install(app):
         banner = (
             '<meta name="apple-itunes-app" content="app-id=6832624092, '
             f'app-argument={url}, app-clip-bundle-id=co.fallsoft.vipi.Clip, app-clip-display=card">'
+            '<meta property="og:title" content="A friend invited you to Vipi">'
+            '<meta property="og:image" content="https://mambovipi.app/assets/icon.png">'
         )
         return render(
             "A friend invited you to Vipi",

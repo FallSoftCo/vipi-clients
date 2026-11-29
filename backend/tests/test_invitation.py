@@ -97,6 +97,7 @@ async def test_one_time_invite_landing_carries_only_the_selected_store_handoff()
             super().__init__()
             self.hrefs = []
             self.banner = None
+            self.preview_image = None
 
         def handle_starttag(self, tag, attrs):
             attrs = dict(attrs)
@@ -104,6 +105,8 @@ async def test_one_time_invite_landing_carries_only_the_selected_store_handoff()
                 self.hrefs.append(attrs["href"])
             if tag == "meta" and attrs.get("name") == "apple-itunes-app":
                 self.banner = attrs["content"]
+            if tag == "meta" and attrs.get("property") == "og:image":
+                self.preview_image = attrs["content"]
 
     app = FastAPI()
     install(app)
@@ -139,6 +142,7 @@ async def test_one_time_invite_landing_carries_only_the_selected_store_handoff()
             "app-argument=" + url in links.banner
             and "app-clip-display=card" in links.banner
         )
+        assert links.preview_image == "https://mambovipi.app/assets/icon.png"
         play = next(
             link for link in links.hrefs if link.startswith("https://play.google.com/")
         )
