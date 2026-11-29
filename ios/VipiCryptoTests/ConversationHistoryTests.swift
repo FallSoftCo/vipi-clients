@@ -157,7 +157,7 @@ final class ConversationHistoryTests: XCTestCase {
             XCTFail("Duplicate decryption")
             return Data()
         }
-        XCTAssertEqual(try history.threads().first?.latest.id, fresh)
+        XCTAssertEqual(try history.threads().first?.latest?.id, fresh)
         XCTAssertEqual(try history.threads().first?.unread, 1)
         let reopened = try MessageVault(account: account, directory: root),
             reopenedJournal = MessageJournal(vault: reopened)

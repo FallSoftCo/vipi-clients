@@ -80,6 +80,9 @@ struct OnboardingView: View {
                 .id(current)
             }
         }
+        .onChange(of: state.invitations.pending?.id, initial: true) { _, invite in
+            if invite != nil { picker = nil; page = MamboPage.name.rawValue }
+        }
         .sheet(item: $picker, onDismiss: applyLanguageSelection) { kind in languageSheet(kind) }
         .sheet(isPresented: $accountSheet) {
             OnboardingAccountSheet(continueWithoutAccount: { state.continueWithoutAccount() })
@@ -116,9 +119,14 @@ struct OnboardingView: View {
             onboardingCopy(
                 "Mambo Vipi", "A Swahili greeting meaning “What’s up?” It’s where our name comes from.",
                 titleIdentifier: "mambo-name-title")
-            if let username = state.invitationUsername {
-                PendingFriendInvitation(username: username)
-                    .font(.body).foregroundStyle(VipiDesign.ink)
+            if let notice = state.invitations.notice { Text(notice) }
+            if state.invitationUsername != nil || state.invitations.pending != nil {
+                if let username = state.invitationUsername {
+                    PendingFriendInvitation(username: username)
+                } else {
+                    Text("Your invitation is ready. Sign in to open your conversation.")
+                    Button("Dismiss invitation") { state.invitations.cancel() }
+                }
                 Spacer(minLength: 16)
                 PrimaryButton(title: "Sign in") { accountSheet = true }
                     .accessibilityIdentifier("mambo-invitation-sign-in")

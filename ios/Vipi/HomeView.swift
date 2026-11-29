@@ -20,7 +20,7 @@ private enum InboxConversation: Identifiable {
     }
     var timestamp: Int64? {
         switch self {
-        case .friend(let thread): thread.latest.createdAt
+        case .friend(let thread): thread.latest?.createdAt
         case .group(_, let summary): summary?.latest?.timestamp
         }
     }
@@ -51,6 +51,8 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var choosingLanguage = false
+    @Environment(AuthenticationManager.self) private var authentication
+    @State private var invitationAttempt = 0
     @State private var showingSettings = false
     @State private var offerBase = false
     @State private var offeredBase = false
@@ -134,6 +136,17 @@ struct HomeView: View {
                                 busy: authenticationBusy || chat.busy, error: authenticationError,
                                 signIn: reauthenticate)
                         }
+                        if let notice = state.invitations.notice {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(notice)
+                                if state.invitations.pending != nil {
+                                    Button("Try again") { invitationAttempt += 1 }
+                                    Button("Dismiss invitation") { state.invitations.cancel() }
+                                } else {
+                                    Button("Dismiss") { state.invitations.notice = nil }
+                                }
+                            }
+                        }
                         if let notice = chat?.notice { Text(notice).font(.body).foregroundStyle(VipiDesign.secondary) }
                         if let chat, chat.showingFundingSurvey, chat.feedbackVault != nil {
                             FundingSurveyCard(choose: chat.chooseFundingResponse)
@@ -169,6 +182,8 @@ struct HomeView: View {
                                     Group {
                                         if let username = state.invitationUsername {
                                             PendingFriendInvitation(username: username)
+                                        } else if state.invitations.pending != nil {
+                                            Text("Sign in to open your invitation.")
                                         } else {
                                             Text("Sign in to start chatting with friends.")
                                         }
@@ -367,6 +382,7 @@ struct HomeView: View {
             if intervention == .review { requestReview() }
             await chat.retryFundingResponse()
         }
+        .task(id: claimKey) { await openPendingInvitation() }
         .task(id: chat?.ready) {
             await chat?.reconcileFeedbackHistory()
             await chat?.retryFundingResponse()
@@ -390,12 +406,51 @@ struct HomeView: View {
             if !Task.isCancelled, chat.incomingPreview?.id == preview.id { chat.clearPreview() }
         }
     }
+    private struct ClaimKey: Equatable {
+        let invite: UUID?
+        let account: String?
+        let ready: Bool
+        let attempt: Int
+    }
+    private var claimKey: ClaimKey {
+        ClaimKey(
+            invite: state.invitations.pending?.id, account: chat?.userID,
+            ready: scenePhase == .active && chat?.ready == true && chat?.needsReauthentication == false,
+            attempt: invitationAttempt)
+    }
+    private func openPendingInvitation() async {
+        guard claimKey.ready, let chat, let pending = state.invitations.pending,
+            authentication.session?.userID == chat.userID
+        else { return }
+        do {
+            guard let invite = try state.invitations.bind(to: chat.userID) else { return }
+            let current = {
+                !Task.isCancelled && state.invitations.pending == invite
+                    && authentication.session?.userID == chat.userID
+            }
+            let peer = try await chat.claimInvitation(invite, isCurrent: current)
+            guard current() else { return }
+            try state.invitations.discard(invite)
+            showingInvite = false
+            showingSettings = false
+            choosingLanguage = false
+            offerBase = false
+            showingAccount = false
+            path = [.friend(peer)]
+        } catch is CancellationError {
+            return
+        } catch {
+            guard !Task.isCancelled else { return }
+            state.invitations.claimFailed(error, id: pending.id)
+        }
+    }
     private var idleInChats: Bool {
         returnedToChats && path.isEmpty && scenePhase == .active && !showingSettings && !showingInvite
             && !choosingLanguage
             && !offerBase && !authenticationBusy && chat?.busy == false && chat?.notice == nil
             && chat?.incomingPreview == nil
-            && state.invitationUsername == nil && PushNotifications.shared.inboxPresentation == nil
+            && state.invitationUsername == nil && state.invitations.pending == nil
+            && PushNotifications.shared.inboxPresentation == nil
     }
     private func openCreatedGroup(_ id: UUID) {
         showingInvite = false
@@ -501,7 +556,9 @@ struct HomeConversationRow: View {
     let owner: ConversationImmersion?
     let expectedPair: TranslationPair
     @Environment(\.dynamicTypeSize) private var textSize
-    private var timestamp: some View { InboxTimestamp(milliseconds: thread.latest.createdAt, unread: thread.unread) }
+    @ViewBuilder private var timestamp: some View {
+        if let latest = thread.latest { InboxTimestamp(milliseconds: latest.createdAt, unread: thread.unread) }
+    }
     var body: some View {
         HStack(alignment: .center, spacing: 14) {
             ContactAvatar(peer: thread.peer, name: name, size: 46, jpeg: jpeg)
@@ -516,13 +573,15 @@ struct HomeConversationRow: View {
                 }
                 if textSize.isAccessibilitySize { timestamp }
                 HStack(alignment: .top, spacing: 6) {
-                    if thread.latest.outgoing {
-                        MessageDeliveryMark(state: thread.latest.state)
+                    if let latest = thread.latest {
+                        if latest.outgoing { MessageDeliveryMark(state: latest.state) }
+                        HomeMessagePreview(
+                            owner: owner, message: latest, expectedPair: expectedPair, unread: thread.unread > 0
+                        )
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Text("Start a conversation").font(.subheadline).foregroundStyle(VipiDesign.secondary)
                     }
-                    HomeMessagePreview(
-                        owner: owner, message: thread.latest, expectedPair: expectedPair, unread: thread.unread > 0
-                    )
-                    .frame(maxWidth: .infinity, alignment: .leading)
                     if thread.unread > 0 {
                         Text(thread.unread.formatted()).font(.caption.weight(.semibold)).monospacedDigit()
                             .foregroundStyle(VipiDesign.onHighlight).padding(.horizontal, 7).frame(
@@ -764,8 +823,8 @@ struct NewChatView: View {
                 }
             }
             .sheet(isPresented: $showingInvitation) {
-                if let profile = chat?.profile {
-                    FriendInviteView(username: profile.username).id(profile.id)
+                if let chat, let profile = chat.profile {
+                    FriendInviteView(chat: chat, username: profile.username).id(profile.id)
                 }
             }
         }
@@ -880,6 +939,9 @@ struct PrivacyPromiseView: View {
 }
 
 struct SettingsView: View {
+    @State private var inviteDraft: InviteDraft?
+    @State private var inviteCreation: Task<Void, Never>?
+    @State private var inviteFailed = false
     @State private var showingPrivacy = false
     var chat: ChatSession? = nil
     var subscriptions: SubscriptionStore? = nil
@@ -902,7 +964,22 @@ struct SettingsView: View {
                     }.padding(.vertical, 5)
                         .modifier(ScreenSpot(asset: "SpotSettings"))
                     if let chat { AvatarEditor(chat: chat, account: profile.id) }
-                    ShareLink(item: FriendInvitation.message(username: profile.username)) {
+                    Button {
+                        guard inviteCreation == nil, let chat else { return }
+                        inviteFailed = false
+                        inviteCreation = Task {
+                            defer { inviteCreation = nil }
+                            do {
+                                let url = try await chat.createInvitation()
+                                guard !Task.isCancelled, chat.userID == authentication.session?.userID else { return }
+                                inviteDraft = .make(
+                                    channel: .share,
+                                    body: FriendInvitation.message(username: profile.username, url: url))
+                            } catch {
+                                if !Task.isCancelled { inviteFailed = true }
+                            }
+                        }
+                    } label: {
                         HStack(alignment: .firstTextBaseline, spacing: 12) {
                             Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
                             Text("Invite a friend").fixedSize(horizontal: false, vertical: true)
@@ -911,6 +988,13 @@ struct SettingsView: View {
                         .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
                         .contentShape(Rectangle())
                     }.accessibilityIdentifier("settings-invite-friend")
+                        .disabled(inviteCreation != nil)
+                        .popover(item: $inviteDraft) {
+                            SystemInviteComposer(draft: $0).presentationCompactAdaptation(.sheet)
+                        }
+                        .onDisappear { inviteCreation?.cancel() }
+                    if inviteCreation != nil { ProgressView("Creating invitation") }
+                    if inviteFailed { Text("Couldn’t create an invitation. Try again.") }
                 }
             }
             Section {
@@ -1038,13 +1122,14 @@ struct ReauthenticationNotice: View {
     }
 }
 
-/// The public invitation contains only the already public username.
 enum FriendInvitation {
-    static func message(username: String) -> String {
-        let url = URL(string: "https://api.mambovipi.app/invite")!.appendingPathComponent(username)
-        return String(
-            localized:
-                "Chat with me on Vipi and learn words as we talk. My username is @\(username). After signing in, choose New chat and find my username.\n\(url.absoluteString)"
-        )
+    static func message(username: String, url: URL) -> String {
+        if let legacy = FriendInvitationLink.username(in: url) {
+            return String(
+                localized:
+                    "Chat with me on Vipi and learn words as we talk. My username is @\(legacy). After signing in, choose New chat and find my username.\n\(url.absoluteString)"
+            )
+        }
+        return String(localized: "Chat with me on Vipi. I’m @\(username).\n\(url.absoluteString)")
     }
 }

@@ -41,6 +41,7 @@ targets:
     type: application
     platform: iOS
     sources:
+      - path: InvitationShared
       - path: Vipi
         excludes: [ThirdPartyNotices]
       - path: Vipi/ThirdPartyNotices
@@ -51,6 +52,8 @@ targets:
       - path: ../data/tutorial/coffee-lesson.json
         buildPhase: resources
     dependencies:
+      - target: VipiClip
+        embed: true
       - target: VipiNotificationService
       - sdk: libz.tbd
       - package: ESpeakNG
@@ -106,6 +109,8 @@ targets:
     info:
       path: Vipi/Info.plist
       properties:
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
         CFBundleURLTypes:
           - CFBundleURLSchemes: [co.fallsoft.vipi]
             CFBundleURLName: co.fallsoft.vipi.auth
@@ -144,6 +149,43 @@ targets:
         Release:
           WORKOS_CLIENT_ID: ''
           VIPI_PUSH_ENVIRONMENT: production
+  VipiClip:
+    type: application.on-demand-install-capable
+    platform: iOS
+    sources:
+      - path: InvitationShared
+      - path: Vipi/VipiPalette.swift
+      - path: VipiClip
+        excludes: [Info.plist, VipiClip.entitlements]
+    info:
+      path: VipiClip/Info.plist
+      properties:
+        CFBundleDisplayName: Vipi
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        NSAppClip:
+          NSAppClipRequestEphemeralUserNotification: false
+          NSAppClipRequestLocationConfirmation: false
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: co.fallsoft.vipi.Clip
+        CODE_SIGN_ENTITLEMENTS: VipiClip/VipiClip.entitlements
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        INFOPLIST_KEY_UIApplicationSceneManifest_Generation: YES
+        INFOPLIST_KEY_UILaunchScreen_Generation: YES
+        GENERATE_INFOPLIST_FILE: YES
+        TARGETED_DEVICE_FAMILY: '1,2'
+        SKIP_INSTALL: YES
+  VipiClipUITests:
+    type: bundle.ui-testing
+    platform: iOS
+    sources: [VipiClipUITests]
+    dependencies:
+      - target: VipiClip
+    settings:
+      base:
+        GENERATE_INFOPLIST_FILE: YES
+        TEST_TARGET_NAME: VipiClip
   VipiNotificationService:
     type: app-extension
     platform: iOS
@@ -258,6 +300,13 @@ targets:
       base:
         GENERATE_INFOPLIST_FILE: YES
 schemes:
+  VipiInvitationClip:
+    build:
+      targets:
+        VipiClip: all
+    test:
+      config: Simulator
+      targets: [VipiClipUITests]
   Vipi:
     build:
       targets:

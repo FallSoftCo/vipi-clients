@@ -129,7 +129,13 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             }
             if response.statusCode == 204, data.isEmpty, let noContent = NoContentResponse() as? T { return noContent }
             if (200...299).contains(response.statusCode) { return try JSONDecoder().decode(T.self, from: data) }
-            let code = (try? JSONDecoder().decode(ServiceErrorBody.self, from: data).error) ?? "service_unavailable"
+            let invitationNeedsSignIn =
+                response.statusCode == 401
+                && (path == "/v1/invitations" || path == "/v1/invitations/claim")
+            let code =
+                invitationNeedsSignIn
+                ? "sign_in_required"
+                : (try? JSONDecoder().decode(ServiceErrorBody.self, from: data).error) ?? "service_unavailable"
             if attempt == 0, response.statusCode == 401, code == "sign_in_required" {
                 token = try await authentication.accessToken(for: userID, rejected: token)
             } else {

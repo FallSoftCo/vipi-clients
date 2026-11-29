@@ -6,6 +6,30 @@ import ImageIO
 
 @MainActor
 final class ChatConversationTests: XCTestCase {
+    func testTokenInvitationPersistsThroughSignedOutRelaunchAndDismissal() throws {
+        #if targetEnvironment(simulator)
+        let app = XCUIApplication()
+        let link = try XCTUnwrap(
+            URL(string: "https://api.mambovipi.app/invite/join/" + String(repeating: "A", count: 43)))
+        app.launchArguments = ["-vipi-welcome"]
+        app.open(link)
+        let prompt = app.buttons["mambo-invitation-sign-in"]
+        XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+        app.terminate()
+        app.launch()
+        XCTAssertTrue(prompt.waitForExistence(timeout: 10))
+        let screenshot = XCTAttachment(screenshot: app.screenshot())
+        screenshot.name = "signed-out-invitation"
+        screenshot.lifetime = .keepAlways
+        add(screenshot)
+        app.buttons["Dismiss invitation"].tap()
+        XCTAssertFalse(prompt.exists)
+        XCTAssertTrue(app.buttons["mambo-continue"].exists)
+        #else
+        throw XCTSkip("Uses a clean, signed-out simulator.")
+        #endif
+    }
+
     /// The existing preview route renders the actual NewChatView with no chat
     /// session. Find therefore returns a local error without any API/account.
     func testFriendLookupKeepsFeedbackByFieldAndCancelReturnsHome() throws {
@@ -5107,7 +5131,8 @@ final class ChatConversationTests: XCTestCase {
                 XCTAssertTrue(caption.exists)
                 XCTAssertTrue(caption.label.contains("@firstmonth_qa"))
                 XCTAssertTrue(
-                    caption.label.contains("https://api.mambovipi.app/invite/firstmonth_qa"),
+                    caption.label.contains(
+                        "https://api.mambovipi.app/invite/join/" + String(repeating: "a", count: 43)),
                     "System preview must contain the actual owned invitation")
                 let shareImage = XCTAttachment(screenshot: app.screenshot())
                 shareImage.name = "settings-invite-system-share-sheet"

@@ -1,6 +1,88 @@
 {
   "sourceLanguage": "en",
   "strings": {
+    "Chat with me on Vipi. I’m @%@.\n%@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chat with me on Vipi. I’m @%@.\n%@"
+          }
+        },
+        "ar": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "تحدث معي على Vipi. اسم المستخدم الخاص بي هو @%@.\n%@"
+          }
+        },
+        "de": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chatte mit mir auf Vipi. Du findest mich unter @%@.\n%@"
+          }
+        },
+        "es": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chatea conmigo en Vipi. Soy @%@.\n%@"
+          }
+        },
+        "fr": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Discute avec moi sur Vipi. Mon pseudo est @%@.\n%@"
+          }
+        },
+        "it": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Chatta con me su Vipi. Sono @%@.\n%@"
+          }
+        },
+        "ja": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vipiでチャットしませんか？ ユーザー名は @%@ です。\n%@"
+          }
+        },
+        "ko": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Vipi에서 나와 채팅해요. 내 사용자 이름은 @%@예요.\n%@"
+          }
+        },
+        "pt-BR": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Converse comigo no Vipi. Sou @%@.\n%@"
+          }
+        },
+        "pt-PT": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Conversa comigo no Vipi. Sou @%@.\n%@"
+          }
+        },
+        "sw": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Tuzungumze kwenye Vipi. Jina langu la mtumiaji ni @%@.\n%@"
+          }
+        },
+        "zh-Hans": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "来 Vipi 和我聊天吧！我的用户名是 @%@。\n%@"
+          }
+        },
+        "zh-Hant": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "來 Vipi 和我聊天吧！我的使用者名稱是 @%@。\n%@"
+          }
+        }
+      }
+    },
     "Choose what you speak and what you want to learn. Vipi will download your languages for chat.": {
       "localizations": {
         "en": {

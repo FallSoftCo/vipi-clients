@@ -22,7 +22,7 @@ struct ChatItem: Identifiable {
 struct ChatThread: Identifiable {
     var id: UUID { peer }
     let peer: UUID
-    let latest: ChatItem
+    let latest: ChatItem?
     let unread: Int
 }
 
@@ -38,7 +38,7 @@ final class ConversationHistory {
     }
     private struct Summary: Codable {
         let peer: UUID
-        var latest: String
+        var latest: String?
         var unread: Int
     }
     private let vault: MessageVault
@@ -87,7 +87,7 @@ final class ConversationHistory {
         var summary =
             try vault.get("thread", peerKey).map { try JSONDecoder().decode(Summary.self, from: $0) }
             ?? Summary(peer: peer, latest: key, unread: 0)
-        if key > summary.latest { summary.latest = key }
+        if key > (summary.latest ?? "") { summary.latest = key }
         if existing == nil && unread { summary.unread += 1 }
         try vault.put("thread", peerKey, JSONEncoder().encode(summary))
     }
@@ -185,22 +185,32 @@ final class ConversationHistory {
             return (result, ids.count == 100 ? ids.last : nil)
         }
     }
+    /// Called in the same vault transaction that saves the inviter's contact.
+    static func ensureThread(_ vault: MessageVault, peer: UUID) throws {
+        let key = peer.uuidString.lowercased()
+        if try vault.get("thread", key) == nil {
+            try vault.put("thread", key, JSONEncoder().encode(Summary(peer: peer, latest: nil, unread: 0)))
+        }
+    }
+
     func threads() throws -> [ChatThread] {
         try vault.transaction {
             try vault.ids("thread").map { key in
                 guard let data = try vault.get("thread", key) else { throw MessageJournal.Failure.missingMessage }
                 let value = try JSONDecoder().decode(Summary.self, from: data)
-                return try ChatThread(peer: value.peer, latest: item(value.latest), unread: value.unread)
+                return try ChatThread(peer: value.peer, latest: value.latest.map(item), unread: value.unread)
             }.sorted { a, b in
-                a.latest.createdAt == b.latest.createdAt
-                    ? a.latest.id.uuidString > b.latest.id.uuidString : a.latest.createdAt > b.latest.createdAt
+                (a.latest?.createdAt ?? .min, a.latest?.id.uuidString ?? a.peer.uuidString)
+                    > (b.latest?.createdAt ?? .min, b.latest?.id.uuidString ?? b.peer.uuidString)
             }
         }
     }
     static func isLatestUnread(_ vault: MessageVault, peer: UUID, message: UUID) throws -> Bool {
         guard let data = try vault.get("thread", peer.uuidString.lowercased()) else { return false }
         let summary = try JSONDecoder().decode(Summary.self, from: data)
-        guard summary.unread > 0, let bytes = try vault.get("history", summary.latest) else { return false }
+        guard summary.unread > 0, let latest = summary.latest, let bytes = try vault.get("history", latest) else {
+            return false
+        }
         let ref = try JSONDecoder().decode(Reference.self, from: bytes)
         return ref.kind == "incoming" && ref.id == message
     }

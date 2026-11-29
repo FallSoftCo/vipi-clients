@@ -3,8 +3,132 @@ import XCTest
 @testable import Vipi
 
 @MainActor final class FriendPickerTests: XCTestCase {
+    func testInvitationParserAcceptsOnlyTheExactPublicTokenRoute() throws {
+        let token = String(repeating: "A", count: 42) + "_"
+        let link = InvitationContinuation.prefix + token
+        XCTAssertEqual(InvitationContinuation.token(in: try XCTUnwrap(URL(string: link))), token)
+        for wrong in [
+            link + "/", link + "?a=b", link + "#x", String(link.dropLast()), link + "Z",
+            link.replacingOccurrences(of: "https://", with: "http://"),
+            link.replacingOccurrences(of: "api.", with: "other."),
+            link.replacingOccurrences(of: "join/", with: "join/%2F"),
+            "co.fallsoft.vipi://invite/join/" + token
+        ] {
+            XCTAssertNil(InvitationContinuation.token(in: try XCTUnwrap(URL(string: wrong))))
+        }
+        XCTAssertNil(FriendInvitationLink.username(in: try XCTUnwrap(URL(string: link))))
+        XCTAssertEqual(
+            FriendInvitationLink.username(in: try XCTUnwrap(URL(string: "https://api.mambovipi.app/invite/fixture"))),
+            "fixture")
+    }
+
+    func testPendingInvitationSurvivesRestartAndCannotMoveBetweenAccounts() throws {
+        let dir = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let inbox = InvitationInbox(folder: dir)
+        try inbox.receive(String(repeating: "A", count: 43), owner: nil)
+        let old = try XCTUnwrap(inbox.bind(to: "first"))
+        let reopened = InvitationInbox(folder: dir)
+        XCTAssertEqual(reopened.pending, old)
+        XCTAssertNil(try reopened.bind(to: "second"))
+        XCTAssertNil(InvitationInbox(folder: dir).pending)
+        try reopened.receive(String(repeating: "B", count: 43), owner: "second")
+        try reopened.discard(old)
+        XCTAssertEqual(reopened.pending?.owner, "second")
+        reopened.cancel()
+        XCTAssertNil(InvitationInbox(folder: dir).pending)
+    }
+
+    func testClaimSavesOnlyContactAndEmptyThreadWithoutReplacingMessages() async throws {
+        let account = UUID(), peer = UUID(), token = String(repeating: "a", count: 43)
+        let dir = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let vault = try MessageVault(account: account, directory: dir)
+        defer {
+            try? vault.close()
+            try? FileManager.default.removeItem(at: dir)
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+        let history = try ConversationHistory(vault: vault)
+        let transport = InvitationTestTransport(peer: peer, token: token)
+        let session = ChatSession(
+            qualificationAPI: transport, userID: "account", ready: true,
+            profile: .init(id: account, username: "owner", display_name: "Owner"), vault: vault)
+        let link = try await session.createInvitation()
+        XCTAssertEqual(InvitationContinuation.token(in: link), token)
+        let invitation = InvitationContinuation(id: UUID(), token: token, owner: "account")
+        var active = true
+        transport.beforeClaimReply = { active = false }
+        do {
+            _ = try await session.claimInvitation(invitation) { active }
+            XCTFail("A stale account received the invitation")
+        } catch is CancellationError {}
+        XCTAssertTrue(try history.threads().isEmpty)
+        XCTAssertTrue(session.contacts.isEmpty)
+        transport.beforeClaimReply = nil
+        let result = try await session.claimInvitation(invitation) { true }
+        XCTAssertEqual(result, peer)
+        XCTAssertEqual(session.contacts[peer]?.username, "inviter")
+        XCTAssertEqual(try history.threads().map(\.peer), [peer])
+        XCTAssertNil(try history.threads().first?.latest)
+        XCTAssertTrue(try history.messages(peer: peer).isEmpty)
+        let draft = UUID(), now: Int64 = 1_800_000_000_000
+        try MessageJournal(vault: vault).saveDraft(
+            id: draft, recipient: peer, text: "Existing draft", createdAt: now, now: now)
+        _ = try await session.claimInvitation(invitation) { true }
+        XCTAssertEqual(try history.messages(peer: peer).map(\.id), [draft])
+        XCTAssertEqual(try history.threads().first?.latest?.id, draft)
+        XCTAssertEqual(transport.paths, ["/v1/invitations"] + Array(repeating: "/v1/invitations/claim", count: 3))
+    }
+
+    func testClaimRetryExpiryAndStaleResponse() throws {
+        let dir = URL.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer { try? FileManager.default.removeItem(at: dir) }
+        let inbox = InvitationInbox(folder: dir)
+        try inbox.receive(String(repeating: "A", count: 43), owner: "first")
+        let first = try XCTUnwrap(inbox.pending)
+        for status in [0, 401, 429, 503] {
+            inbox.claimFailed(ServiceFailure(status: status, code: "temporary"), id: first.id)
+            XCTAssertEqual(inbox.pending, first)
+        }
+        try inbox.receive(String(repeating: "B", count: 43), owner: "first")
+        let newer = try XCTUnwrap(inbox.pending)
+        let expired = ServiceFailure(status: 404, code: "invite_unavailable")
+        inbox.claimFailed(expired, id: first.id)
+        XCTAssertEqual(inbox.pending, newer)
+        inbox.claimFailed(expired, id: newer.id)
+        XCTAssertNil(InvitationInbox(folder: dir).pending)
+        XCTAssertNotNil(inbox.notice)
+    }
+
+    func testSharingFallsBackOnlyForMissingHistoricalRouteOrDisabledFeature() async throws {
+        let transport = InvitationTestTransport(peer: UUID(), token: String(repeating: "a", count: 43))
+        let session = ChatSession(
+            qualificationAPI: transport, userID: "user", ready: true,
+            profile: .init(id: UUID(), username: "fixture", display_name: "Fixture"))
+        for failure in [
+            ServiceFailure(status: 404, code: "service_unavailable"),
+            ServiceFailure(status: 503, code: "invitations_unavailable")
+        ] {
+            transport.creationFailure = failure
+            let url = try await session.createInvitation()
+            XCTAssertEqual(FriendInvitationLink.username(in: url), "fixture")
+            XCTAssertTrue(FriendInvitation.message(username: "fixture", url: url).contains("/invite/fixture"))
+        }
+        for failure in [
+            ServiceFailure(status: 0, code: "network"), ServiceFailure(status: 429, code: "limited"),
+            ServiceFailure(status: 500, code: "service_unavailable"), ServiceFailure(status: 503, code: "other"),
+            ServiceFailure(status: 404, code: "profile_required"), ServiceFailure(status: 401, code: "sign_in_required")
+        ] {
+            transport.creationFailure = failure
+            do {
+                _ = try await session.createInvitation(); XCTFail("Unexpected fallback for \(failure.status)")
+            } catch let caught as ServiceFailure { XCTAssertEqual(caught.code, failure.code) }
+        }
+    }
+
     func testDraftKeepsOnlyExplicitRecipientForItsNativeComposer() {
-        let body = FriendInvitation.message(username: "fixture")
+        let url = URL(string: InvitationContinuation.prefix + String(repeating: "a", count: 43))!
+        let body = FriendInvitation.message(username: "fixture", url: url)
         let tel = "+1 202-555-0147", mail = "friend@example.invalid"
         let sms = InviteDraft.make(channel: .message, body: body, recipient: tel, canMessage: true, canMail: true)
         XCTAssertEqual(sms.channel, .message)
@@ -18,7 +142,7 @@ import XCTest
             XCTAssertEqual(share.channel, .share)
             XCTAssertNil(share.recipient)
             XCTAssertFalse(share.body.contains(address))
-            XCTAssertTrue(share.body.contains("https://api.mambovipi.app/invite/fixture"))
+            XCTAssertTrue(share.body.contains(url.absoluteString))
         }
     }
 
@@ -137,5 +261,35 @@ import XCTest
         #else
         throw XCTSkip("Synthetic address book test is simulator-only")
         #endif
+    }
+}
+
+@MainActor private final class InvitationTestTransport: ChatTransport {
+    let peer: UUID
+    let token: String
+    var paths: [String] = []
+    var creationFailure: ServiceFailure?
+    var beforeClaimReply: (() -> Void)?
+    init(peer: UUID, token: String) { self.peer = peer; self.token = token }
+    func request<T: Decodable>(
+        _ method: String, _ path: String, body: Data?, device: DeviceCredential?,
+        query: [String: String], as type: T.Type
+    ) async throws -> T {
+        paths.append(path)
+        XCTAssertEqual(method, "POST")
+        XCTAssertNil(device)
+        let json: [String: Any]
+        switch path {
+        case "/v1/invitations":
+            if let creationFailure { throw creationFailure }
+            XCTAssertNil(body)
+            json = ["url": InvitationContinuation.prefix + token, "expires_at": "2026-12-29T00:00:00Z"]
+        case "/v1/invitations/claim":
+            beforeClaimReply?()
+            XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: XCTUnwrap(body)), ["token": token])
+            json = ["inviter": ["id": peer.uuidString, "username": "inviter", "display_name": "Inviter"]]
+        default: XCTFail("Unexpected transport method"); throw CancellationError()
+        }
+        return try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: json))
     }
 }
