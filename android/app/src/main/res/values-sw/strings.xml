@@ -297,7 +297,7 @@
     <string name="languages_checking">Inakagua simu hii…</string>
     <string name="languages_ready">%1$s na %2$s ziko tayari kwa tafsiri ya ujumbe mzima bila intaneti.</string>
     <string name="languages_status_unavailable">Hali ya upakuaji haipatikani.</string>
-    <string name="languages_download_explanation">Pakua lugha zako kwa tafsiri ya ujumbe mzima bila intaneti.</string>
+    <string name="languages_download_explanation">Pakua lugha zako ili kutafsiri maneno na ujumbe mzima kwenye kifaa hiki.</string>
     <string name="show_full_translation_language">Onyesha tafsiri kamili kwa %1$s</string>
     <string name="translating_language">Inatafsiri kwa %1$s…</string>
     <string name="voice_download_needed">Pakua sauti ya %1$s kwenye mipangilio ya sauti ya simu yako, kisha ujaribu tena.</string>

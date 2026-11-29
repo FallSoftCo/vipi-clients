@@ -293,7 +293,7 @@
     <string name="languages_checking">Vérification de ce téléphone…</string>
     <string name="languages_ready">%1$s et %2$s sont prêts pour la traduction hors ligne des messages complets.</string>
     <string name="languages_status_unavailable">L’état du téléchargement n’est pas disponible.</string>
-    <string name="languages_download_explanation">Téléchargez vos langues pour traduire les messages complets hors ligne.</string>
+    <string name="languages_download_explanation">Télécharge tes langues pour traduire des mots et des messages entiers sur cet appareil.</string>
     <string name="show_full_translation_language">Afficher la traduction complète en %1$s</string>
     <string name="translating_language">Traduction en %1$s…</string>
     <string name="voice_download_needed">Téléchargez une voix %1$s dans les réglages vocaux du téléphone, puis réessayez.</string>

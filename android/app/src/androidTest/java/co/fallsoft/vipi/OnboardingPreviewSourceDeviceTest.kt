@@ -43,17 +43,23 @@ class OnboardingPreviewSourceDeviceTest {
                 }
             val original = OnboardingPreviewSource.text(source)
             assertTrue(original.isNotBlank())
-            OnboardingPreviewSource.translation(context, source, target, model).use { owner ->
-                val value = owner.resolve("preview-$source-$target", original)
-                assertEquals(original, value.original)
-                assertEquals(original, value.meaningText)
-                assertEquals(source, value.inputLanguage)
-                assertEquals(target, value.practiceLanguage)
-                assertEquals("A complete controlled practice example.", value.practiceText)
-                assertTrue("Pair prepared before completion", prepares.isNotEmpty())
-                assertEquals(setOf(source to target), prepares.toSet())
-                assertEquals(listOf(Triple(original, source, target)), calls.toList())
-            }
+            OnboardingPreviewSource.translation(
+                    context,
+                    source,
+                    target,
+                    model,
+                    ImmersionMode.FULL_MESSAGES,
+                )
+                .use { owner ->
+                    val value = owner.resolve("preview-$source-$target", original)
+                    assertEquals(original, value.original)
+                    assertEquals(original, value.meaningText)
+                    assertEquals(source, value.inputLanguage)
+                    assertEquals(target, value.practiceLanguage)
+                    assertEquals("A complete controlled practice example.", value.practiceText)
+                    assertTrue("A preview must never request a model download", prepares.isEmpty())
+                    assertEquals(listOf(Triple(original, source, target)), calls.toList())
+                }
         }
     }
 }

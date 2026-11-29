@@ -383,7 +383,7 @@
     <string name="languages_checking">Dieses Smartphone wird geprüft…</string>
     <string name="languages_ready">%1$s und %2$s sind für die Offline-Übersetzung ganzer Nachrichten bereit.</string>
     <string name="languages_status_unavailable">Der Downloadstatus ist nicht verfügbar.</string>
-    <string name="languages_download_explanation">Laden Sie Ihre Sprachen für die Offline-Übersetzung ganzer Nachrichten herunter.</string>
+    <string name="languages_download_explanation">Lade deine Sprachen herunter, um Wörter und ganze Nachrichten auf diesem Gerät zu übersetzen.</string>
     <string name="show_full_translation_language">Vollständige Übersetzung auf %1$s anzeigen</string>
     <string name="translating_language">Übersetzung nach %1$s…</string>
     <string name="voice_download_needed">Laden Sie in den Spracheinstellungen Ihres Smartphones eine Stimme für %1$s herunter und versuchen Sie es erneut.</string>

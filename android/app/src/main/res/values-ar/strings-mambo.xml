@@ -33,4 +33,8 @@
     <string name="inbox_account_detail">محادثاتك مشفّرة من طرف إلى طرف باستخدام بروتوكول Signal.</string>
     <string name="inbox_sign_in">تسجيل الدخول</string>
     <string name="inbox_invited_account">سجّل الدخول للدردشة مع ⁦@%1$s⁩.</string>
+    <string name="mambo_download_optional">جرّب المثال المضمّن الآن. نزّل لغاتك عندما تريد ترجمة رسائلك.</string>
+    <string name="mambo_download_personal">إعداد %1$s لرسائلك</string>
+    <string name="mambo_bundled_example">مثال مضمّن · من %1$s إلى %2$s</string>
+    <string name="mambo_bundled_hint">اضغط مطوّلًا لرؤية النص الأصلي. انقر للاستماع بالإسبانية.</string>
 </resources>

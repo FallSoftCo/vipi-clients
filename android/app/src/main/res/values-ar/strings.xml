@@ -395,7 +395,7 @@
     <string name="languages_checking">جارٍ التحقق من هذا الهاتف…</string>
     <string name="languages_ready">أصبحت %1$s و%2$s جاهزتين لترجمة الرسائل كاملة دون اتصال.</string>
     <string name="languages_status_unavailable">حالة التنزيل غير متاحة.</string>
-    <string name="languages_download_explanation">نزّل لغاتك لترجمة الرسائل كاملة دون اتصال.</string>
+    <string name="languages_download_explanation">نزّل لغاتك لترجمة الكلمات والرسائل الكاملة على هذا الجهاز.</string>
     <string name="show_full_translation_language">إظهار الترجمة الكاملة إلى %1$s</string>
     <string name="translating_language">جارٍ الترجمة إلى %1$s…</string>
     <string name="voice_download_needed">نزّل صوتًا للغة %1$s من إعدادات الصوت في هاتفك، ثم حاول مجددًا.</string>

@@ -33,4 +33,8 @@
     <string name="inbox_account_detail">Vos discussions sont chiffrées de bout en bout avec le protocole Signal.</string>
     <string name="inbox_sign_in">Se connecter</string>
     <string name="inbox_invited_account">Connectez-vous pour discuter avec @%1$s.</string>
+    <string name="mambo_download_optional">Essaie l’exemple intégré. Télécharge tes langues pour traduire tes propres messages.</string>
+    <string name="mambo_download_personal">Configurer %1$s pour tes messages</string>
+    <string name="mambo_bundled_example">Exemple intégré · %1$s → %2$s</string>
+    <string name="mambo_bundled_hint">Appuie longuement pour voir l’original. Touche le message pour écouter l’espagnol.</string>
 </resources>

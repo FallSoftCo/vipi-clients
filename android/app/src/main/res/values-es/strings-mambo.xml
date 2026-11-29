@@ -33,4 +33,8 @@
     <string name="inbox_account_detail">Tus chats están cifrados de extremo a extremo con el protocolo Signal.</string>
     <string name="inbox_sign_in">Iniciar sesión</string>
     <string name="inbox_invited_account">Inicia sesión para chatear con @%1$s.</string>
+    <string name="mambo_download_optional">Prueba ahora el ejemplo incluido. Descarga tus idiomas cuando quieras traducir tus propios mensajes.</string>
+    <string name="mambo_download_personal">Configurar %1$s para tus mensajes</string>
+    <string name="mambo_bundled_example">Ejemplo incluido · %1$s → %2$s</string>
+    <string name="mambo_bundled_hint">Mantén pulsado para ver el original. Toca para escuchar el español.</string>
 </resources>

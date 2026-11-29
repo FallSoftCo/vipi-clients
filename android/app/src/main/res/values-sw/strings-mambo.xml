@@ -33,4 +33,8 @@
     <string name="inbox_account_detail">Mazungumzo yako husimbwa kwa njia fiche kutoka mwanzo hadi mwisho kwa kutumia itifaki ya Signal.</string>
     <string name="inbox_sign_in">Ingia</string>
     <string name="inbox_invited_account">Ingia ili uzungumze na @%1$s.</string>
+    <string name="mambo_download_optional">Jaribu mfano uliomo sasa. Pakua lugha zako unapotaka kutafsiri ujumbe wako mwenyewe.</string>
+    <string name="mambo_download_personal">Sanidi %1$s kwa ujumbe wako</string>
+    <string name="mambo_bundled_example">Mfano uliomo · %1$s → %2$s</string>
+    <string name="mambo_bundled_hint">Bonyeza na ushikilie ili kuona ujumbe wa awali. Gusa ili kusikia Kihispania.</string>
 </resources>

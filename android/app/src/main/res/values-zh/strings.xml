@@ -380,7 +380,7 @@
     <string name="languages_checking">正在检查此手机…</string>
     <string name="languages_ready">%1$s 和 %2$s 已准备好离线翻译整条消息。</string>
     <string name="languages_status_unavailable">无法获取下载状态。</string>
-    <string name="languages_download_explanation">下载语言以便离线翻译整条消息。</string>
+    <string name="languages_download_explanation">下载所选语言，即可在这台设备上翻译单词和整条消息。</string>
     <string name="show_full_translation_language">显示 %1$s 全文翻译</string>
     <string name="translating_language">正在翻译为 %1$s…</string>
     <string name="voice_download_needed">请在手机语音设置中下载 %1$s 语音，然后重试。</string>

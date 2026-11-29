@@ -291,7 +291,6 @@ internal class ConversationTranslation(
     private val readingPolicy = FullMessageReadings.policy(target)
     private val vocabulary = store?.vocabulary() ?: IntroducedWords(null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
-    private val preparation = Mutex()
     private val modelExecution = Mutex()
     private val durablePending = linkedMapOf<String, () -> String?>()
     private var durableJob: Job? = null
@@ -307,7 +306,6 @@ internal class ConversationTranslation(
     internal val activeTaskCount: Int
         get() = synchronized(lock) { tasks.size }
 
-    private val prepared = mutableSetOf<Set<String>>()
     private val tasks = mutableMapOf<String, Deferred<FullMessageTranslation>>()
     private val completed = linkedMapOf<String, FullMessageTranslation>()
     private var completedBytes = 0L
@@ -480,7 +478,7 @@ internal class ConversationTranslation(
                 source in TranslateLanguage.getAllLanguages() &&
                 target in TranslateLanguage.getAllLanguages()
         )
-        preparePair()
+        refreshAvailability()
     }
 
     fun key(id: String, text: String) = FullMessageTranslation.key(id, text, source, target, mode)
@@ -497,29 +495,16 @@ internal class ConversationTranslation(
         } ?: state
     }
 
-    fun preparePair() {
+    fun refreshAvailability() {
         scope.launch {
             try {
-                modelExecution.withLock { prepare(source, target) }
-                preparationFailed = false
+                preparationFailed = !withTimeout(8_000) { translator.isReady(source, target) }
             } catch (_: TimeoutCancellationException) {
                 preparationFailed = true
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
                 preparationFailed = true
-            }
-        }
-    }
-
-    private suspend fun prepare(from: String, to: String) = preparation.withLock {
-        val pair = setOf(from, to)
-        if (pair !in prepared) {
-            withTimeout(120_000) { translator.prepare(from, to, cellularAllowed = true) }
-            currentCoroutineContext().ensureActive()
-            synchronized(lock) {
-                check(!closed)
-                prepared += pair
             }
         }
     }
@@ -1032,8 +1017,7 @@ internal class ConversationTranslation(
         val practice =
             if (input == target) text
             else {
-                if (input == source) prepare(source, target)
-                else
+                if (input != source)
                     check(translator.isReady(input, target)) {
                         "Detected language models are not prepared"
                     }
@@ -1096,8 +1080,7 @@ internal class ConversationTranslation(
         for (offset in candidates.indices) {
             if (!mayIntroduce) break
             val token = candidates[(start + offset) % candidates.size]
-            if (input == source) prepare(source, target)
-            else
+            if (input != source)
                 check(translator.isReady(input, target)) {
                     "Detected language models are not prepared; no download fallback"
                 }

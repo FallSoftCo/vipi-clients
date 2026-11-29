@@ -293,7 +293,7 @@
     <string name="languages_checking">Comprobando este teléfono…</string>
     <string name="languages_ready">%1$s y %2$s están listos para traducir mensajes completos sin conexión.</string>
     <string name="languages_status_unavailable">El estado de las descargas no está disponible.</string>
-    <string name="languages_download_explanation">Descarga tus idiomas para traducir mensajes completos sin conexión.</string>
+    <string name="languages_download_explanation">Descarga tus idiomas para traducir palabras y mensajes completos en este dispositivo.</string>
     <string name="show_full_translation_language">Mostrar la traducción completa en %1$s</string>
     <string name="translating_language">Traduciendo a %1$s…</string>
     <string name="voice_download_needed">Descarga una voz de %1$s en los ajustes de voz del teléfono y vuelve a intentarlo.</string>

@@ -17,6 +17,72 @@ class MamboOnboardingDeviceTest {
     @get:Rule val compose = createEmptyComposeRule()
 
     @Test
+    fun bundledTourWorksWithAnUninstalledPairAndKeepsTheSelection() {
+        val pair = DownloadPair("en", "fr")
+        fun installed() =
+            kotlinx.coroutines.runBlocking {
+                NativeLanguageDownloadStore().use { it.installed(pair) }
+            }
+        assertTrue("Run on an isolated device without French installed", installed().isEmpty())
+        MainActivityJourneyFixture(
+                "bundled-window",
+                { app ->
+                    VipiModel(app).also { it.selectTarget(pair.target) }
+                },
+            )
+            .use { f ->
+                f.launch()
+                val next = f.base.getString(R.string.continue_action)
+                compose.onNodeWithText(next).performClick()
+                compose.onNodeWithTag("mambo-downloads").performScrollTo().performClick()
+                compose
+                    .onNodeWithText(f.base.getString(R.string.lookup_download))
+                    .performScrollTo()
+                    .assertIsEnabled()
+                f.device.pressBack()
+                compose.onNodeWithTag("mambo-languages-title").assertExists()
+                compose.onNodeWithText(next).performClick()
+                compose.onNodeWithText("I’ll wait by the ventana.").assertIsDisplayed()
+                compose.onNodeWithTag("mambo-message-input").assertDoesNotExist()
+                f.capture("01-bundled-shallow")
+                compose.onNodeWithText(next).performClick()
+                compose.onNodeWithText("Te espero junto a la ventana.").assertIsDisplayed()
+                val gesture =
+                    compose.onNode(
+                        hasAnyDescendant(hasTestTag("mambo-bundled-example")) and
+                            SemanticsMatcher.keyIsDefined(
+                                androidx.compose.ui.semantics.SemanticsActions.CustomActions
+                            )
+                    )
+                val actions =
+                    gesture
+                        .fetchSemanticsNode()
+                        .config[androidx.compose.ui.semantics.SemanticsActions.CustomActions]
+                compose.runOnIdle {
+                    actions
+                        .first { it.label == f.base.getString(R.string.full_translation_meaning) }
+                        .action()
+                }
+                compose.onNodeWithText("I’ll wait by the window.").assertIsDisplayed()
+                compose.runOnIdle {
+                    actions
+                        .first {
+                            it.label == f.base.getString(R.string.full_message_show_translation)
+                        }
+                        .action()
+                }
+                f.capture("02-bundled-deep")
+                compose.onNodeWithText(next).performClick()
+                compose.onNodeWithTag("mambo-bundled-example").performClick()
+                compose
+                    .onNodeWithText(f.base.getString(R.string.audio_play_failed))
+                    .assertDoesNotExist()
+                assertEquals(pair.target, f.model.targetLanguage)
+                assertTrue(installed().isEmpty())
+            }
+    }
+
+    @Test
     fun guestCanOpenSignInAndResumeAnIncomingInvitation() {
         MainActivityJourneyFixture("mambo-invite").use { f ->
             f.launch()

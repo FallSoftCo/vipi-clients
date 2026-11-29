@@ -238,6 +238,12 @@ internal fun FriendConversationScreen(
         }
     val focusManager = LocalFocusManager.current
     val translation = chat.translationFor(conversation)
+    var showDownloads by remember(source, target) { mutableStateOf(false) }
+    if (showDownloads)
+        PairDownloadsSheet(DownloadPair(source, target)) {
+            showDownloads = false
+            translation?.refreshAvailability()
+        }
     val gestures =
         remember(chat, peer, source, target) {
             FullMessageGestures().also { it.mode = translation?.mode ?: ImmersionMode.NEW_WORD }
@@ -287,7 +293,7 @@ internal fun FriendConversationScreen(
             }
             if (event == Lifecycle.Event.ON_RESUME) {
                 foreground = true
-                translation?.preparePair()
+                translation?.refreshAvailability()
                 speech.prepare(warmups)
             }
         }
@@ -872,6 +878,10 @@ internal fun FriendConversationScreen(
                                     Modifier.padding(horizontal = 18.dp)
                                         .testTag("message-length-notice"),
                             )
+                        if (translation?.preparationFailed == true)
+                            TextButton(onClick = { showDownloads = true }) {
+                                Text(stringResource(R.string.lookup_download))
+                            }
                         if (showVoiceHelp || speech.state == SpeechState.UNAVAILABLE)
                             SpeechPreparationHelp(speech.state, speech.error) {
                                 speech.prepare(warmups)

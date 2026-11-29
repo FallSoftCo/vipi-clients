@@ -55,16 +55,32 @@ private enum class OnboardingPage {
 }
 
 /**
- * Seven single-purpose pages that use the real local translator before an account is required. The
- * typed message is transient and never enters chat history.
+ * The tour opens on a bundled example. With installed models the user can also try a private
+ * message through the same local translation engine used in chat.
  */
 @Composable
 internal fun MamboOnboarding(model: VipiModel) {
     var page by rememberSaveable { mutableIntStateOf(0) }
-    var draft by rememberSaveable { mutableStateOf("") }
-    var sentMessage by rememberSaveable { mutableStateOf<String?>(null) }
+    val pair = DownloadPair(model.knownLanguage, model.targetLanguage)
+    var draft by rememberSaveable(pair) { mutableStateOf("") }
+    var sentMessage by rememberSaveable(pair) { mutableStateOf<String?>(null) }
     var sentRevision by rememberSaveable { mutableIntStateOf(0) }
     var accountSheet by rememberSaveable { mutableStateOf(false) }
+    var downloadsOpen by rememberSaveable { mutableStateOf(false) }
+    var pairReady by remember(pair) { mutableStateOf(false) }
+    LaunchedEffect(pair, downloadsOpen) {
+        if (!downloadsOpen) {
+            pairReady =
+                try {
+                    model.selectedPairInstalled(pair.source, pair.target)
+                } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    false
+                }
+        }
+    }
+    val practiceMessage = sentMessage.takeIf { pairReady }
     val pages = OnboardingPage.entries
     val current = pages[page.coerceIn(pages.indices)]
     val waterClock = rememberWaterClock()
@@ -72,7 +88,7 @@ internal fun MamboOnboarding(model: VipiModel) {
         if (current in setOf(OnboardingPage.DEEP, OnboardingPage.LISTEN))
             ImmersionMode.FULL_MESSAGES
         else ImmersionMode.NEW_WORD
-    BackHandler(enabled = (page > 0 || model.replayingGuide) && !accountSheet) {
+    BackHandler(enabled = (page > 0 || model.replayingGuide) && !accountSheet && !downloadsOpen) {
         if (page > 0) page-- else model.closeGuide()
     }
     Box(Modifier.fillMaxSize().testTag("mambo-background")) {
@@ -105,13 +121,20 @@ internal fun MamboOnboarding(model: VipiModel) {
                                 if (model.authentication.userID == null) ({ accountSheet = true })
                                 else null,
                         )
-                    OnboardingPage.LANGUAGES -> MamboLanguagesPage(model, onContinue = { page++ })
+                    OnboardingPage.LANGUAGES ->
+                        MamboLanguagesPage(
+                            model,
+                            onDownloads = { downloadsOpen = true },
+                            onContinue = { page++ },
+                        )
                     OnboardingPage.SHALLOW ->
                         MamboShallowPage(
                             model,
                             draft,
                             onDraft = { draft = it },
-                            sentMessage = sentMessage,
+                            sentMessage = practiceMessage,
+                            pairReady = pairReady,
+                            onDownloads = { downloadsOpen = true },
                             sentRevision = sentRevision,
                             onSend = { text ->
                                 draft = ""
@@ -123,7 +146,7 @@ internal fun MamboOnboarding(model: VipiModel) {
                     OnboardingPage.DEEP ->
                         MamboTranslationPage(
                             model,
-                            sentMessage,
+                            practiceMessage,
                             sentRevision,
                             ImmersionMode.FULL_MESSAGES,
                             onContinue = { page++ },
@@ -131,7 +154,7 @@ internal fun MamboOnboarding(model: VipiModel) {
                     OnboardingPage.LISTEN ->
                         MamboListenPage(
                             model,
-                            sentMessage,
+                            practiceMessage,
                             sentRevision,
                             onContinue = { page++ },
                         )
@@ -147,6 +170,7 @@ internal fun MamboOnboarding(model: VipiModel) {
                 }
             }
         }
+        if (downloadsOpen) PairDownloadsSheet(pair) { downloadsOpen = false }
         if (accountSheet)
             MamboAccountSheet(
                 model,
@@ -243,9 +267,8 @@ private fun MamboNamePage(onContinue: () -> Unit, onSignIn: (() -> Unit)?) {
 }
 
 @Composable
-private fun MamboLanguagesPage(model: VipiModel, onContinue: () -> Unit) {
+private fun MamboLanguagesPage(model: VipiModel, onDownloads: () -> Unit, onContinue: () -> Unit) {
     val practice = rememberPracticeOptions()
-    LaunchedEffect(model.knownLanguage, model.targetLanguage) { model.prepareSelectedPair() }
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -282,6 +305,13 @@ private fun MamboLanguagesPage(model: VipiModel, onContinue: () -> Unit) {
                         )
                     )
             }
+            Text(stringResource(R.string.mambo_download_optional))
+            OutlinedButton(
+                onClick = onDownloads,
+                modifier = Modifier.fillMaxWidth().testTag("mambo-downloads"),
+            ) {
+                Text(stringResource(R.string.ui_e7cde359a05e))
+            }
             Spacer(Modifier.height(4.dp))
         }
         PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
@@ -296,6 +326,8 @@ private fun MamboShallowPage(
     onDraft: (String) -> Unit,
     sentMessage: String?,
     sentRevision: Int,
+    pairReady: Boolean,
+    onDownloads: () -> Unit,
     onSend: (String) -> Unit,
     onContinue: () -> Unit,
 ) {
@@ -317,7 +349,9 @@ private fun MamboShallowPage(
                 titleTag = "mambo-shallow-title",
             )
             Spacer(Modifier.height(6.dp))
-            if (sentMessage != null) {
+            if (sentMessage == null) {
+                BundledImmersionExample(ImmersionMode.NEW_WORD)
+            } else {
                 key(sentMessage, sentRevision, model.knownLanguage, model.targetLanguage) {
                     MamboOutgoingMessage(
                         sentMessage,
@@ -330,47 +364,57 @@ private fun MamboShallowPage(
                 }
             }
         }
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            OutlinedTextField(
-                value = draft,
-                onValueChange = onDraft,
-                modifier = Modifier.weight(1f).testTag("mambo-message-input"),
-                placeholder = { Text(stringResource(R.string.mambo_type_message)) },
-                minLines = 1,
-                maxLines = 4,
-                shape = RoundedCornerShape(24.dp),
-                colors = vipiTextFieldColors(),
-                keyboardOptions =
-                    androidx.compose.foundation.text.KeyboardOptions(imeAction = ImeAction.Send),
-                keyboardActions =
-                    androidx.compose.foundation.text.KeyboardActions(
-                        onSend = {
-                            send()
-                            keyboard?.hide()
-                            focus.clearFocus()
-                        }
-                    ),
-            )
-            FilledIconButton(
-                onClick = {
-                    send()
-                    keyboard?.hide()
-                    focus.clearFocus()
-                },
-                enabled = draft.isNotBlank(),
-                modifier = Modifier.size(48.dp).testTag("mambo-send"),
+        if (pairReady)
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(Icons.Outlined.ArrowUpward, stringResource(R.string.mambo_send))
+                OutlinedTextField(
+                    value = draft,
+                    onValueChange = onDraft,
+                    modifier = Modifier.weight(1f).testTag("mambo-message-input"),
+                    placeholder = { Text(stringResource(R.string.mambo_type_message)) },
+                    minLines = 1,
+                    maxLines = 4,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = vipiTextFieldColors(),
+                    keyboardOptions =
+                        androidx.compose.foundation.text.KeyboardOptions(
+                            imeAction = ImeAction.Send
+                        ),
+                    keyboardActions =
+                        androidx.compose.foundation.text.KeyboardActions(
+                            onSend = {
+                                send()
+                                keyboard?.hide()
+                                focus.clearFocus()
+                            }
+                        ),
+                )
+                FilledIconButton(
+                    onClick = {
+                        send()
+                        keyboard?.hide()
+                        focus.clearFocus()
+                    },
+                    enabled = draft.isNotBlank(),
+                    modifier = Modifier.size(48.dp).testTag("mambo-send"),
+                ) {
+                    Icon(Icons.Outlined.ArrowUpward, stringResource(R.string.mambo_send))
+                }
             }
-        }
-        if (sentMessage != null) {
-            Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
-                PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
+        else
+            TextButton(onClick = onDownloads, modifier = Modifier.fillMaxWidth()) {
+                Text(
+                    stringResource(
+                        R.string.mambo_download_personal,
+                        languageName(model.targetLanguage),
+                    )
+                )
             }
+        Box(Modifier.fillMaxWidth().padding(horizontal = 18.dp)) {
+            PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
         }
         Spacer(Modifier.height(12.dp))
     }
@@ -393,11 +437,16 @@ private fun MamboTranslationPage(
             Spacer(Modifier.height(4.dp))
             OnboardingCopy(
                 stringResource(R.string.mambo_deep_heading),
-                stringResource(R.string.mambo_deep_detail, languageName(model.targetLanguage)),
+                stringResource(
+                    R.string.mambo_deep_detail,
+                    languageName(if (message == null) "es" else model.targetLanguage),
+                ),
                 titleTag = "mambo-deep-title",
             )
             Spacer(Modifier.height(6.dp))
-            if (message != null) {
+            if (message == null) {
+                BundledImmersionExample(ImmersionMode.FULL_MESSAGES)
+            } else {
                 key(message, revision, model.knownLanguage, model.targetLanguage) {
                     MamboOutgoingMessage(
                         message,
@@ -424,7 +473,7 @@ private fun MamboListenPage(
     onContinue: () -> Unit,
 ) {
     val scroll = rememberScrollState()
-    val targetName = languageName(model.targetLanguage)
+    val targetName = languageName(if (message == null) "es" else model.targetLanguage)
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Column(
             Modifier.weight(1f).verticalScroll(scroll),
@@ -437,7 +486,9 @@ private fun MamboListenPage(
                 titleTag = "mambo-listen-title",
             )
             Spacer(Modifier.height(6.dp))
-            if (message != null) {
+            if (message == null) {
+                BundledImmersionExample(ImmersionMode.FULL_MESSAGES)
+            } else {
                 key(message, revision, model.knownLanguage, model.targetLanguage) {
                     MamboOutgoingMessage(
                         message,

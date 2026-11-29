@@ -12,7 +12,6 @@ import co.fallsoft.vipi.core.TranslationIntegrity
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 private const val ONBOARDING_VERSION = 3
@@ -520,51 +519,25 @@ internal constructor(
         knownLanguage = source
         targetLanguage = target
         prefs.edit().putString("knownLanguage", source).putString("targetLanguage", target).apply()
-        prepareSelectedPair()
-    }
-
-    internal fun selectConversationLanguage(ref: ConversationRef, value: String) {
-        val target = translationCode(value)?.takeUnless { it == knownLanguage } ?: return
-        chat?.setConversationLanguage(ref, target)
-        preparePair(knownLanguage, target)
-    }
-
-    internal fun useDefaultConversationLanguage(ref: ConversationRef) {
-        chat?.useDefaultConversationLanguage(ref)
-        preparePair(knownLanguage, targetLanguage)
-    }
-
-    private var pairPreparation: Job? = null
-
-    internal fun prepareSelectedPair() {
-        if (knownLanguage == targetLanguage) return
         chat?.configureTranslations(
             knownLanguage,
             targetLanguage,
             translationFactory,
             immersionMode,
         )
-        preparePair(knownLanguage, targetLanguage)
     }
 
-    private fun preparePair(source: String, target: String) {
-        if (source == target) return
-        pairPreparation?.cancel()
-        pairPreparation = viewModelScope.launch {
-            modelBusy = true
-            modelMessage = null
-            try {
-                translator.prepare(source, target, cellularAllowed = true)
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                modelMessage =
-                    getApplication<Application>().getString(R.string.full_translation_failed)
-            } finally {
-                modelBusy = false
-            }
-        }
+    internal fun selectConversationLanguage(ref: ConversationRef, value: String) {
+        val target = translationCode(value)?.takeUnless { it == knownLanguage } ?: return
+        chat?.setConversationLanguage(ref, target)
     }
+
+    internal fun useDefaultConversationLanguage(ref: ConversationRef) {
+        chat?.useDefaultConversationLanguage(ref)
+    }
+
+    internal suspend fun selectedPairInstalled(source: String, target: String): Boolean =
+        translator.isReady(source, target)
 
     fun sentenceChanged() {
         translationRevision++

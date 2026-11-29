@@ -380,7 +380,7 @@
     <string name="languages_checking">正在檢查此手機…</string>
     <string name="languages_ready">%1$s 和 %2$s 已準備好離線翻譯整則訊息。</string>
     <string name="languages_status_unavailable">無法取得下載狀態。</string>
-    <string name="languages_download_explanation">下載語言以便離線翻譯整則訊息。</string>
+    <string name="languages_download_explanation">下載所選語言，即可在這部裝置上翻譯單字和整則訊息。</string>
     <string name="show_full_translation_language">顯示 %1$s 全文翻譯</string>
     <string name="translating_language">正在翻譯為 %1$s…</string>
     <string name="voice_download_needed">請在手機語音設定中下載 %1$s 語音，然後再試。</string>

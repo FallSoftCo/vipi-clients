@@ -33,4 +33,8 @@
     <string name="inbox_account_detail">Le tue chat sono protette dalla crittografia end-to-end del protocollo Signal.</string>
     <string name="inbox_sign_in">Accedi</string>
     <string name="inbox_invited_account">Accedi per chattare con @%1$s.</string>
+    <string name="mambo_download_optional">Prova subito l’esempio incluso. Scarica le tue lingue quando vuoi tradurre i tuoi messaggi.</string>
+    <string name="mambo_download_personal">Configura %1$s per i tuoi messaggi</string>
+    <string name="mambo_bundled_example">Esempio incluso · %1$s → %2$s</string>
+    <string name="mambo_bundled_hint">Tieni premuto per vedere l’originale. Tocca per ascoltare lo spagnolo.</string>
 </resources>
