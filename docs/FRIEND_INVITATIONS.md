@@ -8,6 +8,9 @@ A personal invitation opens a one-to-one chat with the inviter after the recipie
 - The public HTTPS URL is `https://api.mambovipi.app/invite/join/<token>`. Opening the page or generating a preview leaves the invitation available. Existing `/invite/<username>` links still open the username lookup flow.
 - `POST /v1/invitations/claim` accepts `{"token":"…"}` for the authenticated recipient and returns `{"inviter":{"id":"…","username":"…","display_name":"…"}}`. A repeated claim by the same eligible account can restore local progress. A terminal unavailable response clears the saved invitation. A network error, 429 or server failure can be retried from the same invitation.
 - Issuance creates a separate opaque token for each share. The token expires after seven days. The database stores its fingerprint and the account IDs needed to reserve and resume the claim. It removes expired records during scheduled maintenance. A claim creates zero messages and leaves the inviter’s inbox alone.
+- Onboarding can call `POST /v1/invitations/draft` before either person has an account. It returns the share URL and a separate private activation key. The app saves the key in its protected, device-local store before opening the share sheet.
+- After signup and profile setup, the inviter’s app binds the saved invitation to its account with `POST /v1/invitations/activate`. Claims made before activation return HTTP 202 and reserve the link for that recipient. The recipient’s app keeps the link and checks briefly while open. Opening the app again or tapping Try again resumes the claim.
+- An unused onboarding draft expires after three days. Draft issuance is limited to four per IP network per minute and thirty total per minute. The application stores only a keyed digest of the network in the existing rate-window table. The private activation key never enters the shared message, App Clip, Play referrer, or URL.
 
 ## Store and host configuration
 
@@ -33,3 +36,4 @@ Use dedicated test accounts on a physical iPhone and a physical Play-equipped An
 | Expiry, account switch, self-invite, or block | The app protects the active account and gives the recipient a way back to Chats.                                                |
 | Already has a conversation with the inviter   | The existing history opens at its normal position.                                                                              |
 | Newly created empty chat                      | The contact and empty row survive a relaunch. The inviter receives one encrypted message when the recipient actually taps Send. |
+| Inviter is signed out when sharing            | The saved draft binds after profile setup. Verify both signup orders, including a recipient who is already waiting for the inviter. |

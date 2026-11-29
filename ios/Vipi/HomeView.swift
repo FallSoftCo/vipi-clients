@@ -419,16 +419,24 @@ struct HomeView: View {
             attempt: invitationAttempt)
     }
     private func openPendingInvitation() async {
-        guard claimKey.ready, let chat, let pending = state.invitations.pending,
+        guard claimKey.ready, let chat,
             authentication.session?.userID == chat.userID
         else { return }
+        do {
+            try await state.invitations.activateDrafts(using: chat) {
+                !Task.isCancelled && authentication.session?.userID == chat.userID
+            }
+        } catch {
+            // A later foreground entry retries the saved activation.
+        }
+        guard let pending = state.invitations.pending, !Task.isCancelled else { return }
         do {
             guard let invite = try state.invitations.bind(to: chat.userID) else { return }
             let current = {
                 !Task.isCancelled && state.invitations.pending == invite
                     && authentication.session?.userID == chat.userID
             }
-            let peer = try await chat.claimInvitation(invite, isCurrent: current)
+            let peer = try await awaitInviter(invite, chat: chat, isCurrent: current)
             guard current() else { return }
             try state.invitations.discard(invite)
             showingInvite = false
@@ -443,6 +451,20 @@ struct HomeView: View {
             guard !Task.isCancelled else { return }
             state.invitations.claimFailed(error, id: pending.id)
         }
+    }
+    private func awaitInviter(
+        _ invite: InvitationContinuation, chat: ChatSession, isCurrent: () -> Bool
+    ) async throws -> UUID {
+        for _ in 0..<8 {
+            do {
+                return try await chat.claimInvitation(invite, isCurrent: isCurrent)
+            } catch let failure as ServiceFailure where failure.code == "awaiting_inviter" {
+                guard isCurrent() else { throw CancellationError() }
+                state.invitations.claimFailed(failure, id: invite.id)
+                try await Task.sleep(for: .seconds(15))
+            }
+        }
+        throw ServiceFailure(status: 202, code: "awaiting_inviter")
     }
     private var idleInChats: Bool {
         returnedToChats && path.isEmpty && scenePhase == .active && !showingSettings && !showingInvite

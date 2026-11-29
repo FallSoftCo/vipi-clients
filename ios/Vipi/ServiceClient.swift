@@ -31,6 +31,29 @@ extension ChatTransport {
 extension AuthenticationManager: ChatAccessTokenSource {}
 
 @MainActor final class ServiceClient: ChatTransport {
+    static func draftInvitation() async throws -> OutgoingInvitation {
+        let session = URLSession(
+            configuration: .ephemeral, delegate: NoServiceRedirects(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: URL(string: "https://api.mambovipi.app/v1/invitations/draft")!)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 15
+        let (stream, response) = try await session.bytes(for: request)
+        guard let response = response as? HTTPURLResponse else {
+            throw ServiceFailure(status: 0, code: "invalid_response")
+        }
+        var data = Data()
+        for try await byte in stream {
+            guard data.count < 2048 else { throw ServiceFailure(status: 0, code: "invalid_response") }
+            data.append(byte)
+        }
+        guard response.statusCode == 200 else {
+            let code = (try? JSONDecoder().decode(ServiceErrorBody.self, from: data).error)
+            throw ServiceFailure(status: response.statusCode, code: code ?? "service_unavailable")
+        }
+        return try JSONDecoder().decode(OutgoingInvitation.self, from: data)
+    }
+
     private let authentication: any ChatAccessTokenSource
     let userID: String
     var acceptsGroupEnvelopes = false
@@ -131,7 +154,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             if (200...299).contains(response.statusCode) { return try JSONDecoder().decode(T.self, from: data) }
             let invitationNeedsSignIn =
                 response.statusCode == 401
-                && (path == "/v1/invitations" || path == "/v1/invitations/claim")
+                && ["/v1/invitations", "/v1/invitations/claim", "/v1/invitations/activate"].contains(path)
             let code =
                 invitationNeedsSignIn
                 ? "sign_in_required"

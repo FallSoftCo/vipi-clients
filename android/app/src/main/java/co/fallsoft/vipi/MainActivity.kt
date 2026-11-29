@@ -214,6 +214,7 @@ private fun VipiApp(model: VipiModel) {
         session?.needsReauthentication,
         session?.needsDeviceRecovery,
         model.invitationError,
+        model.invitationAttempt,
     ) {
         model.continueInvitation()
     }

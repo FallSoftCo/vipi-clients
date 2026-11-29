@@ -377,9 +377,7 @@ private fun MamboInvite(model: VipiModel, onContinue: () -> Unit) {
         busy = true
         scope.launch {
             try {
-                val text =
-                    if (model.authentication.userID == null) mamboShareMessage(context)
-                    else model.personalInvitationText(context)
+                val text = model.onboardingInvitationText(context)
                 val send =
                     Intent(Intent.ACTION_SEND)
                         .setType("text/plain")
