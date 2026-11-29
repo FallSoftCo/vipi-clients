@@ -177,8 +177,8 @@ android {
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
 
-// Translation models are managed by ML Kit. Historical lookup catalogs and
-// authored examples must never enter the client package or its runtime path.
+// ML Kit handles personal text. Keep historical lookup catalogs out of the translation path.
+// The separate bundled tour has one authored example and its two local recordings.
 val clientResourceOutput =
     objects.directoryProperty().apply {
         set(layout.buildDirectory.dir("generated/clientResources"))
