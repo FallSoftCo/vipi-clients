@@ -257,6 +257,7 @@ def stage(root):
     gid = grp.getgrnam("vipi").gr_gid
     NEW.mkdir(mode=0o750)
     os.chown(NEW, 0, gid)
+    NEW.chmod(0o750)
     command("cp", "-a", "--reflink=auto", str(OLD / "runtime"), str(NEW / "runtime"))
     old_module = NEW / "runtime/deps/vipi"
     require(
