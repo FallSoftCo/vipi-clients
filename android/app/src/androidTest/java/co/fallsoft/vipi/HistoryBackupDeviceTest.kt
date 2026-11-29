@@ -269,7 +269,7 @@ class HistoryBackupDeviceTest {
                     history.messages(UUID.fromString("22222222-2222-4222-8222-222222222222")).size,
                 )
                 assertTrue(
-                    history.threads().all { it.unread == 0 && it.latest.state == "imported" }
+                    history.threads().all { it.unread == 0 && it.latest?.state == "imported" }
                 )
                 vault.transaction {
                     assertArrayEquals(byteArrayOf(4, 5, 6), vault.get("signal", "sentinel"))

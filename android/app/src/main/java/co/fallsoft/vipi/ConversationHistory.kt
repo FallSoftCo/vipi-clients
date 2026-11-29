@@ -36,7 +36,7 @@ private val generatedVoiceTitles =
 internal val ChatItem.hasVoiceOnlyPlaceholder: Boolean
     get() = attachments.singleOrNull()?.kind == AttachmentKind.VOICE && text in generatedVoiceTitles
 
-internal data class ChatThread(val peer: UUID, val latest: ChatItem, val unread: Int)
+internal data class ChatThread(val peer: UUID, val latest: ChatItem?, val unread: Int)
 
 /**
  * Keyset-paged opaque message references. All text, input drafts, contacts and unread counts stay
@@ -137,21 +137,25 @@ internal class ConversationHistory(private val vault: MessageVault) {
         }
 
     fun threads(): List<ChatThread> = vault.transaction {
-        vault
-            .ids("thread")
-            .map { key ->
-                val value =
-                    JSONObject(requireNotNull(vault.get("thread", key)).toString(Charsets.UTF_8))
-                ChatThread(
-                    UUID.fromString(key),
-                    item(value.getString("latest")),
-                    value.getInt("unread"),
-                )
-            }
-            .sortedWith(
-                compareByDescending<ChatThread> { it.latest.createdAt }
-                    .thenByDescending { it.latest.id.toString() }
+        val withMessages = vault.ids("thread").toSet()
+        val conversations = withMessages.map { key ->
+            val value =
+                JSONObject(requireNotNull(vault.get("thread", key)).toString(Charsets.UTF_8))
+            ChatThread(
+                UUID.fromString(key),
+                item(value.getString("latest")),
+                value.getInt("unread"),
             )
+        }
+        // Older clients continue to see only genuine message summaries.
+        val empty =
+            (vault.ids("invited-thread") - withMessages).map {
+                ChatThread(UUID.fromString(it), null, 0)
+            }
+        (conversations + empty).sortedWith(
+            compareByDescending<ChatThread> { it.latest?.createdAt }
+                .thenByDescending { it.latest?.id?.toString() ?: it.peer.toString() }
+        )
     }
 
     fun markRead(peer: UUID) = vault.transaction {

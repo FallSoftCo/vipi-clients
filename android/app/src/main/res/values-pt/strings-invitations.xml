@@ -1,0 +1,8 @@
+<resources>
+    <string name="invitation_sign_in">Entre para abrir a conversa com seu amigo</string>
+    <string name="invitation_empty_thread">Comece a conversa</string>
+    <string name="invitation_unavailable">Este convite não está disponível. Peça um novo link ao seu amigo.</string>
+    <string name="invitation_try_again">Não foi possível abrir o convite. Verifique a conexão e tente novamente.</string>
+    <string name="invitation_retry">Tentar novamente</string>
+    <string name="invitation_share_failed">Não foi possível compartilhar o convite. Tente novamente.</string>
+</resources>

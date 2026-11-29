@@ -245,6 +245,7 @@ val verifyProductionRelease =
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyProductionRelease) }
 
 dependencies {
+    implementation("com.android.installreferrer:installreferrer:2.2")
     implementation("com.google.android.play:review:2.0.2")
     implementation("com.google.firebase:firebase-messaging:26.0.1")
     implementation("androidx.work:work-runtime-ktx:2.12.0")

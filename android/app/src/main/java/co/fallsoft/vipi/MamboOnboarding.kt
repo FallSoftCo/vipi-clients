@@ -28,6 +28,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import kotlinx.coroutines.launch
 
 internal const val VIPI_HOME_URL = "https://mambovipi.app"
 
@@ -101,7 +102,7 @@ internal fun MamboOnboarding(model: VipiModel) {
                     OnboardingPage.DEEP,
                     OnboardingPage.LISTEN ->
                         MamboExamplePage(model, current, onContinue = { page++ })
-                    OnboardingPage.INVITE -> MamboInvite(onContinue = { page++ })
+                    OnboardingPage.INVITE -> MamboInvite(model, onContinue = { page++ })
                     OnboardingPage.PRIVACY ->
                         MamboPrivacy(
                             onContinue = {
@@ -366,23 +367,34 @@ internal fun TourDownloadStatus(model: VipiModel) {
 }
 
 @Composable
-private fun MamboInvite(onContinue: () -> Unit) {
+private fun MamboInvite(model: VipiModel, onContinue: () -> Unit) {
     val context = LocalContext.current
-    val shareText = mamboShareMessage(context)
+    val scope = rememberCoroutineScope()
+    var busy by remember { mutableStateOf(false) }
     var shareError by remember { mutableStateOf(false) }
-    val share = {
-        val send =
-            Intent(Intent.ACTION_SEND).apply {
-                type = "text/plain"
-                putExtra(Intent.EXTRA_TEXT, shareText)
+    fun share() {
+        if (busy) return
+        busy = true
+        scope.launch {
+            try {
+                val text =
+                    if (model.authentication.userID == null) mamboShareMessage(context)
+                    else model.personalInvitationText(context)
+                val send =
+                    Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                context.startActivity(
+                    Intent.createChooser(send, context.getString(R.string.mambo_share))
+                )
+                shareError = false
+            } catch (cancelled: kotlinx.coroutines.CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                shareError = true
+            } finally {
+                busy = false
             }
-        try {
-            context.startActivity(
-                Intent.createChooser(send, context.getString(R.string.mambo_share))
-            )
-            shareError = false
-        } catch (_: Exception) {
-            shareError = true
         }
     }
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
@@ -404,7 +416,8 @@ private fun MamboInvite(onContinue: () -> Unit) {
                 color = MaterialTheme.colorScheme.error,
             )
         Button(
-            onClick = share,
+            onClick = ::share,
+            enabled = !busy,
             modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("mambo-share"),
             shape = RoundedCornerShape(18.dp),
             contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),

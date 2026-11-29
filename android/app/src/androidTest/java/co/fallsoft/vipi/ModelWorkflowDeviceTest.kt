@@ -68,6 +68,150 @@ class ModelWorkflowDeviceTest {
             }
         }
 
+    @Test
+    fun tokenSurvivesProfileSetupAndCommitsExactlyOneEmptyConversation() =
+        runBlocking(Dispatchers.Main) {
+            Fixture().use { f ->
+                PrivateRecords(f.application).remove("session")
+                val first = f.model()
+                assertNull(first.authentication.userID)
+                first.readInstallInvitation { "vipi_invite=" + "b".repeat(43) }
+                val token = "a".repeat(43)
+                val url = "https://api.mambovipi.app/invite/join/$token"
+                assertTrue(first.acceptInvitation(url))
+                first.readInstallInvitation { error("Fresh explicit invitation takes priority") }
+                first.activateChats()
+                first.continueInvitation()
+                assertEquals(Screen.HOME, first.screen)
+                assertNull(first.pendingInvitation?.owner)
+                assertTrue(f.claims.isEmpty())
+                f.clearModels()
+                f.signIn()
+                val model = f.model()
+                model.activateChats()
+                model.continueInvitation()
+                assertEquals(Screen.PROFILE, model.screen)
+                assertEquals(model.authentication.userID, model.pendingInvitation?.owner)
+                assertTrue(f.claims.isEmpty())
+                model.chat!!.createProfile("first_user", "First User")
+                model.navigate(Screen.HOME)
+                f.claimFailure = ServiceFailure(429, "rate_limited")
+                model.continueInvitation()
+                assertEquals(R.string.invitation_try_again, model.invitationError)
+                assertEquals(token, model.pendingInvitation?.token)
+                model.dismissInvitationError(false)
+                f.claimFailure = null
+                model.continueInvitation()
+                assertEquals(f.inviter.id, model.selectedPeer)
+                assertEquals(Screen.CONVERSATION, model.screen)
+                assertEquals(listOf(token, token), f.claims)
+                assertNull(model.pendingInvitation)
+                assertEquals(f.inviter, model.chat!!.contacts[f.inviter.id])
+                assertEquals(ChatThread(f.inviter.id, null, 0), model.chat!!.threads.single())
+                f.clearModels()
+                val reopened = f.model()
+                reopened.activateChats()
+                assertNull(reopened.pendingInvitation)
+                assertEquals(f.inviter, reopened.chat!!.contacts[f.inviter.id])
+                assertEquals(ChatThread(f.inviter.id, null, 0), reopened.chat!!.threads.single())
+                assertTrue(reopened.acceptInvitation(url))
+                reopened.continueInvitation()
+                val chat = requireNotNull(reopened.chat)
+                assertEquals(1, chat.threads.size)
+                val message =
+                    ChatEnvelope(
+                        UUID.randomUUID(),
+                        f.inviter.id,
+                        f.account,
+                        1234,
+                        1,
+                        byteArrayOf(1),
+                    )
+                val vault = requireNotNull(chat.streakVault)
+                vault.transaction {
+                    vault.put(
+                        "incoming",
+                        message.id.toString(),
+                        StoredChat(message, "Earlier message", "delivered").encode(),
+                    )
+                    ConversationHistory.record(
+                        vault,
+                        "incoming",
+                        message.id,
+                        f.inviter.id,
+                        message.createdAt,
+                        unread = true,
+                    )
+                }
+                chat.saveInvitedFriend(f.inviter)
+                val thread = chat.threads.single()
+                assertEquals(message.id, thread.latest?.id)
+                assertEquals("Earlier message", thread.latest?.text)
+                assertEquals(1, thread.unread)
+                assertEquals(0, f.botPosts)
+            }
+        }
+
+    @Test
+    fun everyShareMintsANewInvitationAndIncludesTheUsernameFallback() =
+        runBlocking(Dispatchers.Main) {
+            Fixture(profileExists = true).use { f ->
+                val model = f.model()
+                model.activateChats()
+                val first = model.personalInvitationText(f.application)
+                val second = model.personalInvitationText(f.application)
+                assertTrue(first.contains("@first_user"))
+                assertTrue(first.contains("/invite/join/" + "a".repeat(43)))
+                assertTrue(second.contains("/invite/join/" + "b".repeat(43)))
+                assertEquals(2, f.mints)
+                assertTrue(f.claims.isEmpty())
+            }
+        }
+
+    @Test
+    fun directLinkWinsWhenPlayReturnsLaterAndStaysConsumedAfterRelaunch() =
+        runBlocking(Dispatchers.Main) {
+            Fixture().use { f ->
+                val direct = "e".repeat(43)
+                val model = f.model()
+                model.readInstallInvitation {
+                    assertTrue(
+                        model.acceptInvitation("https://api.mambovipi.app/invite/join/$direct")
+                    )
+                    "vipi_invite=" + "d".repeat(43)
+                }
+                f.clearModels()
+                val next = f.model()
+                next.readInstallInvitation { error("Install referrer already handled") }
+                assertEquals(direct, next.pendingInvitation?.token)
+            }
+        }
+
+    @Test
+    fun expiredInviteClearsAndPendingInviteCannotMoveAccounts() =
+        runBlocking(Dispatchers.Main) {
+            Fixture(profileExists = true).use { f ->
+                val token = "c".repeat(43)
+                val url = "https://api.mambovipi.app/invite/join/$token"
+                val model = f.model()
+                model.activateChats()
+                model.acceptInvitation(url)
+                f.claimFailure = ServiceFailure(404, "invite_unavailable")
+                model.continueInvitation()
+                assertNull(model.pendingInvitation)
+                assertEquals(R.string.invitation_unavailable, model.invitationError)
+                assertTrue(model.chat!!.threads.isEmpty())
+                model.acceptInvitation(url)
+                f.clearModels()
+                f.signIn("another-invitee")
+                val other = f.model()
+                other.continueInvitation()
+                assertNull(other.pendingInvitation)
+                assertNull(other.selectedPeer)
+                assertEquals(listOf(token), f.claims)
+            }
+        }
+
     private class Fixture(var profileExists: Boolean = false) : AutoCloseable {
         private val base = InstrumentationRegistry.getInstrumentation().targetContext
         private val prefix = "model-workflow-${UUID.randomUUID()}-"
@@ -101,7 +245,16 @@ class ModelWorkflowDeviceTest {
         private var registered: DeviceCredential? = null
         private val models = mutableListOf<ViewModelStore>()
 
+        val inviter = ChatProfile(UUID.randomUUID(), "maya", "Maya")
+        var mints = 0
+        val claims = mutableListOf<String>()
+        var claimFailure: ServiceFailure? = null
+
         init {
+            signIn(subject)
+        }
+
+        fun signIn(subject: String = this.subject) {
             PrivateRecords(application)
                 .write(
                     "session",
@@ -124,6 +277,20 @@ class ModelWorkflowDeviceTest {
                     query: Map<String, String>,
                 ): JSONObject =
                     when (path) {
+                        "/v1/invitations" -> {
+                            assertEquals("POST", method)
+                            assertNull(body)
+                            val token = if (mints++ == 0) "a".repeat(43) else "b".repeat(43)
+                            JSONObject()
+                                .put("url", "https://api.mambovipi.app/invite/join/$token")
+                                .put("expires_at", "2027-01-01T00:00:00Z")
+                        }
+                        "/v1/invitations/claim" -> {
+                            assertEquals("POST", method)
+                            claims += requireNotNull(body).getString("token")
+                            claimFailure?.let { throw it }
+                            JSONObject().put("inviter", inviter.json())
+                        }
                         "/v1/me" ->
                             if (method == "GET") {
                                 if (!profileExists) throw ServiceFailure(404, "profile_required")

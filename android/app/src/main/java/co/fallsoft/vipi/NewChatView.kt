@@ -233,7 +233,6 @@ internal fun NewChatView(model: VipiModel) {
             }
         }
         val owner = chat?.profile
-        if (contactsOpen && owner != null)
-            PhoneContactInvitations(owner.username) { contactsOpen = false }
+        if (contactsOpen && owner != null) PhoneContactInvitations(model) { contactsOpen = false }
     }
 }

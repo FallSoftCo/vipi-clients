@@ -133,7 +133,7 @@ class ConversationHistoryDeviceTest {
             assertTrue(journal.pendingReceipts().isEmpty())
             journal.receive(incoming, now) { _, _ -> clear }
             journal.receive(incoming, now) { _, _ -> error("Duplicate decryption") }
-            assertEquals(fresh, history.threads().first().latest.id)
+            assertEquals(fresh, history.threads().first().latest?.id)
             assertEquals(1, history.threads().first().unread)
             MessageVault(context, account).use { reopened ->
                 val reopenedJournal = MessageJournal(reopened)

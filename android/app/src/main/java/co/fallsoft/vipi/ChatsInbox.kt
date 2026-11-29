@@ -274,7 +274,9 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                         Spacer(Modifier.height(18.dp))
                                         val invited = model.invitationUsername
                                         val heading =
-                                            if (invited == null)
+                                            if (model.pendingInvitation != null)
+                                                stringResource(R.string.invitation_sign_in)
+                                            else if (invited == null)
                                                 stringResource(R.string.inbox_account_required)
                                             else
                                                 stringResource(
@@ -486,14 +488,17 @@ private fun InboxConversationRow(
         thread.peer,
         chat.name(thread.peer),
         thread.unread,
-        thread.latest.createdAt,
+        thread.latest?.createdAt,
         streak,
         false,
         open,
     ) {
-        if (thread.latest.outgoing)
-            ChatDeliveryIcon(thread.latest.state, deliveryLabel(thread.latest.state))
-        HomeTranslationPreview(chat, thread.peer, thread.latest, thread.unread > 0)
+        val latest = thread.latest
+        if (latest == null) Text(stringResource(R.string.invitation_empty_thread))
+        else {
+            if (latest.outgoing) ChatDeliveryIcon(latest.state, deliveryLabel(latest.state))
+            HomeTranslationPreview(chat, thread.peer, latest, thread.unread > 0)
+        }
     }
 }
 
@@ -503,7 +508,7 @@ private sealed interface InboxEntry {
 
     data class Direct(val thread: ChatThread) : InboxEntry {
         override val time
-            get() = thread.latest.createdAt
+            get() = thread.latest?.createdAt
 
         override val key
             get() = thread.peer.toString()

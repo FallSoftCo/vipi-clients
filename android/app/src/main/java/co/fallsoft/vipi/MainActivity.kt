@@ -70,9 +70,13 @@ class MainActivity : ComponentActivity() {
         // must not reopen a friend the user has left. Newly delivered links still use onNewIntent.
         if (
             savedInstanceState == null ||
-                FriendInvitationLink.username(intent.dataString.orEmpty()) == null
+                (FriendInvitationLink.username(intent.dataString.orEmpty()) == null &&
+                    FriendInvitationLink.token(intent.dataString.orEmpty()) == null)
         ) {
             handleCallback(intent)
+        }
+        lifecycleScope.launch {
+            model.readInstallInvitation { playInstallReferrer(applicationContext) }
         }
         if (BuildConfig.DEBUG)
             PersistenceProbe.start(this, intent.getStringExtra("vipi_storage_probe"))
@@ -198,6 +202,43 @@ private fun VipiApp(model: VipiModel) {
             model.navigate(Screen.WELCOME)
         }
         return
+    }
+    val session = model.chat
+    LaunchedEffect(
+        model.pendingInvitation?.token,
+        model.authentication.userID,
+        model.screen,
+        session,
+        session?.ready,
+        session?.busy,
+        session?.needsReauthentication,
+        session?.needsDeviceRecovery,
+        model.invitationError,
+    ) {
+        model.continueInvitation()
+    }
+    model.invitationError?.let { error ->
+        val retry = error == R.string.invitation_try_again
+        AlertDialog(
+            onDismissRequest = { model.dismissInvitationError(discard = retry) },
+            title = { Text(stringResource(R.string.nav_invite)) },
+            text = { Text(stringResource(error)) },
+            confirmButton = {
+                TextButton(onClick = { model.dismissInvitationError(discard = false) }) {
+                    Text(
+                        stringResource(
+                            if (retry) R.string.invitation_retry else android.R.string.ok
+                        )
+                    )
+                }
+            },
+            dismissButton = {
+                if (retry)
+                    TextButton(onClick = { model.dismissInvitationError(discard = true) }) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+            },
+        )
     }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val syncScope = rememberCoroutineScope()

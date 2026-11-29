@@ -1,0 +1,8 @@
+<resources>
+    <string name="invitation_sign_in">登录后即可与好友聊天</string>
+    <string name="invitation_empty_thread">开始聊天</string>
+    <string name="invitation_unavailable">此邀请不可用。请好友发送新的链接。</string>
+    <string name="invitation_try_again">无法打开邀请。请检查网络连接并重试。</string>
+    <string name="invitation_retry">重试</string>
+    <string name="invitation_share_failed">无法分享邀请。请重试。</string>
+</resources>
