@@ -1,0 +1,68 @@
+{
+  "state": "version2_internal_release_and_actual_play_update_verified",
+  "source_revision": "195c952",
+  "qualified_android_parent": "0065768",
+  "package": "co.fallsoft.vipi",
+  "version_code": 2,
+  "version_name": "1.0.1",
+  "upload_certificate_sha256": "f01ec81085007945c6cbc1e81953d51cb9aa11e16777c1962f196acb088ea35c",
+  "aab": {
+    "path": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261117-r01/vipi-v2-release.aab",
+    "bytes": 542071678,
+    "sha256": "24fb071bf4258db55abd1ab90ab2be9ef1832678307f75df462b82c62f8e67bc"
+  },
+  "apk": {
+    "path": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261117-r01/vipi-v2-release.apk",
+    "bytes": 534168813,
+    "sha256": "419cc7a665a4cd07113d4d294877ccf2ea96823577ae1d7fb05a6100495de996"
+  },
+  "source_manifest_sha256": "64fab6e347be279d9c4c808ae2489946adfeb7222e32dc965ecf9b333828e2b1",
+  "assets_verified": 1077,
+  "download_size_bytes": 416977346,
+  "previous_device_estimate_bytes": 416960679,
+  "no_upload_or_release_install": false,
+  "limitations": [
+    "One ARM64/en/API35 size estimate is not Play measurement",
+    "No physical 16KiB runtime",
+    "12 locale translations need broader semantic and screen review",
+    "Store listing, actual submission and regional conditions remain separate",
+    "Actual Play update/account/plan verified; updated-build chat immersion and TTS under new scoped qualification."
+  ],
+  "first_attempt": "capacity-bound stopped, incomplete intermediate retired, floor restored; successful split packaging thereafter",
+  "root_merge": "28804510ebc9eff92a9f702415212f01ce866176",
+  "verification_receipt": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261117-r01/verification.json",
+  "source_publication": "client-source-publication-20261117.json",
+  "play_upload": {
+    "at": "2026-11-17T06:19:33.899Z",
+    "product": "co.fallsoft.vipi",
+    "version_code": 2,
+    "version_name": "1.0.1",
+    "file": "vipi-v2-release.aab",
+    "sha256": "24fb071bf4258db55abd1ab90ab2be9ef1832678307f75df462b82c62f8e67bc",
+    "bytes": 542071678,
+    "prestate": "Native inventory shows onlyversion1; version2absent",
+    "scope": "Upload new version2 to Play library only; no rollout/submission/purchase",
+    "state": "uploaded_once_and_independently_verified_in_play_library",
+    "file_submit_at": "2026-11-17T06:20:01.938Z",
+    "verified_at": "2026-11-17T06:25:27.067Z",
+    "console": {
+      "versionCode": 2,
+      "versionName": "1.0.1",
+      "libraryVersions": 2,
+      "releaseState": "Draft",
+      "releases": 0,
+      "newInstallMB": 417,
+      "updateMB": 1.54,
+      "artifactId": "4860252237026188999"
+    },
+    "evidence": [
+      "v2-upload-inventory-r10.png",
+      "v2-bundle-readback-r11.png"
+    ],
+    "reviewSubmitted": false,
+    "rolledOut": false
+  },
+  "release_install_completed": true,
+  "internal_release": "android-internal-release-20261117.json",
+  "play_update_receipt": "investigations/vipi-submit-20261110-r01/android-v2-play-update-20261117-r01/result.json"
+}

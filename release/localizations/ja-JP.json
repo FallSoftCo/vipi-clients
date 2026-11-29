@@ -1,0 +1,13 @@
+{
+  "locale": "ja-JP",
+  "status": "free_launch_localized_candidate",
+  "apple_locale": "ja",
+  "google_play_locale": "ja-JP",
+  "app_name": "Vipi：友だちとのチャットで学ぶ",
+  "apple_subtitle": "いつもの会話から学ぶ",
+  "apple_promotional_text": "友だちとはいつもの日本語で。メッセージの一語だけをスペイン語で読んだり、全文をスペイン語に切り替えたりできます。タップすれば音声も聞けます。",
+  "google_short_description": "友だちとのいつものチャットが語学の練習に。一語ずつでも、メッセージ全体でも読めます。",
+  "description_without_subscription_terms": "友だちには、いつもの言葉でメッセージを。自分のスマホでは、学びたい言語をどのくらい取り入れて会話を読むか選べます。\n\n「浅瀬」では、メッセージの中に新しい単語が一つ出てくることがあります。前に出会った単語がまた出てくることもあります。「深海」では、メッセージ全体を学習中の言語で読めます。会話の途中でも切り替えられます。\n\nメッセージをタップすると、その単語や文の音声を聞けます。チャットを長押しすると原文が表示されます。対応している文字体系では、ダブルタップで元の文字とラテン文字による読みを切り替えられます。\n\nユーザー名や招待で友だちとつながれます。友だちとのメッセージはSignalプロトコルでエンドツーエンド暗号化されます。翻訳と読み上げは端末上で行います。一部の言語や音声はダウンロードが必要です。翻訳には誤りが生じることがあります。\n\n友だちとのチャットは無料です。会話履歴のバックアップは暗号化され、保存先は自分で選べます。\n\nプライバシー: https://api.mambovipi.app/privacy\n利用規約: https://api.mambovipi.app/terms",
+  "subscription_paragraph": "",
+  "subscription_status": "FREE_LAUNCH"
+}

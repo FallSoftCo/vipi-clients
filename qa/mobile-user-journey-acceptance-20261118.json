@@ -1,0 +1,505 @@
+{
+  "updated_utc": "2026-11-18T12:44:20.375105+00:00",
+  "purpose": "User-visible completion evidence; counts, compilation and mock success do not imply readiness",
+  "release_ready": false,
+  "journeys": [
+    {
+      "journey": "First launch to language preview and sign-in retry",
+      "implementation": "Android actual MainActivity",
+      "status": "passed normal and narrow/enlarged",
+      "required_observation": "onboarding language selection, Chinese tone-marked preview, auth failure/retry and activity recreation",
+      "limits": "External identity-provider screen and login are controlled; not live OAuth proof"
+    },
+    {
+      "journey": "Create profile and receive a month without checkout",
+      "implementation": "Android actual model/session",
+      "status": "passed domain integration",
+      "required_observation": "new profile, one device registration, 30-day Base access, optional Bot draft retained with no purchase launch",
+      "limits": "Fixture HTTP and billing; separate backend entitlement tests cover server policy"
+    },
+    {
+      "journey": "Invite and send to a friend",
+      "implementation": "Android actual MainActivity, Signal and vault",
+      "status": "Final product052 enlarged and053 normal native journeys plus four independent rendered-pixel gates passed; root inspected both final layouts",
+      "required_observation": "Actual Signal peer ciphertext\u2192production inbox event/sync\u2192vault, one receipt and retained draft after recreation/reopen; visible newest reply in actual timeline above composer.",
+      "limits": "Original035 false pass,036 failure and048 enlarged text clipping retained. Final incoming text inset fix qualified on actual MainActivity, controlled Signal peer/relay; no physical owner device or live push claim. Oversized rows remain scrollable."
+    },
+    {
+      "journey": "Draft before consent or while access is checking",
+      "implementation": "Android actual MainActivity",
+      "status": "passed normal and narrow/enlarged",
+      "required_observation": "native keyboard, editable saved draft, consent row/Continue, access error and Retry, Send guard",
+      "limits": "Transport controlled; does not bypass access or consent"
+    },
+    {
+      "journey": "Send to Bot then leave and return",
+      "implementation": "Android MainActivity and iOS actual Bot view",
+      "status": "passed native journeys",
+      "required_observation": "one POST, pending navigation/reopen, confirmed reply visible and saved once, next draft retained",
+      "limits": "Controlled Bot transport; no actual provider or owner phone send"
+    },
+    {
+      "journey": "Read older history while a reply arrives",
+      "implementation": "Android MainActivity",
+      "status": "passed normal and narrow/enlarged",
+      "required_observation": "actual swipes, stable upper reading fragment through reply and IME, explicit next Send follows latest",
+      "limits": "Native geometry and encrypted local history; fixture replies"
+    },
+    {
+      "journey": "Recover from uncertain Bot reply",
+      "implementation": "Android MainActivity",
+      "status": "passed normal and narrow/enlarged",
+      "required_observation": "one attempted POST, unconfirmed journal, no replay across navigation/recreation, explicit allowance refresh, editable next draft",
+      "limits": "First readable error line and existing Refresh action are automatically visible; full long explanation scrolls in existing bounded status area at1.6font. Controlled transport; no live provider resend."
+    },
+    {
+      "journey": "Quota and message order under late responses",
+      "implementation": "Android actual session/vault and iOS actual session/vault",
+      "status": "passed domain integration",
+      "required_observation": "older GET success/error cannot replace new quota; pre-send GET cannot restore spent quota; fixed/backward clocks preserve saved conversation order",
+      "limits": "Controlled completion order and transport"
+    },
+    {
+      "journey": "Subscription ownership and stale access reads",
+      "implementation": "Android actual billing coordinator; iOS actual SubscriptionStore",
+      "status": "passed domain integration",
+      "required_observation": "stale GET success/error cannot revoke confirmed purchase, foreign receipt does not block rightful restore, wrong-account access rejected",
+      "limits": "SDK billing controlled on Android; native StoreKit r03 local buy failed notEntitled, with no confirmed transaction."
+    },
+    {
+      "journey": "Local StoreKit checkout and restore",
+      "implementation": "iOS actual StoreKitTest",
+      "status": "not passed; actual IDE test failed notEntitled",
+      "required_observation": "must obtain Xcode-only zero-charge transaction and reconcile through production store coordinator",
+      "limits": "r03 dispatched one IDE test and one local SKTestSession.buyProduct call; call failed notEntitled, no confirmed transaction. Prior nil-error readiness operation falsely returned success. Positive set/read/clear readiness guard prepared/typechecked only. No live Product.purchase call; mocks are not a StoreKit pass."
+    },
+    {
+      "journey": "Single-tap word speech and stopping",
+      "implementation": "Android actual ImmersionBubble, SpeechPlayback, AudioTrack",
+      "status": "Final product053 passed10 lifecycle/gesture tests and all110 authored preview directions",
+      "required_observation": "first tap plays, second stops including pending preparation, third replays; background/read-mode/disposal stop only owned audio",
+      "limits": "110 directions are authored preview examples; not arbitrary language quality or physical acoustic acceptance"
+    },
+    {
+      "journey": "Delete account while Bot reply is pending",
+      "implementation": "Android actual MainActivity and iOS actual VipiApp/ConnectedChatRoot, real owners/session/vault/deletion coordinator",
+      "status": "Android046 and iOSr12 actual Settings/root recovery passed; root inspected final native pixels",
+      "required_observation": "close private vault before deletion, checked close failure stops erasure and supports retry, late callback cannot reopen/mutate closed session",
+      "limits": "Synthetic local accounts/transport only. iOSr12 automatic completion had one DELETE/three status reads/two confirmations; all original sources/preferences/audio restored. No real customer/global deletion or manual-status-button assertion."
+    },
+    {
+      "journey": "Cancel or delete private backup staging",
+      "implementation": "Android actual file coordinator and iOS actual encrypted codec/vault/filesystem",
+      "status": "passed; iOS full 22 backup/deletion cases",
+      "required_observation": "cancel during ciphertext copy or after fsync, remove own unpublished output, retain other account/user export/unattributed legacy, reject symlink/path escape",
+      "limits": "Native temporary filesystem fixtures, not arbitrary document-provider integration"
+    },
+    {
+      "journey": "Owner review device and real Bot response",
+      "implementation": "Android phone @rjuniyer",
+      "status": "Final8r02 delivery/one installer request verified; fresh12:39readbackstill5, owner installation and actual keyboard/Bot response unverified",
+      "required_observation": "production Base+Bot access verified; signed replacement must be installed and actual keyboard/send observed",
+      "limits": "Existing owner Base+Bot review access was independently rechecked read-only12:10 with150/150 and no provider/send/grant changes. Final8r02 file is hash verified and installer requested once;12:39:06Z readbackstill5. One12:41bounded phone-adb check found no authorized USB/verifiedTCP; no reconnect or installer replay. Emulator Light/Dark success and server availability are not owner-phone/actualSend proof."
+    },
+    {
+      "journey": "Edit a long multiline Bot draft",
+      "implementation": "Actual Android MainActivity, native accessibility selection and key events, measured rendered caret plus production TextLayoutResult",
+      "status": "passed normal and narrow/enlarged, with and without confirmed chat history",
+      "required_observation": "Complete draft and history survive Back/reopen; actual native end selection; full final visual line/caret above IME; exactly one setup POST only for history variant, zero draft sends",
+      "limits": "Native character-location API returns null for scrolled text. Geometry uses screenshot-measured caret and actual layout, explicitly not native glyph API proof. Test waits for native focus/IME events before one end-selection action."
+    },
+    {
+      "journey": "Type in landscape with native keyboard",
+      "implementation": "Signed production Android8r02 actual MainActivity and Gboard, native accessibility/window bounds and original PNG pixel measurements",
+      "status": "passed all four signed production cases: portrait/landscape at font scales1.0 and1.6",
+      "required_observation": "Native Gboard h/i taps produce exact hi; full glyphs/caret above IME and below toolbar;48dp Back/Send; owned draft cleared, native Back/reopen blank with saved history retained",
+      "limits": "Original signed7 clipping and earlier compact enlarged-caret failures retained. Final signed8r02 caret/glyph ink heights match portrait and landscape at each font scale:71/40px normal,100/57px enlarged. Pixel evidence does not claim production TextLayout/native glyph API access. No new live Send, sign-in, registration, rekey, owner-phone or store action."
+    },
+    {
+      "journey": "Current iOS reading controls and landscape drafting",
+      "implementation": "Actual iOS views on native simulator, screen-oriented Vision geometry",
+      "status": "passed current controls, Bot landscape and current manual reading journeys",
+      "required_observation": "continuous in-place reading; one-tap Listen/Stop; Japanese and Swahili starter rows; full last visual line/caret above keyboard with exact retained draft",
+      "limits": "Sw r06 and Bot r04 individual passes retained despite earlier aggregate driver failures. r07 Chinese/JA/partial3PASS; source restored. Chinese supplied-target component, JA direct panel reading/script and Original-mode assertion, partial two units each7 transitions with stable widths/heights. No arbitrary provider or physical-acoustic claim; no final successful JA Original-mode screenshot exported."
+    },
+    {
+      "journey": "Disabled Send is visually distinguishable",
+      "implementation": "Actual iOS Bot view and captured pixels",
+      "status": "passed native comparison of inactive pre-consent, genuinely enabled draft and inactive empty draft",
+      "required_observation": "pre-consent or empty draft Send visibly inactive; actual enabled draft state visibly active; guards and consent unchanged",
+      "limits": "Shipping product1162 qualified in r04 with all three captures; actual consent, send guards, durable draft and landscape behavior passed. Existing localized hints reused."
+    },
+    {
+      "journey": "Friend older history through actual activity and encrypted inbox",
+      "implementation": "Android actual MainActivity and Signal peer fixture",
+      "status": "Final product053 ordinary and immersed histories passed exact source-point top/baseline stability; prior045 independent pixel review retained",
+      "required_observation": "Actual Signal inbox append while reading older text, native IME, own Send, explicit Jump and earlier-page insertion; exact readable source point baseline and top within1px",
+      "limits": "Prior041/042 drift failures preserved. Actual MainActivity and encrypted Signal fixture; not real contact/push proof."
+    },
+    {
+      "journey": "First-month expiry recovery without losing text",
+      "implementation": "Actual Android MainActivity, encrypted outbox/vault and Signal peer",
+      "status": "043 passed; root inspected native pixels for refusal, Baseplan and restored delivery",
+      "required_observation": "402 refusal preserves queued message and next draft; Plans/Back/recreation and independent vault read retain both; restored entitlement delivers identical ID/ciphertext once, no checkout or Botaccess",
+      "limits": "Serviceclock/HTTP/Play boundary controlled. Six refused retries across navigation, one acceptedpost. No actual timewait, subscriptionpurchase or charge."
+    },
+    {
+      "journey": "iOS Base expiry through actual Settings and Plans",
+      "implementation": "Actual HomeView, ChatSession, SubscriptionStore, Signal peer and independently reopened encrypted vault",
+      "status": "r08native1/1passed; rootreviewed3nativePNGs",
+      "required_observation": "Expired402send\u2192readable message status\u2192Settings/Subscriptions/Base\u2192same queuedID and nextdraft, no checkout/expiredpeer delivery",
+      "limits": "Controlled service/clock; unreadyStore case, no pricedcheckout or authrootrelaunch. Previously completed TestFlight sandboxpurchase remains distinct evidence."
+    },
+    {
+      "journey": "Native inline font metrics across four scripts",
+      "implementation": "Actual Android StableImmersionText with native font fallback",
+      "status": "Final product051 eight authored font/script cases passed, including separate paragraph-direction and simultaneous-view regressions",
+      "required_observation": "Pending/prepared and repeated original/target flips preserve baseline, paragraph height and readable ascent/descent; explicit Chinese script and return retain slot width",
+      "limits": "Normal/enlarged Latin, marked pinyin, Japanese and Arabic authored words; renderer-level bind, not arbitrary translation acceptance. Separate14 bidirectional cases and simultaneous independent bubbles now pass source direction and leading-edge preservation."
+    },
+    {
+      "journey": "Actual Settings deletion, fresh root recovery and selective erasure",
+      "implementation": "Android actual MainActivity, VipiModel, AccountDeletion, encrypted vault and AndroidKeyStore",
+      "status": "Android046 passed; iOSr12 actual app root/Settings/relaunch/Done passed with final pixels independently reviewed",
+      "required_observation": "Cancel sends zero requests; accepted lost reply closes owners, fresh root retains original receipt; one status recovery erases only own account and cancels late Bot; Done/fresh model remain signed out",
+      "limits": "Actual private encrypted storage and Keychain; controlled server. No customer/global deletion, live auth rerun or charge."
+    },
+    {
+      "journey": "Source paragraph direction and independent inline bubbles",
+      "implementation": "Actual Android TextView, ReplacementSpan, native layout and source-preserving Spannable/GetChars bridge",
+      "status": "Final product051 passed14 normal/enlarged directional cases and simultaneous-view alternating rebinds",
+      "required_observation": "Arabic and mixed-direction paragraphs retain native direction/leading edge through pending/prepared/flips; identical masked opposite paragraphs resolve against their own original range; original UTF16, selection/copy projection and noneditable source preserved",
+      "limits": "Android36 native qualification and Android28 source/API review; no native API28 execution or arbitrary linguistic acceptance"
+    },
+    {
+      "journey": "Dark theme native typing, saved status and marked guides",
+      "implementation": "Signed production8r02 actual MainActivity, native Settings/Gboard and original PNG pixels",
+      "status": "passed dark normal portrait and enlarged landscape; root independently reviewed original PNGs",
+      "required_observation": "Actual Dark radio/palette; native Gboard hi, full glyph/caret,48dp Back/Send, readable saved status/history/quota and marked guides; owned draft cleared, exact original SYSTEM theme/display settings restored",
+      "limits": "Two distinct new dark production-native cases; earlier four light cases were not rerun. No Send/login/register/rekey/owner-phone/acoustic/all-language-dark/global-accessibility certification claim."
+    }
+  ],
+  "receipts": {
+    "android_normal": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-recovery-normal-r15.json",
+    "android_large": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-recovery-large-r16.json",
+    "android_domain": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-integrated-domain-r02.json",
+    "android_speech": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-speech-qualified-methods-r01.json",
+    "android_110": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/native-preview-matrix-110-r01.json",
+    "ios_bot": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/ios-bot-native-evidence-r01/summary.json",
+    "ios_backup": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/ios-backup-native-evidence-r01/summary.json",
+    "ios_subscription_domain": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/ios-subscription-domain-evidence-r01/summary.json",
+    "android_multiline_normal": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-editing-idle-normal-r29.json",
+    "android_multiline_large": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-editing-idle-large-r30.json",
+    "android_signed_v7": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/release-verification-v7-r01.json",
+    "android_signed_v7_keyboard": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v7-native-smoke-r01/receipt.json",
+    "ios_signed_export": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/corrected-apple-export-result-r01/summary.json",
+    "android_landscape_failure": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v7-landscape-r01/receipt.json",
+    "ios_prior_live_continuity_audit": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/ios-acceptance-continuity-audit-r01.json",
+    "android_landscape_preimage": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-short-height-preimage-r01.json",
+    "ios_current_controls": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/ios-ui-maintenance-stage-r01/native-r01-receipt.json",
+    "ios_landscape_current": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/ios-ui-maintenance-stage-r03/",
+    "ios_current_selector_audit": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/ios-ui-selector-maintenance-r01.json",
+    "android_final_normal": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-compact-normal-r02.json",
+    "android_final_large": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-compact-large-r02.json",
+    "incoming_pixel_rejection": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-incoming-pixel-review-r01.json",
+    "incoming_strict_red": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-incoming-visible-preimage-r01.json",
+    "incoming_strict_corrected": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-incoming-visible-fixed-r01.json",
+    "incoming_corrected_pixels_receive": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/incoming-pixels-037-received-r01.json",
+    "incoming_corrected_pixels_reopen": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/incoming-pixels-037-reopened-ime-r01.json",
+    "ios_send_style": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/ios-send-affordance-stage-r04",
+    "ios_final_selected_ui": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/ios-send-affordance-native-review-r01.json",
+    "ios_r07": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/ios-manual-panel-stage-r07/receipt.json",
+    "android_signed_v8": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/release-verification-v8-r01.json",
+    "android_friend_history_current": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-main-history-r02.json",
+    "android_signed_v8_install_failure": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8-install-failure-reconciled-r01.json",
+    "android_first_month_expiry": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-expiry-r01.json",
+    "android_first_month_expiry_pixels": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-expiry-native-review-r01.json",
+    "first_month_test_audit": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/first-month-test-adequacy-audit-r01.json",
+    "ios_base_expiry": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/ios-base-expiry-native-review-r01.json",
+    "android_history_and_metrics": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-reader-root-r01.json",
+    "android_deletion_root": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-root-deletion-r02.json",
+    "android_deletion_pixels": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-root-deletion-native-review-r01.json",
+    "android_signed_v8r02": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/release-verification-v8-r02.json",
+    "android_signed_v8r02_install": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/install-signed-v8r02-emulator-r02.json",
+    "android_signed_v8r02_native_keyboard": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8-r02-native-smoke-r01/receipt.json",
+    "android_signed_v8r02_native_evidence": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8-r02-native-smoke-r01/evidence-manifest.json",
+    "android_signed_v8r02_root_pixels": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8r02-root-pixel-review-r01.json",
+    "ios_build5_review_replacement": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/candidate5-review-replacement-execution-r01/receipt.json",
+    "ios_build5_review_root_pixels": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/candidate5-review-replacement-execution-r01/65-final-exact-submission-detail-r01.png",
+    "phone_signed_v8r02_delivery": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-v8r02-delivery-r01.json",
+    "android_signed_v8r02_aab_static": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-v8-r02-bundle-preparation-r02/verify-r02.json",
+    "android_signed_v8r02_aab_original_verifier_failure": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-v8-r02-bundle-preparation-r02/verify.json",
+    "android_signed_v8r02_dark_keyboard": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8-r02-dark-native-smoke-r01/receipt.json",
+    "android_signed_v8r02_dark_root_pixels": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8r02-dark-root-pixel-review-r01.json",
+    "phone_installed_readonly_latest": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-installed-readonly-r05.json",
+    "production_readonly_health_access_latest": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/production-readonly-health-access-r02/receipt.json",
+    "phone_installed_readonly_r04_prior": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-installed-readonly-r04.json",
+    "phone_adb_readiness_latest": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-adb-readiness-r05.json",
+    "google_final8_review_submission": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/receipt.json",
+    "google_final24_root_approval": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/root-final24-submit-approval-r01.json",
+    "both_stores_root_terminal_review": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/root-terminal-review-r01.json"
+  },
+  "release_controls": "Both final replacements submitted: Apple exact5/five items WAITING_FOR_REVIEW with MANUAL release preserved; Google exact8/1.0.7 Submission2/24changes IN_REVIEW with Managed Publishing ON and quick checks complete. Neither is approval/public launch. Owner-phone latest12:39readbackstill5 and current authorized USB/TCP automation unavailable; no completed-action replay.",
+  "original_nine_dirty_files_preserved": true,
+  "prior_external_actions_reconciled": {
+    "base_intro_offers": "Google obsolete Base offer deactivated once; Apple Base offer removed once onNovember17. Reloadverifiedreceipts retained. No repetition.",
+    "google_license_test": "Prior no-charge license purchase/renewal/cancellation/lapse completed; do not replay. Current native tests controlbilling boundary and do not claim a new storetest.",
+    "apple_native_purchase": "r01/r02 dispatched no test/purchase; r03 one actual IDE test/one local SKTestSession.buyProduct failed notEntitled, no confirmed transaction. No live Product.purchase or charge. Original failure retained; no replay."
+  },
+  "evidence_retention": "Original signed7 and all failed/passed native receipts retained. Sole owned QA app/test were archived before removal for final production8r02 installation; original production data/users preserved. Final signed8r02 four-case private PNG/XML/geometry evidence and exact settings restoration are retained at the referenced receipt.",
+  "signed_production_keyboard_acceptance": {
+    "version_code": 8,
+    "version_name": "1.0.7",
+    "source_commit": "463599e77af9656f182d923d557589b9c1f7d5c0",
+    "apk_bytes": 539200030,
+    "apk_sha256": "99fe7498359e3e768c6b0d75bf690c57aa34f720cfa4968a6183efd135d86f46",
+    "device": "emulator-5624",
+    "user": 10,
+    "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8-r02-native-smoke-r01/receipt.json",
+    "receipt_sha256": "905c2ae3ad177847f884bbcc0b0f6b7acbfac30eb7af3b60b8a8dec7e0da6cb2",
+    "four_case_scope": "Portrait and landscape at font scales1.0/1.6; actual Gboard taps/native focused EditText, full visible glyph/caret and Back/Send bounds, no font shrinking",
+    "normal_caret_and_hi_ink_px": [
+      71,
+      40
+    ],
+    "enlarged_caret_and_hi_ink_px": [
+      100,
+      57
+    ],
+    "owned_drafts_cleared": true,
+    "native_back_reopen_blank_with_saved_history": true,
+    "original_settings_restored": {
+      "font_scale": "1.0",
+      "user_rotation": "0",
+      "accelerometer_rotation": "1",
+      "size": "Physical size: 1080x1920",
+      "density": "Physical density: 420"
+    },
+    "no_new_live_send": true,
+    "limitations": "Production signed emulator input/geometry only; no owner-phone, successful provider Send, new purchase/StoreKit transaction, physical acoustics or store completion proof.",
+    "root_pixel_review_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8r02-root-pixel-review-r01.json",
+    "root_pixel_review_sha256": "ba0bafe767e8fd9382917545875d2ad850febf2e97efbdaf137487f8de907f61"
+  },
+  "first_month_scope_review": {
+    "reviewed_utc": "2026-11-18T11:10:09.312359+00:00",
+    "credited_current_proof": "Android actualActivity043 covers real server-shaped402, visible Base Plans, Back/recreation, independent encrypted queued ID/next draft and single accepted Signal delivery after controlled access restoration. iOS r08 covers actual HomeView expiry recovery. Backend exact30day/inbox policy and first-profile/one registration/30day Base/optional Bot domain evidence remain credited at their original scope.",
+    "remaining_material_limits": [
+      "No current final-signed full external-authentication to newly provisioned profile/cardless-month journey; current Android auth boundary is controlled and dated signed first-use evidence remains separate.",
+      "Controlled entitlement restoration in expiry tests does not prove a current post-expiry paid Base checkout/verified store reconciliation. Historical sandbox/license and native domain proofs remain distinct; no repeat purchase proposed.",
+      "Current native expiry fixtures do not inject an encrypted incoming peer reply while Base is expired; backend inbox access and active-account native incoming Signal proof cover those boundaries separately."
+    ],
+    "finding": "Coverage limits, not a newly demonstrated product defect. No tests added or rerun for this documentation review."
+  },
+  "external_delivery_and_review": {
+    "apple": {
+      "build": 5,
+      "batch_state": "WAITING_FOR_REVIEW",
+      "submission_id": "6b0f444d-6328-416a-85b7-5b29808eaa77",
+      "server_submitted_utc": "2026-11-18T11:10:07.41Z",
+      "exact_five_item_roster": [
+        {
+          "type": "App Version",
+          "name": "iOS1.0(5)"
+        },
+        {
+          "type": "Subscription",
+          "name": "Vipi Annual",
+          "id": "6832625761"
+        },
+        {
+          "type": "Subscription Group",
+          "name": "Vipi",
+          "id": "22561715"
+        },
+        {
+          "type": "Subscription",
+          "name": "Bot mini Annual",
+          "id": "6832634497"
+        },
+        {
+          "type": "Subscription Group",
+          "name": "Bot mini",
+          "id": "22561805"
+        }
+      ],
+      "native_ui_all_five_waiting_verified_by_root": true,
+      "api_item_state_scope": "Items remain READY_FOR_REVIEW inside WAITING_FOR_REVIEW batch; actual UI independently shows all five Waiting for Review.",
+      "manual_release_preserved": true,
+      "original_locales_preserved": 13,
+      "original_country_roster_preserved": 173,
+      "receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/candidate5-review-replacement-execution-r01/receipt.json",
+      "receipt_sha256": "d20e949c90ffd168554a53f5b172da434cc9a18e685fafdff8815de03a875cfc",
+      "root_pixel_evidence": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/candidate5-review-replacement-execution-r01/65-final-exact-submission-detail-r01.png",
+      "limits": "Review queued, not approved or publicly released. Completed replacement/submission must not be repeated."
+    },
+    "phone": {
+      "delivered_version_code": 8,
+      "delivered_version_name": "1.0.7",
+      "apk_sha256": "99fe7498359e3e768c6b0d75bf690c57aa34f720cfa4968a6183efd135d86f46",
+      "bytes": 539200030,
+      "remote": "/storage/emulated/0/Download/vipi-v8-r02-release.apk",
+      "destination_hash_verified": true,
+      "installer_requests": 1,
+      "delivery_completed_utc": "2026-11-18T11:15:51.048349+00:00",
+      "installed_version_code_readback": 5,
+      "installed_update_verified": false,
+      "actual_owner_send_verified": false,
+      "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-v8r02-delivery-r01.json",
+      "receipt_sha256": "f50a59e294bfa452207820a7f7cb8a023b14de0a2606e22a2d9625cbce3cbe36",
+      "limits": "Installer request is not confirmed installation or actual owner send proof; no transfer or installer replay.",
+      "latest_installed_readonly_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-installed-readonly-r05.json",
+      "latest_installed_readonly_receipt_sha256": "f730092f4c113ced0e2384d80e764e5c8149587b945586bff40d7c0319f7f3d5",
+      "latest_installed_readback_utc": "2026-11-18T12:39:06.386882+00:00",
+      "prior_installed_readonly_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-installed-readonly-r04.json",
+      "automation_dependency": {
+        "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-adb-readiness-r05.json",
+        "receipt_sha256": "4f9afe62a905f87666b2bb8f2cdf8ff67bf75fc605a017635c298a356873a4d2",
+        "checked_utc": "2026-11-18T12:41:06.521806+00:00",
+        "exit": 1,
+        "state": "No authorized Pixel USB or verified TCP connection; bounded attempt checked5037/existing5039. No install/UI/send/reset/Wi-Fi action.",
+        "no_reconnect_loop": true
+      }
+    },
+    "android_store": "Final exact8/1.0.7 Submission2/24changes is IN_REVIEW after one final confirmation and completed quick checks. Managed Publishing ON; no approval/public launch. Completed replacement/submission must not be repeated.",
+    "google": {
+      "version_code": 8,
+      "version_name": "1.0.7",
+      "production_release_id": "3",
+      "artifact_id": "4860252668056648803",
+      "submission_id": "2",
+      "native_review_state": "IN_REVIEW",
+      "exact_changes": 24,
+      "single_final_confirmation_utc": "2026-11-18T12:38:34.861Z",
+      "quick_checks_complete_by_utc": "2026-11-18T12:39:34.218Z",
+      "terminal_text": "Your changes are now in review. We may find additional issues when reviewing your app.",
+      "managed_publishing_on": true,
+      "public_publish_triggered": false,
+      "sole_production_release": "1.0.7 (8); prior4/5 not included",
+      "original_country_rows_preserved": [
+        "Add175countries/regions",
+        "Addrestofworld"
+      ],
+      "original_other21_semantics_preserved": true,
+      "aab_sha256": "3f21b2f5688043b9c9d707955543f52729c2943ee7df6db602e106bedbbde5fc",
+      "effect_counts": {
+        "removeOriginalReviewConfirmation": 1,
+        "discardOriginalUnpublishedVersion5Release": 1,
+        "createProductionDraft": 1,
+        "aabFileSubmit": 1,
+        "saveAsDraft": 1,
+        "previewSave": 1,
+        "nativeSymbolsFileSubmit": 1,
+        "manualMappingUpload": 0,
+        "openFinalSubmitConfirmation": 1,
+        "finalSendForReviewConfirmation": 1,
+        "semanticReviewSubmission": 1,
+        "publicPublish": 0,
+        "otherDiscard": 0,
+        "otherUpload": 0,
+        "login": 0,
+        "accountDeclaration": 0
+      },
+      "mapping_auto_associated": true,
+      "native_symbols_scope": "12SYMBOL_TABLE ELF files of28shippingnative libraries;functionnamesonly,nofullsource-lineclaim",
+      "receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/receipt.json",
+      "receipt_sha256": "8c64bff0e68dcaedc43d47cd2f6d7f44dc3c12bf255e9d5de29dd7e00ab7a3d6",
+      "root_approval_receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/root-final24-submit-approval-r01.json",
+      "root_approval_sha256": "bb2bae6b4b820d5d10ce1d93174a502d6434d48b20009c8f6e27064e6898c5b0",
+      "root_terminal_review_receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/root-terminal-review-r01.json",
+      "root_terminal_review_sha256": "bf1a0df980fecf8abe12567347efeb4e5f95369e3e16f4076870023c96d8cc19",
+      "root_viewed_pixels": [
+        "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/81-original-submission-status-top.png",
+        "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/83-submission2-exact-new8-inreview.png"
+      ],
+      "limits": "Submission and quick checks completed; in review is not store approval or public launch. Managed Publishing remains ON. No completed upload/submission/Publish action is to be replayed."
+    }
+  },
+  "signed_production_dark_acceptance": {
+    "version_code": 8,
+    "apk_sha256": "99fe7498359e3e768c6b0d75bf690c57aa34f720cfa4968a6183efd135d86f46",
+    "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8-r02-dark-native-smoke-r01/receipt.json",
+    "receipt_sha256": "2bdf84ac5c4f39fe4317735cf140ce4282df000d3cd689cd7a8fa0c639e103c8",
+    "root_pixel_review_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8r02-dark-root-pixel-review-r01.json",
+    "root_pixel_review_sha256": "e19d43cd6b87d518a5ed2c58ccbf10a1b3f3eb178c0219e6dba50835e60b7277",
+    "cases": [
+      "dark normal portrait/font1.0",
+      "dark enlarged landscape/font1.6"
+    ],
+    "actual_theme": "Explicit in-app DARK selected through native Settings; system nightNo preserved and Gboard independently light",
+    "normal_portrait_caret_px": 71,
+    "enlarged_landscape_caret_px": 100,
+    "full_glyph_caret_and_48dp_back_send_visible": true,
+    "marked_pinyin_history_status_and_quota_readable": true,
+    "sampled_pixel_contrast_range": [
+      5.32,
+      16.18
+    ],
+    "original_app_theme_and_display_settings_restored": true,
+    "owned_drafts_cleared_and_saved_history_preserved": true,
+    "scope": "Two distinct new dark production-native cases; earlier four light cases were not rerun. No Send/login/register/rekey/owner-phone/acoustic/all-language-dark/global-accessibility certification claim."
+  },
+  "signed_android_bundle_acceptance": {
+    "version_code": 8,
+    "version_name": "1.0.7",
+    "source_commit": "463599e77af9656f182d923d557589b9c1f7d5c0",
+    "bytes": 475274414,
+    "sha256": "3f21b2f5688043b9c9d707955543f52729c2943ee7df6db602e106bedbbde5fc",
+    "apk_sha256": "99fe7498359e3e768c6b0d75bf690c57aa34f720cfa4968a6183efd135d86f46",
+    "static_verification_passed": true,
+    "verification_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-v8-r02-bundle-preparation-r02/verify-r02.json",
+    "verification_receipt_sha256": "c9734ef32e484eea697a1fb6615d3e2a97d5e0b1c5425f52b7062cca612b2883",
+    "checks": {
+      "all_assets_native_and_every_dex_equal_verified_v8r02_apk": true,
+      "all_base_and_intermediary_entries_preserved": true,
+      "all_four_abis": true,
+      "bundletool_valid": true,
+      "exact_upload_certificate": "f01ec81085007945c6cbc1e81953d51cb9aa11e16777c1962f196acb088ea35c",
+      "native_64_bit_16k": true,
+      "packaged_and_retained_mapping_equal": true,
+      "signed_jar_every_payload_entry_covered": true,
+      "version_code": 8,
+      "version_name": "1.0.7"
+    },
+    "sdk_min": 28,
+    "sdk_target": 36,
+    "mapping_sha256": "f484a3adf9887afc7b825d84e68b4470d6313773ba15b4c1a42c8f6291d75076",
+    "original_failed_verification": {
+      "path": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-v8-r02-bundle-preparation-r02/verify.json",
+      "sha256": "60847520fc5ec0c54a1198b085f22538979aadd60e240c07bca90ae3d94c922a"
+    },
+    "precise_verifier_correction": {
+      "all_other_members_match_literally": true,
+      "bytes": 46,
+      "exception_count": 1,
+      "literal_member_matches": 1553,
+      "projected_names_unique": true,
+      "sha256": "38d377afa76b6364e5bf551cf4ffec1a881a46102a0047f523fbf148e0df6928",
+      "signed_redundant_source_name_absent": true,
+      "source": "root/META-INF//version-control-info.textproto",
+      "source_canonical_name_absent": true,
+      "target": "base/root/META-INF/version-control-info.textproto",
+      "total_base_members": 1554
+    },
+    "scope": "Static signed bundle proof only; no Google upload or review completion, owner installation, new purchase/live Send or iOS StoreKit transaction proof."
+  },
+  "owner_production_readonly_access": {
+    "checked_utc": "2026-11-18T12:10:02.933692+00:00",
+    "owner_username": "@rjuniyer",
+    "base_active": true,
+    "bot_mini_active": true,
+    "access_source": "review_complimentary",
+    "remaining_replies": 150,
+    "monthly_replies": 150,
+    "device_count": 1,
+    "active_device_count": 1,
+    "profile_and_device_binding_unchanged": true,
+    "readiness_http": 200,
+    "four_services_active": true,
+    "remote_mutations": 0,
+    "provider_or_send_calls": 0,
+    "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/production-readonly-health-access-r02/receipt.json",
+    "receipt_sha256": "9111e2a14ee4aace55a043ddf1748027a8dd3c6206eab11cde053db94aea3743",
+    "limits": "Read-only existing access/service check; not a new grant, store purchase, provider response or owner-phone UI/Send proof."
+  },
+  "current_unverified_user_outcome": "The owner phone remains on reported version5 after a verified8r02 delivery and one installer request. Actual updated-phone keyboard and one confirmed Bot response remain unverified; healthy access150/150 and queued store reviews do not close that gap."
+}

@@ -1,0 +1,10 @@
+{
+  "status": "draft-only-not-applied",
+  "app_name": "Vipi",
+  "subtitle": "Learn words while you chat",
+  "short_description": "Chat with friends and learn words as they switch between two languages.",
+  "description": "Chat with friends. Learn words as you read.\n\nVipi is a messaging app that helps you learn words through conversations with friends. Selected words and short phrases repeatedly switch in place between the original language and the language you choose. The rest of the message keeps its original wording, word order and grammar.\n\nSee an example before signing in\nTry the English and Spanish example to see the words change. This example demonstrates the feature; it does not mean every word in your chats can change. Available vocabulary is limited and varies by language. Unsupported words and phrases stay unchanged.\n\nRead at your own pace\nPause the changes, show the original message, or tap Listen to hear pronunciation. Choose how much of each message you want to switch. Reading guides show words in Latin letters where supported. Available voices and guides depend on your language and downloads.\n\nLearn from conversations you care about\nSee words in your plans, questions and everyday chats. Vipi does not provide lessons or promise fluency.",
+  "publication_gate": "Reconcile implemented language availability, voice setup, privacy, subscription disclosures and native release evidence before applying this draft. Root owns live store metadata.",
+  "historical_store_name": "Mambo Vipi: Language Chat",
+  "historical_store_name_status": "Earlier store receipt only; not the desired release name."
+}

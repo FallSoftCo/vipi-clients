@@ -1,0 +1,101 @@
+{
+  "schema": "vipi-android-release-artifacts-1",
+  "recorded_date": "2026-11-16",
+  "android_source_revision": "0fda43f5067e4bb3e339eacfb68d3b7f3bc4bce1",
+  "customer_ready": false,
+  "store_uploaded": true,
+  "store_submitted": false,
+  "play_console_accepted": true,
+  "identity": {
+    "package": "co.fallsoft.vipi",
+    "version_name": "1.0",
+    "version_code": 1
+  },
+  "artifacts": {
+    "aab": {
+      "path": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261116-r02/vipi-0fda43f-release.aab",
+      "bytes": 541876565,
+      "sha256": "72eaecf6820b10cf52a10589f72799de495301406a207c97f4315f522701fd8a"
+    },
+    "apk": {
+      "path": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261116-r02/vipi-0fda43f-release.apk",
+      "bytes": 533633985,
+      "sha256": "161fd44d43de64e94701a0850ec02b259a606d038b377312dfa4ef2fdc5f66ba"
+    }
+  },
+  "upload_certificate_sha256": "f01ec81085007945c6cbc1e81953d51cb9aa11e16777c1962f196acb088ea35c",
+  "source_manifest_sha256": "375243b93c288e5160ef482ad1f27540287f8cfb79e81edd9ef69314bfb824e4",
+  "catalog": "directional-dictionary-007",
+  "catalog_index_sha256": "a0f6f73172cd747a758d677a8c49383fc25591763045a1b0bb77575ba60114a3",
+  "complete_assets_verified": 1077,
+  "apk_zipalign_16k": true,
+  "arm64_elf_16k": true,
+  "split_measurement": {
+    "tool": "bundletool 1.18.3",
+    "estimated_compressed_download_bytes": 416960679,
+    "device_spec": {
+      "supportedAbis": [
+        "arm64-v8a"
+      ],
+      "supportedLocales": [
+        "en"
+      ],
+      "screenDensity": 420,
+      "sdkVersion": 35
+    },
+    "split_count": 4,
+    "each_upload_signed_and_zipaligned_16k": true,
+    "previous_estimate_bytes": 416959214,
+    "estimate_change_bytes": 1465,
+    "play_measurement": {
+      "new_install_size_mb": 417,
+      "state": "available_to_internal_testers",
+      "errors": 0,
+      "warnings": []
+    }
+  },
+  "evidence": {
+    "artifact_handoff": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261116-r02/final-handoff.json",
+    "artifact_verification": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261116-r02/verification.json",
+    "split_verification": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261116-r02/split-verification-r01/verification.json",
+    "play_internal_release": "/home/ai/Development/investigations/vipi-submit-20261110-r01/computer-use-release-20261116-r01/play-internal-release-r244.json"
+  },
+  "limitations": [
+    "Play accepted the exact bundle and published internal release1 once to the single owned tester; no app-review submission or customer launch.",
+    "Local device-specific bundletool estimate retained; Play separately displays 417 MB.",
+    "No physical 16 KiB runtime, billing/provider delivery or distribution-clearance claim.",
+    "Exact-reference additive route and provider concurrency were tested on QA builds. Exact signed release APK passed isolated offline emulator startup/onboarding; post-login runtime and customer purchases remain separate."
+  ],
+  "previous_android_a53": {
+    "revision": "a53ff867f474030645253028b1bd69c93a88a2e3",
+    "artifacts": {
+      "aab": {
+        "path": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261116-r01/vipi-a53ff867-release.aab",
+        "bytes": 541876071,
+        "sha256": "2b28b39cf01e21f124892670f58220a86ca6d06f33e440ca279e582ca0c49129"
+      },
+      "apk": {
+        "path": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261116-r01/vipi-a53ff867-release.apk",
+        "bytes": 533633985,
+        "sha256": "e9067717d94b5cbda5dbe6488851f134f6d8c0eaf9130c34b5b3a31b8888af07"
+      }
+    },
+    "estimated_compressed_download_bytes": 416959214,
+    "evidence": {
+      "artifact_handoff": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261116-r01/final-handoff.json",
+      "artifact_verification": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261116-r01/verification.json",
+      "split_verification": "/home/ai/Development/investigations/vipi-submit-20261110-r01/android-production-bundle-20261116-r01/split-verification-r01/verification.json"
+    }
+  },
+  "source_publication": "client-source-publication-20261116.json",
+  "runtime_qualification": {
+    "receipt": "../qa/android/signed-release-20261116/receipt.json",
+    "actual_signed_apk_installed": true,
+    "device_api": 34,
+    "device_abi": "x86_64",
+    "release_debuggable": false,
+    "offline_onboarding_preview": true,
+    "customer_auth_or_billing": false,
+    "acoustic_qualification": false
+  }
+}

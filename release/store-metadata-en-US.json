@@ -1,0 +1,34 @@
+{
+  "schema": "vipi-store-metadata-draft-1",
+  "status": "free_launch_english_candidate",
+  "locale": "en-US",
+  "application_id": "co.fallsoft.vipi",
+  "seller": "Fallible Software, Co.",
+  "app_store": {
+    "name": "Vipi: Immersive Chat",
+    "subtitle": "Learn from your everyday chats",
+    "promotional_text": "Text a friend. Pick up a Spanish word in an English message, or switch to Deep to read the whole conversation in Spanish. Tap a message to hear it.",
+    "keywords": "chat,language,immersion,messaging,vocabulary,translation,conversation",
+    "primary_category": "Social Networking",
+    "secondary_category": "Education",
+    "app_id": "6832624092"
+  },
+  "google_play": {
+    "title": "Vipi: Immersive Chat",
+    "short_description": "Chat with friends in two languages, one word or a whole message at a time.",
+    "category": "Communication"
+  },
+  "description": "Learn a language in the conversations you already want to have. Write to a friend in your own language and choose how you read the chat on your phone.\n\nIn Shallow, a message can introduce one new word. Words you’ve seen before can show up again. In Deep, read the whole message in your practice language. You can switch between the two as you chat.\n\nTap a message to hear the practice word or sentence. Press and hold the chat to see the original. For supported scripts, double-tap to switch between a reading in Latin letters and the native script.\n\nConnect by username or invitation. Vipi uses the Signal Protocol to encrypt your messages end to end. Translation and speech run on your device. Some languages and voices need a download, and translations can make mistakes.\n\nChatting with friends is free. You can save an encrypted history backup and choose where to keep it.\n\nPrivacy: https://api.mambovipi.app/privacy\nTerms: https://api.mambovipi.app/terms",
+  "urls": {
+    "marketing": "https://mambovipi.app/",
+    "support": "https://api.mambovipi.app/help",
+    "privacy": "https://api.mambovipi.app/privacy",
+    "terms": "https://api.mambovipi.app/terms",
+    "account_deletion": "https://api.mambovipi.app/delete-account"
+  },
+  "publication_conditions": [
+    "Bind the final store-signed binaries, matching client source and screenshots to this free friend-chat release.",
+    "The 14 storefront variants are free-launch drafts. Verify editorial approval, final on-device labels and the exact fields saved in each store.",
+    "Keep the existing storefront exclusions and manual publishing settings."
+  ]
+}

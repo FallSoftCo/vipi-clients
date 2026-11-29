@@ -1,0 +1,87 @@
+{
+  "schema": "vipi-lexical-compatibility-1",
+  "base_release": "6032509770e483e6dd4bf5625eeadf5c24c8b0a3d91555d2df72d4e1993cef7c",
+  "candidate_release": "6032509770e483e6dd4bf5625eeadf5c24c8b0a3d91555d2df72d4e1993cef7c",
+  "complete": true,
+  "languages": [
+    {
+      "language": "ar",
+      "before_sha256": "d4b1c08bbbaf7ca9f186387af0d4853099a3673a097738917772fa1ad086866f",
+      "after_sha256": "d4b1c08bbbaf7ca9f186387af0d4853099a3673a097738917772fa1ad086866f",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    },
+    {
+      "language": "de",
+      "before_sha256": "35529352882d2ca9b78534233bf3c1d8dfd85c46a1df0a1ca5b862580a853f6a",
+      "after_sha256": "35529352882d2ca9b78534233bf3c1d8dfd85c46a1df0a1ca5b862580a853f6a",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    },
+    {
+      "language": "en",
+      "before_sha256": "5b16dafff9b2a27474792104bad11195ba8aff2236c134cf0265257b92727d68",
+      "after_sha256": "5b16dafff9b2a27474792104bad11195ba8aff2236c134cf0265257b92727d68",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    },
+    {
+      "language": "es",
+      "before_sha256": "fcae976ecf9a8eb79c4ea0e4e214e19894db12c8eb21959270e1b9ce78ab1e8e",
+      "after_sha256": "fcae976ecf9a8eb79c4ea0e4e214e19894db12c8eb21959270e1b9ce78ab1e8e",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    },
+    {
+      "language": "fr",
+      "before_sha256": "5d884557d3a265a88aadde8dfeba2bbbdcd930a20b0ae16ab4f36f4bb196cecc",
+      "after_sha256": "5d884557d3a265a88aadde8dfeba2bbbdcd930a20b0ae16ab4f36f4bb196cecc",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    },
+    {
+      "language": "it",
+      "before_sha256": "22ef21aae71fcd403c952b2b3bccfb99421b19ce91d895884dc64670ee8cce19",
+      "after_sha256": "22ef21aae71fcd403c952b2b3bccfb99421b19ce91d895884dc64670ee8cce19",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    },
+    {
+      "language": "ja",
+      "before_sha256": "101115ac82b01b2467644a439c1480b913ab5196f3edb125aadf574b5608159d",
+      "after_sha256": "101115ac82b01b2467644a439c1480b913ab5196f3edb125aadf574b5608159d",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    },
+    {
+      "language": "ko",
+      "before_sha256": "114daec103422c6ef8536454f997ba104b25ff6d39523546784b5fa6b8b350db",
+      "after_sha256": "114daec103422c6ef8536454f997ba104b25ff6d39523546784b5fa6b8b350db",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    },
+    {
+      "language": "pt",
+      "before_sha256": "930eea59275c254dda3a66d8b68e9fae27eec96958a44599123655dcac812109",
+      "after_sha256": "930eea59275c254dda3a66d8b68e9fae27eec96958a44599123655dcac812109",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    },
+    {
+      "language": "sw",
+      "before_sha256": "3d44e3f098d2d00f8a0907a1f8b1fa29955921832e6afb244cba0b2259cac6bf",
+      "after_sha256": "3d44e3f098d2d00f8a0907a1f8b1fa29955921832e6afb244cba0b2259cac6bf",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    },
+    {
+      "language": "zh",
+      "before_sha256": "649b6074ea674bfb53fe8fb8a5d0083d3bfb141cc7a7ff1d9b9e1f34133271a8",
+      "after_sha256": "649b6074ea674bfb53fe8fb8a5d0083d3bfb141cc7a7ff1d9b9e1f34133271a8",
+      "newly_eligible_lexemes": 0,
+      "existing_relations_preserved": true
+    }
+  ],
+  "scope": "Existing sense/term/lemma relations equal; existing surfaces and carrier evidence preserved; guards and source eligibility not weakened; target eligibility only added.",
+  "semantic_accuracy_claim": false
+}

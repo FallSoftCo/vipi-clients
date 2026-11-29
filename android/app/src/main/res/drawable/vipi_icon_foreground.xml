@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Finished approved tile. One 108-to-72 adaptive-layer compensation only;
+     no additional optical inset or shape/path change. -->
+<inset xmlns:android="http://schemas.android.com/apk/res/android" android:inset="16.666667%">
+    <bitmap android:src="@drawable/vipi_mark" android:gravity="fill" android:filter="true" />
+</inset>

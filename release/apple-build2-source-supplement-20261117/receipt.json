@@ -1,0 +1,85 @@
+{
+  "status": "signed_ipa_verified_source_supplement",
+  "public_base_release": "https://github.com/FallSoftCo/vipi-clients/releases/tag/source-preview-2026-11-17-v3",
+  "public_base_archive_sha256": "3d3884ea4cc4632fa5f137deba816b386edccf5a6d00edde77b93ca2bcae304c",
+  "base_revision": "87d53cd7c001b99383d18a25f7fafe40316c6c63",
+  "apple_source_revision": "09056a69de97a4c775d6f8936a072e58822f1519",
+  "ios_tree_diff": [
+    "ios/project.yml"
+  ],
+  "project_before_sha256": "995a42d643e608ca7b9928e18eb656dc07c5d19ffc1868054e150b15364c1112",
+  "project_after_sha256": "69407b73a8eafa8fe0a5f7e79018c75b0744babc3789cdc5f14af50cfa8665e9",
+  "patch_sha256": "ed1fe5891d67c040ab4336a9bd758c421c2170172f8b2a73d1721398e93c8af6",
+  "shared_exported_path_differences": [
+    "scripts/build-android-speech-data.py",
+    "scripts/check-source-context-assets.py",
+    "scripts/prepare-client-source.py"
+  ],
+  "shared_difference_explanation": "Unsigned and signed build2 source manifests each contain 419 identical path/hash entries. Neither manifest lists these three utilities, and the unsigned build log names none. build-android-speech-data.py is a regeneration tool for retained compiled speech data; the Apple build packages and verifies the retained 367-file data with ios/package-swahili-speech.py. check-source-context-assets.py is a source integrity check documented in CLIENT_SOURCE.md; prepare-client-source.py packages source. None is a direct frozen Apple compilation input. Public newer copies remain usable as supplied; do not claim they are identical to the diverged revision.",
+  "limitations": [
+    "Source corresponds to retained verified build inputs; no App Store upload or customer release implied.",
+    "Xcode metadata write timing is not established; compiled locale values match."
+  ],
+  "patch_test": "Applied with patch --batch --forward -p1 to exact public-base project.yml; output SHA-256 matched Apple build-2 project.yml.",
+  "frozen_manifest_comparison": {
+    "unsigned_entries": 419,
+    "signed_entries": 419,
+    "equal": true,
+    "signed_manifest_sha256": "7fc762a424f8396bf8330204ccf2d3475fd5fbaf8f636abf8f47ecc7dae4fb90",
+    "public_base_matching_entries": 417,
+    "different": [
+      "ios/project.yml"
+    ],
+    "not_exported": [
+      "ios/BUILDING.md"
+    ],
+    "not_exported_explanation": "Build documentation intentionally excluded from public archive; CLIENT_SOURCE.md supplies public instructions. It is not compiled source.",
+    "packager_sha256": "b1de2dfdc3c8c8e806b47791c09feb10e8de33a1db795711862271a335545693",
+    "unsigned_resource_comparison": "1032 resources; zero added, missing or changed against prior retained signed app"
+  },
+  "package_isolation": {
+    "reason": "local SwiftPM package identity conflict resolved by using a separately named local package path",
+    "source_commit": "4beb029d8a941f81e7d9c6d8af1ed25a677569a8",
+    "identical_files": 221,
+    "compiled_libraries_unchanged": true,
+    "generated_project_references_changed": 2,
+    "generated_project_sha256": "996b4b438020917b60fbc2256921fe0c87fc291a29a146d634f25c89275ba1cf",
+    "evidence_sha256": "abf64ef0da2aea6885144322b36715c9bdd5f9bb30bbcf8ae698662cdeff3b68",
+    "scope": "local path/project generation difference; library source bytes unchanged",
+    "postbuild_note": "Only per-user Xcode-generated scheme metadata differed after build; library source and pinned libraries remained unchanged."
+  },
+  "catalog_metadata": {
+    "original_sha256": "96993afb7d9089ec909a988e131c0cc84da68429601faba1ab08e1d341078e63",
+    "after_sha256": "313d77d47a38c83006c6b72d9c40a6bcffad17713db57f50e3ced5218002ab9c",
+    "change": "53 extractionState stale metadata updates; no keys or localized values changed",
+    "compiled_localizations": "13 byte-identical to unsigned build2",
+    "build_write_timing": "not established"
+  },
+  "archive_input_evidence_sha256": {
+    "package-isolation.json": "abf64ef0da2aea6885144322b36715c9bdd5f9bb30bbcf8ae698662cdeff3b68",
+    "package-postbuild-comparison.json": "8768021b8e39a71413baa21e30c49dc95b424efb289180bf9816d37ff9245d2d",
+    "generated-setting.json": "ad2f9e9eabf94ae1a7ad7183515609b8b20aeb69269cf0861a44e03a89477fbd",
+    "corrected-archive-intent.json": "2377e968dcdc56a4ab04b239f6c00268c446bf86224444c2ab2bea1e7cb92733",
+    "catalog-diff.json": "4d01d2de49f0d8b67ab6552af3c349e0f299514b875babd635e94570c03b9483",
+    "compiled-localization-comparison.json": "500bc9cf79e545ea8d4ca763f43883cea9a83c2f0bfae0ee41c8cbb077bb8866"
+  },
+  "signed_ipa_qualification": {
+    "receipt_sha256": "9c7b42d1f61f4a3b686fff4e4da87843991c5c47186b7ea19d0cacac32e526dc",
+    "state": "verified",
+    "ipa_sha256": "e0e4e1cc2b7fd2488de1f42d37dae525be50af084949e149c386d7599d72d37a",
+    "ipa_bytes": 430849198,
+    "bundle": "co.fallsoft.vipi",
+    "version": "1.0",
+    "build": "2",
+    "upload_performed": false,
+    "localizations_exact_match": true,
+    "privacy_manifest_count": 13,
+    "resources_matched": {
+      "immersion": 583,
+      "lexical": 69,
+      "vipi-speech-699e7969": 367
+    },
+    "aps_production": true,
+    "get_task_allow": false
+  }
+}

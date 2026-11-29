@@ -1,0 +1,24 @@
+[Unit]
+Description=Vipi expired ciphertext, metadata and identity cleanup
+After=postgresql.service network-online.target
+
+[Service]
+Type=oneshot
+User=vipi
+Group=vipi
+StateDirectory=vipi-media
+StateDirectoryMode=0700
+UMask=0077
+WorkingDirectory=/opt/vipi/current
+EnvironmentFile=/etc/vipi/service.env
+Environment=PYTHONPATH=/opt/vipi/current/deps
+Environment=PYTHONDONTWRITEBYTECODE=1
+ExecStart=/usr/bin/python3 -m vipi.maintenance
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=true
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+CapabilityBoundingSet=
+MemoryMax=128M
+TimeoutStartSec=135

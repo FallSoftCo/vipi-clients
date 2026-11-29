@@ -1,0 +1,73 @@
+{
+  "app_id": "6832624092",
+  "app_privacy": {
+    "status": "published",
+    "data_types": [
+      "Name",
+      "Email Address",
+      "Emails or Text Messages",
+      "Other User Content",
+      "User ID",
+      "Device ID",
+      "Purchase History",
+      "Product Interaction",
+      "Performance Data",
+      "Other Diagnostic Data",
+      "Other Data Types"
+    ],
+    "linked": [
+      "Name",
+      "Email Address",
+      "Emails or Text Messages",
+      "Other User Content",
+      "User ID",
+      "Device ID",
+      "Purchase History",
+      "Product Interaction"
+    ],
+    "not_linked": [
+      "Performance Data",
+      "Other Diagnostic Data",
+      "Other Data Types"
+    ],
+    "analytics_and_app_functionality": [
+      "Other User Content",
+      "Device ID",
+      "Product Interaction",
+      "Performance Data",
+      "Other Data Types"
+    ],
+    "analytics_only": [
+      "Other Diagnostic Data"
+    ],
+    "app_functionality_only": [
+      "Name",
+      "Email Address",
+      "Emails or Text Messages",
+      "User ID",
+      "Purchase History"
+    ],
+    "tracking": false,
+    "basis": "App and pinned ML Kit privacy manifests, with app data-flow inventory",
+    "receipt": "investigations/vipi-resume-20261116-r01/apple-privacy-20261117-r01/result.json"
+  },
+  "in_app_purchase_server_key": {
+    "name": "Vipi Server 20261109",
+    "key_id": "4RNYU333FS",
+    "status": "active",
+    "downloaded": "2026-11-09",
+    "observed": "ASC Users and Access > Integrations > In-App Purchase",
+    "scope_note": "Separate ASC API Team Keys page showed zero active keys; no key was created or changed."
+  },
+  "review_submitted": false,
+  "app_review_preparation": {
+    "sign_in_required": true,
+    "credentials": "Approved owned Alpha account in sign-in fields; notes include Beta; readback matched private sources.",
+    "contact": "Existing company contact copied from 8bar Club ASC record; confirmed after reload.",
+    "release_mode": "manual; confirmed after reload",
+    "build": "1.0 (1) appears in picker with Missing Compliance; not associated",
+    "screenshots": "iPhone medium size 0 of 10 at inspection",
+    "submitted_for_review": false,
+    "receipt": "investigations/vipi-resume-20261116-r01/apple-submission-inventory-r01/result.json"
+  }
+}

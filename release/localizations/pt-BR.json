@@ -1,0 +1,13 @@
+{
+  "locale": "pt-BR",
+  "status": "free_launch_localized_candidate",
+  "apple_locale": "pt-BR",
+  "google_play_locale": "pt-BR",
+  "app_name": "Vipi: chat imersivo",
+  "apple_subtitle": "Aprenda nas suas conversas",
+  "apple_promotional_text": "Converse em português e descubra uma palavra em espanhol na mensagem de um amigo. Se preferir, leia a mensagem inteira em espanhol. Toque nela para ouvir.",
+  "google_short_description": "Pratique um idioma com os amigos, uma palavra ou uma mensagem por vez.",
+  "description_without_subscription_terms": "Escreva para os amigos no seu idioma. No seu celular, você escolhe quanto do idioma que está aprendendo aparece na conversa.\n\nNo modo Superfície, cada mensagem pode trazer uma palavra nova. Palavras que você já viu também podem aparecer de novo. Em Profundidade, você lê a mensagem inteira no idioma que está praticando. Dá para mudar de modo durante a conversa.\n\nToque na mensagem para ouvir a palavra ou a frase. Toque e segure na conversa para ver o original. Nos sistemas de escrita compatíveis, toque duas vezes para alternar entre a escrita original e a leitura em letras latinas.\n\nEncontre seus amigos pelo nome de usuário ou por convite. O Vipi usa o protocolo Signal para criptografar suas mensagens de ponta a ponta. A tradução e a leitura em voz alta acontecem no seu dispositivo. Alguns idiomas e vozes precisam ser baixados. As traduções podem conter erros.\n\nConversar com amigos é grátis. Você pode guardar uma cópia de segurança criptografada das suas conversas onde quiser.\n\nPrivacidade: https://api.mambovipi.app/privacy\nTermos de uso: https://api.mambovipi.app/terms",
+  "subscription_paragraph": "",
+  "subscription_status": "FREE_LAUNCH"
+}

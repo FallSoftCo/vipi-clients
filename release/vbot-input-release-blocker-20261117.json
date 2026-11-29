@@ -1,0 +1,363 @@
+{
+  "reported": "Owner cannot open keyboard or send vBot message on Android versionCode5",
+  "status": "Final signed Android8r02 APK/AAB and Light/Dark native input qualified; source published; Apple exact5/five-item review WAITING_FOR_REVIEW and Google exact8/1.0.7 Submission2/24 IN_REVIEW with quick checks complete. MANUAL/Managed Publishing preserved; no public launch. Owner @rjuniyer access rechecked active150/150, but phone12:39readbackstill5 and actual updated-phone Send unverified.",
+  "readiness_claim_withdrawn": true,
+  "public_release_controls": {
+    "apple": "Exact build5/five-item review WAITING_FOR_REVIEW; MANUAL release unchanged;13locales/173country roster unchanged.",
+    "google": "Exact8/1.0.7 Submission2/24 IN_REVIEW after one confirmation/completed quick checks; Managed Publishing remains ON, Publish0.",
+    "google_receipt_sha256": "806fa4137205d3a1e1f143cb56b97e6bc36c724dd0937bc57028179937739eb0"
+  },
+  "reproduced": [
+    "first-use consent/access gate omits editor in currentsource",
+    "access recheck replaces focused editor",
+    "existing Gamma v5 emulator typed with native Gboard then send rejected device_revoked",
+    "SignedAndroid7 landscape1920x1080/font1 opens Gboard and accepts native hi key taps, but editor clips visual text/caret within its bounds. No Send; draft cleared/settings restored."
+  ],
+  "not_established": [
+    "exact owner phone screen/error",
+    "cause of Gamma active-device change"
+  ],
+  "work": [
+    "persistent local composer without bypassing consent/current access",
+    "reachable scrollable consent for narrow and enlarged text",
+    "route missing account setup to setup instead of plan page",
+    "native keyboard/focus/send guard regression qualification"
+  ],
+  "external_actions": "Completed actions reconciled without replay: Apple exact5/five-item review replacement and Google exact8/24 review replacement; three additive source assets published/verified; exact8r02 phone file delivered/hash verified and installer requested once. Fresh owner access/service check read-only with no grant/provider/send mutations. No public store launch or new live Bot send/purchase/charge.",
+  "updated_utc": "2026-11-18T12:44:20.375105+00:00",
+  "verified": [
+    "Actual keyboard/IME and draft/focus continuity: 2 focused native tests passed",
+    "Actual VipiModel setup routing: 5 focused tests passed",
+    "Original Gamma device replaced01:20Z; rejected native hi send was not accepted/charged; no replay",
+    "Production BotConversationScreen native draft/consent/Send/visible reply/durable history: controlled fake transport, exactly one POST, registered credential, no friend-content inclusion; pass7.7s",
+    "Final updated Send guard explicitly rejects verificationUnavailable even with active snapshot; final native focus/consent/successful full-screen send tests pass3/3 with updated guard; prior unchanged routing tests5/5",
+    "Production signed v6 APK installed in preserved emulator user10; native pointer opened Gboard and real Gboard taps typed hi; unsent draft cleared afterward; no provider call or registration attempted",
+    "Signed v6 signature matches exact installed phone v5; 1082 assets and 28 native libraries retained; 16KB alignment passed",
+    "Current product APK hashcd6fcfa8 passed all seven selected MainActivity journeys across normal and enlarged text; separate runs explicitly linked in acceptance record.",
+    "Corrected037 enlarged and038 normal actual friend journeys pass stricter native reply containment plus both independent received/reopened-IME screenshot OCR gates. Original035 false pass and036 red retained.",
+    "Final signed Android8r02 APK99fe7498359e3e768c6b0d75bf690c57aa34f720cfa4968a6183efd135d86f46 passed actual Gboard hi input in portrait/landscape at font scales1.0/1.6. Full caret/glyph ink71/40px normal and100/57px enlarged match across orientation;48dp Back/Send, known drafts cleared, Back/reopen blank/history retained, original settings restored. No new live Send/login/register/rekey or owner-phone action.",
+    "Exact Apple5/five-item review submission6b0f444d-6328-416a-85b7-5b29808eaa77 is WAITING_FOR_REVIEW at2026-11-18T11:10:07.41Z; root independently viewed all five Waiting. MANUAL,13original localization payloads and173country roster unchanged; no public release.",
+    "Final signed8r02 phone delivery independently verified exact99feAPK539200030bytes and one installer request completed11:15:51Z. Installed readback is still5; installer request/exit0 is not confirmed installation or owner Send proof.",
+    "Final signed8r02 AAB475274414bytes SHA3f21b2f5688043b9c9d707955543f52729c2943ee7df6db602e106bedbbde5fc passed cert/signature coverage,16K/four ABI,SDK28/36, exact asset/native/everyDEX vs99feAPK and retained/packaged R8 mapping checks. Original608475 verifier failure retained: sole46byte version-control-info metadata double/single separator projection, exact same bytes/hash, unique target and all1553other literal members; r02c973 proof retains all checks.",
+    "Two new signed8r02 dark native cases passed actualGboardhi/fullglyph/caret/Back/Send plus readable saved status/history/marked guides; originalPNG/rootreview and exacttheme/display/draft/history restoration verified. No newliveSend.",
+    "Production health/access12:10 read-only: exact confirmedowner @rjuniyer Base+Bot review_complimentary active150/150, profile/device binding unchanged, readiness200/fourservicesactive, provider/send/grant mutations0. This is not a fresh provider/phone Send proof.",
+    "Google exact8/1.0.7 Submission2/24 changes IN_REVIEW, one final confirmation12:38:34.861Z, quick checks complete12:39:34.218Z, ManagedPublishingON/Publish0. Sole new8 production row and original country/21nonproduction semantics preserved; root directly viewed81/83 and sealed final receipt8c64bff0."
+  ],
+  "remaining": [
+    "Verify completion of the existing owner-phone8r02 installer request and actual native keyboard/confirmed Bot response. Latest12:39readbackstill5; authorizedPixelUSB/verifiedTCP unavailable on one bounded12:41check. Do not repeat delivery/installer/reconnect loops.",
+    "Await Apple exact5/five-item and Google exact8/24 review outcomes. MANUAL and Managed Publishing remain preserved; review submission is not approval/public launch. Do not replay completed uploads/submissions or press Publish automatically."
+  ],
+  "phone_identity": "User confirmed @rjuniyer; exact healthy shared-realm profile differs from previously pinned testing identity. One UUID grant activated with fresh own-workload coordination and independently verified.",
+  "signed_review_build": {
+    "version_code": 7,
+    "version_name": "1.0.6",
+    "source": "c477c37456b45162ff233b6bec2deb3a49773b7a",
+    "sha256": "fe63726e204520d1b28d71a1b65c9369b9289521f834a965b2d23564261245d6",
+    "signature_and_assets_verified": true,
+    "release_native_keyboard_smoke": true,
+    "native_smoke_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v7-native-smoke-r01/receipt.json",
+    "portrait_only_pass": true,
+    "landscape_pass": false,
+    "landscape_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v7-landscape-r01/receipt.json",
+    "scope": "Superseded signed7 retained as original portrait-pass/landscape-clipping-failure evidence; final candidate is android_candidate_v8r02."
+  },
+  "phone_delivery": {
+    "phone_package": "co.fallsoft.vipi",
+    "installed_version_code": 5,
+    "delivered_version_code": 8,
+    "delivered_version_name": "1.0.7",
+    "delivered_apk": "/storage/emulated/0/Download/vipi-v8-r02-release.apk",
+    "sha256": "99fe7498359e3e768c6b0d75bf690c57aa34f720cfa4968a6183efd135d86f46",
+    "bytes": 539200030,
+    "destination_hash_verified": true,
+    "installer_requested_once": true,
+    "installer_requests": 1,
+    "installer_command_exit": 0,
+    "installed_update_verified": false,
+    "installed_status": "package:co.fallsoft.vipi versionCode:5",
+    "blocking_user_actions": [],
+    "no_phone_data_cleared": true,
+    "actual_owner_send_verified": false,
+    "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-v8r02-delivery-r01.json",
+    "receipt_sha256": "f50a59e294bfa452207820a7f7cb8a023b14de0a2606e22a2d9625cbce3cbe36",
+    "delivery_started_utc": "2026-11-18T11:09:14.158639+00:00",
+    "delivery_completed_utc": "2026-11-18T11:15:51.048349+00:00",
+    "current_delivery_status": "Final8r02 file independently SHA verified and installer requested exactly once at11:15:51Z. Latest read-only12:39:06Z stillversion5; updated-phone keyboard/Bot response unverified. One bounded12:41ADB readiness check found no authorizedUSB/verifiedTCP; no repeat transfer/open/installer or reconnect loop.",
+    "latest_installed_readonly_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-installed-readonly-r05.json",
+    "latest_installed_readonly_receipt_sha256": "f730092f4c113ced0e2384d80e764e5c8149587b945586bff40d7c0319f7f3d5",
+    "latest_installed_readback_utc": "2026-11-18T12:39:06.386882+00:00",
+    "prior_installed_readonly_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-installed-readonly-r04.json",
+    "automation_dependency": {
+      "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-adb-readiness-r05.json",
+      "receipt_sha256": "4f9afe62a905f87666b2bb8f2cdf8ff67bf75fc605a017635c298a356873a4d2",
+      "checked_utc": "2026-11-18T12:41:06.521806+00:00",
+      "exit": 1,
+      "state": "No authorized Pixel USB or verified TCP connection; bounded attempt checked5037/existing5039. No install/UI/send/reset/Wi-Fi action.",
+      "no_reconnect_loop": true
+    }
+  },
+  "owner_access_verified": {
+    "base": true,
+    "bot_mini": true,
+    "source": "review_complimentary",
+    "remaining_replies": 150,
+    "monthly_replies": 150,
+    "profile_and_device_unchanged": true,
+    "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/production-readonly-health-access-r02/receipt.json",
+    "prior_verification_receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/owner-confirmed-readonly-r01/verified-after-receipt.json",
+    "receipt_sha256": "9111e2a14ee4aace55a043ddf1748027a8dd3c6206eab11cde053db94aea3743",
+    "checked_utc": "2026-11-18T12:10:02.933692+00:00",
+    "read_only": true,
+    "new_grant_created": false,
+    "provider_or_send_calls": 0,
+    "service_readiness_http": 200
+  },
+  "journey_qualification": {
+    "android_domain": "20 integration cases passed through actual model, encrypted vault, subscription coordinator and deletion/backup cleanup; external HTTP and billing controlled",
+    "android_activity": "Final053 ordinary/immersed history and normal actual friend PASS;052 enlarged actual friend PASS. Four independent OCR gates and root final pixels passed. Earlier047 core8PASS and0487/8 preserved;048 incoming clipping corrected and stricter052 rerun passed.",
+    "android_speech": "Final05310 native lifecycle/word-gesture cases and110 authored preview directions PASS; arbitrary conversation and acoustic pronunciation not implied.",
+    "ios_domain": "15 BotSession tests plus checked-close/deletion retry and actual Bot UI journey passed17;22 backup/deletion cases passed",
+    "ios_ui": "Actual Bot consent/keyboard/send/navigation/reopen/draft and checked final disposal passed; local friend lookup geometry and Cancel passed",
+    "storekit": "Current localSKTestSessionr03 failednotEntitled; no repeatedtransaction. Prior signedTestFlight Botmini sandboxpurchase succeededonce and independently reconciled in ios-acceptance-continuity-audit-r01.json. Current actualHomeView expiry r08PASS no checkout.",
+    "evidence_directory": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01",
+    "android_font_metrics": "Final0518 authored font cases,14 directional paragraphs and simultaneous selectable-view rebinds PASS. Arabic horizontal regression fixed; prior RED evidence retained.",
+    "ios_deletion_root": "r12 actual VipiApp/Settings recovery PASS50.952s including lostresponse, relaunch, scoped vault/key erasure, no late Bot write, Done/onboarding; independent native pixels and original source/prefs/audio restoration verified.",
+    "android_signed_production_keyboard": "Final signed8r02 exact99feAPK passed all four actual MainActivity/Gboard cases with full glyph/caret and reachable48dp Back/Send; same-scale portrait/landscape pixels unchanged, drafts cleared/history retained/settings restored. No new live Send or phone acceptance.",
+    "android_signed_production_dark": "Two new actual signed8r02 dark casesPASS: normalportrait71pxcaret, enlargedlandscape100pxcaret, full glyphs and48dp Back/Send; readable saved statuses/history/marked guides. ActualAppDARK/systemnightNo, originaltheme/display/drafts/historyrestored; root originalPNG review. No newliveSend or light-case repeat."
+  },
+  "acceptance_audit": "qa/mobile-user-journey-acceptance-20261118.json",
+  "ios_signed_candidate": {
+    "version": "1.0",
+    "build": 5,
+    "ipa_sha256": "4cc4ef573428c895071536a4a9cac5b53a12f154850adfc77141ef67ccf11d32",
+    "distribution_signature_verified": true,
+    "production_entitlements_resources_and_source_verified": true,
+    "archive_dispatches": 1,
+    "export_dispatches": 1,
+    "upload_dispatches": 1,
+    "receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/corrected-apple-export-result-r02/summary.json",
+    "fresh_store_inventory_receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/native-asc-session-readonly-r01/summary.json",
+    "build5_absent_at_utc": "2026-11-18T09:39:47Z",
+    "delivery_status": "Exact existing build5 replaced prior4 in the same five-item review scope and was submitted once; server WAITING_FOR_REVIEW at2026-11-18T11:10:07.41Z. Root independently viewed all five Waiting for Review. This is queued review, not approval/public release; no replacement/submission replay.",
+    "upload_receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/candidate5-upload-execution-r02/summary.json",
+    "encryption_metadata": "Exact build5 questionnaire completed once using standard algorithms beyond/in addition to Apple OS and France No, matching retained prior4 branch; ASC build usesNonExemptEncryption=false. Signed Info.plist declaration key remains absent and was not treated as no encryption. Receipt preserves unchanged MANUAL/locales/country roster.",
+    "prior_delivery_and_review_status": "Correctedr02 Add1/Deliver1 completed; ASC5 VALID observed2026-11-18T09:45:07.992620Z, buildID0e3fd7d8-a3d1-4822-b662-6dd381c9300e. Normal existing-account sign-in once renewed session; fresh review roster still original5 items/build4/MANUAL. No review mutation yet.",
+    "review_submission_id": "6b0f444d-6328-416a-85b7-5b29808eaa77",
+    "review_server_state": "WAITING_FOR_REVIEW",
+    "review_submitted_utc": "2026-11-18T11:10:07.41Z",
+    "review_roster": [
+      {
+        "type": "App Version",
+        "name": "iOS1.0(5)"
+      },
+      {
+        "type": "Subscription",
+        "name": "Vipi Annual",
+        "id": "6832625761"
+      },
+      {
+        "type": "Subscription Group",
+        "name": "Vipi",
+        "id": "22561715"
+      },
+      {
+        "type": "Subscription",
+        "name": "Bot mini Annual",
+        "id": "6832634497"
+      },
+      {
+        "type": "Subscription Group",
+        "name": "Bot mini",
+        "id": "22561805"
+      }
+    ],
+    "manual_release_preserved": true,
+    "original_locales_preserved": 13,
+    "original_country_roster_preserved": 173,
+    "review_replacement_receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/candidate5-review-replacement-execution-r01/receipt.json",
+    "review_replacement_receipt_sha256": "d20e949c90ffd168554a53f5b172da434cc9a18e685fafdff8815de03a875cfc",
+    "root_review_pixels": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/candidate5-review-replacement-execution-r01/65-final-exact-submission-detail-r01.png"
+  },
+  "android_candidate_v8r02": {
+    "commit": "463599e77af9656f182d923d557589b9c1f7d5c0",
+    "source_freeze": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/release-candidate-v8-source-r02.json",
+    "build_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/build-signed-v8-r02.json",
+    "state": "Signed APK/AAB/static/Light+Dark native accepted; exact8/1.0.7 submitted as GoogleSubmission2/24 IN_REVIEW, Managed Publishing ON. Owner phone delivered/requestedonce but latestinstalled5; no public launch.",
+    "delivered": true,
+    "uploaded": true,
+    "sha256": "99fe7498359e3e768c6b0d75bf690c57aa34f720cfa4968a6183efd135d86f46",
+    "bytes": 539200030,
+    "static_verification_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/release-verification-v8-r02.json",
+    "installed_emulator_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/install-signed-v8r02-emulator-r02.json",
+    "native_smoke_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8-r02-native-smoke-r01/receipt.json",
+    "native_smoke_receipt_sha256": "905c2ae3ad177847f884bbcc0b0f6b7acbfac30eb7af3b60b8a8dec7e0da6cb2",
+    "native_smoke_cases": [
+      "portrait font1.0",
+      "landscape font1.0",
+      "portrait font1.6",
+      "landscape font1.6"
+    ],
+    "owned_drafts_cleared": true,
+    "settings_restored": true,
+    "no_new_live_send": true,
+    "native_smoke_limits": "Input/geometry on retained revoked Gamma production account only; no new provider acceptance, owner-phone or store proof.",
+    "root_pixel_review_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8r02-root-pixel-review-r01.json",
+    "root_pixel_review_sha256": "ba0bafe767e8fd9382917545875d2ad850febf2e97efbdaf137487f8de907f61",
+    "installed_on_owner_phone_verified": false,
+    "phone_delivery_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-v8r02-delivery-r01.json",
+    "signed_aab": {
+      "version_code": 8,
+      "version_name": "1.0.7",
+      "source_commit": "463599e77af9656f182d923d557589b9c1f7d5c0",
+      "bytes": 475274414,
+      "sha256": "3f21b2f5688043b9c9d707955543f52729c2943ee7df6db602e106bedbbde5fc",
+      "apk_sha256": "99fe7498359e3e768c6b0d75bf690c57aa34f720cfa4968a6183efd135d86f46",
+      "static_verification_passed": true,
+      "verification_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-v8-r02-bundle-preparation-r02/verify-r02.json",
+      "verification_receipt_sha256": "c9734ef32e484eea697a1fb6615d3e2a97d5e0b1c5425f52b7062cca612b2883",
+      "checks": {
+        "all_assets_native_and_every_dex_equal_verified_v8r02_apk": true,
+        "all_base_and_intermediary_entries_preserved": true,
+        "all_four_abis": true,
+        "bundletool_valid": true,
+        "exact_upload_certificate": "f01ec81085007945c6cbc1e81953d51cb9aa11e16777c1962f196acb088ea35c",
+        "native_64_bit_16k": true,
+        "packaged_and_retained_mapping_equal": true,
+        "signed_jar_every_payload_entry_covered": true,
+        "version_code": 8,
+        "version_name": "1.0.7"
+      },
+      "sdk_min": 28,
+      "sdk_target": 36,
+      "mapping_sha256": "f484a3adf9887afc7b825d84e68b4470d6313773ba15b4c1a42c8f6291d75076",
+      "original_failed_verification": {
+        "path": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/android-v8-r02-bundle-preparation-r02/verify.json",
+        "sha256": "60847520fc5ec0c54a1198b085f22538979aadd60e240c07bca90ae3d94c922a"
+      },
+      "precise_verifier_correction": {
+        "all_other_members_match_literally": true,
+        "bytes": 46,
+        "exception_count": 1,
+        "literal_member_matches": 1553,
+        "projected_names_unique": true,
+        "sha256": "38d377afa76b6364e5bf551cf4ffec1a881a46102a0047f523fbf148e0df6928",
+        "signed_redundant_source_name_absent": true,
+        "source": "root/META-INF//version-control-info.textproto",
+        "source_canonical_name_absent": true,
+        "target": "base/root/META-INF/version-control-info.textproto",
+        "total_base_members": 1554
+      },
+      "scope": "Static signed bundle proof only; no Google upload or review completion, owner installation, new purchase/live Send or iOS StoreKit transaction proof."
+    },
+    "dark_native_smoke": {
+      "version_code": 8,
+      "apk_sha256": "99fe7498359e3e768c6b0d75bf690c57aa34f720cfa4968a6183efd135d86f46",
+      "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8-r02-dark-native-smoke-r01/receipt.json",
+      "receipt_sha256": "2bdf84ac5c4f39fe4317735cf140ce4282df000d3cd689cd7a8fa0c639e103c8",
+      "root_pixel_review_receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/signed-v8r02-dark-root-pixel-review-r01.json",
+      "root_pixel_review_sha256": "e19d43cd6b87d518a5ed2c58ccbf10a1b3f3eb178c0219e6dba50835e60b7277",
+      "cases": [
+        "dark normal portrait/font1.0",
+        "dark enlarged landscape/font1.6"
+      ],
+      "actual_theme": "Explicit in-app DARK selected through native Settings; system nightNo preserved and Gboard independently light",
+      "normal_portrait_caret_px": 71,
+      "enlarged_landscape_caret_px": 100,
+      "full_glyph_caret_and_48dp_back_send_visible": true,
+      "marked_pinyin_history_status_and_quota_readable": true,
+      "sampled_pixel_contrast_range": [
+        5.32,
+        16.18
+      ],
+      "original_app_theme_and_display_settings_restored": true,
+      "owned_drafts_cleared_and_saved_history_preserved": true,
+      "scope": "Two distinct new dark production-native cases; earlier four light cases were not rerun. No Send/login/register/rekey/owner-phone/acoustic/all-language-dark/global-accessibility certification claim."
+    },
+    "store_review_submission_id": "2",
+    "store_review_state": "IN_REVIEW",
+    "store_review_receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/receipt.json",
+    "store_review_receipt_sha256": "8c64bff0e68dcaedc43d47cd2f6d7f44dc3c12bf255e9d5de29dd7e00ab7a3d6",
+    "publicly_released": false
+  },
+  "corresponding_source": {
+    "published": true,
+    "new_assets": 3,
+    "prior_assets_preserved": 11,
+    "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/client-source-apple5r02-android8r02-preparation-r01/publication-final-r01/receipt.json",
+    "receipt_sha256": "6be890097b6c7267ec1a0302dc766ded4eec0acd9648685c79cab7cd595c7134",
+    "url": "https://github.com/FallSoftCo/vipi-clients/releases/tag/source-preview-2026-11-17-v3"
+  },
+  "release_ready": false,
+  "prior_phone_deliveries": [
+    {
+      "phone_package": "co.fallsoft.vipi",
+      "installed_version_code": 5,
+      "delivered_version_code": 7,
+      "delivered_version_name": "1.0.6",
+      "delivered_apk": "/storage/emulated/0/Download/vipi-v7-release.apk",
+      "sha256": "fe63726e204520d1b28d71a1b65c9369b9289521f834a965b2d23564261245d6",
+      "installer_requested_once": true,
+      "installer_command_exit": 0,
+      "installed_update_verified": false,
+      "blocking_user_actions": [],
+      "no_phone_data_cleared": true,
+      "actual_owner_send_verified": false,
+      "receipt": "/home/ai/Development/investigations/vipi-user-journeys-20261117-r01/phone-v7-delivery-r01.json",
+      "delivery_started_utc": "2026-11-18T06:20:27.700407+00:00",
+      "current_delivery_status": "Owner installation/live Send remain unverified here; obsolete7 installer was not repeated. Final8r02 is signed/static/native-emulator verified; phone and store completion remain separate. No phone data cleared.",
+      "historical_scope": "Superseded signed7 delivery retained; its installer/copy must not be replayed."
+    }
+  ],
+  "google_review_submission": {
+    "version_code": 8,
+    "version_name": "1.0.7",
+    "production_release_id": "3",
+    "artifact_id": "4860252668056648803",
+    "submission_id": "2",
+    "native_review_state": "IN_REVIEW",
+    "exact_changes": 24,
+    "single_final_confirmation_utc": "2026-11-18T12:38:34.861Z",
+    "quick_checks_complete_by_utc": "2026-11-18T12:39:34.218Z",
+    "terminal_text": "Your changes are now in review. We may find additional issues when reviewing your app.",
+    "managed_publishing_on": true,
+    "public_publish_triggered": false,
+    "sole_production_release": "1.0.7 (8); prior4/5 not included",
+    "original_country_rows_preserved": [
+      "Add175countries/regions",
+      "Addrestofworld"
+    ],
+    "original_other21_semantics_preserved": true,
+    "aab_sha256": "3f21b2f5688043b9c9d707955543f52729c2943ee7df6db602e106bedbbde5fc",
+    "effect_counts": {
+      "removeOriginalReviewConfirmation": 1,
+      "discardOriginalUnpublishedVersion5Release": 1,
+      "createProductionDraft": 1,
+      "aabFileSubmit": 1,
+      "saveAsDraft": 1,
+      "previewSave": 1,
+      "nativeSymbolsFileSubmit": 1,
+      "manualMappingUpload": 0,
+      "openFinalSubmitConfirmation": 1,
+      "finalSendForReviewConfirmation": 1,
+      "semanticReviewSubmission": 1,
+      "publicPublish": 0,
+      "otherDiscard": 0,
+      "otherUpload": 0,
+      "login": 0,
+      "accountDeclaration": 0
+    },
+    "mapping_auto_associated": true,
+    "native_symbols_scope": "12SYMBOL_TABLE ELF files of28shippingnative libraries;functionnamesonly,nofullsource-lineclaim",
+    "receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/receipt.json",
+    "receipt_sha256": "8c64bff0e68dcaedc43d47cd2f6d7f44dc3c12bf255e9d5de29dd7e00ab7a3d6",
+    "root_approval_receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/root-final24-submit-approval-r01.json",
+    "root_approval_sha256": "bb2bae6b4b820d5d10ce1d93174a502d6434d48b20009c8f6e27064e6898c5b0",
+    "root_terminal_review_receipt": "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/root-terminal-review-r01.json",
+    "root_terminal_review_sha256": "bf1a0df980fecf8abe12567347efeb4e5f95369e3e16f4076870023c96d8cc19",
+    "root_viewed_pixels": [
+      "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/81-original-submission-status-top.png",
+      "/home/ai/Development/investigations/vipi-vbot-composer-20261117-r01/google-final8r02-review-execution-r01/83-submission2-exact-new8-inreview.png"
+    ],
+    "limits": "Submission and quick checks completed; in review is not store approval or public launch. Managed Publishing remains ON. No completed upload/submission/Publish action is to be replayed."
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "aps": {
+    "alert": {
+      "title": "Vipi",
+      "loc-key": "You have a new message."
+    },
+    "sound": "default",
+    "content-available": 1,
+    "mutable-content": 1
+  },
+  "kind": "inbox_changed"
+}

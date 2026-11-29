@@ -1,0 +1,196 @@
+{
+  "checked_at": "2026-11-17T13:14:16.876875+00:00",
+  "company": "Fallible Software, Co.",
+  "developer_id": "4750854689150545006",
+  "app_id": "4975664610567218322",
+  "name": "Vipi: Immersive Chat",
+  "package": "co.fallsoft.vipi",
+  "status": "available to the single owned internal tester; not reviewed or public",
+  "locale": "en-US",
+  "free_download": true,
+  "listing_text_saved": true,
+  "category": "Communication",
+  "support_email": "one@fallsoft.co",
+  "website": "https://api.mambovipi.app/help",
+  "privacy_url": "https://api.mambovipi.app/privacy",
+  "subscription_products_created": true,
+  "subscription_gate": null,
+  "intended_products": [
+    {
+      "id": "vipi_base",
+      "annual_usd": 12,
+      "introductory_trial": null,
+      "cardless_access": "30 days from original profile creation; no purchase or automatic charge; optional annual subscription afterward"
+    },
+    {
+      "id": "vipi_bot_mini",
+      "annual_usd": 48,
+      "introductory_trial": "one month for eligible subscribers",
+      "requires_base": true
+    }
+  ],
+  "graphics_uploaded": true,
+  "binary_uploaded": true,
+  "review_submitted": false,
+  "publicly_available": false,
+  "limits": [
+    "Internal distribution does not establish customer-ready service, paid access or store approval.",
+    "Linked-dependency distribution terms and real provider/purchase qualification remain separate."
+  ],
+  "graphics": {
+    "icon": "512x512 RGB PNG",
+    "feature": "1024x500 RGB PNG",
+    "phone_screenshots": [
+      "Japanese in Latin letters,1080x2160",
+      "Japanese script,1080x2160"
+    ],
+    "count": 4,
+    "saved_and_reloaded": true,
+    "qualification": "Existing007native QA app, actual synthetic owned-account chat; finalsignedartifact notinstalled"
+  },
+  "content_declarations": {
+    "privacy_url": "saved",
+    "ads": false,
+    "advertising_id": false,
+    "government_app": false,
+    "financial_features": "none",
+    "health_features": "none",
+    "iarc": {
+      "status": "Completed",
+      "app_review_submitted": false,
+      "ratings": {
+        "Brazil": "14+",
+        "ESRB": "Everyone",
+        "PEGI": "Parental guidance",
+        "USK": "All ages",
+        "Rest of world": "12+",
+        "Russia": "12+",
+        "South Korea": "12+"
+      },
+      "certificate_id": "Not yet displayed by console"
+    },
+    "target_audience": [
+      "13-15",
+      "16-17",
+      "18 and over"
+    ],
+    "data_safety": "saved; ten handled types, three Shared SDK metric categories"
+  },
+  "remaining_declarations": [],
+  "reviewer_access": {
+    "declaration_saved": true,
+    "full_premium_access_attested": true,
+    "review_accounts": 2,
+    "reason": "Explicit live complimentary Base/Bot access and one confirmed native provider reply; no purchase/trial/OTP required.",
+    "optional_google_partner_feedback_testing": false
+  },
+  "app_content_readback": {
+    "actioned": 10,
+    "need_attention": 0,
+    "receipt": "qa/release/play-content-20261111/receipt.json"
+  },
+  "subscriptions": [
+    {
+      "product_id": "vipi_base",
+      "name": "Vipi",
+      "base_plan_id": "annual",
+      "base_plan_state": "active",
+      "annual_usd": 12,
+      "offer_id": "one-month-trial",
+      "offer_state": "inactive",
+      "trial_period": "P1M",
+      "eligibility": "never had this subscription",
+      "country_count": 174,
+      "offer_deactivated_at": "2026-11-17T05:55:10.560Z",
+      "offer_country_count": 174
+    },
+    {
+      "product_id": "vipi_bot_mini",
+      "name": "Bot mini",
+      "base_plan_id": "annual",
+      "base_plan_state": "active",
+      "annual_usd": 48,
+      "offer_id": "one-month-trial",
+      "offer_state": "active",
+      "trial_period": "P1M",
+      "eligibility": "never had this subscription",
+      "country_count": 174,
+      "offer_country_count": 174
+    }
+  ],
+  "internal_release": {
+    "id": "2",
+    "track_id": "4701302215140856403",
+    "name": "1.0.1 (2) - Internal qualification",
+    "state": "available_to_internal_testers",
+    "testers_configured": true,
+    "tester_count": 1,
+    "new_install_size_mb": 417,
+    "update_size_mb": 1.54,
+    "aab_sha256": "24fb071bf4258db55abd1ab90ab2be9ef1832678307f75df462b82c62f8e67bc",
+    "reviewed": false,
+    "receipt": "release/android-internal-release-20261117.json"
+  },
+  "latest_listing_text_update": "14 reviewed locale variants saved once on November17; independent reload verified locale inventory and English/Swahili/Arabic field samples. No review submission.",
+  "license_testing": {
+    "configured": true,
+    "list": "Vipi internal qualification",
+    "tester_count": 1,
+    "response": "RESPOND_NORMALLY",
+    "receipt": "/home/ai/Development/investigations/vipi-submit-20261110-r01/computer-use-release-20261116-r01/play-license-testing-r254.json",
+    "purchase_executed": true,
+    "purchase_scope": "Historical single no-charge test purchase onv1, renewed/canceled/lapsed; no new purchase",
+    "purchase_receipt": "qa/subscriptions/google-license-sandbox-20261117-r01/receipt.json",
+    "lapse_receipt": "qa/subscriptions/google-license-sandbox-20261117-r01/lapse.json"
+  },
+  "subscription_configuration_readback": {
+    "at": "2026-11-17T05:56:29.738Z",
+    "base_annual": "active",
+    "base_intro_offer": "inactive",
+    "bot_annual": "active",
+    "bot_intro_offer": "active",
+    "receipt": "qa/subscriptions/cardless-trial-20261117-r01/google-base-offer.json",
+    "scope": "Native console readback only; no purchase, cancellation, binary upload or review submission."
+  },
+  "previous_internal_release": {
+    "id": "1",
+    "track_id": "4701302215140856403",
+    "name": "1.0 (1) - Internal qualification",
+    "state": "available_to_internal_testers",
+    "testers_configured": true,
+    "errors": 0,
+    "warnings": 0,
+    "warning": null,
+    "new_install_size_mb": 417,
+    "aab_sha256": "72eaecf6820b10cf52a10589f72799de495301406a207c97f4315f522701fd8a",
+    "tester_list": "Vipi internal qualification",
+    "tester_count": 1,
+    "published_at_console": "Nov 16 2026 7:22 PM",
+    "reviewed": false,
+    "receipt": "/home/ai/Development/investigations/vipi-submit-20261110-r01/computer-use-release-20261116-r01/play-internal-release-r244.json"
+  },
+  "listing_localization_receipt": "release/google-localized-listing-20261117.json",
+  "play_update": {
+    "version_code": 2,
+    "version_name": "1.0.1",
+    "installer": "com.android.vending",
+    "preserved_account": true,
+    "receipt": "investigations/vipi-submit-20261110-r01/android-v2-play-update-20261117-r01/result.json"
+  },
+  "production_geography": {
+    "state": "saved_draft_reload_verified",
+    "target_entries": 176,
+    "excluded": [
+      "France group (11 locations)",
+      "China"
+    ],
+    "preview": "Ready to release; not submitted or rolled out",
+    "receipt": "qa/store-configuration/android-regions-20261117-r01/receipt.json"
+  },
+  "subscription_geography": {
+    "france": "Removed from each offer, then each annual base plan; all reload174regions",
+    "china": "Not offered in directly inspected Base subscription selector; productiontrack excludesChina. Botselectorabsence not separately asserted.",
+    "prices_and_trial_terms_changed": false,
+    "receipt": "qa/store-configuration/android-regions-20261117-r01/receipt.json"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "locale": "ko-KR",
+  "status": "free_launch_localized_candidate",
+  "apple_locale": "ko",
+  "google_play_locale": "ko-KR",
+  "app_name": "Vipi: 몰입형 채팅",
+  "apple_subtitle": "일상 대화에서 배우기",
+  "apple_promotional_text": "친구에게는 평소처럼 한국어로 쓰세요. 메시지에서 단어 하나만 스페인어로 보거나, 메시지 전체를 스페인어로 읽을 수 있어요. 메시지를 누르면 발음도 들을 수 있어요.",
+  "google_short_description": "친구와 나누는 대화로 언어를 익혀 보세요. 단어 하나부터 메시지 전체까지 골라 읽을 수 있어요.",
+  "description_without_subscription_terms": "친구에게는 편한 언어로 메시지를 보내세요. 내 휴대폰에서는 배우는 언어를 대화에 얼마나 섞어 읽을지 직접 정할 수 있어요.\n\n‘얕은 물’에서는 메시지에 새로운 단어가 하나씩 등장할 수 있어요. 전에 본 단어를 다시 만나기도 해요. ‘깊은 물’에서는 메시지 전체를 배우는 언어로 읽을 수 있어요. 대화 도중에도 모드를 바꿀 수 있어요.\n\n메시지를 누르면 단어나 문장을 소리로 들을 수 있어요. 대화 화면을 길게 누르면 원문이 보여요. 지원되는 문자 체계에서는 두 번 눌러 원래 문자와 라틴 문자로 적은 읽는 법을 바꿔 볼 수 있어요.\n\n사용자 이름이나 초대로 친구와 연결하세요. 친구와 주고받는 메시지는 Signal 프로토콜로 종단 간 암호화돼요. 번역과 음성 읽기는 기기 안에서 이뤄져요. 일부 언어나 음성은 다운로드가 필요하며 번역이 틀릴 수도 있어요.\n\n친구와의 채팅은 무료예요. 대화 기록을 암호화해 원하는 곳에 백업할 수 있어요.\n\n개인정보 처리방침: https://api.mambovipi.app/privacy\n이용약관: https://api.mambovipi.app/terms",
+  "subscription_paragraph": "",
+  "subscription_status": "FREE_LAUNCH"
+}

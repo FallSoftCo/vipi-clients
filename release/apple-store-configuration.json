@@ -1,0 +1,334 @@
+{
+  "schema": "vipi-apple-store-configuration-1",
+  "verified_date": "2026-11-17",
+  "company": "Fallible Software, Co.",
+  "team_id": "3TNL2455JT",
+  "app_id": "6832624092",
+  "bundle_id": "co.fallsoft.vipi",
+  "name": "Vipi: Immersive Chat",
+  "state": "Prepare for Submission",
+  "signing_profile": {
+    "name": "Vipi App Store 2026-11-09",
+    "portal_id": "9PJ9U4483K",
+    "uuid": "4b0202f4-7944-45cb-a753-013a9c762250",
+    "expires_utc": "2027-09-24T22:02:58Z",
+    "bundle_and_team_verified": true,
+    "production_push_verified": true,
+    "distribution_certificate_matches_available_identity": true,
+    "installed_on_native_mac": true,
+    "release_artifact_signed": false,
+    "note": "Historical November 9 manually provisioned profile; final exported build used the separate Xcode-managed profile recorded in signed_release."
+  },
+  "push_key": {
+    "key_id": "H8D2H8HN35",
+    "name": "Vipi Push Production 20261109",
+    "environment": "production",
+    "restriction": "topic-specific",
+    "topics": [
+      "co.fallsoft.vipi"
+    ],
+    "private_key_downloaded_and_verified": true,
+    "backend_enabled": true,
+    "physical_delivery_verified": false
+  },
+  "subscription_groups": [
+    {
+      "id": "22561715",
+      "name": "Vipi",
+      "product_id": "vipi.base.annual",
+      "apple_id": "6832625761",
+      "duration": "P1Y",
+      "base_storefront": "USA",
+      "base_price": "12.00",
+      "currency": "USD",
+      "localization": "en-US",
+      "display_name": "Vipi Annual",
+      "description": "Private chat, daily immersion and encrypted backups."
+    },
+    {
+      "id": "22561805",
+      "name": "Bot mini",
+      "product_id": "vipi.botmini.annual",
+      "apple_id": "6832634497",
+      "duration": "P1Y",
+      "base_storefront": "USA",
+      "base_price": "48.00",
+      "currency": "USD",
+      "localization": "en-US",
+      "display_name": "Bot mini Annual",
+      "description": "150 vBot replies monthly. Requires Vipi."
+    }
+  ],
+  "common_configuration": {
+    "introductory_offer": "FREE_TRIAL",
+    "introductory_duration": "P1M",
+    "offer_start_date": "2026-11-09",
+    "offer_end_date": null,
+    "current_countries_or_regions": 175,
+    "other_prices": "Apple-calculated storefront prices; amounts vary by currency and region",
+    "family_sharing_enabled": false,
+    "multiseat_enabled": false,
+    "purchase_destinations": [
+      "App Store"
+    ],
+    "monthly_commitment_configured": false,
+    "streamlined_purchasing": "on, unchanged",
+    "promoted_purchases_configured": false,
+    "win_back_or_contingent_offers_configured": false,
+    "introductory_offer_scope_note": "Historical common offer settings below apply only to Bot mini after November 17 Base removal; see introductory_offer_current."
+  },
+  "qualification": {
+    "real_sandbox_purchase": true,
+    "renewal_refund_restore": false,
+    "provider_notifications": false,
+    "build_uploaded": true,
+    "submitted_for_review": false,
+    "customer_available": false,
+    "apple_sandbox_test_notification": true,
+    "build_processing_complete": true,
+    "testflight_status": "Internal Vipi Release QA; build1.0(2) installed on native Apple silicon Mac",
+    "testflight_ready": true,
+    "build_processing_evidence": "Original single Transporter delivery processed; ASC build2 configured and TestFlight install verified",
+    "same_device_restore": true,
+    "sandbox_purchase_receipt": "release/apple-sandbox-purchase-20261117-r01/receipt.json",
+    "same_device_restore_receipt": "release/apple-sandbox-purchase-20261117-r01/restore-receipt.json",
+    "purchase_limits": "Base and Bot mini Sandbox on fresh owned QA account; same-device Restore. Clean-device restore, renewal/refund and customer availability not established.",
+    "bot_sandbox_trial": true,
+    "bot_sandbox_trial_receipt": "release/apple-sandbox-purchase-20261117-r01/bot-purchase-receipt.json",
+    "live_vbot_receipt": "qa/release/apple-signed-build2-20261117-r01/live-vbot-immersion.json"
+  },
+  "private_receipt_directory": "investigations/vipi-production-delivery-20261107/apple-store-provisioning-20261109-r01",
+  "in_app_purchase_key": {
+    "key_id": "4RNYU333FS",
+    "name": "Vipi Server 20261109",
+    "purpose": "In-App Purchase server API",
+    "private_key_downloaded_and_verified": true,
+    "backend_environment": "Sandbox",
+    "actual_test_notification_verified": true
+  },
+  "server_notifications": {
+    "sandbox_url": "https://api.mambovipi.app/v1/store-notifications/apple",
+    "sandbox_url_reload_verified": true,
+    "production_url": "https://api.mambovipi.app/v1/store-notifications/apple",
+    "actual_sandbox_test": {
+      "version": "2.0",
+      "signature_verified": true,
+      "apple_delivery_result": "SUCCESS",
+      "matching_event_retained": true,
+      "entitlements_created": false,
+      "receipt": "qa/backend/apple-sandbox-notification-r01/receipt.json"
+    },
+    "production_url_reload_verified": true,
+    "production_notification_version": "not displayed in current ASC UI; unverified",
+    "production_test_sent": true,
+    "production_test_result": {
+      "at": "2026-11-17T02:25:57Z",
+      "http_status": 401,
+      "request_count": 1,
+      "retry_count": 0,
+      "delivery_qualified": false,
+      "receipt": "qa/backend/apple-production-test-20261117-r01/receipt.json"
+    }
+  },
+  "listing_draft": {
+    "subtitle": "Learn from your everyday chats",
+    "primary_category": "SOCIAL_NETWORKING",
+    "secondary_category": "EDUCATION",
+    "saved_and_reload_verified": true,
+    "version": "1.0",
+    "version_fields_saved": [
+      "promotional_text",
+      "description",
+      "keywords",
+      "support_url",
+      "marketing_url",
+      "copyright"
+    ],
+    "metadata_source_sha256": "4d3614d573edd0af4bd7cddc4304c225bd19dbaf577a97bbaae14d2b7aba3463",
+    "version_fields_reload_verified": true,
+    "release_type": "MANUAL",
+    "review_submitted": false,
+    "metadata_source_note": "Reviewed platform-fields source now matches saved name/subtitle/promo/description. Keywords and URLs retain earlier saved values; new locales inherit those English fields.",
+    "release_mode_receipt": "release/apple-privacy-20261117-r01.json",
+    "previous_metadata_source_sha256": "1018a42c0e23861898de5ca9bf9c63d35595efb64b1e075345dac0345c11920e",
+    "associated_build": {
+      "version": "1.0",
+      "build": "2",
+      "id": "9367242c-b819-4bc7-9ade-6e192a12c43e",
+      "saved_and_reloaded": true
+    }
+  },
+  "privacy_policy_url": {
+    "url": "https://api.mambovipi.app/privacy",
+    "locale": "en-US",
+    "saved_and_reloaded": true,
+    "verified_at": "2026-11-09T19:04:12Z",
+    "private_receipt": "apple-store-provisioning-20261109-r01/r190.json",
+    "data_collection_questionnaire_published": true,
+    "questionnaire_receipt": "release/apple-privacy-20261117-r01.json"
+  },
+  "development_device_profile": {
+    "name": "Vipi iPad Development 2026-11-09",
+    "portal_id": "4D869UCWH4",
+    "uuid": "de2ba4d5-2534-46ba-bc89-123f2fc77081",
+    "profile_sha256": "b2959a8459b5735959aa728641d4a77cfc36c9a4240087320257991111507289",
+    "company_team": "3TNL2455JT",
+    "bundle": "co.fallsoft.vipi",
+    "exact_attached_ipad_only": true,
+    "certificate_matches_native_mac_identity": true,
+    "certificate_expires_utc": "2026-11-30T18:46:09Z",
+    "profile_expires_utc": "2027-11-09T19:30:31Z",
+    "installed_on_native_mac": true,
+    "private_key_use_qualified": true,
+    "device_installation_qualified": false,
+    "private_receipt": "ipad-development-profile-20261109-r01.json",
+    "note": "Profile expiration does not extend the included development certificate validity. Separate from App Store signing.",
+    "key_qualification_receipt": "qa/release/apple-development-key-r01/receipt.json"
+  },
+  "signed_release": {
+    "version": "1.0",
+    "build": "2",
+    "source_commit": "09056a69de97a4c775d6f8936a072e58822f1519",
+    "ipa_sha256": "e0e4e1cc2b7fd2488de1f42d37dae525be50af084949e149c386d7599d72d37a",
+    "ipa_bytes": 430849198,
+    "distribution_team_id": "3TNL2455JT",
+    "profile_name": "iOS Team Store Provisioning Profile: co.fallsoft.vipi",
+    "profile_uuid": "f25b521e-55f5-4e91-928f-6dbf43501fc1",
+    "profile_expires_utc": "2027-10-24T22:50:46Z",
+    "aps_environment": "production",
+    "get_task_allow": false,
+    "delivery": "Delivered once by Transporter November 17, 2026 at 07:30 America/New_York; Transporter reports processing finished at 07:33.",
+    "testflight_status": "Ready to Submit at post-compliance readback; internal QA setup now in progress",
+    "verification_receipt": "qa/release/apple-signed-build2-20261117-r01/qualification.json",
+    "delivery_record": "release/apple-delivery-build2-20261117-r01.json",
+    "source_supplement": "release/apple-build2-source-supplement-20261117/publication-receipt.json",
+    "independent_verification_receipt": "qa/release/apple-signed-build2-20261117-r01/root-verification.json",
+    "build_id": "9367242c-b819-4bc7-9ade-6e192a12c43e",
+    "export_compliance": {
+      "answers": [
+        "Standard algorithms beyond Apple OS",
+        "Distribution in France: No"
+      ],
+      "saved_and_reloaded": true,
+      "receipt": "qa/release/apple-signed-build2-20261117-r01/storefront-and-compliance-configuration.json"
+    }
+  },
+  "verification_scope_note": "Build2 signed/delivered/processed; standard-encryption FranceNo declaration saved, buildassociated, appandbothsubscriptions173storefrontsexcludingFR/CN, downloadFree. InternalQApreparationinprogress; no publicreview orcustomerlaunch.",
+  "introductory_offer_current": {
+    "verified_date": "2026-11-17",
+    "base": {
+      "product_id": "vipi.base.annual",
+      "offer": null,
+      "standard_usd_annual": "12.00",
+      "price_regions": 175
+    },
+    "bot_mini": {
+      "product_id": "vipi.botmini.annual",
+      "offer": "FREE_TRIAL",
+      "duration": "P1M",
+      "regions": 175,
+      "standard_usd_annual": "48.00"
+    },
+    "receipt": "qa/subscriptions/cardless-trial-20261117-r01/apple-base-offer.json"
+  },
+  "localized_listing": {
+    "state": "saved_and_reloaded_exact",
+    "locales": [
+      "ar",
+      "de-DE",
+      "en-US",
+      "es-ES",
+      "es-MX",
+      "fr-FR",
+      "it-IT",
+      "ja-JP",
+      "ko-KR",
+      "pt-BR",
+      "pt-PT",
+      "zh-Hans",
+      "zh-Hant"
+    ],
+    "name_subtitle": "12 non-English saves; existing English inspected and already matched",
+    "promotional_text_description": "13 saves, each once and exact readback",
+    "source_sha256": "4d3614d573edd0af4bd7cddc4304c225bd19dbaf577a97bbaae14d2b7aba3463",
+    "receipt": "qa/release/apple-localized-store-20261117-r01.json",
+    "swahili": "Not an available ASC localization; app language support unaffected",
+    "limits": [
+      "Keywords and support/marketing URLs were inherited from English for new localizations and were not translated in this task.",
+      "Localized screenshot assets, current build association, compliance, and final review submission remain separate.",
+      "Translations are reviewed drafts, not a claim of native-speaker or complete device-UX qualification."
+    ]
+  },
+  "screenshots": {
+    "state": "approved_pairs_saved_and_reload_verified",
+    "locale": "en-US",
+    "iphone_dynamic_island_large": 2,
+    "iphone_dynamic_island_medium": "Uses existing large assets; no direct uploads",
+    "ipad_13_inch": 2,
+    "receipt": "qa/release/apple-store-screenshot-fixture-20261117-r01/upload-result.json",
+    "limits": "Native production views with explicitly synthetic offline fixture; not live messaging or signed-build runtime proof."
+  },
+  "unsigned_candidate": {
+    "version": "1.0",
+    "build": "2",
+    "source": "09056a69de97a4c775d6f8936a072e58822f1519",
+    "ios_tree": "fa5f5650fd1b4ba9817af4938015dd3b4aa67380",
+    "receipt": "qa/release/apple-unsigned-build2-20261117-r01/receipt.json",
+    "signed": false,
+    "uploaded": false,
+    "signing_hold": null,
+    "important": "Direct export of unsigned archive is not the demonstrated entitlements-safe route; historical r109 lacked APS. Do not repeat that pattern.",
+    "signing_authorization": {
+      "recorded_at_utc": "2026-11-17T12:01:08.092233+00:00",
+      "user_instruction": "I never said hold signing. you must sign",
+      "scope": "Sign current build 2 using the verified signed Xcode archive and Organizer export route; continue existing authorized App Store delivery.",
+      "state": "completed: normal signed archive, automatic local export, final IPA verification and one confirmed Transporter delivery"
+    },
+    "superseded_by": "signed_release: 1.0 (2); historical unsigned archive retained"
+  },
+  "previous_signed_releases": [
+    {
+      "version": "1.0",
+      "build": "1",
+      "source_commit": "4908d4e7c9d98d8a33547f52883961108f457547",
+      "ipa_sha256": "a7a1108bcc98f303a8696a3fa67943d7e1ff8c42234a33b7c0506d1744b56ece",
+      "distribution_team_id": "3TNL2455JT",
+      "profile_name": "iOS Team Store Provisioning Profile: co.fallsoft.vipi",
+      "profile_uuid": "f25b521e-55f5-4e91-928f-6dbf43501fc1",
+      "profile_expires_utc": "2027-10-24T22:50:46Z",
+      "aps_environment": "production",
+      "get_task_allow": false,
+      "delivery": "Delivered Nov 16, 2026 7:21 PM Mac local time; Apple processing complete",
+      "testflight_status": "Missing Compliance",
+      "verification_receipt": "investigations/vipi-resume-20261116-r01/apple-signed-qualification-r141.json",
+      "delivery_record": "release/apple-delivery-20261116-r01.json"
+    }
+  ],
+  "app_availability": {
+    "state": "saved_and_reload_verified",
+    "selected_storefronts": 173,
+    "offered_storefronts": 175,
+    "excluded": [
+      "France",
+      "China mainland"
+    ],
+    "future_storefronts_auto_enabled": true,
+    "receipt": "qa/release/apple-signed-build2-20261117-r01/storefront-and-compliance-configuration.json"
+  },
+  "subscription_availability": {
+    "base": 173,
+    "bot_mini": 173,
+    "excluded": [
+      "France",
+      "China mainland"
+    ],
+    "prices_and_offers_changed": false,
+    "receipt": "qa/release/apple-signed-build2-20261117-r01/storefront-and-compliance-configuration.json"
+  },
+  "app_download_price": {
+    "price": "USD 0.00",
+    "regional_zero_price_entries": 175,
+    "note": "Price entries do not enable the two excluded app storefronts.",
+    "receipt": "qa/release/apple-signed-build2-20261117-r01/free-price-and-testflight-options.json"
+  }
+}
