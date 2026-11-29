@@ -152,6 +152,9 @@ targets:
         excludes: [Info.plist, VipiNotificationService.entitlements]
       - path: Vipi/NotificationAccess.swift
       - path: Vipi/NotificationEnvelope.swift
+      - path: Vipi/NotificationImmersion.swift
+      - path: Vipi/IncrementalWords.swift
+      - path: Vipi/ConversationLanguages.swift
       - path: Vipi/MessageVault.swift
       - path: Vipi/MessageJournal.swift
       - path: Vipi/ChatFeatures.swift
@@ -167,6 +170,7 @@ targets:
       - path: Vipi/ConversationStreak.swift
       - path: Vipi/HistoryBackupCodec.swift
     dependencies:
+      - package: VipiCore
       - package: LibSignalClient
     info:
       path: VipiNotificationService/Info.plist

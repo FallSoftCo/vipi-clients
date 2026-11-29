@@ -10,22 +10,14 @@ struct NotificationEnvelope: Decodable {
     func preview(
         grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
         checkGrant: () throws -> NotificationGrant?
-    ) throws -> (sender: String, body: String, repeated: Bool) {
+    ) throws -> (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?) {
         let name = NotificationAccess.line(display_name, limit: 80)
         guard !name.isEmpty, grant.account == vault.account, peer != grant.account,
             messages.count <= 8, messages.allSatisfy({ !$0.hasGroupContext })
         else { throw MessageVault.Failure.invalidRecord }
         let peerKey = peer.uuidString.lowercased()
         let idKey = id.uuidString.lowercased()
-        func check() throws {
-            guard try checkGrant() == grant, let consent = try vault.notificationConsent(),
-                consent.epoch == grant.epoch, accepted_at >= consent.since,
-                try vault.get("local", "registered-device") == Data(device.id.uuidString.lowercased().utf8),
-                try vault.get("local", "replacement-consent") == nil,
-                try vault.get("blocked", peerKey) == nil, try vault.get("identity-change", peerKey) == nil,
-                try vault.get("local", "initialized") != nil
-            else { throw MessageVault.Failure.invalidRecord }
-        }
+        func check() throws { try self.check(grant, vault: vault, device: device, checkGrant: checkGrant) }
         try vault.transaction { try check() }
         let core = try MessagingCore(vault: vault)
         guard core.device.id == device.id else { throw MessageVault.Failure.invalidRecord }
@@ -56,7 +48,35 @@ struct NotificationEnvelope: Decodable {
             let fingerprint = Data(idKey.utf8)
             let repeated = try vault.get("notification-shown", peerKey) == fingerprint
             if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
-            return (name, text, repeated)
+            let immersion = try? NotificationImmersion.plan(vault: vault, peer: peer, id: id, original: saved.text)
+            return (name, text, repeated, immersion)
+        }
+    }
+
+    private func check(
+        _ grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws {
+        let peerKey = peer.uuidString.lowercased()
+        guard try checkGrant() == grant, let consent = try vault.notificationConsent(),
+            consent.epoch == grant.epoch, accepted_at >= consent.since,
+            try vault.get("local", "registered-device") == Data(device.id.uuidString.lowercased().utf8),
+            try vault.get("local", "replacement-consent") == nil,
+            try vault.get("blocked", peerKey) == nil, try vault.get("identity-change", peerKey) == nil,
+            try vault.get("local", "initialized") != nil
+        else { throw MessageVault.Failure.invalidRecord }
+    }
+
+    func currentLanguage(
+        grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws -> NotificationLanguage? {
+        try vault.transaction {
+            try check(grant, vault: vault, device: device, checkGrant: checkGrant)
+            guard try ConversationHistory.isLatestUnread(vault, peer: peer, message: id) else {
+                throw MessageVault.Failure.invalidRecord
+            }
+            return try NotificationLanguage.current(vault: vault, peer: peer)
         }
     }
 }

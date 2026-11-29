@@ -1,5 +1,6 @@
 import Foundation
 import XCTest
+import VipiCore
 @testable import Vipi
 
 final class NotificationEnvelopeTests: XCTestCase {
@@ -59,9 +60,99 @@ final class NotificationEnvelopeTests: XCTestCase {
         XCTAssertTrue(duplicate.repeated)
         XCTAssertEqual(duplicate.body, preview.body)
         XCTAssertEqual(try history.threads().first?.unread, 2)
+        // The extension resolves the peer override from the same encrypted vault and
+        // may render learned equivalents without starting a model or recording a lesson.
+        let language = NotificationLanguage(source: "en", target: "es", full: false)
+        try ConversationLanguageStore(vault: appVault).set(.direct(friend), target: "fr")
+        try appVault.transaction {
+            try appVault.put("local", "notification-language", JSONEncoder().encode(language))
+            let key = appVault.opaqueID(
+                scope: "introduced-word-v1", value: ["en", "fr", "coffee"].joined(separator: "\u{0}"))
+            let word = IntroducedWord(source: "en", target: "fr", key: "coffee", translation: "café", reading: nil)
+            try appVault.put("introduced-word", key, JSONEncoder().encode(word))
+        }
+        let shallow = try XCTUnwrap(
+            match.preview(grant: grant, vault: extensionVault, device: receiver.device) { grant }.immersion)
+        XCTAssertEqual(shallow.language.target, "fr")
+        XCTAssertEqual(shallow.face(prediction: nil), "café at six?")
+        try appVault.transaction {
+            let deep = NotificationLanguage(source: "en", target: "es", full: true)
+            try appVault.put("local", "notification-language", JSONEncoder().encode(deep))
+        }
+        XCTAssertNotEqual(
+            try match.currentLanguage(grant: grant, vault: extensionVault, device: receiver.device) { grant },
+            shallow.language)
+        let deep = try XCTUnwrap(
+            match.preview(grant: grant, vault: extensionVault, device: receiver.device) { grant }.immersion)
+        XCTAssertTrue(deep.language.full)
+        XCTAssertEqual(deep.face(prediction: "Un café à six heures ?"), "Un café à six heures ?")
+        XCTAssertEqual(deep.face(prediction: nil), "Coffee at six?")
+        XCTAssertThrowsError(
+            try match.currentLanguage(grant: grant, vault: extensionVault, device: receiver.device) { nil })
+        try appVault.transaction { try appVault.put("blocked", friend.uuidString.lowercased(), Data([1])) }
+        XCTAssertThrowsError(
+            try match.currentLanguage(grant: grant, vault: extensionVault, device: receiver.device) { grant })
+        try appVault.transaction {
+            try appVault.remove("blocked", friend.uuidString.lowercased())
+            try appVault.put("local", "outside-previews", Data([0]))
+        }
+        XCTAssertThrowsError(try match.preview(grant: grant, vault: extensionVault, device: receiver.device) { grant })
+        try appVault.transaction { try appVault.put("local", "outside-previews", JSONEncoder().encode(consent)) }
         try history.markRead(friend)
         try appVault.transaction { try appVault.remove("notification-shown", friend.uuidString.lowercased()) }
         XCTAssertThrowsError(try match.preview(grant: grant, vault: extensionVault, device: receiver.device) { grant })
+    }
+
+    func testOfflineDeepCacheRequiresExactMessageSourceAndPair() throws {
+        let account = UUID(), peer = UUID(), id = UUID()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+        let vault = try MessageVault(account: account, directory: root)
+        let original = "The library opens at nine."
+        let language = NotificationLanguage(source: "en", target: "es", full: true)
+        try vault.transaction {
+            XCTAssertNil(try NotificationImmersion.plan(vault: vault, peer: peer, id: id, original: original))
+            try vault.put("local", "notification-language", JSONEncoder().encode(language))
+            let value = FullMessageTranslation(
+                original: original, practiceText: "La biblioteca abre a las nueve.",
+                meaningText: original, inputLanguage: "en", practiceLanguage: "es", meaningLanguage: "en")
+            let policy = MessageTranslationCache.policy(full: true)
+            let key = MessageTranslationCache.key(
+                policy: policy, messageID: id.uuidString, source: "en",
+                target: "es", inputLanguage: nil, text: original)
+            let record = MessageTranslationCache.Record(
+                policy: policy, messageID: id.uuidString, source: "en", target: "es", value: value)
+            try vault.put("full-message-translation", key, JSONEncoder().encode(record))
+            let hit = try XCTUnwrap(NotificationImmersion.plan(vault: vault, peer: peer, id: id, original: original))
+            XCTAssertNil(hit.request)
+            XCTAssertEqual(hit.face(prediction: nil), value.practiceText)
+            XCTAssertNil(
+                try NotificationImmersion.plan(vault: vault, peer: peer, id: UUID(), original: original)?.cached)
+            XCTAssertNil(
+                try NotificationImmersion.plan(vault: vault, peer: peer, id: id, original: "A different original.")?
+                    .cached)
+        }
+        try ConversationLanguageStore(vault: vault).set(.direct(peer), target: "fr")
+        try vault.transaction {
+            XCTAssertNil(try NotificationImmersion.plan(vault: vault, peer: peer, id: id, original: original)?.cached)
+            XCTAssertNil(
+                try NotificationImmersion.plan(
+                    vault: vault, peer: peer, id: id, original: String(repeating: "x", count: 513)))
+        }
+    }
+
+    func testPreviewDeadlineFallsBackWhileModelIsStillBusy() async {
+        let clock = ContinuousClock()
+        let start = clock.now
+        let value = await NotificationImmersion.boundedPrediction(timeout: .milliseconds(20)) {
+            try? await Task.sleep(for: .seconds(4))
+            return "late"
+        }
+        XCTAssertNil(value)
+        XCTAssertLessThan(start.duration(to: clock.now), .seconds(1))
     }
 
     func testOnlyInterruptedFirstCreationMayRecoverAnAbsentCanonicalDatabase() throws {

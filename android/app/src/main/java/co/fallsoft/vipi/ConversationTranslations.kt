@@ -19,9 +19,17 @@ internal class ConversationTranslations(
     var current by mutableStateOf<ConversationTranslation?>(null)
         private set
 
-    private var translationSource by mutableStateOf("en")
-    private var translationDefaultTarget by mutableStateOf("es")
-    var mode = ImmersionMode.NEW_WORD
+    // A push can create the first session after process death, before the UI model exists.
+    private val preferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
+    private val savedPair =
+        restoredLanguagePair(
+            preferences.getString("knownLanguage", null),
+            preferences.getString("targetLanguage", null),
+            java.util.Locale.getDefault().toLanguageTag(),
+        )
+    private var translationSource by mutableStateOf(savedPair.first)
+    private var translationDefaultTarget by mutableStateOf(savedPair.second)
+    var mode = savedImmersionMode(preferences)
         private set
 
     private var translationFactory: (() -> LanguageTranslation)? = null

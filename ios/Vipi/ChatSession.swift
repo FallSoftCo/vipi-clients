@@ -53,6 +53,16 @@ struct AuthenticatedChatProfile: Decodable {
         let id: UUID
         let peer: UUID
         let text: String
+        let originalForImmersion: String?
+    }
+    func previewText(_ preview: IncomingPreview) -> String {
+        guard let original = preview.originalForImmersion, let owner = translationFor(.direct(preview.peer)),
+            owner.mode == translationMode, owner.pair == pair(for: .direct(preview.peer))
+        else { return preview.text }
+        _ = owner.revision
+        let key = owner.identity(messageID: preview.id.uuidString, text: original)
+        guard let face = owner.translation(for: key) else { return preview.text }
+        return NotificationAccess.line(face.practiceReading ?? face.practiceText)
     }
     private(set) var previewsWhileOpen = false
     private(set) var previewsOutsideApp = false
@@ -114,7 +124,8 @@ struct AuthenticatedChatProfile: Decodable {
         else { return }
         let line = NotificationAccess.line(text)
         guard !line.isEmpty else { return }
-        incomingPreview = IncomingPreview(id: id, peer: peer, text: line)
+        incomingPreview = IncomingPreview(
+            id: id, peer: peer, text: line, originalForImmersion: text.utf8.count <= 512 ? text : nil)
     }
     var groupDraftStore: GroupsStore? {
         guard ready, !needsReauthentication, !closed, let vault else { return nil }
@@ -373,6 +384,13 @@ struct AuthenticatedChatProfile: Decodable {
         translationOwner = nil
     }
 
+    private func saveNotificationLanguage(in vault: MessageVault) throws {
+        guard translationServices != nil else { return }
+        let language = NotificationLanguage(
+            source: translationSource, target: translationDefaultTarget, full: translationMode == .fullMessages)
+        try vault.transaction { try vault.put("local", "notification-language", JSONEncoder().encode(language)) }
+    }
+
     func configureTranslation(
         pair: TranslationPair, mode: ImmersionMode = .incremental, services: MessageTranslationServices
     ) async {
@@ -387,6 +405,7 @@ struct AuthenticatedChatProfile: Decodable {
         translationDefaultTarget = pair.target
         translationMode = mode
         if let vault {
+            try? saveNotificationLanguage(in: vault)
             conversationLanguages = (try? ConversationLanguageStore(vault: vault).all()) ?? conversationLanguages
             if sourceChanged {
                 let store = ConversationLanguageStore(vault: vault)
@@ -604,6 +623,7 @@ struct AuthenticatedChatProfile: Decodable {
             blockedPeers = try store.transaction { Set(try store.ids("blocked").compactMap(UUID.init(uuidString:))) }
         }
         if let vault {
+            try? saveNotificationLanguage(in: vault)
             translationOwner?.attachCache(vault)
             for owner in translationOwners.values { owner.attachCache(vault) }
             conversationLanguages = (try? ConversationLanguageStore(vault: vault).all()) ?? [:]

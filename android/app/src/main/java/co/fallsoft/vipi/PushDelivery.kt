@@ -9,6 +9,7 @@ import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import androidx.compose.runtime.snapshotFlow
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
@@ -23,6 +24,7 @@ import com.google.firebase.messaging.RemoteMessage
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.*
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.tasks.await
 import org.json.JSONObject
 
@@ -140,6 +142,44 @@ internal object PushDelivery {
         if (line.isEmpty()) return null
         return if (line.codePointCount(0, line.length) <= 160) line
         else line.substring(0, line.offsetByCodePoints(0, 159)).trimEnd() + "…"
+    }
+
+    // Wait briefly for the same account-owned tasks as chat. Notification delivery
+    // never prepares a translation model. Rebuild eligibility after any suspension.
+    internal suspend fun awaitNotificationImmersion(context: Context, chat: ChatSession) {
+        if (
+            !allowed(context) ||
+                !chat.notificationPreviews ||
+                ProcessLifecycleOwner.get()
+                    .lifecycle
+                    .currentState
+                    .isAtLeast(Lifecycle.State.STARTED) ||
+                !context.getSystemService(android.os.UserManager::class.java).isUserUnlocked
+        )
+            return
+        kotlinx.coroutines.withTimeoutOrNull(1500) {
+            for (thread in chat.threads.asSequence().filter { it.unread > 0 }.take(4)) {
+                if (chat.contacts[thread.peer] == null) continue
+                val delivery =
+                    runCatching { chat.notificationDelivery(thread.peer, true) }.getOrNull()
+                        ?: continue
+                val original = delivery.originalForImmersion ?: continue
+                if (!delivery.pending) continue
+                val owner = chat.translationFor(ConversationRef.Direct(thread.peer)) ?: continue
+                // The receive path has already queued this immutable message for chat. Observe
+                // that work without starting another lesson or changing its vocabulary order.
+                owner.retain(delivery.id, original)
+                try {
+                    snapshotFlow { owner.state(delivery.id, original)?.phase }
+                        .first {
+                            it == MessageTranslationPhase.READY ||
+                                it == MessageTranslationPhase.FAILED
+                        }
+                } finally {
+                    owner.release(delivery.id, original)
+                }
+            }
+        }
     }
 
     fun notify(context: Context, chat: ChatSession) {
@@ -294,7 +334,12 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                             auth.isCurrentAccount(user) &&
                                 PrivateDeletionStore(applicationContext).load() == null
                         ) {
-                            PushDelivery.notify(applicationContext, active)
+                            PushDelivery.awaitNotificationImmersion(applicationContext, active)
+                            if (
+                                auth.isCurrentAccount(user) &&
+                                    PrivateDeletionStore(applicationContext).load() == null
+                            )
+                                PushDelivery.notify(applicationContext, active)
                         }
                         if (!active.lastSyncComplete)
                             throw java.io.IOException("Delivery incomplete")

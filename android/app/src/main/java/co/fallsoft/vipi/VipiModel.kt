@@ -151,22 +151,7 @@ internal constructor(
     var targetLanguage by mutableStateOf(firstLanguagePair.second)
         private set
 
-    var immersionMode by
-        mutableStateOf(
-            runCatching {
-                    ImmersionMode.valueOf(
-                        prefs.getString(
-                            "immersionMode",
-                            if (BuildConfig.DEFAULT_FULL_IMMERSION) ImmersionMode.FULL_MESSAGES.name
-                            else ImmersionMode.NEW_WORD.name,
-                        )!!
-                    )
-                }
-                .getOrDefault(
-                    if (BuildConfig.DEFAULT_FULL_IMMERSION) ImmersionMode.FULL_MESSAGES
-                    else ImmersionMode.NEW_WORD
-                )
-        )
+    var immersionMode by mutableStateOf(savedImmersionMode(prefs))
         private set
 
     internal val translationFactory: (() -> LanguageTranslation)? = workflow?.let {

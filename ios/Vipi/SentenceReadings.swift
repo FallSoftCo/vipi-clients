@@ -9,10 +9,6 @@ struct FullSentenceReadings: Sendable {
         "live-full-text-2-byte-contract:" + ChineseFullReading.policy + ":" + ChineseFullReading.dataSHA256 + ":"
         + KoreanFullReading.policy + ":" + JapaneseFullReading.policy + ":cf-language-latin-literals-2"
     static let statePolicy = "reading-status-3:" + policy
-    /// Preserve the existing translation-cache namespace independently of reading
-    /// revisions. This exact historical suffix is compatibility, not reader policy.
-    static let translationCacheCompatibilitySuffix =
-        "live-full-text-2-byte-contract:pinyin-pro-3.29.5-marked-native-2:ec2f31077ea4aa2f531e0711366bb3d07af495c8ab53f144f32a5b231ed3f35c:cf-hangul-orthographic-guard-1:cf-japanese-guard-sokuon-1:cf-arabic-latin"
     private static let namedTransforms = [
         "be": "Belarusian-Latin/BGN", "bg": "Bulgarian-Latin/BGN", "mk": "Macedonian-Latin/BGN",
         "ru": "Russian-Latin/BGN", "uk": "Ukrainian-Latin/BGN", "el": "Greek-Latin/BGN"

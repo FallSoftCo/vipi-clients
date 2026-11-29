@@ -45,6 +45,13 @@ internal fun translationCode(tag: String): String? {
     }.takeIf { it in translationCodes }
 }
 
+internal fun savedImmersionMode(preferences: android.content.SharedPreferences): ImmersionMode =
+    preferences.getString("immersionMode", null)?.let { name ->
+        ImmersionMode.entries.firstOrNull { it.name == name }
+    }
+        ?: if (BuildConfig.DEFAULT_FULL_IMMERSION) ImmersionMode.FULL_MESSAGES
+        else ImmersionMode.NEW_WORD
+
 /** Earlier releases could persist just one side when the other still matched the device default. */
 internal fun restoredLanguagePair(
     known: String?,

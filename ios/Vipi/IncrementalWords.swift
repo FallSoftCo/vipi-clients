@@ -1,4 +1,5 @@
 import Foundation
+import CryptoKit
 import NaturalLanguage
 import VipiCore
 
@@ -13,6 +14,20 @@ enum IncrementalWords {
     }
     static func normalized(_ word: String, language: String) -> String {
         word.precomposedStringWithCanonicalMapping.lowercased(with: Locale(identifier: language))
+    }
+    static func candidates(_ unknown: [Token], messageID: String) -> [Token] {
+        var attempted = Set<String>()
+        let distinct = unknown.filter { attempted.insert($0.key).inserted }
+        // Preserve native content-word priority. The same immutable ID chooses
+        // a stable start within each priority group, across reload and retry.
+        func rotated<T>(_ values: [T]) -> [T] {
+            guard !values.isEmpty else { return [] }
+            let digest = SHA256.hash(data: Data(messageID.lowercased().utf8))
+            let seed = digest.prefix(4).reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
+            let offset = Int(seed % UInt32(values.count))
+            return Array(values[offset...]) + Array(values[..<offset])
+        }
+        return rotated(distinct.filter(\.preferred)) + rotated(distinct.filter { !$0.preferred })
     }
     static func tokens(_ text: String, language: String) -> [Token] {
         let whole = NSRange(text.startIndex..<text.endIndex, in: text)
@@ -66,17 +81,20 @@ struct IntroducedWord: Codable, Equatable {
         let value = source + "\u{0}" + target + "\u{0}" + key
         return vault?.opaqueID(scope: "introduced-word-v1", value: value) ?? value
     }
-    func word(source: String, target: String, key: String) throws -> IntroducedWord? {
-        let id = identity(source: source, target: target, key: key)
-        guard let vault else { return transient[id] }
-        return try vault.transaction {
-            guard let bytes = try vault.get("introduced-word", id) else { return nil }
-            let result = try JSONDecoder().decode(IntroducedWord.self, from: bytes)
-            guard result.source == source, result.target == target, result.key == key else {
-                throw MessageVault.Failure.invalidRecord
-            }
-            return result
+    nonisolated static func storedWord(vault: MessageVault, source: String, target: String, key: String) throws
+        -> IntroducedWord?
+    {
+        let id = vault.opaqueID(scope: "introduced-word-v1", value: [source, target, key].joined(separator: "\u{0}"))
+        guard let bytes = try vault.get("introduced-word", id) else { return nil }
+        let result = try JSONDecoder().decode(IntroducedWord.self, from: bytes)
+        guard result.source == source, result.target == target, result.key == key else {
+            throw MessageVault.Failure.invalidRecord
         }
+        return result
+    }
+    func word(source: String, target: String, key: String) throws -> IntroducedWord? {
+        guard let vault else { return transient[identity(source: source, target: target, key: key)] }
+        return try vault.transaction { try Self.storedWord(vault: vault, source: source, target: target, key: key) }
     }
     /// Caller owns the vault transaction containing the immutable message plan.
     func commit(_ word: IntroducedWord) throws {

@@ -82,18 +82,7 @@ struct ChatMessageArrival {
     private weak var cacheVault: MessageVault?
     private let introducedWords = IntroducedWords()
     private var progressionTail: Task<Void, Never>?
-    /// A completed message owns immutable selected spans independently of the
-    /// disposable rendering cache and reading policy. Cache loss is not a lesson.
-    private struct MessagePlan: Codable {
-        struct Span: Codable {
-            let start: Int
-            let length: Int
-            let key: String
-        }
-        let originalSHA256: String
-        let input: String
-        let spans: [Span]
-    }
+    private typealias MessagePlan = MessageTranslationCache.MessagePlan
     private var transientPlans: [String: MessagePlan] = [:]
     private func originalHash(_ identity: ImmersionRequestIdentity) -> String {
         SHA256.hash(data: Data(identity.text.utf8)).map { String(format: "%02x", $0) }.joined()
@@ -102,9 +91,9 @@ struct ChatMessageArrival {
         (cacheVault?.opaqueID(scope: "word-plan-message-v1", value: messageID) ?? messageID) + "/"
     }
     private func planKey(_ identity: ImmersionRequestIdentity) -> String {
-        let parts = [identity.source, identity.target, identity.inputLanguage ?? "auto", originalHash(identity)]
-        let value = parts.joined(separator: "\u{0}")
-        return planPrefix(identity.messageID) + (cacheVault?.opaqueID(scope: "word-plan-v1", value: value) ?? value)
+        MessageTranslationCache.planKey(
+            vault: cacheVault, messageID: identity.messageID, source: identity.source,
+            target: identity.target, inputLanguage: identity.inputLanguage, originalHash: originalHash(identity))
     }
     private func savedPlan(_ identity: ImmersionRequestIdentity) throws -> MessagePlan? {
         let key = planKey(identity)
@@ -121,16 +110,7 @@ struct ChatMessageArrival {
         guard plan.originalSHA256 == originalHash(identity), LocalLanguageCatalog.codes.contains(plan.input) else {
             throw MessageVault.Failure.invalidRecord
         }
-        var end = 0
-        for span in plan.spans {
-            guard span.start >= end, span.length > 0, span.start <= identity.text.utf16.count,
-                span.length <= identity.text.utf16.count - span.start,
-                let range = Range(NSRange(location: span.start, length: span.length), in: identity.text),
-                IncrementalWords.normalized(String(identity.text[range]), language: plan.input) == span.key
-            else { throw MessageVault.Failure.invalidRecord }
-            end = span.start + span.length
-        }
-        guard plan.input != identity.target || plan.spans.isEmpty else { throw MessageVault.Failure.invalidRecord }
+        try plan.validate(original: identity.text, target: identity.target)
         return plan
     }
     private func commit(
@@ -204,13 +184,6 @@ struct ChatMessageArrival {
         }
         return compose(words, input: plan.input, identity: identity)
     }
-    private struct CachedTranslation: Codable {
-        let policy: String
-        let messageID: String
-        let source: String
-        let target: String
-        let value: FullMessageTranslation
-    }
     private struct CachedFailure: Codable {
         let policy: String
         let messageID: String
@@ -245,27 +218,16 @@ struct ChatMessageArrival {
         try? vault.transaction { try vault.put("full-message-translation-failure", durableKey(identity), data) }
     }
     private var cachePolicy: String {
-        let provider = nativeTranslation == nil ? "native-" : "controlled-sdk-"
-        return provider + (mode == .fullMessages ? "full-message-original-hold-2:" : "incremental-word-1:")
-            + FullSentenceReadings.translationCacheCompatibilitySuffix
+        MessageTranslationCache.policy(full: mode == .fullMessages, controlled: nativeTranslation != nil)
     }
     func attachCache(_ vault: MessageVault) {
         cacheVault = vault
         introducedWords.vault = vault
     }
     private func durableKey(_ identity: ImmersionRequestIdentity) -> String {
-        let parts = [
-            cachePolicy, identity.messageID, identity.source, identity.target, identity.inputLanguage ?? "auto",
-            identity.text
-        ]
-        var bytes = Data()
-        for part in parts {
-            var count = UInt64(part.utf8.count).bigEndian
-            withUnsafeBytes(of: &count) { bytes.append(contentsOf: $0) }
-            bytes.append(contentsOf: part.utf8)
-        }
-        let message = SHA256.hash(data: Data(identity.messageID.utf8)).map { String(format: "%02x", $0) }.joined()
-        return message + "/" + SHA256.hash(data: bytes).map { String(format: "%02x", $0) }.joined()
+        MessageTranslationCache.key(
+            policy: cachePolicy, messageID: identity.messageID, source: identity.source,
+            target: identity.target, inputLanguage: identity.inputLanguage, text: identity.text)
     }
     /// Explicit conversation deletion removes every pair's derivative cache,
     /// and rejects late model completions for those immutable message IDs.
@@ -318,7 +280,7 @@ struct ChatMessageArrival {
     private func savedTranslation(_ identity: ImmersionRequestIdentity) -> FullMessageTranslation? {
         guard (mode == .fullMessages || (try? savedPlan(identity)) != nil), let vault = cacheVault,
             let bytes = try? vault.transaction({ try vault.get("full-message-translation", durableKey(identity)) }),
-            let saved = try? JSONDecoder().decode(CachedTranslation.self, from: bytes),
+            let saved = try? JSONDecoder().decode(MessageTranslationCache.Record.self, from: bytes),
             saved.policy == cachePolicy, saved.messageID.utf8.elementsEqual(identity.messageID.utf8),
             saved.source == identity.source, saved.target == identity.target,
             saved.value.original.utf8.elementsEqual(identity.text.utf8),
@@ -332,7 +294,7 @@ struct ChatMessageArrival {
     private func encodedTranslation(_ value: FullMessageTranslation, identity: ImmersionRequestIdentity) -> Data? {
         guard
             let bytes = try? JSONEncoder().encode(
-                CachedTranslation(
+                MessageTranslationCache.Record(
                     policy: cachePolicy, messageID: identity.messageID, source: identity.source,
                     target: identity.target, value: value)),
             bytes.count <= FullMessageBudget.recordBytes
@@ -849,18 +811,7 @@ struct ChatMessageArrival {
                 }
             }
             let unknown = try restoredFromHistory(identity) ? [] : tokens.filter { known[$0.key] == nil }
-            var attempted = Set<String>()
-            let distinct = unknown.filter { attempted.insert($0.key).inserted }
-            // Preserve native content-word priority. The same immutable ID chooses
-            // a stable start within each priority group, across reload and retry.
-            func rotated<T>(_ values: [T]) -> [T] {
-                guard !values.isEmpty else { return [] }
-                let digest = SHA256.hash(data: Data(identity.messageID.lowercased().utf8))
-                let seed = digest.prefix(4).reduce(UInt32(0)) { ($0 << 8) | UInt32($1) }
-                let offset = Int(seed % UInt32(values.count))
-                return Array(values[offset...]) + Array(values[..<offset])
-            }
-            let candidates = rotated(distinct.filter(\.preferred)) + rotated(distinct.filter { !$0.preferred })
+            let candidates = IncrementalWords.candidates(unknown, messageID: identity.messageID)
             var introduced: IntroducedWord?
             for candidate in candidates {
                 let direction = TranslationPair(source: input, target: pair.target)
