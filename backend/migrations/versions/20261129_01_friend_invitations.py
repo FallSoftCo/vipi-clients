@@ -13,7 +13,8 @@ def upgrade():
     op.create_table(
         "friend_invitations",
         sa.Column("token_hash", sa.String(64), primary_key=True),
-        sa.Column("inviter_id", sa.String(36), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False),
+        sa.Column("inviter_id", sa.String(36), sa.ForeignKey("users.id", ondelete="CASCADE")),
+        sa.Column("owner_hash", sa.String(64)),
         sa.Column("claimed_by", sa.String(36), sa.ForeignKey("users.id", ondelete="CASCADE")),
         sa.Column("expires_at", sa.DateTime(timezone=True), nullable=False),
     )

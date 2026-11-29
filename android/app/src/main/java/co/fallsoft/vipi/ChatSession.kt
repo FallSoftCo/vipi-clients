@@ -845,12 +845,21 @@ internal class ChatSession(
         return url
     }
 
-    suspend fun claimInvitation(token: String): ChatProfile {
+    suspend fun activateInvitation(token: String, ownerSecret: String) {
+        check(ready && profile != null && !needsReauthentication)
+        check(request(
+            "POST", "/v1/invitations/activate",
+            JSONObject().put("token", token).put("owner_secret", ownerSecret),
+        ).getBoolean("activated"))
+    }
+
+    suspend fun claimInvitation(token: String): ChatProfile? {
         check(eventDevice() != null)
         try {
             val response =
                 request("POST", "/v1/invitations/claim", JSONObject().put("token", token))
-            return ChatProfile.parse(response.getJSONObject("inviter"))
+            return if (response.optString("status") == "awaiting_inviter") null
+            else ChatProfile.parse(response.getJSONObject("inviter"))
         } catch (failure: ServiceFailure) {
             if (failure.status == 401) needsReauthentication = true
             throw failure

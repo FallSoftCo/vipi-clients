@@ -912,13 +912,25 @@ struct AuthenticatedChatProfile: Decodable {
         }
     }
 
+    func activateInvitation(_ draft: OutgoingInvitation) async throws {
+        struct Activated: Decodable { let activated: Bool }
+        guard draft.account == userID, ready, !needsReauthentication,
+            let token = InvitationContinuation.token(in: draft.url)
+        else { throw CancellationError() }
+        let result: Activated = try await request(
+            "POST", "/v1/invitations/activate", body: body(["token": token, "owner_secret": draft.owner_secret]))
+        guard result.activated else { throw ServiceFailure(status: 0, code: "invalid_response") }
+    }
+
     func claimInvitation(_ invite: InvitationContinuation, isCurrent: () -> Bool) async throws -> UUID {
-        struct Claimed: Decodable { let inviter: ChatProfile }
+        struct Claimed: Decodable { let inviter: ChatProfile?; let status: String? }
         guard invite.owner == userID, let account = profile?.id, ready, !needsReauthentication, let vault,
             isCurrent()
         else { throw CancellationError() }
         let response: Claimed = try await request("POST", "/v1/invitations/claim", body: body(["token": invite.token]))
-        let peer = response.inviter
+        guard let peer = response.inviter else {
+            throw ServiceFailure(status: 202, code: response.status == "awaiting_inviter" ? "awaiting_inviter" : "invalid_response")
+        }
         guard profile?.id == account, self.vault === vault, ready, !needsReauthentication, isCurrent()
         else { throw CancellationError() }
         guard peer.id != account else { throw ServiceFailure(status: 0, code: "own_username") }

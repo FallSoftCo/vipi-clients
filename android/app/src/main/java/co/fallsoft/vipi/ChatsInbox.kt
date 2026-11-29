@@ -202,6 +202,26 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                 }
                             }
                         else {
+                            if (model.waitingForInviter && model.pendingInvitation != null) {
+                                item("invitation-waiting") {
+                                    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                                        Text(
+                                            stringResource(R.string.invitation_waiting_for_friend),
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Row {
+                                            TextButton(onClick = model::retryInvitation) {
+                                                Text(stringResource(R.string.ui_d8b8392e2c54))
+                                            }
+                                            TextButton(onClick = {
+                                                model.dismissInvitationError(discard = true)
+                                            }) {
+                                                Text(stringResource(R.string.dismiss_friend_invitation))
+                                            }
+                                        }
+                                    }
+                                }
+                            }
                             if (!needsSignIn && !needsRecovery)
                                 chat?.notice?.let { notice ->
                                     item("notice") {

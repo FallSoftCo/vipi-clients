@@ -1,4 +1,4 @@
-from datetime import datetime, timedelta
+from datetime import datetime
 from sqlalchemy import (
     Boolean,
     CheckConstraint,
@@ -53,9 +53,10 @@ class User(Base):
 class FriendInvitation(Base):
     __tablename__ = "friend_invitations"
     token_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
-    inviter_id: Mapped[str] = mapped_column(
+    inviter_id: Mapped[str | None] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
+    owner_hash: Mapped[str | None] = mapped_column(String(64))
     claimed_by: Mapped[str | None] = mapped_column(
         ForeignKey("users.id", ondelete="CASCADE"), index=True
     )

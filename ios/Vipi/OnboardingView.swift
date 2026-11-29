@@ -46,6 +46,9 @@ struct OnboardingView: View {
     @State private var picker: MamboLanguagePicker?
     @State private var pendingLanguageSelection = false
     @State private var accountSheet = false
+    @State private var outgoingInvite: InviteDraft?
+    @State private var creatingInvite = false
+    @State private var inviteFailed = false
 
     private var pair: TranslationPair { .init(source: state.knownLanguage, target: state.targetLanguage) }
     private var current: MamboPage { MamboPage(rawValue: page) ?? .name }
@@ -239,7 +242,23 @@ struct OnboardingView: View {
                 "Invite a friend", "Invite a friend, then chat daily to build a streak.",
                 titleIdentifier: "mambo-invite-title")
             Spacer(minLength: 20)
-            ShareLink(item: MamboOnboardingCopy.shareMessage) {
+            Button {
+                creatingInvite = true
+                inviteFailed = false
+                Task {
+                    defer { creatingInvite = false }
+                    do {
+                        let url = try await state.invitations.createDraftLink()
+                        outgoingInvite = .make(
+                            channel: .share,
+                            body: String(localized: "Join me on Vipi.") + "\n" + url.absoluteString)
+                    } catch let error as ServiceFailure where error.status == 404 || error.status == 503 {
+                        outgoingInvite = .make(channel: .share, body: MamboOnboardingCopy.shareMessage)
+                    } catch {
+                        inviteFailed = true
+                    }
+                }
+            } label: {
                 HStack(spacing: 10) {
                     Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold))
                     Text("Invite a friend").font(.body.weight(.semibold))
@@ -249,7 +268,12 @@ struct OnboardingView: View {
                 .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 16))
             }
             .buttonStyle(.plain)
+            .disabled(creatingInvite)
             .accessibilityIdentifier("mambo-share")
+            .sheet(item: $outgoingInvite) { draft in SystemInviteComposer(draft: draft) }
+            if inviteFailed {
+                Text("Couldn’t create an invitation. Try again.").font(.footnote)
+            }
             Button("Continue") { advance() }
                 .font(.body.weight(.medium)).frame(minHeight: 48)
                 .accessibilityIdentifier("mambo-invite-continue")

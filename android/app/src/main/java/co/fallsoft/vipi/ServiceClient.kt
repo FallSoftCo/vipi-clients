@@ -139,6 +139,10 @@ internal class ServiceClient(
         query: Map<String, String>,
     ) = exchange(method, path, body, device, query, groupProtocol = false)
 
+    suspend fun draftInvitation(): JSONObject =
+        exchange("POST", "/v1/invitations/draft", null, null, emptyMap(),
+            groupProtocol = false, authenticated = false)
+
     override suspend fun groupInboxRequest(
         method: String,
         path: String,
@@ -157,6 +161,7 @@ internal class ServiceClient(
         device: DeviceCredential?,
         query: Map<String, String>,
         groupProtocol: Boolean,
+        authenticated: Boolean = true,
     ): JSONObject {
         require(
             path.startsWith("/v1/") &&
@@ -170,7 +175,7 @@ internal class ServiceClient(
                 query.isEmpty() &&
                 device != null &&
                 capabilityPath.matches(path)
-        var token = authentication.accessToken(userID)
+        var token = if (authenticated) authentication.accessToken(userID) else null
         for (attempt in 0..1) {
             val result =
                 withContext(Dispatchers.IO) {
@@ -190,8 +195,8 @@ internal class ServiceClient(
                         Request.Builder()
                             .url(url)
                             .method(method, content)
-                            .header("Authorization", "Bearer $token")
                             .header("Accept", "application/json")
+                    token?.let { builder.header("Authorization", "Bearer $it") }
                     if (method == "GET" && path == "/v1/messages/pending" && device != null)
                         builder.header("X-Vipi-Chat-Features", "1")
                     if (groupProtocol) builder.header("X-Vipi-Group-Protocol", "1")
@@ -239,14 +244,14 @@ internal class ServiceClient(
             // invitation handler (for example profile_required) retains its account semantics.
             if (
                 method == "POST" &&
-                    path == "/v1/invitations" &&
+                    path in setOf("/v1/invitations", "/v1/invitations/draft") &&
                     result.first == 404 &&
                     !result.second.has("error") &&
                     result.second.optString("detail") == "Not Found"
             )
                 throw ServiceFailure(404, "invitation_endpoint_missing")
             val error = result.second.optString("error", "service_unavailable")
-            if (attempt == 0 && result.first == 401 && error == "sign_in_required")
+            if (authenticated && attempt == 0 && result.first == 401 && error == "sign_in_required")
                 token = authentication.accessToken(userID, token)
             else throw ServiceFailure(result.first, error)
         }

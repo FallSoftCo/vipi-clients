@@ -289,3 +289,91 @@ async def test_sender_global_deletion_hold_and_claimant_auth_errors(invitations,
     }
     async with db.sessions() as s:
         assert (await s.scalars(select(FriendInvitation.claimed_by))).one() is None
+
+
+async def issue_draft(client):
+    response = await client.post("/v1/invitations/draft")
+    assert response.status_code == 200, response.json()
+    result = response.json()
+    return {
+        "token": result["url"].removeprefix(JOIN_ORIGIN),
+        "owner_secret": result["owner_secret"],
+    }
+
+
+async def activate_draft(client, account, draft):
+    return await client.post(
+        "/v1/invitations/activate", headers=auth(account), json=draft
+    )
+
+
+async def test_draft_accepts_recipient_and_inviter_in_either_order(invitations, db):
+    client = invitations
+    first = await issue_draft(client)
+    second = await issue_draft(client)
+    assert first["token"] != first["owner_secret"]
+    assert (await claim(client, "bob", first["token"])).json() == {
+        "error": "profile_required"
+    }
+    assert (await activate_draft(client, "alice", first)).json() == {
+        "error": "profile_required"
+    }
+    await register(client, "bob")
+    await register(client, "eve")
+    pending = await claim(client, "bob", first["token"])
+    assert pending.status_code == 202
+    assert pending.json() == {"status": "awaiting_inviter"}
+    assert (await claim(client, "eve", first["token"])).status_code == 404
+    assert (
+        await activate_draft(client, "eve", first | {"owner_secret": first["token"]})
+    ).status_code == 404
+    alice = await register(client, "alice")
+    for draft in (first, second):
+        assert (await activate_draft(client, "alice", draft)).json() == {
+            "activated": True
+        }
+        assert (await activate_draft(client, "alice", draft)).json() == {
+            "activated": True
+        }
+        assert (await activate_draft(client, "eve", draft)).status_code == 404
+        assert (await claim(client, "alice", draft["token"])).status_code == 404
+        final = await claim(client, "bob", draft["token"])
+        assert final.status_code == 200 and final.json() == {"inviter": alice}
+    async with db.sessions() as session:
+        rows = (await session.scalars(select(FriendInvitation))).all()
+        assert {row.token_hash for row in rows} == {
+            hashlib.sha256(draft["token"].encode()).hexdigest()
+            for draft in (first, second)
+        }
+        assert {row.owner_hash for row in rows} == {
+            hashlib.sha256(draft["owner_secret"].encode()).hexdigest()
+            for draft in (first, second)
+        }
+        assert not await session.scalar(
+            select(func.count()).select_from(PendingMessage)
+        )
+
+
+async def test_pre_signup_drafts_are_bounded_and_expire(invitations, db):
+    client = invitations
+    first = await issue_draft(client)
+    for _ in range(3):
+        await issue_draft(client)
+    assert (await client.post("/v1/invitations/draft")).status_code == 429
+    assert (
+        await client.post("/v1/invitations/draft", json={"key": "unexpected"})
+    ).status_code == 422
+    await register(client, "alice")
+    async with db.sessions.begin() as session:
+        await expire_invitations(session, NOW + timedelta(days=3))
+    assert (await activate_draft(client, "alice", first)).status_code == 404
+
+
+async def test_self_reservation_does_not_consume_draft(invitations):
+    client = invitations
+    draft = await issue_draft(client)
+    alice = await register(client, "alice")
+    await register(client, "bob")
+    assert (await claim(client, "alice", draft["token"])).status_code == 202
+    assert (await activate_draft(client, "alice", draft)).status_code == 200
+    assert (await claim(client, "bob", draft["token"])).json() == {"inviter": alice}
