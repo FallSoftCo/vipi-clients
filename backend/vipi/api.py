@@ -1,6 +1,6 @@
 from contextlib import asynccontextmanager
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
 from fastapi import Depends, FastAPI, Header, Request
@@ -156,7 +156,10 @@ def create_app(
     bot_transport=None,
     notification_transport=None,
     shared_verifier=None,
+    serving_role: Literal["combined", "http", "foreground"] = "combined",
 ):
+    if serving_role not in ("combined", "http", "foreground"):
+        raise ValueError("Invalid Vipi serving role")
     if settings.recovery_hold:
         from .recovery_gate import held_application
 
@@ -185,8 +188,21 @@ def create_app(
         else:
             token_verifier = FixedVerifierSet(primary_verifier, link_verifier)
     now = clock or (lambda: datetime.now(UTC))
+    if serving_role == "foreground":
+        from .foreground_gateway import gateway_app
+
+        return gateway_app(
+            settings,
+            db,
+            token_verifier,
+            now,
+            owned_verifiers,
+            owns_database=database is None,
+        )
     from .subscriptions import Subscriptions
     from .bot import BotGateway
+
+    serve_foreground = serving_role == "combined"
 
     # Only the dedicated compatibility role owns the retained store and bot URLs.
     providers = store_providers
@@ -205,7 +221,8 @@ def create_app(
         try:
             if isinstance(db, Database):
                 await db.check_admission()
-            await events.start()
+            if serve_foreground:
+                await events.start()
             yield
         finally:
             await events.close()
@@ -236,7 +253,8 @@ def create_app(
     app.state.subscriptions = subscriptions
     app.state.bot = bot
     app.state.events = events
-    install_events(app, settings, db, token_verifier, now, events)
+    if serve_foreground:
+        install_events(app, settings, db, token_verifier, now, events)
     from .web_deletion import install as install_web_deletion
 
     install_web_deletion(
@@ -337,7 +355,7 @@ def create_app(
         async with db.sessions() as session:
             await session.execute(text("SELECT 1"))
             if settings.environment in {"staging", "production"}:
-                if not events.ready.is_set():
+                if serve_foreground and not events.ready.is_set():
                     return JSONResponse(
                         {"status": "events_unavailable"}, status_code=503
                     )

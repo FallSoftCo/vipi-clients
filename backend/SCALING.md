@@ -46,3 +46,21 @@ This exercise uses synthetic identity and envelope credentials, real PostgreSQL 
 4. If the switch stalls or a reload/stop response is lost, inspect the original command receipt, on-disk config, master/worker identities, listeners and observed upstreams. Route new traffic back only to a healthy generation compatible with the **current** schema and every already-admitted format. Keep both generations available for accepted work and preserve operation IDs. Schema rollback, stale DB restoration, a force-stop or reissuing a provider request can lose or duplicate work.
 
 The earlier dedicated host study held 4,096 active sockets at 30 sends/s for 150 seconds and 8,192 idle sockets for 100 seconds in its measured configuration. The later media-ingress run covered two Uvicorn workers sharing one POSIX volume behind private TLS. Neither study measured this build at those limits. Use the current workload, admission settings, physical storage and a separate client with enough headroom for the next throughput or cross-host qualification.
+
+## Foreground delivery stream candidate
+
+Run the WebSocket role using the `vipi.foreground_gateway:create` factory. Its public surface is the foreground socket plus readiness and liveness. Compose the independent HTTP role through `create_app(settings, serving_role="http")`. It writes envelopes and commits PostgreSQL wakeups with the foreground listener in the gateway. Route the two roles through separate upstreams and size their database pools and worker budgets together. Both roles share the ordinary message store and access checks.
+
+The new protocol is behind `VIPI_DELIVERY_STREAM_ENABLED` and client negotiation. The app must open `/v1/events` with its normal bearer and device credentials and `X-Vipi-Delivery-Stream: 1`. Apply the same chat-feature and group capability headers used for the HTTPS inbox. Wait for `delivery_ready` version 1 before sending commands. The locked foreground launcher must accept incoming WebSocket frames up to 96 KiB of command payload. The existing launcher uses 512 bytes for the hint protocol.
+
+| Client command | Server result |
+|---|---|
+| `{"type":"send","message":…}` with the direct send request body | `send_ack` after commit, or `send_error` for a known rejection |
+| `{"type":"ack","ids":[…]}` after saving envelopes locally | `delivery_ack` with an outcome per message |
+| `{"type":"status","ids":[…]}` for outstanding sends after reconnect | `delivery_status_batch` for messages owned by this sending device |
+
+The server sends `delivery` frames containing normal encrypted inbox envelopes and `delivery_status` when the recipient acknowledges. Keep durable outbox or timeline state on the client. A disconnected stream replays eligible unacknowledged ciphertext from the inbox. Retry an ambiguous send using the same identity and message ID, and deduplicate redelivered ciphertext by ID before acknowledging. A transport frame and a server commit have different meanings. Only the receiving client's acknowledgement changes delivery state.
+
+The gateway bounds its pending frames and periodically revalidates connected devices in batches. It checks current account and device authority again before durable operations and before emitting sensitive data. PostgreSQL commit notifications wake the gateway, and the durable inbox provides replay after listener loss. This candidate uses the existing notification channel rather than a separate persistent broker. Group submission, contact management, typing submission and read receipts use their existing HTTP routes. Group envelopes can travel over the new stream. Attachment payloads still use the existing ciphertext upload and download routes.
+
+Run `backend/tests/test_delivery_stream.py` against a private PostgreSQL 16 fixture to exercise cross-role delivery, replay, batching and revocation. Native clients must negotiate the new stream and preserve their local commit-before-ack and protected-state handling. Existing store builds use the hint protocol. Pair the transport proof with a native direct/group test before folding the candidate into a release.

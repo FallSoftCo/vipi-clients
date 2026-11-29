@@ -25,12 +25,13 @@ class StreamVerifier(TestVerifier):
         )
 
 
-def application(db, **options):
+def application(db, *, serving_role="combined", **options):
     return create_app(
         settings(**options),
         database=db,
         verifier=StreamVerifier(),
         clock=lambda: NOW,
+        serving_role=serving_role,
     )
 
 
@@ -101,9 +102,12 @@ async def test_stream_is_opt_in_and_revocation_prevents_delivery(db):
 )
 async def test_cross_worker_direct_replay_batch_ack_and_group_delivery(db):
     options = {"delivery_stream_enabled": True, "groups_enabled": True}
-    api_app, gateway = application(db, **options), application(db, **options)
+    api_app = application(db, serving_role="http", **options)
+    sender_gateway = application(db, serving_role="foreground", **options)
+    gateway = application(db, serving_role="foreground", **options)
     async with (
         api_app.router.lifespan_context(api_app),
+        sender_gateway.router.lifespan_context(sender_gateway),
         gateway.router.lifespan_context(gateway),
     ):
         async with httpx.AsyncClient(
@@ -117,7 +121,9 @@ async def test_cross_worker_direct_replay_batch_ack_and_group_delivery(db):
             group = await invite_join(api, group, alice, bob, bob_headers)
             group = await invite_join(api, group, alice, carol, carol_headers)
             first, second = (message(bob, device) for _ in range(2))
-            async with Socket(api_app, stream_headers(alice, groups=True)) as sender:
+            async with Socket(
+                sender_gateway, stream_headers(alice, groups=True)
+            ) as sender:
                 assert await frame(sender) == {"event": "delivery_ready", "version": 1}
                 async with Socket(
                     gateway, stream_headers(bob_headers, groups=True)
@@ -138,7 +144,7 @@ async def test_cross_worker_direct_replay_batch_ack_and_group_delivery(db):
                 await command(sender, {"type": "send", "message": second})
                 assert (await frame(sender))["state"] == "accepted"
                 async with Socket(
-                    api_app, stream_headers(bob_headers, groups=True)
+                    sender_gateway, stream_headers(bob_headers, groups=True)
                 ) as recovered:
                     await frame(recovered)
                     replay = (await frame(recovered))["messages"]
@@ -161,6 +167,11 @@ async def test_cross_worker_direct_replay_batch_ack_and_group_delivery(db):
                     assert [
                         item["state"] for item in (await frame(recovered))["receipts"]
                     ] == ["delivered"] * 2
+                    await command(recovered, {"type": "status", "ids": ids})
+                    assert await frame(recovered) == {
+                        "event": "delivery_status_batch",
+                        "statuses": [],
+                    }
                     await command(sender, {"type": "status", "ids": ids})
                     assert {
                         item["id"] for item in (await frame(sender))["statuses"]
