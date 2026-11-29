@@ -155,6 +155,7 @@ struct LanguageDownloadView: View {
     var requestedPair: TranslationPair? = nil
     var onboardingContinue: (() -> Void)? = nil
     @Environment(AppState.self) private var state
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.scenePhase) private var scenePhase
     @State private var preparation = LanguagePreparation()
     @State private var availableVoices: Set<String>?
@@ -244,17 +245,14 @@ struct LanguageDownloadView: View {
             }
             if let onboardingContinue {
                 Section {
-                    if preparation.availability == .installed {
-                        PrimaryButton(title: "Continue", action: onboardingContinue)
-                            .accessibilityIdentifier("mambo-downloads-continue")
-                    } else {
-                        Button("Skip", action: onboardingContinue)
-                            .frame(minHeight: 44)
-                            .disabled(preparation.busy)
-                            .accessibilityIdentifier("mambo-downloads-skip")
+                    if typeSize.isAccessibilitySize {
+                        onboardingAction(onboardingContinue)
+                    }
+                    if preparation.availability != .installed {
                         Text("You can download languages later in Settings. You can still send and read messages.")
                             .font(.callout)
                             .foregroundStyle(VipiDesign.secondary)
+                            .listRowBackground(Color.clear)
                     }
                 }
             } else {
@@ -264,8 +262,17 @@ struct LanguageDownloadView: View {
                 LanguagePreparationTask(request: request, preparation: preparation).id(request.id)
             }
         }
+        .listSectionSpacing(onboardingContinue == nil ? .default : .compact)
         .scrollContentBackground(.hidden)
         .background(VipiDesign.canvas)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            if let onboardingContinue, !typeSize.isAccessibilitySize {
+                onboardingAction(onboardingContinue)
+                    .padding(.horizontal, 20)
+                    .padding(.vertical, 8)
+                    .background(VipiDesign.canvas)
+            }
+        }
         .frame(maxWidth: 760).frame(maxWidth: .infinity).background(VipiDesign.canvas)
         .navigationTitle("Your languages").navigationBarTitleDisplayMode(.inline)
         .task(id: pair) { await preparation.refresh(pair) }
@@ -288,6 +295,24 @@ struct LanguageDownloadView: View {
             )
         }
     }
+    @ViewBuilder private func onboardingAction(_ action: @escaping () -> Void) -> some View {
+        if preparation.availability == .installed {
+            PrimaryButton(title: "Continue", action: action)
+                .accessibilityIdentifier("mambo-downloads-continue")
+        } else {
+            Button(action: action) {
+                Text("Skip")
+                    .font(.body.weight(.semibold))
+                    .foregroundStyle(VipiDesign.highlight)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+            .disabled(preparation.busy)
+            .accessibilityIdentifier("mambo-downloads-skip")
+        }
+    }
+
     private var removalSection: some View {
         Section {
             if preparation.provider == .mlKit {
