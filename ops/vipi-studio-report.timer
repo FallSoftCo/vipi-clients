@@ -1,0 +1,10 @@
+[Unit]
+Description=Refresh Vipi Studio report incrementally every 5 minutes (zero live Postgres queries)
+
+[Timer]
+OnBootSec=30s
+OnUnitInactiveSec=5min
+AccuracySec=5s
+
+[Install]
+WantedBy=timers.target

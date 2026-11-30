@@ -5,7 +5,9 @@ import base64
 import hashlib
 import hmac
 import json
+import os
 import re
+import tempfile
 import time
 from datetime import UTC, datetime, timedelta
 from pathlib import Path
@@ -497,6 +499,22 @@ async def process_pushes(
     return counts
 
 
+def _write_push_gauges(path: Path, payload: dict) -> None:
+    """Publish aggregate in-memory worker counters without querying Postgres."""
+    try:
+        path.parent.mkdir(parents=True, exist_ok=True)
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, delete=False, mode="w", encoding="utf-8"
+        ) as dest:
+            json.dump(payload, dest, separators=(",", ":"))
+            dest.flush()
+            os.fchmod(dest.fileno(), 0o644)
+        os.replace(dest.name, path)
+    except OSError:
+        # Telemetry must never interrupt push delivery.
+        pass
+
+
 async def main():
     from .config import Settings
 
@@ -504,6 +522,10 @@ async def main():
     if settings.recovery_hold:
         # Do not construct database/provider clients or dispatch/expire records.
         return
+    gauge_env = os.environ.get("VIPI_PUSH_GAUGE_PATH", "").strip()
+    gauge_path = Path(gauge_env) if gauge_env else None
+    totals = {"sent": 0, "invalid": 0, "retry": 0, "discarded": 0, "lease_lost": 0}
+    last_gauge_write = 0.0
     db = Database(settings.database_url)
     try:
         await db.check_admission()
@@ -513,7 +535,7 @@ async def main():
     providers = PushProviders(settings)
     try:
         while True:
-            await asyncio.gather(
+            batches = await asyncio.gather(
                 *(
                     process_pushes(
                         db,
@@ -526,6 +548,23 @@ async def main():
                     for _ in range(4)
                 )
             )
+            if gauge_path is not None:
+                cycle = {k: sum(batch[k] for batch in batches) for k in totals}
+                for k, val in cycle.items():
+                    totals[k] += val
+                mono = time.monotonic()
+                if any(cycle.values()) or mono - last_gauge_write >= 15.0:
+                    _write_push_gauges(
+                        gauge_path,
+                        {
+                            "asOf": datetime.now(UTC)
+                            .isoformat(timespec="seconds")
+                            .replace("+00:00", "Z"),
+                            "lastCycle": cycle,
+                            "totals": dict(totals),
+                        },
+                    )
+                    last_gauge_write = mono
             await asyncio.sleep(1)
     finally:
         await providers.close()
