@@ -1,11 +1,14 @@
 # Store candidate and capacity notes — November 30, 2026
 
-This is a release candidate, not an upload receipt. Android version code 37 and
-iOS build 15 include the two-sided friend invitation work on top of the
-November 29 client release source. The Play build 36 change is still under
-review. The prior iOS build 14 receipt proves a local signed export only; its
-upload click returned no accepted result. Do not withdraw or replace either
-store version until the new signed artifacts pass verification.
+The current store submissions are Android `1.0.37` (`versionCode 38`) and
+iOS `1.0` (`build 16`), which include the two-sided friend invitation work,
+client-side Bunny CDN direct-transfer hardening, and the updated Guava & Ink
+identity (`vipi` wordmark icon and editorial App Clip header card) on top of
+the November 29 client release source. Both stores are submitted and awaiting
+review (`Changes in review` on Google Play; `Waiting for Review` on App Store
+Connect). The earlier `RELEASE_READINESS` snapshot below preserves the
+bounded synthetic capacity and cost baselines recorded before the Bunny media
+offload.
 
 ## Backend load evidence
 
@@ -48,16 +51,16 @@ roster locking and idempotence. The measured group results above exercise that
 path.
 
 Media is ciphertext at rest and in transit, with recipient grants and bounded
-streaming. Current caps are approximately 32 MiB per blob, 134 MiB per owner,
-1 GiB total, 8,192 live blobs, and two concurrent transfers. Thumbnails are
-client-generated. The full original image/video is not consistently resized
-or transcoded; group recipients increase network egress; there is no resumable
-range protocol or shared object store. Production media currently lives on the
-single host's local filesystem. Do not raise limits or move it until shared
-storage, retention/deletion, backup exclusions, integrity and encryption are
-qualified together. Useful next work is client-side size/quality choices,
-resumable authenticated ciphertext chunks, per-host transfer/egress metrics,
-and a shared encrypted object store tested with recipient authorization.
+streaming. Per-blob and per-owner caps remain approximately 32 MiB per blob
+and 134 MiB (32 live blobs) per owner. Thumbnails are client-generated, and
+clients verify exact `ciphertext_bytes` and `ciphertext_sha256` locally on every
+download. In production (`/opt/vipi-release-20261130-r02` on
+`fallsoft-production`), encrypted media now offloads to Bunny Storage +
+Token-Auth Pull Zone + Upload Edge Script (`media_backend="bunny"`), with
+out-of-transaction remote verification/cleanup and per-owner row locking instead
+of global database advisory locks or single-host local media storage. Useful
+next work remains client-side size/quality choices, resumable authenticated
+ciphertext chunks, and per-host transfer/egress metrics.
 
 ## Cost and price scenarios
 
