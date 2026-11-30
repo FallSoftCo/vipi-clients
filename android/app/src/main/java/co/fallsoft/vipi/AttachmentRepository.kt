@@ -9,10 +9,13 @@ import android.provider.OpenableColumns
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
+import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
@@ -419,32 +422,53 @@ internal class AttachmentRepository(
     ) {
         manifest.validate()
         for (part in listOfNotNull(manifest.original, manifest.thumbnail)) {
-            val response =
-                api.request(
-                    "POST",
-                    "/v1/media/uploads",
-                    JSONObject()
-                        .put("id", part.blobId)
-                        .put("ciphertext_bytes", part.ciphertextBytes)
-                        .put("ciphertext_sha256", part.ciphertextSHA256),
-                    device,
-                )
+            ensurePartUploaded(part, api, bytes, device)
+        }
+    }
+
+    private suspend fun ensurePartUploaded(
+        part: MediaPart,
+        api: ChatTransport,
+        bytes: CiphertextTransport,
+        device: DeviceCredential,
+    ) {
+        val body =
+            JSONObject()
+                .put("id", part.blobId)
+                .put("ciphertext_bytes", part.ciphertextBytes)
+                .put("ciphertext_sha256", part.ciphertextSHA256)
+        for (attempt in 0..1) {
+            val response = api.request("POST", "/v1/media/uploads", body, device)
             require(
                 response.getString("id") == part.blobId.toString() &&
                     response.getLong("ciphertext_bytes") == part.ciphertextBytes &&
                     response.getString("ciphertext_sha256") == part.ciphertextSHA256
             )
             when (response.getString("state")) {
-                "ready" -> Unit
+                "ready" -> return
                 "uploading" -> {
                     val uploadUrl = response.optString("upload_url", "")
-                    if (uploadUrl.isNotEmpty()) {
+                    if (uploadUrl.isEmpty()) {
+                        bytes.upload(part, ciphertext(part), device)
+                        return
+                    }
+                    try {
                         bytes.uploadDirect(
                             part,
                             ciphertext(part),
                             uploadUrl,
                             response.optString("upload_method", "PUT"),
                         )
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (error: ServiceFailure) {
+                        if (attempt == 0 && (error.status == 403 || error.status >= 500)) continue
+                        throw error
+                    } catch (error: IOException) {
+                        if (attempt == 0) continue
+                        throw error
+                    }
+                    try {
                         val completed =
                             api.request(
                                 "POST",
@@ -458,8 +482,17 @@ internal class AttachmentRepository(
                                 completed.getLong("ciphertext_bytes") == part.ciphertextBytes &&
                                 completed.getString("ciphertext_sha256") == part.ciphertextSHA256
                         )
-                    } else {
-                        bytes.upload(part, ciphertext(part), device)
+                        return
+                    } catch (error: ServiceFailure) {
+                        if (
+                            attempt == 0 &&
+                                error.status == 409 &&
+                                error.code == "media_upload_incomplete"
+                        ) {
+                            delay(250)
+                            continue
+                        }
+                        throw error
                     }
                 }
                 else -> throw ServiceFailure(404, "media_unavailable")
