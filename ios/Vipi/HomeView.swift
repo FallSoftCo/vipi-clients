@@ -204,6 +204,9 @@ struct HomeView: View {
                                     Text("Find a friend by username or send them an invite.").font(
                                         .title2.weight(.semibold)
                                     ).fixedSize(horizontal: false, vertical: true)
+                                    Text("Your friend can write in their own language—Vipi translates on your phone.")
+                                        .font(.body).foregroundStyle(VipiDesign.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
                                 }
                             }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 60)
                         }
@@ -1152,6 +1155,9 @@ enum FriendInvitation {
                     "Chat with me on Vipi and learn words as we talk. My username is @\(legacy). After signing in, choose New chat and find my username.\n\(url.absoluteString)"
             )
         }
-        return String(localized: "Chat with me on Vipi. I’m @\(username).\n\(url.absoluteString)")
+        return String(
+            localized:
+                "Chat with me on Vipi—just text in your own language. I’m @\(username).\n\(url.absoluteString)"
+        )
     }
 }

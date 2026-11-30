@@ -239,7 +239,8 @@ struct OnboardingView: View {
     private var invitePage: some View {
         fullPage {
             onboardingCopy(
-                "Invite a friend", "Invite a friend, then chat daily to build a streak.",
+                "Invite a friend",
+                "Invite any friend—even if they only text in their own language, Vipi translates their replies on your phone.",
                 titleIdentifier: "mambo-invite-title")
             Spacer(minLength: 20)
             Button {
@@ -251,7 +252,10 @@ struct OnboardingView: View {
                         let url = try await state.invitations.createDraftLink()
                         outgoingInvite = .make(
                             channel: .share,
-                            body: String(localized: "Join me on Vipi.") + "\n" + url.absoluteString)
+                            body: String(
+                                localized:
+                                    "Chat with me on Vipi—just text in your own language and I’ll read it in my practice language."
+                            ) + "\n" + url.absoluteString)
                     } catch let error as ServiceFailure where error.status == 404 || error.status == 503 {
                         outgoingInvite = .make(channel: .share, body: MamboOnboardingCopy.shareMessage)
                     } catch {
