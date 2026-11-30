@@ -29,6 +29,7 @@ async def main():
     except BaseException:
         await db.close()
         raise
+    store = None
     try:
         now = datetime.now(UTC)
         async with db.sessions.begin() as session:
@@ -71,6 +72,8 @@ async def main():
         # provider-user jobs using whichever shared identity environment is live.
 
     finally:
+        if store is not None:
+            await store.aclose()
         await db.close()
 
 

@@ -246,6 +246,19 @@ class CiphertextStore:
                 digest.update(chunk)
         return count == expected_size and digest.hexdigest() == expected_hash
 
+    async def aclose(self):
+        return None
+
+
+class _SyncToAsyncTransport(httpx.AsyncBaseTransport):
+    """Wrap a sync test transport so pooled AsyncClient code exercises it uniformly."""
+
+    def __init__(self, sync_transport):
+        self._sync = sync_transport
+
+    async def handle_async_request(self, request):
+        return self._sync.handle_request(request)
+
 
 class BunnyCiphertextStore:
     """Off-host ciphertext store backed by Bunny Storage + Token-Auth Pull Zone."""
@@ -272,6 +285,7 @@ class BunnyCiphertextStore:
         self.upload_origin = upload_origin.rstrip("/")
         self.upload_secret = upload_secret
         self.transport = transport
+        self._async_client = None
 
     @classmethod
     def configured(cls, settings, *, transport=None):
@@ -308,11 +322,60 @@ class BunnyCiphertextStore:
         token = base64.urlsafe_b64encode(digest).decode().rstrip("=")
         return f"{self.pull_zone_url}{path}?token={token}&expires={exp}"
 
+    def _async_http(self):
+        if self._async_client is None:
+            kwargs = {
+                "timeout": 15.0,
+                "limits": httpx.Limits(
+                    max_connections=64, max_keepalive_connections=32
+                ),
+            }
+            if self.transport is not None:
+                kwargs["transport"] = (
+                    self.transport
+                    if isinstance(self.transport, httpx.AsyncBaseTransport)
+                    else _SyncToAsyncTransport(self.transport)
+                )
+            self._async_client = httpx.AsyncClient(**kwargs)
+        return self._async_client
+
+    async def aclose(self):
+        if self._async_client is not None:
+            client, self._async_client = self._async_client, None
+            await client.aclose()
+
     def _client(self):
         kwargs = {"timeout": 15.0}
         if self.transport is not None:
             kwargs["transport"] = self.transport
         return httpx.Client(**kwargs)
+
+    @staticmethod
+    def _matches_describe(response, expected_size, expected_hash):
+        if response.status_code != 200:
+            return False
+        try:
+            info = response.json()
+        except ValueError:
+            return False
+        return (
+            info.get("Length") == expected_size
+            and str(info.get("Checksum", "")).lower() == expected_hash
+        )
+
+    async def finalized_matches_async(self, ident, expected_size, expected_hash):
+        url = (
+            f"https://{self.storage_host}/{self.storage_zone}/{self.object_name(ident)}"
+        )
+        try:
+            response = await self._async_http().request(
+                "DESCRIBE",
+                url,
+                headers={"AccessKey": self.storage_access_key},
+            )
+        except httpx.HTTPError:
+            return False
+        return self._matches_describe(response, expected_size, expected_hash)
 
     def finalized_matches(self, ident, expected_size, expected_hash):
         url = (
@@ -327,16 +390,19 @@ class BunnyCiphertextStore:
                 )
         except httpx.HTTPError:
             return False
-        if response.status_code != 200:
-            return False
-        try:
-            info = response.json()
-        except ValueError:
-            return False
-        return (
-            info.get("Length") == expected_size
-            and str(info.get("Checksum", "")).lower() == expected_hash
+        return self._matches_describe(response, expected_size, expected_hash)
+
+    async def remove_async(self, ident):
+        url = (
+            f"https://{self.storage_host}/{self.storage_zone}/{self.object_name(ident)}"
         )
+        try:
+            response = await self._async_http().delete(
+                url, headers={"AccessKey": self.storage_access_key}
+            )
+        except httpx.HTTPError:
+            return False
+        return response.status_code in {200, 204, 404}
 
     def remove(self, ident):
         url = (
@@ -629,10 +695,40 @@ async def expire_media(session, store, now, limit=100):
 async def drain_cleanup(db, store, limit=100, *, ident=None):
     """Retry-safe removal: only committed intents; failures retain the intent.
 
-    Hold its row lock through fsync. A crash before SQL commit repeats unlink;
-    a crash before the deletion transaction commits never reaches this worker.
+    Hold its row lock through fsync (or remote delete). A crash before SQL
+    commit repeats unlink; a crash before the deletion transaction commits never
+    reaches this worker.
     """
     removed = 0
+    if store.is_remote:
+        # Never hold a Postgres write transaction open across remote HTTP DELETEs.
+        async with db.sessions() as session:
+            query = (
+                select(MediaCleanup.blob_id)
+                .order_by(MediaCleanup.created_at)
+                .limit(limit)
+            )
+            if ident is not None:
+                query = query.where(MediaCleanup.blob_id == ident)
+            blob_ids = list((await session.scalars(query)).all())
+        if not blob_ids:
+            return 0
+        sem = asyncio.Semaphore(8)
+
+        async def _delete_one(bid):
+            async with sem:
+                return bid if await store.remove_async(bid) else None
+
+        results = await asyncio.gather(*(_delete_one(bid) for bid in blob_ids))
+        deleted_ids = [bid for bid in results if bid is not None]
+        if deleted_ids:
+            async with db.sessions.begin() as session:
+                res = await session.execute(
+                    delete(MediaCleanup).where(MediaCleanup.blob_id.in_(deleted_ids))
+                )
+                removed = res.rowcount or len(deleted_ids)
+        return removed
+
     async with db.sessions.begin() as session:
         query = select(MediaCleanup).order_by(MediaCleanup.created_at).limit(limit)
         if ident is not None:
@@ -714,6 +810,41 @@ def install(
                 "device_id": device.id if device else None,
             }
 
+    async def reconcile_remote(ident_str, request, p):
+        """Verify Bunny Storage out-of-transaction so no DB lock spans network I/O."""
+        async with db.sessions() as session:
+            user, device = await identity(session, request, p)
+            blob = await owner_blob(
+                session, ident_str, user.id, device.id, now(), lock=False
+            )
+            if blob.state == "ready":
+                return metadata(blob), True
+            expected_size = blob.ciphertext_bytes
+            expected_hash = blob.ciphertext_sha256
+            user_id, device_id = user.id, device.id
+
+        matched = await store.finalized_matches_async(
+            ident_str, expected_size, expected_hash
+        )
+        if not matched:
+            async with db.sessions() as session:
+                blob = await owner_blob(
+                    session, ident_str, user_id, device_id, now(), lock=False
+                )
+                return upload_metadata(blob), blob.state == "ready"
+
+        async with db.sessions.begin() as session:
+            blob = await owner_blob(
+                session, ident_str, user_id, device_id, now(), lock=True
+            )
+            if (
+                blob.state == "uploading"
+                and blob.ciphertext_bytes == expected_size
+                and blob.ciphertext_sha256 == expected_hash
+            ):
+                blob.state, blob.upload_token, blob.lease_until = "ready", None, None
+            return upload_metadata(blob), blob.state == "ready"
+
     @app.post("/v1/media/uploads")
     async def create_upload(
         body: UploadInput, request: Request, p: Annotated[Principal, Depends(principal)]
@@ -722,9 +853,11 @@ def install(
         await rate(p, "media-create", 30)
         if body.ciphertext_bytes > settings.media_max_bytes:
             raise DeliveryError("media_too_large", 413)
+        needs_remote_reconcile = False
         async with db.sessions.begin() as session:
             user, device = await identity(session, request, p)
-            await lock_capacity(session)
+            if not store.is_remote:
+                await lock_capacity(session)
             await session.execute(
                 select(User).where(User.id == user.id).with_for_update()
             )
@@ -747,44 +880,59 @@ def install(
                     or utc(existing.expires_at) <= now()
                 ):
                     raise DeliveryError("media_unavailable", 404)
-                await recover_finalized(existing, store)
-                return upload_metadata(existing)
-            if settings.media_draining:
-                raise DeliveryError("media_draining", 503)
-            used = await session.scalar(
-                select(func.coalesce(func.sum(MediaBlob.ciphertext_bytes), 0)).where(
-                    MediaBlob.owner_id == user.id,
-                    MediaBlob.expires_at > now(),
-                    MediaBlob.state.in_(["uploading", "ready"]),
+                if store.is_remote:
+                    if existing.state == "ready":
+                        return upload_metadata(existing)
+                    needs_remote_reconcile = True
+                else:
+                    await recover_finalized(existing, store)
+                    return upload_metadata(existing)
+            else:
+                if settings.media_draining:
+                    raise DeliveryError("media_draining", 503)
+                used = await session.scalar(
+                    select(
+                        func.coalesce(func.sum(MediaBlob.ciphertext_bytes), 0)
+                    ).where(
+                        MediaBlob.owner_id == user.id,
+                        MediaBlob.expires_at > now(),
+                        MediaBlob.state.in_(["uploading", "ready"]),
+                    )
                 )
-            )
-            count = await session.scalar(
-                select(func.count())
-                .select_from(MediaBlob)
-                .where(
-                    MediaBlob.owner_id == user.id,
-                    MediaBlob.expires_at > now(),
-                    MediaBlob.state.in_(["uploading", "ready"]),
+                count = await session.scalar(
+                    select(func.count())
+                    .select_from(MediaBlob)
+                    .where(
+                        MediaBlob.owner_id == user.id,
+                        MediaBlob.expires_at > now(),
+                        MediaBlob.state.in_(["uploading", "ready"]),
+                    )
                 )
-            )
-            if count >= 32 or used + body.ciphertext_bytes > settings.media_owner_bytes:
-                raise DeliveryError("media_storage_full", 429)
-            await check_capacity(
-                session, store, settings, new_bytes=body.ciphertext_bytes
-            )
-            blob = MediaBlob(
-                id=str(body.id),
-                owner_id=user.id,
-                owner_device_id=device.id,
-                ciphertext_bytes=body.ciphertext_bytes,
-                ciphertext_sha256=body.ciphertext_sha256,
-                created_at=now(),
-                expires_at=now() + timedelta(hours=72),
-                state="uploading",
-            )
-            session.add(blob)
-            await session.flush()
-            return upload_metadata(blob)
+                if (
+                    count >= 32
+                    or used + body.ciphertext_bytes > settings.media_owner_bytes
+                ):
+                    raise DeliveryError("media_storage_full", 429)
+                if not store.is_remote:
+                    await check_capacity(
+                        session, store, settings, new_bytes=body.ciphertext_bytes
+                    )
+                blob = MediaBlob(
+                    id=str(body.id),
+                    owner_id=user.id,
+                    owner_device_id=device.id,
+                    ciphertext_bytes=body.ciphertext_bytes,
+                    ciphertext_sha256=body.ciphertext_sha256,
+                    created_at=now(),
+                    expires_at=now() + timedelta(hours=72),
+                    state="uploading",
+                )
+                session.add(blob)
+                await session.flush()
+                return upload_metadata(blob)
+        if needs_remote_reconcile:
+            payload, _ = await reconcile_remote(str(body.id), request, p)
+            return payload
 
     @app.get("/v1/media/uploads/{ident}")
     async def upload_status(
@@ -792,6 +940,9 @@ def install(
     ):
         enabled()
         await rate(p, "media-status", 120)
+        if store.is_remote:
+            payload, _ = await reconcile_remote(str(ident), request, p)
+            return payload
         async with db.sessions.begin() as session:
             user, device = await identity(session, request, p)
             blob = await owner_blob(
@@ -806,6 +957,11 @@ def install(
     ):
         enabled()
         await rate(p, "media-complete", 60)
+        if store.is_remote:
+            payload, ready = await reconcile_remote(str(ident), request, p)
+            if not ready:
+                raise DeliveryError("media_upload_incomplete", 409)
+            return payload
         async with db.sessions.begin() as session:
             user, device = await identity(session, request, p)
             blob = await owner_blob(
@@ -1019,3 +1175,5 @@ def install(
                 "Cache-Control": "no-store",
             },
         )
+
+    return store

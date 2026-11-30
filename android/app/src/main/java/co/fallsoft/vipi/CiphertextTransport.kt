@@ -228,36 +228,67 @@ internal class CiphertextTransport(
         part.validate()
         require(destination.parentFile?.isDirectory == true)
         if (base.isHttps) {
-            val signedUrl = fetchDownloadUrl(part, device)
-            return if (signedUrl != null) {
-                downloadStream(
-                    part,
-                    Request.Builder().url(validatedExternalUrl(signedUrl)).get().build(),
-                    requireHashHeader = false,
-                    destination = destination,
-                )
-            } else {
-                downloadOriginCiphertext(part, destination, device)
-            }
+            return downloadRemoteWithRefresh(
+                part,
+                destination,
+                device,
+                allowOriginFallback = true,
+            )
         }
         return try {
             downloadOriginCiphertext(part, destination, device)
         } catch (error: ServiceFailure) {
             if (error.status == 409 && error.code == "media_direct_download_required") {
-                val signedUrl =
-                    requireNotNull(fetchDownloadUrl(part, device)) {
-                        "Missing signed download URL"
-                    }
-                downloadStream(
+                downloadRemoteWithRefresh(
                     part,
-                    Request.Builder().url(validatedExternalUrl(signedUrl)).get().build(),
-                    requireHashHeader = false,
-                    destination = destination,
+                    destination,
+                    device,
+                    allowOriginFallback = false,
                 )
             } else {
                 throw error
             }
         }
+    }
+
+    private suspend fun downloadRemoteWithRefresh(
+        part: MediaPart,
+        destination: File,
+        device: DeviceCredential,
+        allowOriginFallback: Boolean,
+    ): File {
+        for (attempt in 0..1) {
+            val signedUrl = fetchDownloadUrl(part, device)
+            if (signedUrl == null) {
+                if (allowOriginFallback) {
+                    return downloadOriginCiphertext(part, destination, device)
+                }
+                throw ServiceFailure(0, "invalid_media_response")
+            }
+            val req =
+                Request.Builder()
+                    .url(validatedExternalUrl(signedUrl))
+                    .header("Accept-Encoding", "identity")
+                    .get()
+                    .build()
+            try {
+                return downloadStream(
+                    part,
+                    req,
+                    requireHashHeader = false,
+                    destination = destination,
+                )
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: ServiceFailure) {
+                if (attempt == 0 && (error.status == 403 || error.status >= 500)) continue
+                throw error
+            } catch (error: IOException) {
+                if (attempt == 0) continue
+                throw error
+            }
+        }
+        throw ServiceFailure(0, "media_unavailable")
     }
 
     private suspend fun fetchDownloadUrl(part: MediaPart, device: DeviceCredential): String? =
@@ -304,7 +335,11 @@ internal class CiphertextTransport(
     ): File =
         execute(req) { response, active ->
             checked(response)
-            require(response.header("Content-Length")?.toLongOrNull() == part.ciphertextBytes)
+            val contentLength = response.header("Content-Length")?.toLongOrNull()
+            require(
+                (!requireHashHeader && contentLength == null) ||
+                    contentLength == part.ciphertextBytes
+            )
             if (requireHashHeader) {
                 require(response.header("X-Ciphertext-SHA256") == part.ciphertextSHA256)
             }

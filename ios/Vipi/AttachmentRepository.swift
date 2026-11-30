@@ -188,27 +188,57 @@ final class AttachmentRepository: Sendable {
     ) async throws {
         try manifest.validate()
         for part in [manifest.original] + (manifest.thumbnail.map { [$0] } ?? []) {
-            let body = try JSONSerialization.data(withJSONObject: [
-                "id": part.blobID,
-                "ciphertext_bytes": part.ciphertextBytes, "ciphertext_sha256": part.ciphertextSHA256
-            ])
+            try await ensurePartUploaded(part, api: api, bytes: bytes, device: device)
+        }
+    }
+    @MainActor private func ensurePartUploaded(
+        _ part: MediaPart, api: any ChatTransport,
+        bytes: CiphertextTransport, device: DeviceCredential
+    ) async throws {
+        let body = try JSONSerialization.data(withJSONObject: [
+            "id": part.blobID,
+            "ciphertext_bytes": part.ciphertextBytes, "ciphertext_sha256": part.ciphertextSHA256
+        ])
+        for attempt in 0...1 {
+            try Task.checkCancellation()
             let state: MediaUploadState = try await api.request("POST", "/v1/media/uploads", body: body, device: device)
             guard state.matches(part) else { throw ServiceFailure(status: 0, code: "invalid_media_response") }
             switch state.state {
-            case "ready": break
+            case "ready":
+                return
             case "uploading":
-                if let uploadURL = state.upload_url {
+                guard let uploadURL = state.upload_url else {
+                    _ = try await bytes.upload(part, source: ciphertext(part), device: device)
+                    return
+                }
+                do {
                     try await bytes.uploadDirect(
                         part, source: ciphertext(part), to: uploadURL, method: state.upload_method ?? "PUT")
+                } catch is CancellationError {
+                    throw CancellationError()
+                } catch let error as ServiceFailure
+                    where attempt == 0 && (error.status == 403 || error.status >= 500)
+                {
+                    // Refresh signed upload ticket or recover if Bunny already stored the object.
+                    continue
+                } catch is URLError where attempt == 0 {
+                    continue
+                }
+                do {
                     let completed: MediaUploadState = try await api.request(
                         "POST", "/v1/media/uploads/\(part.blobID)/complete", body: nil, device: device)
                     guard completed.state == "ready", completed.matches(part) else {
                         throw ServiceFailure(status: 0, code: "invalid_media_response")
                     }
-                } else {
-                    _ = try await bytes.upload(part, source: ciphertext(part), device: device)
+                    return
+                } catch let error as ServiceFailure
+                    where attempt == 0 && error.status == 409 && error.code == "media_upload_incomplete"
+                {
+                    try await Task.sleep(for: .milliseconds(250))
+                    continue
                 }
-            default: throw ServiceFailure(status: 404, code: "media_unavailable")
+            default:
+                throw ServiceFailure(status: 404, code: "media_unavailable")
             }
         }
     }

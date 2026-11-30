@@ -175,23 +175,41 @@ final class CiphertextTransport: Sendable {
     func download(_ part: MediaPart, destination: URL, device: DeviceCredential) async throws -> URL {
         try part.validate()
         if endpoint.scheme?.lowercased() == "https" {
-            let descriptor = try await fetchDownloadDescriptor(part, device: device)
-            if let rawURL = descriptor.url {
-                return try await downloadStream(
-                    part, request: URLRequest(url: try validatedExternalURL(rawURL)),
-                    requireHashHeader: false, destination: destination)
-            }
-            return try await downloadOriginCiphertext(part, destination: destination, device: device)
+            return try await downloadRemoteWithRefresh(part, destination: destination, device: device)
         }
         do {
             return try await downloadOriginCiphertext(part, destination: destination, device: device)
-        } catch let error as ServiceFailure where error.status == 409 && error.code == "media_direct_download_required" {
-            let descriptor = try await fetchDownloadDescriptor(part, device: device)
-            guard let rawURL = descriptor.url else { throw ServiceFailure(status: 0, code: "invalid_media_response") }
-            return try await downloadStream(
-                part, request: URLRequest(url: try validatedExternalURL(rawURL)),
-                requireHashHeader: false, destination: destination)
+        } catch let error as ServiceFailure where error.status == 409 && error.code == "media_direct_download_required"
+        {
+            return try await downloadRemoteWithRefresh(part, destination: destination, device: device)
         }
+    }
+    private func downloadRemoteWithRefresh(_ part: MediaPart, destination: URL, device: DeviceCredential) async throws
+        -> URL
+    {
+        for attempt in 0...1 {
+            try Task.checkCancellation()
+            let descriptor = try await fetchDownloadDescriptor(part, device: device)
+            guard let rawURL = descriptor.url else {
+                if attempt == 0, endpoint.scheme?.lowercased() == "https" {
+                    return try await downloadOriginCiphertext(part, destination: destination, device: device)
+                }
+                throw ServiceFailure(status: 0, code: "invalid_media_response")
+            }
+            var request = URLRequest(url: try validatedExternalURL(rawURL))
+            request.setValue("identity", forHTTPHeaderField: "Accept-Encoding")
+            do {
+                return try await downloadStream(
+                    part, request: request, requireHashHeader: false, destination: destination)
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch let error as ServiceFailure where attempt == 0 && (error.status == 403 || error.status >= 500) {
+                continue
+            } catch is URLError where attempt == 0 {
+                continue
+            }
+        }
+        throw ServiceFailure(status: 0, code: "media_unavailable")
     }
     private func fetchDownloadDescriptor(_ part: MediaPart, device: DeviceCredential) async throws
         -> MediaDownloadDescriptor
@@ -240,7 +258,8 @@ final class CiphertextTransport: Sendable {
         if !(200...299).contains(response.statusCode) {
             try checked(response, body: try await smallBody(stream))
         }
-        guard response.expectedContentLength == Int64(part.ciphertextBytes),
+        let knownLength = response.expectedContentLength
+        guard (!requireHashHeader && knownLength < 0) || knownLength == Int64(part.ciphertextBytes),
             !requireHashHeader || response.value(forHTTPHeaderField: "X-Ciphertext-SHA256") == part.ciphertextSHA256
         else {
             throw MediaCryptography.Failure.authentication

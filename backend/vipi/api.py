@@ -239,6 +239,8 @@ def create_app(
                 await owned.close()
             if database is None:
                 await db.close()
+            if getattr(app.state, "media_store", None) is not None:
+                await app.state.media_store.aclose()
 
     app = FastAPI(
         title="Vipi service",
@@ -354,7 +356,9 @@ def create_app(
 
     from .media import install as install_media
 
-    install_media(app, settings, db, principal, user_for, phone_for, rate, now)
+    app.state.media_store = install_media(
+        app, settings, db, principal, user_for, phone_for, rate, now
+    )
 
     @app.get("/health/live")
     async def live():
