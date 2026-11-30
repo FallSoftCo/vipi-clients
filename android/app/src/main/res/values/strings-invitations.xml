@@ -1,5 +1,5 @@
 <resources>
-    <string name="onboarding_personal_invite">Join me on Vipi.\n%1$s</string>
+    <string name="onboarding_personal_invite">Chat with me on Vipi—just text in your own language and I’ll read it in my practice language.\n%1$s</string>
     <string name="invitation_waiting_for_friend">Your invitation is saved. You can open the chat after your friend signs up.</string>
     <string name="dismiss_friend_invitation">Dismiss invitation</string>
     <string name="invitation_sign_in">Sign in to open your friend’s chat</string>

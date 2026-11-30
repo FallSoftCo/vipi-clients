@@ -364,6 +364,12 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                             lineHeight = 29.sp,
                                             fontWeight = FontWeight.SemiBold,
                                         )
+                                        Spacer(Modifier.height(10.dp))
+                                        Text(
+                                            stringResource(R.string.inbox_empty_any_friend),
+                                            textAlign = TextAlign.Center,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                         if (!canCompose) Spacer(Modifier.height(16.dp))
                                         if (!canCompose)
                                             Button(
@@ -381,6 +387,13 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                                     style = MaterialTheme.typography.titleMedium,
                                                 )
                                             }
+                                        Spacer(Modifier.height(8.dp))
+                                        TextButton(
+                                            onClick = { model.openGuide() },
+                                            modifier = Modifier.testTag("inbox-empty-tour"),
+                                        ) {
+                                            Text(stringResource(R.string.mambo_reentry))
+                                        }
                                     }
                                 }
                         }

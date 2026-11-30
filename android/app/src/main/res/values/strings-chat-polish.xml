@@ -16,4 +16,5 @@
         <item quantity="other">%1$s unread messages</item>
     </plurals>
     <string name="inbox_find_or_invite">Find a friend by username or send them an invite.</string>
+    <string name="inbox_empty_any_friend">Your friend can write in their own language—Vipi translates on your phone.</string>
 </resources>

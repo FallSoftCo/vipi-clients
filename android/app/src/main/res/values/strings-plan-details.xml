@@ -84,7 +84,7 @@
     <string name="account_heading">Sign in to\nchat with friends.</string>
     <string name="account_description">Create an account or sign in to an existing one. Friends find you by username, not your email.</string>
     <string name="conversations_local">Your conversations stay on your device.</string>
-    <string name="invite_share_text">Chat with me on Vipi. My username is @%1$s. %2$s</string>
+    <string name="invite_share_text">Chat with me on Vipi—just text in your own language. My username is @%1$s. %2$s</string>
     <string name="bot_allowance_check_failed">Your remaining Bot mini replies couldn’t be checked. Try again.</string>
     <string name="bot_device_not_ready">This device isn’t ready to send. Return to Chats to reconnect. Your draft is saved.</string>
     <string name="bot_device_unauthorized">This device is no longer authorized. Return to Chats to reconnect. This request wasn’t accepted.</string>

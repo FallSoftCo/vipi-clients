@@ -28,7 +28,7 @@
     <string name="mambo_listen_detail">Tap the message to hear it in %1$s.</string>
 
     <string name="mambo_invite_heading">Invite a friend</string>
-    <string name="mambo_invite_detail">Invite a friend, then chat daily to build a streak.</string>
+    <string name="mambo_invite_detail">Invite any friend—even if they only text in their own language, Vipi translates their replies on your phone.</string>
     <string name="mambo_share">Share Vipi</string>
     <string name="mambo_share_text">Try Vipi—learn a language in the chats you already have.\n%1$s</string>
     <string name="mambo_share_failed">Couldn’t open sharing. Try again.</string>

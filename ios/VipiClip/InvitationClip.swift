@@ -24,7 +24,9 @@ struct InvitationClipView: View {
             if saved {
                 Text("Install Vipi on this device and sign in to open your conversation.")
             } else if token != nil {
-                Text("Save this invitation, then install Vipi to chat with your friend.")
+                Text(
+                    "Save this invitation, then install Vipi to chat with your friend. You can write in your own language."
+                )
             } else {
                 Text("Open the invitation link your friend shared.")
             }

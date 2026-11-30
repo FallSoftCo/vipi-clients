@@ -184,7 +184,7 @@ def install(app):
         return render(
             "A friend invited you to Vipi",
             f"""
-            <p class="lead">Sign in to open a chat with your friend. You choose what to say first.</p>
+            <p class="lead">Sign in to open a chat with your friend. Write in your own language—Vipi translates on your friend’s phone. You choose what to say first.</p>
             <h2>iPhone</h2>
             <p>If the Vipi banner appears, start there to save your invitation before installing. If you go straight to the App Store, tap your friend’s original invitation again after installing.</p>
             <p><a class="button" href="https://apps.apple.com/app/id6832624092" rel="noreferrer">View in the App Store</a></p>

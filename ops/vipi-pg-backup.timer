@@ -1,0 +1,10 @@
+[Unit]
+Description=Daily encrypted Vipi PostgreSQL backup to Hetzner Storage Box
+
+[Timer]
+OnCalendar=*-*-* 03:45:00 UTC
+RandomizedDelaySec=15m
+Persistent=true
+
+[Install]
+WantedBy=timers.target

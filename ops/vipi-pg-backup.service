@@ -1,0 +1,22 @@
+[Unit]
+Description=Encrypted Vipi PostgreSQL backup to Hetzner Storage Box
+After=network-online.target postgresql.service
+Wants=network-online.target
+ConditionPathExists=/etc/vipi/hetzner-backup.json
+
+[Service]
+Type=oneshot
+User=vipi
+Group=vipi
+UMask=0077
+ExecStart=/usr/bin/python3 -IB /opt/vipi/ops/backup-postgres-hetzner.py --config /etc/vipi/hetzner-backup.json backup
+TimeoutStartSec=15min
+Nice=10
+IOSchedulingClass=best-effort
+IOSchedulingPriority=7
+NoNewPrivileges=true
+PrivateTmp=true
+ProtectSystem=strict
+ProtectHome=read-only
+RestrictAddressFamilies=AF_UNIX AF_INET AF_INET6
+LockPersonality=true
