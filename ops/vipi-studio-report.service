@@ -19,4 +19,6 @@ PrivateDevices=yes
 PrivateNetwork=yes
 RestrictAddressFamilies=none
 InaccessiblePaths=-/var/lib/postgresql -/run/postgresql -/etc/vipi
+MemoryMax=128M
+TasksMax=16
 TimeoutStartSec=15

@@ -501,18 +501,25 @@ async def process_pushes(
 
 def _write_push_gauges(path: Path, payload: dict) -> None:
     """Publish aggregate in-memory worker counters without querying Postgres."""
+    tmp_name: str | None = None
     try:
         path.parent.mkdir(parents=True, exist_ok=True)
         with tempfile.NamedTemporaryFile(
             dir=path.parent, delete=False, mode="w", encoding="utf-8"
         ) as dest:
+            tmp_name = dest.name
             json.dump(payload, dest, separators=(",", ":"))
             dest.flush()
             os.fchmod(dest.fileno(), 0o644)
-        os.replace(dest.name, path)
+        os.replace(tmp_name, path)
+        tmp_name = None
     except OSError:
         # Telemetry must never interrupt push delivery.
-        pass
+        if tmp_name is not None:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
 
 
 async def main():

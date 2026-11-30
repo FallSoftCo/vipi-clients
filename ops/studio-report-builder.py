@@ -24,7 +24,7 @@ import time
 WINDOW_DAYS = 30
 BATCH_LIMIT = 5_000
 MAX_ROWS_PER_TICK = 50_000
-MAX_VISITORS_PER_DAY = 100_000
+MAX_VISITORS_PER_DAY = 20_000
 
 DEFAULT_WAITLIST_DB = Path("/var/lib/vipi-waitlist/waitlist.sqlite3")
 DEFAULT_FLEET_JSON = Path("/var/lib/vipi-studio-fleet/fleet.json")
@@ -93,14 +93,24 @@ def load_cursor(path: Path) -> dict:
 
 def _atomic_write_json(path: Path, payload: dict, *, mode: int = 0o640) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
-    with tempfile.NamedTemporaryFile(
-        dir=path.parent, delete=False, mode="w", encoding="utf-8"
-    ) as dest:
-        json.dump(payload, dest, separators=(",", ":"))
-        dest.flush()
-        os.fchmod(dest.fileno(), mode)
-        os.fsync(dest.fileno())
-    os.replace(dest.name, path)
+    tmp_name: str | None = None
+    try:
+        with tempfile.NamedTemporaryFile(
+            dir=path.parent, delete=False, mode="w", encoding="utf-8"
+        ) as dest:
+            tmp_name = dest.name
+            json.dump(payload, dest, separators=(",", ":"))
+            dest.flush()
+            os.fchmod(dest.fileno(), mode)
+            os.fsync(dest.fileno())
+        os.replace(tmp_name, path)
+        tmp_name = None
+    finally:
+        if tmp_name is not None:
+            try:
+                os.unlink(tmp_name)
+            except OSError:
+                pass
 
 
 def _visitor_hash(visitor_id: str) -> str:
@@ -143,6 +153,11 @@ def advance_marketing_cursor(
             ):
                 state = _empty_cursor()
 
+            visitor_sets: dict[str, set[str]] = {
+                day: set(bucket.get("visitors", ()))
+                for day, bucket in state["days"].items()
+            }
+
             # Read only newly appended events (O(new rows), 0 rows when idle).
             processed = 0
             while processed < MAX_ROWS_PER_TICK:
@@ -166,13 +181,10 @@ def advance_marketing_cursor(
                         )
                         src["websiteViews"] += 1
                         cleaned_visitor = (visitor_id or "").strip()
-                        if (
-                            cleaned_visitor
-                            and len(bucket["visitors"]) < MAX_VISITORS_PER_DAY
-                        ):
-                            digest = _visitor_hash(cleaned_visitor)
-                            if digest not in bucket["visitors"]:
-                                bucket["visitors"].append(digest)
+                        if cleaned_visitor:
+                            day_visitors = visitor_sets.setdefault(day_str, set())
+                            if len(day_visitors) < MAX_VISITORS_PER_DAY:
+                                day_visitors.add(_visitor_hash(cleaned_visitor))
                     elif event_name == "waitlist_click":
                         bucket["waitlistClicks"] += 1
                     elif event_name == "waitlist_submit_error":
@@ -180,6 +192,10 @@ def advance_marketing_cursor(
                 processed += len(rows)
                 if len(rows) < BATCH_LIMIT:
                     break
+
+            for day_str, day_visitors in visitor_sets.items():
+                if day_str in state["days"]:
+                    state["days"][day_str]["visitors"] = sorted(day_visitors)
 
             # Read only newly appended subscribers.
             processed = 0

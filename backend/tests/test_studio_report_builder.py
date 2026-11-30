@@ -149,3 +149,25 @@ def test_incremental_cursor_and_zero_postgres_report(tmp_path):
         "Instagram",
         "Reddit",
     }
+
+
+def test_visitor_cap_bounds_cursor_size(tmp_path, monkeypatch):
+    monkeypatch.setattr(BUILDER, "MAX_VISITORS_PER_DAY", 3)
+    waitlist_db = tmp_path / "waitlist.sqlite3"
+    _seed_waitlist_db(waitlist_db)
+    db = sqlite3.connect(waitlist_db)
+    for idx in range(10):
+        db.execute(
+            "INSERT INTO events (event, created_at, visitor_id, utm_source) VALUES (?, ?, ?, ?)",
+            ("page_view", "2026-11-30T12:00:00Z", f"bot-visitor-{idx}", ""),
+        )
+    db.commit()
+    db.close()
+
+    now = datetime(2026, 11, 30, 15, 0, 0, tzinfo=UTC)
+    state, ok = BUILDER.advance_marketing_cursor(
+        waitlist_db, BUILDER._empty_cursor(), now
+    )
+    assert ok is True
+    assert state["days"]["2026-11-30"]["websiteViews"] == 11
+    assert len(state["days"]["2026-11-30"]["visitors"]) == 3
