@@ -644,3 +644,53 @@ async def test_encrypted_group_title_create_invite_rename_and_sealed_fanout(api,
     async with db.sessions() as session:
         pm = await session.get(PendingMessage, ctrl_env_id)
         assert pm is not None and pm.sender_id is None and pm.cipher_type == 4
+
+
+async def test_groups_protocol_advertised_on_profile_and_encrypted_cancel(api, db):
+    alice, ad, ah = await identity(api, "alice")
+    bob, bd, bh = await identity(api, "bob")
+
+    assert alice["group_protocol_version"] == 1
+    me = await api.get("/v1/me", headers=ah)
+    assert me.status_code == 200 and me.json()["group_protocol_version"] == 1
+
+    gid = uid()
+    enc_v1 = base64.b64encode(b"AESGCM_NONCE_AND_CIPHERTEXT_TAG_V1" * 2).decode()
+    created = await api.post(
+        "/v1/groups", headers=ah, json={"id": gid, "encrypted_title": enc_v1}
+    )
+    assert created.status_code == 200
+
+    # Cancel encrypted invite & encrypted rename+control descriptors
+    inv_enc = base64.b64encode(b"SIGNAL_SEALED_INVITE_PACKAGE_V1" * 2).decode()
+    cancel_inv = await api.post(
+        f"/v1/groups/{gid}/operations/{uid()}/cancel",
+        headers=ah,
+        json={
+            "action": "invite",
+            "expected_epoch": 1,
+            "original_device_id": ad,
+            "target_id": bob["id"],
+            "encrypted_title": inv_enc,
+        },
+    )
+    assert cancel_inv.status_code == 200 and cancel_inv.json()["status"] == "cancelled"
+
+    enc_v2 = base64.b64encode(b"AESGCM_ROTATED_TITLE_CIPHERTEXT_V2" * 2).decode()
+    cancel_rename = await api.post(
+        f"/v1/groups/{gid}/operations/{uid()}/cancel",
+        headers=ah,
+        json={
+            "action": "rename",
+            "expected_epoch": 1,
+            "original_device_id": ad,
+            "encrypted_title": enc_v2,
+            "control": {
+                "id": uid(),
+                "epoch": 1,
+                "created_at": NOW.isoformat(),
+                "envelopes": [],
+            },
+        },
+    )
+    assert cancel_rename.status_code == 200 and cancel_rename.json()["status"] == "cancelled"

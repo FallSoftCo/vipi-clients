@@ -333,12 +333,15 @@ internal class GroupsSession(
                 preparePeer(user)
                 val pkg =
                     GroupInviteTitlePackage(group.id, group.epoch, group.title, keyRecord.key)
-                crypto.messagingCore
-                    .encryptOpaqueSealed(pkg.encode(), user, System.currentTimeMillis())
-                    ?.let { sealed ->
-                        fields["encrypted_title"] =
-                            java.util.Base64.getEncoder().encodeToString(sealed)
-                    }
+                val sealed =
+                    requireNotNull(
+                        crypto.messagingCore.encryptOpaqueSealed(
+                            pkg.encode(),
+                            user,
+                            System.currentTimeMillis(),
+                        )
+                    ) { "Sender certificate unavailable for encrypted group invitation." }
+                fields["encrypted_title"] = java.util.Base64.getEncoder().encodeToString(sealed)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 notice = explanation(error)
@@ -732,7 +735,7 @@ internal class GroupsSession(
             }
         for (plan in mutations) {
             if (plan.suffix == "/leave") leave(plan.group)
-            else change(plan.group, plan.method, plan.suffix, plan.fields)
+            else change(plan.group, plan.method, plan.suffix, plan.fields, titleKey = plan.titleKey)
             if (notice != null) return
         }
         val joins =
@@ -892,9 +895,16 @@ internal class GroupsSession(
             when {
                 plan.suffix == "/leave" -> "leave" to emptyMap()
                 plan.suffix.isEmpty() && plan.method == "PATCH" ->
-                    "rename" to mapOf("title" to plan.fields.getValue("title"))
+                    "rename" to
+                        if ("encrypted_title" in plan.fields)
+                            mapOf("encrypted_title" to plan.fields.getValue("encrypted_title"))
+                        else mapOf("title" to plan.fields.getValue("title"))
                 plan.suffix == "/invitations" && plan.method == "POST" ->
-                    "invite" to mapOf("target_id" to plan.fields.getValue("user_id"))
+                    "invite" to
+                        buildMap {
+                            put("target_id", plan.fields.getValue("user_id"))
+                            plan.fields["encrypted_title"]?.let { put("encrypted_title", it) }
+                        }
                 plan.suffix.startsWith("/members/") && plan.method == "DELETE" ->
                     "remove" to
                         mapOf(
@@ -1130,7 +1140,19 @@ internal class GroupsSession(
                     "The group changed again. Review the updated people before closing the saved change."
                 )
             }
-            recovery.archiveCancelled(review.entry, current) { store.saveInTransaction(current) }
+            recovery.archiveCancelled(review.entry, current) {
+                val resolved =
+                    GroupTitleCrypto.resolveInTransaction(current, store.vault).let {
+                        if (it.title.isEmpty()) {
+                            it.copy(
+                                title =
+                                    group(current.id)?.title?.takeIf { t -> t.isNotEmpty() }
+                                        ?: "Encrypted group"
+                            )
+                        } else it
+                    }
+                store.saveInTransaction(resolved)
+            }
             recoveryReview = null
             reloadSavedGroups()
             notice =

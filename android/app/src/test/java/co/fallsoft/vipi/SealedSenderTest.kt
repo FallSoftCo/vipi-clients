@@ -60,7 +60,44 @@ class SealedSenderTest {
     }
 
     @Test
-    fun groupControlActionSupportsRename() {
-        assertEquals("rename", GroupControlAction.RENAME.wire)
+    fun groupRosterTransitionValidatesRenameAuthorization() {
+        val owner = UUID.randomUUID()
+        val admin = UUID.randomUUID()
+        val member = UUID.randomUUID()
+        val group = UUID.randomUUID()
+        val key = GroupTitleCrypto.newKey()
+        val roster =
+            GroupApprovedRoster(
+                group = group,
+                revision = 1,
+                members =
+                    listOf(
+                        GroupApprovedPerson(owner, GroupRole.OWNER),
+                        GroupApprovedPerson(admin, GroupRole.ADMIN),
+                        GroupApprovedPerson(member, GroupRole.MEMBER),
+                    ),
+            )
+
+        val ownerRename =
+            GroupRosterTransition(
+                actor = owner,
+                action = GroupControlAction.RENAME,
+                target = owner,
+                fromRevision = 1,
+                toRevision = 2,
+                serverEpoch = 2,
+                previousMembers = roster.members,
+                members = roster.members,
+                titleKey = key,
+            )
+        assertEquals(2, ownerRename.validated(group, roster, owner).revision)
+
+        val adminRename = ownerRename.copy(actor = admin, target = admin)
+        assertEquals(2, adminRename.validated(group, roster, admin).revision)
+
+        val memberRename = ownerRename.copy(actor = member, target = member)
+        org.junit.Assert.assertThrows(IllegalArgumentException::class.java) {
+            memberRename.validated(group, roster, member)
+        }
     }
 }

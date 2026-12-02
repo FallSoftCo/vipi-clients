@@ -59,6 +59,13 @@ private constructor(val group: UUID, val request: UUID, val body: String) {
                 "control" to emptySet(),
             )
 
+        private fun validFieldSet(action: String, fieldKeys: Set<String>): Boolean =
+            when (action) {
+                "rename" -> fieldKeys == setOf("title") || fieldKeys == setOf("encrypted_title")
+                "invite" -> fieldKeys == setOf("target_id") || fieldKeys == setOf("target_id", "encrypted_title")
+                else -> needs[action] == fieldKeys
+            }
+
         fun capture(
             group: UUID,
             request: UUID,
@@ -68,7 +75,7 @@ private constructor(val group: UUID, val request: UUID, val body: String) {
             fields: Map<String, String> = emptyMap(),
             originalControl: GroupFanout? = null,
         ): PreparedGroupOperation {
-            require(expectedEpoch > 0 && needs[action] == fields.keys) {
+            require(expectedEpoch > 0 && action in needs && validFieldSet(action, fields.keys)) {
                 "Incomplete original group operation descriptor"
             }
             fields["title"]?.let {
@@ -77,6 +84,11 @@ private constructor(val group: UUID, val request: UUID, val body: String) {
                         it.isNotBlank() &&
                         it.none(Char::isISOControl)
                 )
+            }
+            fields["encrypted_title"]?.let {
+                val decoded = java.util.Base64.getDecoder().decode(it)
+                val maxBytes = if (action == "rename") 2048 else 65_536
+                require(decoded.size in 28..maxBytes) { "Invalid encrypted group title payload" }
             }
             fields["role"]?.let { GroupRole.parse(it) }
             fields.filterKeys { it.endsWith("_id") }.values.forEach(UUID::fromString)
@@ -87,7 +99,7 @@ private constructor(val group: UUID, val request: UUID, val body: String) {
                     .put("original_device_id", originalDevice)
             originalControl?.let {
                 require(
-                    action in setOf("control", "role", "remove", "leave") &&
+                    action in setOf("control", "role", "remove", "leave", "rename") &&
                         it.group == group &&
                         it.epoch == expectedEpoch
                 )
@@ -112,12 +124,11 @@ private constructor(val group: UUID, val request: UUID, val body: String) {
             val raw = value.getString("body")
             val body = JSONObject(raw)
             val action = body.getString("action")
-            val fields = requireNotNull(needs[action])
-            val keys =
-                setOf("action", "expected_epoch", "original_device_id") +
-                    fields +
-                    if (body.has("control")) setOf("control") else emptySet()
-            require(body.keys().asSequence().toSet() == keys)
+            require(action in needs)
+            val reserved = setOf("action", "expected_epoch", "original_device_id", "control")
+            val fields =
+                body.keys().asSequence().filter { it !in reserved }.associateWith(body::getString)
+            require(validFieldSet(action, fields.keys))
             val control =
                 body.optJSONObject("control")?.let {
                     GroupFanout(group, it.uuid("id"), it.strictInt("epoch"), it.toString())
@@ -128,7 +139,7 @@ private constructor(val group: UUID, val request: UUID, val body: String) {
                 action,
                 body.strictInt("expected_epoch"),
                 body.uuid("original_device_id"),
-                fields.associateWith(body::getString),
+                fields,
                 control,
             )
             return PreparedGroupOperation(

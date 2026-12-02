@@ -174,17 +174,83 @@ class SealedSenderDeviceTest {
             assertTrue(aliceReadOutcome.isReceipt)
             assertEquals("read", aliceCore.journal.outgoing(msgId)?.state)
 
-            // Monotonic GroupTitleCrypto storage in MessageVault
             val groupId = UUID.randomUUID()
             val key1 = GroupTitleCrypto.newKey()
             val key2 = GroupTitleCrypto.newKey()
-            GroupTitleCrypto.saveKey(key2, 2, groupId, bobVault)
+            // Opaque Sealed Sender group invite title package round-trip + wrong-sender rejection
+            val invitePkg = GroupInviteTitlePackage(groupId, 2, "Epoch Two", key2)
+            val sealedInvite =
+                aliceCore.keys.let {
+                    aliceCore.encryptOpaqueSealed(invitePkg.encode(), bob, now + 3)!!
+                }
+            assertThrows(IllegalArgumentException::class.java) {
+                bobCore.decryptOpaqueSealed(sealedInvite, bob, "wrong-sender", now + 3)
+            }
+            val decodedInvite =
+                GroupInviteTitlePackage.parse(
+                    bobCore.decryptOpaqueSealed(sealedInvite, alice, "invite-1", now + 3)
+                )
+            assertEquals(groupId, decodedInvite.groupId)
+            assertEquals("Epoch Two", decodedInvite.title)
+            assertArrayEquals(key2, decodedInvite.titleKey)
+
+            GroupTitleCrypto.saveKey(decodedInvite.titleKey, decodedInvite.epoch, groupId, bobVault)
             GroupTitleCrypto.saveKey(key1, 1, groupId, bobVault)
             val stored = GroupTitleCrypto.loadRecord(groupId, bobVault)!!
             assertEquals(2, stored.epoch)
             assertArrayEquals(key2, stored.key)
             val titleCipher = GroupTitleCrypto.encrypt("Epoch Two", stored.key)
             assertEquals("Epoch Two", GroupTitleCrypto.decrypt(titleCipher, stored.key))
+
+            // PreparedGroupOperation + GroupRosterTransition JSON round-trip with encrypted_title + control
+            val ctrlMsg = UUID.randomUUID()
+            val fanout =
+                GroupFanout(
+                    groupId,
+                    ctrlMsg,
+                    2,
+                    "{\"id\":\"$ctrlMsg\",\"epoch\":2,\"envelopes\":[]}",
+                )
+            val renameOp =
+                PreparedGroupOperation.capture(
+                    group = groupId,
+                    request = UUID.randomUUID(),
+                    action = "rename",
+                    expectedEpoch = 2,
+                    originalDevice = aliceCore.device.id,
+                    fields = mapOf("encrypted_title" to Base64.encodeToString(titleCipher, Base64.NO_WRAP)),
+                    originalControl = fanout,
+                )
+            assertEquals(renameOp.body, PreparedGroupOperation.parse(renameOp.json()).body)
+
+            val inviteOp =
+                PreparedGroupOperation.capture(
+                    group = groupId,
+                    request = UUID.randomUUID(),
+                    action = "invite",
+                    expectedEpoch = 2,
+                    originalDevice = aliceCore.device.id,
+                    fields =
+                        mapOf(
+                            "target_id" to bob.toString(),
+                            "encrypted_title" to Base64.encodeToString(sealedInvite, Base64.NO_WRAP),
+                        ),
+                )
+            assertEquals(inviteOp.body, PreparedGroupOperation.parse(inviteOp.json()).body)
+
+            val transition =
+                GroupRosterTransition(
+                    actor = alice,
+                    action = GroupControlAction.RENAME,
+                    target = alice,
+                    fromRevision = 1,
+                    toRevision = 2,
+                    serverEpoch = 2,
+                    previousMembers = listOf(GroupApprovedPerson(alice, GroupRole.OWNER)),
+                    members = listOf(GroupApprovedPerson(alice, GroupRole.OWNER)),
+                    titleKey = key2,
+                )
+            assertEquals(transition, GroupRosterTransition.parse(transition.json()))
         } finally {
             aliceVault.close()
             bobVault.close()

@@ -322,11 +322,12 @@ import Observation
                 try await preparePeer(person)
                 let pkg = GroupInviteTitlePackage(
                     group_id: group.id, epoch: group.epoch, title: group.title, title_key: record.key)
-                if let sealed = try crypto.messagingCore.encryptOpaqueSealed(
+                guard let sealed = try crypto.messagingCore.encryptOpaqueSealed(
                     try JSONEncoder().encode(pkg), for: person, now: Int64(Date().timeIntervalSince1970 * 1000))
-                {
-                    fields["encrypted_title"] = sealed.base64EncodedString()
+                else {
+                    throw GroupsFailure.retryRequiresReview
                 }
+                fields["encrypted_title"] = sealed.base64EncodedString()
             } catch {
                 notice = Self.explanation(error)
                 return false
@@ -622,7 +623,9 @@ import Observation
                 if plan.suffix == "/leave" {
                     _ = await leave(plan.group)
                 } else {
-                    _ = await change(plan.group, method: plan.method, suffix: plan.suffix, fields: plan.fields)
+                    _ = await change(
+                        plan.group, method: plan.method, suffix: plan.suffix, fields: plan.fields,
+                        titleKey: plan.titleKey)
                 }
                 if notice != nil { return }
             }
