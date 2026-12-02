@@ -3,10 +3,12 @@ package co.fallsoft.vipi
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.io.IOException
 import java.security.KeyStore
+import java.util.Optional
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -15,6 +17,9 @@ import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
+import org.signal.libsignal.metadata.certificate.ServerCertificate
+import org.signal.libsignal.protocol.ecc.ECKeyPair
+import org.signal.libsignal.protocol.ecc.ECPublicKey
 
 /**
  * Real vault/Signal/preparation with a controlled JSON transport: this proves lifecycle
@@ -40,11 +45,29 @@ class MediaOutboxDeviceTest {
             val vaults = mutableListOf<MessageVault>()
             var chat: ChatSession? = null
             try {
+                val trustRoot = ECKeyPair.generate()
+                val trustRoots = listOf(trustRoot.publicKey)
                 val aliceVault = MessageVault(context, alice).also { vaults += it }
                 val bobVault = MessageVault(context, bob).also { vaults += it }
-                val sender = MessagingCore(aliceVault)
-                val receiver = MessagingCore(bobVault)
+                val sender = MessagingCore(aliceVault, trustRoots)
+                val receiver = MessagingCore(bobVault, trustRoots)
                 val now = System.currentTimeMillis()
+                val expiresMs = now + 86_400_000L
+                val alicePub = sender.keys.publication(now, 1)
+                val aliceIdentityPub =
+                    ECPublicKey(Base64.decode(alicePub.getString("identity_key"), Base64.NO_WRAP))
+                val serverPair = ECKeyPair.generate()
+                val serverCert = ServerCertificate(trustRoot.privateKey, 1, serverPair.publicKey)
+                val aliceCert =
+                    serverCert.issue(
+                        serverPair.privateKey,
+                        alice.toString(),
+                        Optional.empty(),
+                        1,
+                        aliceIdentityPub,
+                        expiresMs,
+                    )
+                val certB64 = Base64.encodeToString(aliceCert.serialized, Base64.NO_WRAP)
                 val publication = receiver.keys.publication(now, 2)
                 receiver.keys.published(1)
                 val claim = UUID.randomUUID()
@@ -94,6 +117,10 @@ class MediaOutboxDeviceTest {
                                         .put("active", true)
                                 path == "/v1/keys" ->
                                     JSONObject().put("revision", 1).put("remaining", 20)
+                                path == "/v1/sender-certificate" ->
+                                    JSONObject()
+                                        .put("certificate", certB64)
+                                        .put("expires_ms", expiresMs)
                                 path == "/v1/messages/pending" ->
                                     JSONObject()
                                         .put("messages", JSONArray())
@@ -178,16 +205,13 @@ class MediaOutboxDeviceTest {
                 assertEquals(sent[0].toString(), sent[1].toString())
                 assertArrayEquals(sealed, sender.journal.outgoing(id)?.envelope?.ciphertext)
                 assertEquals("accepted", sender.journal.outgoing(id)?.state)
-                val routed =
-                    RoutedMessage.received(
-                        JSONObject(sent.last().toString())
-                            .put("sender_id", alice)
-                            .put("sender_device_id", sender.device.id),
-                        bob,
-                    )
                 assertEquals(
                     listOf(manifest),
-                    receiver.receive(routed, System.currentTimeMillis()).attachments,
+                    receiver.receiveIncoming(
+                        JSONObject(sent.last().toString()),
+                        bob,
+                        System.currentTimeMillis(),
+                    ).chat?.attachments,
                 )
                 val beforeText = reservations
                 chat!!.send("Text still uses its existing outbox", bob)
