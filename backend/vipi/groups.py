@@ -4,6 +4,7 @@ No crypto is implemented here. Callers own transactions. User locks precede
 all group locks; group membership is rechecked after those locks are obtained.
 """
 
+import base64
 import hashlib
 import json
 import unicodedata
@@ -12,6 +13,7 @@ from datetime import timedelta
 
 from sqlalchemy import and_, delete, func, or_, select, update
 
+from .crypto_at_rest import open_text
 from .db import (
     Block,
     ChatGroup,
@@ -53,6 +55,14 @@ def clean_title(title):
     ):
         raise DeliveryError("invalid_group_title")
     return title
+
+
+def clean_encrypted_title(data, *, min_bytes=28, max_bytes=2048):
+    if not isinstance(data, (bytes, bytearray)) or not (
+        min_bytes <= len(data) <= max_bytes
+    ):
+        raise DeliveryError("invalid_group_title")
+    return bytes(data)
 
 
 async def members(session, group_id):
@@ -149,7 +159,15 @@ def single_devices(devices):
     return routes
 
 
-async def snapshot(session, group, roster=None, *, actor_id=None, capability_time=None):
+async def snapshot(
+    session,
+    group,
+    roster=None,
+    *,
+    actor_id=None,
+    capability_time=None,
+    service_secret=None,
+):
     roster = await members(session, group.id) if roster is None else roster
     ids = [m.user_id for m in roster]
     users = {
@@ -194,7 +212,7 @@ async def snapshot(session, group, roster=None, *, actor_id=None, capability_tim
             .order_by(GroupInvitation.id)
         )
     ).all()
-    return {
+    payload = {
         "id": group.id,
         "title": group.title,
         "epoch": group.epoch,
@@ -203,7 +221,9 @@ async def snapshot(session, group, roster=None, *, actor_id=None, capability_tim
             {
                 "user_id": m.user_id,
                 "username": users[m.user_id].username,
-                "display_name": users[m.user_id].display_name,
+                "display_name": open_text(users[m.user_id].display_name, service_secret)
+                if service_secret is not None
+                else users[m.user_id].display_name,
                 "role": m.role,
                 "joined_epoch": m.joined_epoch,
                 "device_id": routes.get(m.user_id),
@@ -218,13 +238,29 @@ async def snapshot(session, group, roster=None, *, actor_id=None, capability_tim
                 "invited_by": i.invited_by,
                 "expires_at": utc(i.expires_at).isoformat(),
                 "state": i.state,
+                **(
+                    {
+                        "encrypted_title": base64.b64encode(i.encrypted_title).decode(
+                            "ascii"
+                        )
+                    }
+                    if i.encrypted_title is not None
+                    else {}
+                ),
             }
             for i in invitations
         ],
     }
+    if group.encrypted_title is not None:
+        payload["encrypted_title"] = base64.b64encode(group.encrypted_title).decode(
+            "ascii"
+        )
+    return payload
 
 
-async def list_groups(session, actor_id, *, now, chat_features_enabled=False):
+async def list_groups(
+    session, actor_id, *, now, chat_features_enabled=False, service_secret=None
+):
     groups = (
         await session.scalars(
             select(ChatGroup)
@@ -253,6 +289,7 @@ async def list_groups(session, actor_id, *, now, chat_features_enabled=False):
                 group,
                 actor_id=actor_id,
                 capability_time=now if chat_features_enabled else None,
+                service_secret=service_secret,
             )
             for group in groups
         ],
@@ -264,6 +301,24 @@ async def list_groups(session, actor_id, *, now, chat_features_enabled=False):
                 "invited_by": i.invited_by,
                 "expires_at": utc(i.expires_at).isoformat(),
                 "epoch": g.epoch,
+                **(
+                    {
+                        "encrypted_title": base64.b64encode(i.encrypted_title).decode(
+                            "ascii"
+                        )
+                    }
+                    if i.encrypted_title is not None
+                    else {}
+                ),
+                **(
+                    {
+                        "group_encrypted_title": base64.b64encode(
+                            g.encrypted_title
+                        ).decode("ascii")
+                    }
+                    if g.encrypted_title is not None
+                    else {}
+                ),
             }
             for i, g in invitations
         ],
@@ -297,8 +352,26 @@ async def notify_users(session, ids, *, now):
         )
 
 
-async def create(session, *, actor_id, group_id, title, now):
-    title = clean_title(title)
+async def create(
+    session,
+    *,
+    actor_id,
+    group_id,
+    title=None,
+    encrypted_title=None,
+    now,
+    service_secret=None,
+):
+    if (title is not None) == (encrypted_title is not None):
+        raise DeliveryError("invalid_group_title")
+    if encrypted_title is not None:
+        enc = clean_encrypted_title(encrypted_title)
+        stored_title = ""
+        title_stamp = base64.b64encode(enc).decode("ascii")
+    else:
+        enc = None
+        stored_title = clean_title(title)
+        title_stamp = stored_title
     user = (
         await session.scalars(
             select(User)
@@ -309,13 +382,15 @@ async def create(session, *, actor_id, group_id, title, now):
     ).one_or_none()
     if not user or user.deleted or user.suspended:
         raise DeliveryError("account_unavailable", 404)
-    stamp = digest([actor_id, title])
+    stamp = digest([actor_id, title_stamp])
     group = await session.get(ChatGroup, group_id, populate_existing=True)
     if group:
         if group.creator_id != actor_id or group.creation_fingerprint != stamp:
             raise DeliveryError("group_request_conflict", 409)
         member_for(await members(session, group_id), actor_id)
-        return await snapshot(session, group, actor_id=actor_id)
+        return await snapshot(
+            session, group, actor_id=actor_id, service_secret=service_secret
+        )
     # Bound metadata growth independently of message rate limits.
     from sqlalchemy import func
 
@@ -330,7 +405,8 @@ async def create(session, *, actor_id, group_id, title, now):
         id=group_id,
         creator_id=actor_id,
         creation_fingerprint=stamp,
-        title=title,
+        title=stored_title,
+        encrypted_title=enc,
         epoch=1,
         state="active",
         created_at=utc(now),
@@ -347,7 +423,9 @@ async def create(session, *, actor_id, group_id, title, now):
         )
     )
     await session.flush()
-    return await snapshot(session, group, actor_id=actor_id)
+    return await snapshot(
+        session, group, actor_id=actor_id, service_secret=service_secret
+    )
 
 
 def operation_value(
@@ -358,9 +436,14 @@ def operation_value(
     role=None,
     invite_id=None,
     *,
+    encrypted_title=None,
     control_stamp=None,
 ):
     value = [action, expected_epoch, target_id, title, role, invite_id]
+    if encrypted_title is not None:
+        value.append(
+            ["encrypted-title", base64.b64encode(encrypted_title).decode("ascii")]
+        )
     if control_stamp is not None:
         value.append(["atomic-control", control_stamp])
     return value
@@ -415,12 +498,14 @@ async def mutate(
     now,
     target_id=None,
     title=None,
+    encrypted_title=None,
     role=None,
     invite_id=None,
     control=None,
     device_id=None,
     max_bytes=65536,
     max_pending=10000,
+    service_secret=None,
 ):
     # The control admission and membership authority must have the same commit.
     # Savepoint rollback also protects service callers that catch errors.
@@ -435,12 +520,14 @@ async def mutate(
             now=now,
             target_id=target_id,
             title=title,
+            encrypted_title=encrypted_title,
             role=role,
             invite_id=invite_id,
             control=control,
             device_id=device_id,
             max_bytes=max_bytes,
             max_pending=max_pending,
+            service_secret=service_secret,
         )
 
 
@@ -455,12 +542,14 @@ async def _mutate(
     now,
     target_id=None,
     title=None,
+    encrypted_title=None,
     role=None,
     invite_id=None,
     control=None,
     device_id=None,
     max_bytes=65536,
     max_pending=10000,
+    service_secret=None,
 ):
     group, roster, users = await lock_group(
         session,
@@ -473,21 +562,27 @@ async def _mutate(
         device = await session.get(Device, device_id, populate_existing=True)
         if not device or not device.active or device.user_id != actor_id:
             raise DeliveryError("device_revoked", 401)
-    value = [action, expected_epoch, target_id, title, role, invite_id]
-    if control is not None:
-        if (
-            action not in ("role", "remove", "leave")
-            or control.kind != "control"
-            or control.invited_user_id
-            or not device_id
-        ):
-            raise DeliveryError("invalid_atomic_group_control")
-        value.append(
-            [
-                "atomic-control",
-                fanout_fingerprint(group_id, actor_id, device_id, control),
-            ]
-        )
+    value = operation_value(
+        action,
+        expected_epoch,
+        target_id,
+        title,
+        role,
+        invite_id,
+        encrypted_title=encrypted_title,
+        control_stamp=(
+            fanout_fingerprint(group_id, actor_id, device_id, control)
+            if control is not None and device_id
+            else None
+        ),
+    )
+    if control is not None and (
+        action not in ("role", "remove", "leave", "rename")
+        or control.kind != "control"
+        or control.invited_user_id
+        or not device_id
+    ):
+        raise DeliveryError("invalid_atomic_group_control")
 
     await cancellation_fence(
         session, group_id, actor_id, request_id, digest(value), device_id
@@ -566,7 +661,9 @@ async def _mutate(
             return await remember({"declined": True})
         member_for(await members(session, group_id), actor_id)
         return await result_with_control(
-            await snapshot(session, group, actor_id=actor_id)
+            await snapshot(
+                session, group, actor_id=actor_id, service_secret=service_secret
+            )
         )
     if control is not None:
         if await session.get(GroupMessage, (group_id, control.id)):
@@ -580,6 +677,7 @@ async def _mutate(
             now=now,
             max_bytes=max_bytes,
             max_pending=max_pending,
+            service_secret=service_secret,
         )
     if action in ("accept", "decline"):
         if invite.state != "pending" or utc(invite.expires_at) <= utc(now):
@@ -662,6 +760,11 @@ async def _mutate(
                 user_id=target_id,
                 invited_by=actor_id,
                 state="pending",
+                encrypted_title=(
+                    clean_encrypted_title(encrypted_title, max_bytes=65_536)
+                    if encrypted_title is not None
+                    else None
+                ),
                 created_at=utc(now),
                 expires_at=utc(now) + timedelta(days=7),
             )
@@ -671,7 +774,14 @@ async def _mutate(
             raise DeliveryError("group_invitation_unavailable", 404)
         invite.state = "cancelled"
     elif action == "rename":
-        group.title = clean_title(title)
+        if (title is not None) == (encrypted_title is not None):
+            raise DeliveryError("invalid_group_title")
+        if encrypted_title is not None:
+            group.title = ""
+            group.encrypted_title = clean_encrypted_title(encrypted_title)
+        else:
+            group.title = clean_title(title)
+            group.encrypted_title = None
     elif action == "role":
         actor = member_for(roster, actor_id)
         target = member_for(roster, target_id)
@@ -709,7 +819,9 @@ async def _mutate(
         return await result_with_control({"left": True})
     if action == "decline":
         return await remember({"declined": True})
-    return await result_with_control(await snapshot(session, group, actor_id=actor_id))
+    return await result_with_control(
+        await snapshot(session, group, actor_id=actor_id, service_secret=service_secret)
+    )
 
 
 async def depart(session, group, roster, target, *, now, increment=True):
@@ -857,6 +969,7 @@ async def cancel_operation(
     now,
     target_id=None,
     title=None,
+    encrypted_title=None,
     role=None,
     invite_id=None,
     control=None,
@@ -912,7 +1025,7 @@ async def cancel_operation(
             "invite_id": invite_id,
         }
         needed = {
-            "rename": {"title"},
+            "rename": {"title"} if title is not None else {"encrypted_title"},
             "invite": {"target_id"},
             "accept": {"invite_id"},
             "decline": {"invite_id"},
@@ -922,10 +1035,18 @@ async def cancel_operation(
             "leave": set(),
             "control": set(),
         }[action]
+        if action == "invite" and encrypted_title is not None:
+            needed = {"target_id", "encrypted_title"}
+        fields["encrypted_title"] = encrypted_title
         if {key for key, value in fields.items() if value is not None} != needed:
             raise DeliveryError("invalid_group_operation_descriptor")
         if action == "rename":
-            clean_title(title)
+            if encrypted_title is not None:
+                clean_encrypted_title(encrypted_title)
+            else:
+                clean_title(title)
+        if action == "invite" and encrypted_title is not None:
+            clean_encrypted_title(encrypted_title, max_bytes=65_536)
         if action == "role" and role not in ("owner", "admin", "member"):
             raise DeliveryError("invalid_group_operation_descriptor")
         if control is not None and (
@@ -933,7 +1054,8 @@ async def cancel_operation(
             or (
                 action != "control"
                 and (
-                    action not in ("role", "remove", "leave") or control.invited_user_id
+                    action not in ("role", "remove", "leave", "rename")
+                    or control.invited_user_id
                 )
             )
         ):
@@ -952,6 +1074,7 @@ async def cancel_operation(
                 title,
                 role,
                 invite_id,
+                encrypted_title=encrypted_title,
                 control_stamp=fanout_fingerprint(
                     group_id, actor_id, original_device_id, control
                 )
@@ -1114,9 +1237,12 @@ async def message_result(session, group_id, record, *, now):
     )
     for message_id in ids:
         item = rows.get(message_id)
-        state = item.state if item else "expired"
-        if item and state == "accepted" and utc(item.expires_at) <= utc(now):
-            item.state, item.ciphertext, state = "expired", None, "expired"
+        if item:
+            state = item.state
+            if state == "accepted" and utc(item.expires_at) <= utc(now):
+                item.state, item.ciphertext, state = "expired", None, "expired"
+        else:
+            state = "expired" if utc(record.expires_at) <= utc(now) else "delivered"
         found.append(
             {
                 "id": message_id,
@@ -1202,6 +1328,7 @@ async def send(
     max_bytes=65536,
     max_pending=10000,
     chat_features_enabled=False,
+    service_secret=None,
 ):
     now = utc(now)
     group, roster, users = await lock_group(
@@ -1365,6 +1492,7 @@ async def send(
                     max_pending=max_pending,
                     chat_features_enabled=chat_features_enabled,
                     enqueue_push=True,
+                    service_secret=service_secret,
                 )
                 for envelope in envelopes
             ]

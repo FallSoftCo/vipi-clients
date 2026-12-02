@@ -235,6 +235,7 @@ internal class MessageJournal(private val vault: MessageVault) {
         now: Long,
         attachments: List<AttachmentManifest> = emptyList(),
         features: ChatFeatures = ChatFeatures.EMPTY,
+        senderDevice: UUID? = null,
         encrypt: (ByteArray) -> Pair<Int, ByteArray>,
     ): ChatEnvelope {
         // Save the user's text before attempting session establishment/encryption.
@@ -286,12 +287,13 @@ internal class MessageJournal(private val vault: MessageVault) {
                         if (attachments.isNotEmpty())
                             it.put("attachments", MessageAttachments.json(attachments))
                         if (features.reaction == null) vault.attachOwnAvatar(it, recipient, id)
+                        if (senderDevice != null) it.put("sender_device_id", senderDevice.toString())
                         features.writeWire(it)
                     }
                     .toString()
                     .toByteArray(Charsets.UTF_8)
             val (type, ciphertext) = encrypt(payload)
-            require(type in setOf(2, 3) && ciphertext.size in 32..65536)
+            require(type in setOf(2, 3, 4) && ciphertext.size in 32..65536)
             val envelope = ChatEnvelope(id, vault.account, recipient, createdAt, type, ciphertext)
             vault.put(
                 "outgoing",
@@ -319,10 +321,19 @@ internal class MessageJournal(private val vault: MessageVault) {
         validateRoute: () -> Unit,
         decrypt: (Int, ByteArray) -> ByteArray,
     ): StoredChat = vault.transaction {
+        receiveInTransaction(envelope, now, validateRoute, decrypt)
+    }
+
+    fun receiveInTransaction(
+        envelope: ChatEnvelope,
+        now: Long,
+        validateRoute: () -> Unit = {},
+        decrypt: (Int, ByteArray) -> ByteArray,
+    ): StoredChat {
         require(now >= 0)
         require(
             envelope.recipient == vault.account &&
-                envelope.type in setOf(2, 3) &&
+                envelope.type in setOf(2, 3, 4) &&
                 envelope.ciphertext.size in 32..65536
         )
         validateRoute()
@@ -332,7 +343,7 @@ internal class MessageJournal(private val vault: MessageVault) {
                 "Message ID conflict"
             }
             vault.put("receipt", envelope.id.toString(), byteArrayOf(1))
-            return@transaction saved
+            return saved
         }
         require(
             envelope.createdAt >= 0 &&
@@ -353,7 +364,7 @@ internal class MessageJournal(private val vault: MessageVault) {
         }
         val text = payload.getString("text")
         require(text.isNotBlank() && text.toByteArray(Charsets.UTF_8).size <= 32768)
-        StoredChat(
+        return StoredChat(
                 envelope,
                 text,
                 "delivered",
@@ -442,6 +453,10 @@ internal class MessageJournal(private val vault: MessageVault) {
     }
 
     fun applyStatus(id: UUID, state: String) = vault.transaction {
+        applyStatusInTransaction(id, state)
+    }
+
+    fun applyStatusInTransaction(id: UUID, state: String) {
         require(state in setOf("accepted", "delivered", "read", "failed", "expired"))
         val saved = StoredChat.parse(requireNotNull(vault.get("outgoing", id.toString())))
         // Late/duplicate network responses cannot regress a committed terminal state.
@@ -451,7 +466,7 @@ internal class MessageJournal(private val vault: MessageVault) {
                 (state !in setOf("delivered", "read") &&
                     saved.state in setOf("failed", "expired", "cancelled"))
         )
-            return@transaction
+            return
         if (
             saved.features.reaction == null &&
                 state in setOf("accepted", "delivered", "read") &&
@@ -477,6 +492,28 @@ internal class MessageJournal(private val vault: MessageVault) {
             }
         }
         if (state != "accepted") vault.remove("pending", id.toString())
+    }
+
+    fun queueSealedDeliveryReceipt(id: UUID, peer: UUID) = vault.transaction {
+        queueSealedDeliveryReceiptInTransaction(id, peer)
+    }
+
+    fun queueSealedDeliveryReceiptInTransaction(id: UUID, peer: UUID) {
+        vault.put("sealed-delivery-receipt", id.toString(), peer.toString().toByteArray(Charsets.UTF_8))
+    }
+
+    fun pendingSealedDeliveryReceipts(): Map<UUID, List<UUID>> = vault.transaction {
+        val grouped = linkedMapOf<UUID, MutableList<UUID>>()
+        for (id in vault.ids("sealed-delivery-receipt")) {
+            val data = vault.get("sealed-delivery-receipt", id) ?: continue
+            val peer = UUID.fromString(data.toString(Charsets.UTF_8))
+            grouped.getOrPut(peer) { mutableListOf() }.add(UUID.fromString(id))
+        }
+        grouped
+    }
+
+    fun removeSealedDeliveryReceipts(ids: List<UUID>) = vault.transaction {
+        ids.forEach { vault.remove("sealed-delivery-receipt", it.toString()) }
     }
 
     companion object {

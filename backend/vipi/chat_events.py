@@ -6,7 +6,8 @@ existing retention window; legacy clients continue to see it as delivered.
 
 from sqlalchemy import and_, or_, select
 
-from .db import Block, Device, PendingMessage, User
+from .crypto_at_rest import conversation_pair_hash
+from .db import Block, ConversationPair, Device, PendingMessage, User
 from .delivery import DeliveryError, utc
 from .events import notify, notify_chat
 
@@ -42,11 +43,13 @@ async def conversation_devices(session, user_id, device_id, peer_id, *, lock=Fal
     return own, peers[0]
 
 
-async def established(session, user_id, device_id, peer_id, peer_device_id, now):
+async def established(
+    session, user_id, device_id, peer_id, peer_device_id, now, *, service_secret=None
+):
     # A changed device must establish its own encrypted conversation first.
     # Server-side relationship evidence lasts only as long as the existing
     # delivery ledger; an old contact can establish it again by sending.
-    return (
+    legacy = (
         await session.scalar(
             select(PendingMessage.id)
             .where(
@@ -78,20 +81,48 @@ async def established(session, user_id, device_id, peer_id, peer_device_id, now)
         )
         is not None
     )
+    if legacy:
+        return True
+    if not service_secret:
+        return False
+    return (
+        await session.scalar(
+            select(ConversationPair.pair_hash)
+            .where(
+                ConversationPair.pair_hash
+                == conversation_pair_hash(user_id, peer_id, service_secret),
+                ConversationPair.expires_at > utc(now),
+            )
+            .limit(1)
+        )
+        is not None
+    )
 
 
-async def typing(session, user_id, device_id, peer_id, active, *, now):
+async def typing(
+    session, user_id, device_id, peer_id, active, *, now, service_secret=None
+):
     _, peer = await conversation_devices(
         session, user_id, device_id, peer_id, lock=True
     )
-    if not await established(session, user_id, device_id, peer_id, peer.id, now):
+    if not await established(
+        session,
+        user_id,
+        device_id,
+        peer_id,
+        peer.id,
+        now,
+        service_secret=service_secret,
+    ):
         raise DeliveryError("conversation_unavailable", 404)
     await notify_chat(
         session, peer.id, {"event": "typing", "peer": user_id, "active": active}
     )
 
 
-async def receipts(session, user_id, device_id, peer_id, seen, check, *, now):
+async def receipts(
+    session, user_id, device_id, peer_id, seen, check, *, now, service_secret=None
+):
     seen, check = list(dict.fromkeys(seen)), list(dict.fromkeys(check))
     # Always consume the supplied read-outbox IDs. Unknown, blocked, expired,
     # or foreign IDs must not become a per-message existence oracle.
@@ -162,13 +193,21 @@ async def receipts(session, user_id, device_id, peer_id, seen, check, *, now):
     return {"acknowledged": seen, "read": [item for item in check if item in read]}
 
 
-async def event_visible(session, user_id, device_id, event, *, now):
+async def event_visible(
+    session, user_id, device_id, event, *, now, service_secret=None
+):
     try:
         _, peer = await conversation_devices(session, user_id, device_id, event["peer"])
     except DeliveryError:
         return False
     if event["event"] == "typing":
         return await established(
-            session, user_id, device_id, peer.user_id, peer.id, now
+            session,
+            user_id,
+            device_id,
+            peer.user_id,
+            peer.id,
+            now,
+            service_secret=service_secret,
         )
     return True

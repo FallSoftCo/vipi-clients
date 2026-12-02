@@ -1,5 +1,6 @@
+import base64
 from contextlib import asynccontextmanager
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from typing import Annotated, Literal
 from uuid import UUID, uuid4
 
@@ -45,8 +46,18 @@ from .api_inputs import (
 )
 from .auth import AuthenticationError, FixedVerifierSet, Principal, WorkOSVerifier
 from .config import Settings
-from .db import Block, Database, PushOutbox, PushToken, SurveyDecision, User
+from .crypto_at_rest import open_text, seal_text
+from .db import (
+    Block,
+    Database,
+    PublicBundle,
+    PushOutbox,
+    PushToken,
+    SurveyDecision,
+    User,
+)
 from .delivery import CHAT_FEATURE_LEASE, DeliveryError, chat_features_version, utc
+from .sealed_sender import issue_sender_certificate
 from .invitations import (
     install as install_invitations,
     ready_for_schema,
@@ -127,8 +138,11 @@ class BodyLimit:
 PRICE_SURVEY = "private-chat-usd1-v1"
 
 
-def profile(user):
-    return {"id": user.id, "username": user.username, "display_name": user.display_name}
+def profile(user, *, secret: str | None = None):
+    display_name = (
+        open_text(user.display_name, secret) if secret is not None else user.display_name
+    )
+    return {"id": user.id, "username": user.username, "display_name": display_name}
 
 
 async def verified_principal(
@@ -352,7 +366,12 @@ def create_app(
                 limit=limit,
             )
 
-    install_invitations(app, settings, db, principal, user_for, profile, rate, now)
+    def user_profile(user):
+        return profile(user, secret=settings.service_secret)
+
+    install_invitations(
+        app, settings, db, principal, user_for, user_profile, rate, now
+    )
 
     from .media import install as install_media
 
@@ -387,7 +406,7 @@ def create_app(
         return {"status": "ok"}
 
     def own_profile(user):
-        response = profile(user)
+        response = user_profile(user)
         version = settings.group_protocol_for(user.id)
         if version is not None:
             response["group_protocol_version"] = version
@@ -602,7 +621,9 @@ def create_app(
                         subject=p.subject,
                         minimum_auth_time=p.authenticated_at,
                         username=username,
-                        display_name=body.display_name,
+                        display_name=seal_text(
+                            body.display_name, settings.service_secret
+                        ),
                         created_at=created,
                         cardless_trial_started_at=created,
                         cardless_trial_ends_at=created,
@@ -811,7 +832,7 @@ def create_app(
                 raise DeliveryError("recipient_unavailable", 404)
             if await Block.exists_between(session, user.id, other.id):
                 raise DeliveryError("recipient_unavailable", 404)
-            return profile(other)
+            return user_profile(other)
 
     @app.get("/v1/people/{username}")
     async def find_person(
@@ -835,7 +856,38 @@ def create_app(
                 raise DeliveryError("person_not_found", 404)
             if await Block.exists_between(session, user.id, other.id):
                 raise DeliveryError("person_not_found", 404)
-            return profile(other)
+            return user_profile(other)
+
+    @app.get("/v1/sender-certificate")
+    async def sender_certificate(
+        request: Request, p: Annotated[Principal, Depends(principal)]
+    ):
+        await rate(p, "sender-certificate", 60)
+        async with db.sessions() as session:
+            user = await user_for(session, p)
+            device = await phone_for(session, request, user)
+            bundle = await session.get(PublicBundle, device.id)
+            if not bundle:
+                raise DeliveryError("prekeys_required", 409)
+            expires_at = now() + timedelta(hours=24)
+            expires_ms = int(expires_at.timestamp() * 1000)
+            certificate = issue_sender_certificate(
+                user.id,
+                bundle.identity_key,
+                trust_root_priv=settings.trust_root_private_key(),
+                expires_ms=expires_ms,
+                key_id=1,
+                device_id=1,
+            )
+            return JSONResponse(
+                {
+                    "certificate": base64.b64encode(certificate).decode("ascii"),
+                    "expires_at": utc(expires_at).isoformat(),
+                    "expires_ms": expires_ms,
+                    "key_id": 1,
+                },
+                headers={"Cache-Control": "private, no-store"},
+            )
 
     @app.put("/v1/keys")
     async def publish_keys(
@@ -914,6 +966,7 @@ def create_app(
                 blocked_id=str(user_id),
                 blocked=body.blocked,
                 now=now(),
+                service_secret=settings.service_secret,
             )
             return {"blocked": body.blocked}
 

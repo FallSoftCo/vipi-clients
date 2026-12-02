@@ -60,15 +60,18 @@ def message_status(item: PendingMessage) -> dict:
 
 
 def encrypted_envelope(item: PendingMessage) -> dict:
-    return {
+    payload = {
         "id": item.id,
-        "sender_id": item.sender_id,
-        "sender_device_id": item.sender_device_id,
         "recipient_device_id": item.recipient_device_id,
         "created_at": utc(item.created_at).isoformat(),
         "cipher_type": item.cipher_type,
         "ciphertext": base64.b64encode(item.ciphertext).decode(),
     }
+    if item.sender_id is not None:
+        payload["sender_id"] = item.sender_id
+    if item.sender_device_id is not None:
+        payload["sender_device_id"] = item.sender_device_id
+    return payload
 
 
 def inbox_message(item: PendingMessage) -> dict:

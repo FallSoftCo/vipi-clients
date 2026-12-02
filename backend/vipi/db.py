@@ -32,7 +32,7 @@ class User(Base):
         BigInteger, default=0, server_default="0"
     )
     username: Mapped[str] = mapped_column(String(24), unique=True)
-    display_name: Mapped[str] = mapped_column(String(80))
+    display_name: Mapped[str] = mapped_column(String(512))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     cardless_trial_started_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True),
@@ -93,9 +93,11 @@ class Device(Base):
 class PendingMessage(Base):
     __tablename__ = "pending_messages"
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
-    sender_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
+    sender_id: Mapped[str | None] = mapped_column(
+        ForeignKey("users.id"), index=True, nullable=True
+    )
     recipient_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
-    sender_device_id: Mapped[str] = mapped_column(String(36))
+    sender_device_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     recipient_device_id: Mapped[str] = mapped_column(String(36))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
@@ -178,9 +180,7 @@ class MediaGrant(Base):
     blob_id: Mapped[str] = mapped_column(
         ForeignKey("media_blobs.id", ondelete="CASCADE"), primary_key=True
     )
-    message_id: Mapped[str] = mapped_column(
-        ForeignKey("pending_messages.id", ondelete="CASCADE"), primary_key=True
-    )
+    message_id: Mapped[str] = mapped_column(String(36), primary_key=True, index=True)
     recipient_id: Mapped[str] = mapped_column(ForeignKey("users.id"))
     recipient_device_id: Mapped[str] = mapped_column(String(36), index=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
@@ -506,7 +506,8 @@ class ChatGroup(Base):
     id: Mapped[str] = mapped_column(String(36), primary_key=True)
     creator_id: Mapped[str | None] = mapped_column(String(36), nullable=True)
     creation_fingerprint: Mapped[str] = mapped_column(String(64))
-    title: Mapped[str] = mapped_column(String(80))
+    title: Mapped[str] = mapped_column(String(80), default="")
+    encrypted_title: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     epoch: Mapped[int] = mapped_column(Integer)
     state: Mapped[str] = mapped_column(String(16))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
@@ -532,7 +533,16 @@ class GroupInvitation(Base):
     user_id: Mapped[str] = mapped_column(ForeignKey("users.id"), index=True)
     invited_by: Mapped[str] = mapped_column(ForeignKey("users.id"))
     state: Mapped[str] = mapped_column(String(16))
+    encrypted_title: Mapped[bytes | None] = mapped_column(LargeBinary, nullable=True)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
+
+
+class ConversationPair(Base):
+    """Keyed HMAC digests for ephemeral anti-spam typing checks without plaintext sender metadata."""
+
+    __tablename__ = "conversation_pairs"
+    pair_hash: Mapped[str] = mapped_column(String(64), primary_key=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), index=True)
 
 

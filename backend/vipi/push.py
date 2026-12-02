@@ -22,6 +22,7 @@ from sqlalchemy import and_, case, delete, or_, select
 from sqlalchemy.dialects.postgresql import insert as pg_insert
 from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 
+from .crypto_at_rest import open_text
 from .db import Block, Database, Device, PendingMessage, PushOutbox, PushToken, User
 from .delivery import DeliveryError, utc
 from .inbox import encrypted_envelope
@@ -92,6 +93,40 @@ async def preview_envelope(session, *, ticket, device_id, device_secret, secret,
         or await provision_blocked(session, user.subject, secret)
     ):
         raise DeliveryError("notification_unavailable", 404)
+    if message.sender_id is None:
+        ordered = select(PendingMessage).where(
+            PendingMessage.recipient_device_id == device_id,
+            PendingMessage.sender_id.is_(None),
+            PendingMessage.state == "accepted",
+            PendingMessage.expires_at > now,
+            or_(
+                PendingMessage.accepted_at < message.accepted_at,
+                and_(
+                    PendingMessage.accepted_at == message.accepted_at,
+                    PendingMessage.id <= message.id,
+                ),
+            ),
+        )
+        rows = (
+            (
+                await session.execute(
+                    ordered.order_by(PendingMessage.accepted_at, PendingMessage.id).limit(9)
+                )
+            )
+            .scalars()
+            .all()
+        )
+        if len(rows) > 8 or any(
+            not item.is_direct or item.required_chat_features_version for item in rows
+        ):
+            raise DeliveryError("notification_unavailable", 404)
+        return {
+            "id": message.id,
+            "peer": None,
+            "display_name": None,
+            "accepted_at": utc(message.accepted_at).timestamp(),
+            "messages": [encrypted_envelope(item) for item in rows],
+        }
     sender = await session.get(User, message.sender_id)
     if (
         not sender
@@ -135,7 +170,7 @@ async def preview_envelope(session, *, ticket, device_id, device_secret, secret,
     return {
         "id": message.id,
         "peer": sender.id,
-        "display_name": sender.display_name,
+        "display_name": open_text(sender.display_name, secret),
         "accepted_at": utc(message.accepted_at).timestamp(),
         "messages": [encrypted_envelope(item) for item in rows],
     }

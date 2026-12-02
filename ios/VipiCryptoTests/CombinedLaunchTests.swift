@@ -418,13 +418,13 @@ import XCTest
         let (data, response) = try await URLSession.shared.data(for: request)
         XCTAssertEqual((response as? HTTPURLResponse)?.statusCode, 200)
         let envelope = try JSONDecoder().decode(NotificationEnvelope.self, from: data)
-        let decoded = try envelope.preview(
+        let decoded = try envelope.previewWithPeer(
             grant: grant, vault: extensionVault, device: device, checkGrant: NotificationAccess.grant)
         XCTAssertEqual(decoded.body, "Private hello from Android.")
         XCTAssertFalse(decoded.repeated)
         XCTAssertEqual(envelope.id.uuidString.lowercased(), ticket["message"])
         return [
-            "message": envelope.id.uuidString.lowercased(), "sender": envelope.peer.uuidString.lowercased(),
+            "message": envelope.id.uuidString.lowercased(), "sender": decoded.peer.uuidString.lowercased(),
             "local_body": decoded.body
         ]
     }

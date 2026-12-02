@@ -5,6 +5,7 @@ import java.security.MessageDigest
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
+import org.signal.libsignal.metadata.certificate.SenderCertificate
 import org.signal.libsignal.protocol.*
 import org.signal.libsignal.protocol.ecc.ECKeyPair
 import org.signal.libsignal.protocol.ecc.ECPublicKey
@@ -296,4 +297,39 @@ internal class SignalKeys(private val store: DurableSignalStore) {
             vault.remove("peer-recovery-needed", peer.toString())
             device
         }
+
+    fun cachedSenderCertificate(now: Long): SenderCertificate? = vault.transaction {
+        cachedSenderCertificateInTransaction(now)
+    }
+
+    fun cachedSenderCertificateInTransaction(now: Long): SenderCertificate? {
+        val raw = vault.get("sender-cert", "current") ?: return null
+        val o = JSONObject(raw.toString(Charsets.UTF_8))
+        val expiresMs = o.getLong("expires_ms")
+        val idKey = java.util.Base64.getDecoder().decode(o.getString("identity_key"))
+        val localIdentity = store.identityKeyPair.publicKey.serialize()
+        if (!idKey.contentEquals(localIdentity) || expiresMs <= now + 3_600_000L) return null
+        return SenderCertificate(java.util.Base64.getDecoder().decode(o.getString("certificate")))
+    }
+
+    fun saveSenderCertificate(bytes: ByteArray, expiresMs: Long) = vault.transaction {
+        val cert = SenderCertificate(bytes)
+        val localIdentity = store.identityKeyPair.publicKey.serialize()
+        require(
+            cert.senderUuid.equals(vault.account.toString(), ignoreCase = true) &&
+                cert.senderDeviceId == 1 &&
+                cert.key.serialize().contentEquals(localIdentity)
+        ) {
+            "Sender certificate does not match local identity"
+        }
+        val enc = java.util.Base64.getEncoder()
+        val payload =
+            JSONObject()
+                .put("certificate", enc.encodeToString(bytes))
+                .put("expires_ms", expiresMs)
+                .put("identity_key", enc.encodeToString(localIdentity))
+                .toString()
+                .toByteArray(Charsets.UTF_8)
+        vault.put("sender-cert", "current", payload)
+    }
 }

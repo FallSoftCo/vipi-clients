@@ -118,10 +118,13 @@ async def submit(
     # authorship. Older locally retained messages may outlive relay metadata.
     envelope = await session.get(PendingMessage, message_id) if message_id else None
     if envelope and (
-        envelope.sender_id != reported_user_id or envelope.recipient_id != user_id
+        envelope.recipient_id != user_id
+        or (envelope.sender_id is not None and envelope.sender_id != reported_user_id)
     ):
         raise DeliveryError("invalid_report", 400)
-    payload["participants_corroborated"] = envelope is not None
+    payload["participants_corroborated"] = bool(
+        envelope and envelope.sender_id == reported_user_id
+    )
     encrypted = report_cipher(secret).encrypt(
         json.dumps(payload, ensure_ascii=True, separators=(",", ":")).encode()
     )

@@ -45,6 +45,7 @@ async def accept_message(session, body, ciphertext, user_id, device_id, settings
             body.cipher_type,
             tuple(str(ident) for ident in body.attachment_ids),
             body.required_chat_features_version,
+            body.silent,
         ),
         now=now,
         max_bytes=settings.max_message_bytes,
@@ -52,6 +53,7 @@ async def accept_message(session, body, ciphertext, user_id, device_id, settings
         enqueue_push=True,
         media_draining=settings.media_draining,
         chat_features_enabled=settings.chat_features_enabled,
+        service_secret=settings.service_secret,
     )
     return message_status(value)
 
@@ -180,7 +182,13 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
             user = await user_for(session, p)
             device = await phone_for(session, request, user)
             await typing(
-                session, user.id, device.id, str(peer_id), body.active, now=now()
+                session,
+                user.id,
+                device.id,
+                str(peer_id),
+                body.active,
+                now=now(),
+                service_secret=settings.service_secret,
             )
         return {"accepted": True}
 
@@ -205,4 +213,5 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
                 [str(item) for item in body.seen],
                 [str(item) for item in body.check],
                 now=now(),
+                service_secret=settings.service_secret,
             )

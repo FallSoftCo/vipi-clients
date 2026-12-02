@@ -21,6 +21,7 @@ from .global_deletion import provision_blocked
 from .rates import consume
 
 
+SEALED_METADATA_HEAD = "20261201_01"
 INVITATION_HEAD = "20261129_01"
 PRE_INVITATION_HEAD = "20261126_01"
 INVITATION_LIFETIME = timedelta(days=7)
@@ -30,7 +31,7 @@ TOKEN = re.compile(r"[a-zA-Z0-9_-]{43}")
 
 
 def ready_for_schema(revisions, *, invitations_enabled):
-    return revisions == [INVITATION_HEAD] or (
+    return revisions in ([SEALED_METADATA_HEAD], [INVITATION_HEAD]) or (
         not invitations_enabled and revisions == [PRE_INVITATION_HEAD]
     )
 
@@ -75,7 +76,7 @@ def install(app, settings, db, principal, user_for, profile, rate, now):
     async def check_schema(session):
         if (
             await session.scalars(text("SELECT version_num FROM alembic_version"))
-        ).all() != [INVITATION_HEAD]:
+        ).all() not in ([SEALED_METADATA_HEAD], [INVITATION_HEAD]):
             raise DeliveryError("invitations_unavailable", 503)
 
     def unavailable():

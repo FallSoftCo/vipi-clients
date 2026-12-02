@@ -61,9 +61,10 @@ class SendInput(Input):
     recipient_id: UUID
     recipient_device_id: UUID
     created_at: AwareDatetime
-    cipher_type: Literal[2, 3]
+    cipher_type: Literal[2, 3, 4]
     ciphertext: str = Field(min_length=44, max_length=87_384, repr=False)
     attachment_ids: list[UUID] = Field(default_factory=list, max_length=8)
+    silent: bool = False
 
 
 class TypingInput(Input):

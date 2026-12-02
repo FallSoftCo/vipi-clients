@@ -16,6 +16,7 @@ from .db import (
     Entitlement,
     IdentityLinkReceipt,
     KeyClaim,
+    MediaGrant,
     ModerationAction,
     PendingMessage,
     PublicBundle,
@@ -177,6 +178,9 @@ async def request_deletion(
     )
     await session.execute(
         delete(PublicBundle).where(PublicBundle.device_id.in_(devices))
+    )
+    await session.execute(
+        delete(MediaGrant).where(MediaGrant.recipient_id == account_id)
     )
     await session.execute(
         delete(PendingMessage).where(

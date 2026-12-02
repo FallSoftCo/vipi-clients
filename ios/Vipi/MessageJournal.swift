@@ -50,6 +50,8 @@ private struct ChatPayload: Codable {
     // field must never discard an otherwise valid authenticated chat message.
     var profile_avatar: EncodedProfileAvatar? = nil
     var chat_features: WireChatFeatures? = nil
+    var sender_device_id: String? = nil
+    var sender_name: String? = nil
 }
 
 /// Transport-independent persistence. Only a returned, committed receive() may
@@ -159,7 +161,8 @@ final class MessageJournal {
     }
     func queue(
         id: UUID, recipient: UUID, text: String, createdAt: Int64, now: Int64, attachments: [AttachmentManifest] = [],
-        features requested: ChatFeatures? = nil, encrypt: (Data) throws -> (Int, Data)
+        features requested: ChatFeatures? = nil, senderDevice: UUID? = nil, senderName: String? = nil,
+        encrypt: (Data) throws -> (Int, Data)
     ) throws -> ChatEnvelope {
         let features = try featuresToSend(
             id: id, recipient: recipient, date: createdAt, text: text, attachments: attachments, requested: requested)
@@ -183,7 +186,9 @@ final class MessageJournal {
             var payload = ChatPayload(
                 version: 1, id: key(id), sender: key(vault.account), recipient: key(recipient), createdAt: createdAt,
                 text: text, attachments: attachments.isEmpty ? nil : attachments,
-                chat_features: features.map(WireChatFeatures.init))
+                chat_features: features.map(WireChatFeatures.init),
+                sender_device_id: senderDevice.map { key($0) },
+                sender_name: senderName)
             var clear = try encoder.encode(payload)
             let target = try vault.get("peer-device", key(recipient))
             let lastAvatar = try target.flatMap {
@@ -195,13 +200,13 @@ final class MessageJournal {
             {
                 payload.profile_avatar = EncodedProfileAvatar(own)
                 let decorated = try encoder.encode(payload)
-                if decorated.count <= 60 * 1024 {
+                if decorated.count <= 58 * 1024 {
                     clear = decorated
                     included = own.revision
                 }
             }
             let (type, ciphertext) = try encrypt(clear)
-            guard [2, 3].contains(type), (32...65536).contains(ciphertext.count) else { throw Failure.invalidMessage }
+            guard [2, 3, 4].contains(type), (32...65536).contains(ciphertext.count) else { throw Failure.invalidMessage }
             let envelope = ChatEnvelope(
                 id: id, sender: vault.account, recipient: recipient, createdAt: createdAt, type: type,
                 ciphertext: ciphertext)
@@ -224,57 +229,68 @@ final class MessageJournal {
         commitMetadata: () throws -> Void = {}, validateRoute: () throws -> Void = {},
         decrypt: (Int, Data) throws -> Data
     ) throws -> StoredChat {
-        var inserted = false
-        let stored = try vault.transaction {
-            guard envelope.recipient == vault.account, [2, 3].contains(envelope.type),
-                (32...65536).contains(envelope.ciphertext.count)
-            else { throw Failure.invalidMessage }
-            try validateRoute()
-            if let bytes = try vault.get("incoming", key(envelope.id)) {
-                let saved = try decoder.decode(StoredChat.self, from: bytes)
-                guard saved.envelope.fingerprint() == envelope.fingerprint() else { throw Failure.conflict }
-                try vault.put("receipt", key(envelope.id), Data([1]))
-                return saved
-            }
-            guard validTime(envelope.createdAt, now) else { throw Failure.invalidMessage }
-            let clear = try decrypt(envelope.type, envelope.ciphertext)
-            guard clear.count <= 65536 else { throw Failure.invalidMessage }
-            let payload = try decoder.decode(ChatPayload.self, from: clear)
-            guard payload.version == 1, payload.id == key(envelope.id), payload.sender == key(envelope.sender),
-                payload.recipient == key(vault.account), payload.createdAt == envelope.createdAt,
-                !payload.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, payload.text.utf8.count <= 32768
-            else { throw Failure.invalidMessage }
-            if let avatar = payload.profile_avatar?.value {
-                try updateAvatar(avatar, for: envelope.sender)
-            }
-            try MessageAttachments.validate(payload.attachments ?? [])
-            var features = payload.chat_features?.value?.validated(in: payload.text)
-            if let reply = features?.reply, ![vault.account, envelope.sender].contains(reply.sender_id) {
-                features?.reply = nil
-                features = features?.validated(in: payload.text)
-            }
-            let saved = StoredChat(
-                envelope: envelope, text: payload.text, state: "delivered", attachments: payload.attachments,
-                features: features)
-            try vault.put("incoming", key(envelope.id), encoder.encode(saved))
-            if let reaction = saved.features?.reaction {
-                if let senderDevice {
-                    try applyReaction(reaction, envelope: envelope, peer: envelope.sender, device: senderDevice)
-                }
-            } else {
-                try MessageReactions.resolve(
-                    vault, id: MessageReactions.key(.direct, envelope.sender, envelope.id, envelope.sender))
-                try ConversationHistory.record(
-                    vault, kind: "incoming", id: envelope.id, peer: envelope.sender, createdAt: envelope.createdAt,
-                    unread: true)
-            }
-            try vault.put("receipt", key(envelope.id), Data([1]))
-            try commitMetadata()
-            inserted = true
-            return saved
+        let outcome = try vault.transaction {
+            try receiveInTransaction(
+                envelope, now: now, senderDevice: senderDevice, commitMetadata: commitMetadata,
+                validateRoute: validateRoute, decrypt: decrypt)
         }
-        if inserted { onNew() }
-        return stored
+        if outcome.inserted { onNew() }
+        return outcome.chat
+    }
+
+    func receiveInTransaction(
+        _ envelope: ChatEnvelope, now: Int64, senderDevice: UUID? = nil,
+        commitMetadata: () throws -> Void = {}, validateRoute: () throws -> Void = {},
+        decrypt: (Int, Data) throws -> Data
+    ) throws -> (chat: StoredChat, inserted: Bool) {
+        guard envelope.recipient == vault.account, [2, 3, 4].contains(envelope.type),
+            (32...65536).contains(envelope.ciphertext.count)
+        else { throw Failure.invalidMessage }
+        try validateRoute()
+        if let bytes = try vault.get("incoming", key(envelope.id)) {
+            let saved = try decoder.decode(StoredChat.self, from: bytes)
+            guard saved.envelope.fingerprint() == envelope.fingerprint() else { throw Failure.conflict }
+            try vault.put("receipt", key(envelope.id), Data([1]))
+            return (saved, false)
+        }
+        guard validTime(envelope.createdAt, now) else { throw Failure.invalidMessage }
+        let clear = try decrypt(envelope.type, envelope.ciphertext)
+        guard clear.count <= 65536 else { throw Failure.invalidMessage }
+        let payload = try decoder.decode(ChatPayload.self, from: clear)
+        guard payload.version == 1, payload.id == key(envelope.id), payload.sender == key(envelope.sender),
+            payload.recipient == key(vault.account), payload.createdAt == envelope.createdAt,
+            !payload.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, payload.text.utf8.count <= 32768
+        else { throw Failure.invalidMessage }
+        if let avatar = payload.profile_avatar?.value {
+            try updateAvatar(avatar, for: envelope.sender)
+        }
+        if let name = payload.sender_name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            try vault.put("sealed-sender-name", key(envelope.sender), Data(name.utf8))
+        }
+        try MessageAttachments.validate(payload.attachments ?? [])
+        var features = payload.chat_features?.value?.validated(in: payload.text)
+        if let reply = features?.reply, ![vault.account, envelope.sender].contains(reply.sender_id) {
+            features?.reply = nil
+            features = features?.validated(in: payload.text)
+        }
+        let saved = StoredChat(
+            envelope: envelope, text: payload.text, state: "delivered", attachments: payload.attachments,
+            features: features)
+        try vault.put("incoming", key(envelope.id), encoder.encode(saved))
+        if let reaction = saved.features?.reaction {
+            if let senderDevice {
+                try applyReaction(reaction, envelope: envelope, peer: envelope.sender, device: senderDevice)
+            }
+        } else {
+            try MessageReactions.resolve(
+                vault, id: MessageReactions.key(.direct, envelope.sender, envelope.id, envelope.sender))
+            try ConversationHistory.record(
+                vault, kind: "incoming", id: envelope.id, peer: envelope.sender, createdAt: envelope.createdAt,
+                unread: true)
+        }
+        try vault.put("receipt", key(envelope.id), Data([1]))
+        try commitMetadata()
+        return (saved, true)
     }
     private func applyReaction(_ reaction: ChatFeatures.Reaction, envelope: ChatEnvelope, peer: UUID, device: UUID)
         throws
@@ -350,51 +366,104 @@ final class MessageJournal {
         }
     }
     func applyStatus(_ id: UUID, state: String) throws {
-        try vault.transaction {
-            guard ["accepted", "delivered", "failed", "expired"].contains(state) else { throw Failure.invalidMessage }
-            guard let bytes = try vault.get("outgoing", key(id)) else { throw Failure.missingMessage }
-            var saved = try decoder.decode(StoredChat.self, from: bytes)
-            if saved.state == "read" || saved.state == "delivered"
-                || (state != "delivered" && ["failed", "expired", "cancelled"].contains(saved.state))
-            {
-                return
-            }
-            #if !VIPI_NOTIFICATION_EXTENSION
-            if saved.features?.reaction == nil, !["accepted", "delivered", "read"].contains(saved.state),
-                ["accepted", "delivered"].contains(state)
-            {
-                try? recordSuccessfulChatSend(vault, key: "outgoing/" + key(id), authoredAt: saved.envelope.createdAt)
-            }
-            #endif
-            if ["accepted", "delivered"].contains(state), let revision = saved.includedAvatarRevision,
-                let target = try vault.get("outgoing-route", key(id))
-            {
-                let receipt = key(saved.envelope.recipient) + "/" + String(decoding: target, as: UTF8.self)
-                let previous =
-                    try vault.get("sent-avatar", receipt).flatMap { Int64(String(decoding: $0, as: UTF8.self)) } ?? 0
-                if revision > previous { try vault.put("sent-avatar", receipt, Data(String(revision).utf8)) }
-            }
-            if ["accepted", "delivered"].contains(state) {
-                if let reaction = saved.features?.reaction {
-                    if let data = try vault.get("local", "registered-device"),
-                        let device = UUID(uuidString: String(decoding: data, as: UTF8.self))
-                    {
-                        try applyReaction(
-                            reaction, envelope: saved.envelope, peer: saved.envelope.recipient, device: device)
-                    }
-                } else {
-                    try MessageReactions.resolve(
-                        vault, id: MessageReactions.key(.direct, saved.envelope.recipient, id, vault.account))
+        try vault.transaction { try applyStatusInTransaction(id, state: state) }
+    }
+
+    func applyStatusInTransaction(_ id: UUID, state: String) throws {
+        guard ["accepted", "delivered", "failed", "expired"].contains(state) else { throw Failure.invalidMessage }
+        guard let bytes = try vault.get("outgoing", key(id)) else { throw Failure.missingMessage }
+        var saved = try decoder.decode(StoredChat.self, from: bytes)
+        if saved.state == "read" || saved.state == "delivered"
+            || (state != "delivered" && ["failed", "expired", "cancelled"].contains(saved.state))
+        {
+            return
+        }
+        #if !VIPI_NOTIFICATION_EXTENSION
+        if saved.features?.reaction == nil, !["accepted", "delivered", "read"].contains(saved.state),
+            ["accepted", "delivered"].contains(state)
+        {
+            try? recordSuccessfulChatSend(vault, key: "outgoing/" + key(id), authoredAt: saved.envelope.createdAt)
+        }
+        #endif
+        if ["accepted", "delivered"].contains(state), let revision = saved.includedAvatarRevision,
+            let target = try vault.get("outgoing-route", key(id))
+        {
+            let receipt = key(saved.envelope.recipient) + "/" + String(decoding: target, as: UTF8.self)
+            let previous =
+                try vault.get("sent-avatar", receipt).flatMap { Int64(String(decoding: $0, as: UTF8.self)) } ?? 0
+            if revision > previous { try vault.put("sent-avatar", receipt, Data(String(revision).utf8)) }
+        }
+        if ["accepted", "delivered"].contains(state) {
+            if let reaction = saved.features?.reaction {
+                if let data = try vault.get("local", "registered-device"),
+                    let device = UUID(uuidString: String(decoding: data, as: UTF8.self))
+                {
+                    try applyReaction(
+                        reaction, envelope: saved.envelope, peer: saved.envelope.recipient, device: device)
                 }
+            } else {
+                try MessageReactions.resolve(
+                    vault, id: MessageReactions.key(.direct, saved.envelope.recipient, id, vault.account))
             }
-            if saved.features?.reaction == nil, state == "delivered" {
-                try ConversationStreak.observe(
-                    vault, scope: .direct, id: saved.envelope.recipient, sender: vault.account,
-                    at: saved.envelope.createdAt)
+        }
+        if saved.features?.reaction == nil, state == "delivered" {
+            try ConversationStreak.observe(
+                vault, scope: .direct, id: saved.envelope.recipient, sender: vault.account,
+                at: saved.envelope.createdAt)
+        }
+        saved.state = state
+        try vault.put("outgoing", key(id), encoder.encode(saved))
+        if state != "accepted" { try vault.remove("pending", key(id)) }
+    }
+
+    func markOutgoingRead(_ ids: [UUID], from peer: UUID) throws -> Bool {
+        try vault.transaction { try markOutgoingReadInTransaction(ids, from: peer) }
+    }
+
+    func markOutgoingReadInTransaction(_ ids: [UUID], from peer: UUID) throws -> Bool {
+        var changed = false
+        for id in ids {
+            let recordKey = key(id)
+            guard let bytes = try vault.get("outgoing", recordKey) else { continue }
+            var saved = try decoder.decode(StoredChat.self, from: bytes)
+            guard saved.features?.reaction == nil, saved.envelope.recipient == peer,
+                ["delivered", "accepted"].contains(saved.state)
+            else { continue }
+            try ConversationStreak.observe(
+                vault, scope: .direct, id: peer, sender: vault.account, at: saved.envelope.createdAt)
+            saved.state = "read"
+            try vault.put("outgoing", recordKey, encoder.encode(saved))
+            try vault.remove("pending", recordKey)
+            changed = true
+        }
+        return changed
+    }
+
+    func queueSealedDeliveryReceipt(id: UUID, peer: UUID) throws {
+        try vault.transaction { try queueSealedDeliveryReceiptInTransaction(id: id, peer: peer) }
+    }
+
+    func queueSealedDeliveryReceiptInTransaction(id: UUID, peer: UUID) throws {
+        try vault.put("sealed-delivery-receipt", key(id), Data(key(peer).utf8))
+    }
+
+    func pendingSealedDeliveryReceipts() throws -> [UUID: [UUID]] {
+        try vault.transaction {
+            var grouped: [UUID: [UUID]] = [:]
+            for recordKey in try vault.ids("sealed-delivery-receipt") {
+                guard let id = UUID(uuidString: recordKey),
+                    let data = try vault.get("sealed-delivery-receipt", recordKey),
+                    let peer = UUID(uuidString: String(decoding: data, as: UTF8.self))
+                else { continue }
+                grouped[peer, default: []].append(id)
             }
-            saved.state = state
-            try vault.put("outgoing", key(id), encoder.encode(saved))
-            if state != "accepted" { try vault.remove("pending", key(id)) }
+            return grouped
+        }
+    }
+
+    func removeSealedDeliveryReceipts(_ ids: [UUID]) throws {
+        try vault.transaction {
+            for id in ids { try vault.remove("sealed-delivery-receipt", key(id)) }
         }
     }
 }

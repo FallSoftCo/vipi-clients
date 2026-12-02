@@ -371,7 +371,12 @@ def install(app, settings, db, verifier, now, broker):
 
                         async with db.sessions() as session:
                             if not await event_visible(
-                                session, user_id, device_id, event, now=now()
+                                session,
+                                user_id,
+                                device_id,
+                                event,
+                                now=now(),
+                                service_secret=settings.service_secret,
                             ):
                                 continue
                         payload = event

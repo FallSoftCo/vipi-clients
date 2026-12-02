@@ -497,6 +497,38 @@ internal class ChatSession(
                             peer !in peersNeedingRecovery
                     },
                     { peer, action, value ->
+                        if (action == "receipts") {
+                            val seenArray = value.optJSONArray("seen")
+                            if (seenArray != null && seenArray.length() > 0) {
+                                val seenIds =
+                                    (0 until seenArray.length()).map {
+                                        UUID.fromString(seenArray.getString(it))
+                                    }
+                                try {
+                                    val activeCore = core
+                                    if (activeCore != null) {
+                                        ensureSenderCertificate(activeCore)
+                                        activeCore
+                                            .queueSealedReceipt(
+                                                seenIds,
+                                                "read",
+                                                peer,
+                                                System.currentTimeMillis(),
+                                            )
+                                            ?.let {
+                                                request(
+                                                    "POST",
+                                                    "/v1/messages",
+                                                    it.sendJSON(),
+                                                    activeCore.device,
+                                                )
+                                            }
+                                    }
+                                } catch (error: CancellationException) {
+                                    throw error
+                                } catch (_: Exception) {}
+                            }
+                        }
                         request(
                             "POST",
                             "/v1/conversations/$peer/$action",
@@ -1354,6 +1386,14 @@ internal class ChatSession(
         }
     }
 
+    private suspend fun ensureSenderCertificate(core: MessagingCore) {
+        if (core.keys.cachedSenderCertificate(System.currentTimeMillis()) != null) return
+        val response = request("GET", "/v1/sender-certificate", device = core.device)
+        val certBytes = java.util.Base64.getDecoder().decode(response.getString("certificate"))
+        val expiresMs = response.getLong("expires_ms")
+        core.keys.saveSenderCertificate(certBytes, expiresMs)
+    }
+
     private suspend fun establish(peer: UUID) {
         val core = core ?: return
         val vault = vault ?: return
@@ -1452,29 +1492,38 @@ internal class ChatSession(
                                     }
                                 return@repeat
                             }
-                            val item = RoutedMessage.received(raw, profile!!.id)
-                            if (item.envelope.sender !in blockedPeers) {
-                                val duplicate =
-                                    vault!!.transaction {
-                                        vault!!.get("incoming", item.envelope.id.toString()) != null
-                                    }
-                                val received = core.receive(item, System.currentTimeMillis())
-                                if (received.features.reaction != null) return@repeat
-                                if (!duplicate) activity?.remoteTyping(item.envelope.sender, false)
-                                if (!duplicate)
-                                    translateDurable(
-                                        ConversationRef.Direct(item.envelope.sender),
-                                        received.envelope.id.toString(),
-                                    )
-                                if (!duplicate)
-                                    newMessage(
-                                        item.envelope.sender,
-                                        received.envelope.id.toString(),
-                                        received.text,
-                                    )
-                                if (item.envelope.sender !in contacts && unknownSenders.size < 20)
-                                    unknownSenders.add(item.envelope.sender)
+                            if (raw.has("sender_id") && !raw.isNull("sender_id")) {
+                                val rawSender = UUID.fromString(raw.getString("sender_id"))
+                                if (rawSender in blockedPeers) return@repeat
                             }
+                            val msgId = UUID.fromString(raw.getString("id"))
+                            val duplicate =
+                                vault!!.transaction {
+                                    vault!!.get("incoming", msgId.toString()) != null ||
+                                        vault!!.get("sealed-receipt-handled", msgId.toString()) != null
+                                }
+                            val outcome =
+                                core.receiveIncoming(raw, profile!!.id, System.currentTimeMillis()) {
+                                    sender ->
+                                    if (sender in blockedPeers) throw PeerIdentityChanged(sender)
+                                }
+                            if (outcome.isReceipt) return@repeat
+                            val received = requireNotNull(outcome.chat)
+                            if (received.features.reaction != null) return@repeat
+                            if (!duplicate) activity?.remoteTyping(outcome.sender, false)
+                            if (!duplicate)
+                                translateDurable(
+                                    ConversationRef.Direct(outcome.sender),
+                                    received.envelope.id.toString(),
+                                )
+                            if (!duplicate)
+                                newMessage(
+                                    outcome.sender,
+                                    received.envelope.id.toString(),
+                                    received.text,
+                                )
+                            if (outcome.sender !in contacts && unknownSenders.size < 20)
+                                unknownSenders.add(outcome.sender)
                         } catch (error: Exception) {
                             if (error is CancellationException) throw error
                             if (error is RetiredPeerMessage)
@@ -1533,10 +1582,42 @@ internal class ChatSession(
                         } else throw error
                     }
                 }
-                for (draft in
+                val pendingSealedReceipts = core.journal.pendingSealedDeliveryReceipts()
+                if (pendingSealedReceipts.isNotEmpty()) {
+                    try {
+                        ensureSenderCertificate(core)
+                        for ((peer, ids) in pendingSealedReceipts) {
+                            if (peer in blockedPeers || peer in peersNeedingRecovery) {
+                                core.journal.removeSealedDeliveryReceipts(ids)
+                                continue
+                            }
+                            try {
+                                val routed =
+                                    core.queueSealedReceipt(
+                                        ids,
+                                        "delivery",
+                                        peer,
+                                        System.currentTimeMillis(),
+                                    )
+                                if (routed != null) {
+                                    request("POST", "/v1/messages", routed.sendJSON(), core.device)
+                                    core.journal.removeSealedDeliveryReceipts(ids)
+                                }
+                            } catch (error: ServiceFailure) {
+                                if (error.status == 429) break
+                            } catch (error: CancellationException) {
+                                throw error
+                            } catch (_: Exception) {}
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {}
+                }
+                val pendingDraftList =
                     core.journal.pendingDrafts(System.currentTimeMillis()).sortedBy {
                         it.createdAt
-                    }) {
+                    }
+                for (draft in pendingDraftList) {
                     try {
                         if (
                             draft.recipient in blockedPeers ||
@@ -1550,6 +1631,7 @@ internal class ChatSession(
                         )
                             continue
                         establish(draft.recipient)
+                        ensureSenderCertificate(core)
                         if (draft.recipient in blockedPeers) continue
                         if (draft.features.reaction != null) {
                             val matches =

@@ -34,6 +34,12 @@ import Foundation
         try await transport.request(
             "POST", "/v1/groups", body: data(["id": id.uuidString.lowercased(), "title": title]), device: device)
     }
+    func create(_ id: UUID, encryptedTitle: Data) async throws -> GroupSnapshot {
+        try await transport.request(
+            "POST", "/v1/groups",
+            body: data(["id": id.uuidString.lowercased(), "encrypted_title": encryptedTitle.base64EncodedString()]),
+            device: device)
+    }
     func change(
         _ group: GroupSnapshot, method: String, suffix: String = "", request: UUID, fields: [String: Any] = [:],
         control: GroupFanout? = nil

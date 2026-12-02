@@ -25,7 +25,7 @@ async def test_initial_migration_matches_models_and_preserves_data_on_repeat(db)
         await connection.run_sync(upgrade)
         assert (
             await connection.execute(text("SELECT version_num FROM alembic_version"))
-        ).scalar_one() == "20261129_01"
+        ).scalar_one() == "20261201_01"
     async with db.sessions.begin() as s:
         s.add(
             User(

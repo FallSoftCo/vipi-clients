@@ -8,8 +8,10 @@ from .config import Settings
 from .db import (
     BillingNotification,
     BotReport,
+    ConversationPair,
     LocalBotReport,
     Database,
+    MediaGrant,
     RateWindow,
     UserReport,
 )
@@ -53,6 +55,12 @@ async def main():
             )
             await session.execute(
                 delete(UserReport).where(UserReport.expires_at <= now)
+            )
+            await session.execute(
+                delete(ConversationPair).where(ConversationPair.expires_at <= now)
+            )
+            await session.execute(
+                delete(MediaGrant).where(MediaGrant.expires_at <= now)
             )
             await session.execute(
                 delete(BillingNotification).where(

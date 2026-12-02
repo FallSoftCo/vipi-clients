@@ -15,7 +15,17 @@ def run(connection):
         if os.environ["VIPI_MIGRATION_ROLE"] != "vipi_owner":
             raise ValueError("Invalid migration role")
         connection.execute(text("SET ROLE vipi_owner"))
-    context.configure(connection=connection, target_metadata=Base.metadata, compare_type=True)
+    if connection.dialect.name == "sqlite":
+        raw = getattr(connection.connection, "driver_connection", None)
+        inner = getattr(raw, "_connection", raw)
+        if inner is not None and not getattr(inner, "in_transaction", True):
+            connection.exec_driver_sql("BEGIN")
+    context.configure(
+        connection=connection,
+        target_metadata=Base.metadata,
+        compare_type=True,
+        transactional_ddl=True,
+    )
     with context.begin_transaction():
         context.run_migrations()
 

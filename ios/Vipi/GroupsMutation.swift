@@ -8,6 +8,7 @@ struct GroupMutationPlan: Codable {
     let suffix: String
     let fields: [String: String]
     let previous: GroupApprovedRoster?
+    var titleKey: Data? = nil
     func transition(actor: UUID) throws -> GroupRosterTransition? {
         guard group.epoch < Int.max, previous?.revision != Int.max else { throw GroupsFailure.invalidResponse }
         if suffix == "/leave", let previous {
@@ -15,6 +16,12 @@ struct GroupMutationPlan: Codable {
                 actor_id: actor, action: .leave, target_id: actor, from_revision: previous.revision,
                 to_revision: previous.revision + 1, server_epoch: group.epoch + 1, previous_members: previous.members,
                 members: previous.members.filter { $0.user_id != actor })
+        }
+        if method == "PATCH", fields["encrypted_title"] != nil, let previous, let titleKey {
+            return .init(
+                actor_id: actor, action: .rename, target_id: actor, from_revision: previous.revision,
+                to_revision: previous.revision + 1, server_epoch: group.epoch + 1, previous_members: previous.members,
+                members: previous.members, title_key: titleKey)
         }
         guard suffix.hasPrefix("/members/"), let target = UUID(uuidString: String(suffix.dropFirst("/members/".count))),
             let previous

@@ -12,6 +12,7 @@ internal data class GroupMutationPlan(
     val fields: Map<String, String>,
     val previous: GroupApprovedRoster?,
     val originalDevice: UUID? = null,
+    val titleKey: ByteArray? = null,
 ) {
     fun transition(actor: UUID): GroupRosterTransition? {
         require(group.epoch < Int.MAX_VALUE && previous?.revision != Int.MAX_VALUE)
@@ -26,6 +27,18 @@ internal data class GroupMutationPlan(
                 group.epoch + 1,
                 old.members,
                 old.members.filter { it.id != actor },
+            )
+        if (method == "PATCH" && "encrypted_title" in fields && titleKey != null)
+            return GroupRosterTransition(
+                actor,
+                GroupControlAction.RENAME,
+                actor,
+                old.revision,
+                old.revision + 1,
+                group.epoch + 1,
+                old.members,
+                old.members,
+                titleKey = titleKey,
             )
         if (!suffix.startsWith("/members/")) return null
         val target = UUID.fromString(suffix.removePrefix("/members/"))
@@ -78,6 +91,11 @@ internal data class GroupMutationPlan(
             .put("fields", JSONObject(fields))
             .put("previous", previous?.json() ?: JSONObject.NULL)
             .put("original_device_id", originalDevice ?: JSONObject.NULL)
+            .apply {
+                titleKey?.let {
+                    put("title_key", java.util.Base64.getEncoder().encodeToString(it))
+                }
+            }
 
     companion object {
         fun parse(o: JSONObject): GroupMutationPlan {
@@ -92,6 +110,8 @@ internal data class GroupMutationPlan(
                 if (o.isNull("previous")) null
                 else GroupApprovedRoster.parse(o.getJSONObject("previous")),
                 if (o.isNull("original_device_id")) null else o.uuid("original_device_id"),
+                if (o.isNull("title_key") || !o.has("title_key")) null
+                else java.util.Base64.getDecoder().decode(o.getString("title_key")),
             )
         }
     }

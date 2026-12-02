@@ -67,14 +67,16 @@ async def test_upgrade_keeps_existing_feature_data(db, start, table, feature_val
             )
         )
         await conn.execute(table.insert().values(**feature_values))
-        query = select(table).where(table.c.id == feature_values["id"])
+        query = select(*[table.c[key] for key in feature_values]).where(
+            table.c.id == feature_values["id"]
+        )
         before = (await conn.execute(query)).mappings().one()
         await conn.run_sync(migrate, "head")
         after = (await conn.execute(query)).mappings().one()
         assert dict(after) == dict(before)
         assert (
             await conn.scalars(text("SELECT version_num FROM alembic_version"))
-        ).all() == ["20261129_01"]
+        ).all() == ["20261201_01"]
         assert (
             await conn.run_sync(
                 lambda sync: compare_metadata(

@@ -28,6 +28,10 @@ struct AuthenticatedChatProfile: Decodable {
         let remaining: Int
     }
     private struct Status: Decodable { let state: String }
+    private struct CertificateResult: Decodable {
+        let certificate: String
+        let expires_ms: UInt64
+    }
     private struct DeviceResult: Decodable {
         let id: UUID
         let active: Bool
@@ -177,13 +181,22 @@ struct AuthenticatedChatProfile: Decodable {
                     device: device)
             },
             receipts: { [weak self] peer, seen, check in
-                guard let self, let device = core?.device else { throw CancellationError() }
+                guard let self, let core else { throw CancellationError() }
+                if !seen.isEmpty {
+                    do {
+                        try await ensureSenderCertificate(core)
+                        if let routed = try core.queueSealedReceipt(ids: seen, kind: "read", peer: peer, now: now) {
+                            let _: Status = try await request(
+                                "POST", "/v1/messages", body: routed.sendData(), device: core.device)
+                        }
+                    } catch {}
+                }
                 return try await request(
                     "POST", "/v1/conversations/\(peer.uuidString.lowercased())/receipts",
                     body: body([
                         "seen": seen.map { $0.uuidString.lowercased() },
                         "check": check.map { $0.uuidString.lowercased() }
-                    ]), device: device)
+                    ]), device: core.device)
             }, changed: { [weak self] in try? self?.reload() })
     }
     private var closed = false
@@ -1198,6 +1211,15 @@ struct AuthenticatedChatProfile: Decodable {
             guard self.core === core else { throw CancellationError() }
         }
     }
+    private func ensureSenderCertificate(_ core: MessagingCore) async throws {
+        if try core.keys.cachedSenderCertificate(now: now) != nil { return }
+        let response: CertificateResult = try await request("GET", "/v1/sender-certificate", device: core.device)
+        guard let data = Data(base64Encoded: response.certificate) else {
+            throw ServiceFailure(status: 0, code: "invalid_sender_certificate")
+        }
+        try core.keys.saveSenderCertificate(data, expiresMs: response.expires_ms)
+    }
+
     private func establish(_ peer: UUID) async throws {
         guard let core, let vault else { return }
         if try core.hasSession(peer: peer) { return }
@@ -1252,31 +1274,40 @@ struct AuthenticatedChatProfile: Decodable {
                         if item.hasGroupContext {
                             // Incomplete/unknown metadata can never fall through to direct chat.
                             guard let groups else { continue }
+                            guard let senderID = item.sender_id, let senderDeviceID = item.sender_device_id else {
+                                continue
+                            }
                             do {
                                 let incoming = try item.groupIncoming()
                                 guard let vault else { throw CancellationError() }
                                 let changedRoute = try vault.transaction {
-                                    try vault.get("identity", item.sender_id.uuidString.lowercased() + "/1") != nil
-                                        && vault.get("peer-device", item.sender_id.uuidString.lowercased())
-                                            != Data(item.sender_device_id.uuidString.lowercased().utf8)
+                                    try vault.get("identity", senderID.uuidString.lowercased() + "/1") != nil
+                                        && vault.get("peer-device", senderID.uuidString.lowercased())
+                                            != Data(senderDeviceID.uuidString.lowercased().utf8)
                                 }
-                                if changedRoute { try recordIdentityChange(item.sender_id) }
+                                if changedRoute { try recordIdentityChange(senderID) }
                                 if incoming.group_kind == "control" {
                                     try groups.receivedControl(incoming)
                                 } else {
                                     _ = try groups.received(incoming)
                                 }
                             } catch DurableSignalStore.Failure.identityChanged {
-                                try recordIdentityChange(item.sender_id)
+                                try recordIdentityChange(senderID)
                                 groups.notice = GroupsSession.explanation(GroupsFailure.identityChanged)
                             } catch { groups.notice = GroupsSession.explanation(error) }
                             continue
                         }
-                        if blockedPeers.contains(item.sender_id) { continue }
+                        if let senderID = item.sender_id, blockedPeers.contains(senderID) { continue }
                         do {
                             var inserted = false
-                            let received = try core.receive(
-                                item.routed(account: profile!.id), now: now, onNew: { inserted = true })
+                            let outcome = try core.receiveIncoming(
+                                item, account: profile!.id, now: now,
+                                validate: { senderUUID in
+                                    if self.blockedPeers.contains(senderUUID) {
+                                        throw DurableSignalStore.Failure.identityChanged
+                                    }
+                                },
+                                onNew: { inserted = true })
                             let notificationArrival =
                                 try vault?.transaction {
                                     let id = item.id.uuidString.lowercased()
@@ -1284,16 +1315,20 @@ struct AuthenticatedChatProfile: Decodable {
                                     try vault?.remove("notification-sync", id)
                                     return true
                                 } ?? false
-                            if received.features?.reaction == nil && (inserted || notificationArrival) {
-                                activity?.event(.typing(item.sender_id, false))
+                            if !outcome.isReceipt, let received = outcome.chat,
+                                received.features?.reaction == nil && (inserted || notificationArrival)
+                            {
+                                activity?.event(.typing(outcome.sender, false))
                                 messageCommitted(
-                                    .init(id: item.id.uuidString, text: received.text, peer: item.sender_id))
-                                offerPreview(id: item.id, peer: item.sender_id, text: received.text)
+                                    .init(id: item.id.uuidString, text: received.text, peer: outcome.sender))
+                                offerPreview(id: item.id, peer: outcome.sender, text: received.text)
                             }
                         } catch DurableSignalStore.Failure.retiredDevice { continue } catch DurableSignalStore.Failure
                             .identityChanged
                         {
-                            try recordIdentityChange(item.sender_id)
+                            if let senderID = core.peekSenderUUID(item) {
+                                try recordIdentityChange(senderID)
+                            }
                             notice = String(
                                 localized:
                                     "A friend’s encryption keys changed. Review their encryption details before continuing."
@@ -1323,7 +1358,29 @@ struct AuthenticatedChatProfile: Decodable {
                         try core.journal.receiptAccepted(id)
                     } catch let error as ServiceFailure where error.status == 429 { break }
                 }
-                for draft in try core.journal.pendingDrafts(now: now).sorted(by: { $0.createdAt < $1.createdAt }) {
+                let pendingSealedReceipts = try core.journal.pendingSealedDeliveryReceipts()
+                if !pendingSealedReceipts.isEmpty {
+                    do {
+                        try await ensureSenderCertificate(core)
+                        for (peer, ids) in pendingSealedReceipts {
+                            if blockedPeers.contains(peer) || changedIdentities.contains(peer) {
+                                try core.journal.removeSealedDeliveryReceipts(ids)
+                                continue
+                            }
+                            do {
+                                if let routed = try core.queueSealedReceipt(
+                                    ids: ids, kind: "delivery", peer: peer, now: now)
+                                {
+                                    let _: Status = try await request(
+                                        "POST", "/v1/messages", body: routed.sendData(), device: core.device)
+                                    try core.journal.removeSealedDeliveryReceipts(ids)
+                                }
+                            } catch let error as ServiceFailure where error.status == 429 { break } catch {}
+                        }
+                    } catch {}
+                }
+                let pendingDraftList = try core.journal.pendingDrafts(now: now).sorted(by: { $0.createdAt < $1.createdAt })
+                for draft in pendingDraftList {
                     do {
                         if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
                             continue
@@ -1333,12 +1390,14 @@ struct AuthenticatedChatProfile: Decodable {
                             continue
                         }
                         try await establish(draft.recipient)
+                        try await ensureSenderCertificate(core)
                         if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
                             continue
                         }
                         _ = try core.queue(
                             id: draft.id, peer: draft.recipient, text: draft.text, createdAt: draft.createdAt, now: now,
-                            attachments: draft.attachments ?? [], features: draft.features)
+                            attachments: draft.attachments ?? [], features: draft.features,
+                            senderName: profile?.display_name)
                     } catch is CancellationError { throw CancellationError() } catch {
                         notice = Self.explanation(error)
                     }
@@ -1353,7 +1412,8 @@ struct AuthenticatedChatProfile: Decodable {
                         }
                         let routed = try core.queue(
                             id: envelope.id, peer: envelope.recipient, text: saved.text, createdAt: envelope.createdAt,
-                            now: now, attachments: saved.attachments ?? [], features: saved.features)
+                            now: now, attachments: saved.attachments ?? [], features: saved.features,
+                            senderName: profile?.display_name)
                         let status: Status = try await request(
                             "POST", "/v1/messages", body: routed.sendData(), device: core.device)
                         if status.state == "identity_changed" { try recordIdentityChange(envelope.recipient) }

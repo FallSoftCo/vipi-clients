@@ -4,9 +4,12 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 
 from sqlalchemy import delete, select, update
+from sqlalchemy.dialects.postgresql import insert as pg_insert
+from sqlalchemy.dialects.sqlite import insert as sqlite_insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from .db import Block, Device, PendingMessage, User
+from .crypto_at_rest import conversation_pair_hash
+from .db import Block, ConversationPair, Device, PendingMessage, User
 
 
 class DeliveryError(Exception):
@@ -46,6 +49,7 @@ class Envelope:
     cipher_type: int = 2
     attachment_ids: tuple[str, ...] = ()
     required_chat_features_version: int = 0
+    silent: bool = False
 
 
 def fingerprint(envelope: Envelope) -> str:
@@ -74,17 +78,18 @@ def fingerprint(envelope: Envelope) -> str:
 
 
 def validate_ciphertext(envelope, max_bytes):
-    if type(envelope.cipher_type) is not int or envelope.cipher_type not in (2, 3):
+    if type(envelope.cipher_type) is not int or envelope.cipher_type not in (2, 3, 4):
         raise DeliveryError("invalid_cipher_type")
     if not 32 <= len(envelope.ciphertext) <= max_bytes:
         raise DeliveryError("invalid_ciphertext_size")
 
 
 def pending_envelope(envelope, *, now, sent, digest):
+    sealed = envelope.cipher_type == 4
     return PendingMessage(
         id=envelope.id,
-        sender_id=envelope.sender_id,
-        sender_device_id=envelope.sender_device_id,
+        sender_id=None if sealed else envelope.sender_id,
+        sender_device_id=None if sealed else envelope.sender_device_id,
         recipient_id=envelope.recipient_id,
         recipient_device_id=envelope.recipient_device_id,
         created_at=sent,
@@ -108,6 +113,7 @@ async def accept(
     enqueue_push: bool = False,
     media_draining: bool = False,
     chat_features_enabled: bool = False,
+    service_secret: str | None = None,
 ) -> PendingMessage:
     """Caller owns the transaction. Lock recipient before checking its queue cap."""
     now, sent = utc(now), utc(envelope.created_at)
@@ -160,7 +166,12 @@ async def accept(
         )
     ).scalar_one_or_none()
     if existing:
-        if existing.sender_id != envelope.sender_id or existing.fingerprint != digest:
+        sender_mismatch = (
+            existing.sender_id is not None
+            if envelope.cipher_type == 4
+            else existing.sender_id != envelope.sender_id
+        )
+        if sender_mismatch or existing.fingerprint != digest:
             raise DeliveryError("message_id_conflict", 409)
         if utc(existing.expires_at) <= now and existing.state == "accepted":
             existing.state, existing.ciphertext = "expired", None
@@ -221,6 +232,25 @@ async def accept(
     item = pending_envelope(envelope, now=now, sent=sent, digest=digest)
     session.add(item)
     await session.flush()
+    if envelope.cipher_type == 4 and service_secret:
+        insert = (
+            pg_insert
+            if session.get_bind().dialect.name == "postgresql"
+            else sqlite_insert
+        )
+        expires = now + timedelta(days=3)
+        await session.execute(
+            insert(ConversationPair)
+            .values(
+                pair_hash=conversation_pair_hash(
+                    envelope.sender_id, envelope.recipient_id, service_secret
+                ),
+                expires_at=expires,
+            )
+            .on_conflict_do_update(
+                index_elements=["pair_hash"], set_={"expires_at": expires}
+            )
+        )
     if envelope.attachment_ids:
         from .media import grant_attachments
 
@@ -228,7 +258,11 @@ async def accept(
     from .events import notify
 
     await notify(session, envelope.recipient_device_id)
-    if enqueue_push and not item.required_chat_features_version:
+    if (
+        enqueue_push
+        and not envelope.silent
+        and not item.required_chat_features_version
+    ):
         from .push import enqueue
 
         await enqueue(session, item.recipient_device_id, now, item.expires_at)
@@ -292,12 +326,14 @@ async def acknowledge_locked(
             now_expired = utc(item.expires_at) <= utc(now)
             item.ciphertext = None
             item.state = "expired" if now_expired else "delivered"
-            if not now_expired:
+            if not now_expired and item.sender_device_id is not None:
                 if stream_status:
                     await notify_delivered(session, item.sender_device_id, item.id)
                 else:
                     await notify(session, item.sender_device_id)
         states[item.id] = "delivered" if item.state == "read" else item.state
+        if item.sender_id is None:
+            await session.delete(item)
     return states
 
 
@@ -309,10 +345,14 @@ async def expire(session: AsyncSession, *, now: datetime) -> int:
         )
         .values(ciphertext=None, state="expired")
     )
-    # Retain only delivery metadata briefly for retry status; no retained bodies.
+    # Delete sealed-sender envelopes immediately on expiry and limit legacy metadata retention.
     await session.execute(
         delete(PendingMessage).where(
-            PendingMessage.expires_at < utc(now) - timedelta(days=7)
+            (
+                PendingMessage.sender_id.is_(None)
+                & (PendingMessage.expires_at <= utc(now))
+            )
+            | (PendingMessage.expires_at < utc(now) - timedelta(days=1))
         )
     )
     return result.rowcount

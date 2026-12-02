@@ -64,6 +64,7 @@ internal enum class GroupControlAction(val wire: String) {
     ROLE("role"),
     TRANSFER("transfer"),
     LEAVE("leave"),
+    RENAME("rename"),
 }
 
 internal data class GroupRosterTransition(
@@ -76,7 +77,37 @@ internal data class GroupRosterTransition(
     val previousMembers: List<GroupApprovedPerson>,
     val members: List<GroupApprovedPerson>,
     val newRole: GroupRole? = null,
+    val titleKey: ByteArray? = null,
 ) {
+    override fun equals(other: Any?): Boolean {
+        if (this === other) return true
+        if (other !is GroupRosterTransition) return false
+        return actor == other.actor &&
+            action == other.action &&
+            target == other.target &&
+            fromRevision == other.fromRevision &&
+            toRevision == other.toRevision &&
+            serverEpoch == other.serverEpoch &&
+            previousMembers == other.previousMembers &&
+            members == other.members &&
+            newRole == other.newRole &&
+            ((titleKey == null && other.titleKey == null) ||
+                (titleKey != null && other.titleKey != null && titleKey.contentEquals(other.titleKey)))
+    }
+
+    override fun hashCode(): Int {
+        var result = actor.hashCode()
+        result = 31 * result + action.hashCode()
+        result = 31 * result + target.hashCode()
+        result = 31 * result + fromRevision
+        result = 31 * result + toRevision
+        result = 31 * result + serverEpoch
+        result = 31 * result + previousMembers.hashCode()
+        result = 31 * result + members.hashCode()
+        result = 31 * result + (newRole?.hashCode() ?: 0)
+        result = 31 * result + (titleKey?.contentHashCode() ?: 0)
+        return result
+    }
     fun validated(
         group: UUID,
         previous: GroupApprovedRoster,
@@ -143,6 +174,9 @@ internal data class GroupRosterTransition(
                 require(target == actor && (role != GroupRole.OWNER || before.size == 1))
                 expected.remove(actor)
             }
+            GroupControlAction.RENAME -> {
+                require(role in setOf(GroupRole.OWNER, GroupRole.ADMIN) && target == actor)
+            }
         }
         require(expected == after) { "Authenticated group change modified extra people or roles" }
         return next
@@ -158,7 +192,12 @@ internal data class GroupRosterTransition(
             .put("server_epoch", serverEpoch)
             .put("previous_members", JSONArray(previousMembers.map { it.json() }))
             .put("members", JSONArray(members.map { it.json() }))
-            .apply { newRole?.let { put("role", it.wire) } }
+            .apply {
+                newRole?.let { put("role", it.wire) }
+                titleKey?.let {
+                    put("title_key", java.util.Base64.getEncoder().encodeToString(it))
+                }
+            }
 
     companion object {
         fun parse(o: JSONObject): GroupRosterTransition {
@@ -172,7 +211,9 @@ internal data class GroupRosterTransition(
                     "server_epoch",
                     "previous_members",
                     "members",
-                ) + if (o.getString("action") == "role") setOf("role") else emptySet()
+                ) +
+                    (if (o.getString("action") == "role") setOf("role") else emptySet()) +
+                    (if (o.has("title_key")) setOf("title_key") else emptySet())
             val base =
                 setOf(
                     "version",
@@ -198,6 +239,7 @@ internal data class GroupRosterTransition(
                 o.getJSONArray("previous_members").objects().map(GroupApprovedPerson::parse),
                 o.getJSONArray("members").objects().map(GroupApprovedPerson::parse),
                 if (o.has("role")) GroupRole.parse(o.getString("role")) else null,
+                if (o.has("title_key")) java.util.Base64.getDecoder().decode(o.getString("title_key")) else null,
             )
         }
     }
@@ -266,6 +308,14 @@ internal class GroupsMembership(private val vault: MessageVault) {
         }
         require(current.revision == change.fromRevision)
         putInTransaction(next)
+        change.titleKey?.let {
+            GroupTitleCrypto.saveKeyInTransaction(
+                it,
+                maxOf(change.serverEpoch, change.toRevision),
+                group,
+                vault,
+            )
+        }
     }
 
     /**
@@ -288,6 +338,14 @@ internal class GroupsMembership(private val vault: MessageVault) {
         val next = change.validated(group, previous, authenticatedSender)
         putInTransaction(previous)
         putInTransaction(next)
+        change.titleKey?.let {
+            GroupTitleCrypto.saveKeyInTransaction(
+                it,
+                maxOf(change.serverEpoch, change.toRevision),
+                group,
+                vault,
+            )
+        }
     }
 }
 

@@ -362,6 +362,7 @@ class DeliveryStreams:
                     connection.device_id,
                     notice,
                     now=self.now(),
+                    service_secret=self.settings.service_secret,
                 )
             if visible:
                 await self.write(socket, connection, notice)

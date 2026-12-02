@@ -548,3 +548,99 @@ async def test_legacy_device_cannot_fetch_or_clear_group_envelopes(api, db):
     assert (await api.post(f"/v1/messages/{eid}/receipt", headers=bh | header)).json()[
         "state"
     ] == "delivered"
+
+
+async def test_encrypted_group_title_create_invite_rename_and_sealed_fanout(api, db):
+    from vipi.db import ChatGroup, GroupInvitation, PendingMessage
+
+    alice, ad, ah = await identity(api, "alice")
+    bob, bd, bh = await identity(api, "bob")
+
+    gid = uid()
+    enc_title_v1 = base64.b64encode(b"AESGCM_NONCE_AND_CIPHERTEXT_TAG_V1" * 2).decode()
+    created = await api.post(
+        "/v1/groups", headers=ah, json={"id": gid, "encrypted_title": enc_title_v1}
+    )
+    assert created.status_code == 200, created.text
+    g = created.json()
+    assert g["title"] == "" and g["encrypted_title"] == enc_title_v1
+    assert g["members"][0]["display_name"] == "Alice"
+
+    async with db.sessions() as session:
+        row = await session.get(ChatGroup, gid)
+        assert row.title == "" and row.encrypted_title == base64.b64decode(enc_title_v1)
+
+    # Reject providing both plaintext title and encrypted_title
+    both = await api.post(
+        "/v1/groups",
+        headers=ah,
+        json={"id": uid(), "title": "Plain", "encrypted_title": enc_title_v1},
+    )
+    assert both.status_code == 422
+
+    # Invite Bob with Signal-encrypted title/key payload
+    inv_id = uid()
+    inv_enc_title = base64.b64encode(b"SIGNAL_ENCRYPTED_TITLE_KEY_PKG_V1" * 2).decode()
+    invited = await api.post(
+        f"/v1/groups/{gid}/invitations",
+        headers=ah,
+        json={
+            "request_id": inv_id,
+            "expected_epoch": g["epoch"],
+            "user_id": bob["id"],
+            "encrypted_title": inv_enc_title,
+        },
+    )
+    assert invited.status_code == 200, invited.text
+    assert invited.json()["invitations"][0]["encrypted_title"] == inv_enc_title
+
+    bob_listing = (await api.get("/v1/groups", headers=bh)).json()
+    assert bob_listing["invitations"][0]["encrypted_title"] == inv_enc_title
+    assert bob_listing["invitations"][0]["group_encrypted_title"] == enc_title_v1
+    assert bob_listing["invitations"][0]["title"] == ""
+
+    async with db.sessions() as session:
+        inv_row = await session.get(GroupInvitation, inv_id)
+        assert inv_row.encrypted_title == base64.b64decode(inv_enc_title)
+
+    accepted = await api.post(
+        f"/v1/groups/{gid}/invitations/{inv_id}/accept",
+        headers=bh,
+        json={"request_id": uid(), "expected_epoch": invited.json()["epoch"]},
+    )
+    assert accepted.status_code == 200
+
+    # Rename with encrypted_title + atomic Sealed Sender (cipher_type=4) control fanout
+    enc_title_v2 = base64.b64encode(b"AESGCM_ROTATED_TITLE_CIPHERTEXT_V2" * 2).decode()
+    ctrl_env_id = uid()
+    renamed = await api.patch(
+        f"/v1/groups/{gid}",
+        headers=ah,
+        json={
+            "request_id": uid(),
+            "expected_epoch": accepted.json()["epoch"],
+            "encrypted_title": enc_title_v2,
+            "control": {
+                "id": uid(),
+                "epoch": accepted.json()["epoch"],
+                "created_at": NOW.isoformat(),
+                "envelopes": [
+                    {
+                        "id": ctrl_env_id,
+                        "recipient_id": bob["id"],
+                        "recipient_device_id": bd,
+                        "cipher_type": 4,
+                        "ciphertext": base64.b64encode(b"sealed group control " * 3).decode(),
+                    }
+                ],
+            },
+        },
+    )
+    assert renamed.status_code == 200, renamed.text
+    assert renamed.json()["title"] == ""
+    assert renamed.json()["encrypted_title"] == enc_title_v2
+    assert renamed.json()["control_acceptance"]["admitted"] is True
+
+    async with db.sessions() as session:
+        pm = await session.get(PendingMessage, ctrl_env_id)
+        assert pm is not None and pm.sender_id is None and pm.cipher_type == 4

@@ -19,6 +19,7 @@ class Settings(BaseSettings):
     # Off until reviewed migration/deployment; old and shared audiences stay pinned.
     shared_identity_transition_enabled: bool = False
     service_secret: str = Field(min_length=43)
+    sealed_sender_trust_root_key: SecretStr | None = None
     environment: Literal[
         "development", "test", "native-qa", "staging", "production"
     ] = "development"
@@ -315,3 +316,16 @@ class Settings(BaseSettings):
     @property
     def jwks_url(self) -> str:
         return f"https://api.workos.com/sso/jwks/{self.workos_client_id}"
+
+    def trust_root_private_key(self) -> bytes:
+        import base64
+        from .sealed_sender import clamp_curve25519, derive_default_trust_root_key
+
+        if self.sealed_sender_trust_root_key is not None:
+            token = self.sealed_sender_trust_root_key.get_secret_value().strip()
+            token += "=" * (-len(token) % 4)
+            raw = base64.urlsafe_b64decode(
+                token.replace("+", "-").replace("/", "_")
+            )
+            return clamp_curve25519(raw)
+        return derive_default_trust_root_key(self.service_secret)

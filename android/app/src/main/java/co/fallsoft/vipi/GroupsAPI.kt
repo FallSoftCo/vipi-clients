@@ -33,6 +33,18 @@ internal class GroupsAPI(
             )
         )
 
+    suspend fun create(id: UUID, encryptedTitle: ByteArray) =
+        GroupSnapshot.parse(
+            transport.request(
+                "POST",
+                "/v1/groups",
+                JSONObject()
+                    .put("id", id)
+                    .put("encrypted_title", java.util.Base64.getEncoder().encodeToString(encryptedTitle)),
+                device,
+            )
+        )
+
     data class Changed(val snapshot: GroupSnapshot, val control: JSONObject?)
 
     suspend fun change(

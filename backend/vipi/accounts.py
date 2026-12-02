@@ -6,8 +6,10 @@ from datetime import UTC, datetime
 from sqlalchemy import delete, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from .crypto_at_rest import conversation_pair_hash
 from .db import (
     Block,
+    ConversationPair,
     Device,
     PendingMessage,
     PublicBundle,
@@ -164,7 +166,13 @@ async def register_device(
 
 
 async def set_block(
-    session: AsyncSession, *, blocker_id: str, blocked_id: str, blocked: bool, now=None
+    session: AsyncSession,
+    *,
+    blocker_id: str,
+    blocked_id: str,
+    blocked: bool,
+    now=None,
+    service_secret: str | None = None,
 ):
     if blocker_id == blocked_id:
         raise DeliveryError("invalid_recipient")
@@ -206,3 +214,10 @@ async def set_block(
             )
             .values(ciphertext=None, state="unavailable")
         )
+        if service_secret:
+            await session.execute(
+                delete(ConversationPair).where(
+                    ConversationPair.pair_hash
+                    == conversation_pair_hash(blocker_id, blocked_id, service_secret)
+                )
+            )

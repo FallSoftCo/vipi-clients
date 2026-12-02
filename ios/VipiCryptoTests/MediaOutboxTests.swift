@@ -1,6 +1,7 @@
 import Foundation
 import CoreGraphics
 import ImageIO
+import LibSignalClient
 import UniformTypeIdentifiers
 import XCTest
 @testable import Vipi
@@ -10,12 +11,18 @@ import XCTest
 @MainActor final class MediaOutboxTests: XCTestCase {
     final class Transport: ChatTransport {
         let profile: ChatProfile
+        let certificateBase64: String
+        let certificateExpiresMs: Int64
         var uploadsReady = false, loseAdmission = true
         var capabilityChecks = 0
         var capabilityOffline = false
         var reservations = 0
         var sent: [[String: Any]] = []
-        init(_ profile: ChatProfile) { self.profile = profile }
+        init(_ profile: ChatProfile, certificateBase64: String = "", certificateExpiresMs: Int64 = 0) {
+            self.profile = profile
+            self.certificateBase64 = certificateBase64
+            self.certificateExpiresMs = certificateExpiresMs
+        }
         func request<T: Decodable>(
             _ method: String, _ path: String, body: Data?, device: DeviceCredential?, query: [String: String],
             as type: T.Type
@@ -29,6 +36,10 @@ import XCTest
                     "id": try XCTUnwrap(input["device_id"]), "active": true
                 ])
             case "/v1/keys": output = try JSONSerialization.data(withJSONObject: ["revision": 1, "remaining": 20])
+            case "/v1/sender-certificate":
+                output = try JSONSerialization.data(withJSONObject: [
+                    "certificate": certificateBase64, "expires_ms": certificateExpiresMs,
+                ])
             case "/v1/messages/pending": output = Data("{\"messages\":[],\"next_cursor\":null}".utf8)
             case "/v1/media/capability":
                 output = Data(#"{"version":1}"#.utf8)
@@ -88,8 +99,20 @@ import XCTest
             KeychainStore.delete(account: "profile-" + user)
             try? manager.removeItem(at: root)
         }
-        let sender = try MessagingCore(vault: aliceVault), receiver = try MessagingCore(vault: bobVault)
+        let trustRootPriv = PrivateKey.generate()
+        let sender = try MessagingCore(vault: aliceVault, trustRoots: [trustRootPriv.publicKey])
+        let receiver = try MessagingCore(vault: bobVault, trustRoots: [trustRootPriv.publicKey])
         let now = Int64(Date().timeIntervalSince1970 * 1000), claim = UUID()
+        let expiresMs = Int64(now) + 86_400_000
+        let alicePub = try sender.keys.publication(now: now, count: 1)
+        let aliceIdentity = try PublicKey(alicePub.identity_key)
+        let serverPriv = PrivateKey.generate()
+        let serverCert = try ServerCertificate(keyId: 1, publicKey: serverPriv.publicKey, trustRoot: trustRootPriv)
+        let senderAddr = try SealedSenderAddress(e164: nil, uuidString: alice.uuidString.lowercased(), deviceId: 1)
+        let senderCert = try SenderCertificate(
+            sender: senderAddr, publicKey: aliceIdentity, expiration: UInt64(expiresMs),
+            signerCertificate: serverCert, signerKey: serverPriv)
+        let certBase64 = senderCert.serialize().base64EncodedString()
         let publication = try receiver.keys.publication(now: now, count: 1)
         _ = try sender.keys.establish(
             peer: bob, requestID: claim,
@@ -113,7 +136,9 @@ import XCTest
         CGImageDestinationAddImage(output, image, nil)
         XCTAssertTrue(CGImageDestinationFinalize(output))
         let manifest = try await AttachmentRepository(account: alice).prepare(source: source, kind: .photo)
-        let api = Transport(ChatProfile(id: alice, username: "media_outbox_qa", display_name: "Media outbox QA"))
+        let api = Transport(
+            ChatProfile(id: alice, username: "media_outbox_qa", display_name: "Media outbox QA"),
+            certificateBase64: certBase64, certificateExpiresMs: expiresMs)
         let bytes = try CiphertextTransport(endpoint: URL(string: "http://127.0.0.1:1")!) { _ in
             "unused-explicit-fixture-token"
         }

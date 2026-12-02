@@ -6,7 +6,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Request
-from pydantic import AwareDatetime, BaseModel, ConfigDict, Field
+from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, model_validator
 from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
@@ -16,20 +16,38 @@ from . import groups
 from .delivery import DeliveryError, Envelope
 
 
+def decode_optional_bytes(value: str | None, *, code: str = "invalid_group_title") -> bytes | None:
+    if value is None:
+        return None
+    try:
+        return base64.b64decode(value, validate=True)
+    except (ValueError, binascii.Error):
+        raise DeliveryError(code) from None
+
+
 class Input(BaseModel):
     model_config = ConfigDict(extra="forbid")
 
 
 class CreateInput(Input):
     id: UUID
-    title: str = Field(min_length=1, max_length=80)
+    title: str | None = Field(default=None, min_length=1, max_length=80)
+    encrypted_title: str | None = Field(
+        default=None, min_length=36, max_length=4096, repr=False
+    )
+
+    @model_validator(mode="after")
+    def require_title_variant(self):
+        if (self.title is not None) == (self.encrypted_title is not None):
+            raise ValueError("Provide exactly one of title or encrypted_title")
+        return self
 
 
 class CipherInput(Input):
     id: UUID
     recipient_id: UUID
     recipient_device_id: UUID
-    cipher_type: Literal[2, 3]
+    cipher_type: Literal[2, 3, 4]
     ciphertext: str = Field(min_length=44, max_length=87384, repr=False)
 
 
@@ -55,11 +73,23 @@ class MutationInput(Input):
 
 
 class RenameInput(MutationInput):
-    title: str = Field(min_length=1, max_length=80)
+    title: str | None = Field(default=None, min_length=1, max_length=80)
+    encrypted_title: str | None = Field(
+        default=None, min_length=36, max_length=4096, repr=False
+    )
+
+    @model_validator(mode="after")
+    def require_title_variant(self):
+        if (self.title is not None) == (self.encrypted_title is not None):
+            raise ValueError("Provide exactly one of title or encrypted_title")
+        return self
 
 
 class InviteInput(MutationInput):
     user_id: UUID
+    encrypted_title: str | None = Field(
+        default=None, min_length=36, max_length=87_384, repr=False
+    )
 
 
 class RoleInput(MutationInput):
@@ -82,6 +112,9 @@ class CancelOperationInput(Input):
     original_device_id: UUID
     target_id: UUID | None = None
     title: str | None = Field(default=None, min_length=1, max_length=80)
+    encrypted_title: str | None = Field(
+        default=None, min_length=36, max_length=87_384, repr=False
+    )
     role: Literal["owner", "admin", "member"] | None = None
     invite_id: UUID | None = None
     control: ControlInput | None = None
@@ -125,6 +158,7 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
                 user.id,
                 now=now(),
                 chat_features_enabled=settings.chat_features_enabled,
+                service_secret=settings.service_secret,
             )
 
     @router.post("")
@@ -139,7 +173,9 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
                     actor_id=user.id,
                     group_id=str(body.id),
                     title=body.title,
+                    encrypted_title=decode_optional_bytes(body.encrypted_title),
                     now=now(),
+                    service_secret=settings.service_secret,
                 )
                 await group_user_for(session, p)
                 await phone_for(session, request, user)
@@ -163,6 +199,7 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
                 roster,
                 actor_id=user.id,
                 capability_time=now() if settings.chat_features_enabled else None,
+                service_secret=settings.service_secret,
             )
 
     async def mutation(group_id, body, request, p, action, **extra):
@@ -211,6 +248,7 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
                     device_id=device.id,
                     max_bytes=settings.max_message_bytes,
                     max_pending=settings.max_pending_per_recipient,
+                    service_secret=settings.service_secret,
                     **extra,
                 )
                 await group_user_for(session, p)
@@ -272,6 +310,9 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
                     now=now(),
                     target_id=str(body.target_id) if body.target_id else None,
                     title=body.title,
+                    encrypted_title=decode_optional_bytes(
+                        body.encrypted_title, code="invalid_group_operation_descriptor"
+                    ),
                     role=body.role,
                     invite_id=str(body.invite_id) if body.invite_id else None,
                     control=control,
@@ -286,14 +327,30 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
     async def rename(
         group_id: UUID, body: RenameInput, request: Request, p=Depends(principal)
     ):
-        return await mutation(group_id, body, request, p, "rename", title=body.title)
+        return await mutation(
+            group_id,
+            body,
+            request,
+            p,
+            "rename",
+            title=body.title,
+            encrypted_title=decode_optional_bytes(body.encrypted_title),
+        )
 
     @router.post("/{group_id}/invitations")
     async def invite(
         group_id: UUID, body: InviteInput, request: Request, p=Depends(principal)
     ):
         return await mutation(
-            group_id, body, request, p, "invite", target_id=str(body.user_id)
+            group_id,
+            body,
+            request,
+            p,
+            "invite",
+            target_id=str(body.user_id),
+            encrypted_title=decode_optional_bytes(
+                body.encrypted_title, code="invalid_ciphertext"
+            ),
         )
 
     @router.post("/{group_id}/invitations/{invite_id}/accept")
@@ -412,6 +469,7 @@ def install(app, settings, db, now, principal, user_for, phone_for, rate):
                     chat_features_enabled=settings.chat_features_enabled,
                     max_bytes=settings.max_message_bytes,
                     max_pending=settings.max_pending_per_recipient,
+                    service_secret=settings.service_secret,
                 )
                 await group_user_for(session, p)
                 await phone_for(session, request, user)

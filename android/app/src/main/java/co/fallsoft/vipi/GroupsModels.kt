@@ -44,17 +44,26 @@ internal data class GroupInvitation(
     val invitedBy: UUID,
     val expiresAt: String,
     val epoch: Int,
+    val encryptedTitle: ByteArray? = null,
+    val groupEncryptedTitle: ByteArray? = null,
 ) {
     companion object {
-        fun parse(o: JSONObject) =
-            GroupInvitation(
+        fun parse(o: JSONObject): GroupInvitation {
+            val dec = java.util.Base64.getDecoder()
+            val enc = o.optString("encrypted_title", "").takeIf { it.isNotEmpty() }?.let(dec::decode)
+            val grpEnc =
+                o.optString("group_encrypted_title", "").takeIf { it.isNotEmpty() }?.let(dec::decode)
+            return GroupInvitation(
                 o.uuid("id"),
                 o.uuid("group_id"),
                 o.getString("title"),
                 o.uuid("invited_by"),
                 o.getString("expires_at"),
                 o.getInt("epoch"),
+                enc,
+                grpEnc,
             )
+        }
     }
 }
 
@@ -65,6 +74,7 @@ internal data class GroupSnapshot(
     val state: String,
     val members: List<GroupMember>,
     val invitations: List<GroupPendingInvitation>,
+    val encryptedTitle: ByteArray? = null,
 ) {
     fun role(user: UUID) = members.firstOrNull { it.id == user }?.role
 
@@ -77,12 +87,8 @@ internal data class GroupSnapshot(
                 (role(actor) == GroupRole.ADMIN && role(subject) == GroupRole.MEMBER))
 
     fun validate() {
-        require(
-            epoch > 0 &&
-                title.isNotBlank() &&
-                title.codePointCount(0, title.length) <= 80 &&
-                members.size <= 16
-        )
+        val validPlain = title.isNotBlank() && title.codePointCount(0, title.length) <= 80
+        require(epoch > 0 && (encryptedTitle != null || validPlain) && members.size <= 16)
         require(
             members.map { it.id }.distinct().size == members.size &&
                 members.count { it.role == GroupRole.OWNER } == 1
@@ -95,6 +101,11 @@ internal data class GroupSnapshot(
             .put("title", title)
             .put("epoch", epoch)
             .put("state", state)
+            .also { obj ->
+                encryptedTitle?.let {
+                    obj.put("encrypted_title", java.util.Base64.getEncoder().encodeToString(it))
+                }
+            }
             .put(
                 "members",
                 JSONArray().apply {
@@ -156,6 +167,9 @@ internal data class GroupSnapshot(
                             it.getString("state"),
                         )
                     },
+                    o.optString("encrypted_title", "")
+                        .takeIf { it.isNotEmpty() }
+                        ?.let(java.util.Base64.getDecoder()::decode),
                 )
             value.validate()
             return value
