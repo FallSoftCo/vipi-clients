@@ -8,6 +8,7 @@ JWTs over loopback. Launch-feature runs also capture push tickets locally.
 
 import argparse
 import asyncio
+import base64
 from contextlib import nullcontext
 from datetime import UTC, datetime
 import hashlib
@@ -33,6 +34,7 @@ from vipi.auth import WorkOSVerifier
 from vipi.db import Database
 from vipi.identity_authorities import IdentityAuthority
 from vipi.push import process_pushes
+from vipi.sealed_sender import signal_public_key_from_private
 
 
 class LocalPushSink:
@@ -205,6 +207,9 @@ async def serve(args):
         ).hexdigest(),
         "production_auth_modified": False,
         "paid_or_push_provider_credentials": False,
+        "trust_root_public_key": base64.b64encode(
+            signal_public_key_from_private(settings.trust_root_private_key())
+        ).decode("ascii"),
         "deadline_seconds": args.seconds,
     }
     path = directory / "server-receipt.json"

@@ -1477,11 +1477,14 @@ internal class ChatSession(
                                         val sender = incoming.routed.envelope.sender
                                         val changedRoute =
                                             requireNotNull(vault).transaction {
-                                                requireNotNull(vault)
-                                                    .get("identity", "$sender/1") != null &&
+                                                val savedDevice =
                                                     requireNotNull(vault)
                                                         .get("peer-device", sender.toString())
-                                                        ?.toString(Charsets.UTF_8) !=
+                                                        ?.toString(Charsets.UTF_8)
+                                                requireNotNull(vault)
+                                                    .get("identity", "$sender/1") != null &&
+                                                    savedDevice != null &&
+                                                    savedDevice !=
                                                         incoming.routed.senderDevice.toString()
                                             }
                                         if (changedRoute) markPeerRecovery(sender)

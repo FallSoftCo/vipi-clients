@@ -226,6 +226,9 @@ class NativePair:
         checked_output(self.adb + ["reverse", port, port])
         stack.callback(checked_output, self.adb + ["reverse", "--remove", port])
         self.credentials = read_json(self.relay / "local-test-credentials.json")
+        self.trust_root_public_key = read_json(self.relay / "server-receipt.json")[
+            "trust_root_public_key"
+        ]
         self.profiles = {
             "ios": self.credentials["ios"]["username"],
             "android": "vipa26native",
@@ -234,6 +237,7 @@ class NativePair:
         self.accounts = {role: self.token(role) for role in self.profiles}
         android_config = {
             "endpoint": self.origin,
+            "trust_root_public_key": self.trust_root_public_key,
             "ios_profile": self.profiles["ios"],
             "group_in": "Hello from iOS to both friends",
             "group_reply": "Android heard the group clearly.",
@@ -336,6 +340,7 @@ class NativePair:
             "config",
             {
                 "endpoint": self.origin,
+                "trust_root_public_key": self.trust_root_public_key,
                 "account": {
                     **self.accounts["ios"],
                     "username": self.profiles["ios"],
@@ -674,12 +679,13 @@ def relay_audit(database, final_reaction, remaining_member):
             """SELECT group_id, state, COUNT(*) FROM pending_messages
                WHERE required_chat_features_version = 1 GROUP BY group_id, state"""
         ).fetchall()
-        # Every native recipient decrypts and acknowledges the event. Each first
-        # two group edits has two copies and the post-removal edit has one.
+        # Direct sealed-sender reaction envelopes (sender_id IS NULL) are deleted
+        # immediately on recipient acknowledgement; only group reaction rows remain
+        # in pending_messages (two copies per pre-removal edit plus one post-removal).
         direct = sum(count for group, _, count in rows if group is None)
         group = sum(count for group, _, count in rows if group is not None)
         require(
-            (direct, group) == (3, 5),
+            (direct, group) == (0, 5),
             f"Unexpected direct/group reaction fanout: {direct}/{group}.",
         )
         require(

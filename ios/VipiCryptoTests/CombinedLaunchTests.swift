@@ -29,6 +29,7 @@ import XCTest
         let android, member: String
         let stage: Stage
         var action: Action? = nil
+        var trust_root_public_key: String? = nil
     }
     private struct Action: Decodable {
         let scope: String
@@ -73,6 +74,8 @@ import XCTest
         try Data().write(to: file(suffix + "-intent"), options: .withoutOverwriting)
         var record: Receipt
         #if DEBUG
+        VipiTrustRoot.testExtraPublicKeyBase64 = config.trust_root_public_key
+        defer { VipiTrustRoot.testExtraPublicKeyBase64 = nil }
         let originalRequestCount = await SenderLinkPreview.Qualification.shared.requests
         #endif
         if config.stage == .preview {
