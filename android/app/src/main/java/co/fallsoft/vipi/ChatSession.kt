@@ -605,6 +605,7 @@ internal class ChatSession(
                 ensureOpen()
                 check(ready && peer !in blockedPeers && peer !in peersNeedingRecovery)
                 establish(peer)
+                ensureSenderCertificate(currentCore)
             },
             needsIdentityReview = { it in peersNeedingRecovery },
             committed = { message ->

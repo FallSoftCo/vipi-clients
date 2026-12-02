@@ -118,6 +118,25 @@ final class SealedSenderTests: XCTestCase {
         let readOutcome = try aliceCore.receiveIncoming(readWire, account: alice, now: now + 2)
         XCTAssertTrue(readOutcome.isReceipt)
         XCTAssertEqual(try aliceCore.journal.outgoing(msgID)?.state, "read")
+
+        // Opaque Sealed Sender group invite title package round-trip + sender validation
+        let groupID = UUID()
+        let titleKey = GroupTitleCrypto.newKey()
+        let invitePkg = GroupInviteTitlePackage(
+            group_id: groupID, epoch: 1, title: "Private Family", title_key: titleKey)
+        let sealedPkg = try XCTUnwrap(
+            aliceCore.encryptOpaqueSealed(try JSONEncoder().encode(invitePkg), for: bob, now: now + 3))
+        XCTAssertThrowsError(
+            try bobCore.decryptOpaqueSealed(
+                sealedPkg, expectedSender: bob, cacheKey: "wrong-sender", now: now + 3))
+        let decryptedPkgData = try bobCore.decryptOpaqueSealed(
+            sealedPkg, expectedSender: alice, cacheKey: "invite-1", now: now + 3)
+        let decodedPkg = try JSONDecoder().decode(GroupInviteTitlePackage.self, from: decryptedPkgData)
+        XCTAssertEqual(decodedPkg.group_id, groupID)
+        XCTAssertEqual(decodedPkg.title, "Private Family")
+        XCTAssertEqual(decodedPkg.title_key, titleKey)
+        let titleCipher = try GroupTitleCrypto.encrypt("Private Family", keyData: decodedPkg.title_key)
+        XCTAssertEqual(GroupTitleCrypto.decrypt(titleCipher, keyData: decodedPkg.title_key), "Private Family")
     }
 
     func testEncryptedGroupTitleAndTransition() throws {

@@ -584,9 +584,10 @@ struct AuthenticatedChatProfile: Decodable {
             crypto: GroupsCrypto(vault: vault, core: core, store: store),
             preparePeer: { [weak self] peer in
                 guard let self, self.ready, !self.closed, !self.blockedPeers.contains(peer),
-                    !self.changedIdentities.contains(peer)
+                    !self.changedIdentities.contains(peer), let core = self.core
                 else { throw GroupsFailure.identityChanged }
                 try await self.establish(peer)
+                try await self.ensureSenderCertificate(core)
             }, identityReview: { [weak self] peer in self?.changedIdentities.contains(peer) ?? true },
             committed: { [weak self] message in
                 guard let self, !self.closed else { return }
