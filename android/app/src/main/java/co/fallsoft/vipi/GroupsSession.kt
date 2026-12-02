@@ -112,19 +112,66 @@ internal class GroupsSession(
         perform {
             val listing = api.list()
             if (closed) return@perform false
-            listing.groups.forEach(store::save)
-            store.saveActiveIDs(listing.groups.map { it.id }.toSet())
+            val nowMs = System.currentTimeMillis()
+            val resolvedGroups =
+                listing.groups.map { raw ->
+                    val resolved = GroupTitleCrypto.resolve(raw, store.vault)
+                    if (resolved.title.isEmpty()) {
+                        val cachedTitle = group(raw.id)?.title?.takeIf { it.isNotEmpty() }
+                        resolved.copy(title = cachedTitle ?: "Encrypted group")
+                    } else resolved
+                }
+            val resolvedInvitations =
+                listing.invitations.map { inv ->
+                    val enc = inv.encryptedTitle
+                    if (enc != null) {
+                        try {
+                            val clear =
+                                crypto.messagingCore.decryptOpaqueSealed(
+                                    enc,
+                                    inv.invitedBy,
+                                    inv.id.toString(),
+                                    nowMs,
+                                )
+                            val pkg = GroupInviteTitlePackage.parse(clear)
+                            if (pkg.groupId == inv.group) {
+                                GroupTitleCrypto.saveKey(
+                                    pkg.titleKey,
+                                    maxOf(pkg.epoch, inv.epoch),
+                                    inv.group,
+                                    store.vault,
+                                )
+                                val latest =
+                                    inv.groupEncryptedTitle?.let {
+                                        GroupTitleCrypto.decrypt(it, pkg.titleKey)
+                                    }
+                                inv.copy(title = latest ?: pkg.title)
+                            } else inv
+                        } catch (_: Exception) {
+                            if (inv.title.isEmpty()) inv.copy(title = "Group invitation") else inv
+                        }
+                    } else if (inv.title.isEmpty()) {
+                        inv.copy(title = "Group invitation")
+                    } else inv
+                }
+            resolvedGroups.forEach(store::save)
+            store.saveActiveIDs(resolvedGroups.map { it.id }.toSet())
             departedGroups =
-                store.snapshots().filter { cached -> listing.groups.none { it.id == cached.id } }
-            groups = listing.groups
-            invitations = listing.invitations
+                store.snapshots().filter { cached -> resolvedGroups.none { it.id == cached.id } }
+            groups = resolvedGroups
+            invitations = resolvedInvitations
             loaded = true
             revision++
             true
         }
     }
 
-    private fun put(value: GroupSnapshot) {
+    private fun put(raw: GroupSnapshot) {
+        val resolved = GroupTitleCrypto.resolve(raw, store.vault)
+        val value =
+            if (resolved.title.isEmpty()) {
+                resolved.copy(title = group(raw.id)?.title?.takeIf { it.isNotEmpty() } ?: "Encrypted group")
+            } else resolved
         store.save(value)
         groups = groups.filter { it.id != value.id } + value
         departedGroups = departedGroups.filter { it.id != value.id }
@@ -177,7 +224,15 @@ internal class GroupsSession(
     suspend fun create(title: String, invites: Set<UUID>? = null): GroupSnapshot? = perform {
         val name = GroupSelection.name(title)
         val id = operation("create", mapOf("title" to name))
-        api.create(id, name).also { snapshot ->
+        val titleKey =
+            store.vault.transaction {
+                GroupTitleCrypto.loadRecordInTransaction(id, store.vault)?.key
+                    ?: GroupTitleCrypto.newKey().also {
+                        GroupTitleCrypto.saveKeyInTransaction(it, 1, id, store.vault)
+                    }
+            }
+        val encryptedTitle = GroupTitleCrypto.encrypt(name, titleKey)
+        api.create(id, encryptedTitle).let { snapshot ->
             membership.createdLocally(snapshot, id)
             put(snapshot)
             store.vault.transaction {
@@ -187,6 +242,7 @@ internal class GroupsSession(
                     )
                 store.vault.remove("group-operation", "create")
             }
+            group(id) ?: snapshot
         }
     }
 
@@ -195,6 +251,7 @@ internal class GroupsSession(
         method: String,
         suffix: String = "",
         fields: Map<String, String> = emptyMap(),
+        titleKey: ByteArray? = null,
     ): Boolean =
         perform {
             val scope = "${group.id}$suffix$method"
@@ -203,7 +260,16 @@ internal class GroupsSession(
                     store.vault.get("group-mutation", scope)?.let { bytes ->
                         return@transaction GroupMutationPlan.parse(GroupsStore.json(bytes)).also {
                             require(
-                                it.method == method && it.suffix == suffix && it.fields == fields
+                                it.method == method &&
+                                    it.suffix == suffix &&
+                                    ((method == "PATCH" &&
+                                        "encrypted_title" in fields &&
+                                        "encrypted_title" in it.fields) ||
+                                        (suffix == "/invitations" &&
+                                            fields["user_id"] == it.fields["user_id"] &&
+                                            "encrypted_title" in fields &&
+                                            "encrypted_title" in it.fields) ||
+                                        it.fields == fields)
                             ) {
                                 "An earlier change hasn’t been confirmed. Retry that exact change before making another."
                             }
@@ -233,6 +299,7 @@ internal class GroupsSession(
                             fields,
                             previous,
                             api.originalDeviceID,
+                            titleKey,
                         )
                         .also {
                             store.vault.put("group-mutation", scope, GroupsStore.bytes(it.json()))
@@ -258,12 +325,44 @@ internal class GroupsSession(
             true
         } ?: false
 
-    suspend fun invite(group: GroupSnapshot, user: UUID) =
-        change(group, "POST", "/invitations", mapOf("user_id" to user.toString()))
+    suspend fun invite(group: GroupSnapshot, user: UUID): Boolean {
+        val fields = linkedMapOf("user_id" to user.toString())
+        val keyRecord = GroupTitleCrypto.loadRecord(group.id, store.vault)
+        if (keyRecord != null) {
+            try {
+                preparePeer(user)
+                val pkg =
+                    GroupInviteTitlePackage(group.id, group.epoch, group.title, keyRecord.key)
+                crypto.messagingCore
+                    .encryptOpaqueSealed(pkg.encode(), user, System.currentTimeMillis())
+                    ?.let { sealed ->
+                        fields["encrypted_title"] =
+                            java.util.Base64.getEncoder().encodeToString(sealed)
+                    }
+            } catch (error: Exception) {
+                if (error is CancellationException) throw error
+                notice = explanation(error)
+                return false
+            }
+        }
+        return change(group, "POST", "/invitations", fields)
+    }
 
     suspend fun rename(group: GroupSnapshot, title: String): Boolean {
         return try {
-            change(group, "PATCH", fields = mapOf("title" to GroupSelection.name(title)))
+            val clean = GroupSelection.name(title)
+            val newKey = GroupTitleCrypto.newKey()
+            val encrypted = GroupTitleCrypto.encrypt(clean, newKey)
+            change(
+                group,
+                "PATCH",
+                fields =
+                    mapOf(
+                        "encrypted_title" to
+                            java.util.Base64.getEncoder().encodeToString(encrypted)
+                    ),
+                titleKey = newKey,
+            )
         } catch (error: Exception) {
             notice = explanation(error)
             false
@@ -597,6 +696,7 @@ internal class GroupsSession(
             when {
                 plan.suffix == "/leave" -> "Leave ${plan.group.title}"
                 "title" in plan.fields -> "Rename ${plan.group.title} to ${plan.fields["title"]}"
+                plan.method == "PATCH" -> "Rename ${plan.group.title}"
                 plan.suffix.startsWith("/members/") -> {
                     val person = UUID.fromString(plan.suffix.removePrefix("/members/"))
                     if (plan.method == "DELETE") "Remove ${name(person)} from the group"
@@ -702,6 +802,7 @@ internal class GroupsSession(
                                 .toSet()
                                 .containsAll(previous.members)
                     )
+                    val titleKey = GroupTitleCrypto.loadRecordInTransaction(group.id, store.vault)?.key
                     val change =
                         GroupRosterTransition(
                             account,
@@ -712,6 +813,7 @@ internal class GroupsSession(
                             group.epoch,
                             previous.members,
                             previous.members + GroupApprovedPerson(person, GroupRole.MEMBER),
+                            titleKey = titleKey,
                         )
                     change.validated(group.id, previous, account)
                     GroupJoinApprovalPlan(UUID.randomUUID(), group, change, api.originalDeviceID)
@@ -860,9 +962,23 @@ internal class GroupsSession(
                 .let { if (plan.suffix == "/leave") it - plan.group.id else it }
         store.vault.transaction {
             fanout?.let { controls.acceptedInTransaction(requireNotNull(accepted), it) }
-            snapshot?.let { value ->
-                val saved = store.snapshotsInTransaction().firstOrNull { it.id == value.id }
-                if (saved == null || value.epoch >= saved.epoch) store.saveInTransaction(value)
+            plan.titleKey?.let { key ->
+                GroupTitleCrypto.saveKeyInTransaction(
+                    key,
+                    snapshot?.epoch ?: (plan.group.epoch + 1),
+                    plan.group.id,
+                    store.vault,
+                )
+            }
+            snapshot?.let { raw ->
+                val resolved =
+                    GroupTitleCrypto.resolveInTransaction(raw, store.vault).let {
+                        if (it.title.isEmpty()) {
+                            it.copy(title = group(raw.id)?.title?.takeIf { t -> t.isNotEmpty() } ?: "Encrypted group")
+                        } else it
+                    }
+                val saved = store.snapshotsInTransaction().firstOrNull { it.id == resolved.id }
+                if (saved == null || resolved.epoch >= saved.epoch) store.saveInTransaction(resolved)
             }
             store.saveActiveIDsInTransaction(
                 active

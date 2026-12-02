@@ -118,20 +118,63 @@ import Observation
             let result = try await api.list()
             try Task.checkCancellation()
             guard !closed else { return }
-            for group in result.groups { try store.save(group) }
+            var resolvedGroups: [GroupSnapshot] = []
+            for var group in result.groups {
+                GroupTitleCrypto.resolve(&group, in: store.vault)
+                if group.title.isEmpty, let cached = snapshot(group.id)?.title, !cached.isEmpty {
+                    group.title = cached
+                } else if group.title.isEmpty {
+                    group.title = String(localized: "Encrypted group")
+                }
+                try store.save(group)
+                resolvedGroups.append(group)
+            }
+            var resolvedInvitations: [GroupInvitation] = []
+            let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+            for var inv in result.invitations {
+                if let enc = inv.encrypted_title {
+                    do {
+                        let clear = try crypto.messagingCore.decryptOpaqueSealed(
+                            enc, expectedSender: inv.invited_by,
+                            cacheKey: inv.id.uuidString.lowercased(), now: nowMs)
+                        let pkg = try JSONDecoder().decode(GroupInviteTitlePackage.self, from: clear)
+                        if pkg.group_id == inv.group_id {
+                            try GroupTitleCrypto.saveKey(
+                                pkg.title_key, epoch: max(pkg.epoch, inv.epoch), for: inv.group_id, in: store.vault)
+                            if let groupEnc = inv.group_encrypted_title,
+                                let latestTitle = GroupTitleCrypto.decrypt(groupEnc, keyData: pkg.title_key)
+                            {
+                                inv.title = latestTitle
+                            } else {
+                                inv.title = pkg.title
+                            }
+                        }
+                    } catch {
+                        if inv.title.isEmpty { inv.title = String(localized: "Group invitation") }
+                    }
+                } else if inv.title.isEmpty {
+                    inv.title = String(localized: "Group invitation")
+                }
+                resolvedInvitations.append(inv)
+            }
             // Retain departed histories locally, but stop presenting cached stale
             // membership as an active conversation after authoritative refresh.
-            try store.saveActiveIDs(Set(result.groups.map(\.id)))
-            let activeIDs = Set(result.groups.map(\.id))
+            try store.saveActiveIDs(Set(resolvedGroups.map(\.id)))
+            let activeIDs = Set(resolvedGroups.map(\.id))
             departedGroups = try store.snapshots().filter { !activeIDs.contains($0.id) }
-            groups = result.groups
-            invitations = result.invitations
+            groups = resolvedGroups
+            invitations = resolvedInvitations
             loaded = true
             notice = nil
             revision += 1
         } catch is CancellationError {} catch { notice = Self.explanation(error) }
     }
-    private func put(_ value: GroupSnapshot) throws {
+    private func put(_ raw: GroupSnapshot) throws {
+        var value = raw
+        GroupTitleCrypto.resolve(&value, in: store.vault)
+        if value.title.isEmpty, let cached = snapshot(value.id)?.title, !cached.isEmpty {
+            value.title = cached
+        }
         try value.validate()
         try store.save(value)
         groups.removeAll { $0.id == value.id }
@@ -180,22 +223,37 @@ import Observation
             let id = try operation(scope, body: ["title": name], preferred: expected)
             guard expected == nil || expected == id else { throw GroupsFailure.retryRequiresReview }
             try store.saveCreationDraft(.init(title: name, selected: invitees, groupID: id))
-            let value = try await api.create(id, title: name)
+            let titleKey = try store.vault.transaction {
+                if let existing = try GroupTitleCrypto.loadRecordInTransaction(for: id, in: store.vault) {
+                    return existing.key
+                }
+                let created = GroupTitleCrypto.newKey()
+                try GroupTitleCrypto.saveKeyInTransaction(created, epoch: 1, for: id, in: store.vault)
+                return created
+            }
+            let encryptedTitle = try GroupTitleCrypto.encrypt(name, keyData: titleKey)
+            let value = try await api.create(id, encryptedTitle: encryptedTitle)
             try membership.createdLocally(value, expectedID: id)
             try put(value)
             try completed(scope)
-            return value
+            return snapshot(id) ?? value
         }
     }
     @discardableResult func change(
-        _ group: GroupSnapshot, method: String, suffix: String = "", fields: [String: String] = [:]
+        _ group: GroupSnapshot, method: String, suffix: String = "", fields: [String: String] = [:],
+        titleKey: Data? = nil
     ) async -> Bool {
         await perform {
             let scope = group.id.uuidString.lowercased() + suffix + method
             let plan: GroupMutationPlan = try store.vault.transaction {
                 if let data = try store.vault.get("group-mutation", scope) {
                     let saved = try JSONDecoder().decode(GroupMutationPlan.self, from: data)
-                    guard saved.method == method, saved.suffix == suffix, saved.fields == fields else {
+                    guard saved.method == method, saved.suffix == suffix,
+                        (method == "PATCH" && fields["encrypted_title"] != nil && saved.fields["encrypted_title"] != nil)
+                            || (suffix == "/invitations" && fields["user_id"] == saved.fields["user_id"]
+                                && fields["encrypted_title"] != nil && saved.fields["encrypted_title"] != nil)
+                            || saved.fields == fields
+                    else {
                         throw GroupsFailure.retryRequiresReview
                     }
                     return saved
@@ -214,7 +272,7 @@ import Observation
                 }
                 let value = GroupMutationPlan(
                     group: group, request: UUID(), control: UUID(), method: method, suffix: suffix, fields: fields,
-                    previous: old)
+                    previous: old, titleKey: titleKey)
                 try store.vault.put("group-mutation", scope, JSONEncoder().encode(value))
                 return value
             }
@@ -236,6 +294,9 @@ import Observation
                 guard let accepted = result.control_acceptance else { throw GroupsFailure.invalidResponse }
                 try controls.accepted(accepted, fanout: fanout)
             }
+            if let newKey = plan.titleKey {
+                try GroupTitleCrypto.saveKey(newKey, epoch: result.snapshot.epoch, for: plan.group.id, in: store.vault)
+            }
             try put(result.snapshot)
             if let fanout { try controls.reconciled(fanout) }
             try store.vault.transaction { try store.vault.remove("group-mutation", scope) }
@@ -243,13 +304,35 @@ import Observation
         } ?? false
     }
     func rename(_ group: GroupSnapshot, title: String) async -> Bool {
-        do { return await change(group, method: "PATCH", fields: ["title": try GroupSelection.name(title)]) } catch {
+        do {
+            let name = try GroupSelection.name(title)
+            let newKey = GroupTitleCrypto.newKey()
+            let encrypted = try GroupTitleCrypto.encrypt(name, keyData: newKey)
+            return await change(
+                group, method: "PATCH", fields: ["encrypted_title": encrypted.base64EncodedString()], titleKey: newKey)
+        } catch {
             notice = Self.explanation(error)
             return false
         }
     }
     func invite(_ group: GroupSnapshot, person: UUID) async -> Bool {
-        await change(group, method: "POST", suffix: "/invitations", fields: ["user_id": person.uuidString.lowercased()])
+        var fields = ["user_id": person.uuidString.lowercased()]
+        if let record = try? GroupTitleCrypto.loadRecord(for: group.id, in: store.vault) {
+            do {
+                try await preparePeer(person)
+                let pkg = GroupInviteTitlePackage(
+                    group_id: group.id, epoch: group.epoch, title: group.title, title_key: record.key)
+                if let sealed = try crypto.messagingCore.encryptOpaqueSealed(
+                    try JSONEncoder().encode(pkg), for: person, now: Int64(Date().timeIntervalSince1970 * 1000))
+                {
+                    fields["encrypted_title"] = sealed.base64EncodedString()
+                }
+            } catch {
+                notice = Self.explanation(error)
+                return false
+            }
+        }
+        return await change(group, method: "POST", suffix: "/invitations", fields: fields)
     }
     func answer(_ invitation: GroupInvitation, accept: Bool) async {
         _ = await perform {
@@ -502,6 +585,7 @@ import Observation
             return plans.map { plan in
                 if plan.suffix == "/leave" { return "Leave \(plan.group.title)" }
                 if let title = plan.fields["title"] { return "Rename \(plan.group.title) to \(title)" }
+                if plan.method == "PATCH" { return "Rename \(plan.group.title)" }
                 if plan.suffix.hasPrefix("/members/"),
                     let person = UUID(uuidString: String(plan.suffix.dropFirst("/members/".count)))
                 {
@@ -593,10 +677,11 @@ import Observation
                     Set(previous.members).isSubset(
                         of: Set(group.members.map { GroupApprovedPerson(user_id: $0.id, role: $0.role) }))
                 else { throw GroupsFailure.unapprovedMembership }
+                let titleKey = try GroupTitleCrypto.loadRecordInTransaction(for: group.id, in: store.vault)?.key
                 let change = GroupRosterTransition(
                     actor_id: account, action: .add, target_id: person, from_revision: previous.revision,
                     to_revision: previous.revision + 1, server_epoch: group.epoch, previous_members: previous.members,
-                    members: previous.members + [.init(user_id: person, role: .member)])
+                    members: previous.members + [.init(user_id: person, role: .member)], title_key: titleKey)
                 _ = try change.validated(group: group.id, previous: previous, authenticatedSender: account)
                 let value = GroupJoinApprovalPlan(id: UUID(), group: group, change: change)
                 try store.vault.put("group-join-plan", scope, JSONEncoder().encode(value))

@@ -46,6 +46,40 @@ final class SignalKeys {
     private var vault: MessageVault { store.vault }
     private let context = NullContext()
     init(store: DurableSignalStore) { self.store = store }
+
+    private struct CachedSenderCertificate: Codable {
+        let certificate: Data
+        let expires_ms: UInt64
+        let identity_key: Data
+    }
+
+    func cachedSenderCertificate(now: Int64) throws -> SenderCertificate? {
+        try vault.transaction { try cachedSenderCertificateInTransaction(now: now) }
+    }
+
+    func cachedSenderCertificateInTransaction(now: Int64) throws -> SenderCertificate? {
+        guard let raw = try vault.get("sender-cert", "current") else { return nil }
+        let cached = try JSONDecoder().decode(CachedSenderCertificate.self, from: raw)
+        let localIdentity = try store.identityKeyPair(context: context).identityKey.serialize()
+        guard cached.identity_key == localIdentity,
+            cached.expires_ms > UInt64(max(0, now)) + 3_600_000
+        else { return nil }
+        return try SenderCertificate(cached.certificate)
+    }
+
+    func saveSenderCertificate(_ bytes: Data, expiresMs: UInt64) throws {
+        let cert = try SenderCertificate(bytes)
+        try vault.transaction {
+            let localIdentity = try store.identityKeyPair(context: context).identityKey.serialize()
+            guard cert.senderUuid.lowercased() == vault.account.uuidString.lowercased(),
+                cert.deviceId == 1,
+                try cert.publicKey.serialize() == localIdentity
+            else { throw Failure.invalidBundle }
+            let record = CachedSenderCertificate(
+                certificate: bytes, expires_ms: expiresMs, identity_key: localIdentity)
+            try vault.put("sender-cert", "current", JSONEncoder().encode(record))
+        }
+    }
     private func integer(_ name: String) throws -> UInt32 {
         guard let value = try vault.get("key-directory", name) else { return 0 }
         guard let result = UInt32(String(decoding: value, as: UTF8.self)) else { throw Failure.revisionConflict }

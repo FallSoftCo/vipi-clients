@@ -61,7 +61,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                     return
                 }
                 let match = try JSONDecoder().decode(NotificationEnvelope.self, from: data)
-                let card = try match.preview(grant: grant, vault: vault, device: device) {
+                let card = try match.previewWithPeer(grant: grant, vault: vault, device: device) {
                     try Task.checkCancellation()
                     return try NotificationAccess.grant()
                 }
@@ -88,7 +88,7 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                 }
                 finish(
                     Display(
-                        account: grant.account, peer: match.peer, message: match.id,
+                        account: grant.account, peer: card.peer, message: match.id,
                         sender: card.sender, body: body, repeated: card.repeated))
             } catch { finish() }
         }

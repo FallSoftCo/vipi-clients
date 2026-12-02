@@ -38,7 +38,7 @@ struct GroupApprovedRoster: Codable, Equatable {
         else { throw GroupsFailure.invalidResponse }
     }
 }
-enum GroupControlAction: String, Codable { case add, remove, role, transfer, leave }
+enum GroupControlAction: String, Codable { case add, remove, role, transfer, leave, rename }
 struct GroupRosterTransition: Codable, Equatable {
     let actor_id: UUID
     let action: GroupControlAction
@@ -49,10 +49,11 @@ struct GroupRosterTransition: Codable, Equatable {
     let previous_members: [GroupApprovedPerson]
     let members: [GroupApprovedPerson]
     let role: GroupRole?
+    var title_key: Data? = nil
     init(
         actor_id: UUID, action: GroupControlAction, target_id: UUID, from_revision: Int, to_revision: Int,
         server_epoch: Int, previous_members: [GroupApprovedPerson], members: [GroupApprovedPerson],
-        role: GroupRole? = nil
+        role: GroupRole? = nil, title_key: Data? = nil
     ) {
         self.actor_id = actor_id
         self.action = action
@@ -63,6 +64,7 @@ struct GroupRosterTransition: Codable, Equatable {
         self.previous_members = previous_members
         self.members = members
         self.role = role
+        self.title_key = title_key
     }
     private struct Key: CodingKey {
         let stringValue: String
@@ -82,7 +84,9 @@ struct GroupRosterTransition: Codable, Equatable {
             "members"
         ]
         action = try values.decode(GroupControlAction.self, forKey: Key(stringValue: "action"))
-        let expected = required.union(action == .role ? ["role"] : [])
+        let expected = required
+            .union(action == .role ? ["role"] : [])
+            .union(keys.contains("title_key") ? ["title_key"] : [])
         guard keys == expected || keys == expected.union(base) else { throw GroupsFailure.invalidResponse }
         actor_id = try values.decode(UUID.self, forKey: Key(stringValue: "actor_id"))
         target_id = try values.decode(UUID.self, forKey: Key(stringValue: "target_id"))
@@ -92,6 +96,7 @@ struct GroupRosterTransition: Codable, Equatable {
         previous_members = try values.decode([GroupApprovedPerson].self, forKey: Key(stringValue: "previous_members"))
         members = try values.decode([GroupApprovedPerson].self, forKey: Key(stringValue: "members"))
         role = action == .role ? try values.decode(GroupRole.self, forKey: Key(stringValue: "role")) : nil
+        title_key = try values.decodeIfPresent(Data.self, forKey: Key(stringValue: "title_key"))
     }
 
     /// Pure policy; authenticatedSender MUST come from a successfully decrypted
@@ -139,6 +144,10 @@ struct GroupRosterTransition: Codable, Equatable {
                 throw GroupsFailure.noPermission
             }
             expected.removeValue(forKey: actor_id)
+        case .rename:
+            guard [.owner, .admin].contains(actor.role), target_id == actor_id else {
+                throw GroupsFailure.noPermission
+            }
         }
         guard expected == after else { throw GroupsFailure.invalidResponse }
         return next
@@ -196,6 +205,10 @@ final class GroupsMembership {
         }
         guard current.revision == change.from_revision else { throw GroupsFailure.retryRequiresReview }
         try putInTransaction(next)
+        if let titleKey = change.title_key {
+            try GroupTitleCrypto.saveKeyInTransaction(
+                titleKey, epoch: max(change.server_epoch, change.to_revision), for: group, in: vault)
+        }
     }
     /// Explicit bootstrap is restricted to a pending, authenticated add-self
     /// control from a previously pinned inviter/admin. UI must show its full
@@ -211,5 +224,9 @@ final class GroupsMembership {
         let next = try change.validated(group: group, previous: previous, authenticatedSender: authenticatedSender)
         try putInTransaction(previous)  // Explicitly reviewed trust anchor; no network-derived authority.
         try putInTransaction(next)
+        if let titleKey = change.title_key {
+            try GroupTitleCrypto.saveKeyInTransaction(
+                titleKey, epoch: max(change.server_epoch, change.to_revision), for: group, in: vault)
+        }
     }
 }

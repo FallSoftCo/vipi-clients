@@ -26,18 +26,21 @@ struct GroupMember: Codable, Identifiable, Equatable {
 struct GroupInvitation: Codable, Identifiable, Equatable {
     let id: UUID
     let group_id: UUID
-    let title: String
+    var title: String
     let invited_by: UUID
     let epoch: Int
     let expires_at: String
+    var encrypted_title: Data? = nil
+    var group_encrypted_title: Data? = nil
 }
 struct GroupSnapshot: Codable, Identifiable, Equatable {
     let id: UUID
-    let title: String
+    var title: String
     let epoch: Int
     let state: String
     let members: [GroupMember]
     let invitations: [GroupPendingInvitation]
+    var encrypted_title: Data? = nil
     func role(for user: UUID) -> GroupRole? { members.first { $0.user_id == user }?.role }
     func canManage(_ user: UUID) -> Bool { role(for: user) == .owner || role(for: user) == .admin }
     func canRemove(_ actor: UUID, _ subject: UUID) -> Bool {
@@ -45,8 +48,10 @@ struct GroupSnapshot: Codable, Identifiable, Equatable {
         return role(for: actor) == .owner || (role(for: actor) == .admin && target == .member)
     }
     func validate() throws {
-        guard epoch >= 1, !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
-            title.unicodeScalars.count <= 80, members.count <= GroupsUpgrade.maximumPeople,
+        let validPlainTitle =
+            !title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && title.unicodeScalars.count <= 80
+        guard epoch >= 1, encrypted_title != nil || validPlainTitle,
+            members.count <= GroupsUpgrade.maximumPeople,
             Set(members.map(\.user_id)).count == members.count,
             members.filter({ $0.role == .owner }).count == 1
         else { throw GroupsFailure.invalidResponse }
@@ -109,8 +114,8 @@ enum GroupSelection {
 
 extension RoutedMessage.Received {
     func groupIncoming() throws -> GroupIncoming {
-        guard let group_id, let group_epoch, group_epoch > 0, let group_message_id, let group_kind,
-            ["message", "control"].contains(group_kind)
+        guard let sender_id, let sender_device_id, let group_id, let group_epoch, group_epoch > 0,
+            let group_message_id, let group_kind, ["message", "control"].contains(group_kind)
         else { throw GroupsFailure.invalidResponse }
         return GroupIncoming(
             id: id, sender_id: sender_id, sender_device_id: sender_device_id, recipient_device_id: recipient_device_id,
