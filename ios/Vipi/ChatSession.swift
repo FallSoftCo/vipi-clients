@@ -1282,9 +1282,10 @@ struct AuthenticatedChatProfile: Decodable {
                                 let incoming = try item.groupIncoming()
                                 guard let vault else { throw CancellationError() }
                                 let changedRoute = try vault.transaction {
-                                    try vault.get("identity", senderID.uuidString.lowercased() + "/1") != nil
-                                        && vault.get("peer-device", senderID.uuidString.lowercased())
-                                            != Data(senderDeviceID.uuidString.lowercased().utf8)
+                                    let savedDevice = try vault.get("peer-device", senderID.uuidString.lowercased())
+                                    return try vault.get("identity", senderID.uuidString.lowercased() + "/1") != nil
+                                        && savedDevice != nil
+                                        && savedDevice != Data(senderDeviceID.uuidString.lowercased().utf8)
                                 }
                                 if changedRoute { try recordIdentityChange(senderID) }
                                 if incoming.group_kind == "control" {

@@ -94,6 +94,9 @@ class LaunchPairRelayTest {
                                 ),
                             )
                         val transport = ServiceClient(Authentication(app), user, endpoint)
+                        VipiTrustRoot.testExtraPublicKeyBase64 =
+                            config.optString("trust_root_public_key").takeIf { it.isNotBlank() }
+                        try {
                         ChatSession(app, transport, user).use { chat ->
                             chat.start()
                             if (stage == "register" && chat.needsProfile)
@@ -388,6 +391,9 @@ class LaunchPairRelayTest {
                                     else -> error("Unknown controlled exchange stage")
                                 }
                             }
+                        }
+                        } finally {
+                            VipiTrustRoot.testExtraPublicKeyBase64 = null
                         }
                     }
                 }
