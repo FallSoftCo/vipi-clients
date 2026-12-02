@@ -89,6 +89,12 @@ async def test_upgrade_from_actual_deployed_head_preserves_ciphertext_and_matche
 
 
 async def test_media_fk_atomicity_and_message_delete_cascade(db):
+    """MediaGrant keeps blob/recipient FKs while intentionally dropping pending_messages FK.
+
+    Sealed-sender envelopes (sender_id IS NULL) are deleted immediately upon ack so
+    server state drops sender metadata while the recipient's attachment grant remains valid
+    until expiry or blob cascade deletion.
+    """
     postgres(db)
     blob = str(uuid4())
     async with db.sessions.begin() as session:
@@ -108,9 +114,20 @@ async def test_media_fk_atomicity_and_message_delete_cascade(db):
         async with db.sessions.begin() as session:
             session.add(
                 MediaGrant(
-                    blob_id=blob,
-                    message_id="missing",
+                    blob_id="missing-blob",
+                    message_id=str(uuid4()),
                     recipient_id="bob",
+                    recipient_device_id="bob-phone",
+                    expires_at=NOW + timedelta(hours=72),
+                )
+            )
+    with pytest.raises(IntegrityError):
+        async with db.sessions.begin() as session:
+            session.add(
+                MediaGrant(
+                    blob_id=blob,
+                    message_id=str(uuid4()),
+                    recipient_id="missing-recipient",
                     recipient_device_id="bob-phone",
                     expires_at=NOW + timedelta(hours=72),
                 )
@@ -119,15 +136,15 @@ async def test_media_fk_atomicity_and_message_delete_cascade(db):
         session.add(
             PendingMessage(
                 id="media-envelope",
-                sender_id="alice",
+                sender_id=None,
                 recipient_id="bob",
-                sender_device_id="alice-phone",
+                sender_device_id=None,
                 recipient_device_id="bob-phone",
                 created_at=NOW,
                 expires_at=NOW + timedelta(hours=72),
                 accepted_at=NOW,
                 ciphertext=b"opaque payload",
-                cipher_type=3,
+                cipher_type=4,
                 fingerprint="c" * 64,
                 state="accepted",
             )
@@ -147,8 +164,13 @@ async def test_media_fk_atomicity_and_message_delete_cascade(db):
             delete(PendingMessage).where(PendingMessage.id == "media-envelope")
         )
     async with db.sessions() as session:
-        assert await session.get(MediaGrant, (blob, "media-envelope")) is None
+        assert await session.get(MediaGrant, (blob, "media-envelope")) is not None
         assert await session.get(MediaBlob, blob) is not None
+    async with db.sessions.begin() as session:
+        await session.execute(delete(MediaBlob).where(MediaBlob.id == blob))
+    async with db.sessions() as session:
+        assert await session.get(MediaGrant, (blob, "media-envelope")) is None
+        assert await session.get(MediaBlob, blob) is None
 
 
 async def wait_for_actual_lock_wait(db):
