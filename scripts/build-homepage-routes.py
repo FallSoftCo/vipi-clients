@@ -7,6 +7,7 @@ import sys
 
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
+from i18n.any_pair import ANY_PAIR_UI
 from i18n.roles import ROLE_LABELS
 SITE = ROOT / "release" / "marketing-homepage"
 DATA = json.loads((ROOT / "data" / "marketing-languages.json").read_text())["languages"]
@@ -105,7 +106,7 @@ def render_header_pair(
     return (
         '<div class="lang-pair" role="group" aria-label="Language pair">\n'
         '          <form class="lang-picker lang-picker--from" action="/learn/english/" method="get">\n'
-        f'            <label class="picker-kicker" for="source-language-select">{esc(role_from)}</label>\n'
+        f'            <label class="picker-kicker" for="source-language-select" data-i18n="roleFrom">{esc(role_from)}</label>\n'
         '            <span class="select-wrap">\n'
         f'              <select id="source-language-select" name="from" aria-label="{esc(from_label)}">\n'
         f'                {" ".join(from_opts)}\n'
@@ -114,7 +115,7 @@ def render_header_pair(
         '            </span>\n'
         '          </form>\n'
         '          <form class="lang-picker lang-picker--to" action="/learn/" method="get">\n'
-        f'            <label class="picker-kicker" for="header-language-select">{esc(role_to)}</label>\n'
+        f'            <label class="picker-kicker" for="header-language-select" data-i18n="roleTo">{esc(role_to)}</label>\n'
         '            <span class="select-wrap">\n'
         f'              <select id="header-language-select" name="lang" aria-label="{esc(to_label)}">\n'
         f'                {" ".join(to_opts)}\n'
@@ -127,15 +128,180 @@ def render_header_pair(
 
 
 EN_DEFAULT_UI = {
+    "htmlLang": "en",
+    "rtlUI": False,
+    "roleFrom": ROLE_LABELS["en"][0],
+    "roleTo": ROLE_LABELS["en"][1],
+    "fromSelectLabel": "Language you already speak",
+    "toSelectLabel": "Language you are learning",
+    "skip": "Skip to content",
+    "navJoin": "Join the launch list",
+    "cta": "Join the launch list",
+    "headlineRoot": "Learn a language as you chat.",
+    "headlineTpl": "Learn {target} as you chat.",
+    "leadRoot": (
+        "Learn a language with friends, for free. Write in your own language — your phone "
+        "translates the chat and reads it aloud."
+    ),
+    "leadTpl": (
+        "Learn {target} with friends, for free. Write in your own language — your phone "
+        "translates the chat into {target} on your device and reads it aloud."
+    ),
+    "waitlistIntroRoot": "Join the launch list for iPhone and Android. Learn a language with friends, for free.",
+    "waitlistIntroTpl": "Join the launch list for iPhone and Android. Learn {target} with friends, for free.",
     "auntie": "Auntie",
+    "friday": "Friday",
+    "shallowName": "Shallow",
+    "deepName": "Deep",
     "pause": "Pause animation",
     "resume": "Resume animation",
     "pauseAudio": "Pause audio",
     "typing": "Auntie is typing",
     "listenHint": "Listen",
     "draftWord": "Message",
+    "immersionTitle": "Two ways to read every message.",
+    "immersionLead": (
+        "Switch between Shallow and Deep right in the chat header without losing your place or "
+        "your draft."
+    ),
+    "shallowHeading": "Shallow Immersion",
+    "shallowDescTpl": (
+        "Introduces at most one new {target} word per message while keeping the rest familiar, "
+        "and repeats words you’ve already seen."
+    ),
+    "deepHeading": "Deep Immersion",
+    "deepDescTpl": (
+        "Read the whole message in {target}. Press and hold any bubble in the app to check "
+        "the exact original wording."
+    ),
+    "seeOriginal": "See what Auntie wrote",
+    "hearWord": "Hear the word",
+    "hearSentence": "Hear the sentence",
+    "hearNoteEn": "Tap any message in the app to hear English spoken locally on your phone.",
+    "hearNoteDeepEn": (
+        "On iPhone and Android, Vipi speaks English aloud locally without sending audio to a "
+        "translation server."
+    ),
+    "hearNoteTpl": "Tap any message in the app to hear {target} spoken locally.",
+    "hearNoteSample": "Hear Spanish sample",
+    "hearNoteDeepTpl": (
+        "On iPhone and Android, Vipi speaks {target} aloud on your phone without sending audio to a "
+        "translation server."
+    ),
+    "readingsTitle": "Read any script with double-tap reading guides.",
+    "readingsBody": (
+        "Learning a language with another writing system? Double-tap a message in Vipi to "
+        "switch between the native script and a Latin reading guide right inside the bubble, "
+        "generated locally on your phone."
+    ),
+    "readingsDetail": (
+        "Built-in reading guides support Japanese (Romaji), Chinese (Pinyin with tone marks), "
+        "Korean (Romanization), Arabic, Cyrillic (Russian, Ukrainian, Bulgarian, Belarusian, "
+        "Macedonian), Greek, Devanagari (Hindi, Marathi), Bengali, Gujarati, Georgian, Kannada, "
+        "Tamil, and Telugu."
+    ),
     "showGuide": "Show reading guide",
     "showScriptTpl": "Show {lang} script",
+    "featuresTitle": "Everything you expect from everyday chat.",
+    "featuresLead": (
+        "Streaks, group chats, quoted replies, emoji reactions, link previews, photos, videos, "
+        "and voice notes, built around real conversations with friends."
+    ),
+    "feat1Title": "Daily streaks & per-chat languages",
+    "feat1Body": (
+        "A streak day counts once you and a friend each send a message. Switch your practice "
+        "language in the Chats bar or set a different language per conversation."
+    ),
+    "feat2Title": "Group chats, replies & reactions",
+    "feat2Body": (
+        "Start a group from Chats and invite friends. Every message shows who sent it and "
+        "supports quoted replies, emoji reactions, HTTPS link previews, and shared group "
+        "streaks."
+    ),
+    "feat3Title": "Photos, video & voice notes",
+    "feat3Body": (
+        "Send photos or videos with the camera button, or hold the microphone to record a "
+        "voice note. Media opens full-screen and is encrypted before leaving your phone."
+    ),
+    "privacyTitle": "Encrypted with the Signal Protocol. It stays between you.",
+    "privacyBody": (
+        "Messages, photos, videos, and voice notes are encrypted end to end on your phone using "
+        'the <a href="https://signal.org/docs/">Signal Protocol</a> before reaching Vipi’s '
+        "relay. The relay cannot read your conversations."
+    ),
+    "privacyBullets": [
+        (
+            "<strong>On-device translation &amp; speech:</strong> Translations, reading guides, "
+            "and local voices run on your phone so messages never go to a cloud translator."
+        ),
+        (
+            "<strong>No address-book upload:</strong> Connect by username or personal invite link. "
+            "Picking a friend from contacts stays on your device."
+        ),
+        (
+            "<strong>Zero-body push &amp; local backups:</strong> Push alerts carry no names or "
+            "message text, and you can export password-protected encrypted history backups "
+            "locally."
+        ),
+    ],
+    "privacyLink": "Read the Vipi privacy notice",
+    "securityHead": "Auntie · Security number",
+    "verified": "✓ Verified",
+    "securityNote": (
+        "Compare all 12 groups in person or over a trusted call to confirm your encryption "
+        "keys match."
+    ),
+    "zuckerFree": (
+        "<strong>Certified Zucker Free.</strong> No advertising pixels, no behavioral "
+        "profiling, and no third-party analytics cookies."
+    ),
+    "langHeadingRoot": "All 55 languages you can learn",
+    "langIntroRoot": (
+        "Pick any language to preview its conversation demo and share its link. "
+        "Availability depends on your phone and the language you write in; some languages "
+        "and voices need a download."
+    ),
+    "langHeadingHub": "Or learn any of 55 other languages",
+    "langIntroHub": (
+        "Vipi works both ways. Every account can practice English from 58 familiar languages "
+        "or switch to learn any of these 55 languages anytime."
+    ),
+    "langHeadingTpl": "Practice {target}, or any of 55 languages",
+    "langIntroTpl": (
+        "You’re previewing {target}. Every Vipi account can switch between all 55 supported "
+        "languages anytime, or set a different language per chat. Pick another language "
+        "below to preview it."
+    ),
+    "englishCalloutHead": "Learning English? Practice from any of 58 native languages",
+    "englishCalloutLink": "Open the English hub",
+    "fromTitle": "Learn English from 58 languages",
+    "fromIntro": (
+        "Choose the language you already speak to open a localized English learning page and "
+        "share its link."
+    ),
+    "otherLangsCta": "Learning another language?",
+    "otherLangsAll": "All 55 target languages",
+    "inspirationTitle": "What inspired Vipi",
+    "inspirationP1": (
+        "Research on second-language acquisition finds that people pick up vocabulary naturally "
+        "when they read or listen for meaning and encounter the same words repeatedly in context. "
+        "Everyday chats with the same friends and family give you that repetition without extra "
+        "study sessions."
+    ),
+    "inspirationP2": (
+        "Vipi also draws on Doug Engelbart’s 1962 idea of augmenting human intellect: software "
+        "that assists you while you’re in the middle of a real task, rather than pulling you out "
+        "into separate exercises."
+    ),
+    "waitlistTitle": "Get an email when Vipi launches",
+    "emailLabel": "Email",
+    "consent": "Send me the launch email and early-access details. Unsubscribe anytime.",
+    "submit": "Email me at launch",
+    "waitlistPrivacy": (
+        "Your email is only for Vipi launch updates. We record the page and campaign source, "
+        'with no advertising pixels or analytics cookies. <a href="/website-privacy.html">'
+        "Website privacy</a>."
+    ),
     "savingBtn": "Saving…",
     "savingStatus": "Saving your email…",
     "savedBtn": "You’re in",
@@ -174,7 +340,7 @@ def render_target_page(active_lang, is_root=False):
         )
         waitlist_intro = "Join the launch list for iPhone and Android. Learn a language with friends, for free."
         route_note = (
-            '<p class="route-note">Previewing Spanish below. Pick any of '
+            '<p class="route-note" data-i18n-html="routeNote">Previewing Spanish below. Pick any of '
             '<a href="#languages">55 languages</a> above, or '
             '<a href="/learn/english/">learn English from any of 58 native languages</a>.</p>'
         )
@@ -198,7 +364,7 @@ def render_target_page(active_lang, is_root=False):
         )
         waitlist_intro = "Join the launch list for iPhone and Android. Learn English with friends, for free."
         route_note = (
-            '<p class="route-note">Showing Spanish → English. Pick your language above or '
+            '<p class="route-note" data-i18n-html="routeNote">Showing Spanish → English. Pick your language above or '
             '<a href="#from-languages">choose any of 58 languages below</a>.</p>'
         )
         lang_heading = "Or learn any of 55 other languages"
@@ -220,7 +386,7 @@ def render_target_page(active_lang, is_root=False):
         )
         waitlist_intro = f"Join the launch list for iPhone and Android. Learn {name} with friends, for free."
         route_note = (
-            f'<p class="route-note">Showing <strong>{esc(name)}</strong>. Switch in the header, '
+            f'<p class="route-note" data-i18n-html="routeNote">Showing <strong>{esc(name)}</strong>. Switch in the header, '
             f'<a href="#languages">choose any of Vipi’s other 54 languages</a>, or '
             f'<a href="/learn/english/">learn English from {esc(name)}</a>.</p>'
         )
@@ -244,7 +410,7 @@ def render_target_page(active_lang, is_root=False):
     )
 
     if code == "es":
-        shallow_audio = """<div class="pronunciation" data-pronunciation>
+        shallow_audio = """<div class="pronunciation-slot" id="shallow-audio-slot"><div class="pronunciation" data-pronunciation>
               <button class="audio-toggle" type="button" hidden>
                 <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
                 <span>Hear the word</span>
@@ -254,8 +420,8 @@ def render_target_page(active_lang, is_root=False):
                 <a href="/assets/voice/pan-8d37837e74.mp3">Hear the word</a>
               </audio>
               <span class="audio-feedback" role="status"></span>
-            </div>"""
-        deep_audio = """<div class="pronunciation" data-pronunciation>
+            </div></div>"""
+        deep_audio = """<div class="pronunciation-slot" id="deep-audio-slot"><div class="pronunciation" data-pronunciation>
               <button class="audio-toggle" type="button" hidden>
                 <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
                 <span>Hear the sentence</span>
@@ -265,30 +431,30 @@ def render_target_page(active_lang, is_root=False):
                 <a href="/assets/voice/bread-request-3ec8fb0d4a.mp3">Hear the sentence</a>
               </audio>
               <span class="audio-feedback" role="status"></span>
-            </div>"""
+            </div></div>"""
     elif code == "en":
-        shallow_audio = """<div class="pronunciation" data-speak-wrap>
+        shallow_audio = """<div class="pronunciation-slot" id="shallow-audio-slot"><div class="pronunciation" data-speak-wrap>
               <button class="audio-toggle" type="button" data-speak="bread" hidden>
                 <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
                 <span>Hear the word</span>
               </button>
               <span class="voice-note" data-speak-fallback>Tap any message in the app to hear English spoken locally on your phone.</span>
-            </div>"""
-        deep_audio = """<div class="pronunciation" data-speak-wrap>
+            </div></div>"""
+        deep_audio = """<div class="pronunciation-slot" id="deep-audio-slot"><div class="pronunciation" data-speak-wrap>
               <button class="audio-toggle" type="button" data-speak="Can you bring the bread for dinner?" hidden>
                 <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
                 <span>Hear the sentence</span>
               </button>
               <span class="voice-note" data-speak-fallback>On iPhone and Android, Vipi speaks English aloud locally without sending audio to a translation server.</span>
-            </div>"""
+            </div></div>"""
     else:
         shallow_audio = (
-            f'<p class="voice-note">Tap any message in the app to hear '
-            f'{esc(name)} spoken locally. <a href="/learn/spanish/#immersion">Hear Spanish sample</a>.</p>'
+            f'<div class="pronunciation-slot" id="shallow-audio-slot"><p class="voice-note">Tap any message in the app to hear '
+            f'{esc(name)} spoken locally. <a href="/learn/spanish/#immersion">Hear Spanish sample</a>.</p></div>'
         )
         deep_audio = (
-            f'<p class="voice-note">On iPhone and Android, Vipi speaks {esc(name)} aloud '
-            f'on your phone without sending audio to a translation server.</p>'
+            f'<div class="pronunciation-slot" id="deep-audio-slot"><p class="voice-note">On iPhone and Android, Vipi speaks {esc(name)} aloud '
+            f'on your phone without sending audio to a translation server.</p></div>'
         )
 
     tabs_html, first_script_lang, first_script_turn, first_script_dir = render_reading_tabs(code)
@@ -310,8 +476,8 @@ def render_target_page(active_lang, is_root=False):
             for src in EN_SOURCES
         )
         english_band = f"""      <section class="english-hub shell" id="from-languages" aria-labelledby="from-title">
-        <h2 id="from-title">Learn English from 58 languages</h2>
-        <p
+        <h2 id="from-title" data-i18n="fromTitle">Learn English from 58 languages</h2>
+        <p data-i18n-html="fromIntro"
           >Choose the language you already speak to open a localized English learning page and
           share its link.</p
         >
@@ -321,14 +487,14 @@ def render_target_page(active_lang, is_root=False):
       </section>"""
     else:
         featured_links = "\n          ".join(
-            f'<li><a href="/learn/english/from/{esc(sl)}/">English from {esc(label)}</a></li>'
-            for _, sl, label in FEATURED_ENGLISH_SOURCES
+            f'<li data-source-language="{esc(c)}"><a href="/learn/english/from/{esc(sl)}/">English from {esc(label)}</a></li>'
+            for c, sl, label in FEATURED_ENGLISH_SOURCES
         )
         english_band = f"""      <div class="english-callout">
         <div class="english-callout-head">
-          <h3>Learning English? Practice from any of 58 native languages</h3>
+          <h3 data-i18n="calloutHeading">Learning English? Practice from any of 58 native languages</h3>
           <a class="text-link" href="/learn/english/"
-            >Open the English hub
+            ><span data-i18n="calloutLink">Open the English hub</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
@@ -355,7 +521,7 @@ def render_target_page(active_lang, is_root=False):
     extra_english_section = english_band if is_english_hub else ""
 
     return f"""<!doctype html>
-<html lang="en" data-lang="{esc(code)}" data-mode="target" data-route="{"root" if is_root else slug}">
+<html lang="en" data-lang="{esc(code)}" data-source="{esc(known_code)}" data-mode="target" data-route="{"root" if is_root else slug}">
   <head>
     <meta charset="utf-8" /><meta
       name="viewport"
@@ -384,7 +550,7 @@ def render_target_page(active_lang, is_root=False):
       <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"></path></symbol>
     </svg>
 
-    <a class="skip" href="#main">Skip to content</a>
+    <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
     <header class="masthead shell">
       <div class="masthead-start">
         <a class="brand" href="/" aria-label="Vipi home"
@@ -394,7 +560,7 @@ def render_target_page(active_lang, is_root=False):
       </div>
       <nav aria-label="Main navigation"
         ><a class="nav-join" href="#waitlist"
-          >Join the launch list
+          ><span data-i18n="navJoin">Join the launch list</span>
           <svg class="ui-icon" aria-hidden="true" focusable="false">
             <use href="#i-arrow-right" /></svg></a
       ></nav>
@@ -402,10 +568,10 @@ def render_target_page(active_lang, is_root=False):
     <main id="main">
       <section class="hero shell" aria-labelledby="headline">
         <div class="hero-copy" id="type">
-          <h1 id="headline">{esc(headline)}</h1>
-          <p class="hero-lead">{esc(lead)}</p>
+          <h1 id="headline" data-i18n="headline">{esc(headline)}</h1>
+          <p class="hero-lead" data-i18n="heroLead">{esc(lead)}</p>
           <a class="cta" href="#waitlist"
-            >Join the launch list
+            ><span data-i18n="cta">Join the launch list</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
@@ -422,11 +588,11 @@ def render_target_page(active_lang, is_root=False):
               fetchpriority="high"
             />
           </div>
-          <div class="conversation-panel"
+          <div class="conversation-panel" dir="ltr"
             ><section class="native-demo" id="conversation" aria-labelledby="chat-title">
               <header class="native-bar"
                 ><span class="avatar" aria-hidden="true">A</span
-                ><p class="chat-title" id="chat-title">Auntie</p>
+                ><p class="chat-title" id="chat-title" data-i18n="auntie">Auntie</p>
                 <div class="mode-pill" id="mode-toggle"
                   ><svg viewBox="0 0 24 24" aria-hidden="true" class="wave">
                     <path
@@ -495,7 +661,7 @@ def render_target_page(active_lang, is_root=False):
               ></div> </section
           ></div>
           <figcaption
-            ><span>{esc(caption_text)}</span
+            ><span data-i18n="heroCaption">{esc(caption_text)}</span
             ><button id="demo-playback" type="button" hidden
               ><svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-pause" />
@@ -508,69 +674,69 @@ def render_target_page(active_lang, is_root=False):
 
       <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">
         <div class="section-intro">
-          <h2 id="immersion-title">Two ways to read every message.</h2>
-          <p
+          <h2 id="immersion-title" data-i18n="immersionTitle">Two ways to read every message.</h2>
+          <p data-i18n="immersionLead"
             >Switch between Shallow and Deep right in the chat header without losing your place or
             your draft.</p
           >
         </div>
         <div class="mode-grid">
           <article class="mode-card shallow" id="shallow">
-            <div class="mode-phone">
+            <div class="mode-phone" dir="ltr">
               <div class="mode-phone-bar">
                 <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name">Auntie</span>
+                <span class="mode-phone-name" data-i18n="auntie">Auntie</span>
                 <span class="mode-badge"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
                     /></svg
-                  >Shallow</span
+                  ><span data-i18n="shallowName">Shallow</span></span
                 >
               </div>
               <div class="mode-phone-body">
                 <blockquote class="app-bubble">
-                  <span class="bubble-copy">{shallow_html}</span>
+                  <span class="bubble-copy" data-preview="bread-shallow">{shallow_html}</span>
                   <span class="stamp" aria-hidden="true">4:14 PM</span>
                 </blockquote>
                 {shallow_audio}
               </div>
             </div>
-            <h3>Shallow Immersion</h3>
-            <p
+            <h3 data-i18n="shallowHeading">Shallow Immersion</h3>
+            <p data-i18n="shallowDesc"
               >Introduces at most one new {esc(name)} word per message while keeping the rest
               familiar, and repeats words you’ve already seen.</p
             >
           </article>
           <article class="mode-card deep" id="deep">
-            <div class="mode-phone">
+            <div class="mode-phone" dir="ltr">
               <div class="mode-phone-bar">
                 <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name">Auntie</span>
+                <span class="mode-phone-name" data-i18n="auntie">Auntie</span>
                 <span class="mode-badge"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="12" cy="4" r="2" />
                     <path
                       d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
                     /></svg
-                  >Deep</span
+                  ><span data-i18n="deepName">Deep</span></span
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble" lang="{esc(code)}"{dir_attr}>
-                  <span class="bubble-copy">{esc(bread["deep"])}</span>
+                <blockquote class="app-bubble" data-preview="bread-deep-wrap" lang="{esc(code)}"{dir_attr}>
+                  <span class="bubble-copy" data-preview="bread-deep">{esc(bread["deep"])}</span>
                   {deep_reading_html}
                   <span class="stamp" aria-hidden="true">4:14 PM</span>
                 </blockquote>
                 {deep_audio}
                 <details class="original-message">
-                  <summary>See what Auntie wrote</summary>
-                  <p>{esc(bread["original"])}</p>
+                  <summary data-i18n="seeOriginal">See what Auntie wrote</summary>
+                  <p data-preview="bread-original">{esc(bread["original"])}</p>
                 </details>
               </div>
             </div>
-            <h3>Deep Immersion</h3>
-            <p
+            <h3 data-i18n="deepHeading">Deep Immersion</h3>
+            <p data-i18n="deepDesc"
               >Read the whole message in {esc(name)}. Press and hold any bubble in the app to check
               the exact original wording.</p
             >
@@ -580,27 +746,27 @@ def render_target_page(active_lang, is_root=False):
 
       <section class="readings shell" id="readings" aria-labelledby="readings-title">
         <div class="readings-copy">
-          <h2 id="readings-title">Read any script with double-tap reading guides.</h2>
-          <p
+          <h2 id="readings-title" data-i18n="readingsTitle">Read any script with double-tap reading guides.</h2>
+          <p data-i18n="readingsBody"
             >Learning a language with another writing system? Double-tap a message in Vipi to
             switch between the native script and a Latin reading guide right inside the bubble,
             generated locally on your phone.</p
           >
-          <p class="readings-detail"
+          <p class="readings-detail" data-i18n="readingsDetail"
             >Built-in reading guides support Japanese (Romaji), Chinese (Pinyin with tone marks),
             Korean (Romanization), Arabic, Cyrillic (Russian, Ukrainian, Bulgarian, Belarusian,
             Macedonian), Greek, Devanagari (Hindi, Marathi), Bengali, Gujarati, Georgian, Kannada,
             Tamil, and Telugu.</p
           >
         </div>
-        <div class="readings-preview" id="reading-demo">
+        <div class="readings-preview" id="reading-demo" dir="ltr">
           <div class="script-tabs" role="group" aria-label="Sample script">
             {tabs_html}
           </div>
           <div class="mode-phone reading-phone">
             <div class="mode-phone-bar">
               <span class="avatar" aria-hidden="true">A</span>
-              <span class="mode-phone-name">{esc(ui["auntie"])}</span>
+              <span class="mode-phone-name" data-i18n="auntie">{esc(ui["auntie"])}</span>
               <span class="reading-pill" id="reading-script-label"
                 >{esc(first_script_lang["script"])}</span
               >
@@ -638,19 +804,19 @@ def render_target_page(active_lang, is_root=False):
 
       <section class="features shell" id="features" aria-labelledby="features-title">
         <div class="section-intro">
-          <h2 id="features-title">Everything you expect from everyday chat.</h2>
-          <p
+          <h2 id="features-title" data-i18n="featuresTitle">Everything you expect from everyday chat.</h2>
+          <p data-i18n="featuresLead"
             >Streaks, group chats, quoted replies, emoji reactions, link previews, photos, videos,
             and voice notes, built around real conversations with friends.</p
           >
         </div>
         <div class="feature-grid">
           <article class="feature-card">
-            <div class="app-mock inbox-mock" aria-hidden="true">
+            <div class="app-mock inbox-mock" dir="ltr" aria-hidden="true">
               <img class="inbox-fish" src="/assets/mackerel.svg" alt="" width="240" height="64" />
               <div class="inbox-bar">
                 <img class="inbox-mark" src="/assets/vipi.svg" alt="" width="28" height="28" />
-                <span class="inbox-lang">{esc(name)} ▾</span>
+                <span class="inbox-lang" data-preview="inbox-lang">{esc(name)} ▾</span>
                 <img class="inbox-spot" src="/assets/new-chat.svg" alt="" width="44" height="26" />
               </div>
               <div class="inbox-rows">
@@ -658,7 +824,7 @@ def render_target_page(active_lang, is_root=False):
                   <span class="avatar avatar-a">A</span>
                   <div class="inbox-meta">
                     <strong
-                      >Auntie
+                      ><span data-i18n="auntie">Auntie</span>
                       <span class="streak-chip"
                         ><img
                           src="/assets/friend-streak-wave.svg"
@@ -668,7 +834,7 @@ def render_target_page(active_lang, is_root=False):
                         />12</span
                       ></strong
                     >
-                    <span class="inbox-snippet">✓✓ {esc(bread["original"])}</span>
+                    <span class="inbox-snippet" data-preview="inbox-snippet">✓✓ {esc(bread["original"])}</span>
                   </div>
                   <span class="inbox-time">4:14 PM</span>
                 </div>
@@ -686,21 +852,21 @@ def render_target_page(active_lang, is_root=False):
                         />7</span
                       ></strong
                     >
-                    <span class="inbox-snippet">{esc(photo_caption)}</span>
+                    <span class="inbox-snippet" data-preview="photo-snippet">{esc(photo_caption)}</span>
                   </div>
                   <span class="inbox-time">2:08 PM</span>
                 </div>
               </div>
             </div>
-            <h3>Daily streaks &amp; per-chat languages</h3>
-            <p
+            <h3 data-i18n="feat1Title">Daily streaks &amp; per-chat languages</h3>
+            <p data-i18n="feat1Body"
               >A streak day counts once you and a friend each send a message. Switch your practice
               language in the Chats bar or set a different language per conversation.</p
             >
           </article>
 
           <article class="feature-card">
-            <div class="app-mock group-mock" aria-hidden="true">
+            <div class="app-mock group-mock" dir="ltr" aria-hidden="true">
               <div class="mode-phone-bar">
                 <img
                   class="group-spot"
@@ -716,18 +882,18 @@ def render_target_page(active_lang, is_root=False):
               </div>
               <div class="group-body">
                 <div class="app-bubble group-bubble">
-                  <span class="sender-tag">Auntie</span>
-                  <span class="bubble-copy" lang="{esc(code)}"{dir_attr}>{esc(bread["deep"])}</span>
+                  <span class="sender-tag" data-i18n="auntie">Auntie</span>
+                  <span class="bubble-copy" data-preview="group-q" lang="{esc(code)}"{dir_attr}>{esc(bread["deep"])}</span>
                 </div>
                 <div class="app-bubble app-bubble--out group-bubble">
-                  <span class="quote-bar">Auntie: {esc(bread["original"])}</span>
-                  <span class="bubble-copy" lang="{esc(code)}"{dir_attr}>{esc(active_lang["thread"][9]["deep"])}</span>
+                  <span class="quote-bar" data-preview="group-quote">Auntie: {esc(bread["original"])}</span>
+                  <span class="bubble-copy" data-preview="group-a" lang="{esc(code)}"{dir_attr}>{esc(active_lang["thread"][9]["deep"])}</span>
                   <span class="reaction-chip">❤️ 2</span>
                 </div>
               </div>
             </div>
-            <h3>Group chats, replies &amp; reactions</h3>
-            <p
+            <h3 data-i18n="feat2Title">Group chats, replies &amp; reactions</h3>
+            <p data-i18n="feat2Body"
               >Start a group from Chats and invite friends. Every message shows who sent it and
               supports quoted replies, emoji reactions, HTTPS link previews, and shared group
               streaks.</p
@@ -735,7 +901,7 @@ def render_target_page(active_lang, is_root=False):
           </article>
 
           <article class="feature-card">
-            <div class="app-mock media-mock" aria-hidden="true">
+            <div class="app-mock media-mock" dir="ltr" aria-hidden="true">
               <div class="media-body">
                 <div class="app-bubble media-bubble">
                   <img
@@ -745,7 +911,7 @@ def render_target_page(active_lang, is_root=False):
                     width="640"
                     height="360"
                   />
-                  <span class="bubble-copy" lang="{esc(code)}"{dir_attr}>{esc(photo_caption)}</span>
+                  <span class="bubble-copy" data-preview="media-caption" lang="{esc(code)}"{dir_attr}>{esc(photo_caption)}</span>
                   {photo_reading_html}
                   <span class="stamp">2:08 PM</span>
                 </div>
@@ -756,8 +922,8 @@ def render_target_page(active_lang, is_root=False):
                 </div>
               </div>
             </div>
-            <h3>Photos, video &amp; voice notes</h3>
-            <p
+            <h3 data-i18n="feat3Title">Photos, video &amp; voice notes</h3>
+            <p data-i18n="feat3Body"
               >Send photos or videos with the camera button, or hold the microphone to record a
               voice note. Media opens full-screen and is encrypted before leaving your phone.</p
             >
@@ -767,13 +933,13 @@ def render_target_page(active_lang, is_root=False):
 
       <section class="privacy shell" id="privacy" aria-labelledby="privacy-title">
         <div class="privacy-copy">
-          <h2 id="privacy-title">Encrypted with the Signal Protocol. It stays between you.</h2>
-          <p
+          <h2 id="privacy-title" data-i18n="privacyTitle">Encrypted with the Signal Protocol. It stays between you.</h2>
+          <p data-i18n-html="privacyBody"
             >Messages, photos, videos, and voice notes are encrypted end to end on your phone using
             the <a href="https://signal.org/docs/">Signal Protocol</a> before reaching Vipi’s
             relay. The relay cannot read your conversations.</p
           >
-          <ul class="privacy-list">
+          <ul class="privacy-list" data-i18n-bullets="privacyBullets">
             <li
               ><strong>On-device translation &amp; speech:</strong> Translations, reading guides,
               and local voices run on your phone so messages never go to a cloud translator.</li
@@ -790,22 +956,22 @@ def render_target_page(active_lang, is_root=False):
           </ul>
           <div class="privacy-links">
             <a class="text-link" href="/privacy.html"
-              >Read the Vipi privacy notice
+              ><span data-i18n="privacyLink">Read the Vipi privacy notice</span>
               <svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-arrow-right" /></svg
             ></a>
           </div>
         </div>
-        <div class="privacy-visual">
+        <div class="privacy-visual" dir="ltr">
           <div class="security-card" aria-label="Example encryption security number verification">
             <div class="security-head">
-              <strong>Auntie · Security number</strong>
-              <span class="verified-pill">✓ Verified</span>
+              <strong data-i18n="securityHead">Auntie · Security number</strong>
+              <span class="verified-pill" data-i18n="verified">✓ Verified</span>
             </div>
             <p class="security-digits" aria-hidden="true"
               >48219 73041 19504 88213<br />61047 29485 50318 14762<br />92630 47182 83519 20496</p
             >
-            <p class="security-note"
+            <p class="security-note" data-i18n="securityNote"
               >Compare all 12 groups in person or over a trusted call to confirm your encryption
               keys match.</p
             >
@@ -817,7 +983,7 @@ def render_target_page(active_lang, is_root=False):
               width="140"
               height="98"
             />
-            <p
+            <p data-i18n-html="zuckerFree"
               ><strong>Certified Zucker Free.</strong> No advertising pixels, no behavioral
               profiling, and no third-party analytics cookies.</p
             >
@@ -827,8 +993,8 @@ def render_target_page(active_lang, is_root=False):
 
 {extra_english_section}
       <section class="languages shell" id="languages" aria-labelledby="languages-title">
-        <h2 id="languages-title">{esc(lang_heading)}</h2>
-        <p>{esc(lang_intro)}</p>
+        <h2 id="languages-title" data-i18n="langHeading">{esc(lang_heading)}</h2>
+        <p data-i18n="langIntro">{esc(lang_intro)}</p>
         <ul class="language-list" role="list">
           {lang_links_html}
         </ul>
@@ -844,16 +1010,16 @@ def render_target_page(active_lang, is_root=False):
             width="96"
             height="58"
           />
-          <h2 id="inspiration-title">What inspired Vipi</h2>
+          <h2 id="inspiration-title" data-i18n="inspirationTitle">What inspired Vipi</h2>
         </div>
         <div class="inspiration-copy">
-          <p
+          <p data-i18n="inspirationP1"
             >Research on second-language acquisition finds that people pick up vocabulary naturally
             when they read or listen for meaning and encounter the same words repeatedly in context.
             Everyday chats with the same friends and family give you that repetition without extra
             study sessions.</p
           >
-          <p
+          <p data-i18n="inspirationP2"
             >Vipi also draws on Doug Engelbart’s 1962 idea of augmenting human intellect: software
             that assists you while you’re in the middle of a real task, rather than pulling you out
             into separate exercises.</p
@@ -875,11 +1041,11 @@ def render_target_page(active_lang, is_root=False):
 
       <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">
         <div class="waitlist-intro">
-          <h2 id="waitlist-title">Get an email when Vipi launches</h2>
-          <p>{esc(waitlist_intro)}</p>
+          <h2 id="waitlist-title" data-i18n="waitlistTitle">Get an email when Vipi launches</h2>
+          <p data-i18n="waitlistIntro">{esc(waitlist_intro)}</p>
         </div>
         <form class="waitlist-form" id="waitlist-form" action="/api/waitlist" method="post">
-          <label for="waitlist-email">Email</label>
+          <label for="waitlist-email" data-i18n="emailLabel">Email</label>
           <input
             id="waitlist-email"
             name="email"
@@ -891,7 +1057,7 @@ def render_target_page(active_lang, is_root=False):
           />
           <label class="waitlist-consent"
             ><input id="waitlist-consent" name="consent" type="checkbox" value="yes" required />
-            <span
+            <span data-i18n="consent"
               >Send me the launch email and early-access details. Unsubscribe anytime.</span
             ></label
           >
@@ -907,8 +1073,8 @@ def render_target_page(active_lang, is_root=False):
               >Leave this field empty
               <input name="website" type="text" tabindex="-1" autocomplete="off" /></label
           ></div>
-          <button type="submit">Email me at launch</button>
-          <p class="waitlist-privacy"
+          <button type="submit" data-i18n="submit">Email me at launch</button>
+          <p class="waitlist-privacy" data-i18n-html="waitlistPrivacy"
             >Your email is only for Vipi launch updates. We record the page and campaign source,
             with no advertising pixels or analytics cookies.
             <a href="/website-privacy.html">Website privacy</a>.</p
@@ -920,9 +1086,9 @@ def render_target_page(active_lang, is_root=False):
     <footer class="shell"
       ><span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a></span
       ><nav aria-label="Legal and support"
-        ><a href="https://api.mambovipi.app/help">{esc(ui.get("footerHelp", "Help"))}</a><a href="/privacy.html">{esc(ui.get("footerAppPrivacy", "App privacy"))}</a
-        ><a href="/website-privacy.html">{esc(ui.get("footerWebPrivacy", "Website privacy"))}</a><a href="/terms.html">{esc(ui.get("footerTerms", "Terms"))}</a
-        ><a href="https://api.mambovipi.app/delete-account">{esc(ui.get("footerDelete", "Delete account"))}</a></nav
+        ><a href="https://api.mambovipi.app/help" data-i18n="footerHelp">{esc(ui.get("footerHelp", "Help"))}</a><a href="/privacy.html" data-i18n="footerAppPrivacy">{esc(ui.get("footerAppPrivacy", "App privacy"))}</a
+        ><a href="/website-privacy.html" data-i18n="footerWebPrivacy">{esc(ui.get("footerWebPrivacy", "Website privacy"))}</a><a href="/terms.html" data-i18n="footerTerms">{esc(ui.get("footerTerms", "Terms"))}</a
+        ><a href="https://api.mambovipi.app/delete-account" data-i18n="footerDelete">{esc(ui.get("footerDelete", "Delete account"))}</a></nav
       ></footer
     >
   </body>
@@ -1079,7 +1245,7 @@ def render_english_from_page(src):
       <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"></path></symbol>
     </svg>
 
-    <a class="skip" href="#main">{esc(ui["skip"])}</a>
+    <a class="skip" href="#main" data-i18n="skip">{esc(ui["skip"])}</a>
     <header class="masthead shell">
       <div class="masthead-start">
         <a class="brand" href="/" aria-label="Vipi home"
@@ -1089,7 +1255,7 @@ def render_english_from_page(src):
       </div>
       <nav aria-label="Main navigation"
         ><a class="nav-join" href="#waitlist"
-          >{esc(ui["navJoin"])}
+          ><span data-i18n="navJoin">{esc(ui["navJoin"])}</span>
           <svg class="ui-icon" aria-hidden="true" focusable="false">
             <use href="#i-arrow-right" /></svg></a
       ></nav>
@@ -1097,14 +1263,14 @@ def render_english_from_page(src):
     <main id="main">
       <section class="hero shell" aria-labelledby="headline">
         <div class="hero-copy" id="type">
-          <h1 id="headline">{esc(ui["headline"])}</h1>
-          <p class="hero-lead">{esc(ui["lead"])}</p>
+          <h1 id="headline" data-i18n="headline">{esc(ui["headline"])}</h1>
+          <p class="hero-lead" data-i18n="heroLead">{esc(ui["lead"])}</p>
           <a class="cta" href="#waitlist"
-            >{esc(ui["cta"])}
+            ><span data-i18n="cta">{esc(ui["cta"])}</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
-          <p class="route-note">{ui["routeNote"]}</p>
+          <p class="route-note" data-i18n-html="routeNote">{ui["routeNote"]}</p>
         </div>
         <figure class="conversation-example" aria-label="Example conversation">
           <div class="conversation-scene">
@@ -1121,7 +1287,7 @@ def render_english_from_page(src):
             ><section class="native-demo" id="conversation" aria-labelledby="chat-title">
               <header class="native-bar"
                 ><span class="avatar" aria-hidden="true">A</span
-                ><p class="chat-title" id="chat-title">{esc(ui["auntie"])}</p>
+                ><p class="chat-title" id="chat-title" data-i18n="auntie">{esc(ui["auntie"])}</p>
                 <div class="mode-pill" id="mode-toggle"
                   ><svg viewBox="0 0 24 24" aria-hidden="true" class="wave">
                     <path
@@ -1187,7 +1353,7 @@ def render_english_from_page(src):
               ></div> </section
           ></div>
           <figcaption
-            ><span>{esc(ui["caption"])}</span
+            ><span data-i18n="heroCaption">{esc(ui["caption"])}</span
             ><button id="demo-playback" type="button" hidden
               ><svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-pause" />
@@ -1200,83 +1366,83 @@ def render_english_from_page(src):
 
       <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">
         <div class="section-intro">
-          <h2 id="immersion-title">{esc(ui["immersionTitle"])}</h2>
-          <p>{esc(ui["immersionLead"])}</p>
+          <h2 id="immersion-title" data-i18n="immersionTitle">{esc(ui["immersionTitle"])}</h2>
+          <p data-i18n="immersionLead">{esc(ui["immersionLead"])}</p>
         </div>
         <div class="mode-grid">
           <article class="mode-card shallow" id="shallow">
             <div class="mode-phone" dir="ltr">
               <div class="mode-phone-bar">
                 <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name">{esc(ui["auntie"])}</span>
+                <span class="mode-phone-name" data-i18n="auntie">{esc(ui["auntie"])}</span>
                 <span class="mode-badge"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
                     /></svg
-                  >{esc(ui["shallowName"])}</span
+                  ><span data-i18n="shallowName">{esc(ui["shallowName"])}</span></span
                 >
               </div>
               <div class="mode-phone-body">
                 <blockquote class="app-bubble" lang="{esc(code)}"{src_dir_attr}>
-                  <span class="bubble-copy">{shallow_html}</span>
+                  <span class="bubble-copy" data-preview="bread-shallow">{shallow_html}</span>
                   <span class="stamp" aria-hidden="true">4:14 PM</span>
                 </blockquote>
-                <div class="pronunciation" data-speak-wrap>
+                <div class="pronunciation-slot" id="shallow-audio-slot"><div class="pronunciation" data-speak-wrap>
                   <button class="audio-toggle" type="button" data-speak="bread" hidden>
                     <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
                     <span>{esc(ui["hearWord"])}</span>
                   </button>
                   <span class="voice-note" data-speak-fallback>{esc(ui["hearNote"])}</span>
-                </div>
+                </div></div>
               </div>
             </div>
-            <h3>{esc(ui["shallowHeading"])}</h3>
-            <p>{esc(ui["shallowDesc"])}</p>
+            <h3 data-i18n="shallowHeading">{esc(ui["shallowHeading"])}</h3>
+            <p data-i18n="shallowDesc">{esc(ui["shallowDesc"])}</p>
           </article>
           <article class="mode-card deep" id="deep">
             <div class="mode-phone" dir="ltr">
               <div class="mode-phone-bar">
                 <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name">{esc(ui["auntie"])}</span>
+                <span class="mode-phone-name" data-i18n="auntie">{esc(ui["auntie"])}</span>
                 <span class="mode-badge"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="12" cy="4" r="2" />
                     <path
                       d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
                     /></svg
-                  >{esc(ui["deepName"])}</span
+                  ><span data-i18n="deepName">{esc(ui["deepName"])}</span></span
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble" lang="en" dir="ltr">
-                  <span class="bubble-copy">{esc(bread["deep"])}</span>
+                <blockquote class="app-bubble" data-preview="bread-deep-wrap" lang="en" dir="ltr">
+                  <span class="bubble-copy" data-preview="bread-deep">{esc(bread["deep"])}</span>
                   <span class="stamp" aria-hidden="true">4:14 PM</span>
                 </blockquote>
-                <div class="pronunciation" data-speak-wrap>
+                <div class="pronunciation-slot" id="deep-audio-slot"><div class="pronunciation" data-speak-wrap>
                   <button class="audio-toggle" type="button" data-speak="Can you bring the bread for dinner?" hidden>
                     <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
                     <span>{esc(ui["hearSentence"])}</span>
                   </button>
                   <span class="voice-note" data-speak-fallback>{esc(ui["hearNote"])}</span>
-                </div>
+                </div></div>
                 <details class="original-message">
-                  <summary>{esc(ui["seeOriginal"])}</summary>
-                  <p lang="{esc(code)}"{src_dir_attr}>{esc(bread["original"])}</p>
+                  <summary data-i18n="seeOriginal">{esc(ui["seeOriginal"])}</summary>
+                  <p data-preview="bread-original" lang="{esc(code)}"{src_dir_attr}>{esc(bread["original"])}</p>
                 </details>
               </div>
             </div>
-            <h3>{esc(ui["deepHeading"])}</h3>
-            <p>{esc(ui["deepDesc"])}</p>
+            <h3 data-i18n="deepHeading">{esc(ui["deepHeading"])}</h3>
+            <p data-i18n="deepDesc">{esc(ui["deepDesc"])}</p>
           </article>
         </div>
       </section>
 
       <section class="readings shell" id="readings" aria-labelledby="readings-title">
         <div class="readings-copy">
-          <h2 id="readings-title">{esc(ui["readingsTitle"])}</h2>
-          <p>{esc(ui["readingsBody"])}</p>
-          <p class="readings-detail">{esc(ui["readingsDetail"])}</p>
+          <h2 id="readings-title" data-i18n="readingsTitle">{esc(ui["readingsTitle"])}</h2>
+          <p data-i18n="readingsBody">{esc(ui["readingsBody"])}</p>
+          <p class="readings-detail" data-i18n="readingsDetail">{esc(ui["readingsDetail"])}</p>
         </div>
         <div class="readings-preview" id="reading-demo" dir="ltr">
           <div class="script-tabs" role="group" aria-label="Sample script">
@@ -1285,7 +1451,7 @@ def render_english_from_page(src):
           <div class="mode-phone reading-phone">
             <div class="mode-phone-bar">
               <span class="avatar" aria-hidden="true">A</span>
-              <span class="mode-phone-name">{esc(ui["auntie"])}</span>
+              <span class="mode-phone-name" data-i18n="auntie">{esc(ui["auntie"])}</span>
               <span class="reading-pill" id="reading-script-label"
                 >{esc(first_script_lang["script"])}</span
               >
@@ -1323,8 +1489,8 @@ def render_english_from_page(src):
 
       <section class="features shell" id="features" aria-labelledby="features-title">
         <div class="section-intro">
-          <h2 id="features-title">{esc(ui["featuresTitle"])}</h2>
-          <p>{esc(ui["featuresLead"])}</p>
+          <h2 id="features-title" data-i18n="featuresTitle">{esc(ui["featuresTitle"])}</h2>
+          <p data-i18n="featuresLead">{esc(ui["featuresLead"])}</p>
         </div>
         <div class="feature-grid">
           <article class="feature-card">
@@ -1332,7 +1498,7 @@ def render_english_from_page(src):
               <img class="inbox-fish" src="/assets/mackerel.svg" alt="" width="240" height="64" />
               <div class="inbox-bar">
                 <img class="inbox-mark" src="/assets/vipi.svg" alt="" width="28" height="28" />
-                <span class="inbox-lang">English ▾</span>
+                <span class="inbox-lang" data-preview="inbox-lang">English ▾</span>
                 <img class="inbox-spot" src="/assets/new-chat.svg" alt="" width="44" height="26" />
               </div>
               <div class="inbox-rows">
@@ -1340,7 +1506,7 @@ def render_english_from_page(src):
                   <span class="avatar avatar-a">A</span>
                   <div class="inbox-meta">
                     <strong
-                      >{esc(ui["auntie"])}
+                      ><span data-i18n="auntie">{esc(ui["auntie"])}</span>
                       <span class="streak-chip"
                         ><img
                           src="/assets/friend-streak-wave.svg"
@@ -1350,7 +1516,7 @@ def render_english_from_page(src):
                         />12</span
                       ></strong
                     >
-                    <span class="inbox-snippet" lang="{esc(code)}"{src_dir_attr}>✓✓ {esc(bread["original"])}</span>
+                    <span class="inbox-snippet" data-preview="inbox-snippet" lang="{esc(code)}"{src_dir_attr}>✓✓ {esc(bread["original"])}</span>
                   </div>
                   <span class="inbox-time">4:14 PM</span>
                 </div>
@@ -1368,14 +1534,14 @@ def render_english_from_page(src):
                         />7</span
                       ></strong
                     >
-                    <span class="inbox-snippet" lang="{esc(code)}"{src_dir_attr}>{esc(photo_caption)}</span>
+                    <span class="inbox-snippet" data-preview="photo-snippet" lang="{esc(code)}"{src_dir_attr}>{esc(photo_caption)}</span>
                   </div>
                   <span class="inbox-time">2:08 PM</span>
                 </div>
               </div>
             </div>
-            <h3>{esc(ui["feat1Title"])}</h3>
-            <p>{esc(ui["feat1Body"])}</p>
+            <h3 data-i18n="feat1Title">{esc(ui["feat1Title"])}</h3>
+            <p data-i18n="feat1Body">{esc(ui["feat1Body"])}</p>
           </article>
 
           <article class="feature-card">
@@ -1395,18 +1561,18 @@ def render_english_from_page(src):
               </div>
               <div class="group-body">
                 <div class="app-bubble group-bubble">
-                  <span class="sender-tag">{esc(ui["auntie"])}</span>
-                  <span class="bubble-copy" lang="en">{esc(bread["deep"])}</span>
+                  <span class="sender-tag" data-i18n="auntie">{esc(ui["auntie"])}</span>
+                  <span class="bubble-copy" data-preview="group-q" lang="en">{esc(bread["deep"])}</span>
                 </div>
                 <div class="app-bubble app-bubble--out group-bubble">
-                  <span class="quote-bar" lang="{esc(code)}"{src_dir_attr}>{esc(ui["auntie"])}: {esc(bread["original"])}</span>
-                  <span class="bubble-copy" lang="en">{esc(src["thread"][9]["deep"])}</span>
+                  <span class="quote-bar" data-preview="group-quote" lang="{esc(code)}"{src_dir_attr}>{esc(ui["auntie"])}: {esc(bread["original"])}</span>
+                  <span class="bubble-copy" data-preview="group-a" lang="en">{esc(src["thread"][9]["deep"])}</span>
                   <span class="reaction-chip">❤️ 2</span>
                 </div>
               </div>
             </div>
-            <h3>{esc(ui["feat2Title"])}</h3>
-            <p>{esc(ui["feat2Body"])}</p>
+            <h3 data-i18n="feat2Title">{esc(ui["feat2Title"])}</h3>
+            <p data-i18n="feat2Body">{esc(ui["feat2Body"])}</p>
           </article>
 
           <article class="feature-card">
@@ -1420,7 +1586,7 @@ def render_english_from_page(src):
                     width="640"
                     height="360"
                   />
-                  <span class="bubble-copy" lang="en">Look at this lake!</span>
+                  <span class="bubble-copy" data-preview="media-caption" lang="en">Look at this lake!</span>
                   <span class="stamp">2:08 PM</span>
                 </div>
                 <div class="app-bubble app-bubble--out voice-bubble">
@@ -1430,22 +1596,22 @@ def render_english_from_page(src):
                 </div>
               </div>
             </div>
-            <h3>{esc(ui["feat3Title"])}</h3>
-            <p>{esc(ui["feat3Body"])}</p>
+            <h3 data-i18n="feat3Title">{esc(ui["feat3Title"])}</h3>
+            <p data-i18n="feat3Body">{esc(ui["feat3Body"])}</p>
           </article>
         </div>
       </section>
 
       <section class="privacy shell" id="privacy" aria-labelledby="privacy-title">
         <div class="privacy-copy">
-          <h2 id="privacy-title">{esc(ui["privacyTitle"])}</h2>
-          <p>{ui["privacyBody"]}</p>
-          <ul class="privacy-list">
+          <h2 id="privacy-title" data-i18n="privacyTitle">{esc(ui["privacyTitle"])}</h2>
+          <p data-i18n-html="privacyBody">{ui["privacyBody"]}</p>
+          <ul class="privacy-list" data-i18n-bullets="privacyBullets">
             {bullets_html}
           </ul>
           <div class="privacy-links">
             <a class="text-link" href="/privacy.html"
-              >{esc(ui["privacyLink"])}
+              ><span data-i18n="privacyLink">{esc(ui["privacyLink"])}</span>
               <svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-arrow-right" /></svg
             ></a>
@@ -1454,13 +1620,13 @@ def render_english_from_page(src):
         <div class="privacy-visual" dir="ltr">
           <div class="security-card" aria-label="Example encryption security number verification">
             <div class="security-head">
-              <strong>{esc(ui["auntie"])} · Security number</strong>
-              <span class="verified-pill">{esc(ui["verified"])}</span>
+              <strong data-i18n="securityHead">{esc(ui["auntie"])} · Security number</strong>
+              <span class="verified-pill" data-i18n="verified">{esc(ui["verified"])}</span>
             </div>
             <p class="security-digits" aria-hidden="true"
               >48219 73041 19504 88213<br />61047 29485 50318 14762<br />92630 47182 83519 20496</p
             >
-            <p class="security-note">{esc(ui["securityNote"])}</p>
+            <p class="security-note" data-i18n="securityNote">{esc(ui["securityNote"])}</p>
           </div>
           <div class="zucker-free">
             <img
@@ -1469,22 +1635,22 @@ def render_english_from_page(src):
               width="140"
               height="98"
             />
-            <p>{ui["zuckerFree"]}</p>
+            <p data-i18n-html="zuckerFree">{ui["zuckerFree"]}</p>
           </div>
         </div>
       </section>
 
       <section class="english-hub shell" id="from-languages" aria-labelledby="from-title">
-        <h2 id="from-title">{esc(ui["fromTitle"])}</h2>
-        <p>{ui["fromIntro"]}</p>
+        <h2 id="from-title" data-i18n="fromTitle">{esc(ui["fromTitle"])}</h2>
+        <p data-i18n-html="fromIntro">{ui["fromIntro"]}</p>
         <ul class="language-list language-list--from" role="list">
           {from_links_html}
         </ul>
         <div class="english-callout">
           <div class="english-callout-head">
-            <h3>{esc(ui["otherLangsCta"])}</h3>
+            <h3 data-i18n="otherLangsCta">{esc(ui["otherLangsCta"])}</h3>
             <a class="text-link" href="/#languages"
-              >{esc(ui.get("otherLangsAll", "All 55 target languages"))}
+              ><span data-i18n="otherLangsAll">{esc(ui.get("otherLangsAll", "All 55 target languages"))}</span>
               <svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-arrow-right" /></svg
             ></a>
@@ -1504,11 +1670,11 @@ def render_english_from_page(src):
             width="96"
             height="58"
           />
-          <h2 id="inspiration-title">{esc(ui["inspirationTitle"])}</h2>
+          <h2 id="inspiration-title" data-i18n="inspirationTitle">{esc(ui["inspirationTitle"])}</h2>
         </div>
         <div class="inspiration-copy">
-          <p>{esc(ui["inspirationP1"])}</p>
-          <p>{esc(ui["inspirationP2"])}</p>
+          <p data-i18n="inspirationP1">{esc(ui["inspirationP1"])}</p>
+          <p data-i18n="inspirationP2">{esc(ui["inspirationP2"])}</p>
           <ul class="inspiration-links">
             <li
               ><a href="https://doi.org/10.1017/S0261444822000507"
@@ -1526,11 +1692,11 @@ def render_english_from_page(src):
 
       <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">
         <div class="waitlist-intro">
-          <h2 id="waitlist-title">{esc(ui["waitlistTitle"])}</h2>
-          <p>{esc(ui["waitlistIntro"])}</p>
+          <h2 id="waitlist-title" data-i18n="waitlistTitle">{esc(ui["waitlistTitle"])}</h2>
+          <p data-i18n="waitlistIntro">{esc(ui["waitlistIntro"])}</p>
         </div>
         <form class="waitlist-form" id="waitlist-form" action="/api/waitlist" method="post">
-          <label for="waitlist-email">{esc(ui["emailLabel"])}</label>
+          <label for="waitlist-email" data-i18n="emailLabel">{esc(ui["emailLabel"])}</label>
           <input
             id="waitlist-email"
             name="email"
@@ -1542,7 +1708,7 @@ def render_english_from_page(src):
           />
           <label class="waitlist-consent"
             ><input id="waitlist-consent" name="consent" type="checkbox" value="yes" required />
-            <span>{esc(ui["consent"])}</span></label
+            <span data-i18n="consent">{esc(ui["consent"])}</span></label
           >
           <input type="hidden" name="landing_path" value="/" />
           <input type="hidden" name="referrer" value="" />
@@ -1556,8 +1722,8 @@ def render_english_from_page(src):
               >Leave this field empty
               <input name="website" type="text" tabindex="-1" autocomplete="off" /></label
           ></div>
-          <button type="submit">{esc(ui["submit"])}</button>
-          <p class="waitlist-privacy">{ui["waitlistPrivacy"]}</p>
+          <button type="submit" data-i18n="submit">{esc(ui["submit"])}</button>
+          <p class="waitlist-privacy" data-i18n-html="waitlistPrivacy">{ui["waitlistPrivacy"]}</p>
           <p class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></p>
         </form>
       </section>
@@ -1565,9 +1731,9 @@ def render_english_from_page(src):
     <footer class="shell"
       ><span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a></span
       ><nav aria-label="Legal and support"
-        ><a href="https://api.mambovipi.app/help">{esc(ui.get("footerHelp", "Help"))}</a><a href="/privacy.html">{esc(ui.get("footerAppPrivacy", "App privacy"))}</a
-        ><a href="/website-privacy.html">{esc(ui.get("footerWebPrivacy", "Website privacy"))}</a><a href="/terms.html">{esc(ui.get("footerTerms", "Terms"))}</a
-        ><a href="https://api.mambovipi.app/delete-account">{esc(ui.get("footerDelete", "Delete account"))}</a></nav
+        ><a href="https://api.mambovipi.app/help" data-i18n="footerHelp">{esc(ui.get("footerHelp", "Help"))}</a><a href="/privacy.html" data-i18n="footerAppPrivacy">{esc(ui.get("footerAppPrivacy", "App privacy"))}</a
+        ><a href="/website-privacy.html" data-i18n="footerWebPrivacy">{esc(ui.get("footerWebPrivacy", "Website privacy"))}</a><a href="/terms.html" data-i18n="footerTerms">{esc(ui.get("footerTerms", "Terms"))}</a
+        ><a href="https://api.mambovipi.app/delete-account" data-i18n="footerDelete">{esc(ui.get("footerDelete", "Delete account"))}</a></nav
       ></footer
     >
   </body>
@@ -1575,28 +1741,169 @@ def render_english_from_page(src):
 """
 
 
+def build_locale_payload(code):
+    if code == "en":
+        return dict(EN_DEFAULT_UI)
+    src = EN_BY_CODE[code]
+    ui = ui_for_source(src)
+    role_from, role_to = ROLE_LABELS.get(code, ROLE_LABELS["en"])
+    h_any, l_any, w_any, s_any, d_any = ANY_PAIR_UI[code]
+    payload = dict(EN_DEFAULT_UI)
+    payload.update(ui)
+    payload["htmlLang"] = code if code in FULL_LOCALES else "en"
+    payload["rtlUI"] = bool(ui.get("rtlUI"))
+    payload["roleFrom"] = role_from
+    payload["roleTo"] = role_to
+    payload["fromSelectLabel"] = ui.get("fromSelectLabel", EN_DEFAULT_UI["fromSelectLabel"])
+    payload["toSelectLabel"] = ui.get("toSelectLabel", EN_DEFAULT_UI["toSelectLabel"])
+    payload["headlineEn"] = ui["headline"]
+    payload["leadEn"] = ui["lead"]
+    payload["waitlistIntroEn"] = ui["waitlistIntro"]
+    payload["shallowDescEn"] = ui["shallowDesc"]
+    payload["deepDescEn"] = ui["deepDesc"]
+    payload["routeNoteEn"] = ui["routeNote"]
+    payload["captionEn"] = ui["caption"]
+    payload["headlineAny"] = h_any
+    payload["leadAny"] = l_any
+    payload["waitlistIntroAny"] = w_any
+    payload["shallowDescAny"] = s_any
+    payload["deepDescAny"] = d_any
+    payload["securityHead"] = f"{ui['auntie']} · Security number"
+    payload["otherLangsAll"] = ui.get("otherLangsAll", EN_DEFAULT_UI["otherLangsAll"])
+    for key in ("headline", "lead", "waitlistIntro", "shallowDesc", "deepDesc", "routeNote", "caption"):
+        payload.pop(key, None)
+    return payload
+
+
 def build():
-    js_payload = {
-        lang["code"]: {
-            "code": lang["code"],
-            "slug": lang["slug"],
-            "name": lang["name"],
-            "rtl": lang["rtl"],
-            "script": lang["script"],
-            "thread": lang["thread"],
+    turn_meta = [
+        {
+            "id": t["id"],
+            "sender": t["sender"],
+            "day": t["day"],
+            "clock": t["clock"],
         }
-        for lang in DATA
+        for t in DATA[0]["thread"]
+    ]
+    en_shallow_tpls = [
+        [t["shallow"][0], t["shallow"][2]]
+        if i != 5
+        else ["Yep. I just played your ", " in {name}."]
+        for i, t in enumerate(BY_CODE["es"]["thread"])
+    ]
+    en_originals = [
+        t["original"]
+        if i not in (0, 5)
+        else (
+            "How’s the {name} going?"
+            if i == 0
+            else "Yep. I just played your message in {name}."
+        )
+        for i, t in enumerate(BY_CODE["es"]["thread"])
+    ]
+    en_deep_tpls = [
+        t["deep"] if i != 2 else "Sure. Can I still text in {name}?"
+        for i, t in enumerate(EN_BY_CODE["es"]["thread"])
+    ]
+
+    # Verify lossless compression invariants against raw datasets before writing bundles
+    for lang in DATA:
+        if lang["code"] == "en":
+            continue
+        for i, t in enumerate(lang["thread"]):
+            exp_before = en_shallow_tpls[i][0]
+            exp_after = en_shallow_tpls[i][1].replace("{name}", lang["name"])
+            assert t["shallow"][0] == exp_before and t["shallow"][2] == exp_after, (
+                f"Shallow template mismatch in {lang['code']} slot {i}: {t['shallow']}"
+            )
+            exp_orig = en_originals[i].replace("{name}", lang["name"])
+            assert t["original"] == exp_orig, (
+                f"Original mismatch in {lang['code']} slot {i}: {t['original']} != {exp_orig}"
+            )
+    for src in EN_SOURCES:
+        for i, t in enumerate(src["thread"]):
+            exp_deep = en_deep_tpls[i].replace("{name}", src["name"])
+            assert t["deep"] == exp_deep, (
+                f"EN deep mismatch in {src['code']} slot {i}: {t['deep']} != {exp_deep}"
+            )
+
+    all_langs = {
+        "en": {
+            "c": "en",
+            "s": "english",
+            "n": "English",
+            "nn": "English",
+            "cp": BY_CODE["en"].get("counterpart", "Spanish"),
+            "rt": False,
+            "sc": "",
+            "tgt": True,
+            "src": True,
+        }
     }
-    en_from_payload = {
+    for lang in DATA:
+        if lang["code"] == "en":
+            continue
+        src_entry = EN_BY_CODE.get(lang["code"])
+        all_langs[lang["code"]] = {
+            "c": lang["code"],
+            "s": lang["slug"],
+            "n": lang["name"],
+            "nn": src_entry["nativeName"] if src_entry else lang["name"],
+            "cp": lang.get("counterpart", "English"),
+            "rt": bool(lang["rtl"]),
+            "sc": lang.get("script", ""),
+            "tgt": True,
+            "src": lang["code"] in EN_BY_CODE,
+        }
+    for src in EN_SOURCES:
+        if src["code"] not in all_langs:
+            all_langs[src["code"]] = {
+                "c": src["code"],
+                "s": src["slug"],
+                "n": src["name"],
+                "nn": src["nativeName"],
+                "cp": "English",
+                "rt": bool(src["rtl"]),
+                "sc": "",
+                "tgt": False,
+                "src": True,
+            }
+
+    target_data = {}
+    for lang in DATA:
+        if lang["code"] == "en":
+            continue
+        entry = {
+            "w": [t["shallow"][1] for t in lang["thread"]],
+            "t": [t["deep"] for t in lang["thread"]],
+            "p": [lang["photoCaption"]]
+            + ([lang["photoReading"]] if lang.get("photoReading") else []),
+        }
+        readings = [t.get("reading", "") for t in lang["thread"]]
+        if any(readings):
+            entry["r"] = readings
+        target_data[lang["code"]] = entry
+
+    source_data = {
         src["code"]: {
-            "code": src["code"],
-            "slug": src["slug"],
-            "name": src["name"],
-            "rtl": src["rtl"],
-            "thread": src["thread"],
+            "s": [[t["shallow"][0], t["shallow"][2]] for t in src["thread"]],
+            "s2w": src["thread"][2]["shallow"][1],
+            "o": [t["original"] for t in src["thread"]],
+            "pc": src["photoCaption"],
         }
         for src in EN_SOURCES
     }
+
+    locales_dir = SITE / "locales"
+    locales_dir.mkdir(exist_ok=True)
+    locale_urls = {}
+    for code in ["en", *[src["code"] for src in EN_SOURCES]]:
+        loc_payload = build_locale_payload(code)
+        (locales_dir / f"{code}.json").write_text(
+            json.dumps(loc_payload, ensure_ascii=False, separators=(",", ":"))
+        )
+        locale_urls[code] = f"/locales/{code}.json?v=000000000000"
+
     ui_keys = (
         "pause",
         "resume",
@@ -1619,23 +1926,167 @@ def build():
     for code, loc in FULL_LOCALES.items():
         locale_ui_payload[code] = {k: loc[k] for k in ui_keys if k in loc}
 
-    demo_js = (
-        "// Generated by scripts/build-homepage-routes.py\n"
-        f"export const languages = {json.dumps(js_payload, ensure_ascii=False, separators=(',', ':'))};\n"
-        f"export const englishSources = {json.dumps(en_from_payload, ensure_ascii=False, separators=(',', ':'))};\n"
-        f"export const localeUI = {json.dumps(locale_ui_payload, ensure_ascii=False, separators=(',', ':'))};\n"
-        "const rootEl = document.documentElement;\n"
-        "const mode = rootEl.dataset.mode || 'target';\n"
-        "const activeCode = rootEl.dataset.lang || 'es';\n"
-        "const sourceCode = rootEl.dataset.source || 'es';\n"
-        "export const activeLanguage = mode === 'english-from'\n"
-        "  ? { code: 'en', rtl: false, source: englishSources[sourceCode] || englishSources.es, thread: (englishSources[sourceCode] || englishSources.es).thread }\n"
-        "  : (languages[activeCode] || languages.es);\n"
-        "export const thread = activeLanguage.thread;\n"
-        "export const uiStrings = mode === 'english-from'\n"
-        "  ? (localeUI[sourceCode] || localeUI.en)\n"
-        "  : localeUI.en;\n"
-    )
+    demo_js = "\n".join([
+        "// Generated by scripts/build-homepage-routes.py",
+        f"export const TURN_META = {json.dumps(turn_meta, ensure_ascii=False, separators=(',', ':'))};",
+        f"export const EN_SHALLOW_TPLS = {json.dumps(en_shallow_tpls, ensure_ascii=False, separators=(',', ':'))};",
+        f"export const EN_ORIGINALS = {json.dumps(en_originals, ensure_ascii=False, separators=(',', ':'))};",
+        f"export const EN_DEEP_TPLS = {json.dumps(en_deep_tpls, ensure_ascii=False, separators=(',', ':'))};",
+        f"export const allLangs = {json.dumps(all_langs, ensure_ascii=False, separators=(',', ':'))};",
+        f"export const targetData = {json.dumps(target_data, ensure_ascii=False, separators=(',', ':'))};",
+        f"export const sourceData = {json.dumps(source_data, ensure_ascii=False, separators=(',', ':'))};",
+        f"export const localeUrls = {json.dumps(locale_urls, ensure_ascii=False, separators=(',', ':'))};",
+        f"export const localeUI = {json.dumps(locale_ui_payload, ensure_ascii=False, separators=(',', ':'))};",
+        """const slugIndex = Object.fromEntries(Object.values(allLangs).map((l) => [l.s, l.c]));
+
+export function langBySlug(slug) {
+  return allLangs[slugIndex[slug]] || null;
+}
+
+export function buildLanguagePreview(code) {
+  if (code === 'en') {
+    const src = sourceData.es;
+    return {
+      code: 'en',
+      slug: 'english',
+      name: 'English',
+      rtl: false,
+      script: '',
+      photoCaption: 'Look at this lake!',
+      thread: TURN_META.map((m, i) => ({
+        ...m,
+        original: src.o[i],
+        shallow: [src.s[i][0], i === 2 ? src.s2w : targetData.es.w[i] || '', src.s[i][1]],
+        deep: EN_DEEP_TPLS[i].replace('{name}', 'Spanish'),
+      })),
+    };
+  }
+  const meta = allLangs[code] || allLangs.es;
+  const td = targetData[meta.c] || targetData.es;
+  return {
+    code: meta.c,
+    slug: meta.s,
+    name: meta.n,
+    rtl: meta.rt,
+    script: meta.sc,
+    photoCaption: td.p[0],
+    photoReading: td.p[1] || '',
+    thread: TURN_META.map((m, i) => ({
+      ...m,
+      original: EN_ORIGINALS[i].replace('{name}', meta.n),
+      shallow: [EN_SHALLOW_TPLS[i][0], td.w[i], EN_SHALLOW_TPLS[i][1].replace('{name}', meta.n)],
+      deep: td.t[i],
+      ...(td.r && td.r[i] ? { reading: td.r[i] } : {}),
+    })),
+  };
+}
+
+export const languages = Object.fromEntries(
+  Object.values(allLangs)
+    .filter((l) => l.tgt)
+    .map((l) => [l.c, buildLanguagePreview(l.c)]),
+);
+
+export function buildPairConversation(fromCode, toCode) {
+  const fromMeta = allLangs[fromCode] || allLangs.en;
+  const toMeta = allLangs[toCode] && allLangs[toCode].tgt ? allLangs[toCode] : allLangs.es;
+  const toIsEn = toMeta.c === 'en';
+  const fromIsEn = fromMeta.c === 'en';
+  const src = sourceData[fromIsEn ? 'es' : fromMeta.c] || sourceData.es;
+  const td = toIsEn ? null : targetData[toMeta.c] || targetData.es;
+
+  const threadList = TURN_META.map((m, i) => {
+    const deep = toIsEn ? EN_DEEP_TPLS[i].replace('{name}', fromMeta.n) : td.t[i];
+    const original = fromIsEn ? EN_ORIGINALS[i].replace('{name}', toMeta.n) : src.o[i];
+    let shallow;
+    if (fromIsEn) {
+      shallow = toIsEn
+        ? [src.s[i][0], i === 2 ? src.s2w : '', src.s[i][1]]
+        : [EN_SHALLOW_TPLS[i][0], td.w[i], EN_SHALLOW_TPLS[i][1].replace('{name}', toMeta.n)];
+    } else if (toIsEn) {
+      shallow = [src.s[i][0], i === 2 ? src.s2w : EN_ENGLISH_WORDS[i], src.s[i][1]];
+    } else if (i === 2) {
+      shallow = [src.o[2], '', ''];
+    } else {
+      shallow = [src.s[i][0], td.w[i], src.s[i][1]];
+    }
+    return {
+      ...m,
+      original,
+      shallow,
+      deep,
+      ...(td && td.r && td.r[i] ? { reading: td.r[i] } : {}),
+    };
+  });
+
+  return {
+    from: fromMeta,
+    to: toMeta,
+    code: toMeta.c,
+    rtl: toMeta.rt,
+    baseCode: fromMeta.c,
+    baseRtl: fromMeta.rt,
+    photoCaption: toIsEn ? 'Look at this lake!' : td.p[0],
+    photoReading: toIsEn ? '' : td.p[1] || '',
+    sourcePhotoCaption: src.pc,
+    thread: threadList,
+  };
+}
+
+const EN_ENGLISH_WORDS = [
+  'English',
+  'practice',
+  'English',
+  'phone',
+  'bread',
+  'message',
+  'stuck',
+  'message',
+  'Dinner',
+  'bread',
+];
+
+export function resolveInitialPair() {
+  const rootEl = document.documentElement;
+  const mode = rootEl.dataset.mode || 'target';
+  const isRoot = rootEl.dataset.route === 'root';
+  const params = new URLSearchParams(location.search);
+  const fromParam = params.get('from');
+  let fromCode = rootEl.dataset.source || 'en';
+  let toCode = rootEl.dataset.lang || 'es';
+  if (mode === 'english-from') {
+    toCode = 'en';
+  }
+  if (fromParam) {
+    const resolved = langBySlug(fromParam);
+    if (resolved && resolved.src && resolved.c !== toCode) {
+      fromCode = resolved.c;
+    }
+  }
+  if (fromCode === toCode) {
+    fromCode = toCode === 'es' ? 'en' : 'es';
+  }
+  return { fromCode, toCode, isRoot: isRoot && fromCode === 'en' && toCode === 'es' };
+}
+
+export function pathForPair(fromCode, toCode, isRoot = false) {
+  const fromMeta = allLangs[fromCode] || allLangs.en;
+  const toMeta = allLangs[toCode] || allLangs.es;
+  if (isRoot && fromMeta.c === 'en' && toMeta.c === 'es') return '/';
+  if (toMeta.c === 'en') {
+    if (fromMeta.c === 'en') return '/learn/english/';
+    return '/learn/english/from/' + fromMeta.s + '/';
+  }
+  const base = '/learn/' + toMeta.s + '/';
+  return fromMeta.c === 'en' ? base : base + '?from=' + fromMeta.s;
+}
+
+const initial = resolveInitialPair();
+export const activeLanguage = buildPairConversation(initial.fromCode, initial.toCode);
+export const thread = activeLanguage.thread;
+export const uiStrings = localeUI[initial.fromCode] || localeUI.en;
+""",
+    ])
     (SITE / "demo-conversation.js").write_text(demo_js)
 
     # Root index + 55 /learn/<slug>/ pages
@@ -1668,7 +2119,8 @@ def build():
     )
     (SITE / "sitemap.xml").write_text(sitemap)
     print(
-        f"Built root, {len(DATA)} /learn/<slug>/ pages, {len(EN_SOURCES)} /learn/english/from/<slug>/ pages, demo-conversation.js, and sitemap.xml"
+        f"Built root, {len(DATA)} /learn/<slug>/ pages, {len(EN_SOURCES)} /learn/english/from/<slug>/ pages, "
+        f"{len(locale_urls)} /locales/*.json files, demo-conversation.js, and sitemap.xml"
     )
 
 

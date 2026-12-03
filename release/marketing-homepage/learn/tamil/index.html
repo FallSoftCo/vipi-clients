@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en" data-lang="ta" data-mode="target" data-route="tamil">
+<html lang="en" data-lang="ta" data-source="en" data-mode="target" data-route="tamil">
   <head>
     <meta charset="utf-8" /><meta
       name="viewport"
@@ -17,7 +17,7 @@
     <link rel="icon" href="/assets/icon.png" /><link
       rel="stylesheet"
       href="/style.css?v=3238d584c6ed"
-    /><script type="module" src="/app.js?v=f6b7859445ed"></script>
+    /><script type="module" src="/app.js?v=385e3ff432a8"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -28,7 +28,7 @@
       <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"></path></symbol>
     </svg>
 
-    <a class="skip" href="#main">Skip to content</a>
+    <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
     <header class="masthead shell">
       <div class="masthead-start">
         <a class="brand" href="/" aria-label="Vipi home"
@@ -36,7 +36,7 @@
         /></a>
         <div class="lang-pair" role="group" aria-label="Language pair">
           <form class="lang-picker lang-picker--from" action="/learn/english/" method="get">
-            <label class="picker-kicker" for="source-language-select">I know</label>
+            <label class="picker-kicker" for="source-language-select" data-i18n="roleFrom">I know</label>
             <span class="select-wrap">
               <select id="source-language-select" name="from" aria-label="Language you already speak">
                 <option value="english" selected>English</option> <option value="afrikaans">Afrikaans</option> <option value="albanian">Shqip (Albanian)</option> <option value="arabic">العربية (Arabic)</option> <option value="belarusian">Беларуская (Belarusian)</option> <option value="bengali">বাংলা (Bengali)</option> <option value="bulgarian">Български (Bulgarian)</option> <option value="catalan">Català (Catalan)</option> <option value="chinese">中文 (Chinese)</option> <option value="croatian">Hrvatski (Croatian)</option> <option value="czech">Čeština (Czech)</option> <option value="danish">Dansk (Danish)</option> <option value="dutch">Nederlands (Dutch)</option> <option value="esperanto">Esperanto</option> <option value="estonian">Eesti (Estonian)</option> <option value="finnish">Suomi (Finnish)</option> <option value="french">Français (French)</option> <option value="galician">Galego (Galician)</option> <option value="georgian">ქართული (Georgian)</option> <option value="german">Deutsch (German)</option> <option value="greek">Ελληνικά (Greek)</option> <option value="gujarati">ગુજરાતી (Gujarati)</option> <option value="haitian-creole">Kreyòl ayisyen (Haitian Creole)</option> <option value="hebrew">עברית (Hebrew)</option> <option value="hindi">हिन्दी (Hindi)</option> <option value="hungarian">Magyar (Hungarian)</option> <option value="icelandic">Íslenska (Icelandic)</option> <option value="indonesian">Bahasa Indonesia (Indonesian)</option> <option value="irish">Gaeilge (Irish)</option> <option value="italian">Italiano (Italian)</option> <option value="japanese">日本語 (Japanese)</option> <option value="kannada">ಕನ್ನಡ (Kannada)</option> <option value="korean">한국어 (Korean)</option> <option value="latvian">Latviešu (Latvian)</option> <option value="lithuanian">Lietuvių (Lithuanian)</option> <option value="macedonian">Македонски (Macedonian)</option> <option value="malay">Bahasa Melayu (Malay)</option> <option value="maltese">Malti (Maltese)</option> <option value="marathi">मराठी (Marathi)</option> <option value="norwegian-bokmal">Norsk bokmål (Norwegian Bokmål)</option> <option value="persian">فارسی (Persian)</option> <option value="polish">Polski (Polish)</option> <option value="portuguese">Português (Portuguese)</option> <option value="romanian">Română (Romanian)</option> <option value="russian">Русский (Russian)</option> <option value="slovak">Slovenčina (Slovak)</option> <option value="slovenian">Slovenščina (Slovenian)</option> <option value="spanish">Español (Spanish)</option> <option value="swahili">Kiswahili (Swahili)</option> <option value="swedish">Svenska (Swedish)</option> <option value="tagalog">Tagalog</option> <option value="tamil">தமிழ் (Tamil)</option> <option value="telugu">తెలుగు (Telugu)</option> <option value="thai">ไทย (Thai)</option> <option value="turkish">Türkçe (Turkish)</option> <option value="ukrainian">Українська (Ukrainian)</option> <option value="urdu">اردو (Urdu)</option> <option value="vietnamese">Tiếng Việt (Vietnamese)</option> <option value="welsh">Cymraeg (Welsh)</option>
@@ -45,7 +45,7 @@
             </span>
           </form>
           <form class="lang-picker lang-picker--to" action="/learn/" method="get">
-            <label class="picker-kicker" for="header-language-select">I want to learn</label>
+            <label class="picker-kicker" for="header-language-select" data-i18n="roleTo">I want to learn</label>
             <span class="select-wrap">
               <select id="header-language-select" name="lang" aria-label="Language you are learning">
                 <option value="afrikaans" data-code="af">Afrikaans</option> <option value="albanian" data-code="sq">Albanian</option> <option value="arabic" data-code="ar">Arabic</option> <option value="belarusian" data-code="be">Belarusian</option> <option value="bengali" data-code="bn">Bengali</option> <option value="bulgarian" data-code="bg">Bulgarian</option> <option value="catalan" data-code="ca">Catalan</option> <option value="chinese" data-code="zh">Chinese</option> <option value="croatian" data-code="hr">Croatian</option> <option value="czech" data-code="cs">Czech</option> <option value="danish" data-code="da">Danish</option> <option value="dutch" data-code="nl">Dutch</option> <option value="english" data-code="en">English</option> <option value="esperanto" data-code="eo">Esperanto</option> <option value="estonian" data-code="et">Estonian</option> <option value="finnish" data-code="fi">Finnish</option> <option value="french" data-code="fr">French</option> <option value="galician" data-code="gl">Galician</option> <option value="georgian" data-code="ka">Georgian</option> <option value="german" data-code="de">German</option> <option value="greek" data-code="el">Greek</option> <option value="gujarati" data-code="gu">Gujarati</option> <option value="haitian-creole" data-code="ht">Haitian Creole</option> <option value="hindi" data-code="hi">Hindi</option> <option value="hungarian" data-code="hu">Hungarian</option> <option value="icelandic" data-code="is">Icelandic</option> <option value="indonesian" data-code="id">Indonesian</option> <option value="irish" data-code="ga">Irish</option> <option value="italian" data-code="it">Italian</option> <option value="japanese" data-code="ja">Japanese</option> <option value="kannada" data-code="kn">Kannada</option> <option value="korean" data-code="ko">Korean</option> <option value="latvian" data-code="lv">Latvian</option> <option value="lithuanian" data-code="lt">Lithuanian</option> <option value="macedonian" data-code="mk">Macedonian</option> <option value="malay" data-code="ms">Malay</option> <option value="maltese" data-code="mt">Maltese</option> <option value="marathi" data-code="mr">Marathi</option> <option value="norwegian-bokmal" data-code="no">Norwegian Bokmål</option> <option value="polish" data-code="pl">Polish</option> <option value="portuguese" data-code="pt">Portuguese</option> <option value="romanian" data-code="ro">Romanian</option> <option value="russian" data-code="ru">Russian</option> <option value="slovak" data-code="sk">Slovak</option> <option value="slovenian" data-code="sl">Slovenian</option> <option value="spanish" data-code="es">Spanish</option> <option value="swahili" data-code="sw">Swahili</option> <option value="swedish" data-code="sv">Swedish</option> <option value="tagalog" data-code="tl">Tagalog</option> <option value="tamil" data-code="ta" selected>Tamil</option> <option value="telugu" data-code="te">Telugu</option> <option value="turkish" data-code="tr">Turkish</option> <option value="ukrainian" data-code="uk">Ukrainian</option> <option value="vietnamese" data-code="vi">Vietnamese</option> <option value="welsh" data-code="cy">Welsh</option>
@@ -57,7 +57,7 @@
       </div>
       <nav aria-label="Main navigation"
         ><a class="nav-join" href="#waitlist"
-          >Join the launch list
+          ><span data-i18n="navJoin">Join the launch list</span>
           <svg class="ui-icon" aria-hidden="true" focusable="false">
             <use href="#i-arrow-right" /></svg></a
       ></nav>
@@ -65,14 +65,14 @@
     <main id="main">
       <section class="hero shell" aria-labelledby="headline">
         <div class="hero-copy" id="type">
-          <h1 id="headline">Learn Tamil as you chat.</h1>
-          <p class="hero-lead">Learn Tamil with friends, for free. Write in your own language — your phone translates the chat into Tamil on your device and reads it aloud.</p>
+          <h1 id="headline" data-i18n="headline">Learn Tamil as you chat.</h1>
+          <p class="hero-lead" data-i18n="heroLead">Learn Tamil with friends, for free. Write in your own language — your phone translates the chat into Tamil on your device and reads it aloud.</p>
           <a class="cta" href="#waitlist"
-            >Join the launch list
+            ><span data-i18n="cta">Join the launch list</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
-          <p class="route-note">Showing <strong>Tamil</strong>. Switch in the header, <a href="#languages">choose any of Vipi’s other 54 languages</a>, or <a href="/learn/english/">learn English from Tamil</a>.</p>
+          <p class="route-note" data-i18n-html="routeNote">Showing <strong>Tamil</strong>. Switch in the header, <a href="#languages">choose any of Vipi’s other 54 languages</a>, or <a href="/learn/english/">learn English from Tamil</a>.</p>
         </div>
         <figure class="conversation-example" aria-label="Example conversation with Auntie">
           <div class="conversation-scene">
@@ -85,11 +85,11 @@
               fetchpriority="high"
             />
           </div>
-          <div class="conversation-panel"
+          <div class="conversation-panel" dir="ltr"
             ><section class="native-demo" id="conversation" aria-labelledby="chat-title">
               <header class="native-bar"
                 ><span class="avatar" aria-hidden="true">A</span
-                ><p class="chat-title" id="chat-title">Auntie</p>
+                ><p class="chat-title" id="chat-title" data-i18n="auntie">Auntie</p>
                 <div class="mode-pill" id="mode-toggle"
                   ><svg viewBox="0 0 24 24" aria-hidden="true" class="wave">
                     <path
@@ -158,7 +158,7 @@
               ></div> </section
           ></div>
           <figcaption
-            ><span>Auntie texts in English. You see Tamil.</span
+            ><span data-i18n="heroCaption">Auntie texts in English. You see Tamil.</span
             ><button id="demo-playback" type="button" hidden
               ><svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-pause" />
@@ -171,69 +171,69 @@
 
       <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">
         <div class="section-intro">
-          <h2 id="immersion-title">Two ways to read every message.</h2>
-          <p
+          <h2 id="immersion-title" data-i18n="immersionTitle">Two ways to read every message.</h2>
+          <p data-i18n="immersionLead"
             >Switch between Shallow and Deep right in the chat header without losing your place or
             your draft.</p
           >
         </div>
         <div class="mode-grid">
           <article class="mode-card shallow" id="shallow">
-            <div class="mode-phone">
+            <div class="mode-phone" dir="ltr">
               <div class="mode-phone-bar">
                 <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name">Auntie</span>
+                <span class="mode-phone-name" data-i18n="auntie">Auntie</span>
                 <span class="mode-badge"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <path
                       d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
                     /></svg
-                  >Shallow</span
+                  ><span data-i18n="shallowName">Shallow</span></span
                 >
               </div>
               <div class="mode-phone-body">
                 <blockquote class="app-bubble">
-                  <span class="bubble-copy"><span>Can you bring the <mark lang="ta" dir="ltr">பிரெட்</mark> for dinner?</span></span>
+                  <span class="bubble-copy" data-preview="bread-shallow"><span>Can you bring the <mark lang="ta" dir="ltr">பிரெட்</mark> for dinner?</span></span>
                   <span class="stamp" aria-hidden="true">4:14 PM</span>
                 </blockquote>
-                <p class="voice-note">Tap any message in the app to hear Tamil spoken locally. <a href="/learn/spanish/#immersion">Hear Spanish sample</a>.</p>
+                <div class="pronunciation-slot" id="shallow-audio-slot"><p class="voice-note">Tap any message in the app to hear Tamil spoken locally. <a href="/learn/spanish/#immersion">Hear Spanish sample</a>.</p></div>
               </div>
             </div>
-            <h3>Shallow Immersion</h3>
-            <p
+            <h3 data-i18n="shallowHeading">Shallow Immersion</h3>
+            <p data-i18n="shallowDesc"
               >Introduces at most one new Tamil word per message while keeping the rest
               familiar, and repeats words you’ve already seen.</p
             >
           </article>
           <article class="mode-card deep" id="deep">
-            <div class="mode-phone">
+            <div class="mode-phone" dir="ltr">
               <div class="mode-phone-bar">
                 <span class="avatar" aria-hidden="true">A</span>
-                <span class="mode-phone-name">Auntie</span>
+                <span class="mode-phone-name" data-i18n="auntie">Auntie</span>
                 <span class="mode-badge"
                   ><svg viewBox="0 0 24 24" aria-hidden="true">
                     <circle cx="12" cy="4" r="2" />
                     <path
                       d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
                     /></svg
-                  >Deep</span
+                  ><span data-i18n="deepName">Deep</span></span
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble" lang="ta">
-                  <span class="bubble-copy">இரவு உணவுக்கு பிரெட் கொண்டு வர முடியுமா?</span>
+                <blockquote class="app-bubble" data-preview="bread-deep-wrap" lang="ta">
+                  <span class="bubble-copy" data-preview="bread-deep">இரவு உணவுக்கு பிரெட் கொண்டு வர முடியுமா?</span>
                   <span class="bubble-reading">Iravu uṇavukku pireṭ koṇṭu vara muṭiyumā?</span>
                   <span class="stamp" aria-hidden="true">4:14 PM</span>
                 </blockquote>
-                <p class="voice-note">On iPhone and Android, Vipi speaks Tamil aloud on your phone without sending audio to a translation server.</p>
+                <div class="pronunciation-slot" id="deep-audio-slot"><p class="voice-note">On iPhone and Android, Vipi speaks Tamil aloud on your phone without sending audio to a translation server.</p></div>
                 <details class="original-message">
-                  <summary>See what Auntie wrote</summary>
-                  <p>Can you bring the bread for dinner?</p>
+                  <summary data-i18n="seeOriginal">See what Auntie wrote</summary>
+                  <p data-preview="bread-original">Can you bring the bread for dinner?</p>
                 </details>
               </div>
             </div>
-            <h3>Deep Immersion</h3>
-            <p
+            <h3 data-i18n="deepHeading">Deep Immersion</h3>
+            <p data-i18n="deepDesc"
               >Read the whole message in Tamil. Press and hold any bubble in the app to check
               the exact original wording.</p
             >
@@ -243,20 +243,20 @@
 
       <section class="readings shell" id="readings" aria-labelledby="readings-title">
         <div class="readings-copy">
-          <h2 id="readings-title">Read any script with double-tap reading guides.</h2>
-          <p
+          <h2 id="readings-title" data-i18n="readingsTitle">Read any script with double-tap reading guides.</h2>
+          <p data-i18n="readingsBody"
             >Learning a language with another writing system? Double-tap a message in Vipi to
             switch between the native script and a Latin reading guide right inside the bubble,
             generated locally on your phone.</p
           >
-          <p class="readings-detail"
+          <p class="readings-detail" data-i18n="readingsDetail"
             >Built-in reading guides support Japanese (Romaji), Chinese (Pinyin with tone marks),
             Korean (Romanization), Arabic, Cyrillic (Russian, Ukrainian, Bulgarian, Belarusian,
             Macedonian), Greek, Devanagari (Hindi, Marathi), Bengali, Gujarati, Georgian, Kannada,
             Tamil, and Telugu.</p
           >
         </div>
-        <div class="readings-preview" id="reading-demo">
+        <div class="readings-preview" id="reading-demo" dir="ltr">
           <div class="script-tabs" role="group" aria-label="Sample script">
             <button type="button" class="script-tab is-active" data-script-code="ta" aria-pressed="true">Tamil</button>
             <button type="button" class="script-tab" data-script-code="ja" aria-pressed="false">Japanese</button>
@@ -268,7 +268,7 @@
           <div class="mode-phone reading-phone">
             <div class="mode-phone-bar">
               <span class="avatar" aria-hidden="true">A</span>
-              <span class="mode-phone-name">Auntie</span>
+              <span class="mode-phone-name" data-i18n="auntie">Auntie</span>
               <span class="reading-pill" id="reading-script-label"
                 >Tamil → Latin</span
               >
@@ -306,19 +306,19 @@
 
       <section class="features shell" id="features" aria-labelledby="features-title">
         <div class="section-intro">
-          <h2 id="features-title">Everything you expect from everyday chat.</h2>
-          <p
+          <h2 id="features-title" data-i18n="featuresTitle">Everything you expect from everyday chat.</h2>
+          <p data-i18n="featuresLead"
             >Streaks, group chats, quoted replies, emoji reactions, link previews, photos, videos,
             and voice notes, built around real conversations with friends.</p
           >
         </div>
         <div class="feature-grid">
           <article class="feature-card">
-            <div class="app-mock inbox-mock" aria-hidden="true">
+            <div class="app-mock inbox-mock" dir="ltr" aria-hidden="true">
               <img class="inbox-fish" src="/assets/mackerel.svg" alt="" width="240" height="64" />
               <div class="inbox-bar">
                 <img class="inbox-mark" src="/assets/vipi.svg" alt="" width="28" height="28" />
-                <span class="inbox-lang">Tamil ▾</span>
+                <span class="inbox-lang" data-preview="inbox-lang">Tamil ▾</span>
                 <img class="inbox-spot" src="/assets/new-chat.svg" alt="" width="44" height="26" />
               </div>
               <div class="inbox-rows">
@@ -326,7 +326,7 @@
                   <span class="avatar avatar-a">A</span>
                   <div class="inbox-meta">
                     <strong
-                      >Auntie
+                      ><span data-i18n="auntie">Auntie</span>
                       <span class="streak-chip"
                         ><img
                           src="/assets/friend-streak-wave.svg"
@@ -336,7 +336,7 @@
                         />12</span
                       ></strong
                     >
-                    <span class="inbox-snippet">✓✓ Can you bring the bread for dinner?</span>
+                    <span class="inbox-snippet" data-preview="inbox-snippet">✓✓ Can you bring the bread for dinner?</span>
                   </div>
                   <span class="inbox-time">4:14 PM</span>
                 </div>
@@ -354,21 +354,21 @@
                         />7</span
                       ></strong
                     >
-                    <span class="inbox-snippet">இந்த ஏரியைப் பார்!</span>
+                    <span class="inbox-snippet" data-preview="photo-snippet">இந்த ஏரியைப் பார்!</span>
                   </div>
                   <span class="inbox-time">2:08 PM</span>
                 </div>
               </div>
             </div>
-            <h3>Daily streaks &amp; per-chat languages</h3>
-            <p
+            <h3 data-i18n="feat1Title">Daily streaks &amp; per-chat languages</h3>
+            <p data-i18n="feat1Body"
               >A streak day counts once you and a friend each send a message. Switch your practice
               language in the Chats bar or set a different language per conversation.</p
             >
           </article>
 
           <article class="feature-card">
-            <div class="app-mock group-mock" aria-hidden="true">
+            <div class="app-mock group-mock" dir="ltr" aria-hidden="true">
               <div class="mode-phone-bar">
                 <img
                   class="group-spot"
@@ -384,18 +384,18 @@
               </div>
               <div class="group-body">
                 <div class="app-bubble group-bubble">
-                  <span class="sender-tag">Auntie</span>
-                  <span class="bubble-copy" lang="ta">இரவு உணவுக்கு பிரெட் கொண்டு வர முடியுமா?</span>
+                  <span class="sender-tag" data-i18n="auntie">Auntie</span>
+                  <span class="bubble-copy" data-preview="group-q" lang="ta">இரவு உணவுக்கு பிரெட் கொண்டு வர முடியுமா?</span>
                 </div>
                 <div class="app-bubble app-bubble--out group-bubble">
-                  <span class="quote-bar">Auntie: Can you bring the bread for dinner?</span>
-                  <span class="bubble-copy" lang="ta">பிரெட் வாங்கிவிட்டேன். ஏழு மணிக்கு பார்க்கலாம்!</span>
+                  <span class="quote-bar" data-preview="group-quote">Auntie: Can you bring the bread for dinner?</span>
+                  <span class="bubble-copy" data-preview="group-a" lang="ta">பிரெட் வாங்கிவிட்டேன். ஏழு மணிக்கு பார்க்கலாம்!</span>
                   <span class="reaction-chip">❤️ 2</span>
                 </div>
               </div>
             </div>
-            <h3>Group chats, replies &amp; reactions</h3>
-            <p
+            <h3 data-i18n="feat2Title">Group chats, replies &amp; reactions</h3>
+            <p data-i18n="feat2Body"
               >Start a group from Chats and invite friends. Every message shows who sent it and
               supports quoted replies, emoji reactions, HTTPS link previews, and shared group
               streaks.</p
@@ -403,7 +403,7 @@
           </article>
 
           <article class="feature-card">
-            <div class="app-mock media-mock" aria-hidden="true">
+            <div class="app-mock media-mock" dir="ltr" aria-hidden="true">
               <div class="media-body">
                 <div class="app-bubble media-bubble">
                   <img
@@ -413,7 +413,7 @@
                     width="640"
                     height="360"
                   />
-                  <span class="bubble-copy" lang="ta">இந்த ஏரியைப் பார்!</span>
+                  <span class="bubble-copy" data-preview="media-caption" lang="ta">இந்த ஏரியைப் பார்!</span>
                   <span class="bubble-reading">Inda ēriyai-p pār!</span>
                   <span class="stamp">2:08 PM</span>
                 </div>
@@ -424,8 +424,8 @@
                 </div>
               </div>
             </div>
-            <h3>Photos, video &amp; voice notes</h3>
-            <p
+            <h3 data-i18n="feat3Title">Photos, video &amp; voice notes</h3>
+            <p data-i18n="feat3Body"
               >Send photos or videos with the camera button, or hold the microphone to record a
               voice note. Media opens full-screen and is encrypted before leaving your phone.</p
             >
@@ -435,13 +435,13 @@
 
       <section class="privacy shell" id="privacy" aria-labelledby="privacy-title">
         <div class="privacy-copy">
-          <h2 id="privacy-title">Encrypted with the Signal Protocol. It stays between you.</h2>
-          <p
+          <h2 id="privacy-title" data-i18n="privacyTitle">Encrypted with the Signal Protocol. It stays between you.</h2>
+          <p data-i18n-html="privacyBody"
             >Messages, photos, videos, and voice notes are encrypted end to end on your phone using
             the <a href="https://signal.org/docs/">Signal Protocol</a> before reaching Vipi’s
             relay. The relay cannot read your conversations.</p
           >
-          <ul class="privacy-list">
+          <ul class="privacy-list" data-i18n-bullets="privacyBullets">
             <li
               ><strong>On-device translation &amp; speech:</strong> Translations, reading guides,
               and local voices run on your phone so messages never go to a cloud translator.</li
@@ -458,22 +458,22 @@
           </ul>
           <div class="privacy-links">
             <a class="text-link" href="/privacy.html"
-              >Read the Vipi privacy notice
+              ><span data-i18n="privacyLink">Read the Vipi privacy notice</span>
               <svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-arrow-right" /></svg
             ></a>
           </div>
         </div>
-        <div class="privacy-visual">
+        <div class="privacy-visual" dir="ltr">
           <div class="security-card" aria-label="Example encryption security number verification">
             <div class="security-head">
-              <strong>Auntie · Security number</strong>
-              <span class="verified-pill">✓ Verified</span>
+              <strong data-i18n="securityHead">Auntie · Security number</strong>
+              <span class="verified-pill" data-i18n="verified">✓ Verified</span>
             </div>
             <p class="security-digits" aria-hidden="true"
               >48219 73041 19504 88213<br />61047 29485 50318 14762<br />92630 47182 83519 20496</p
             >
-            <p class="security-note"
+            <p class="security-note" data-i18n="securityNote"
               >Compare all 12 groups in person or over a trusted call to confirm your encryption
               keys match.</p
             >
@@ -485,7 +485,7 @@
               width="140"
               height="98"
             />
-            <p
+            <p data-i18n-html="zuckerFree"
               ><strong>Certified Zucker Free.</strong> No advertising pixels, no behavioral
               profiling, and no third-party analytics cookies.</p
             >
@@ -495,8 +495,8 @@
 
 
       <section class="languages shell" id="languages" aria-labelledby="languages-title">
-        <h2 id="languages-title">Practice Tamil, or any of 55 languages</h2>
-        <p>You’re previewing Tamil. Every Vipi account can switch between all 55 supported languages anytime, or set a different language per chat. Pick another language below to preview it.</p>
+        <h2 id="languages-title" data-i18n="langHeading">Practice Tamil, or any of 55 languages</h2>
+        <p data-i18n="langIntro">You’re previewing Tamil. Every Vipi account can switch between all 55 supported languages anytime, or set a different language per chat. Pick another language below to preview it.</p>
         <ul class="language-list" role="list">
           <li data-language="af"><a href="/learn/afrikaans/">Afrikaans</a></li>
           <li data-language="sq"><a href="/learn/albanian/">Albanian</a></li>
@@ -556,26 +556,26 @@
         </ul>
       <div class="english-callout">
         <div class="english-callout-head">
-          <h3>Learning English? Practice from any of 58 native languages</h3>
+          <h3 data-i18n="calloutHeading">Learning English? Practice from any of 58 native languages</h3>
           <a class="text-link" href="/learn/english/"
-            >Open the English hub
+            ><span data-i18n="calloutLink">Open the English hub</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
         </div>
         <ul class="english-chips" role="list">
-          <li><a href="/learn/english/from/spanish/">English from Español</a></li>
-          <li><a href="/learn/english/from/french/">English from Français</a></li>
-          <li><a href="/learn/english/from/portuguese/">English from Português</a></li>
-          <li><a href="/learn/english/from/german/">English from Deutsch</a></li>
-          <li><a href="/learn/english/from/italian/">English from Italiano</a></li>
-          <li><a href="/learn/english/from/japanese/">English from 日本語</a></li>
-          <li><a href="/learn/english/from/korean/">English from 한국어</a></li>
-          <li><a href="/learn/english/from/chinese/">English from 中文</a></li>
-          <li><a href="/learn/english/from/arabic/">English from العربية</a></li>
-          <li><a href="/learn/english/from/hindi/">English from हिन्दी</a></li>
-          <li><a href="/learn/english/from/swahili/">English from Kiswahili</a></li>
-          <li><a href="/learn/english/from/ukrainian/">English from Українська</a></li>
+          <li data-source-language="es"><a href="/learn/english/from/spanish/">English from Español</a></li>
+          <li data-source-language="fr"><a href="/learn/english/from/french/">English from Français</a></li>
+          <li data-source-language="pt"><a href="/learn/english/from/portuguese/">English from Português</a></li>
+          <li data-source-language="de"><a href="/learn/english/from/german/">English from Deutsch</a></li>
+          <li data-source-language="it"><a href="/learn/english/from/italian/">English from Italiano</a></li>
+          <li data-source-language="ja"><a href="/learn/english/from/japanese/">English from 日本語</a></li>
+          <li data-source-language="ko"><a href="/learn/english/from/korean/">English from 한국어</a></li>
+          <li data-source-language="zh"><a href="/learn/english/from/chinese/">English from 中文</a></li>
+          <li data-source-language="ar"><a href="/learn/english/from/arabic/">English from العربية</a></li>
+          <li data-source-language="hi"><a href="/learn/english/from/hindi/">English from हिन्दी</a></li>
+          <li data-source-language="sw"><a href="/learn/english/from/swahili/">English from Kiswahili</a></li>
+          <li data-source-language="uk"><a href="/learn/english/from/ukrainian/">English from Українська</a></li>
           <li><a href="/learn/english/#from-languages">All 58 source languages →</a></li>
         </ul>
       </div>
@@ -590,16 +590,16 @@
             width="96"
             height="58"
           />
-          <h2 id="inspiration-title">What inspired Vipi</h2>
+          <h2 id="inspiration-title" data-i18n="inspirationTitle">What inspired Vipi</h2>
         </div>
         <div class="inspiration-copy">
-          <p
+          <p data-i18n="inspirationP1"
             >Research on second-language acquisition finds that people pick up vocabulary naturally
             when they read or listen for meaning and encounter the same words repeatedly in context.
             Everyday chats with the same friends and family give you that repetition without extra
             study sessions.</p
           >
-          <p
+          <p data-i18n="inspirationP2"
             >Vipi also draws on Doug Engelbart’s 1962 idea of augmenting human intellect: software
             that assists you while you’re in the middle of a real task, rather than pulling you out
             into separate exercises.</p
@@ -621,11 +621,11 @@
 
       <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">
         <div class="waitlist-intro">
-          <h2 id="waitlist-title">Get an email when Vipi launches</h2>
-          <p>Join the launch list for iPhone and Android. Learn Tamil with friends, for free.</p>
+          <h2 id="waitlist-title" data-i18n="waitlistTitle">Get an email when Vipi launches</h2>
+          <p data-i18n="waitlistIntro">Join the launch list for iPhone and Android. Learn Tamil with friends, for free.</p>
         </div>
         <form class="waitlist-form" id="waitlist-form" action="/api/waitlist" method="post">
-          <label for="waitlist-email">Email</label>
+          <label for="waitlist-email" data-i18n="emailLabel">Email</label>
           <input
             id="waitlist-email"
             name="email"
@@ -637,7 +637,7 @@
           />
           <label class="waitlist-consent"
             ><input id="waitlist-consent" name="consent" type="checkbox" value="yes" required />
-            <span
+            <span data-i18n="consent"
               >Send me the launch email and early-access details. Unsubscribe anytime.</span
             ></label
           >
@@ -653,8 +653,8 @@
               >Leave this field empty
               <input name="website" type="text" tabindex="-1" autocomplete="off" /></label
           ></div>
-          <button type="submit">Email me at launch</button>
-          <p class="waitlist-privacy"
+          <button type="submit" data-i18n="submit">Email me at launch</button>
+          <p class="waitlist-privacy" data-i18n-html="waitlistPrivacy"
             >Your email is only for Vipi launch updates. We record the page and campaign source,
             with no advertising pixels or analytics cookies.
             <a href="/website-privacy.html">Website privacy</a>.</p
@@ -666,9 +666,9 @@
     <footer class="shell"
       ><span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a></span
       ><nav aria-label="Legal and support"
-        ><a href="https://api.mambovipi.app/help">Help</a><a href="/privacy.html">App privacy</a
-        ><a href="/website-privacy.html">Website privacy</a><a href="/terms.html">Terms</a
-        ><a href="https://api.mambovipi.app/delete-account">Delete account</a></nav
+        ><a href="https://api.mambovipi.app/help" data-i18n="footerHelp">Help</a><a href="/privacy.html" data-i18n="footerAppPrivacy">App privacy</a
+        ><a href="/website-privacy.html" data-i18n="footerWebPrivacy">Website privacy</a><a href="/terms.html" data-i18n="footerTerms">Terms</a
+        ><a href="https://api.mambovipi.app/delete-account" data-i18n="footerDelete">Delete account</a></nav
       ></footer
     >
   </body>
