@@ -70,7 +70,82 @@ def render_reading_tabs(active_code):
     return "\n            ".join(tabs), first, first_turn, dir_attr
 
 
+def _source_option_label(src):
+    native = src["nativeName"]
+    name = src["name"]
+    return native if native.lower() == name.lower() else f"{native} ({name})"
+
+
+def render_header_pair(
+    known_code,
+    target_code,
+    from_label="Language you already speak",
+    to_label="Language you are learning",
+):
+    from_opts = [
+        f'<option value="english"{" selected" if known_code == "en" else ""}>English</option>'
+    ]
+    for src in EN_SOURCES:
+        sel = " selected" if src["code"] == known_code else ""
+        from_opts.append(
+            f'<option value="{esc(src["slug"])}"{sel}>{esc(_source_option_label(src))}</option>'
+        )
+    to_opts = []
+    for lang in DATA:
+        sel = " selected" if lang["code"] == target_code else ""
+        to_opts.append(
+            f'<option value="{esc(lang["slug"])}" data-code="{esc(lang["code"])}"{sel}>'
+            f'{esc(lang["name"])}</option>'
+        )
+    return (
+        '<div class="lang-pair" role="group" aria-label="Language pair">\n'
+        '          <form class="lang-picker lang-picker--from" action="/learn/english/" method="get">\n'
+        f'            <label class="sr-only" for="source-language-select">{esc(from_label)}</label>\n'
+        f'            <select id="source-language-select" name="from" aria-label="{esc(from_label)}">\n'
+        f'              {" ".join(from_opts)}\n'
+        '            </select>\n'
+        '            <span class="lang-picker-chevron" aria-hidden="true">▾</span>\n'
+        '          </form>\n'
+        '          <span class="lang-pair-arrow" aria-hidden="true">\n'
+        '            <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>\n'
+        '          </span>\n'
+        '          <form class="lang-picker lang-picker--to" action="/learn/" method="get">\n'
+        f'            <label class="sr-only" for="header-language-select">{esc(to_label)}</label>\n'
+        f'            <select id="header-language-select" name="lang" aria-label="{esc(to_label)}">\n'
+        f'              {" ".join(to_opts)}\n'
+        '            </select>\n'
+        '            <span class="lang-picker-chevron" aria-hidden="true">▾</span>\n'
+        '          </form>\n'
+        '        </div>'
+    )
+
+
+EN_DEFAULT_UI = {
+    "auntie": "Auntie",
+    "pause": "Pause animation",
+    "resume": "Resume animation",
+    "pauseAudio": "Pause audio",
+    "typing": "Auntie is typing",
+    "listenHint": "Listen",
+    "draftWord": "Message",
+    "showGuide": "Show reading guide",
+    "showScriptTpl": "Show {lang} script",
+    "savingBtn": "Saving…",
+    "savingStatus": "Saving your email…",
+    "savedBtn": "You’re in",
+    "savedStatus": "You’re in. We’ll email you when Vipi opens on iPhone and Android.",
+    "errUnavailable": "Email signup is temporarily unavailable. Try again.",
+    "errNetwork": "Couldn’t save your email. Check your connection and try again.",
+    "footerHelp": "Help",
+    "footerAppPrivacy": "App privacy",
+    "footerWebPrivacy": "Website privacy",
+    "footerTerms": "Terms",
+    "footerDelete": "Delete account",
+}
+
+
 def render_target_page(active_lang, is_root=False):
+    ui = EN_DEFAULT_UI
     code = active_lang["code"]
     name = active_lang["name"]
     slug = active_lang["slug"]
@@ -116,22 +191,8 @@ def render_target_page(active_lang, is_root=False):
             "phone translates the chat into English on your device and reads it aloud."
         )
         waitlist_intro = "Join the launch list for iPhone and Android. Learn English with friends, for free."
-        source_opts = "\n            ".join(
-            f'<option value="{esc(src["slug"])}"{" selected" if src["code"] == "es" else ""}>'
-            f'{esc(src["nativeName"])} ({esc(src["name"])})</option>'
-            for src in EN_SOURCES
-        )
         route_note = (
-            '<div class="source-picker-wrap">'
-            '<label for="source-language-select">I already speak:</label>'
-            '<div class="lang-picker lang-picker--inline">'
-            '<select id="source-language-select" aria-label="Language you already speak">'
-            f"{source_opts}"
-            "</select>"
-            '<span class="lang-picker-chevron" aria-hidden="true">▾</span>'
-            "</div>"
-            "</div>"
-            '<p class="route-note">Showing Spanish → English. Pick your native language above or '
+            '<p class="route-note">Showing Spanish → English. Pick your language above or '
             '<a href="#from-languages">choose any of 58 languages below</a>.</p>'
         )
         lang_heading = "Or learn any of 55 other languages"
@@ -164,14 +225,8 @@ def render_target_page(active_lang, is_root=False):
             f"below to preview it."
         )
 
-    options = []
-    for lang in DATA:
-        sel = " selected" if lang["code"] == code else ""
-        options.append(
-            f'<option value="{esc(lang["slug"])}" data-code="{esc(lang["code"])}"{sel}>'
-            f'{esc(lang["name"])}</option>'
-        )
-    options_html = "\n          ".join(options)
+    known_code = "es" if is_english_hub else "en"
+    header_pair_html = render_header_pair(known_code, code)
 
     t0, t1, t2 = active_lang["thread"][0], active_lang["thread"][1], active_lang["thread"][2]
     bread = active_lang["thread"][4]
@@ -329,13 +384,7 @@ def render_target_page(active_lang, is_root=False):
         <a class="brand" href="/" aria-label="Vipi home"
           ><img src="/assets/vipi.svg" alt="" width="56" height="56"
         /></a>
-        <form class="lang-picker" action="/learn/" method="get">
-          <label class="sr-only" for="header-language-select">Choose a language to learn</label>
-          <select id="header-language-select" name="lang" aria-label="Language to learn">
-            {options_html}
-          </select>
-          <span class="lang-picker-chevron" aria-hidden="true">▾</span>
-        </form>
+        {header_pair_html}
       </div>
       <nav aria-label="Main navigation"
         ><a href="/learn/english/"{" aria-current=\"page\"" if is_english_hub else ""}>Learn English</a
@@ -437,7 +486,7 @@ def render_target_page(active_lang, is_root=False):
               </div>
               <div class="compose-area" aria-hidden="true"
                 ><div class="demo-composer"
-                  ><span id="draft-words">Message</span
+                  ><span id="draft-words">{esc(ui.get("draftWord", "Message"))}</span
                   ><span class="native-send"
                     ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
               ></div> </section
@@ -548,7 +597,7 @@ def render_target_page(active_lang, is_root=False):
           <div class="mode-phone reading-phone">
             <div class="mode-phone-bar">
               <span class="avatar" aria-hidden="true">A</span>
-              <span class="mode-phone-name">Auntie</span>
+              <span class="mode-phone-name">{esc(ui["auntie"])}</span>
               <span class="reading-pill" id="reading-script-label"
                 >{esc(first_script_lang["script"])}</span
               >
@@ -573,7 +622,7 @@ def render_target_page(active_lang, is_root=False):
               </div>
               <div class="reading-controls">
                 <button type="button" class="audio-toggle" id="reading-toggle">
-                  <span>Show reading guide</span>
+                  <span>{esc(ui.get("showGuide", "Show reading guide"))}</span>
                 </button>
                 <span class="reading-meaning" id="reading-meaning"
                   >“{esc(first_script_turn["original"])}”</span
@@ -868,9 +917,9 @@ def render_target_page(active_lang, is_root=False):
     <footer class="shell"
       ><span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a></span
       ><nav aria-label="Legal and support"
-        ><a href="https://api.mambovipi.app/help">Help</a><a href="/privacy.html">App privacy</a
-        ><a href="/website-privacy.html">Website privacy</a><a href="/terms.html">Terms</a
-        ><a href="https://api.mambovipi.app/delete-account">Delete account</a></nav
+        ><a href="https://api.mambovipi.app/help">{esc(ui.get("footerHelp", "Help"))}</a><a href="/privacy.html">{esc(ui.get("footerAppPrivacy", "App privacy"))}</a
+        ><a href="/website-privacy.html">{esc(ui.get("footerWebPrivacy", "Website privacy"))}</a><a href="/terms.html">{esc(ui.get("footerTerms", "Terms"))}</a
+        ><a href="https://api.mambovipi.app/delete-account">{esc(ui.get("footerDelete", "Delete account"))}</a></nav
       ></footer
     >
   </body>
@@ -962,14 +1011,15 @@ def render_english_from_page(src):
     html_lang = code if code in FULL_LOCALES else "en"
     html_dir = ' dir="rtl"' if ui_rtl else ""
 
-    title = f"Vipi — {ui['headline']} ({native} → English)"
-    desc = ui["lead"]
+    title = ui.get("pageTitle") or f"Vipi — {ui['headline']} ({native} → English)"
+    desc = ui.get("pageDesc") or ui["lead"]
     canonical = f"https://mambovipi.app/learn/english/from/{slug}/"
 
-    source_options = "\n            ".join(
-        f'<option value="{esc(s["slug"])}"{" selected" if s["code"] == code else ""}>'
-        f'{esc(s["nativeName"])} → English</option>'
-        for s in EN_SOURCES
+    header_pair_html = render_header_pair(
+        code,
+        "en",
+        from_label=ui.get("fromSelectLabel", "Language you already speak"),
+        to_label=ui.get("toSelectLabel", "Language you are learning"),
     )
 
     t0, t1, t2 = src["thread"][0], src["thread"][1], src["thread"][2]
@@ -1031,13 +1081,7 @@ def render_english_from_page(src):
         <a class="brand" href="/" aria-label="Vipi home"
           ><img src="/assets/vipi.svg" alt="" width="56" height="56"
         /></a>
-        <form class="lang-picker" action="/learn/english/" method="get">
-          <label class="sr-only" for="source-language-select">Language you already speak</label>
-          <select id="source-language-select" name="from" aria-label="Language you already speak">
-            {source_options}
-          </select>
-          <span class="lang-picker-chevron" aria-hidden="true">▾</span>
-        </form>
+        {header_pair_html}
       </div>
       <nav aria-label="Main navigation"
         ><a href="#immersion">{esc(ui["navHow"])}</a
@@ -1137,7 +1181,7 @@ def render_english_from_page(src):
               </div>
               <div class="compose-area" aria-hidden="true"
                 ><div class="demo-composer"
-                  ><span id="draft-words">Message</span
+                  ><span id="draft-words">{esc(ui.get("draftWord", "Message"))}</span
                   ><span class="native-send"
                     ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
               ></div> </section
@@ -1241,7 +1285,7 @@ def render_english_from_page(src):
           <div class="mode-phone reading-phone">
             <div class="mode-phone-bar">
               <span class="avatar" aria-hidden="true">A</span>
-              <span class="mode-phone-name">Auntie</span>
+              <span class="mode-phone-name">{esc(ui["auntie"])}</span>
               <span class="reading-pill" id="reading-script-label"
                 >{esc(first_script_lang["script"])}</span
               >
@@ -1266,7 +1310,7 @@ def render_english_from_page(src):
               </div>
               <div class="reading-controls">
                 <button type="button" class="audio-toggle" id="reading-toggle">
-                  <span>Show reading guide</span>
+                  <span>{esc(ui.get("showGuide", "Show reading guide"))}</span>
                 </button>
                 <span class="reading-meaning" id="reading-meaning"
                   >“{esc(first_script_turn["original"])}”</span
@@ -1440,7 +1484,7 @@ def render_english_from_page(src):
           <div class="english-callout-head">
             <h3>{esc(ui["otherLangsCta"])}</h3>
             <a class="text-link" href="/#languages"
-              >All 55 target languages
+              >{esc(ui.get("otherLangsAll", "All 55 target languages"))}
               <svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-arrow-right" /></svg
             ></a>
@@ -1521,9 +1565,9 @@ def render_english_from_page(src):
     <footer class="shell"
       ><span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a></span
       ><nav aria-label="Legal and support"
-        ><a href="https://api.mambovipi.app/help">Help</a><a href="/privacy.html">App privacy</a
-        ><a href="/website-privacy.html">Website privacy</a><a href="/terms.html">Terms</a
-        ><a href="https://api.mambovipi.app/delete-account">Delete account</a></nav
+        ><a href="https://api.mambovipi.app/help">{esc(ui.get("footerHelp", "Help"))}</a><a href="/privacy.html">{esc(ui.get("footerAppPrivacy", "App privacy"))}</a
+        ><a href="/website-privacy.html">{esc(ui.get("footerWebPrivacy", "Website privacy"))}</a><a href="/terms.html">{esc(ui.get("footerTerms", "Terms"))}</a
+        ><a href="https://api.mambovipi.app/delete-account">{esc(ui.get("footerDelete", "Delete account"))}</a></nav
       ></footer
     >
   </body>
@@ -1553,10 +1597,33 @@ def build():
         }
         for src in EN_SOURCES
     }
+    ui_keys = (
+        "pause",
+        "resume",
+        "pauseAudio",
+        "typing",
+        "listenHint",
+        "draftWord",
+        "showGuide",
+        "showScriptTpl",
+        "savingBtn",
+        "savingStatus",
+        "savedBtn",
+        "savedStatus",
+        "errUnavailable",
+        "errNetwork",
+    )
+    locale_ui_payload = {
+        "en": {k: EN_DEFAULT_UI[k] for k in ui_keys if k in EN_DEFAULT_UI}
+    }
+    for code, loc in FULL_LOCALES.items():
+        locale_ui_payload[code] = {k: loc[k] for k in ui_keys if k in loc}
+
     demo_js = (
         "// Generated by scripts/build-homepage-routes.py\n"
         f"export const languages = {json.dumps(js_payload, ensure_ascii=False, separators=(',', ':'))};\n"
         f"export const englishSources = {json.dumps(en_from_payload, ensure_ascii=False, separators=(',', ':'))};\n"
+        f"export const localeUI = {json.dumps(locale_ui_payload, ensure_ascii=False, separators=(',', ':'))};\n"
         "const rootEl = document.documentElement;\n"
         "const mode = rootEl.dataset.mode || 'target';\n"
         "const activeCode = rootEl.dataset.lang || 'es';\n"
@@ -1565,6 +1632,9 @@ def build():
         "  ? { code: 'en', rtl: false, source: englishSources[sourceCode] || englishSources.es, thread: (englishSources[sourceCode] || englishSources.es).thread }\n"
         "  : (languages[activeCode] || languages.es);\n"
         "export const thread = activeLanguage.thread;\n"
+        "export const uiStrings = mode === 'english-from'\n"
+        "  ? (localeUI[sourceCode] || localeUI.en)\n"
+        "  : localeUI.en;\n"
     )
     (SITE / "demo-conversation.js").write_text(demo_js)
 

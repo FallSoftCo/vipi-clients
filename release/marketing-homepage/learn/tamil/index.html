@@ -16,8 +16,8 @@
     /><meta property="og:url" content="https://mambovipi.app/learn/tamil/" />
     <link rel="icon" href="/assets/icon.png" /><link
       rel="stylesheet"
-      href="/style.css?v=8743def3fe3d"
-    /><script type="module" src="/app.js?v=95e0a9d1bea7"></script>
+      href="/style.css?v=8b04c3750f6f"
+    /><script type="module" src="/app.js?v=f6b7859445ed"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -34,67 +34,25 @@
         <a class="brand" href="/" aria-label="Vipi home"
           ><img src="/assets/vipi.svg" alt="" width="56" height="56"
         /></a>
-        <form class="lang-picker" action="/learn/" method="get">
-          <label class="sr-only" for="header-language-select">Choose a language to learn</label>
-          <select id="header-language-select" name="lang" aria-label="Language to learn">
-            <option value="afrikaans" data-code="af">Afrikaans</option>
-          <option value="albanian" data-code="sq">Albanian</option>
-          <option value="arabic" data-code="ar">Arabic</option>
-          <option value="belarusian" data-code="be">Belarusian</option>
-          <option value="bengali" data-code="bn">Bengali</option>
-          <option value="bulgarian" data-code="bg">Bulgarian</option>
-          <option value="catalan" data-code="ca">Catalan</option>
-          <option value="chinese" data-code="zh">Chinese</option>
-          <option value="croatian" data-code="hr">Croatian</option>
-          <option value="czech" data-code="cs">Czech</option>
-          <option value="danish" data-code="da">Danish</option>
-          <option value="dutch" data-code="nl">Dutch</option>
-          <option value="english" data-code="en">English</option>
-          <option value="esperanto" data-code="eo">Esperanto</option>
-          <option value="estonian" data-code="et">Estonian</option>
-          <option value="finnish" data-code="fi">Finnish</option>
-          <option value="french" data-code="fr">French</option>
-          <option value="galician" data-code="gl">Galician</option>
-          <option value="georgian" data-code="ka">Georgian</option>
-          <option value="german" data-code="de">German</option>
-          <option value="greek" data-code="el">Greek</option>
-          <option value="gujarati" data-code="gu">Gujarati</option>
-          <option value="haitian-creole" data-code="ht">Haitian Creole</option>
-          <option value="hindi" data-code="hi">Hindi</option>
-          <option value="hungarian" data-code="hu">Hungarian</option>
-          <option value="icelandic" data-code="is">Icelandic</option>
-          <option value="indonesian" data-code="id">Indonesian</option>
-          <option value="irish" data-code="ga">Irish</option>
-          <option value="italian" data-code="it">Italian</option>
-          <option value="japanese" data-code="ja">Japanese</option>
-          <option value="kannada" data-code="kn">Kannada</option>
-          <option value="korean" data-code="ko">Korean</option>
-          <option value="latvian" data-code="lv">Latvian</option>
-          <option value="lithuanian" data-code="lt">Lithuanian</option>
-          <option value="macedonian" data-code="mk">Macedonian</option>
-          <option value="malay" data-code="ms">Malay</option>
-          <option value="maltese" data-code="mt">Maltese</option>
-          <option value="marathi" data-code="mr">Marathi</option>
-          <option value="norwegian-bokmal" data-code="no">Norwegian Bokmål</option>
-          <option value="polish" data-code="pl">Polish</option>
-          <option value="portuguese" data-code="pt">Portuguese</option>
-          <option value="romanian" data-code="ro">Romanian</option>
-          <option value="russian" data-code="ru">Russian</option>
-          <option value="slovak" data-code="sk">Slovak</option>
-          <option value="slovenian" data-code="sl">Slovenian</option>
-          <option value="spanish" data-code="es">Spanish</option>
-          <option value="swahili" data-code="sw">Swahili</option>
-          <option value="swedish" data-code="sv">Swedish</option>
-          <option value="tagalog" data-code="tl">Tagalog</option>
-          <option value="tamil" data-code="ta" selected>Tamil</option>
-          <option value="telugu" data-code="te">Telugu</option>
-          <option value="turkish" data-code="tr">Turkish</option>
-          <option value="ukrainian" data-code="uk">Ukrainian</option>
-          <option value="vietnamese" data-code="vi">Vietnamese</option>
-          <option value="welsh" data-code="cy">Welsh</option>
-          </select>
-          <span class="lang-picker-chevron" aria-hidden="true">▾</span>
-        </form>
+        <div class="lang-pair" role="group" aria-label="Language pair">
+          <form class="lang-picker lang-picker--from" action="/learn/english/" method="get">
+            <label class="sr-only" for="source-language-select">Language you already speak</label>
+            <select id="source-language-select" name="from" aria-label="Language you already speak">
+              <option value="english" selected>English</option> <option value="afrikaans">Afrikaans</option> <option value="albanian">Shqip (Albanian)</option> <option value="arabic">العربية (Arabic)</option> <option value="belarusian">Беларуская (Belarusian)</option> <option value="bengali">বাংলা (Bengali)</option> <option value="bulgarian">Български (Bulgarian)</option> <option value="catalan">Català (Catalan)</option> <option value="chinese">中文 (Chinese)</option> <option value="croatian">Hrvatski (Croatian)</option> <option value="czech">Čeština (Czech)</option> <option value="danish">Dansk (Danish)</option> <option value="dutch">Nederlands (Dutch)</option> <option value="esperanto">Esperanto</option> <option value="estonian">Eesti (Estonian)</option> <option value="finnish">Suomi (Finnish)</option> <option value="french">Français (French)</option> <option value="galician">Galego (Galician)</option> <option value="georgian">ქართული (Georgian)</option> <option value="german">Deutsch (German)</option> <option value="greek">Ελληνικά (Greek)</option> <option value="gujarati">ગુજરાતી (Gujarati)</option> <option value="haitian-creole">Kreyòl ayisyen (Haitian Creole)</option> <option value="hebrew">עברית (Hebrew)</option> <option value="hindi">हिन्दी (Hindi)</option> <option value="hungarian">Magyar (Hungarian)</option> <option value="icelandic">Íslenska (Icelandic)</option> <option value="indonesian">Bahasa Indonesia (Indonesian)</option> <option value="irish">Gaeilge (Irish)</option> <option value="italian">Italiano (Italian)</option> <option value="japanese">日本語 (Japanese)</option> <option value="kannada">ಕನ್ನಡ (Kannada)</option> <option value="korean">한국어 (Korean)</option> <option value="latvian">Latviešu (Latvian)</option> <option value="lithuanian">Lietuvių (Lithuanian)</option> <option value="macedonian">Македонски (Macedonian)</option> <option value="malay">Bahasa Melayu (Malay)</option> <option value="maltese">Malti (Maltese)</option> <option value="marathi">मराठी (Marathi)</option> <option value="norwegian-bokmal">Norsk bokmål (Norwegian Bokmål)</option> <option value="persian">فارسی (Persian)</option> <option value="polish">Polski (Polish)</option> <option value="portuguese">Português (Portuguese)</option> <option value="romanian">Română (Romanian)</option> <option value="russian">Русский (Russian)</option> <option value="slovak">Slovenčina (Slovak)</option> <option value="slovenian">Slovenščina (Slovenian)</option> <option value="spanish">Español (Spanish)</option> <option value="swahili">Kiswahili (Swahili)</option> <option value="swedish">Svenska (Swedish)</option> <option value="tagalog">Tagalog</option> <option value="tamil">தமிழ் (Tamil)</option> <option value="telugu">తెలుగు (Telugu)</option> <option value="thai">ไทย (Thai)</option> <option value="turkish">Türkçe (Turkish)</option> <option value="ukrainian">Українська (Ukrainian)</option> <option value="urdu">اردو (Urdu)</option> <option value="vietnamese">Tiếng Việt (Vietnamese)</option> <option value="welsh">Cymraeg (Welsh)</option>
+            </select>
+            <span class="lang-picker-chevron" aria-hidden="true">▾</span>
+          </form>
+          <span class="lang-pair-arrow" aria-hidden="true">
+            <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>
+          </span>
+          <form class="lang-picker lang-picker--to" action="/learn/" method="get">
+            <label class="sr-only" for="header-language-select">Language you are learning</label>
+            <select id="header-language-select" name="lang" aria-label="Language you are learning">
+              <option value="afrikaans" data-code="af">Afrikaans</option> <option value="albanian" data-code="sq">Albanian</option> <option value="arabic" data-code="ar">Arabic</option> <option value="belarusian" data-code="be">Belarusian</option> <option value="bengali" data-code="bn">Bengali</option> <option value="bulgarian" data-code="bg">Bulgarian</option> <option value="catalan" data-code="ca">Catalan</option> <option value="chinese" data-code="zh">Chinese</option> <option value="croatian" data-code="hr">Croatian</option> <option value="czech" data-code="cs">Czech</option> <option value="danish" data-code="da">Danish</option> <option value="dutch" data-code="nl">Dutch</option> <option value="english" data-code="en">English</option> <option value="esperanto" data-code="eo">Esperanto</option> <option value="estonian" data-code="et">Estonian</option> <option value="finnish" data-code="fi">Finnish</option> <option value="french" data-code="fr">French</option> <option value="galician" data-code="gl">Galician</option> <option value="georgian" data-code="ka">Georgian</option> <option value="german" data-code="de">German</option> <option value="greek" data-code="el">Greek</option> <option value="gujarati" data-code="gu">Gujarati</option> <option value="haitian-creole" data-code="ht">Haitian Creole</option> <option value="hindi" data-code="hi">Hindi</option> <option value="hungarian" data-code="hu">Hungarian</option> <option value="icelandic" data-code="is">Icelandic</option> <option value="indonesian" data-code="id">Indonesian</option> <option value="irish" data-code="ga">Irish</option> <option value="italian" data-code="it">Italian</option> <option value="japanese" data-code="ja">Japanese</option> <option value="kannada" data-code="kn">Kannada</option> <option value="korean" data-code="ko">Korean</option> <option value="latvian" data-code="lv">Latvian</option> <option value="lithuanian" data-code="lt">Lithuanian</option> <option value="macedonian" data-code="mk">Macedonian</option> <option value="malay" data-code="ms">Malay</option> <option value="maltese" data-code="mt">Maltese</option> <option value="marathi" data-code="mr">Marathi</option> <option value="norwegian-bokmal" data-code="no">Norwegian Bokmål</option> <option value="polish" data-code="pl">Polish</option> <option value="portuguese" data-code="pt">Portuguese</option> <option value="romanian" data-code="ro">Romanian</option> <option value="russian" data-code="ru">Russian</option> <option value="slovak" data-code="sk">Slovak</option> <option value="slovenian" data-code="sl">Slovenian</option> <option value="spanish" data-code="es">Spanish</option> <option value="swahili" data-code="sw">Swahili</option> <option value="swedish" data-code="sv">Swedish</option> <option value="tagalog" data-code="tl">Tagalog</option> <option value="tamil" data-code="ta" selected>Tamil</option> <option value="telugu" data-code="te">Telugu</option> <option value="turkish" data-code="tr">Turkish</option> <option value="ukrainian" data-code="uk">Ukrainian</option> <option value="vietnamese" data-code="vi">Vietnamese</option> <option value="welsh" data-code="cy">Welsh</option>
+            </select>
+            <span class="lang-picker-chevron" aria-hidden="true">▾</span>
+          </form>
+        </div>
       </div>
       <nav aria-label="Main navigation"
         ><a href="/learn/english/">Learn English</a

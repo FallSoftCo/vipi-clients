@@ -2,8 +2,16 @@
 """Generate data/marketing-english-sources.json for learning English from all 58 familiar languages."""
 import json
 from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from i18n.meta_extra import META_EXTRA
+from i18n.group1 import GROUP_1
+from i18n.group2 import GROUP_2
+from i18n.group3 import GROUP_3
+from i18n.group4 import GROUP_4
+
 BASE_LANGS = json.loads((ROOT / "data" / "marketing-languages.json").read_text())["languages"]
 OUT = ROOT / "data" / "marketing-english-sources.json"
 
@@ -650,6 +658,15 @@ FULL_LOCALES = {
         "otherLangsCta": "Unataka kujifunza lugha nyingine?",
     },
 }
+
+for _code, _extra in META_EXTRA.items():
+    FULL_LOCALES[_code].update(_extra)
+for _grp in (GROUP_1, GROUP_2, GROUP_3, GROUP_4):
+    FULL_LOCALES.update(_grp)
+for _code, _loc in FULL_LOCALES.items():
+    _loc.setdefault("rtlUI", False)
+    _loc.setdefault("pageTitle", f"Vipi — {_loc['headline']} ({_loc['nameNative']} → English)")
+    _loc.setdefault("pageDesc", _loc["lead"])
 
 EN_SHALLOW_WORDS = [
     "English",

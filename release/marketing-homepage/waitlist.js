@@ -1,4 +1,4 @@
-export function initializeWaitlist() {
+export function initializeWaitlist(i18n = {}) {
   const form = document.getElementById('waitlist-form');
   if (!form) return;
   const status = document.getElementById('waitlist-status');
@@ -6,6 +6,16 @@ export function initializeWaitlist() {
   const consent = document.getElementById('waitlist-consent');
   const submit = form.querySelector('button[type="submit"]');
   if (!status || !email || !consent || !submit) return;
+
+  const copy = {
+    savingBtn: i18n.savingBtn || 'Saving…',
+    savingStatus: i18n.savingStatus || 'Saving your email…',
+    savedBtn: i18n.savedBtn || 'You’re in',
+    savedStatus:
+      i18n.savedStatus || 'You’re in. We’ll email you when Vipi opens on iPhone and Android.',
+    errUnavailable: i18n.errUnavailable || 'Email signup is temporarily unavailable. Try again.',
+    errNetwork: i18n.errNetwork || 'Couldn’t save your email. Check your connection and try again.',
+  };
 
   const fields = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
   const campaignKey = 'vipi-first-touch-campaign-v1';
@@ -115,9 +125,9 @@ export function initializeWaitlist() {
 
     const originalLabel = submit.textContent;
     submit.disabled = true;
-    submit.textContent = 'Saving…';
+    submit.textContent = copy.savingBtn;
     email.readOnly = true;
-    status.textContent = 'Saving your email…';
+    status.textContent = copy.savingStatus;
 
     try {
       const response = await fetch('/api/waitlist', {
@@ -127,21 +137,16 @@ export function initializeWaitlist() {
       });
       const result = await response.json().catch(() => ({}));
       if (!response.ok || !result.ok) {
-        throw new SubmissionError(
-          result.error || 'Email signup is temporarily unavailable. Try again.',
-        );
+        throw new SubmissionError(result.error || copy.errUnavailable);
       }
       status.dataset.state = 'success';
-      status.textContent = 'You’re in. We’ll email you when Vipi opens on iPhone and Android.';
-      submit.textContent = 'You’re in';
+      status.textContent = copy.savedStatus;
+      submit.textContent = copy.savedBtn;
       consent.disabled = true;
       record('waitlist_submit_success');
     } catch (error) {
       status.dataset.state = 'error';
-      status.textContent =
-        error instanceof SubmissionError
-          ? error.message
-          : 'Couldn’t save your email. Check your connection and try again.';
+      status.textContent = error instanceof SubmissionError ? error.message : copy.errNetwork;
       submit.disabled = false;
       submit.textContent = originalLabel;
       email.readOnly = false;

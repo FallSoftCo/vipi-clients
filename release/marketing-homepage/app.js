@@ -1,5 +1,10 @@
-import { thread, activeLanguage, languages } from './demo-conversation.js?v=32f5b80757f9';
-import { initializeWaitlist } from './waitlist.js?v=f83bbea5475e';
+import {
+  thread,
+  activeLanguage,
+  languages,
+  uiStrings,
+} from './demo-conversation.js?v=157063b188c9';
+import { initializeWaitlist } from './waitlist.js?v=abbba027767c';
 
 function initializeConversation() {
   const byId = (id) => document.getElementById(id);
@@ -126,12 +131,12 @@ function initializeConversation() {
   const typing = document.createElement('div');
   typing.className = 'typing';
   typing.setAttribute('aria-hidden', 'true');
-  typing.append('Auntie is typing', document.createElement('i'));
+  typing.append(uiStrings.typing || 'Auntie is typing', document.createElement('i'));
   const gesture = hand.cloneNode(true);
   const soundHint = document.createElement('span');
   soundHint.className = 'sound-hint';
   soundHint.setAttribute('aria-hidden', 'true');
-  soundHint.textContent = 'Listen';
+  soundHint.textContent = uiStrings.listenHint || 'Listen';
   const dates = new Map();
   const initialDate = stream.querySelector('.chat-date');
   if (initialDate) dates.set(thread[0].day, initialDate);
@@ -295,7 +300,7 @@ function initializeConversation() {
     typing.remove();
     gesture.remove();
     soundHint.remove();
-    draftWords.textContent = 'Message';
+    draftWords.textContent = uiStrings.draftWord || 'Message';
     const pending = stream.querySelector('.checks[data-pending]');
     if (pending) {
       pending.textContent = '✓✓';
@@ -389,8 +394,8 @@ function initializeConversation() {
     playback.addEventListener('click', () => {
       userPaused = !userPaused;
       playback.querySelector('span').textContent = userPaused
-        ? 'Resume animation'
-        : 'Pause animation';
+        ? uiStrings.resume || 'Resume animation'
+        : uiStrings.pause || 'Pause animation';
       playback.querySelector('use').setAttribute('href', userPaused ? '#i-play' : '#i-pause');
       schedule();
     });
@@ -419,7 +424,7 @@ function initializePronunciation() {
     audio.hidden = true;
     button.hidden = false;
     function updateButton() {
-      label.textContent = audio.paused ? playLabel : 'Pause audio';
+      label.textContent = audio.paused ? playLabel : uiStrings.pauseAudio || 'Pause audio';
       button.querySelector('use').setAttribute('href', audio.paused ? '#i-play' : '#i-pause');
     }
     audio.addEventListener('play', () => {
@@ -447,17 +452,33 @@ function initializePronunciation() {
 
 function initializeLanguagePicker() {
   const targetSelect = document.getElementById('header-language-select');
+  const sourceSelect = document.getElementById('source-language-select');
   if (targetSelect) {
     targetSelect.addEventListener('change', () => {
       const slug = targetSelect.value;
-      if (slug) window.location.assign('/learn/' + slug + '/');
+      if (!slug) return;
+      if (slug === 'english') {
+        const src = sourceSelect?.value;
+        window.location.assign(
+          src && src !== 'english' && window.location.pathname !== '/learn/english/'
+            ? '/learn/english/from/' + src + '/'
+            : '/learn/english/',
+        );
+        return;
+      }
+      window.location.assign('/learn/' + slug + '/');
     });
   }
-  const sourceSelect = document.getElementById('source-language-select');
   if (sourceSelect) {
     sourceSelect.addEventListener('change', () => {
       const slug = sourceSelect.value;
-      if (slug) window.location.assign('/learn/english/from/' + slug + '/');
+      if (!slug) return;
+      if (slug === 'english') {
+        const tgt = targetSelect?.value;
+        window.location.assign(tgt && tgt !== 'english' ? '/learn/' + tgt + '/' : '/');
+        return;
+      }
+      window.location.assign('/learn/english/from/' + slug + '/');
     });
   }
 }
@@ -502,12 +523,14 @@ function initializeReadingDemo() {
       text.textContent = turn.reading;
       text.lang = 'en';
       text.dir = 'ltr';
-      toggle.querySelector('span').textContent = 'Show ' + lang.name + ' script';
+      toggle.querySelector('span').textContent = (
+        uiStrings.showScriptTpl || 'Show {lang} script'
+      ).replace('{lang}', lang.name);
     } else {
       text.textContent = turn.deep;
       text.lang = lang.code;
       text.dir = lang.rtl ? 'rtl' : 'ltr';
-      toggle.querySelector('span').textContent = 'Show reading guide';
+      toggle.querySelector('span').textContent = uiStrings.showGuide || 'Show reading guide';
     }
     bubble.setAttribute('aria-pressed', String(showReading));
     for (const tab of tabs) {
@@ -545,4 +568,4 @@ initializeConversation();
 initializePronunciation();
 initializeSpeechPreview();
 initializeReadingDemo();
-initializeWaitlist();
+initializeWaitlist(uiStrings);
