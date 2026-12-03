@@ -106,20 +106,21 @@ def render_header_pair(
         '<div class="lang-pair" role="group" aria-label="Language pair">\n'
         '          <form class="lang-picker lang-picker--from" action="/learn/english/" method="get">\n'
         f'            <label class="picker-kicker" for="source-language-select">{esc(role_from)}</label>\n'
-        f'            <select id="source-language-select" name="from" aria-label="{esc(from_label)}">\n'
-        f'              {" ".join(from_opts)}\n'
-        '            </select>\n'
-        '            <span class="lang-picker-chevron" aria-hidden="true">▾</span>\n'
+        '            <span class="select-wrap">\n'
+        f'              <select id="source-language-select" name="from" aria-label="{esc(from_label)}">\n'
+        f'                {" ".join(from_opts)}\n'
+        '              </select>\n'
+        '              <span class="lang-picker-chevron" aria-hidden="true">▾</span>\n'
+        '            </span>\n'
         '          </form>\n'
-        '          <span class="lang-pair-arrow" aria-hidden="true">\n'
-        '            <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>\n'
-        '          </span>\n'
         '          <form class="lang-picker lang-picker--to" action="/learn/" method="get">\n'
         f'            <label class="picker-kicker" for="header-language-select">{esc(role_to)}</label>\n'
-        f'            <select id="header-language-select" name="lang" aria-label="{esc(to_label)}">\n'
-        f'              {" ".join(to_opts)}\n'
-        '            </select>\n'
-        '            <span class="lang-picker-chevron" aria-hidden="true">▾</span>\n'
+        '            <span class="select-wrap">\n'
+        f'              <select id="header-language-select" name="lang" aria-label="{esc(to_label)}">\n'
+        f'                {" ".join(to_opts)}\n'
+        '              </select>\n'
+        '              <span class="lang-picker-chevron" aria-hidden="true">▾</span>\n'
+        '            </span>\n'
         '          </form>\n'
         '        </div>'
     )
@@ -392,9 +393,6 @@ def render_target_page(active_lang, is_root=False):
         {header_pair_html}
       </div>
       <nav aria-label="Main navigation"
-        ><a href="/learn/english/"{" aria-current=\"page\"" if is_english_hub else ""}>Learn English</a
-        ><a href="#immersion">How it works</a><a href="#features">Features</a
-        ><a href="#privacy">Privacy</a><a href="#languages">Languages</a
         ><a class="nav-join" href="#waitlist"
           >Join the launch list
           <svg class="ui-icon" aria-hidden="true" focusable="false">
@@ -1090,10 +1088,6 @@ def render_english_from_page(src):
         {header_pair_html}
       </div>
       <nav aria-label="Main navigation"
-        ><a href="#immersion">{esc(ui["navHow"])}</a
-        ><a href="#features">{esc(ui["navFeatures"])}</a
-        ><a href="#privacy">{esc(ui["navPrivacy"])}</a
-        ><a href="#from-languages">{esc(ui["navLanguages"])}</a
         ><a class="nav-join" href="#waitlist"
           >{esc(ui["navJoin"])}
           <svg class="ui-icon" aria-hidden="true" focusable="false">

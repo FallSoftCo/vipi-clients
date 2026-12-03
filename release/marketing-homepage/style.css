@@ -528,64 +528,45 @@ a {
 .lang-pair {
   display: inline-flex;
   align-items: center;
-  gap: 0.3rem;
+  gap: clamp(0.65rem, 1.5vw, 1.15rem);
   min-width: 0;
   max-width: 100%;
 }
-.lang-pair-arrow {
+.lang-picker {
   display: inline-flex;
   align-items: center;
-  justify-content: center;
-  flex: none;
-  color: #6b5360;
+  gap: 0.45rem;
+  max-width: 100%;
+  min-width: 0;
 }
-.lang-pair-arrow .ui-icon {
-  width: 0.9rem;
-  height: 0.9rem;
+.picker-kicker {
+  font:
+    600 0.84rem/1.1 Arial,
+    sans-serif;
+  color: #5e4458;
+  white-space: nowrap;
 }
-[dir='rtl'] .lang-pair-arrow .ui-icon {
-  transform: scaleX(-1);
-}
-.lang-picker {
+.select-wrap {
   position: relative;
   display: inline-flex;
   align-items: center;
   max-width: 100%;
   min-width: 0;
 }
-.picker-kicker {
-  position: absolute;
-  top: 0.34rem;
-  inset-inline-start: 0.75rem;
-  max-width: calc(100% - 1.5rem);
-  overflow: hidden;
-  text-overflow: ellipsis;
-  pointer-events: none;
-  font:
-    700 0.6rem/1 Arial,
-    sans-serif;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-  color: #5c4318;
-  white-space: nowrap;
-}
-.lang-picker--from .picker-kicker {
-  color: #6b5360;
-}
 .lang-picker select {
   appearance: none;
   field-sizing: content;
-  min-height: 46px;
+  min-height: 44px;
   min-width: 0;
-  max-width: min(32vw, 10.2rem);
-  padding: 1.08rem 1.75rem 0.28rem 0.75rem;
-  padding-inline: 0.75rem 1.75rem;
+  max-width: min(26vw, 10.5rem);
+  padding: 0.42rem 1.85rem 0.42rem 0.9rem;
+  padding-inline: 0.9rem 1.85rem;
   border: 1px solid #d7b85e;
-  border-radius: 0.72rem;
+  border-radius: 999px;
   background: #f9db87;
   color: #422e12;
   font:
-    700 0.85rem/1.15 Arial,
+    700 0.88rem/1.15 Arial,
     sans-serif;
   text-overflow: ellipsis;
   overflow: hidden;
@@ -593,7 +574,7 @@ a {
   cursor: pointer;
 }
 .lang-picker--from select {
-  max-width: min(36vw, 12.2rem);
+  max-width: min(30vw, 12.2rem);
   background: #fffaf1;
   border-color: #d6c3aa;
   color: var(--ink);
@@ -607,11 +588,10 @@ a {
 }
 .lang-picker-chevron {
   position: absolute;
-  inset-inline-end: 0.62rem;
-  bottom: 0.38rem;
+  inset-inline-end: 0.75rem;
   pointer-events: none;
   color: #422e12;
-  font-size: 0.78rem;
+  font-size: 0.82rem;
 }
 .masthead nav {
   display: flex;
@@ -1708,15 +1688,10 @@ footer nav a {
     grid-template-columns: minmax(0, 1fr);
   }
 }
-@media (max-width: 60rem) {
-  .masthead nav a:not(.nav-join) {
-    display: none;
-  }
-}
-@media (max-width: 38rem) {
+@media (max-width: 46rem) {
   .masthead {
     gap: 0.45rem;
-    min-height: 4.1rem;
+    min-height: 4.3rem;
   }
   .masthead nav {
     display: none;
@@ -1724,35 +1699,43 @@ footer nav a {
   .masthead-start {
     width: 100%;
     justify-content: space-between;
-    gap: 0.4rem;
+    gap: 0.45rem;
   }
   .brand img {
-    height: 2.45rem;
-    width: 2.45rem;
+    height: 2.55rem;
+    width: 2.55rem;
   }
   .lang-pair {
     flex: 1 1 auto;
     justify-content: flex-end;
-    gap: 0.25rem;
+    gap: 0.4rem;
+  }
+  .lang-picker {
+    flex-direction: column;
+    align-items: flex-start;
+    gap: 0.14rem;
   }
   .picker-kicker {
-    top: 0.28rem;
-    inset-inline-start: 0.65rem;
-    font-size: 0.56rem;
+    font-size: 0.68rem;
+    padding-inline-start: 0.35rem;
+    max-width: 34vw;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
   .lang-picker select,
   .lang-picker--from select {
-    min-height: 44px;
-    max-width: min(33vw, 9.2rem);
+    min-height: 36px;
+    max-width: min(34vw, 9.2rem);
     font-size: 0.8rem;
-    padding: 0.98rem 1.45rem 0.22rem 0.65rem;
-    padding-inline: 0.65rem 1.45rem;
+    padding: 0.28rem 1.55rem 0.28rem 0.72rem;
+    padding-inline: 0.72rem 1.55rem;
   }
   .lang-picker-chevron {
-    inset-inline-end: 0.52rem;
-    bottom: 0.34rem;
+    inset-inline-end: 0.56rem;
     font-size: 0.72rem;
   }
+}
+@media (max-width: 38rem) {
   .mode-grid {
     grid-template-columns: minmax(0, 1fr);
     gap: 1.8rem;
