@@ -783,7 +783,7 @@ function computeCopy(pair, loc, isRoot) {
       ? 'Auntie texts in Spanish. You see English.'
       : `Auntie texts in ${to.cp}. You see ${to.n}.`;
     routeNote = isRoot
-      ? 'Previewing Spanish below. Pick any of <a href="#languages">55 languages</a> above, or <a href="/learn/english/">learn English from any of 58 native languages</a>.'
+      ? 'Previewing Spanish. Pick any of <a href="#languages">55 languages</a>, or <a href="/learn/english/">learn English from any of 58 native languages</a>.'
       : `Showing <strong>${escapeHtml(to.n)}</strong>. Switch in the header, <a href="#languages">choose any of Vipi’s other 54 languages</a>, or <a href="/learn/english/">learn English from ${escapeHtml(to.n)}</a>.`;
     pageTitle = isRoot ? 'Vipi — Learn a language as you chat.' : `Vipi — ${headline}`;
   } else if (toIsEn) {

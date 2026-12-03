@@ -465,8 +465,8 @@ def render_target_page(active_lang, is_root=False):
         )
         waitlist_intro = "Join the launch list for iPhone and Android. Learn a language with friends, for free."
         route_note = (
-            '<p class="route-note" data-i18n-html="routeNote">Previewing Spanish below. Pick any of '
-            '<a href="#languages">55 languages</a> above, or '
+            '<p class="route-note" data-i18n-html="routeNote">Previewing Spanish. Pick any of '
+            '<a href="#languages">55 languages</a>, or '
             '<a href="/learn/english/">learn English from any of 58 native languages</a>.</p>'
         )
         lang_heading = "All 55 languages you can learn"
@@ -489,8 +489,8 @@ def render_target_page(active_lang, is_root=False):
         )
         waitlist_intro = "Join the launch list for iPhone and Android. Learn English with friends, for free."
         route_note = (
-            '<p class="route-note" data-i18n-html="routeNote">Showing Spanish → English. Pick your language above or '
-            '<a href="#from-languages">choose any of 58 languages below</a>.</p>'
+            '<p class="route-note" data-i18n-html="routeNote">Showing Spanish → English. Pick your language or '
+            '<a href="#from-languages">choose any of 58 languages</a>.</p>'
         )
         lang_heading = "Or learn any of 55 other languages"
         lang_intro = (
