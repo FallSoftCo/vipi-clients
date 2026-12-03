@@ -690,12 +690,6 @@ def render_target_page(active_lang, is_root=False):
         /></a>
         {header_pair_html}
       </div>
-      <nav aria-label="Main navigation"
-        ><a class="nav-join" href="#waitlist"
-          ><span data-i18n="navJoin">Join the launch list</span>
-          <svg class="ui-icon" aria-hidden="true" focusable="false">
-            <use href="#i-arrow-right" /></svg></a
-      ></nav>
     </header>
     <main id="main">
       <section class="hero shell" aria-labelledby="headline">
@@ -1364,12 +1358,6 @@ def render_english_from_page(src):
         /></a>
         {header_pair_html}
       </div>
-      <nav aria-label="Main navigation"
-        ><a class="nav-join" href="#waitlist"
-          ><span data-i18n="navJoin">{esc(ui["navJoin"])}</span>
-          <svg class="ui-icon" aria-hidden="true" focusable="false">
-            <use href="#i-arrow-right" /></svg></a
-      ></nav>
     </header>
     <main id="main">
       <section class="hero shell" aria-labelledby="headline">
