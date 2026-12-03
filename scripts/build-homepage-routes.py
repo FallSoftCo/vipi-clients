@@ -88,9 +88,10 @@ def render_target_page(active_lang, is_root=False):
         canonical = "https://mambovipi.app/"
         headline = "Learn a language as you chat."
         lead = (
-            "Write to friends and family in your own language. Your phone translates the chat "
-            "into the language you’re learning and reads it aloud."
+            "Learn a language with friends, for free. Write in your own language — your phone "
+            "translates the chat and reads it aloud."
         )
+        waitlist_intro = "Join the launch list for iPhone and Android. Learn a language with friends, for free."
         route_note = (
             '<p class="route-note">Previewing Spanish below. Pick any of '
             '<a href="#languages">55 languages</a> above, or '
@@ -111,9 +112,10 @@ def render_target_page(active_lang, is_root=False):
         canonical = "https://mambovipi.app/learn/english/"
         headline = "Learn English as you chat."
         lead = (
-            "Write to friends and family in the language you already speak. Your phone "
-            "translates the chat into English on your device and reads it aloud."
+            "Learn English with friends, for free. Write in the language you already speak — your "
+            "phone translates the chat into English on your device and reads it aloud."
         )
+        waitlist_intro = "Join the launch list for iPhone and Android. Learn English with friends, for free."
         source_opts = "\n            ".join(
             f'<option value="{esc(src["slug"])}"{" selected" if src["code"] == "es" else ""}>'
             f'{esc(src["nativeName"])} ({esc(src["name"])})</option>'
@@ -146,9 +148,10 @@ def render_target_page(active_lang, is_root=False):
         canonical = f"https://mambovipi.app/learn/{slug}/"
         headline = f"Learn {name} as you chat."
         lead = (
-            f"Write to friends and family in your own language. Your phone translates the chat "
-            f"into {name} on your device and reads it aloud."
+            f"Learn {name} with friends, for free. Write in your own language — your phone "
+            f"translates the chat into {name} on your device and reads it aloud."
         )
+        waitlist_intro = f"Join the launch list for iPhone and Android. Learn {name} with friends, for free."
         route_note = (
             f'<p class="route-note">Showing <strong>{esc(name)}</strong>. Switch in the header, '
             f'<a href="#languages">choose any of Vipi’s other 54 languages</a>, or '
@@ -821,7 +824,7 @@ def render_target_page(active_lang, is_root=False):
       <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">
         <div class="waitlist-intro">
           <h2 id="waitlist-title">Get an email when Vipi launches</h2>
-          <p>Join the launch list for iPhone and Android.</p>
+          <p>{esc(waitlist_intro)}</p>
         </div>
         <form class="waitlist-form" id="waitlist-form" action="/api/waitlist" method="post">
           <label for="waitlist-email">Email</label>
@@ -885,7 +888,7 @@ def ui_for_source(src):
         "nameNative": native,
         "rtlUI": False,
         "headline": f"Learn English from {name} as you chat.",
-        "lead": f"Write to friends and family in {name}. Your phone translates the chat into English on your device and reads it aloud.",
+        "lead": f"Learn English with friends, for free. Write in {name} — your phone translates the chat into English on your device and reads it aloud.",
         "cta": "Join the launch list",
         "routeNote": f'Showing <strong>{esc(native)} → English</strong>. Choose any of 58 native languages above, or <a href="/#languages">learn another language</a>.',
         "navHow": "How it works",
@@ -939,7 +942,7 @@ def ui_for_source(src):
         "inspirationP1": "Research on second-language acquisition finds that people pick up vocabulary naturally when they read or listen for meaning and encounter words repeatedly in context.",
         "inspirationP2": "Vipi also draws on Doug Engelbart’s 1962 idea of augmenting human intellect: software that assists you while you’re in the middle of a real task.",
         "waitlistTitle": "Get an email when Vipi launches",
-        "waitlistIntro": "Join the launch list for iPhone and Android.",
+        "waitlistIntro": "Join the launch list for iPhone and Android. Learn English with friends, for free.",
         "emailLabel": "Email",
         "consent": "Send me the launch email and early-access details. Unsubscribe anytime.",
         "submit": "Email me at launch",

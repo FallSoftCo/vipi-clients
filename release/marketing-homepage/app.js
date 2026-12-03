@@ -1,4 +1,4 @@
-import { thread, activeLanguage, languages } from './demo-conversation.js?v=c452d3c71f06';
+import { thread, activeLanguage, languages } from './demo-conversation.js?v=32f5b80757f9';
 import { initializeWaitlist } from './waitlist.js?v=f83bbea5475e';
 
 function initializeConversation() {
