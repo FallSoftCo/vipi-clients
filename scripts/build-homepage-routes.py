@@ -3,8 +3,11 @@
 import html
 import json
 from pathlib import Path
+import sys
 
 ROOT = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(ROOT / "scripts"))
+from i18n.roles import ROLE_LABELS
 SITE = ROOT / "release" / "marketing-homepage"
 DATA = json.loads((ROOT / "data" / "marketing-languages.json").read_text())["languages"]
 EN_DATA = json.loads((ROOT / "data" / "marketing-english-sources.json").read_text())
@@ -81,7 +84,9 @@ def render_header_pair(
     target_code,
     from_label="Language you already speak",
     to_label="Language you are learning",
+    ui_code="en",
 ):
+    role_from, role_to = ROLE_LABELS.get(ui_code, ROLE_LABELS["en"])
     from_opts = [
         f'<option value="english"{" selected" if known_code == "en" else ""}>English</option>'
     ]
@@ -100,7 +105,7 @@ def render_header_pair(
     return (
         '<div class="lang-pair" role="group" aria-label="Language pair">\n'
         '          <form class="lang-picker lang-picker--from" action="/learn/english/" method="get">\n'
-        f'            <label class="sr-only" for="source-language-select">{esc(from_label)}</label>\n'
+        f'            <label class="picker-kicker" for="source-language-select">{esc(role_from)}</label>\n'
         f'            <select id="source-language-select" name="from" aria-label="{esc(from_label)}">\n'
         f'              {" ".join(from_opts)}\n'
         '            </select>\n'
@@ -110,7 +115,7 @@ def render_header_pair(
         '            <svg class="ui-icon" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>\n'
         '          </span>\n'
         '          <form class="lang-picker lang-picker--to" action="/learn/" method="get">\n'
-        f'            <label class="sr-only" for="header-language-select">{esc(to_label)}</label>\n'
+        f'            <label class="picker-kicker" for="header-language-select">{esc(role_to)}</label>\n'
         f'            <select id="header-language-select" name="lang" aria-label="{esc(to_label)}">\n'
         f'              {" ".join(to_opts)}\n'
         '            </select>\n'
@@ -1020,6 +1025,7 @@ def render_english_from_page(src):
         "en",
         from_label=ui.get("fromSelectLabel", "Language you already speak"),
         to_label=ui.get("toSelectLabel", "Language you are learning"),
+        ui_code=code,
     )
 
     t0, t1, t2 = src["thread"][0], src["thread"][1], src["thread"][2]
