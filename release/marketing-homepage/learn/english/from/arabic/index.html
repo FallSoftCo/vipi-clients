@@ -14,10 +14,16 @@
       property="og:type"
       content="website"
     /><meta property="og:url" content="https://mambovipi.app/learn/english/from/arabic/" />
-    <link rel="icon" href="/assets/icon.png" /><link
+    <link rel="icon" href="/assets/icon.png?v=bf9e40e6c920" /><link
       rel="stylesheet"
-      href="/style.css?v=3238d584c6ed"
-    /><script type="module" src="/app.js?v=385e3ff432a8"></script>
+      href="/style.css?v=bd05105dab19"
+    /><link
+      rel="modulepreload"
+      href="/demo-conversation.js?v=5f921fee6de7"
+    /><link
+      rel="modulepreload"
+      href="/waitlist.js?v=b633e88bfdcc"
+    /><script type="module" src="/app.js?v=471971121b77"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -32,7 +38,7 @@
     <header class="masthead shell">
       <div class="masthead-start">
         <a class="brand" href="/" aria-label="Vipi home"
-          ><img src="/assets/vipi.svg" alt="" width="56" height="56"
+          ><img src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="56" height="56" decoding="async"
         /></a>
         <div class="lang-pair" role="group" aria-label="Language pair">
           <form class="lang-picker lang-picker--from" action="/learn/english/" method="get">
@@ -76,14 +82,16 @@
         </div>
         <figure class="conversation-example" aria-label="Example conversation">
           <div class="conversation-scene">
-            <img
-              class="friends-art"
-              src="/assets/friends.webp?v=686e78d6879c"
-              alt=""
-              width="1120"
-              height="747"
-              fetchpriority="high"
-            />
+            <picture
+              ><source media="(max-width: 50rem)" srcset="/assets/friends-430.webp?v=ee96e8179611" /><img
+                class="friends-art"
+                src="/assets/friends-760.webp?v=ae9e146c742a"
+                alt=""
+                width="760"
+                height="507"
+                fetchpriority="high"
+                decoding="async"
+            /></picture>
           </div>
           <div class="conversation-panel" dir="ltr"
             ><section class="native-demo" id="conversation" aria-labelledby="chat-title">
@@ -302,11 +310,11 @@
         <div class="feature-grid">
           <article class="feature-card">
             <div class="app-mock inbox-mock" dir="ltr" aria-hidden="true">
-              <img class="inbox-fish" src="/assets/mackerel.svg" alt="" width="240" height="64" />
+              <img class="inbox-fish" src="/assets/mackerel.svg?v=48157cd5a7a7" alt="" width="240" height="64" loading="lazy" decoding="async" />
               <div class="inbox-bar">
-                <img class="inbox-mark" src="/assets/vipi.svg" alt="" width="28" height="28" />
+                <img class="inbox-mark" src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="28" height="28" loading="lazy" decoding="async" />
                 <span class="inbox-lang" data-preview="inbox-lang">English ▾</span>
-                <img class="inbox-spot" src="/assets/new-chat.svg" alt="" width="44" height="26" />
+                <img class="inbox-spot" src="/assets/new-chat.svg?v=acabedd5f139" alt="" width="44" height="26" loading="lazy" decoding="async" />
               </div>
               <div class="inbox-rows">
                 <div class="inbox-row">
@@ -316,10 +324,12 @@
                       ><span data-i18n="auntie">خالتي</span>
                       <span class="streak-chip"
                         ><img
-                          src="/assets/friend-streak-wave.svg"
+                          src="/assets/friend-streak-wave.svg?v=f1cdd340d280"
                           alt=""
                           width="13"
                           height="13"
+                          loading="lazy"
+                          decoding="async"
                         />12</span
                       ></strong
                     >
@@ -334,10 +344,12 @@
                       >Maya
                       <span class="streak-chip"
                         ><img
-                          src="/assets/friend-streak-wave.svg"
+                          src="/assets/friend-streak-wave.svg?v=f1cdd340d280"
                           alt=""
                           width="13"
                           height="13"
+                          loading="lazy"
+                          decoding="async"
                         />7</span
                       ></strong
                     >
@@ -356,10 +368,12 @@
               <div class="mode-phone-bar">
                 <img
                   class="group-spot"
-                  src="/assets/new-group.svg"
+                  src="/assets/new-group.svg?v=98bfc41cdbc6"
                   alt=""
                   width="46"
                   height="28"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div class="group-head-text">
                   <strong>Sunday Dinner</strong>
@@ -388,10 +402,12 @@
                 <div class="app-bubble media-bubble">
                   <img
                     class="chat-photo"
-                    src="/assets/photo-for-maya.webp"
+                    src="/assets/photo-for-maya.webp?v=1e7d68745d30"
                     alt=""
                     width="640"
                     height="360"
+                    loading="lazy"
+                    decoding="async"
                   />
                   <span class="bubble-copy" data-preview="media-caption" lang="en">Look at this lake!</span>
                   <span class="stamp">2:08 PM</span>
@@ -439,10 +455,12 @@
           </div>
           <div class="zucker-free">
             <img
-              src="/assets/zucker-free-plug-light.svg"
+              src="/assets/zucker-free-plug-light.svg?v=6f39aa9e52d1"
               alt="Certified Zucker Free"
               width="140"
               height="98"
+              loading="lazy"
+              decoding="async"
             />
             <p data-i18n-html="zuckerFree"><strong>Certified Zucker Free.</strong> بلا أدوات تتبع إعلانية وبلا ملفات تعريف سلوكية.</p>
           </div>
@@ -585,10 +603,12 @@
         <div class="inspiration-head">
           <img
             class="inspiration-spot"
-            src="/assets/settings.svg"
+            src="/assets/settings.svg?v=f53a252240d8"
             alt=""
             width="96"
             height="58"
+            loading="lazy"
+            decoding="async"
           />
           <h2 id="inspiration-title" data-i18n="inspirationTitle">ما الذي ألهم Vipi</h2>
         </div>

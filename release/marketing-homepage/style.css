@@ -397,9 +397,10 @@ a {
 }
 .native-demo.enhanced .native-history {
   display: block;
-  height: clamp(19rem, 46svh, 26rem);
+  height: clamp(14rem, 19vw, 17rem);
   min-height: 0;
   overflow: clip;
+  contain: strict;
 }
 .native-demo.enhanced .chat-stream {
   position: absolute;
@@ -722,6 +723,9 @@ h2 {
   aspect-ratio: 1;
   border-radius: 50%;
   background: #ffe098;
+}
+.conversation-scene picture {
+  display: contents;
 }
 .friends-art {
   position: relative;
@@ -1624,10 +1628,29 @@ footer nav a {
   border-radius: 1rem;
 }
 .native-demo .native-history {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  gap: 8px;
+  padding: 0.65rem 0.9rem;
   min-height: 0;
+  height: clamp(14rem, 19vw, 17rem);
+  overflow: clip;
+  contain: strict;
+}
+.native-demo .chat-date {
+  align-self: center;
 }
 .native-demo.enhanced .native-history {
+  display: block;
   height: clamp(14rem, 19vw, 17rem);
+}
+@media (scripting: none) {
+  .native-demo .native-history {
+    display: grid;
+    height: auto;
+    contain: none;
+  }
 }
 .native-demo.enhanced .chat-stream {
   inset: auto 0.9rem 0.65rem;
@@ -1675,6 +1698,7 @@ footer nav a {
   .friends-art {
     max-width: min(20rem, 100%);
   }
+  .native-demo .native-history,
   .native-demo.enhanced .native-history {
     height: 14.5rem;
   }

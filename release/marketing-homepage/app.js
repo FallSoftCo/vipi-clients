@@ -260,82 +260,24 @@ function initializeConversation(firstPair, firstUi) {
     for (const button of buttons) button.classList.remove('changing-face');
   }
 
-  function measureFace(el) {
-    const button = el.closest('.native-bubble');
-    return {
-      width: button.offsetWidth,
-      height: button.offsetHeight,
-      x: el.offsetLeft,
-      y: el.offsetTop,
-      textWidth: el.offsetWidth,
-    };
-  }
-
   function drawModeChange() {
     finishModeTransition();
-    const phrases = [...history.querySelectorAll('.message-text')];
-    if (!phrases.length || !phrases[0].animate || reduced.matches) {
-      draw();
-      return;
-    }
-    const viewport = history.getBoundingClientRect();
-    const previous = phrases.map((el) => {
-      const bounds = el.getBoundingClientRect();
-      const onscreen = bounds.bottom >= viewport.top - 64 && bounds.top <= viewport.bottom + 64;
-      return {
-        el,
-        old: measureFace(el),
-        face: el.dataset.face,
-        copy: onscreen ? el.cloneNode(true) : null,
-      };
-    });
     draw();
-    const next = previous.map(({ el }) => measureFace(el));
+    const phrases = [...history.querySelectorAll('.message-text')];
+    if (!phrases.length || !phrases[0].animate || reduced.matches) return;
     const state = { animations: [], ghosts: [], buttons: [] };
     modeTransition = state;
-    const timing = { duration: 340, easing: 'cubic-bezier(.28,.04,.22,1)', fill: 'both' };
-    function animate(el, keyFrames) {
-      state.animations.push(el.animate(keyFrames, timing));
-    }
-    for (const [i, { el, old, face, copy }] of previous.entries()) {
-      if (face === el.dataset.face) continue;
-      const end = next[i];
-      const button = el.closest('.native-bubble');
-      button.classList.add('changing-face');
-      state.buttons.push(button);
-      const size = (metrics) => ({ width: metrics.width + 'px', height: metrics.height + 'px' });
-      animate(button, [size(old), size(end)]);
-      if (!copy) continue;
-      copy.classList.add('departing-face');
-      copy.setAttribute('aria-hidden', 'true');
-      copy.removeAttribute('id');
-      button.append(copy);
-      state.ghosts.push(copy);
-      const handoff = 0.4;
-      function faceTrack(firstFace, box) {
-        function at(fraction, firstVisible, offset) {
-          const distance = firstFace ? fraction / handoff : (1 - fraction) / (1 - handoff);
-          const nearSwitch = Math.min(1, Math.max(0, distance));
-          const visibleSide = firstFace === firstVisible;
-          return {
-            ...box,
-            offset,
-            opacity: visibleSide ? 1 - 0.22 * nearSwitch : 0,
-            transform: 'translateY(' + (firstFace ? -1 : 1) * nearSwitch * 2 + 'px)',
-          };
-        }
-        return [
-          at(0, true, 0),
-          at(handoff, true, handoff),
-          at(handoff, false, handoff),
-          at(1, false, 1),
-        ];
-      }
-      animate(
-        copy,
-        faceTrack(true, { left: old.x + 'px', top: old.y + 'px', width: old.textWidth + 'px' }),
+    const timing = { duration: 240, easing: 'cubic-bezier(.28,.04,.22,1)', fill: 'both' };
+    for (const el of phrases) {
+      state.animations.push(
+        el.animate(
+          [
+            { opacity: 0.28, transform: 'translateY(3px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ],
+          timing,
+        ),
       );
-      animate(el, faceTrack(false, { width: end.textWidth + 'px' }));
     }
     Promise.allSettled(state.animations.map((animation) => animation.finished)).then(() => {
       if (modeTransition === state) finishModeTransition();
@@ -454,15 +396,14 @@ function initializeConversation(firstPair, firstUi) {
     finishModeTransition();
     clearCues();
     step = frames.findIndex((frame) => frame.position === 2);
-    remaining = 5000;
+    remaining = 6500;
     position = 2;
     playback.hidden = reduced.matches;
     phase = 'read';
     modeDeep = false;
     renderRows();
     panel.classList.toggle('enhanced', !reduced.matches);
-    if (reduced.matches) draw(true);
-    else displayFrame();
+    draw(true);
     schedule();
   }
 

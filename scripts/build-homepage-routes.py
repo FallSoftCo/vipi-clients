@@ -536,9 +536,15 @@ def render_target_page(active_lang, is_root=False):
       property="og:type"
       content="website"
     /><meta property="og:url" content="{esc(canonical)}" />
-    <link rel="icon" href="/assets/icon.png" /><link
+    <link rel="icon" href="/assets/icon.png?v=000000000000" /><link
       rel="stylesheet"
       href="/style.css?v=000000000000"
+    /><link
+      rel="modulepreload"
+      href="/demo-conversation.js?v=000000000000"
+    /><link
+      rel="modulepreload"
+      href="/waitlist.js?v=000000000000"
     /><script type="module" src="/app.js?v=000000000000"></script>
   </head>
   <body>
@@ -554,7 +560,7 @@ def render_target_page(active_lang, is_root=False):
     <header class="masthead shell">
       <div class="masthead-start">
         <a class="brand" href="/" aria-label="Vipi home"
-          ><img src="/assets/vipi.svg" alt="" width="56" height="56"
+          ><img src="/assets/vipi.svg?v=000000000000" alt="" width="56" height="56" decoding="async"
         /></a>
         {header_pair_html}
       </div>
@@ -579,14 +585,16 @@ def render_target_page(active_lang, is_root=False):
         </div>
         <figure class="conversation-example" aria-label="Example conversation with Auntie">
           <div class="conversation-scene">
-            <img
-              class="friends-art"
-              src="/assets/friends.webp?v=000000000000"
-              alt=""
-              width="1120"
-              height="747"
-              fetchpriority="high"
-            />
+            <picture
+              ><source media="(max-width: 50rem)" srcset="/assets/friends-430.webp?v=000000000000" /><img
+                class="friends-art"
+                src="/assets/friends-760.webp?v=000000000000"
+                alt=""
+                width="760"
+                height="507"
+                fetchpriority="high"
+                decoding="async"
+            /></picture>
           </div>
           <div class="conversation-panel" dir="ltr"
             ><section class="native-demo" id="conversation" aria-labelledby="chat-title">
@@ -813,11 +821,11 @@ def render_target_page(active_lang, is_root=False):
         <div class="feature-grid">
           <article class="feature-card">
             <div class="app-mock inbox-mock" dir="ltr" aria-hidden="true">
-              <img class="inbox-fish" src="/assets/mackerel.svg" alt="" width="240" height="64" />
+              <img class="inbox-fish" src="/assets/mackerel.svg?v=000000000000" alt="" width="240" height="64" loading="lazy" decoding="async" />
               <div class="inbox-bar">
-                <img class="inbox-mark" src="/assets/vipi.svg" alt="" width="28" height="28" />
+                <img class="inbox-mark" src="/assets/vipi.svg?v=000000000000" alt="" width="28" height="28" loading="lazy" decoding="async" />
                 <span class="inbox-lang" data-preview="inbox-lang">{esc(name)} ▾</span>
-                <img class="inbox-spot" src="/assets/new-chat.svg" alt="" width="44" height="26" />
+                <img class="inbox-spot" src="/assets/new-chat.svg?v=000000000000" alt="" width="44" height="26" loading="lazy" decoding="async" />
               </div>
               <div class="inbox-rows">
                 <div class="inbox-row">
@@ -827,10 +835,12 @@ def render_target_page(active_lang, is_root=False):
                       ><span data-i18n="auntie">Auntie</span>
                       <span class="streak-chip"
                         ><img
-                          src="/assets/friend-streak-wave.svg"
+                          src="/assets/friend-streak-wave.svg?v=000000000000"
                           alt=""
                           width="13"
                           height="13"
+                          loading="lazy"
+                          decoding="async"
                         />12</span
                       ></strong
                     >
@@ -845,10 +855,12 @@ def render_target_page(active_lang, is_root=False):
                       >Maya
                       <span class="streak-chip"
                         ><img
-                          src="/assets/friend-streak-wave.svg"
+                          src="/assets/friend-streak-wave.svg?v=000000000000"
                           alt=""
                           width="13"
                           height="13"
+                          loading="lazy"
+                          decoding="async"
                         />7</span
                       ></strong
                     >
@@ -870,10 +882,12 @@ def render_target_page(active_lang, is_root=False):
               <div class="mode-phone-bar">
                 <img
                   class="group-spot"
-                  src="/assets/new-group.svg"
+                  src="/assets/new-group.svg?v=000000000000"
                   alt=""
                   width="46"
                   height="28"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div class="group-head-text">
                   <strong>Sunday Dinner</strong>
@@ -906,10 +920,12 @@ def render_target_page(active_lang, is_root=False):
                 <div class="app-bubble media-bubble">
                   <img
                     class="chat-photo"
-                    src="/assets/photo-for-maya.webp"
+                    src="/assets/photo-for-maya.webp?v=000000000000"
                     alt=""
                     width="640"
                     height="360"
+                    loading="lazy"
+                    decoding="async"
                   />
                   <span class="bubble-copy" data-preview="media-caption" lang="{esc(code)}"{dir_attr}>{esc(photo_caption)}</span>
                   {photo_reading_html}
@@ -978,10 +994,12 @@ def render_target_page(active_lang, is_root=False):
           </div>
           <div class="zucker-free">
             <img
-              src="/assets/zucker-free-plug-light.svg"
+              src="/assets/zucker-free-plug-light.svg?v=000000000000"
               alt="Certified Zucker Free — zero Meta trackers or ad SDKs"
               width="140"
               height="98"
+              loading="lazy"
+              decoding="async"
             />
             <p data-i18n-html="zuckerFree"
               ><strong>Certified Zucker Free.</strong> No advertising pixels, no behavioral
@@ -1005,10 +1023,12 @@ def render_target_page(active_lang, is_root=False):
         <div class="inspiration-head">
           <img
             class="inspiration-spot"
-            src="/assets/settings.svg"
+            src="/assets/settings.svg?v=000000000000"
             alt=""
             width="96"
             height="58"
+            loading="lazy"
+            decoding="async"
           />
           <h2 id="inspiration-title" data-i18n="inspirationTitle">What inspired Vipi</h2>
         </div>
@@ -1231,9 +1251,15 @@ def render_english_from_page(src):
       property="og:type"
       content="website"
     /><meta property="og:url" content="{esc(canonical)}" />
-    <link rel="icon" href="/assets/icon.png" /><link
+    <link rel="icon" href="/assets/icon.png?v=000000000000" /><link
       rel="stylesheet"
       href="/style.css?v=000000000000"
+    /><link
+      rel="modulepreload"
+      href="/demo-conversation.js?v=000000000000"
+    /><link
+      rel="modulepreload"
+      href="/waitlist.js?v=000000000000"
     /><script type="module" src="/app.js?v=000000000000"></script>
   </head>
   <body>
@@ -1249,7 +1275,7 @@ def render_english_from_page(src):
     <header class="masthead shell">
       <div class="masthead-start">
         <a class="brand" href="/" aria-label="Vipi home"
-          ><img src="/assets/vipi.svg" alt="" width="56" height="56"
+          ><img src="/assets/vipi.svg?v=000000000000" alt="" width="56" height="56" decoding="async"
         /></a>
         {header_pair_html}
       </div>
@@ -1274,14 +1300,16 @@ def render_english_from_page(src):
         </div>
         <figure class="conversation-example" aria-label="Example conversation">
           <div class="conversation-scene">
-            <img
-              class="friends-art"
-              src="/assets/friends.webp?v=000000000000"
-              alt=""
-              width="1120"
-              height="747"
-              fetchpriority="high"
-            />
+            <picture
+              ><source media="(max-width: 50rem)" srcset="/assets/friends-430.webp?v=000000000000" /><img
+                class="friends-art"
+                src="/assets/friends-760.webp?v=000000000000"
+                alt=""
+                width="760"
+                height="507"
+                fetchpriority="high"
+                decoding="async"
+            /></picture>
           </div>
           <div class="conversation-panel" dir="ltr"
             ><section class="native-demo" id="conversation" aria-labelledby="chat-title">
@@ -1495,11 +1523,11 @@ def render_english_from_page(src):
         <div class="feature-grid">
           <article class="feature-card">
             <div class="app-mock inbox-mock" dir="ltr" aria-hidden="true">
-              <img class="inbox-fish" src="/assets/mackerel.svg" alt="" width="240" height="64" />
+              <img class="inbox-fish" src="/assets/mackerel.svg?v=000000000000" alt="" width="240" height="64" loading="lazy" decoding="async" />
               <div class="inbox-bar">
-                <img class="inbox-mark" src="/assets/vipi.svg" alt="" width="28" height="28" />
+                <img class="inbox-mark" src="/assets/vipi.svg?v=000000000000" alt="" width="28" height="28" loading="lazy" decoding="async" />
                 <span class="inbox-lang" data-preview="inbox-lang">English ▾</span>
-                <img class="inbox-spot" src="/assets/new-chat.svg" alt="" width="44" height="26" />
+                <img class="inbox-spot" src="/assets/new-chat.svg?v=000000000000" alt="" width="44" height="26" loading="lazy" decoding="async" />
               </div>
               <div class="inbox-rows">
                 <div class="inbox-row">
@@ -1509,10 +1537,12 @@ def render_english_from_page(src):
                       ><span data-i18n="auntie">{esc(ui["auntie"])}</span>
                       <span class="streak-chip"
                         ><img
-                          src="/assets/friend-streak-wave.svg"
+                          src="/assets/friend-streak-wave.svg?v=000000000000"
                           alt=""
                           width="13"
                           height="13"
+                          loading="lazy"
+                          decoding="async"
                         />12</span
                       ></strong
                     >
@@ -1527,10 +1557,12 @@ def render_english_from_page(src):
                       >Maya
                       <span class="streak-chip"
                         ><img
-                          src="/assets/friend-streak-wave.svg"
+                          src="/assets/friend-streak-wave.svg?v=000000000000"
                           alt=""
                           width="13"
                           height="13"
+                          loading="lazy"
+                          decoding="async"
                         />7</span
                       ></strong
                     >
@@ -1549,10 +1581,12 @@ def render_english_from_page(src):
               <div class="mode-phone-bar">
                 <img
                   class="group-spot"
-                  src="/assets/new-group.svg"
+                  src="/assets/new-group.svg?v=000000000000"
                   alt=""
                   width="46"
                   height="28"
+                  loading="lazy"
+                  decoding="async"
                 />
                 <div class="group-head-text">
                   <strong>Sunday Dinner</strong>
@@ -1581,10 +1615,12 @@ def render_english_from_page(src):
                 <div class="app-bubble media-bubble">
                   <img
                     class="chat-photo"
-                    src="/assets/photo-for-maya.webp"
+                    src="/assets/photo-for-maya.webp?v=000000000000"
                     alt=""
                     width="640"
                     height="360"
+                    loading="lazy"
+                    decoding="async"
                   />
                   <span class="bubble-copy" data-preview="media-caption" lang="en">Look at this lake!</span>
                   <span class="stamp">2:08 PM</span>
@@ -1630,10 +1666,12 @@ def render_english_from_page(src):
           </div>
           <div class="zucker-free">
             <img
-              src="/assets/zucker-free-plug-light.svg"
+              src="/assets/zucker-free-plug-light.svg?v=000000000000"
               alt="Certified Zucker Free"
               width="140"
               height="98"
+              loading="lazy"
+              decoding="async"
             />
             <p data-i18n-html="zuckerFree">{ui["zuckerFree"]}</p>
           </div>
@@ -1665,10 +1703,12 @@ def render_english_from_page(src):
         <div class="inspiration-head">
           <img
             class="inspiration-spot"
-            src="/assets/settings.svg"
+            src="/assets/settings.svg?v=000000000000"
             alt=""
             width="96"
             height="58"
+            loading="lazy"
+            decoding="async"
           />
           <h2 id="inspiration-title" data-i18n="inspirationTitle">{esc(ui["inspirationTitle"])}</h2>
         </div>
