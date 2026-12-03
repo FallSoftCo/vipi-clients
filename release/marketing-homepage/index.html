@@ -16,14 +16,14 @@
     /><meta property="og:url" content="https://mambovipi.app/" />
     <link rel="icon" href="/assets/icon.png?v=bf9e40e6c920" /><link
       rel="stylesheet"
-      href="/style.css?v=bd05105dab19"
+      href="/style.css?v=2c4603662c49"
     /><link
       rel="modulepreload"
       href="/demo-conversation.js?v=5f921fee6de7"
     /><link
       rel="modulepreload"
       href="/waitlist.js?v=b633e88bfdcc"
-    /><script type="module" src="/app.js?v=471971121b77"></script>
+    /><script type="module" src="/app.js?v=075439bdb32b"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -108,7 +108,7 @@
                     <path
                       d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
                     /></svg
-                  ><span id="mode-name">Shallow</span
+                  ><span id="mode-name" class="demo-mode-name">Shallow</span
                   ><svg class="gesture" viewBox="0 0 68 76" aria-hidden="true" focusable="false">
                     <circle
                       class="touch-ring"
@@ -160,14 +160,14 @@
               </div>
               <div class="compose-area" aria-hidden="true"
                 ><div class="demo-composer"
-                  ><span id="draft-words">Message</span
+                  ><span id="draft-words" class="demo-draft-words">Message</span
                   ><span class="native-send"
                     ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
               ></div> </section
           ></div>
           <figcaption
             ><span data-i18n="heroCaption">Auntie texts in English. You see Spanish.</span
-            ><button id="demo-playback" type="button" hidden
+            ><button id="demo-playback" class="demo-playback" type="button" hidden
               ><svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-pause" />
               </svg>
@@ -535,8 +535,9 @@
       <section class="languages shell" id="languages" aria-labelledby="languages-title">
         <h2 id="languages-title" data-i18n="langHeading">All 55 languages you can learn</h2>
         <p data-i18n="langIntro">Pick any language to preview its conversation demo and share its link. Availability depends on your phone and the language you write in; some languages and voices need a download.</p>
-        <ul class="language-list" role="list">
-          <li data-language="af"><a href="/learn/afrikaans/">Afrikaans</a></li>
+        <div class="languages-workbench">
+          <ul class="language-list" role="list">
+            <li data-language="af"><a href="/learn/afrikaans/">Afrikaans</a></li>
           <li data-language="sq"><a href="/learn/albanian/">Albanian</a></li>
           <li data-language="ar"><a href="/learn/arabic/">Arabic</a></li>
           <li data-language="be"><a href="/learn/belarusian/">Belarusian</a></li>
@@ -591,7 +592,91 @@
           <li data-language="uk"><a href="/learn/ukrainian/">Ukrainian</a></li>
           <li data-language="vi"><a href="/learn/vietnamese/">Vietnamese</a></li>
           <li data-language="cy"><a href="/learn/welsh/">Welsh</a></li>
-        </ul>
+          </ul>
+        <figure class="languages-preview-card" dir="ltr" aria-label="Live conversation preview">
+          <div class="conversation-panel" dir="ltr"
+            ><section class="native-demo" data-demo-instance="languages" aria-labelledby="languages-chat-title">
+              <header class="native-bar"
+                ><span class="avatar" aria-hidden="true">A</span
+                ><p class="chat-title" id="languages-chat-title" data-i18n="auntie">Auntie</p>
+                <div class="mode-pill" 
+                  ><svg viewBox="0 0 24 24" aria-hidden="true" class="wave">
+                    <path
+                      d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
+                    /></svg
+                  ><svg viewBox="0 0 24 24" aria-hidden="true" class="anchor">
+                    <circle cx="12" cy="4" r="2" />
+                    <path
+                      d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
+                    /></svg
+                  ><span class="demo-mode-name">Shallow</span
+                  ><svg class="gesture" viewBox="0 0 68 76" aria-hidden="true" focusable="false">
+                    <circle
+                      class="touch-ring"
+                      cx="17"
+                      cy="14"
+                      r="11"
+                      fill="none"
+                      stroke="#853656"
+                      stroke-width="2.2"
+                    />
+                    <g
+                      transform="rotate(-21 22 30)"
+                      stroke="#43233c"
+                      stroke-width="2.7"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M20 55 13 39q-2-6 2-7 3-1 5 3l4 6-2-26q0-5 4-5 4 0 4 5l2 19 2-5q2-4 6-2l3 5q1-6 6-5l4 5q2-4 5-2 4 1 4 8l-1 13q-1 7-4 12l-2 6-27-1-1-7z"
+                        fill="#fff0cd"
+                      />
+                      <path d="m27 66 28 2-1 5-27-2z" fill="#eb9c86" />
+                    </g></svg></div
+              ></header>
+              <div class="native-history" >
+                <span class="chat-date">Friday</span>
+                <div class="screen-turn incoming">
+                  <div class="native-bubble" data-message="check-in">
+                    <span class="sr-only">Auntie wrote, </span>
+                    <span class="message-text"><span>How’s the <mark lang="es" dir="ltr">español</mark> going?</span></span>
+                    <span class="stamp" aria-hidden="true">4:12 PM</span>
+                  </div>
+                </div>
+                <div class="screen-turn outgoing">
+                  <div class="native-bubble" data-message="practice-here">
+                    <span class="sr-only">You wrote, </span>
+                    <span class="message-text"><span>Want to help me <mark lang="es" dir="ltr">practicar</mark> here?</span></span>
+                    <span class="stamp" aria-hidden="true"
+                      >4:12 PM<span class="checks">✓✓</span></span
+                    >
+                  </div>
+                </div>
+                <div class="screen-turn incoming">
+                  <div class="native-bubble" data-message="still-english">
+                    <span class="sr-only">Auntie wrote, </span>
+                    <span class="message-text"><span>Sure. Can I still text in <mark lang="es" dir="ltr">inglés</mark>?</span></span>
+                    <span class="stamp" aria-hidden="true">4:13 PM</span>
+                  </div>
+                </div>
+              </div>
+              <div class="compose-area" aria-hidden="true"
+                ><div class="demo-composer"
+                  ><span class="demo-draft-words">Message</span
+                  ><span class="native-send"
+                    ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
+              ></div> </section
+          ></div>
+          <figcaption
+            ><span data-i18n="heroCaption">Auntie texts in English. You see Spanish.</span
+            ><button class="demo-playback" type="button" hidden
+              ><svg class="ui-icon" aria-hidden="true" focusable="false">
+                <use href="#i-pause" />
+              </svg>
+              <span>Pause animation</span></button
+            ></figcaption
+          >
+        </figure>
+        </div>
       <div class="english-callout">
         <div class="english-callout-head">
           <h3 data-i18n="calloutHeading">Learning English? Practice from any of 58 native languages</h3>
@@ -599,7 +684,7 @@
             ><span data-i18n="calloutLink">Open the English hub</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
-          ></a>
+            ></a>
         </div>
         <ul class="english-chips" role="list">
           <li data-source-language="es"><a href="/learn/english/from/spanish/">English from Español</a></li>

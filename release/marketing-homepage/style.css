@@ -368,7 +368,7 @@ a {
 .native-demo:not(.running) .typing i {
   animation-play-state: paused;
 }
-#draft-words {
+.demo-draft-words {
   display: block;
   flex: 1;
   min-width: 0;
@@ -380,19 +380,19 @@ a {
   font-size: 1rem;
   line-height: 1.25;
 }
-#draft-words::after {
+.demo-draft-words::after {
   content: '';
   margin-left: 2px;
   border-left: 1px solid #81405b;
 }
-.demo-composer #draft-words {
+.demo-composer .demo-draft-words {
   overflow: clip;
   text-overflow: ellipsis;
 }
-.demo-composer #draft-words::after {
+.demo-composer .demo-draft-words::after {
   display: none;
 }
-[data-stage='compose'] .demo-composer #draft-words::after {
+[data-stage='compose'] .demo-composer .demo-draft-words::after {
   display: inline;
 }
 .native-demo.enhanced .native-history {
@@ -463,7 +463,7 @@ a {
 .native-demo:not(.running) .sound-hint {
   visibility: hidden;
 }
-.native-demo #draft-words {
+.native-demo .demo-draft-words {
   display: block;
   overflow: hidden;
   padding: 0 14px;
@@ -699,7 +699,8 @@ h2 {
 .lang-picker--inline select {
   max-width: min(72vw, 18rem);
 }
-.conversation-example {
+.conversation-example,
+.languages-preview-card {
   min-width: 0;
   border-radius: 1.15rem;
   position: relative;
@@ -707,6 +708,12 @@ h2 {
   background: #f4aa8b;
   border: 1px solid #e7a383;
   padding: 0 clamp(0.8rem, 3vw, 2.5rem) 0.55rem;
+}
+.languages-preview-card {
+  margin: 0;
+  padding: clamp(0.85rem, 2.4vw, 1.35rem) clamp(0.8rem, 2.4vw, 1.35rem) 0.55rem;
+  position: sticky;
+  top: 1.5rem;
 }
 .conversation-scene {
   height: clamp(7.8rem, 13vw, 11.8rem);
@@ -741,7 +748,8 @@ h2 {
   border-radius: 1rem;
   box-shadow: 0 9px 26px -13px #8a4a3b8c;
 }
-.conversation-example figcaption {
+.conversation-example figcaption,
+.languages-preview-card figcaption {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -752,7 +760,7 @@ h2 {
   color: #583444;
   font-size: 0.8rem;
 }
-#demo-playback {
+.demo-playback {
   display: inline-flex;
   align-items: center;
   gap: 0.35em;
@@ -762,8 +770,9 @@ h2 {
   min-height: 44px;
   color: inherit;
   font-weight: 650;
+  cursor: pointer;
 }
-#demo-playback svg {
+.demo-playback svg {
   width: 0.95em;
 }
 .immersion {
@@ -1477,6 +1486,16 @@ mark {
   font-size: 0.86em;
   font-weight: 400;
 }
+.languages-workbench {
+  margin-top: 1.6rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  align-items: start;
+  gap: clamp(1.5rem, 4vw, 3rem);
+}
+.languages-workbench .language-list {
+  margin-top: 0;
+}
 .language-list {
   padding: 0;
   margin: 1.6rem 0 0;
@@ -1666,7 +1685,7 @@ footer nav a {
 .native-demo .compose-area {
   padding: 0.35rem 0.75rem 0.55rem;
 }
-.native-demo #draft-words {
+.native-demo .demo-draft-words {
   line-height: 2.2rem;
 }
 .native-send {
@@ -1677,6 +1696,17 @@ footer nav a {
 @media (max-width: 62rem) {
   .feature-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+@media (max-width: 58rem) {
+  .languages-workbench {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .languages-preview-card {
+    order: -1;
+    position: static;
+    width: min(100%, 35rem);
+    justify-self: center;
   }
 }
 @media (max-width: 50rem) {
@@ -1779,10 +1809,12 @@ footer nav a {
   .shell {
     width: calc(100% - 1.5rem);
   }
-  .conversation-example {
+  .conversation-example,
+  .languages-preview-card {
     padding-inline: 0.55rem;
   }
-  .conversation-example figcaption {
+  .conversation-example figcaption,
+  .languages-preview-card figcaption {
     gap: 0 0.45rem;
   }
 }

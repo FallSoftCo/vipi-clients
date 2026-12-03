@@ -16,14 +16,14 @@
     /><meta property="og:url" content="https://mambovipi.app/learn/english/from/swahili/" />
     <link rel="icon" href="/assets/icon.png?v=bf9e40e6c920" /><link
       rel="stylesheet"
-      href="/style.css?v=bd05105dab19"
+      href="/style.css?v=2c4603662c49"
     /><link
       rel="modulepreload"
       href="/demo-conversation.js?v=5f921fee6de7"
     /><link
       rel="modulepreload"
       href="/waitlist.js?v=b633e88bfdcc"
-    /><script type="module" src="/app.js?v=471971121b77"></script>
+    /><script type="module" src="/app.js?v=075439bdb32b"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -80,7 +80,7 @@
           ></a>
           <p class="route-note" data-i18n-html="routeNote">Inaonyesha Kiingereza kutoka <strong>Kiswahili</strong>. Badilisha juu au <a href="#from-languages">chagua kati ya lugha 58</a>.</p>
         </div>
-        <figure class="conversation-example" aria-label="Example conversation">
+        <figure class="conversation-example" aria-label="Example conversation with Auntie">
           <div class="conversation-scene">
             <picture
               ><source media="(max-width: 50rem)" srcset="/assets/friends-430.webp?v=ee96e8179611" /><img
@@ -108,7 +108,7 @@
                     <path
                       d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
                     /></svg
-                  ><span id="mode-name">Kina kifupi</span
+                  ><span id="mode-name" class="demo-mode-name">Kina kifupi</span
                   ><svg class="gesture" viewBox="0 0 68 76" aria-hidden="true" focusable="false">
                     <circle
                       class="touch-ring"
@@ -157,14 +157,14 @@
               </div>
               <div class="compose-area" aria-hidden="true"
                 ><div class="demo-composer"
-                  ><span id="draft-words">Ujumbe</span
+                  ><span id="draft-words" class="demo-draft-words">Ujumbe</span
                   ><span class="native-send"
                     ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
               ></div> </section
           ></div>
           <figcaption
             ><span data-i18n="heroCaption">Shangazi anaandika kwa Kiswahili. Unaona Kiingereza.</span
-            ><button id="demo-playback" type="button" hidden
+            ><button id="demo-playback" class="demo-playback" type="button" hidden
               ><svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-pause" />
               </svg>
@@ -470,8 +470,9 @@
       <section class="english-hub shell" id="from-languages" aria-labelledby="from-title">
         <h2 id="from-title" data-i18n="fromTitle">Jifunze Kiingereza kutoka lugha 58</h2>
         <p data-i18n-html="fromIntro">Chagua lugha yako kuona mfano huu na kushiriki kiungo, au chagua kati ya <a href="/#languages">lugha 55 kwenye Vipi</a>.</p>
-        <ul class="language-list language-list--from" role="list">
-          <li data-source-language="af"><a href="/learn/english/from/afrikaans/">Afrikaans <span class="en-sub">(Afrikaans)</span></a></li>
+        <div class="languages-workbench">
+          <ul class="language-list language-list--from" role="list">
+            <li data-source-language="af"><a href="/learn/english/from/afrikaans/">Afrikaans <span class="en-sub">(Afrikaans)</span></a></li>
           <li data-source-language="sq"><a href="/learn/english/from/albanian/">Shqip <span class="en-sub">(Albanian)</span></a></li>
           <li data-source-language="ar"><a href="/learn/english/from/arabic/">العربية <span class="en-sub">(Arabic)</span></a></li>
           <li data-source-language="be"><a href="/learn/english/from/belarusian/">Беларуская <span class="en-sub">(Belarusian)</span></a></li>
@@ -529,7 +530,88 @@
           <li data-source-language="ur"><a href="/learn/english/from/urdu/">اردو <span class="en-sub">(Urdu)</span></a></li>
           <li data-source-language="vi"><a href="/learn/english/from/vietnamese/">Tiếng Việt <span class="en-sub">(Vietnamese)</span></a></li>
           <li data-source-language="cy"><a href="/learn/english/from/welsh/">Cymraeg <span class="en-sub">(Welsh)</span></a></li>
-        </ul>
+          </ul>
+        <figure class="languages-preview-card" dir="ltr" aria-label="Live conversation preview">
+          <div class="conversation-panel" dir="ltr"
+            ><section class="native-demo" data-demo-instance="languages" aria-labelledby="languages-chat-title">
+              <header class="native-bar"
+                ><span class="avatar" aria-hidden="true">A</span
+                ><p class="chat-title" id="languages-chat-title" data-i18n="auntie">Shangazi</p>
+                <div class="mode-pill" 
+                  ><svg viewBox="0 0 24 24" aria-hidden="true" class="wave">
+                    <path
+                      d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
+                    /></svg
+                  ><svg viewBox="0 0 24 24" aria-hidden="true" class="anchor">
+                    <circle cx="12" cy="4" r="2" />
+                    <path
+                      d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
+                    /></svg
+                  ><span class="demo-mode-name">Kina kifupi</span
+                  ><svg class="gesture" viewBox="0 0 68 76" aria-hidden="true" focusable="false">
+                    <circle
+                      class="touch-ring"
+                      cx="17"
+                      cy="14"
+                      r="11"
+                      fill="none"
+                      stroke="#853656"
+                      stroke-width="2.2"
+                    />
+                    <g
+                      transform="rotate(-21 22 30)"
+                      stroke="#43233c"
+                      stroke-width="2.7"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M20 55 13 39q-2-6 2-7 3-1 5 3l4 6-2-26q0-5 4-5 4 0 4 5l2 19 2-5q2-4 6-2l3 5q1-6 6-5l4 5q2-4 5-2 4 1 4 8l-1 13q-1 7-4 12l-2 6-27-1-1-7z"
+                        fill="#fff0cd"
+                      />
+                      <path d="m27 66 28 2-1 5-27-2z" fill="#eb9c86" />
+                    </g></svg></div
+              ></header>
+              <div class="native-history" >
+                <span class="chat-date">Ijumaa</span>
+                <div class="screen-turn incoming">
+                  <div class="native-bubble" data-message="check-in">
+                    <span class="message-text" lang="sw"><span><mark lang="en" dir="ltr">English</mark> kinaendeleaje?</span></span>
+                    <span class="stamp" aria-hidden="true">4:12 PM</span>
+                  </div>
+                </div>
+                <div class="screen-turn outgoing">
+                  <div class="native-bubble" data-message="practice-here">
+                    <span class="message-text" lang="sw"><span>Utanisaidia <mark lang="en" dir="ltr">practice</mark> hapa?</span></span>
+                    <span class="stamp" aria-hidden="true"
+                      >4:12 PM<span class="checks">✓✓</span></span
+                    >
+                  </div>
+                </div>
+                <div class="screen-turn incoming">
+                  <div class="native-bubble" data-message="still-english">
+                    <span class="message-text" lang="sw"><span>Bila shaka. Bado naweza kuandika kwa Kiswahili? (<mark lang="en" dir="ltr">Swahili</mark>)</span></span>
+                    <span class="stamp" aria-hidden="true">4:13 PM</span>
+                  </div>
+                </div>
+              </div>
+              <div class="compose-area" aria-hidden="true"
+                ><div class="demo-composer"
+                  ><span class="demo-draft-words">Ujumbe</span
+                  ><span class="native-send"
+                    ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
+              ></div> </section
+          ></div>
+          <figcaption
+            ><span data-i18n="heroCaption">Shangazi anaandika kwa Kiswahili. Unaona Kiingereza.</span
+            ><button class="demo-playback" type="button" hidden
+              ><svg class="ui-icon" aria-hidden="true" focusable="false">
+                <use href="#i-pause" />
+              </svg>
+              <span>Simamisha uhuishaji</span></button
+            ></figcaption
+          >
+        </figure>
+        </div>
         <div class="english-callout">
           <div class="english-callout-head">
             <h3 data-i18n="otherLangsCta">Unataka kujifunza lugha nyingine?</h3>

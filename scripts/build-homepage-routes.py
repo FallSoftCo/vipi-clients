@@ -316,6 +316,110 @@ EN_DEFAULT_UI = {
 }
 
 
+def render_demo_figure(
+    *,
+    auntie_label,
+    shallow_label,
+    friday_label,
+    draft_word,
+    caption_text,
+    pause_label,
+    turns_html,
+    is_hero=True,
+):
+    figure_class = "conversation-example" if is_hero else "languages-preview-card"
+    figure_attrs = (
+        'aria-label="Example conversation with Auntie"'
+        if is_hero
+        else 'dir="ltr" aria-label="Live conversation preview"'
+    )
+    scene_html = (
+        """          <div class="conversation-scene">
+            <picture
+              ><source media="(max-width: 50rem)" srcset="/assets/friends-430.webp?v=000000000000" /><img
+                class="friends-art"
+                src="/assets/friends-760.webp?v=000000000000"
+                alt=""
+                width="760"
+                height="507"
+                fetchpriority="high"
+                decoding="async"
+            /></picture>
+          </div>
+"""
+        if is_hero
+        else ""
+    )
+    section_attr = 'id="conversation"' if is_hero else 'data-demo-instance="languages"'
+    title_id = "chat-title" if is_hero else "languages-chat-title"
+    mode_toggle_attr = 'id="mode-toggle"' if is_hero else ""
+    mode_name_attr = 'id="mode-name" class="demo-mode-name"' if is_hero else 'class="demo-mode-name"'
+    history_attr = 'id="history"' if is_hero else ""
+    draft_attr = 'id="draft-words" class="demo-draft-words"' if is_hero else 'class="demo-draft-words"'
+    playback_attr = 'id="demo-playback" class="demo-playback"' if is_hero else 'class="demo-playback"'
+    return f"""        <figure class="{figure_class}" {figure_attrs}>
+{scene_html}          <div class="conversation-panel" dir="ltr"
+            ><section class="native-demo" {section_attr} aria-labelledby="{title_id}">
+              <header class="native-bar"
+                ><span class="avatar" aria-hidden="true">A</span
+                ><p class="chat-title" id="{title_id}" data-i18n="auntie">{esc(auntie_label)}</p>
+                <div class="mode-pill" {mode_toggle_attr}
+                  ><svg viewBox="0 0 24 24" aria-hidden="true" class="wave">
+                    <path
+                      d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
+                    /></svg
+                  ><svg viewBox="0 0 24 24" aria-hidden="true" class="anchor">
+                    <circle cx="12" cy="4" r="2" />
+                    <path
+                      d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
+                    /></svg
+                  ><span {mode_name_attr}>{esc(shallow_label)}</span
+                  ><svg class="gesture" viewBox="0 0 68 76" aria-hidden="true" focusable="false">
+                    <circle
+                      class="touch-ring"
+                      cx="17"
+                      cy="14"
+                      r="11"
+                      fill="none"
+                      stroke="#853656"
+                      stroke-width="2.2"
+                    />
+                    <g
+                      transform="rotate(-21 22 30)"
+                      stroke="#43233c"
+                      stroke-width="2.7"
+                      stroke-linejoin="round"
+                    >
+                      <path
+                        d="M20 55 13 39q-2-6 2-7 3-1 5 3l4 6-2-26q0-5 4-5 4 0 4 5l2 19 2-5q2-4 6-2l3 5q1-6 6-5l4 5q2-4 5-2 4 1 4 8l-1 13q-1 7-4 12l-2 6-27-1-1-7z"
+                        fill="#fff0cd"
+                      />
+                      <path d="m27 66 28 2-1 5-27-2z" fill="#eb9c86" />
+                    </g></svg></div
+              ></header>
+              <div class="native-history" {history_attr}>
+                <span class="chat-date">{esc(friday_label)}</span>
+{turns_html}
+              </div>
+              <div class="compose-area" aria-hidden="true"
+                ><div class="demo-composer"
+                  ><span {draft_attr}>{esc(draft_word)}</span
+                  ><span class="native-send"
+                    ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
+              ></div> </section
+          ></div>
+          <figcaption
+            ><span data-i18n="heroCaption">{esc(caption_text)}</span
+            ><button {playback_attr} type="button" hidden
+              ><svg class="ui-icon" aria-hidden="true" focusable="false">
+                <use href="#i-pause" />
+              </svg>
+              <span>{esc(pause_label)}</span></button
+            ></figcaption
+          >
+        </figure>"""
+
+
 def render_target_page(active_lang, is_root=False):
     ui = EN_DEFAULT_UI
     code = active_lang["code"]
@@ -468,6 +572,55 @@ def render_target_page(active_lang, is_root=False):
         )
     lang_links_html = "\n          ".join(lang_links)
 
+    caption_text = (
+        f"Auntie texts in {counterpart}. You see {name}."
+        if code != "en"
+        else "Auntie texts in Spanish. You see English."
+    )
+    hero_turns_html = f"""                <div class="screen-turn incoming">
+                  <div class="native-bubble" data-message="check-in">
+                    <span class="sr-only">Auntie wrote, </span>
+                    <span class="message-text">{render_shallow_html(t0["shallow"], code, rtl)}</span>
+                    <span class="stamp" aria-hidden="true">4:12 PM</span>
+                  </div>
+                </div>
+                <div class="screen-turn outgoing">
+                  <div class="native-bubble" data-message="practice-here">
+                    <span class="sr-only">You wrote, </span>
+                    <span class="message-text">{render_shallow_html(t1["shallow"], code, rtl)}</span>
+                    <span class="stamp" aria-hidden="true"
+                      >4:12 PM<span class="checks">✓✓</span></span
+                    >
+                  </div>
+                </div>
+                <div class="screen-turn incoming">
+                  <div class="native-bubble" data-message="still-english">
+                    <span class="sr-only">Auntie wrote, </span>
+                    <span class="message-text">{render_shallow_html(t2["shallow"], code, rtl)}</span>
+                    <span class="stamp" aria-hidden="true">4:13 PM</span>
+                  </div>
+                </div>"""
+    hero_demo_html = render_demo_figure(
+        auntie_label=ui["auntie"],
+        shallow_label=ui["shallowName"],
+        friday_label="Friday",
+        draft_word=ui.get("draftWord", "Message"),
+        caption_text=caption_text,
+        pause_label="Pause animation",
+        turns_html=hero_turns_html,
+        is_hero=True,
+    )
+    languages_preview_html = render_demo_figure(
+        auntie_label=ui["auntie"],
+        shallow_label=ui["shallowName"],
+        friday_label="Friday",
+        draft_word=ui.get("draftWord", "Message"),
+        caption_text=caption_text,
+        pause_label="Pause animation",
+        turns_html=hero_turns_html,
+        is_hero=False,
+    )
+
     # English-from-any-language block
     if is_english_hub:
         from_links_html = "\n          ".join(
@@ -481,9 +634,12 @@ def render_target_page(active_lang, is_root=False):
           >Choose the language you already speak to open a localized English learning page and
           share its link.</p
         >
-        <ul class="language-list language-list--from" role="list">
-          {from_links_html}
-        </ul>
+        <div class="languages-workbench">
+          <ul class="language-list language-list--from" role="list">
+            {from_links_html}
+          </ul>
+{languages_preview_html}
+        </div>
       </section>"""
     else:
         featured_links = "\n          ".join(
@@ -497,7 +653,7 @@ def render_target_page(active_lang, is_root=False):
             ><span data-i18n="calloutLink">Open the English hub</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
-          ></a>
+            ></a>
         </div>
         <ul class="english-chips" role="list">
           {featured_links}
@@ -505,11 +661,19 @@ def render_target_page(active_lang, is_root=False):
         </ul>
       </div>"""
 
-    caption_text = (
-        f"Auntie texts in {counterpart}. You see {name}."
-        if code != "en"
-        else "Auntie texts in Spanish. You see English."
+    target_languages_body = (
+        f"""        <ul class="language-list" role="list">
+          {lang_links_html}
+        </ul>"""
+        if is_english_hub
+        else f"""        <div class="languages-workbench">
+          <ul class="language-list" role="list">
+            {lang_links_html}
+          </ul>
+{languages_preview_html}
+        </div>"""
     )
+
     photo_caption = active_lang["photoCaption"]
     photo_reading_html = (
         f'<span class="bubble-reading">{esc(active_lang["photoReading"])}</span>'
@@ -583,101 +747,7 @@ def render_target_page(active_lang, is_root=False):
           ></a>
           {route_note}
         </div>
-        <figure class="conversation-example" aria-label="Example conversation with Auntie">
-          <div class="conversation-scene">
-            <picture
-              ><source media="(max-width: 50rem)" srcset="/assets/friends-430.webp?v=000000000000" /><img
-                class="friends-art"
-                src="/assets/friends-760.webp?v=000000000000"
-                alt=""
-                width="760"
-                height="507"
-                fetchpriority="high"
-                decoding="async"
-            /></picture>
-          </div>
-          <div class="conversation-panel" dir="ltr"
-            ><section class="native-demo" id="conversation" aria-labelledby="chat-title">
-              <header class="native-bar"
-                ><span class="avatar" aria-hidden="true">A</span
-                ><p class="chat-title" id="chat-title" data-i18n="auntie">Auntie</p>
-                <div class="mode-pill" id="mode-toggle"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true" class="wave">
-                    <path
-                      d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
-                    /></svg
-                  ><svg viewBox="0 0 24 24" aria-hidden="true" class="anchor">
-                    <circle cx="12" cy="4" r="2" />
-                    <path
-                      d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
-                    /></svg
-                  ><span id="mode-name">Shallow</span
-                  ><svg class="gesture" viewBox="0 0 68 76" aria-hidden="true" focusable="false">
-                    <circle
-                      class="touch-ring"
-                      cx="17"
-                      cy="14"
-                      r="11"
-                      fill="none"
-                      stroke="#853656"
-                      stroke-width="2.2"
-                    />
-                    <g
-                      transform="rotate(-21 22 30)"
-                      stroke="#43233c"
-                      stroke-width="2.7"
-                      stroke-linejoin="round"
-                    >
-                      <path
-                        d="M20 55 13 39q-2-6 2-7 3-1 5 3l4 6-2-26q0-5 4-5 4 0 4 5l2 19 2-5q2-4 6-2l3 5q1-6 6-5l4 5q2-4 5-2 4 1 4 8l-1 13q-1 7-4 12l-2 6-27-1-1-7z"
-                        fill="#fff0cd"
-                      />
-                      <path d="m27 66 28 2-1 5-27-2z" fill="#eb9c86" />
-                    </g></svg></div
-              ></header>
-              <div class="native-history" id="history">
-                <span class="chat-date">Friday</span>
-                <div class="screen-turn incoming">
-                  <div class="native-bubble" data-message="check-in">
-                    <span class="sr-only">Auntie wrote, </span>
-                    <span class="message-text">{render_shallow_html(t0["shallow"], code, rtl)}</span>
-                    <span class="stamp" aria-hidden="true">4:12 PM</span>
-                  </div>
-                </div>
-                <div class="screen-turn outgoing">
-                  <div class="native-bubble" data-message="practice-here">
-                    <span class="sr-only">You wrote, </span>
-                    <span class="message-text">{render_shallow_html(t1["shallow"], code, rtl)}</span>
-                    <span class="stamp" aria-hidden="true"
-                      >4:12 PM<span class="checks">✓✓</span></span
-                    >
-                  </div>
-                </div>
-                <div class="screen-turn incoming">
-                  <div class="native-bubble" data-message="still-english">
-                    <span class="sr-only">Auntie wrote, </span>
-                    <span class="message-text">{render_shallow_html(t2["shallow"], code, rtl)}</span>
-                    <span class="stamp" aria-hidden="true">4:13 PM</span>
-                  </div>
-                </div>
-              </div>
-              <div class="compose-area" aria-hidden="true"
-                ><div class="demo-composer"
-                  ><span id="draft-words">{esc(ui.get("draftWord", "Message"))}</span
-                  ><span class="native-send"
-                    ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
-              ></div> </section
-          ></div>
-          <figcaption
-            ><span data-i18n="heroCaption">{esc(caption_text)}</span
-            ><button id="demo-playback" type="button" hidden
-              ><svg class="ui-icon" aria-hidden="true" focusable="false">
-                <use href="#i-pause" />
-              </svg>
-              <span>Pause animation</span></button
-            ></figcaption
-          >
-        </figure>
+{hero_demo_html}
       </section>
 
       <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">
@@ -1013,9 +1083,7 @@ def render_target_page(active_lang, is_root=False):
       <section class="languages shell" id="languages" aria-labelledby="languages-title">
         <h2 id="languages-title" data-i18n="langHeading">{esc(lang_heading)}</h2>
         <p data-i18n="langIntro">{esc(lang_intro)}</p>
-        <ul class="language-list" role="list">
-          {lang_links_html}
-        </ul>
+{target_languages_body}
 {languages_section_english_callout}
       </section>
 
@@ -1235,6 +1303,47 @@ def render_english_from_page(src):
     photo_caption = src["photoCaption"]
     bullets_html = "\n            ".join(f"<li>{b}</li>" for b in ui["privacyBullets"])
 
+    en_turns_html = f"""                <div class="screen-turn incoming">
+                  <div class="native-bubble" data-message="check-in">
+                    <span class="message-text" lang="{esc(code)}"{src_dir_attr}>{render_shallow_html(t0["shallow"], "en", False, src_rtl)}</span>
+                    <span class="stamp" aria-hidden="true">4:12 PM</span>
+                  </div>
+                </div>
+                <div class="screen-turn outgoing">
+                  <div class="native-bubble" data-message="practice-here">
+                    <span class="message-text" lang="{esc(code)}"{src_dir_attr}>{render_shallow_html(t1["shallow"], "en", False, src_rtl)}</span>
+                    <span class="stamp" aria-hidden="true"
+                      >4:12 PM<span class="checks">✓✓</span></span
+                    >
+                  </div>
+                </div>
+                <div class="screen-turn incoming">
+                  <div class="native-bubble" data-message="still-english">
+                    <span class="message-text" lang="{esc(code)}"{src_dir_attr}>{render_shallow_html(t2["shallow"], "en", False, src_rtl)}</span>
+                    <span class="stamp" aria-hidden="true">4:13 PM</span>
+                  </div>
+                </div>"""
+    en_hero_demo_html = render_demo_figure(
+        auntie_label=ui["auntie"],
+        shallow_label=ui["shallowName"],
+        friday_label=ui["friday"],
+        draft_word=ui.get("draftWord", "Message"),
+        caption_text=ui["caption"],
+        pause_label=ui["pause"],
+        turns_html=en_turns_html,
+        is_hero=True,
+    )
+    en_languages_demo_html = render_demo_figure(
+        auntie_label=ui["auntie"],
+        shallow_label=ui["shallowName"],
+        friday_label=ui["friday"],
+        draft_word=ui.get("draftWord", "Message"),
+        caption_text=ui["caption"],
+        pause_label=ui["pause"],
+        turns_html=en_turns_html,
+        is_hero=False,
+    )
+
     return f"""<!doctype html>
 <html lang="{esc(html_lang)}"{html_dir} data-lang="en" data-source="{esc(code)}" data-mode="english-from" data-route="english-from-{esc(slug)}">
   <head>
@@ -1298,98 +1407,7 @@ def render_english_from_page(src):
           ></a>
           <p class="route-note" data-i18n-html="routeNote">{ui["routeNote"]}</p>
         </div>
-        <figure class="conversation-example" aria-label="Example conversation">
-          <div class="conversation-scene">
-            <picture
-              ><source media="(max-width: 50rem)" srcset="/assets/friends-430.webp?v=000000000000" /><img
-                class="friends-art"
-                src="/assets/friends-760.webp?v=000000000000"
-                alt=""
-                width="760"
-                height="507"
-                fetchpriority="high"
-                decoding="async"
-            /></picture>
-          </div>
-          <div class="conversation-panel" dir="ltr"
-            ><section class="native-demo" id="conversation" aria-labelledby="chat-title">
-              <header class="native-bar"
-                ><span class="avatar" aria-hidden="true">A</span
-                ><p class="chat-title" id="chat-title" data-i18n="auntie">{esc(ui["auntie"])}</p>
-                <div class="mode-pill" id="mode-toggle"
-                  ><svg viewBox="0 0 24 24" aria-hidden="true" class="wave">
-                    <path
-                      d="M2 7q2-3 5 0t5 0 5 0 5 0M2 12q2-3 5 0t5 0 5 0 5 0M2 17q2-3 5 0t5 0 5 0 5 0"
-                    /></svg
-                  ><svg viewBox="0 0 24 24" aria-hidden="true" class="anchor">
-                    <circle cx="12" cy="4" r="2" />
-                    <path
-                      d="M12 6v15M8 10h8M3 14q1 7 9 7t9-7m-18 0-1 4m1-4 4 2m14-2 1 4m-1-4-4 2"
-                    /></svg
-                  ><span id="mode-name">{esc(ui["shallowName"])}</span
-                  ><svg class="gesture" viewBox="0 0 68 76" aria-hidden="true" focusable="false">
-                    <circle
-                      class="touch-ring"
-                      cx="17"
-                      cy="14"
-                      r="11"
-                      fill="none"
-                      stroke="#853656"
-                      stroke-width="2.2"
-                    />
-                    <g
-                      transform="rotate(-21 22 30)"
-                      stroke="#43233c"
-                      stroke-width="2.7"
-                      stroke-linejoin="round"
-                    >
-                      <path
-                        d="M20 55 13 39q-2-6 2-7 3-1 5 3l4 6-2-26q0-5 4-5 4 0 4 5l2 19 2-5q2-4 6-2l3 5q1-6 6-5l4 5q2-4 5-2 4 1 4 8l-1 13q-1 7-4 12l-2 6-27-1-1-7z"
-                        fill="#fff0cd"
-                      />
-                      <path d="m27 66 28 2-1 5-27-2z" fill="#eb9c86" />
-                    </g></svg></div
-              ></header>
-              <div class="native-history" id="history">
-                <span class="chat-date">{esc(ui["friday"])}</span>
-                <div class="screen-turn incoming">
-                  <div class="native-bubble" data-message="check-in">
-                    <span class="message-text" lang="{esc(code)}"{src_dir_attr}>{render_shallow_html(t0["shallow"], "en", False, src_rtl)}</span>
-                    <span class="stamp" aria-hidden="true">4:12 PM</span>
-                  </div>
-                </div>
-                <div class="screen-turn outgoing">
-                  <div class="native-bubble" data-message="practice-here">
-                    <span class="message-text" lang="{esc(code)}"{src_dir_attr}>{render_shallow_html(t1["shallow"], "en", False, src_rtl)}</span>
-                    <span class="stamp" aria-hidden="true"
-                      >4:12 PM<span class="checks">✓✓</span></span
-                    >
-                  </div>
-                </div>
-                <div class="screen-turn incoming">
-                  <div class="native-bubble" data-message="still-english">
-                    <span class="message-text" lang="{esc(code)}"{src_dir_attr}>{render_shallow_html(t2["shallow"], "en", False, src_rtl)}</span>
-                    <span class="stamp" aria-hidden="true">4:13 PM</span>
-                  </div>
-                </div>
-              </div>
-              <div class="compose-area" aria-hidden="true"
-                ><div class="demo-composer"
-                  ><span id="draft-words">{esc(ui.get("draftWord", "Message"))}</span
-                  ><span class="native-send"
-                    ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
-              ></div> </section
-          ></div>
-          <figcaption
-            ><span data-i18n="heroCaption">{esc(ui["caption"])}</span
-            ><button id="demo-playback" type="button" hidden
-              ><svg class="ui-icon" aria-hidden="true" focusable="false">
-                <use href="#i-pause" />
-              </svg>
-              <span>{esc(ui["pause"])}</span></button
-            ></figcaption
-          >
-        </figure>
+{en_hero_demo_html}
       </section>
 
       <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">
@@ -1681,9 +1699,12 @@ def render_english_from_page(src):
       <section class="english-hub shell" id="from-languages" aria-labelledby="from-title">
         <h2 id="from-title" data-i18n="fromTitle">{esc(ui["fromTitle"])}</h2>
         <p data-i18n-html="fromIntro">{ui["fromIntro"]}</p>
-        <ul class="language-list language-list--from" role="list">
-          {from_links_html}
-        </ul>
+        <div class="languages-workbench">
+          <ul class="language-list language-list--from" role="list">
+            {from_links_html}
+          </ul>
+{en_languages_demo_html}
+        </div>
         <div class="english-callout">
           <div class="english-callout-head">
             <h3 data-i18n="otherLangsCta">{esc(ui["otherLangsCta"])}</h3>

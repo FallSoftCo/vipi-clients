@@ -62,14 +62,15 @@ function pairFromUrl(pathname, search) {
   return { fromCode, toCode, isRoot: isRoot && fromCode === 'en' && toCode === 'es' };
 }
 
-function initializeConversation(firstPair, firstUi) {
-  const byId = (id) => document.getElementById(id);
-  const panel = byId('conversation');
-  const history = byId('history');
-  const modePill = byId('mode-toggle');
+function initializeConversation(panel, playback, firstPair, firstUi) {
+  const history = panel.querySelector('.native-history');
+  const modePill = panel.querySelector('.mode-pill');
+  const modeName = panel.querySelector('.demo-mode-name');
+  const draftWords = panel.querySelector('.demo-draft-words');
+  if (!history || !modePill || !modeName || !draftWords || !playback) {
+    return { setPair() {}, setUi() {} };
+  }
   const hand = modePill.querySelector('.gesture');
-  const draftWords = byId('draft-words');
-  const playback = byId('demo-playback');
   let activePair = firstPair;
   let thread = firstPair.thread;
   let ui = firstUi;
@@ -243,7 +244,7 @@ function initializeConversation(firstPair, firstUi) {
   function draw(force = false) {
     panel.dataset.stage = phase;
     panel.classList.toggle('deep-view', modeDeep);
-    byId('mode-name').textContent = modeDeep ? ui.deepName || 'Deep' : ui.shallowName || 'Shallow';
+    modeName.textContent = modeDeep ? ui.deepName || 'Deep' : ui.shallowName || 'Shallow';
     for (const message of thread.slice(Math.max(0, position - 9), position + 1)) {
       const el = rows.get(message.id)?.querySelector('.message-text');
       if (el) drawText(el, message, force);
@@ -391,12 +392,12 @@ function initializeConversation(firstPair, firstUi) {
     }, remaining);
   }
 
-  function reset() {
+  function reset(initialHold = 6500) {
     cancelTick();
     finishModeTransition();
     clearCues();
     step = frames.findIndex((frame) => frame.position === 2);
-    remaining = 6500;
+    remaining = initialHold;
     position = 2;
     playback.hidden = reduced.matches;
     phase = 'read';
@@ -429,7 +430,7 @@ function initializeConversation(firstPair, firstUi) {
       visible = entry.isIntersecting;
       schedule();
     }).observe(panel);
-    reduced.addEventListener('change', reset);
+    reduced.addEventListener('change', () => reset(6500));
     document.addEventListener('visibilitychange', schedule);
     window.addEventListener('pagehide', cancelTick);
     window.addEventListener('pageshow', schedule);
@@ -449,16 +450,14 @@ function initializeConversation(firstPair, firstUi) {
       stream.replaceChildren();
       buildFrames();
       updatePlaybackLabel();
-      reset();
+      reset(900);
     },
     setUi(nextUi) {
       ui = nextUi;
       typingText.data = ui.typing || 'Auntie is typing';
       soundHint.textContent = ui.listenHint || 'Listen';
       if (phase !== 'compose') draftWords.textContent = ui.draftWord || 'Message';
-      byId('mode-name').textContent = modeDeep
-        ? ui.deepName || 'Deep'
-        : ui.shallowName || 'Shallow';
+      modeName.textContent = modeDeep ? ui.deepName || 'Deep' : ui.shallowName || 'Shallow';
       updatePlaybackLabel();
     },
   };
@@ -942,7 +941,11 @@ let currentFrom = initialState.fromCode;
 let currentTo = initialState.toCode;
 let currentIsRoot = initialState.isRoot;
 
-const conversationCtrl = initializeConversation(initialPair, initialUiStrings);
+const conversationCtrls = [...document.querySelectorAll('.native-demo')].map((panel) => {
+  const figure = panel.closest('figure');
+  const playback = figure ? figure.querySelector('.demo-playback') : null;
+  return initializeConversation(panel, playback, initialPair, initialUiStrings);
+});
 const audioCtrl = createAudioController();
 const readingCtrl = initializeReadingDemo(initialUiStrings);
 const waitlistCtrl = initializeWaitlist(initialUiStrings);
@@ -990,7 +993,7 @@ async function applyPair(nextFrom, nextTo, nextRoot, options = {}) {
     );
   }
 
-  conversationCtrl.setPair(pair, immediateUi);
+  for (const ctrl of conversationCtrls) ctrl.setPair(pair, immediateUi);
   audioCtrl.refresh(pair.code, pair.to.n, immediateUi);
   readingCtrl.setUi(immediateUi);
   waitlistCtrl?.setI18n?.(immediateUi);
@@ -1004,7 +1007,7 @@ async function applyPair(nextFrom, nextTo, nextRoot, options = {}) {
   if (token !== activeSwitchToken || !fullLocale) return;
 
   applyLocaleAndPreviews(pair, fullLocale, currentIsRoot);
-  conversationCtrl.setUi(fullLocale);
+  for (const ctrl of conversationCtrls) ctrl.setUi(fullLocale);
   audioCtrl.refresh(pair.code, pair.to.n, fullLocale);
   readingCtrl.setUi(fullLocale);
   waitlistCtrl?.setI18n?.(fullLocale);
@@ -1048,6 +1051,17 @@ if (sourceSelect) {
   });
 }
 
+function maybeScrollLanguagePreview(link) {
+  const section = link.closest('#languages, #from-languages');
+  if (!section) return;
+  const card = section.querySelector('.languages-preview-card');
+  if (!card) return;
+  const rect = card.getBoundingClientRect();
+  if (rect.bottom < 20 || rect.top > window.innerHeight - 20) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  }
+}
+
 document.addEventListener('click', (event) => {
   if (event.defaultPrevented || event.button !== 0) return;
   if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
@@ -1063,12 +1077,14 @@ document.addEventListener('click', (event) => {
   if (cleanPath === '/') {
     event.preventDefault();
     applyPair('en', 'es', true, { push: true, hash });
+    if (!hash) maybeScrollLanguagePreview(link);
     return;
   }
   if (cleanPath === '/learn/english') {
     event.preventDefault();
     const nextFrom = currentFrom === 'en' ? 'es' : currentFrom;
     applyPair(nextFrom, 'en', false, { push: true, hash });
+    if (!hash) maybeScrollLanguagePreview(link);
     return;
   }
   if (cleanPath.startsWith('/learn/english/from/')) {
@@ -1076,6 +1092,7 @@ document.addEventListener('click', (event) => {
     if (meta && meta.src && meta.c !== 'en') {
       event.preventDefault();
       applyPair(meta.c, 'en', false, { push: true, hash });
+      if (!hash) maybeScrollLanguagePreview(link);
     }
     return;
   }
@@ -1085,6 +1102,7 @@ document.addEventListener('click', (event) => {
       event.preventDefault();
       const nextFrom = meta.c === currentFrom ? currentTo : currentFrom;
       applyPair(nextFrom, meta.c, false, { push: true, hash });
+      if (!hash) maybeScrollLanguagePreview(link);
     }
   }
 });
