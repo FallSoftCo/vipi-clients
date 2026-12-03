@@ -690,7 +690,11 @@ def render_target_page(active_lang, is_root=False):
     <meta charset="utf-8" /><meta
       name="viewport"
       content="width=device-width,initial-scale=1"
-    /><meta name="theme-color" content="#fff8ed" />
+    /><meta name="theme-color" content="#fff8ed" media="(prefers-color-scheme: light)" /><meta
+      name="theme-color"
+      content="#211921"
+      media="(prefers-color-scheme: dark)"
+    />
     <title>{esc(title)}</title>
     <meta name="description" content="{esc(desc)}" />
     <link rel="canonical" href="{esc(canonical)}" /><meta
@@ -1350,7 +1354,11 @@ def render_english_from_page(src):
     <meta charset="utf-8" /><meta
       name="viewport"
       content="width=device-width,initial-scale=1"
-    /><meta name="theme-color" content="#fff8ed" />
+    /><meta name="theme-color" content="#fff8ed" media="(prefers-color-scheme: light)" /><meta
+      name="theme-color"
+      content="#211921"
+      media="(prefers-color-scheme: dark)"
+    />
     <title>{esc(title)}</title>
     <meta name="description" content="{esc(desc)}" />
     <link rel="canonical" href="{esc(canonical)}" /><meta
