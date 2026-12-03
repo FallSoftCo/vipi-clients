@@ -8,7 +8,7 @@ import {
   localeUrls,
   pathForPair,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=3ba19f4cbd99';
+} from './demo-conversation.js?v=d1326077430e';
 import { initializeWaitlist } from './waitlist.js?v=b633e88bfdcc';
 
 function escapeHtml(text) {
@@ -62,12 +62,199 @@ function pairFromUrl(pathname, search) {
   return { fromCode, toCode, isRoot: isRoot && fromCode === 'en' && toCode === 'es' };
 }
 
-function initializeConversation(panel, playback, firstPair, firstUi) {
+function bindChatGestures(
+  surface,
+  focusEl,
+  { hasDoubleTap, onTap, onDoubleTap, onHoldStart, onHoldEnd, keyShortAction = 'tap' },
+) {
+  const HOLD_MS = 320;
+  const DOUBLE_TAP_MS = 270;
+  const MOVE_PX = 14;
+
+  let holdTimer = 0;
+  let tapTimer = 0;
+  let keyHoldTimer = 0;
+  let lastTapAt = 0;
+  let suppressDblUntil = 0;
+  let didHold = false;
+  let holding = false;
+  let moved = false;
+  let pressing = false;
+  let downX = 0;
+  let downY = 0;
+  let downTarget = null;
+
+  function stopHold() {
+    if (holding) {
+      holding = false;
+      onHoldEnd?.();
+    }
+  }
+
+  function startHold() {
+    holdTimer = 0;
+    if (tapTimer) {
+      clearTimeout(tapTimer);
+      tapTimer = 0;
+    }
+    lastTapAt = 0;
+    didHold = true;
+    holding = true;
+    onHoldStart?.();
+  }
+
+  function cleanupWindowListeners() {
+    window.removeEventListener('pointerup', onPointerEnd);
+    window.removeEventListener('pointercancel', onPointerCancel);
+  }
+
+  function onPointerEnd() {
+    cleanupWindowListeners();
+    if (!pressing) return;
+    pressing = false;
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+    }
+    if (didHold) {
+      stopHold();
+      return;
+    }
+    if (moved) return;
+
+    const target = downTarget;
+    const now = performance.now();
+    if (hasDoubleTap() && lastTapAt && now - lastTapAt < DOUBLE_TAP_MS) {
+      lastTapAt = 0;
+      if (tapTimer) {
+        clearTimeout(tapTimer);
+        tapTimer = 0;
+      }
+      suppressDblUntil = now + 220;
+      onDoubleTap?.(target);
+      return;
+    }
+
+    if (hasDoubleTap()) {
+      lastTapAt = now;
+      if (tapTimer) clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => {
+        tapTimer = 0;
+        lastTapAt = 0;
+        onTap?.(target);
+      }, DOUBLE_TAP_MS);
+    } else {
+      lastTapAt = 0;
+      onTap?.(target);
+    }
+  }
+
+  function onPointerCancel() {
+    cleanupWindowListeners();
+    pressing = false;
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+    }
+    stopHold();
+  }
+
+  surface.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const interactiveAncestor = event.target.closest?.('a, button, audio, summary, input, select');
+    if (interactiveAncestor && interactiveAncestor !== focusEl) return;
+    pressing = true;
+    didHold = false;
+    moved = false;
+    downX = event.clientX;
+    downY = event.clientY;
+    downTarget = event.target;
+    if (holdTimer) clearTimeout(holdTimer);
+    holdTimer = setTimeout(startHold, HOLD_MS);
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', onPointerCancel);
+  });
+
+  surface.addEventListener('pointermove', (event) => {
+    if (!pressing || moved) return;
+    if (Math.hypot(event.clientX - downX, event.clientY - downY) > MOVE_PX) {
+      moved = true;
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+      stopHold();
+    }
+  });
+
+  surface.addEventListener('dblclick', (event) => {
+    if (!hasDoubleTap()) return;
+    event.preventDefault();
+    if (performance.now() < suppressDblUntil) return;
+    if (tapTimer) {
+      clearTimeout(tapTimer);
+      tapTimer = 0;
+    }
+    lastTapAt = 0;
+    onDoubleTap?.(event.target);
+  });
+
+  surface.addEventListener('contextmenu', (event) => {
+    if (pressing || holding) event.preventDefault();
+  });
+
+  if (focusEl) {
+    focusEl.addEventListener('keydown', (event) => {
+      if (event.key === 's' || event.key === 'S') {
+        if (!event.repeat && hasDoubleTap()) {
+          event.preventDefault();
+          onDoubleTap?.(focusEl);
+        }
+        return;
+      }
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (event.repeat || keyHoldTimer || holding) return;
+      keyHoldTimer = setTimeout(() => {
+        keyHoldTimer = 0;
+        holding = true;
+        onHoldStart?.();
+      }, HOLD_MS);
+    });
+
+    focusEl.addEventListener('keyup', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (keyHoldTimer) {
+        clearTimeout(keyHoldTimer);
+        keyHoldTimer = 0;
+        if (keyShortAction === 'doubleTap' && hasDoubleTap()) onDoubleTap?.(focusEl);
+        else onTap?.(focusEl);
+      } else {
+        stopHold();
+      }
+    });
+
+    focusEl.addEventListener('blur', () => {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+      if (keyHoldTimer) {
+        clearTimeout(keyHoldTimer);
+        keyHoldTimer = 0;
+      }
+      pressing = false;
+      stopHold();
+    });
+  }
+}
+
+function initializeConversation(panel, firstPair, firstUi) {
   const history = panel.querySelector('.native-history');
   const modePill = panel.querySelector('.mode-pill');
   const modeName = panel.querySelector('.demo-mode-name');
   const draftWords = panel.querySelector('.demo-draft-words');
-  if (!history || !modePill || !modeName || !draftWords || !playback) {
+  if (!history || !modePill || !modeName || !draftWords) {
     return { setPair() {}, setUi() {} };
   }
   const hand = modePill.querySelector('.gesture');
@@ -75,8 +262,8 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
   let thread = firstPair.thread;
   let hasReading = thread.some((message) => Boolean(message.reading || message.wordReading));
   let userNative = false;
+  let userHolding = false;
   let ui = firstUi;
-  let userPaused = false;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const stream = document.createElement('div');
   stream.className = 'chat-stream';
@@ -145,7 +332,7 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
 
   function drawText(el, message, force = false) {
     const activeTurn = message === thread[position];
-    const original = phase === 'original' && activeTurn;
+    const original = userHolding || (phase === 'original' && activeTurn);
     const showNative = hasReading && (userNative || (phase === 'native' && activeTurn));
     let face;
     if (original) {
@@ -407,7 +594,7 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
   }
 
   function schedule() {
-    const active = visible && !document.hidden && !reduced.matches && !userPaused;
+    const active = visible && !document.hidden && !reduced.matches && !userHolding;
     panel.classList.toggle('running', active);
     if (!active) {
       cancelTick();
@@ -431,7 +618,6 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
     step = frames.findIndex((frame) => frame.position === 2);
     remaining = initialHold;
     position = 2;
-    playback.hidden = reduced.matches;
     phase = 'read';
     modeDeep = false;
     renderRows();
@@ -440,28 +626,23 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
     schedule();
   }
 
-  function updatePlaybackLabel() {
-    const span = playback.querySelector('span');
-    if (span) {
-      span.textContent = userPaused
-        ? ui.resume || 'Resume animation'
-        : ui.pause || 'Pause animation';
-    }
-    const useEl = playback.querySelector('use');
-    if (useEl) useEl.setAttribute('href', userPaused ? '#i-play' : '#i-pause');
-  }
-
   if ('IntersectionObserver' in window) {
-    history.addEventListener('dblclick', (event) => {
-      if (!hasReading) return;
-      if (!event.target.closest('.native-bubble')) return;
-      userNative = !userNative;
-      draw(true);
-    });
-    playback.addEventListener('click', () => {
-      userPaused = !userPaused;
-      updatePlaybackLabel();
-      schedule();
+    bindChatGestures(history, null, {
+      hasDoubleTap: () => hasReading,
+      onDoubleTap: () => {
+        userNative = !userNative;
+        draw(true);
+      },
+      onHoldStart: () => {
+        userHolding = true;
+        draw(true);
+        schedule();
+      },
+      onHoldEnd: () => {
+        userHolding = false;
+        draw(true);
+        schedule();
+      },
     });
     reset();
     new IntersectionObserver(([entry]) => {
@@ -480,6 +661,7 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
       thread = nextPair.thread;
       hasReading = thread.some((message) => Boolean(message.reading || message.wordReading));
       userNative = false;
+      userHolding = false;
       ui = nextUi;
       typingText.data = ui.typing || 'Auntie is typing';
       soundHint.textContent = ui.listenHint || 'Listen';
@@ -489,7 +671,6 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
       dates.clear();
       stream.replaceChildren();
       buildFrames();
-      updatePlaybackLabel();
       reset(900);
     },
     setUi(nextUi) {
@@ -498,7 +679,6 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
       soundHint.textContent = ui.listenHint || 'Listen';
       if (phase !== 'compose') draftWords.textContent = ui.draftWord || 'Message';
       modeName.textContent = modeDeep ? ui.deepName || 'Deep' : ui.shallowName || 'Shallow';
-      updatePlaybackLabel();
     },
   };
 }
@@ -529,6 +709,7 @@ function initializeImmersionDemos(firstPair, firstUi) {
       return {
         mode,
         bubble,
+        surface: bubble.closest('.mode-phone-body') || bubble,
         copyEl: bubble.querySelector('.bubble-copy'),
         badgeEl: bubble.querySelector('[data-bubble-state]'),
         hintEl: document.querySelector(`[data-gesture-hint="${mode}"]`),
@@ -616,8 +797,8 @@ function initializeImmersionDemos(firstPair, firstUi) {
 
     if (hintEl) {
       hintEl.textContent = scriptAvailable
-        ? ui.gestureScript || 'Tap bubble to hear · 2× tap for script · Hold for original'
-        : ui.gestureRoman || 'Tap bubble to hear · Hold for original';
+        ? ui.gestureScript || 'Tap bubble to hear · 2× tap for script · Hold chat for original'
+        : ui.gestureRoman || 'Tap bubble to hear · Hold chat for original';
     }
 
     const baseDesc =
@@ -735,185 +916,33 @@ function initializeImmersionDemos(firstPair, firstUi) {
     }
   }
 
-  const HOLD_MS = 320;
-  const DOUBLE_TAP_MS = 270;
-  const MOVE_PX = 14;
-
   for (const card of cards) {
-    const { mode, bubble } = card;
+    const { mode, bubble, surface } = card;
     const state = stateByMode[mode];
-    let holdTimer = 0;
-    let tapTimer = 0;
-    let keyHoldTimer = 0;
-    let lastTapAt = 0;
-    let suppressDblUntil = 0;
-    let didHold = false;
-    let moved = false;
-    let pressing = false;
-    let downX = 0;
-    let downY = 0;
-
-    function startHold() {
-      holdTimer = 0;
-      if (tapTimer) {
-        clearTimeout(tapTimer);
-        tapTimer = 0;
-      }
-      lastTapAt = 0;
-      didHold = true;
-      state.holding = true;
-      renderCard(card);
-    }
-
-    function endHold() {
-      if (state.holding) {
-        state.holding = false;
-        renderCard(card);
-      }
-    }
-
-    function cleanupWindowListeners() {
-      window.removeEventListener('pointerup', onPointerEnd);
-      window.removeEventListener('pointercancel', onPointerCancel);
-    }
-
-    function onPointerEnd(event) {
-      cleanupWindowListeners();
-      if (!pressing) return;
-      pressing = false;
-      if (holdTimer) {
-        clearTimeout(holdTimer);
-        holdTimer = 0;
-      }
-      if (didHold) {
-        endHold();
-        return;
-      }
-      if (moved) return;
-
-      const now = performance.now();
-      if (hasScript(mode) && lastTapAt && now - lastTapAt < DOUBLE_TAP_MS) {
-        lastTapAt = 0;
-        if (tapTimer) {
-          clearTimeout(tapTimer);
-          tapTimer = 0;
+    bindChatGestures(surface, bubble, {
+      hasDoubleTap: () => hasScript(mode),
+      onTap: (target) => {
+        clearFeedback(mode);
+        if (target?.closest?.('.immersion-bubble') || target === bubble) {
+          togglePlay(card);
         }
-        suppressDblUntil = now + 220;
+      },
+      onDoubleTap: () => {
+        clearFeedback(mode);
         state.showNative = !state.showNative;
         renderCard(card);
-        return;
-      }
-
-      if (hasScript(mode)) {
-        lastTapAt = now;
-        if (tapTimer) clearTimeout(tapTimer);
-        tapTimer = setTimeout(() => {
-          tapTimer = 0;
-          lastTapAt = 0;
-          togglePlay(card);
-        }, DOUBLE_TAP_MS);
-      } else {
-        // Still allow crisp double-click / double-tap window avoidance only when needed; otherwise play immediately.
-        lastTapAt = 0;
-        togglePlay(card);
-      }
-    }
-
-    function onPointerCancel() {
-      cleanupWindowListeners();
-      pressing = false;
-      if (holdTimer) {
-        clearTimeout(holdTimer);
-        holdTimer = 0;
-      }
-      endHold();
-    }
-
-    bubble.addEventListener('pointerdown', (event) => {
-      if (event.pointerType === 'mouse' && event.button !== 0) return;
-      clearFeedback(mode);
-      pressing = true;
-      didHold = false;
-      moved = false;
-      downX = event.clientX;
-      downY = event.clientY;
-      if (holdTimer) clearTimeout(holdTimer);
-      holdTimer = setTimeout(startHold, HOLD_MS);
-      window.addEventListener('pointerup', onPointerEnd);
-      window.addEventListener('pointercancel', onPointerCancel);
-    });
-
-    bubble.addEventListener('pointermove', (event) => {
-      if (!pressing || moved) return;
-      if (Math.hypot(event.clientX - downX, event.clientY - downY) > MOVE_PX) {
-        moved = true;
-        if (holdTimer) {
-          clearTimeout(holdTimer);
-          holdTimer = 0;
-        }
-        endHold();
-      }
-    });
-
-    bubble.addEventListener('dblclick', (event) => {
-      event.preventDefault();
-      if (performance.now() < suppressDblUntil || !hasScript(mode)) return;
-      if (tapTimer) {
-        clearTimeout(tapTimer);
-        tapTimer = 0;
-      }
-      lastTapAt = 0;
-      state.showNative = !state.showNative;
-      renderCard(card);
-    });
-
-    bubble.addEventListener('contextmenu', (event) => {
-      if (pressing || state.holding) event.preventDefault();
-    });
-
-    bubble.addEventListener('keydown', (event) => {
-      if (event.key === 's' || event.key === 'S') {
-        if (!event.repeat && hasScript(mode)) {
-          event.preventDefault();
-          state.showNative = !state.showNative;
-          renderCard(card);
-        }
-        return;
-      }
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      event.preventDefault();
-      if (event.repeat || keyHoldTimer || state.holding) return;
-      clearFeedback(mode);
-      keyHoldTimer = setTimeout(() => {
-        keyHoldTimer = 0;
+      },
+      onHoldStart: () => {
+        clearFeedback(mode);
         state.holding = true;
         renderCard(card);
-      }, HOLD_MS);
-    });
-
-    bubble.addEventListener('keyup', (event) => {
-      if (event.key !== 'Enter' && event.key !== ' ') return;
-      if (keyHoldTimer) {
-        clearTimeout(keyHoldTimer);
-        keyHoldTimer = 0;
-        togglePlay(card);
-      } else if (state.holding) {
-        state.holding = false;
-        renderCard(card);
-      }
-    });
-
-    bubble.addEventListener('blur', () => {
-      if (holdTimer) {
-        clearTimeout(holdTimer);
-        holdTimer = 0;
-      }
-      if (keyHoldTimer) {
-        clearTimeout(keyHoldTimer);
-        keyHoldTimer = 0;
-      }
-      pressing = false;
-      endHold();
+      },
+      onHoldEnd: () => {
+        if (state.holding) {
+          state.holding = false;
+          renderCard(card);
+        }
+      },
     });
   }
 
@@ -945,34 +974,49 @@ function initializeReadingDemo(firstUi) {
   const bubble = document.getElementById('reading-bubble');
   const text = document.getElementById('reading-text');
   const scriptLabel = document.getElementById('reading-script-label');
-  const toggle = document.getElementById('reading-toggle');
   const meaning = document.getElementById('reading-meaning');
-  if (!tabs.length || !bubble || !text || !scriptLabel || !toggle || !meaning) {
+  const surface = bubble?.closest('.mode-phone-body') || bubble;
+  const badge = bubble?.querySelector('[data-reading-badge]');
+  if (!tabs.length || !bubble || !text || !scriptLabel || !meaning || !surface) {
     return { setUi() {} };
   }
 
   let ui = firstUi;
   let currentCode = tabs.find((t) => t.classList.contains('is-active'))?.dataset.scriptCode || 'ja';
   let showReading = false;
+  let holding = false;
 
   function render() {
     const lang = languages[currentCode] || languages.ja;
     const turn = lang.thread[4];
     scriptLabel.textContent = lang.script || lang.name;
     meaning.textContent = '“' + turn.original + '”';
-    if (showReading && turn.reading) {
+    bubble.classList.toggle('is-holding', holding);
+
+    if (holding) {
+      text.textContent = turn.original;
+      text.lang = 'en';
+      text.dir = 'ltr';
+      if (badge) {
+        badge.textContent = ui.originalBadge || 'Original';
+        badge.hidden = false;
+      }
+    } else if (showReading && turn.reading) {
       text.textContent = turn.reading;
       text.lang = 'en';
       text.dir = 'ltr';
-      toggle.querySelector('span').textContent = (ui.showScriptTpl || 'Show {lang} script').replace(
-        '{lang}',
-        lang.name,
-      );
+      if (badge) {
+        badge.textContent = '';
+        badge.hidden = true;
+      }
     } else {
       text.textContent = turn.deep;
       text.lang = lang.code;
       text.dir = lang.rtl ? 'rtl' : 'ltr';
-      toggle.querySelector('span').textContent = ui.showGuide || 'Show reading guide';
+      if (badge) {
+        badge.textContent = '';
+        badge.hidden = true;
+      }
     }
     bubble.setAttribute('aria-pressed', String(showReading));
     for (const tab of tabs) {
@@ -986,6 +1030,7 @@ function initializeReadingDemo(firstUi) {
     tab.addEventListener('click', () => {
       currentCode = tab.dataset.scriptCode;
       showReading = false;
+      holding = false;
       render();
     });
   }
@@ -995,13 +1040,20 @@ function initializeReadingDemo(firstUi) {
     render();
   }
 
-  toggle.addEventListener('click', flip);
-  bubble.addEventListener('click', flip);
-  bubble.addEventListener('keydown', (event) => {
-    if (event.key === 'Enter' || event.key === ' ') {
-      event.preventDefault();
-      flip();
-    }
+  bindChatGestures(surface, bubble, {
+    hasDoubleTap: () => true,
+    keyShortAction: 'doubleTap',
+    onDoubleTap: flip,
+    onHoldStart: () => {
+      holding = true;
+      render();
+    },
+    onHoldEnd: () => {
+      if (holding) {
+        holding = false;
+        render();
+      }
+    },
   });
 
   return {
@@ -1031,7 +1083,6 @@ function setBubbleReading(bubbleEl, readingText) {
 function computeCopy(pair, loc, isRoot) {
   const from = pair.from;
   const to = pair.to;
-  const auntie = loc.auntie || 'Auntie';
   const toIsEn = to.c === 'en';
   const fromIsEn = from.c === 'en';
 
@@ -1040,8 +1091,6 @@ function computeCopy(pair, loc, isRoot) {
   let waitlistIntro;
   let shallowDesc;
   let deepDesc;
-  let heroCaption;
-  let routeNote;
   let pageTitle;
 
   if (fromIsEn && !toIsEn) {
@@ -1054,12 +1103,6 @@ function computeCopy(pair, loc, isRoot) {
       : (loc.waitlistIntroTpl || '').replace('{target}', to.n);
     shallowDesc = (loc.shallowDescTpl || '').replace('{target}', to.n);
     deepDesc = (loc.deepDescTpl || '').replaceAll('{target}', to.n);
-    heroCaption = isRoot
-      ? 'Auntie texts in Spanish. You see English.'
-      : `Auntie texts in ${to.cp}. You see ${to.n}.`;
-    routeNote = isRoot
-      ? 'Showing Spanish. Pick any of <a href="#languages">55 languages</a>, or <a href="/learn/english/">learn English from any of 58 native languages</a>.'
-      : `Showing <strong>${escapeHtml(to.n)}</strong>. Switch in the header, <a href="#languages">choose any of Vipi’s other 54 languages</a>, or <a href="/learn/english/">learn English from ${escapeHtml(to.n)}</a>.`;
     pageTitle = isRoot ? 'Vipi — Learn a language as you chat.' : `Vipi — ${headline}`;
   } else if (toIsEn) {
     headline = loc.headlineEn || `Learn English from ${from.n} as you chat.`;
@@ -1067,8 +1110,6 @@ function computeCopy(pair, loc, isRoot) {
     waitlistIntro = loc.waitlistIntroEn || '';
     shallowDesc = loc.shallowDescEn || '';
     deepDesc = loc.deepDescEn || '';
-    heroCaption = loc.captionEn || `Auntie writes in ${from.n}. You see English.`;
-    routeNote = loc.routeNoteEn || '';
     pageTitle = loc.pageTitle || `Vipi — ${headline} (${from.nn} → English)`;
   } else {
     headline = loc.headlineAny || `Learn ${to.n} as you chat.`;
@@ -1076,10 +1117,6 @@ function computeCopy(pair, loc, isRoot) {
     waitlistIntro = loc.waitlistIntroAny || '';
     shallowDesc = loc.shallowDescAny || '';
     deepDesc = loc.deepDescAny || '';
-    heroCaption = `${auntie} · ${from.nn} → ${to.n}`;
-    const allTargetsLabel = loc.otherLangsAll || 'All 55 target languages';
-    const targetAnchor = document.getElementById('languages') ? '#languages' : '#from-languages';
-    routeNote = `<strong>${escapeHtml(from.nn)} → ${escapeHtml(to.n)}</strong> · <a href="${targetAnchor}">${escapeHtml(allTargetsLabel)}</a>`;
     pageTitle = `Vipi — ${headline} (${from.nn} → ${to.n})`;
   }
 
@@ -1108,8 +1145,6 @@ function computeCopy(pair, loc, isRoot) {
     waitlistIntro,
     shallowDesc,
     deepDesc,
-    heroCaption,
-    routeNote,
     langHeading,
     langIntro,
     calloutHeading: loc.englishCalloutHead || loc.otherLangsCta,
@@ -1244,11 +1279,9 @@ let currentFrom = initialState.fromCode;
 let currentTo = initialState.toCode;
 let currentIsRoot = initialState.isRoot;
 
-const conversationCtrls = [...document.querySelectorAll('.native-demo')].map((panel) => {
-  const figure = panel.closest('figure');
-  const playback = figure ? figure.querySelector('.demo-playback') : null;
-  return initializeConversation(panel, playback, initialPair, initialUiStrings);
-});
+const conversationCtrls = [...document.querySelectorAll('.native-demo')].map((panel) =>
+  initializeConversation(panel, initialPair, initialUiStrings),
+);
 const immersionCtrl = initializeImmersionDemos(initialPair, initialUiStrings);
 const readingCtrl = initializeReadingDemo(initialUiStrings);
 const waitlistCtrl = initializeWaitlist(initialUiStrings);

@@ -20,22 +20,20 @@
     /><meta property="og:url" content="https://mambovipi.app/learn/czech/" />
     <link rel="icon" href="/assets/icon.png?v=bf9e40e6c920" /><link
       rel="stylesheet"
-      href="/style.css?v=8fb76de60285"
+      href="/style.css?v=34ce55e4ad4b"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=3ba19f4cbd99"
+      href="/demo-conversation.js?v=d1326077430e"
     /><link
       rel="modulepreload"
       href="/waitlist.js?v=b633e88bfdcc"
-    /><script type="module" src="/app.js?v=74ebb0f3a251"></script>
+    /><script type="module" src="/app.js?v=ec760b7f706a"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
       <symbol id="i-arrow-right" viewBox="0 0 24 24">
         <path d="M4 12h16m-6-6 6 6-6 6"></path>
       </symbol>
-      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"></path></symbol>
-      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"></path></symbol>
     </svg>
 
     <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
@@ -82,7 +80,6 @@
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
-          <p class="route-note" data-i18n-html="routeNote">Showing <strong>Czech</strong>. Switch in the header, <a href="#languages">choose any of Vipi’s other 54 languages</a>, or <a href="/learn/english/">learn English from Czech</a>.</p>
         </div>
         <figure class="conversation-example" aria-label="Example conversation with Auntie">
           <div class="conversation-scene">
@@ -169,15 +166,6 @@
                     ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
               ></div> </section
           ></div>
-          <figcaption
-            ><span data-i18n="heroCaption">Auntie texts in English. You see Czech.</span
-            ><button id="demo-playback" class="demo-playback" type="button" hidden
-              ><svg class="ui-icon" aria-hidden="true" focusable="false">
-                <use href="#i-pause" />
-              </svg>
-              <span>Pause animation</span></button
-            ></figcaption
-          >
         </figure>
       </section>
 
@@ -217,7 +205,7 @@
                     ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
                   >
                 </div>
-                <p class="gesture-hint" data-gesture-hint="shallow">Tap bubble to hear · Hold for original</p>
+                <p class="gesture-hint" data-gesture-hint="shallow">Tap bubble to hear · Hold chat for original</p>
                 <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
               </div>
             </div>
@@ -257,7 +245,7 @@
                     ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
                   >
                 </div>
-                <p class="gesture-hint" data-gesture-hint="deep">Tap bubble to hear · Hold for original</p>
+                <p class="gesture-hint" data-gesture-hint="deep">Tap bubble to hear · Hold chat for original</p>
                 <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
               </div>
             </div>
@@ -304,12 +292,12 @@
             </div>
             <div class="mode-phone-body">
               <div
-                class="app-bubble reading-bubble"
+                class="app-bubble immersion-bubble reading-bubble"
                 id="reading-bubble"
                 tabindex="0"
                 role="button"
                 aria-pressed="false"
-                aria-label="Double-tap or click to toggle reading guide"
+                aria-label="Double-tap to toggle reading guide, press and hold for original wording"
               >
                 <span
                   class="bubble-copy"
@@ -318,12 +306,12 @@
                   
                   >晩ごはんにパンを買ってきてくれる？</span
                 >
-                <span class="stamp" aria-hidden="true">4:14 PM</span>
+                <span class="stamp" aria-hidden="true"
+                  ><span class="bubble-state-badge" data-reading-badge hidden></span>4:14 PM</span
+                >
               </div>
               <div class="reading-controls">
-                <button type="button" class="audio-toggle" id="reading-toggle">
-                  <span>Show reading guide</span>
-                </button>
+                <span class="gesture-hint" data-i18n="readingHint">2× tap chat for reading guide · Hold for original</span>
                 <span class="reading-meaning" id="reading-meaning"
                   >“Can you bring the bread for dinner?”</span
                 >
@@ -667,15 +655,6 @@
                     ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
               ></div> </section
           ></div>
-          <figcaption
-            ><span data-i18n="heroCaption">Auntie texts in English. You see Czech.</span
-            ><button class="demo-playback" type="button" hidden
-              ><svg class="ui-icon" aria-hidden="true" focusable="false">
-                <use href="#i-pause" />
-              </svg>
-              <span>Pause animation</span></button
-            ></figcaption
-          >
         </figure>
         </div>
       <div class="english-callout">

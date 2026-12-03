@@ -200,8 +200,9 @@ EN_DEFAULT_UI = {
     "hearSentence": "Hear the sentence",
     "originalBadge": "Original",
     "playingBadge": "Playing",
-    "gestureRoman": "Tap bubble to hear · Hold for original",
-    "gestureScript": "Tap bubble to hear · 2× tap for script · Hold for original",
+    "gestureRoman": "Tap bubble to hear · Hold chat for original",
+    "gestureScript": "Tap bubble to hear · 2× tap for script · Hold chat for original",
+    "readingHint": "2× tap chat for reading guide · Hold for original",
     "unavailableVoiceTpl": "Browser speech is unavailable for {target} here — Vipi speaks all 55 languages locally on your phone (try Spanish here).",
     "hearNoteEn": "Tap any message in the app to hear English spoken locally on your phone.",
     "hearNoteDeepEn": (
@@ -348,8 +349,6 @@ def render_demo_figure(
     shallow_label,
     friday_label,
     draft_word,
-    caption_text,
-    pause_label,
     turns_html,
     is_hero=True,
 ):
@@ -382,7 +381,6 @@ def render_demo_figure(
     mode_name_attr = 'id="mode-name" class="demo-mode-name"' if is_hero else 'class="demo-mode-name"'
     history_attr = 'id="history"' if is_hero else ""
     draft_attr = 'id="draft-words" class="demo-draft-words"' if is_hero else 'class="demo-draft-words"'
-    playback_attr = 'id="demo-playback" class="demo-playback"' if is_hero else 'class="demo-playback"'
     return f"""        <figure class="{figure_class}" {figure_attrs}>
 {scene_html}          <div class="conversation-panel" dir="ltr"
             ><section class="native-demo" {section_attr} aria-labelledby="{title_id}">
@@ -434,15 +432,6 @@ def render_demo_figure(
                     ><svg viewBox="0 0 24 24"><path d="M12 20V4m-8 8 8-8 8 8" /></svg></span></div
               ></div> </section
           ></div>
-          <figcaption
-            ><span data-i18n="heroCaption">{esc(caption_text)}</span
-            ><button {playback_attr} type="button" hidden
-              ><svg class="ui-icon" aria-hidden="true" focusable="false">
-                <use href="#i-pause" />
-              </svg>
-              <span>{esc(pause_label)}</span></button
-            ></figcaption
-          >
         </figure>"""
 
 
@@ -469,11 +458,6 @@ def render_target_page(active_lang, is_root=False):
             "translates the chat and reads it aloud."
         )
         waitlist_intro = "Join the launch list for iPhone and Android. Learn a language with friends, for free."
-        route_note = (
-            '<p class="route-note" data-i18n-html="routeNote">Showing Spanish. Pick any of '
-            '<a href="#languages">55 languages</a>, or '
-            '<a href="/learn/english/">learn English from any of 58 native languages</a>.</p>'
-        )
         lang_heading = "All 55 languages you can learn"
         lang_intro = (
             "Choose any language to see how everyday chats work on Vipi. "
@@ -493,10 +477,6 @@ def render_target_page(active_lang, is_root=False):
             "phone translates the chat into English on your device and reads it aloud."
         )
         waitlist_intro = "Join the launch list for iPhone and Android. Learn English with friends, for free."
-        route_note = (
-            '<p class="route-note" data-i18n-html="routeNote">Showing Spanish → English. Pick your language or '
-            '<a href="#from-languages">choose any of 58 languages</a>.</p>'
-        )
         lang_heading = "Or learn any of 55 other languages"
         lang_intro = (
             "Vipi works both ways. Every account can practice English from 58 familiar languages "
@@ -515,11 +495,6 @@ def render_target_page(active_lang, is_root=False):
             f"translates the chat into {name} on your device and reads it aloud."
         )
         waitlist_intro = f"Join the launch list for iPhone and Android. Learn {name} with friends, for free."
-        route_note = (
-            f'<p class="route-note" data-i18n-html="routeNote">Showing <strong>{esc(name)}</strong>. Switch in the header, '
-            f'<a href="#languages">choose any of Vipi’s other 54 languages</a>, or '
-            f'<a href="/learn/english/">learn English from {esc(name)}</a>.</p>'
-        )
         lang_heading = f"Practice {name}, or any of 55 languages"
         lang_intro = (
             f"Showing {name}. Every Vipi account can switch between all 55 supported "
@@ -540,14 +515,14 @@ def render_target_page(active_lang, is_root=False):
     deep_initial_lang = "en" if deep_has_reading else code
     deep_initial_dir = ' dir="ltr"' if (deep_has_reading or not rtl) else ' dir="rtl"'
     shallow_hint = (
-        "Tap bubble to hear · 2× tap for script · Hold for original"
+        "Tap bubble to hear · 2× tap for script · Hold chat for original"
         if wr
-        else "Tap bubble to hear · Hold for original"
+        else "Tap bubble to hear · Hold chat for original"
     )
     deep_hint = (
-        "Tap bubble to hear · 2× tap for script · Hold for original"
+        "Tap bubble to hear · 2× tap for script · Hold chat for original"
         if deep_has_reading
-        else "Tap bubble to hear · Hold for original"
+        else "Tap bubble to hear · Hold chat for original"
     )
 
     tabs_html, first_script_lang, first_script_turn, first_script_dir = render_reading_tabs(code)
@@ -561,11 +536,6 @@ def render_target_page(active_lang, is_root=False):
         )
     lang_links_html = "\n          ".join(lang_links)
 
-    caption_text = (
-        f"Auntie texts in {counterpart}. You see {name}."
-        if code != "en"
-        else "Auntie texts in Spanish. You see English."
-    )
     s0 = [t0["shallow"][0], wr[0], t0["shallow"][2]] if wr else t0["shallow"]
     s1 = [t1["shallow"][0], wr[1], t1["shallow"][2]] if wr else t1["shallow"]
     s2 = [t2["shallow"][0], wr[2], t2["shallow"][2]] if wr else t2["shallow"]
@@ -599,8 +569,6 @@ def render_target_page(active_lang, is_root=False):
         shallow_label=ui["shallowName"],
         friday_label="Friday",
         draft_word=ui.get("draftWord", "Message"),
-        caption_text=caption_text,
-        pause_label="Pause animation",
         turns_html=hero_turns_html,
         is_hero=True,
     )
@@ -609,8 +577,6 @@ def render_target_page(active_lang, is_root=False):
         shallow_label=ui["shallowName"],
         friday_label="Friday",
         draft_word=ui.get("draftWord", "Message"),
-        caption_text=caption_text,
-        pause_label="Pause animation",
         turns_html=hero_turns_html,
         is_hero=False,
     )
@@ -714,8 +680,6 @@ def render_target_page(active_lang, is_root=False):
       <symbol id="i-arrow-right" viewBox="0 0 24 24">
         <path d="M4 12h16m-6-6 6 6-6 6"></path>
       </symbol>
-      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"></path></symbol>
-      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"></path></symbol>
     </svg>
 
     <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
@@ -743,7 +707,6 @@ def render_target_page(active_lang, is_root=False):
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
-          {route_note}
         </div>
 {hero_demo_html}
       </section>
@@ -866,12 +829,12 @@ def render_target_page(active_lang, is_root=False):
             </div>
             <div class="mode-phone-body">
               <div
-                class="app-bubble reading-bubble"
+                class="app-bubble immersion-bubble reading-bubble"
                 id="reading-bubble"
                 tabindex="0"
                 role="button"
                 aria-pressed="false"
-                aria-label="Double-tap or click to toggle reading guide"
+                aria-label="Double-tap to toggle reading guide, press and hold for original wording"
               >
                 <span
                   class="bubble-copy"
@@ -880,12 +843,12 @@ def render_target_page(active_lang, is_root=False):
                   {first_script_dir}
                   >{esc(first_script_turn["deep"])}</span
                 >
-                <span class="stamp" aria-hidden="true">4:14 PM</span>
+                <span class="stamp" aria-hidden="true"
+                  ><span class="bubble-state-badge" data-reading-badge hidden></span>4:14 PM</span
+                >
               </div>
               <div class="reading-controls">
-                <button type="button" class="audio-toggle" id="reading-toggle">
-                  <span>{esc(ui.get("showGuide", "Show reading guide"))}</span>
-                </button>
+                <span class="gesture-hint" data-i18n="readingHint">2× tap chat for reading guide · Hold for original</span>
                 <span class="reading-meaning" id="reading-meaning"
                   >“{esc(first_script_turn["original"])}”</span
                 >
@@ -1343,8 +1306,6 @@ def render_english_from_page(src):
         shallow_label=ui["shallowName"],
         friday_label=ui["friday"],
         draft_word=ui.get("draftWord", "Message"),
-        caption_text=ui["caption"],
-        pause_label=ui["pause"],
         turns_html=en_turns_html,
         is_hero=True,
     )
@@ -1353,8 +1314,6 @@ def render_english_from_page(src):
         shallow_label=ui["shallowName"],
         friday_label=ui["friday"],
         draft_word=ui.get("draftWord", "Message"),
-        caption_text=ui["caption"],
-        pause_label=ui["pause"],
         turns_html=en_turns_html,
         is_hero=False,
     )
@@ -1395,8 +1354,6 @@ def render_english_from_page(src):
       <symbol id="i-arrow-right" viewBox="0 0 24 24">
         <path d="M4 12h16m-6-6 6 6-6 6"></path>
       </symbol>
-      <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z"></path></symbol>
-      <symbol id="i-pause" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"></path></symbol>
     </svg>
 
     <a class="skip" href="#main" data-i18n="skip">{esc(ui["skip"])}</a>
@@ -1424,7 +1381,6 @@ def render_english_from_page(src):
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
-          <p class="route-note" data-i18n-html="routeNote">{ui["routeNote"]}</p>
         </div>
 {en_hero_demo_html}
       </section>
@@ -1463,7 +1419,7 @@ def render_english_from_page(src):
                     ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
                   >
                 </div>
-                <p class="gesture-hint" data-gesture-hint="shallow">{esc(ui.get("gestureRoman", "Tap bubble to hear · Hold for original"))}</p>
+                <p class="gesture-hint" data-gesture-hint="shallow">{esc(ui.get("gestureRoman", "Tap bubble to hear · Hold chat for original"))}</p>
                 <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
               </div>
             </div>
@@ -1501,7 +1457,7 @@ def render_english_from_page(src):
                     ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
                   >
                 </div>
-                <p class="gesture-hint" data-gesture-hint="deep">{esc(ui.get("gestureRoman", "Tap bubble to hear · Hold for original"))}</p>
+                <p class="gesture-hint" data-gesture-hint="deep">{esc(ui.get("gestureRoman", "Tap bubble to hear · Hold chat for original"))}</p>
                 <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
               </div>
             </div>
@@ -1531,12 +1487,12 @@ def render_english_from_page(src):
             </div>
             <div class="mode-phone-body">
               <div
-                class="app-bubble reading-bubble"
+                class="app-bubble immersion-bubble reading-bubble"
                 id="reading-bubble"
                 tabindex="0"
                 role="button"
                 aria-pressed="false"
-                aria-label="Double-tap or click to toggle reading guide"
+                aria-label="Double-tap to toggle reading guide, press and hold for original wording"
               >
                 <span
                   class="bubble-copy"
@@ -1545,12 +1501,12 @@ def render_english_from_page(src):
                   {first_script_dir}
                   >{esc(first_script_turn["deep"])}</span
                 >
-                <span class="stamp" aria-hidden="true">4:14 PM</span>
+                <span class="stamp" aria-hidden="true"
+                  ><span class="bubble-state-badge" data-reading-badge hidden></span>4:14 PM</span
+                >
               </div>
               <div class="reading-controls">
-                <button type="button" class="audio-toggle" id="reading-toggle">
-                  <span>{esc(ui.get("showGuide", "Show reading guide"))}</span>
-                </button>
+                <span class="gesture-hint" data-i18n="readingHint">2× tap chat for reading guide · Hold for original</span>
                 <span class="reading-meaning" id="reading-meaning"
                   >“{esc(first_script_turn["original"])}”</span
                 >
@@ -1849,8 +1805,6 @@ def build_locale_payload(code):
     payload["waitlistIntroEn"] = ui["waitlistIntro"]
     payload["shallowDescEn"] = ui["shallowDesc"]
     payload["deepDescEn"] = ui["deepDesc"]
-    payload["routeNoteEn"] = ui["routeNote"]
-    payload["captionEn"] = ui["caption"]
     payload["headlineAny"] = h_any
     payload["leadAny"] = l_any
     payload["waitlistIntroAny"] = w_any
@@ -1995,9 +1949,6 @@ def build():
         locale_urls[code] = f"/locales/{code}.json?v=000000000000"
 
     ui_keys = (
-        "pause",
-        "resume",
-        "pauseAudio",
         "typing",
         "listenHint",
         "draftWord",
@@ -2006,8 +1957,6 @@ def build():
         "gestureRoman",
         "gestureScript",
         "unavailableVoiceTpl",
-        "showGuide",
-        "showScriptTpl",
         "savingBtn",
         "savingStatus",
         "savedBtn",
