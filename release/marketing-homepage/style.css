@@ -714,6 +714,7 @@ h2 {
   padding: clamp(0.85rem, 2.4vw, 1.35rem) clamp(0.8rem, 2.4vw, 1.35rem) 0.55rem;
   position: sticky;
   top: 1.5rem;
+  scroll-margin-top: 1rem;
 }
 .conversation-scene {
   height: clamp(7.8rem, 13vw, 11.8rem);

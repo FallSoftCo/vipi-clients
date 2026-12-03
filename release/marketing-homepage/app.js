@@ -1057,8 +1057,8 @@ function maybeScrollLanguagePreview(link) {
   const card = section.querySelector('.languages-preview-card');
   if (!card) return;
   const rect = card.getBoundingClientRect();
-  if (rect.bottom < 20 || rect.top > window.innerHeight - 20) {
-    card.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+  if (rect.top < 0 || rect.bottom > window.innerHeight) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
   }
 }
 
