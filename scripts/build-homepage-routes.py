@@ -198,6 +198,11 @@ EN_DEFAULT_UI = {
     "seeOriginal": "See what Auntie wrote",
     "hearWord": "Hear the word",
     "hearSentence": "Hear the sentence",
+    "originalBadge": "Original",
+    "playingBadge": "Playing",
+    "gestureRoman": "Tap bubble to hear · Hold for original",
+    "gestureScript": "Tap bubble to hear · 2× tap for script · Hold for original",
+    "unavailableVoiceTpl": "Browser speech is unavailable for {target} here — Vipi speaks all 55 languages locally on your phone (try Spanish here).",
     "hearNoteEn": "Tap any message in the app to hear English spoken locally on your phone.",
     "hearNoteDeepEn": (
         "On iPhone and Android, Vipi speaks English aloud locally without sending audio to a "
@@ -278,7 +283,7 @@ EN_DEFAULT_UI = {
     ),
     "langHeadingRoot": "All 55 languages you can learn",
     "langIntroRoot": (
-        "Pick any language to preview its conversation demo and share its link. "
+        "Choose any language to see how everyday chats work on Vipi. "
         "Availability depends on your phone and the language you write in; some languages "
         "and voices need a download."
     ),
@@ -289,16 +294,16 @@ EN_DEFAULT_UI = {
     ),
     "langHeadingTpl": "Practice {target}, or any of 55 languages",
     "langIntroTpl": (
-        "You’re previewing {target}. Every Vipi account can switch between all 55 supported "
-        "languages anytime, or set a different language per chat. Pick another language "
-        "below to preview it."
+        "Showing {target}. Every Vipi account can switch between all 55 supported "
+        "languages anytime, or set a different language per chat — choose any language "
+        "to explore it."
     ),
     "englishCalloutHead": "Learning English? Practice from any of 58 native languages",
     "englishCalloutLink": "Open the English hub",
     "fromTitle": "Learn English from 58 languages",
     "fromIntro": (
-        "Choose the language you already speak to open a localized English learning page and "
-        "share its link."
+        "Choose the language you already speak to read this page in your language and "
+        "see English chats translated for you."
     ),
     "otherLangsCta": "Learning another language?",
     "otherLangsAll": "All 55 target languages",
@@ -465,13 +470,13 @@ def render_target_page(active_lang, is_root=False):
         )
         waitlist_intro = "Join the launch list for iPhone and Android. Learn a language with friends, for free."
         route_note = (
-            '<p class="route-note" data-i18n-html="routeNote">Previewing Spanish. Pick any of '
+            '<p class="route-note" data-i18n-html="routeNote">Showing Spanish. Pick any of '
             '<a href="#languages">55 languages</a>, or '
             '<a href="/learn/english/">learn English from any of 58 native languages</a>.</p>'
         )
         lang_heading = "All 55 languages you can learn"
         lang_intro = (
-            "Pick any language to preview its conversation demo and share its link. "
+            "Choose any language to see how everyday chats work on Vipi. "
             "Availability depends on your phone and the language you write in; some languages "
             "and voices need a download."
         )
@@ -517,9 +522,9 @@ def render_target_page(active_lang, is_root=False):
         )
         lang_heading = f"Practice {name}, or any of 55 languages"
         lang_intro = (
-            f"You’re previewing {name}. Every Vipi account can switch between all 55 supported "
-            f"languages anytime, or set a different language per chat. Pick another language "
-            f"below to preview it."
+            f"Showing {name}. Every Vipi account can switch between all 55 supported "
+            f"languages anytime, or set a different language per chat — choose any language "
+            f"to explore it."
         )
 
     known_code = "es" if is_english_hub else "en"
@@ -527,60 +532,23 @@ def render_target_page(active_lang, is_root=False):
 
     t0, t1, t2 = active_lang["thread"][0], active_lang["thread"][1], active_lang["thread"][2]
     bread = active_lang["thread"][4]
-    shallow_html = render_shallow_html(bread["shallow"], code, rtl)
-    deep_reading_html = (
-        f'<span class="bubble-reading">{esc(bread["reading"])}</span>'
-        if bread.get("reading")
-        else ""
+    wr = WORD_READINGS.get(code)
+    bread_shallow = [bread["shallow"][0], wr[4], bread["shallow"][2]] if wr else bread["shallow"]
+    shallow_html = render_shallow_html(bread_shallow, "en" if wr else code, False if wr else rtl)
+    deep_has_reading = bool(bread.get("reading"))
+    deep_initial_text = bread["reading"] if deep_has_reading else bread["deep"]
+    deep_initial_lang = "en" if deep_has_reading else code
+    deep_initial_dir = ' dir="ltr"' if (deep_has_reading or not rtl) else ' dir="rtl"'
+    shallow_hint = (
+        "Tap bubble to hear · 2× tap for script · Hold for original"
+        if wr
+        else "Tap bubble to hear · Hold for original"
     )
-
-    if code == "es":
-        shallow_audio = """<div class="pronunciation-slot" id="shallow-audio-slot"><div class="pronunciation" data-pronunciation>
-              <button class="audio-toggle" type="button" hidden>
-                <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
-                <span>Hear the word</span>
-              </button>
-              <audio controls preload="none" aria-label="Spanish pronunciation of pan">
-                <source src="/assets/voice/pan-8d37837e74.mp3" type="audio/mpeg" />
-                <a href="/assets/voice/pan-8d37837e74.mp3">Hear the word</a>
-              </audio>
-              <span class="audio-feedback" role="status"></span>
-            </div></div>"""
-        deep_audio = """<div class="pronunciation-slot" id="deep-audio-slot"><div class="pronunciation" data-pronunciation>
-              <button class="audio-toggle" type="button" hidden>
-                <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
-                <span>Hear the sentence</span>
-              </button>
-              <audio controls preload="none" aria-label="Spanish pronunciation of the full message">
-                <source src="/assets/voice/bread-request-3ec8fb0d4a.mp3" type="audio/mpeg" />
-                <a href="/assets/voice/bread-request-3ec8fb0d4a.mp3">Hear the sentence</a>
-              </audio>
-              <span class="audio-feedback" role="status"></span>
-            </div></div>"""
-    elif code == "en":
-        shallow_audio = """<div class="pronunciation-slot" id="shallow-audio-slot"><div class="pronunciation" data-speak-wrap>
-              <button class="audio-toggle" type="button" data-speak="bread" hidden>
-                <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
-                <span>Hear the word</span>
-              </button>
-              <span class="voice-note" data-speak-fallback>Tap any message in the app to hear English spoken locally on your phone.</span>
-            </div></div>"""
-        deep_audio = """<div class="pronunciation-slot" id="deep-audio-slot"><div class="pronunciation" data-speak-wrap>
-              <button class="audio-toggle" type="button" data-speak="Can you bring the bread for dinner?" hidden>
-                <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
-                <span>Hear the sentence</span>
-              </button>
-              <span class="voice-note" data-speak-fallback>On iPhone and Android, Vipi speaks English aloud locally without sending audio to a translation server.</span>
-            </div></div>"""
-    else:
-        shallow_audio = (
-            f'<div class="pronunciation-slot" id="shallow-audio-slot"><p class="voice-note">Tap any message in the app to hear '
-            f'{esc(name)} spoken locally. <a href="/learn/spanish/#immersion">Hear Spanish sample</a>.</p></div>'
-        )
-        deep_audio = (
-            f'<div class="pronunciation-slot" id="deep-audio-slot"><p class="voice-note">On iPhone and Android, Vipi speaks {esc(name)} aloud '
-            f'on your phone without sending audio to a translation server.</p></div>'
-        )
+    deep_hint = (
+        "Tap bubble to hear · 2× tap for script · Hold for original"
+        if deep_has_reading
+        else "Tap bubble to hear · Hold for original"
+    )
 
     tabs_html, first_script_lang, first_script_turn, first_script_dir = render_reading_tabs(code)
 
@@ -598,7 +566,6 @@ def render_target_page(active_lang, is_root=False):
         if code != "en"
         else "Auntie texts in Spanish. You see English."
     )
-    wr = WORD_READINGS.get(code)
     s0 = [t0["shallow"][0], wr[0], t0["shallow"][2]] if wr else t0["shallow"]
     s1 = [t1["shallow"][0], wr[1], t1["shallow"][2]] if wr else t1["shallow"]
     s2 = [t2["shallow"][0], wr[2], t2["shallow"][2]] if wr else t2["shallow"]
@@ -804,11 +771,21 @@ def render_target_page(active_lang, is_root=False):
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble">
+                <div
+                  class="app-bubble immersion-bubble"
+                  id="shallow-bubble"
+                  data-immersion-bubble="shallow"
+                  tabindex="0"
+                  role="button"
+                  aria-label="Tap to hear the practiced word, press and hold for original wording"
+                >
                   <span class="bubble-copy" data-preview="bread-shallow">{shallow_html}</span>
-                  <span class="stamp" aria-hidden="true">4:14 PM</span>
-                </blockquote>
-                {shallow_audio}
+                  <span class="stamp" aria-hidden="true"
+                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
+                  >
+                </div>
+                <p class="gesture-hint" data-gesture-hint="shallow">{esc(shallow_hint)}</p>
+                <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
               </div>
             </div>
             <h3 data-i18n="shallowHeading">Shallow Immersion</h3>
@@ -832,16 +809,23 @@ def render_target_page(active_lang, is_root=False):
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble" data-preview="bread-deep-wrap" lang="{esc(code)}"{dir_attr}>
-                  <span class="bubble-copy" data-preview="bread-deep">{esc(bread["deep"])}</span>
-                  {deep_reading_html}
-                  <span class="stamp" aria-hidden="true">4:14 PM</span>
-                </blockquote>
-                {deep_audio}
-                <details class="original-message">
-                  <summary data-i18n="seeOriginal">See what Auntie wrote</summary>
-                  <p data-preview="bread-original">{esc(bread["original"])}</p>
-                </details>
+                <div
+                  class="app-bubble immersion-bubble"
+                  id="deep-bubble"
+                  data-immersion-bubble="deep"
+                  data-preview="bread-deep-wrap"
+                  tabindex="0"
+                  role="button"
+                  aria-label="Tap to hear the message, press and hold for original wording"
+                  lang="{esc(deep_initial_lang)}"{deep_initial_dir}
+                >
+                  <span class="bubble-copy" data-preview="bread-deep">{esc(deep_initial_text)}</span>
+                  <span class="stamp" aria-hidden="true"
+                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
+                  >
+                </div>
+                <p class="gesture-hint" data-gesture-hint="deep">{esc(deep_hint)}</p>
+                <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
               </div>
             </div>
             <h3 data-i18n="deepHeading">Deep Immersion</h3>
@@ -1274,7 +1258,7 @@ def ui_for_source(src):
         "verified": "✓ Verified",
         "zuckerFree": "<strong>Certified Zucker Free.</strong> No advertising pixels, no behavioral profiling, and no third-party analytics cookies.",
         "fromTitle": "Learn English from 58 languages",
-        "fromIntro": 'Choose the language you already speak to preview a localized demo and share its link, or explore <a href="/#languages">all 55 languages you can learn on Vipi</a>.',
+        "fromIntro": 'Choose the language you already speak to read this page in your language, or explore <a href="/#languages">all 55 languages you can learn on Vipi</a>.',
         "inspirationTitle": "What inspired Vipi",
         "inspirationP1": "Research on second-language acquisition finds that people pick up vocabulary naturally when they read or listen for meaning and encounter words repeatedly in context.",
         "inspirationP2": "Vipi also draws on Doug Engelbart’s 1962 idea of augmenting human intellect: software that assists you while you’re in the middle of a real task.",
@@ -1465,17 +1449,22 @@ def render_english_from_page(src):
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble" lang="{esc(code)}"{src_dir_attr}>
+                <div
+                  class="app-bubble immersion-bubble"
+                  id="shallow-bubble"
+                  data-immersion-bubble="shallow"
+                  tabindex="0"
+                  role="button"
+                  aria-label="Tap to hear the practiced word, press and hold for original wording"
+                  lang="{esc(code)}"{src_dir_attr}
+                >
                   <span class="bubble-copy" data-preview="bread-shallow">{shallow_html}</span>
-                  <span class="stamp" aria-hidden="true">4:14 PM</span>
-                </blockquote>
-                <div class="pronunciation-slot" id="shallow-audio-slot"><div class="pronunciation" data-speak-wrap>
-                  <button class="audio-toggle" type="button" data-speak="bread" hidden>
-                    <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
-                    <span>{esc(ui["hearWord"])}</span>
-                  </button>
-                  <span class="voice-note" data-speak-fallback>{esc(ui["hearNote"])}</span>
-                </div></div>
+                  <span class="stamp" aria-hidden="true"
+                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
+                  >
+                </div>
+                <p class="gesture-hint" data-gesture-hint="shallow">{esc(ui.get("gestureRoman", "Tap bubble to hear · Hold for original"))}</p>
+                <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
               </div>
             </div>
             <h3 data-i18n="shallowHeading">{esc(ui["shallowHeading"])}</h3>
@@ -1496,21 +1485,24 @@ def render_english_from_page(src):
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble" data-preview="bread-deep-wrap" lang="en" dir="ltr">
+                <div
+                  class="app-bubble immersion-bubble"
+                  id="deep-bubble"
+                  data-immersion-bubble="deep"
+                  data-preview="bread-deep-wrap"
+                  tabindex="0"
+                  role="button"
+                  aria-label="Tap to hear the message, press and hold for original wording"
+                  lang="en"
+                  dir="ltr"
+                >
                   <span class="bubble-copy" data-preview="bread-deep">{esc(bread["deep"])}</span>
-                  <span class="stamp" aria-hidden="true">4:14 PM</span>
-                </blockquote>
-                <div class="pronunciation-slot" id="deep-audio-slot"><div class="pronunciation" data-speak-wrap>
-                  <button class="audio-toggle" type="button" data-speak="Can you bring the bread for dinner?" hidden>
-                    <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
-                    <span>{esc(ui["hearSentence"])}</span>
-                  </button>
-                  <span class="voice-note" data-speak-fallback>{esc(ui["hearNote"])}</span>
-                </div></div>
-                <details class="original-message">
-                  <summary data-i18n="seeOriginal">{esc(ui["seeOriginal"])}</summary>
-                  <p data-preview="bread-original" lang="{esc(code)}"{src_dir_attr}>{esc(bread["original"])}</p>
-                </details>
+                  <span class="stamp" aria-hidden="true"
+                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
+                  >
+                </div>
+                <p class="gesture-hint" data-gesture-hint="deep">{esc(ui.get("gestureRoman", "Tap bubble to hear · Hold for original"))}</p>
+                <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
               </div>
             </div>
             <h3 data-i18n="deepHeading">{esc(ui["deepHeading"])}</h3>
@@ -2009,6 +2001,11 @@ def build():
         "typing",
         "listenHint",
         "draftWord",
+        "originalBadge",
+        "playingBadge",
+        "gestureRoman",
+        "gestureScript",
+        "unavailableVoiceTpl",
         "showGuide",
         "showScriptTpl",
         "savingBtn",

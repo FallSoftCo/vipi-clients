@@ -20,14 +20,14 @@
     /><meta property="og:url" content="https://mambovipi.app/learn/english/from/korean/" />
     <link rel="icon" href="/assets/icon.png?v=bf9e40e6c920" /><link
       rel="stylesheet"
-      href="/style.css?v=c55415a7fe01"
+      href="/style.css?v=8fb76de60285"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=cde254d1632e"
+      href="/demo-conversation.js?v=3ba19f4cbd99"
     /><link
       rel="modulepreload"
       href="/waitlist.js?v=b633e88bfdcc"
-    /><script type="module" src="/app.js?v=2f9fda9e7af2"></script>
+    /><script type="module" src="/app.js?v=74ebb0f3a251"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -198,17 +198,22 @@
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble" lang="ko">
+                <div
+                  class="app-bubble immersion-bubble"
+                  id="shallow-bubble"
+                  data-immersion-bubble="shallow"
+                  tabindex="0"
+                  role="button"
+                  aria-label="Tap to hear the practiced word, press and hold for original wording"
+                  lang="ko"
+                >
                   <span class="bubble-copy" data-preview="bread-shallow"><span>저녁 식사에 <mark lang="en" dir="ltr">bread</mark> 좀 사 올래?</span></span>
-                  <span class="stamp" aria-hidden="true">4:14 PM</span>
-                </blockquote>
-                <div class="pronunciation-slot" id="shallow-audio-slot"><div class="pronunciation" data-speak-wrap>
-                  <button class="audio-toggle" type="button" data-speak="bread" hidden>
-                    <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
-                    <span>단어 듣기</span>
-                  </button>
-                  <span class="voice-note" data-speak-fallback>앱에서 메시지를 누르면 휴대폰의 로컬 음성으로 영어 발음을 바로 들을 수 있어요.</span>
-                </div></div>
+                  <span class="stamp" aria-hidden="true"
+                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
+                  >
+                </div>
+                <p class="gesture-hint" data-gesture-hint="shallow">Tap bubble to hear · Hold for original</p>
+                <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
               </div>
             </div>
             <h3 data-i18n="shallowHeading">얕은 물 모드</h3>
@@ -229,21 +234,24 @@
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble" data-preview="bread-deep-wrap" lang="en" dir="ltr">
+                <div
+                  class="app-bubble immersion-bubble"
+                  id="deep-bubble"
+                  data-immersion-bubble="deep"
+                  data-preview="bread-deep-wrap"
+                  tabindex="0"
+                  role="button"
+                  aria-label="Tap to hear the message, press and hold for original wording"
+                  lang="en"
+                  dir="ltr"
+                >
                   <span class="bubble-copy" data-preview="bread-deep">Can you bring the bread for dinner?</span>
-                  <span class="stamp" aria-hidden="true">4:14 PM</span>
-                </blockquote>
-                <div class="pronunciation-slot" id="deep-audio-slot"><div class="pronunciation" data-speak-wrap>
-                  <button class="audio-toggle" type="button" data-speak="Can you bring the bread for dinner?" hidden>
-                    <svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>
-                    <span>문장 듣기</span>
-                  </button>
-                  <span class="voice-note" data-speak-fallback>앱에서 메시지를 누르면 휴대폰의 로컬 음성으로 영어 발음을 바로 들을 수 있어요.</span>
-                </div></div>
-                <details class="original-message">
-                  <summary data-i18n="seeOriginal">이모가 보낸 원문 보기</summary>
-                  <p data-preview="bread-original" lang="ko">저녁 식사에 빵 좀 사 올래?</p>
-                </details>
+                  <span class="stamp" aria-hidden="true"
+                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
+                  >
+                </div>
+                <p class="gesture-hint" data-gesture-hint="deep">Tap bubble to hear · Hold for original</p>
+                <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
               </div>
             </div>
             <h3 data-i18n="deepHeading">깊은 물 모드</h3>

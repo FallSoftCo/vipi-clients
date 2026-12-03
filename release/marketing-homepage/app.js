@@ -8,7 +8,7 @@ import {
   localeUrls,
   pathForPair,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=cde254d1632e';
+} from './demo-conversation.js?v=3ba19f4cbd99';
 import { initializeWaitlist } from './waitlist.js?v=b633e88bfdcc';
 
 function escapeHtml(text) {
@@ -177,19 +177,13 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
     }
     el.lang = activePair.baseCode;
     el.dir = activePair.baseRtl ? 'rtl' : 'ltr';
-    const [before, word, after] = message.shallow;
-    if (!word) {
-      el.textContent = before + after;
-      return;
-    }
-    const useReadingWord = face === 'shallow-reading';
-    const displayWord = useReadingWord ? message.wordReading : word;
-    const mark = document.createElement('mark');
-    mark.lang = useReadingWord ? 'en' : activePair.code;
-    mark.dir = useReadingWord ? 'ltr' : activePair.rtl ? 'rtl' : 'ltr';
-    mark.textContent = displayWord;
-    if (/^\p{L}+$/u.test(displayWord)) mark.className = 'single-word';
-    el.replaceChildren(before, mark, after);
+    renderShallowContent(
+      el,
+      message.shallow,
+      activePair,
+      face === 'shallow-reading',
+      message.wordReading,
+    );
   }
 
   function bubble(m) {
@@ -509,141 +503,437 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
   };
 }
 
-function createAudioController() {
+function renderShallowContent(el, shallow, pair, useReadingWord = false, wordReading = '') {
+  const [before, word, after] = shallow;
+  el.lang = pair.baseCode;
+  el.dir = pair.baseRtl ? 'rtl' : 'ltr';
+  if (!word) {
+    el.textContent = before + after;
+    return null;
+  }
+  const displayWord = useReadingWord && wordReading ? wordReading : word;
+  const mark = document.createElement('mark');
+  mark.lang = useReadingWord && wordReading ? 'en' : pair.code;
+  mark.dir = useReadingWord && wordReading ? 'ltr' : pair.rtl ? 'rtl' : 'ltr';
+  mark.textContent = displayWord;
+  if (/^\p{L}+$/u.test(displayWord)) mark.className = 'single-word';
+  el.replaceChildren(before, mark, after);
+  return mark;
+}
+
+function initializeImmersionDemos(firstPair, firstUi) {
+  const cards = ['shallow', 'deep']
+    .map((mode) => {
+      const bubble = document.querySelector(`[data-immersion-bubble="${mode}"]`);
+      if (!bubble) return null;
+      return {
+        mode,
+        bubble,
+        copyEl: bubble.querySelector('.bubble-copy'),
+        badgeEl: bubble.querySelector('[data-bubble-state]'),
+        hintEl: document.querySelector(`[data-gesture-hint="${mode}"]`),
+        feedbackEl: document.querySelector(`[data-bubble-feedback="${mode}"]`),
+      };
+    })
+    .filter(Boolean);
+
+  if (!cards.length) {
+    return { setPair() {}, setUi() {} };
+  }
+
+  let pair = firstPair;
+  let ui = firstUi;
   let currentAudio = null;
-  let lastRenderKey = `${initialPair.code}|${initialUiStrings.hearWord || ''}|${initialUiStrings.hearSentence || ''}`;
+  let playingMode = null;
+  let speechTimer = 0;
 
-  function bindMp3(container, ui) {
-    const audio = container.querySelector('audio');
-    const button = container.querySelector('button');
-    if (!audio || !button) return;
-    const label = button.querySelector('span');
-    const playLabel = label.textContent.trim();
-    const feedback = container.querySelector('.audio-feedback');
-    if (!audio.canPlayType('audio/mpeg')) return;
+  const stateByMode = {
+    shallow: { showNative: false, holding: false },
+    deep: { showNative: false, holding: false },
+  };
 
-    audio.hidden = true;
-    button.hidden = false;
-    function updateButton() {
-      label.textContent = audio.paused ? playLabel : ui.pauseAudio || 'Pause audio';
-      button.querySelector('use').setAttribute('href', audio.paused ? '#i-play' : '#i-pause');
-    }
-    audio.addEventListener('play', () => {
-      if (currentAudio && currentAudio !== audio) currentAudio.pause();
-      currentAudio = audio;
-      updateButton();
-    });
-    audio.addEventListener('pause', updateButton);
-    audio.addEventListener('ended', updateButton);
-    button.addEventListener('click', async () => {
-      if (!audio.paused) {
-        audio.pause();
-        return;
+  function hasScript(mode) {
+    const bread = pair.thread[4];
+    return mode === 'shallow' ? Boolean(bread.wordReading) : Boolean(bread.reading);
+  }
+
+  function renderCard(card) {
+    const { mode, bubble, copyEl, badgeEl, hintEl } = card;
+    const state = stateByMode[mode];
+    const bread = pair.thread[4];
+    const scriptAvailable = hasScript(mode);
+    const playing = playingMode === mode;
+
+    bubble.classList.toggle('is-holding', state.holding);
+    bubble.classList.toggle('is-playing', playing);
+    bubble.classList.toggle('has-script', scriptAvailable);
+
+    if (copyEl) {
+      if (state.holding) {
+        bubble.lang = pair.baseCode;
+        bubble.dir = pair.baseRtl ? 'rtl' : 'ltr';
+        copyEl.lang = pair.baseCode;
+        copyEl.dir = pair.baseRtl ? 'rtl' : 'ltr';
+        copyEl.textContent = bread.original;
+      } else if (mode === 'shallow') {
+        bubble.removeAttribute('lang');
+        bubble.removeAttribute('dir');
+        const mark = renderShallowContent(
+          copyEl,
+          bread.shallow,
+          pair,
+          scriptAvailable && !state.showNative,
+          bread.wordReading,
+        );
+        if (mark && playing) mark.classList.add('is-speaking');
+      } else {
+        const useReading = scriptAvailable && !state.showNative;
+        const lang = useReading ? 'en' : pair.code;
+        const dir = useReading ? 'ltr' : pair.rtl ? 'rtl' : 'ltr';
+        bubble.lang = lang;
+        bubble.dir = dir;
+        copyEl.lang = lang;
+        copyEl.dir = dir;
+        copyEl.textContent = useReading ? bread.reading : bread.deep;
       }
-      feedback.textContent = '';
+    }
+
+    if (badgeEl) {
+      if (state.holding) {
+        badgeEl.textContent = ui.originalBadge || 'Original';
+        badgeEl.hidden = false;
+      } else if (playing) {
+        badgeEl.textContent = ui.playingBadge || 'Playing';
+        badgeEl.hidden = false;
+      } else if (scriptAvailable && state.showNative) {
+        badgeEl.textContent = pair.to.n;
+        badgeEl.hidden = false;
+      } else {
+        badgeEl.textContent = '';
+        badgeEl.hidden = true;
+      }
+    }
+
+    if (hintEl) {
+      hintEl.textContent = scriptAvailable
+        ? ui.gestureScript || 'Tap bubble to hear · 2× tap for script · Hold for original'
+        : ui.gestureRoman || 'Tap bubble to hear · Hold for original';
+    }
+
+    const baseDesc =
+      mode === 'shallow'
+        ? 'Tap to hear the practiced word, press and hold for original wording'
+        : 'Tap to hear the message, press and hold for original wording';
+    bubble.setAttribute(
+      'aria-label',
+      scriptAvailable ? `${baseDesc}, double-tap to switch script` : baseDesc,
+    );
+  }
+
+  function renderAll() {
+    for (const card of cards) renderCard(card);
+  }
+
+  function clearFeedback(mode) {
+    for (const card of cards) {
+      if (!mode || card.mode === mode) {
+        if (card.feedbackEl) card.feedbackEl.textContent = '';
+      }
+    }
+  }
+
+  function stopPlayback() {
+    if (speechTimer) {
+      clearTimeout(speechTimer);
+      speechTimer = 0;
+    }
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (playingMode) {
+      playingMode = null;
+      renderAll();
+    }
+  }
+
+  async function togglePlay(card) {
+    const { mode, feedbackEl } = card;
+    const wasSame = playingMode === mode;
+    stopPlayback();
+    clearFeedback();
+    if (wasSame) return;
+
+    const bread = pair.thread[4];
+    if (pair.code === 'es') {
+      const mp3 =
+        mode === 'deep'
+          ? '/assets/voice/bread-request-3ec8fb0d4a.mp3'
+          : '/assets/voice/pan-8d37837e74.mp3';
+      const audio = new Audio(mp3);
+      currentAudio = audio;
+      playingMode = mode;
+      renderCard(card);
+      const finish = () => {
+        if (currentAudio === audio) {
+          currentAudio = null;
+          if (playingMode === mode) playingMode = null;
+          renderCard(card);
+        }
+      };
+      audio.addEventListener('pause', finish);
+      audio.addEventListener('ended', finish);
       try {
         await audio.play();
       } catch (error) {
-        if (error.name !== 'AbortError')
-          feedback.textContent = 'Couldn’t play the sample. Try again.';
+        finish();
+        if (error.name !== 'AbortError' && feedbackEl) {
+          feedbackEl.textContent = 'Couldn’t play the sample. Try again.';
+        }
       }
-    });
-  }
+      return;
+    }
 
-  function bindSpeech(wrap) {
-    if (!('speechSynthesis' in window)) return;
-    const btn = wrap.querySelector('[data-speak]');
-    const fallback = wrap.querySelector('[data-speak-fallback]');
-    if (!btn) return;
-    btn.hidden = false;
-    if (fallback) fallback.hidden = true;
-    btn.addEventListener('click', () => {
-      window.speechSynthesis.cancel();
-      const utterance = new SpeechSynthesisUtterance(btn.dataset.speak);
-      utterance.lang = 'en-US';
-      window.speechSynthesis.speak(utterance);
-    });
-  }
+    if ('speechSynthesis' in window) {
+      const spoken = mode === 'shallow' ? bread.shallow[1] || bread.deep : bread.deep;
+      const voices = window.speechSynthesis.getVoices();
+      const targetCode = pair.code.toLowerCase();
+      const match = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetCode));
+      if (targetCode === 'en' || match || voices.length === 0) {
+        const utterance = new SpeechSynthesisUtterance(spoken);
+        if (match) utterance.voice = match;
+        utterance.lang = match?.lang || (targetCode === 'en' ? 'en-US' : pair.code);
+        playingMode = mode;
+        renderCard(card);
+        const done = () => {
+          if (speechTimer) {
+            clearTimeout(speechTimer);
+            speechTimer = 0;
+          }
+          if (playingMode === mode) {
+            playingMode = null;
+            renderCard(card);
+          }
+        };
+        utterance.onend = done;
+        utterance.onerror = done;
+        window.speechSynthesis.speak(utterance);
+        // Clear playing indicator cleanly if the browser never fires onend (e.g., muted headless TTS).
+        speechTimer = setTimeout(() => {
+          if (!window.speechSynthesis.speaking) done();
+        }, 2800);
+        return;
+      }
+    }
 
-  for (const sample of document.querySelectorAll('[data-pronunciation]'))
-    bindMp3(sample, initialUiStrings);
-  for (const wrap of document.querySelectorAll('[data-speak-wrap]')) bindSpeech(wrap);
-
-  function mountSlot(slotId, toCode, toName, isSentence, ui) {
-    const slot = document.getElementById(slotId);
-    if (!slot) return;
-    if (toCode === 'es') {
-      const mp3 = isSentence
-        ? '/assets/voice/bread-request-3ec8fb0d4a.mp3'
-        : '/assets/voice/pan-8d37837e74.mp3';
-      const aria = isSentence
-        ? 'Spanish pronunciation of the full message'
-        : 'Spanish pronunciation of pan';
-      const btnText = isSentence
-        ? ui.hearSentence || 'Hear the sentence'
-        : ui.hearWord || 'Hear the word';
-      slot.innerHTML =
-        `<div class="pronunciation" data-pronunciation>` +
-        `<button class="audio-toggle" type="button" hidden>` +
-        `<svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>` +
-        `<span>${escapeHtml(btnText)}</span>` +
-        `</button>` +
-        `<audio controls preload="none" aria-label="${escapeHtml(aria)}">` +
-        `<source src="${mp3}" type="audio/mpeg" />` +
-        `<a href="${mp3}">${escapeHtml(btnText)}</a>` +
-        `</audio>` +
-        `<span class="audio-feedback" role="status"></span>` +
-        `</div>`;
-      bindMp3(slot.firstElementChild, ui);
-    } else if (toCode === 'en') {
-      const text = isSentence ? 'Can you bring the bread for dinner?' : 'bread';
-      const btnText = isSentence
-        ? ui.hearSentence || 'Hear the sentence'
-        : ui.hearWord || 'Hear the word';
-      const note = isSentence
-        ? ui.hearNoteDeepEn ||
-          'On iPhone and Android, Vipi speaks English aloud locally without sending audio to a translation server.'
-        : ui.hearNoteEn ||
-          ui.hearNote ||
-          'Tap any message in the app to hear English spoken locally on your phone.';
-      slot.innerHTML =
-        `<div class="pronunciation" data-speak-wrap>` +
-        `<button class="audio-toggle" type="button" data-speak="${escapeHtml(text)}" hidden>` +
-        `<svg class="ui-icon" aria-hidden="true"><use href="#i-play" /></svg>` +
-        `<span>${escapeHtml(btnText)}</span>` +
-        `</button>` +
-        `<span class="voice-note" data-speak-fallback>${escapeHtml(note)}</span>` +
-        `</div>`;
-      bindSpeech(slot.firstElementChild);
-    } else if (!isSentence) {
-      const note = (
-        ui.hearNoteTpl || 'Tap any message in the app to hear {target} spoken locally.'
-      ).replace('{target}', toName);
-      const sampleLabel = ui.hearNoteSample || 'Hear Spanish sample';
-      slot.innerHTML =
-        `<p class="voice-note">${escapeHtml(note)} ` +
-        `<a href="/learn/spanish/#immersion">${escapeHtml(sampleLabel)}</a>.</p>`;
-    } else {
-      const note = (
-        ui.hearNoteDeepTpl ||
-        'On iPhone and Android, Vipi speaks {target} aloud on your phone without sending audio to a translation server.'
-      ).replace('{target}', toName);
-      slot.innerHTML = `<p class="voice-note">${escapeHtml(note)}</p>`;
+    if (feedbackEl) {
+      feedbackEl.textContent = (
+        ui.unavailableVoiceTpl ||
+        'Browser speech is unavailable for {target} here — Vipi speaks all 55 languages locally on your phone (try Spanish here).'
+      ).replace('{target}', pair.to.n);
     }
   }
 
-  return {
-    refresh(toCode, toName, ui) {
-      const renderKey = `${toCode}|${ui.hearWord || ''}|${ui.hearSentence || ''}|${ui.hearNoteSample || ''}`;
-      if (renderKey === lastRenderKey) return;
-      lastRenderKey = renderKey;
-      if (currentAudio) {
-        currentAudio.pause();
-        currentAudio = null;
+  const HOLD_MS = 320;
+  const DOUBLE_TAP_MS = 270;
+  const MOVE_PX = 14;
+
+  for (const card of cards) {
+    const { mode, bubble } = card;
+    const state = stateByMode[mode];
+    let holdTimer = 0;
+    let tapTimer = 0;
+    let keyHoldTimer = 0;
+    let lastTapAt = 0;
+    let suppressDblUntil = 0;
+    let didHold = false;
+    let moved = false;
+    let pressing = false;
+    let downX = 0;
+    let downY = 0;
+
+    function startHold() {
+      holdTimer = 0;
+      if (tapTimer) {
+        clearTimeout(tapTimer);
+        tapTimer = 0;
       }
-      if ('speechSynthesis' in window) window.speechSynthesis.cancel();
-      mountSlot('shallow-audio-slot', toCode, toName, false, ui);
-      mountSlot('deep-audio-slot', toCode, toName, true, ui);
+      lastTapAt = 0;
+      didHold = true;
+      state.holding = true;
+      renderCard(card);
+    }
+
+    function endHold() {
+      if (state.holding) {
+        state.holding = false;
+        renderCard(card);
+      }
+    }
+
+    function cleanupWindowListeners() {
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerCancel);
+    }
+
+    function onPointerEnd(event) {
+      cleanupWindowListeners();
+      if (!pressing) return;
+      pressing = false;
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+      if (didHold) {
+        endHold();
+        return;
+      }
+      if (moved) return;
+
+      const now = performance.now();
+      if (hasScript(mode) && lastTapAt && now - lastTapAt < DOUBLE_TAP_MS) {
+        lastTapAt = 0;
+        if (tapTimer) {
+          clearTimeout(tapTimer);
+          tapTimer = 0;
+        }
+        suppressDblUntil = now + 220;
+        state.showNative = !state.showNative;
+        renderCard(card);
+        return;
+      }
+
+      if (hasScript(mode)) {
+        lastTapAt = now;
+        if (tapTimer) clearTimeout(tapTimer);
+        tapTimer = setTimeout(() => {
+          tapTimer = 0;
+          lastTapAt = 0;
+          togglePlay(card);
+        }, DOUBLE_TAP_MS);
+      } else {
+        // Still allow crisp double-click / double-tap window avoidance only when needed; otherwise play immediately.
+        lastTapAt = 0;
+        togglePlay(card);
+      }
+    }
+
+    function onPointerCancel() {
+      cleanupWindowListeners();
+      pressing = false;
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+      endHold();
+    }
+
+    bubble.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      clearFeedback(mode);
+      pressing = true;
+      didHold = false;
+      moved = false;
+      downX = event.clientX;
+      downY = event.clientY;
+      if (holdTimer) clearTimeout(holdTimer);
+      holdTimer = setTimeout(startHold, HOLD_MS);
+      window.addEventListener('pointerup', onPointerEnd);
+      window.addEventListener('pointercancel', onPointerCancel);
+    });
+
+    bubble.addEventListener('pointermove', (event) => {
+      if (!pressing || moved) return;
+      if (Math.hypot(event.clientX - downX, event.clientY - downY) > MOVE_PX) {
+        moved = true;
+        if (holdTimer) {
+          clearTimeout(holdTimer);
+          holdTimer = 0;
+        }
+        endHold();
+      }
+    });
+
+    bubble.addEventListener('dblclick', (event) => {
+      event.preventDefault();
+      if (performance.now() < suppressDblUntil || !hasScript(mode)) return;
+      if (tapTimer) {
+        clearTimeout(tapTimer);
+        tapTimer = 0;
+      }
+      lastTapAt = 0;
+      state.showNative = !state.showNative;
+      renderCard(card);
+    });
+
+    bubble.addEventListener('contextmenu', (event) => {
+      if (pressing || state.holding) event.preventDefault();
+    });
+
+    bubble.addEventListener('keydown', (event) => {
+      if (event.key === 's' || event.key === 'S') {
+        if (!event.repeat && hasScript(mode)) {
+          event.preventDefault();
+          state.showNative = !state.showNative;
+          renderCard(card);
+        }
+        return;
+      }
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (event.repeat || keyHoldTimer || state.holding) return;
+      clearFeedback(mode);
+      keyHoldTimer = setTimeout(() => {
+        keyHoldTimer = 0;
+        state.holding = true;
+        renderCard(card);
+      }, HOLD_MS);
+    });
+
+    bubble.addEventListener('keyup', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (keyHoldTimer) {
+        clearTimeout(keyHoldTimer);
+        keyHoldTimer = 0;
+        togglePlay(card);
+      } else if (state.holding) {
+        state.holding = false;
+        renderCard(card);
+      }
+    });
+
+    bubble.addEventListener('blur', () => {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+      if (keyHoldTimer) {
+        clearTimeout(keyHoldTimer);
+        keyHoldTimer = 0;
+      }
+      pressing = false;
+      endHold();
+    });
+  }
+
+  renderAll();
+
+  return {
+    setPair(nextPair, nextUi) {
+      stopPlayback();
+      clearFeedback();
+      pair = nextPair;
+      ui = nextUi;
+      stateByMode.shallow.showNative = false;
+      stateByMode.shallow.holding = false;
+      stateByMode.deep.showNative = false;
+      stateByMode.deep.holding = false;
+      renderAll();
+    },
+    setUi(nextUi) {
+      ui = nextUi;
+      renderAll();
     },
   };
 }
@@ -722,21 +1012,6 @@ function initializeReadingDemo(firstUi) {
   };
 }
 
-function setShallowElement(el, shallow, pair) {
-  const [before, word, after] = shallow;
-  el.lang = pair.baseCode;
-  el.dir = pair.baseRtl ? 'rtl' : 'ltr';
-  if (!word) {
-    el.textContent = before + after;
-    return;
-  }
-  const mark = document.createElement('mark');
-  mark.lang = pair.code;
-  mark.dir = pair.rtl ? 'rtl' : 'ltr';
-  mark.textContent = word;
-  el.replaceChildren(before, mark, after);
-}
-
 function setBubbleReading(bubbleEl, readingText) {
   let readingEl = bubbleEl.querySelector('.bubble-reading');
   if (!readingText) {
@@ -783,7 +1058,7 @@ function computeCopy(pair, loc, isRoot) {
       ? 'Auntie texts in Spanish. You see English.'
       : `Auntie texts in ${to.cp}. You see ${to.n}.`;
     routeNote = isRoot
-      ? 'Previewing Spanish. Pick any of <a href="#languages">55 languages</a>, or <a href="/learn/english/">learn English from any of 58 native languages</a>.'
+      ? 'Showing Spanish. Pick any of <a href="#languages">55 languages</a>, or <a href="/learn/english/">learn English from any of 58 native languages</a>.'
       : `Showing <strong>${escapeHtml(to.n)}</strong>. Switch in the header, <a href="#languages">choose any of Vipi’s other 54 languages</a>, or <a href="/learn/english/">learn English from ${escapeHtml(to.n)}</a>.`;
     pageTitle = isRoot ? 'Vipi — Learn a language as you chat.' : `Vipi — ${headline}`;
   } else if (toIsEn) {
@@ -892,27 +1167,9 @@ function applyLocaleAndPreviews(pair, loc, isRoot) {
     }
   }
 
-  // Update preview cards across Shallow, Deep, Chats mock, Sunday Dinner, and Photo card
+  // Update preview cards across Chats mock, Sunday Dinner, and Photo card
   const bread = pair.thread[4];
   const lastTurn = pair.thread[9];
-  const shallowCopy = document.querySelector('[data-preview="bread-shallow"]');
-  if (shallowCopy) setShallowElement(shallowCopy, bread.shallow, pair);
-
-  const deepWrap = document.querySelector('[data-preview="bread-deep-wrap"]');
-  const deepCopy = document.querySelector('[data-preview="bread-deep"]');
-  if (deepWrap && deepCopy) {
-    deepWrap.lang = pair.code;
-    deepWrap.dir = pair.rtl ? 'rtl' : 'ltr';
-    deepCopy.textContent = bread.deep;
-    setBubbleReading(deepWrap, bread.reading || '');
-  }
-
-  const origEl = document.querySelector('[data-preview="bread-original"]');
-  if (origEl) {
-    origEl.lang = pair.baseCode;
-    origEl.dir = pair.baseRtl ? 'rtl' : 'ltr';
-    origEl.textContent = bread.original;
-  }
 
   const inboxLang = document.querySelector('[data-preview="inbox-lang"]');
   if (inboxLang) inboxLang.textContent = pair.to.n + ' ▾';
@@ -992,7 +1249,7 @@ const conversationCtrls = [...document.querySelectorAll('.native-demo')].map((pa
   const playback = figure ? figure.querySelector('.demo-playback') : null;
   return initializeConversation(panel, playback, initialPair, initialUiStrings);
 });
-const audioCtrl = createAudioController();
+const immersionCtrl = initializeImmersionDemos(initialPair, initialUiStrings);
 const readingCtrl = initializeReadingDemo(initialUiStrings);
 const waitlistCtrl = initializeWaitlist(initialUiStrings);
 
@@ -1040,7 +1297,7 @@ async function applyPair(nextFrom, nextTo, nextRoot, options = {}) {
   }
 
   for (const ctrl of conversationCtrls) ctrl.setPair(pair, immediateUi);
-  audioCtrl.refresh(pair.code, pair.to.n, immediateUi);
+  immersionCtrl.setPair(pair, immediateUi);
   readingCtrl.setUi(immediateUi);
   waitlistCtrl?.setI18n?.(immediateUi);
 
@@ -1054,7 +1311,7 @@ async function applyPair(nextFrom, nextTo, nextRoot, options = {}) {
 
   applyLocaleAndPreviews(pair, fullLocale, currentIsRoot);
   for (const ctrl of conversationCtrls) ctrl.setUi(fullLocale);
-  audioCtrl.refresh(pair.code, pair.to.n, fullLocale);
+  immersionCtrl.setUi(fullLocale);
   readingCtrl.setUi(fullLocale);
   waitlistCtrl?.setI18n?.(fullLocale);
 }

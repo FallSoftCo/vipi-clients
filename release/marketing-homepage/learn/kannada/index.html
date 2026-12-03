@@ -20,14 +20,14 @@
     /><meta property="og:url" content="https://mambovipi.app/learn/kannada/" />
     <link rel="icon" href="/assets/icon.png?v=bf9e40e6c920" /><link
       rel="stylesheet"
-      href="/style.css?v=c55415a7fe01"
+      href="/style.css?v=8fb76de60285"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=cde254d1632e"
+      href="/demo-conversation.js?v=3ba19f4cbd99"
     /><link
       rel="modulepreload"
       href="/waitlist.js?v=b633e88bfdcc"
-    /><script type="module" src="/app.js?v=2f9fda9e7af2"></script>
+    /><script type="module" src="/app.js?v=74ebb0f3a251"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -204,11 +204,21 @@
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble">
-                  <span class="bubble-copy" data-preview="bread-shallow"><span>Can you bring the <mark lang="kn" dir="ltr">ಬ್ರೆಡ್</mark> for dinner?</span></span>
-                  <span class="stamp" aria-hidden="true">4:14 PM</span>
-                </blockquote>
-                <div class="pronunciation-slot" id="shallow-audio-slot"><p class="voice-note">Tap any message in the app to hear Kannada spoken locally. <a href="/learn/spanish/#immersion">Hear Spanish sample</a>.</p></div>
+                <div
+                  class="app-bubble immersion-bubble"
+                  id="shallow-bubble"
+                  data-immersion-bubble="shallow"
+                  tabindex="0"
+                  role="button"
+                  aria-label="Tap to hear the practiced word, press and hold for original wording"
+                >
+                  <span class="bubble-copy" data-preview="bread-shallow"><span>Can you bring the <mark lang="en" dir="ltr">breḍ</mark> for dinner?</span></span>
+                  <span class="stamp" aria-hidden="true"
+                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
+                  >
+                </div>
+                <p class="gesture-hint" data-gesture-hint="shallow">Tap bubble to hear · 2× tap for script · Hold for original</p>
+                <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
               </div>
             </div>
             <h3 data-i18n="shallowHeading">Shallow Immersion</h3>
@@ -232,16 +242,23 @@
                 >
               </div>
               <div class="mode-phone-body">
-                <blockquote class="app-bubble" data-preview="bread-deep-wrap" lang="kn">
-                  <span class="bubble-copy" data-preview="bread-deep">ರಾತ್ರಿಯ ಊಟಕ್ಕೆ ಬ್ರೆಡ್ ತರುತ್ತೀಯಾ?</span>
-                  <span class="bubble-reading">Rātriya ūṭakke breḍ taruttīyā?</span>
-                  <span class="stamp" aria-hidden="true">4:14 PM</span>
-                </blockquote>
-                <div class="pronunciation-slot" id="deep-audio-slot"><p class="voice-note">On iPhone and Android, Vipi speaks Kannada aloud on your phone without sending audio to a translation server.</p></div>
-                <details class="original-message">
-                  <summary data-i18n="seeOriginal">See what Auntie wrote</summary>
-                  <p data-preview="bread-original">Can you bring the bread for dinner?</p>
-                </details>
+                <div
+                  class="app-bubble immersion-bubble"
+                  id="deep-bubble"
+                  data-immersion-bubble="deep"
+                  data-preview="bread-deep-wrap"
+                  tabindex="0"
+                  role="button"
+                  aria-label="Tap to hear the message, press and hold for original wording"
+                  lang="en" dir="ltr"
+                >
+                  <span class="bubble-copy" data-preview="bread-deep">Rātriya ūṭakke breḍ taruttīyā?</span>
+                  <span class="stamp" aria-hidden="true"
+                    ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
+                  >
+                </div>
+                <p class="gesture-hint" data-gesture-hint="deep">Tap bubble to hear · 2× tap for script · Hold for original</p>
+                <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
               </div>
             </div>
             <h3 data-i18n="deepHeading">Deep Immersion</h3>
@@ -518,7 +535,7 @@
 
       <section class="languages shell" id="languages" aria-labelledby="languages-title">
         <h2 id="languages-title" data-i18n="langHeading">Practice Kannada, or any of 55 languages</h2>
-        <p data-i18n="langIntro">You’re previewing Kannada. Every Vipi account can switch between all 55 supported languages anytime, or set a different language per chat. Pick another language below to preview it.</p>
+        <p data-i18n="langIntro">Showing Kannada. Every Vipi account can switch between all 55 supported languages anytime, or set a different language per chat — choose any language to explore it.</p>
         <div class="languages-workbench">
           <ul class="language-list" role="list">
             <li data-language="af"><a href="/learn/afrikaans/">Afrikaans</a></li>
