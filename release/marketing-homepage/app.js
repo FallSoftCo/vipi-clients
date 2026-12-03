@@ -1,4 +1,4 @@
-import { thread, activeLanguage, languages } from './demo-conversation.js?v=092c20b9939b';
+import { thread, activeLanguage, languages } from './demo-conversation.js?v=c452d3c71f06';
 import { initializeWaitlist } from './waitlist.js?v=f83bbea5475e';
 
 function initializeConversation() {
@@ -74,9 +74,15 @@ function initializeConversation() {
     const face = original ? 'original' : modeDeep ? 'deep' : 'shallow';
     if (el.dataset.face === face) return;
     el.dataset.face = face;
-    const baseLang = activeLanguage.code === 'en' ? 'es' : 'en';
+    const isEnFrom = document.documentElement.dataset.mode === 'english-from';
+    const baseLang = isEnFrom
+      ? activeLanguage.source.code
+      : activeLanguage.code === 'en'
+        ? 'es'
+        : 'en';
+    const baseRtl = isEnFrom ? activeLanguage.source.rtl : false;
     el.lang = face === 'deep' ? activeLanguage.code : baseLang;
-    el.dir = face === 'deep' && activeLanguage.rtl ? 'rtl' : 'ltr';
+    el.dir = face === 'deep' ? (activeLanguage.rtl ? 'rtl' : 'ltr') : baseRtl ? 'rtl' : 'ltr';
     if (face !== 'shallow') {
       el.textContent = message[face];
       return;
@@ -84,7 +90,7 @@ function initializeConversation() {
     const [before, word, after] = message.shallow;
     const mark = document.createElement('mark');
     mark.lang = activeLanguage.code;
-    if (activeLanguage.rtl) mark.dir = 'rtl';
+    mark.dir = activeLanguage.rtl ? 'rtl' : 'ltr';
     mark.textContent = word;
     if (/^\p{L}+$/u.test(word)) mark.className = 'single-word';
     el.replaceChildren(before, mark, after);
@@ -440,12 +446,37 @@ function initializePronunciation() {
 }
 
 function initializeLanguagePicker() {
-  const select = document.getElementById('header-language-select');
-  if (!select) return;
-  select.addEventListener('change', () => {
-    const slug = select.value;
-    if (slug) window.location.assign('/learn/' + slug + '/');
-  });
+  const targetSelect = document.getElementById('header-language-select');
+  if (targetSelect) {
+    targetSelect.addEventListener('change', () => {
+      const slug = targetSelect.value;
+      if (slug) window.location.assign('/learn/' + slug + '/');
+    });
+  }
+  const sourceSelect = document.getElementById('source-language-select');
+  if (sourceSelect) {
+    sourceSelect.addEventListener('change', () => {
+      const slug = sourceSelect.value;
+      if (slug) window.location.assign('/learn/english/from/' + slug + '/');
+    });
+  }
+}
+
+function initializeSpeechPreview() {
+  if (!('speechSynthesis' in window)) return;
+  for (const wrap of document.querySelectorAll('[data-speak-wrap]')) {
+    const btn = wrap.querySelector('[data-speak]');
+    const fallback = wrap.querySelector('[data-speak-fallback]');
+    if (!btn) continue;
+    btn.hidden = false;
+    if (fallback) fallback.hidden = true;
+    btn.addEventListener('click', () => {
+      window.speechSynthesis.cancel();
+      const utterance = new SpeechSynthesisUtterance(btn.dataset.speak);
+      utterance.lang = 'en-US';
+      window.speechSynthesis.speak(utterance);
+    });
+  }
 }
 
 function initializeReadingDemo() {
@@ -512,5 +543,6 @@ function initializeReadingDemo() {
 initializeLanguagePicker();
 initializeConversation();
 initializePronunciation();
+initializeSpeechPreview();
 initializeReadingDemo();
 initializeWaitlist();
