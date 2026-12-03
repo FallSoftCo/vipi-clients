@@ -771,47 +771,13 @@ mark {
   margin: 0.45rem 0 0;
   color: var(--ink);
 }
-.original-message summary,
-.learning-notes summary {
+.original-message summary {
   cursor: pointer;
   font-weight: 700;
 }
-.learning-band {
-  border-top: 1px solid var(--rule);
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 0.85fr);
-  align-items: start;
-  gap: clamp(1.5rem, 6vw, 5rem);
-  padding-block: clamp(2.7rem, 5vw, 4.3rem);
-}
-.learning-copy p {
-  max-width: 38rem;
-}
-.learning-notes {
-  border-left: 2px solid var(--rule);
-  padding: 0.15rem 0 0.15rem 1.25rem;
-  color: #50434c;
-  line-height: 1.55;
-}
-.learning-notes summary {
-  color: var(--ink);
-}
-.learning-notes p {
-  margin: 0.75rem 0 0;
-}
-.learning-notes ul {
-  margin: 0.75rem 0 0;
-  padding-inline-start: 1.3em;
-}
-.learning-notes li + li {
-  margin-top: 0.35rem;
-}
-.learning-notes a {
-  color: var(--ink);
-  text-decoration: underline;
-  text-underline-offset: 0.15em;
-}
-.privacy {
+.learning-band,
+.privacy,
+.inspiration {
   border-top: 1px solid var(--rule);
   display: grid;
   grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
@@ -819,9 +785,58 @@ mark {
   gap: clamp(1.5rem, 6vw, 5rem);
   padding-block: clamp(2.7rem, 5vw, 4.3rem);
 }
-.privacy-copy p {
+.learning-copy p,
+.privacy-copy p,
+.inspiration-copy p {
   margin: 0;
   max-width: 38rem;
+}
+.learning-copy p {
+  margin-top: 0.75rem;
+}
+.learning-details {
+  margin: 0;
+  display: grid;
+  gap: 1.35rem;
+}
+.learning-details > div {
+  padding-top: 1.15rem;
+  border-top: 1px solid var(--rule);
+}
+.learning-details > div:first-child {
+  padding-top: 0;
+  border-top: 0;
+}
+.learning-details dt {
+  font-weight: 700;
+  font-size: 1.05rem;
+  color: var(--ink);
+}
+.learning-details dd {
+  margin: 0.35rem 0 0;
+  color: #50434c;
+  line-height: 1.55;
+  max-width: 38rem;
+}
+.inspiration-copy {
+  display: grid;
+  gap: 0.95rem;
+}
+.inspiration-copy p {
+  font-size: clamp(1rem, 1.35vw, 1.12rem);
+  line-height: 1.58;
+  color: #50434c;
+}
+.inspiration-links {
+  margin: 0.2rem 0 0;
+  padding-inline-start: 1.25em;
+  display: grid;
+  gap: 0.4rem;
+  line-height: 1.5;
+}
+.inspiration-links a {
+  color: var(--berry);
+  font-weight: 600;
 }
 .text-link {
   display: inline-flex;
@@ -1020,6 +1035,7 @@ footer nav a {
   }
   .learning-band,
   .privacy,
+  .inspiration,
   .waitlist {
     grid-template-columns: minmax(0, 1fr);
   }
