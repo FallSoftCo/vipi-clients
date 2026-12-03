@@ -8,7 +8,7 @@ import {
   localeUrls,
   pathForPair,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=5f921fee6de7';
+} from './demo-conversation.js?v=cde254d1632e';
 import { initializeWaitlist } from './waitlist.js?v=b633e88bfdcc';
 
 function escapeHtml(text) {
@@ -73,6 +73,8 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
   const hand = modePill.querySelector('.gesture');
   let activePair = firstPair;
   let thread = firstPair.thread;
+  let hasReading = thread.some((message) => Boolean(message.reading || message.wordReading));
+  let userNative = false;
   let ui = firstUi;
   let userPaused = false;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
@@ -105,6 +107,7 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
       if (position === modeExample) {
         frame(position, 'mode', true, 1800);
         frame(position, 'hear', true, 2100);
+        if (hasReading) frame(position, 'native', true, 2400);
         frame(position, 'original', true, 2400);
         frame(position, 'read', true, 1200);
       }
@@ -141,27 +144,51 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
   let phase = 'read';
 
   function drawText(el, message, force = false) {
-    const original = phase === 'original' && message === thread[position];
-    const face = original ? 'original' : modeDeep ? 'deep' : 'shallow';
+    const activeTurn = message === thread[position];
+    const original = phase === 'original' && activeTurn;
+    const showNative = hasReading && (userNative || (phase === 'native' && activeTurn));
+    let face;
+    if (original) {
+      face = 'original';
+    } else if (modeDeep) {
+      face = hasReading && !showNative && message.reading ? 'reading' : 'deep';
+    } else {
+      face = hasReading && !showNative && message.wordReading ? 'shallow-reading' : 'shallow';
+    }
     if (!force && el.dataset.face === face) return;
     el.dataset.face = face;
-    el.lang = face === 'deep' ? activePair.code : activePair.baseCode;
-    el.dir =
-      face === 'deep' ? (activePair.rtl ? 'rtl' : 'ltr') : activePair.baseRtl ? 'rtl' : 'ltr';
-    if (face !== 'shallow') {
-      el.textContent = message[face];
+    if (face === 'original') {
+      el.lang = activePair.baseCode;
+      el.dir = activePair.baseRtl ? 'rtl' : 'ltr';
+      el.textContent = message.original;
       return;
     }
+    if (face === 'reading') {
+      el.lang = 'en';
+      el.dir = 'ltr';
+      el.textContent = message.reading;
+      return;
+    }
+    if (face === 'deep') {
+      el.lang = activePair.code;
+      el.dir = activePair.rtl ? 'rtl' : 'ltr';
+      el.textContent = message.deep;
+      return;
+    }
+    el.lang = activePair.baseCode;
+    el.dir = activePair.baseRtl ? 'rtl' : 'ltr';
     const [before, word, after] = message.shallow;
     if (!word) {
       el.textContent = before + after;
       return;
     }
+    const useReadingWord = face === 'shallow-reading';
+    const displayWord = useReadingWord ? message.wordReading : word;
     const mark = document.createElement('mark');
-    mark.lang = activePair.code;
-    mark.dir = activePair.rtl ? 'rtl' : 'ltr';
-    mark.textContent = word;
-    if (/^\p{L}+$/u.test(word)) mark.className = 'single-word';
+    mark.lang = useReadingWord ? 'en' : activePair.code;
+    mark.dir = useReadingWord ? 'ltr' : activePair.rtl ? 'rtl' : 'ltr';
+    mark.textContent = displayWord;
+    if (/^\p{L}+$/u.test(displayWord)) mark.className = 'single-word';
     el.replaceChildren(before, mark, after);
   }
 
@@ -204,6 +231,10 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
   soundHint.className = 'sound-hint';
   soundHint.setAttribute('aria-hidden', 'true');
   soundHint.textContent = ui.listenHint || 'Listen';
+  const scriptHint = document.createElement('span');
+  scriptHint.className = 'sound-hint script-hint';
+  scriptHint.setAttribute('aria-hidden', 'true');
+  scriptHint.textContent = ui.nativeScriptHint || '2× tap';
   const dates = new Map();
   const initialDate = stream.querySelector('.chat-date');
   if (initialDate) dates.set(thread[0].day, initialDate);
@@ -315,6 +346,7 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
     typing.remove();
     gesture.remove();
     soundHint.remove();
+    scriptHint.remove();
     draftWords.textContent = ui.draftWord || 'Message';
     const pending = stream.querySelector('.checks[data-pending]');
     if (pending) {
@@ -354,12 +386,18 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
       }
     }
     if (phase === 'original') target.append(gesture);
+    if (phase === 'native') {
+      target.append(gesture);
+      row.append(scriptHint);
+    }
     if (phase === 'hear') row.append(soundHint);
     if (
       changed ||
       phase === 'typing' ||
       wasPhase === 'typing' ||
       phase === 'mode' ||
+      phase === 'native' ||
+      wasPhase === 'native' ||
       phase === 'original' ||
       wasPhase === 'original'
     ) {
@@ -420,6 +458,12 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
   }
 
   if ('IntersectionObserver' in window) {
+    history.addEventListener('dblclick', (event) => {
+      if (!hasReading) return;
+      if (!event.target.closest('.native-bubble')) return;
+      userNative = !userNative;
+      draw(true);
+    });
     playback.addEventListener('click', () => {
       userPaused = !userPaused;
       updatePlaybackLabel();
@@ -440,6 +484,8 @@ function initializeConversation(panel, playback, firstPair, firstUi) {
     setPair(nextPair, nextUi) {
       activePair = nextPair;
       thread = nextPair.thread;
+      hasReading = thread.some((message) => Boolean(message.reading || message.wordReading));
+      userNative = false;
       ui = nextUi;
       typingText.data = ui.typing || 'Auntie is typing';
       soundHint.textContent = ui.listenHint || 'Listen';

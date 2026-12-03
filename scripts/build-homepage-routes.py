@@ -19,6 +19,27 @@ BY_CODE = {lang["code"]: lang for lang in DATA}
 EN_BY_CODE = {src["code"]: src for src in EN_SOURCES}
 READING_CODES = ["ja", "zh", "ar", "ko", "ru", "hi"]
 
+WORD_READINGS = {
+    "ar": ["al-ʿarabiyya", "at-tamarrun", "al-inglīziyya", "hātifī", "al-khubz", "risālatika", "taʿaththarta", "risālatika", "al-ʿashāʾ", "al-khubz"],
+    "be": ["bielaruskaja", "papraktykavacca", "anhlijsku", "telefon", "chlieb", "paviedamliennie", "zatrymaješsia", "paviedamliennie", "Viačera", "chlieb"],
+    "bn": ["Bangla", "onushilon", "Ingrejite", "foni", "ruti", "bartata", "atke", "bartata", "Rater khabar", "ruti"],
+    "bg": ["balgarskiyăt", "uprazhnyavam", "angliyski", "telefonăt", "hlyaba", "saobshtenieto", "zatrudnish", "saobshtenieto", "Vecheryata", "hlyaba"],
+    "zh": ["Zhōngwén", "liànxí", "Yīngyǔ", "shǒujī", "miànbāo", "xiāoxi", "kǎzhù", "xiāoxi", "Wǎnfàn", "miànbāo"],
+    "ka": ["kartuli", "varjishshi", "inglisurad", "telefoni", "purs", "shetyobineba", "gaichedi", "shetyobineba", "Vakhshami", "purs"],
+    "el": ["elliniká", "exaskithó", "angliká", "tiléfono", "psomí", "mýnima", "kollíseis", "mýnima", "To deípno", "psomí"],
+    "gu": ["Gujarātī", "prēkṭisa", "aṅgrējīmāṁ", "phōna", "brēḍa", "mēsēja", "aṭakō", "mēsēja", "Rātanuṁ jamavā", "brēḍa"],
+    "hi": ["Hindī", "abhyās", "aṅgrezī", "fon", "breḍ", "sandeś", "aṭak", "sandeś", "Rāt kā khānā", "breḍ"],
+    "ja": ["Nihongo", "renshū", "Eigo", "sumaho", "pan", "messēji", "tsumattara", "messēji", "Bangohan", "pan"],
+    "kn": ["Kannaḍa", "abhyāsa", "iṅgliṣnalli", "phōn", "breḍ", "sandēśavannu", "arthavāgadiddare", "sandēśavannu", "Rātriya ūṭa", "breḍ"],
+    "ko": ["Hangugeo", "yeonseup", "yeongeo", "hyudaepon", "ppang", "mesiji", "makhimyeon", "mesiji", "Jeonyeok", "ppang"],
+    "mk": ["makedonskiot", "vežbam", "angliski", "telefon", "leb", "porakata", "zaglaviš", "porakata", "Večerata", "leb"],
+    "mr": ["Marāṭhī", "sarāva", "iṅgrajīt", "phon", "breḍ", "sandeś", "aḍalāt", "sandeś", "Rātrīcaṁ jevaṇ", "breḍ"],
+    "ru": ["russkiy", "popraktikovatsya", "angliyski", "telefon", "khleb", "soobshcheniye", "zastryanesh", "soobshcheniye", "Uzhin", "khleb"],
+    "ta": ["Tamiḻ", "payiṟci", "āṅkilattil", "phōṉ", "pireṭ", "ceytiyai", "taṭumāṟiṉāl", "ceytiyai", "Iravu uṇavu", "pireṭ"],
+    "te": ["Telugu", "sādhana", "iṅglīṣulō", "phōn", "breḍ", "sandēśānni", "āgipōtē", "sandēśānni", "Rātri bhōjanaṁ", "breḍ"],
+    "uk": ["ukrainska", "popraktykuvatysia", "anhliiskoiu", "telefon", "khlib", "povidomlennia", "zapneshsia", "povidomlennia", "Vecheria", "khlib"],
+}
+
 FEATURED_ENGLISH_SOURCES = [
     ("es", "spanish", "Español"),
     ("fr", "french", "Français"),
@@ -577,17 +598,23 @@ def render_target_page(active_lang, is_root=False):
         if code != "en"
         else "Auntie texts in Spanish. You see English."
     )
+    wr = WORD_READINGS.get(code)
+    s0 = [t0["shallow"][0], wr[0], t0["shallow"][2]] if wr else t0["shallow"]
+    s1 = [t1["shallow"][0], wr[1], t1["shallow"][2]] if wr else t1["shallow"]
+    s2 = [t2["shallow"][0], wr[2], t2["shallow"][2]] if wr else t2["shallow"]
+    s_lang = "en" if wr else code
+    s_rtl = False if wr else rtl
     hero_turns_html = f"""                <div class="screen-turn incoming">
                   <div class="native-bubble" data-message="check-in">
                     <span class="sr-only">Auntie wrote, </span>
-                    <span class="message-text">{render_shallow_html(t0["shallow"], code, rtl)}</span>
+                    <span class="message-text">{render_shallow_html(s0, s_lang, s_rtl)}</span>
                     <span class="stamp" aria-hidden="true">4:12 PM</span>
                   </div>
                 </div>
                 <div class="screen-turn outgoing">
                   <div class="native-bubble" data-message="practice-here">
                     <span class="sr-only">You wrote, </span>
-                    <span class="message-text">{render_shallow_html(t1["shallow"], code, rtl)}</span>
+                    <span class="message-text">{render_shallow_html(s1, s_lang, s_rtl)}</span>
                     <span class="stamp" aria-hidden="true"
                       >4:12 PM<span class="checks">✓✓</span></span
                     >
@@ -596,7 +623,7 @@ def render_target_page(active_lang, is_root=False):
                 <div class="screen-turn incoming">
                   <div class="native-bubble" data-message="still-english">
                     <span class="sr-only">Auntie wrote, </span>
-                    <span class="message-text">{render_shallow_html(t2["shallow"], code, rtl)}</span>
+                    <span class="message-text">{render_shallow_html(s2, s_lang, s_rtl)}</span>
                     <span class="stamp" aria-hidden="true">4:13 PM</span>
                   </div>
                 </div>"""
@@ -1951,6 +1978,8 @@ def build():
         readings = [t.get("reading", "") for t in lang["thread"]]
         if any(readings):
             entry["r"] = readings
+        if lang["code"] in WORD_READINGS:
+            entry["wr"] = WORD_READINGS[lang["code"]]
         target_data[lang["code"]] = entry
 
     source_data = {
@@ -2046,6 +2075,7 @@ export function buildLanguagePreview(code) {
       shallow: [EN_SHALLOW_TPLS[i][0], td.w[i], EN_SHALLOW_TPLS[i][1].replace('{name}', meta.n)],
       deep: td.t[i],
       ...(td.r && td.r[i] ? { reading: td.r[i] } : {}),
+      ...(td.wr && td.wr[i] ? { wordReading: td.wr[i] } : {}),
     })),
   };
 }
@@ -2085,6 +2115,7 @@ export function buildPairConversation(fromCode, toCode) {
       shallow,
       deep,
       ...(td && td.r && td.r[i] ? { reading: td.r[i] } : {}),
+      ...(td && td.wr && td.wr[i] ? { wordReading: td.wr[i] } : {}),
     };
   });
 

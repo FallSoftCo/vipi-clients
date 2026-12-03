@@ -441,6 +441,25 @@ a {
     opacity: 0;
   }
 }
+@keyframes double-tap-at {
+  0%,
+  100% {
+    opacity: 0;
+    transform: translate(3px, 8px) scale(1);
+  }
+  12%,
+  38%,
+  62%,
+  86% {
+    opacity: 1;
+    transform: translate(0, 0) scale(1);
+  }
+  24%,
+  50% {
+    opacity: 1;
+    transform: translate(-1px, -2px) scale(0.91);
+  }
+}
 @keyframes tap-ring {
   0%,
   20% {
@@ -462,6 +481,13 @@ a {
 }
 .running[data-stage='original'] .native-history .gesture {
   animation: hold-at 2s ease-in-out both;
+}
+.running[data-stage='native'] .native-history .gesture {
+  display: block;
+  animation: double-tap-at 1.8s ease-in-out both;
+}
+.running[data-stage='native'] .native-history .touch-ring {
+  animation: tap-ring 0.6s ease-out 0.22s 2;
 }
 .typing {
   display: flex;
