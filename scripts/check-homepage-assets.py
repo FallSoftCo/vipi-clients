@@ -21,7 +21,7 @@ def asset_path(match):
 
 
 def refresh_versions(write):
-    sources = sorted((*SITE.glob("*.html"), *SITE.glob("*.js")))
+    sources = sorted((*SITE.rglob("*.html"), *SITE.glob("*.js")))
     contents = {source: source.read_bytes() for source in sources}
     references = {
         source: sorted(

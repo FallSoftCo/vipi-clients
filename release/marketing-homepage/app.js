@@ -1,4 +1,4 @@
-import { thread } from './demo-conversation.js?v=1eb1519ba09e';
+import { thread, activeLanguage, languages } from './demo-conversation.js?v=092c20b9939b';
 import { initializeWaitlist } from './waitlist.js?v=f83bbea5475e';
 
 function initializeConversation() {
@@ -74,14 +74,17 @@ function initializeConversation() {
     const face = original ? 'original' : modeDeep ? 'deep' : 'shallow';
     if (el.dataset.face === face) return;
     el.dataset.face = face;
-    el.lang = face === 'deep' ? 'es' : 'en';
+    const baseLang = activeLanguage.code === 'en' ? 'es' : 'en';
+    el.lang = face === 'deep' ? activeLanguage.code : baseLang;
+    el.dir = face === 'deep' && activeLanguage.rtl ? 'rtl' : 'ltr';
     if (face !== 'shallow') {
       el.textContent = message[face];
       return;
     }
     const [before, word, after] = message.shallow;
     const mark = document.createElement('mark');
-    mark.lang = 'es';
+    mark.lang = activeLanguage.code;
+    if (activeLanguage.rtl) mark.dir = 'rtl';
     mark.textContent = word;
     if (/^\p{L}+$/u.test(word)) mark.className = 'single-word';
     el.replaceChildren(before, mark, after);
@@ -436,6 +439,78 @@ function initializePronunciation() {
   }
 }
 
+function initializeLanguagePicker() {
+  const select = document.getElementById('header-language-select');
+  if (!select) return;
+  select.addEventListener('change', () => {
+    const slug = select.value;
+    if (slug) window.location.assign('/learn/' + slug + '/');
+  });
+}
+
+function initializeReadingDemo() {
+  const root = document.getElementById('reading-demo');
+  if (!root) return;
+  const tabs = [...root.querySelectorAll('.script-tab')];
+  const bubble = document.getElementById('reading-bubble');
+  const text = document.getElementById('reading-text');
+  const scriptLabel = document.getElementById('reading-script-label');
+  const toggle = document.getElementById('reading-toggle');
+  const meaning = document.getElementById('reading-meaning');
+  if (!tabs.length || !bubble || !text || !scriptLabel || !toggle || !meaning) return;
+
+  let currentCode = tabs.find((t) => t.classList.contains('is-active'))?.dataset.scriptCode || 'ja';
+  let showReading = false;
+
+  function render() {
+    const lang = languages[currentCode] || languages.ja;
+    const turn = lang.thread[4];
+    scriptLabel.textContent = lang.script || lang.name;
+    meaning.textContent = '“' + turn.original + '”';
+    if (showReading && turn.reading) {
+      text.textContent = turn.reading;
+      text.lang = 'en';
+      text.dir = 'ltr';
+      toggle.querySelector('span').textContent = 'Show ' + lang.name + ' script';
+    } else {
+      text.textContent = turn.deep;
+      text.lang = lang.code;
+      text.dir = lang.rtl ? 'rtl' : 'ltr';
+      toggle.querySelector('span').textContent = 'Show reading guide';
+    }
+    bubble.setAttribute('aria-pressed', String(showReading));
+    for (const tab of tabs) {
+      const active = tab.dataset.scriptCode === currentCode;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      currentCode = tab.dataset.scriptCode;
+      showReading = false;
+      render();
+    });
+  }
+
+  function flip() {
+    showReading = !showReading;
+    render();
+  }
+
+  toggle.addEventListener('click', flip);
+  bubble.addEventListener('click', flip);
+  bubble.addEventListener('keydown', (event) => {
+    if (event.key === 'Enter' || event.key === ' ') {
+      event.preventDefault();
+      flip();
+    }
+  });
+}
+
+initializeLanguagePicker();
 initializeConversation();
 initializePronunciation();
+initializeReadingDemo();
 initializeWaitlist();
