@@ -8,7 +8,7 @@ import {
   localeUrls,
   pathForPair,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=d1326077430e';
+} from './demo-conversation.js?v=ec33a5ff3e33';
 import { initializeWaitlist } from './waitlist.js?v=b633e88bfdcc';
 
 function escapeHtml(text) {
@@ -1095,7 +1095,7 @@ function computeCopy(pair, loc, isRoot) {
 
   if (fromIsEn && !toIsEn) {
     headline = isRoot
-      ? loc.headlineRoot || 'Learn a language as you chat.'
+      ? loc.headlineRoot || 'Fluency with friends.'
       : (loc.headlineTpl || 'Learn {target} as you chat.').replace('{target}', to.n);
     heroLead = isRoot ? loc.leadRoot : (loc.leadTpl || '').replaceAll('{target}', to.n);
     waitlistIntro = isRoot
@@ -1103,7 +1103,7 @@ function computeCopy(pair, loc, isRoot) {
       : (loc.waitlistIntroTpl || '').replace('{target}', to.n);
     shallowDesc = (loc.shallowDescTpl || '').replace('{target}', to.n);
     deepDesc = (loc.deepDescTpl || '').replaceAll('{target}', to.n);
-    pageTitle = isRoot ? 'Vipi — Learn a language as you chat.' : `Vipi — ${headline}`;
+    pageTitle = isRoot ? 'Vipi — Fluency with friends.' : `Vipi — ${headline}`;
   } else if (toIsEn) {
     headline = loc.headlineEn || `Learn English from ${from.n} as you chat.`;
     heroLead = loc.leadEn || '';

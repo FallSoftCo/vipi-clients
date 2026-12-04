@@ -167,11 +167,11 @@ EN_DEFAULT_UI = {
     "skip": "Skip to content",
     "navJoin": "Join the launch list",
     "cta": "Join the launch list",
-    "headlineRoot": "Learn a language as you chat.",
+    "headlineRoot": "Fluency with friends.",
     "headlineTpl": "Learn {target} as you chat.",
     "leadRoot": (
-        "Learn a language with friends, for free. Write in your own language — your phone "
-        "translates the chat and reads it aloud."
+        "Learn a language for free in your everyday chats. Write in your own language — your phone "
+        "translates and reads it aloud."
     ),
     "leadTpl": (
         "Learn {target} with friends, for free. Write in your own language — your phone "
@@ -455,16 +455,16 @@ def render_target_page(active_lang, is_root=False):
     is_english_hub = (not is_root) and code == "en"
 
     if is_root:
-        title = "Vipi — Learn a language as you chat."
+        title = "Vipi — Fluency with friends."
         desc = (
             "Learn a language in your everyday chats. Vipi encrypts your messages end to end "
             "with the Signal Protocol and translates and reads them aloud on your phone."
         )
         canonical = "https://mambovipi.app/"
-        headline = "Learn a language as you chat."
+        headline = "Fluency with friends."
         lead = (
-            "Learn a language with friends, for free. Write in your own language — your phone "
-            "translates the chat and reads it aloud."
+            "Learn a language for free in your everyday chats. Write in your own language — your phone "
+            "translates and reads it aloud."
         )
         waitlist_intro = "Join the launch list for iPhone and Android. Learn a language with friends, for free."
         lang_heading = "All 55 languages you can learn"
