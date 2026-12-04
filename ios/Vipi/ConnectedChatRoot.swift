@@ -28,6 +28,122 @@ struct ConnectedChatRoot: View {
     @State private var error: String?
     @State private var replacement: OwnDeviceReplacement?
     @State private var showReplacement = false
+    @State private var openAttempt = 0
+    @State private var confirmingSignOut = false
+
+    static func cachedAccountID(for userID: String) -> UUID? {
+        guard let data = try? KeychainStore.read(account: "profile-" + userID),
+            let cached = try? JSONDecoder().decode(ChatProfile.self, from: data)
+        else { return nil }
+        return cached.id
+    }
+
+    static func hasSavedMessageDatabase(
+        for account: UUID, shared: URL? = NotificationAccess.root, legacy: URL = NotificationAccess.legacyRoot
+    ) -> Bool {
+        let accountKey = account.uuidString.lowercased()
+        return [shared, legacy].compactMap(\.self).contains { root in
+            FileManager.default.fileExists(
+                atPath: root.appendingPathComponent(accountKey, isDirectory: true)
+                    .appendingPathComponent("messages.sqlite").path)
+        }
+    }
+
+    static func hasSavedMessageDatabase(
+        forUser userID: String?, shared: URL? = NotificationAccess.root,
+        legacy: URL = NotificationAccess.legacyRoot
+    ) -> Bool {
+        guard let userID, let account = cachedAccountID(for: userID) else { return false }
+        return hasSavedMessageDatabase(for: account, shared: shared, legacy: legacy)
+    }
+
+    private static let installMarkerKey = "vipi-local-install-initialized"
+
+    /// Clears orphaned Keychain credentials after an app delete/reinstall when no local database exists yet.
+    @MainActor static func recoverStaleInstallSessionIfNeeded(
+        authentication: AuthenticationManager,
+        defaults: UserDefaults = .standard,
+        shared: URL? = NotificationAccess.root,
+        legacy: URL = NotificationAccess.legacyRoot
+    ) {
+        defer { defaults.set(true, forKey: installMarkerKey) }
+        guard !defaults.bool(forKey: installMarkerKey),
+            shared != nil,
+            let userID = authentication.session?.userID,
+            !hasSavedMessageDatabase(forUser: userID, shared: shared, legacy: legacy)
+        else { return }
+        recoverOpenFailureSignOut(authentication: authentication, shared: shared, legacy: legacy)
+    }
+
+    @MainActor static func recoverOpenFailureSignOut(
+        authentication: AuthenticationManager, shared: URL? = NotificationAccess.root,
+        legacy: URL = NotificationAccess.legacyRoot
+    ) {
+        defer { authentication.signOutLocally() }
+        guard let userID = authentication.session?.userID else { return }
+        let profileKey = "profile-" + userID
+        guard let data = try? KeychainStore.read(account: profileKey) else { return }
+        guard let cached = try? JSONDecoder().decode(ChatProfile.self, from: data) else {
+            KeychainStore.delete(account: profileKey)
+            return
+        }
+        guard !hasSavedMessageDatabase(for: cached.id, shared: shared, legacy: legacy) else { return }
+        let accountKey = cached.id.uuidString.lowercased()
+        KeychainStore.delete(account: "messages-" + accountKey)
+        KeychainStore.delete(account: "messages-initializing-" + accountKey)
+        KeychainStore.delete(account: "notification-store-location-" + accountKey)
+        KeychainStore.delete(account: profileKey)
+        if let grant = try? NotificationAccess.grant(), grant.account == cached.id {
+            try? NotificationAccess.revoke()
+        }
+    }
+
+    private struct OpenTrigger: Equatable {
+        var userID: String?
+        var attempt: Int
+    }
+
+    @ViewBuilder private func openFailureView(message: String) -> some View {
+        let hasDatabase = Self.hasSavedMessageDatabase(forUser: authentication.session?.userID)
+        ContentUnavailableView {
+            Label(
+                hasDatabase ? "Your conversations couldn’t be opened" : "Sign in to continue",
+                systemImage: "lock.shield")
+        } description: {
+            Text(message)
+        } actions: {
+            if hasDatabase {
+                Button("Try again") {
+                    self.error = nil
+                    openAttempt += 1
+                }
+                .buttonStyle(.borderedProminent)
+                Button("Sign out", role: .destructive) {
+                    confirmingSignOut = true
+                }
+                .buttonStyle(.bordered)
+            } else {
+                Button("Sign in again") {
+                    self.error = nil
+                    Self.recoverOpenFailureSignOut(authentication: authentication)
+                }
+                .buttonStyle(.borderedProminent)
+            }
+        }
+        .confirmationDialog(
+            "Sign out of Vipi?",
+            isPresented: $confirmingSignOut, titleVisibility: .visible
+        ) {
+            Button("Sign out", role: .destructive) {
+                self.error = nil
+                Self.recoverOpenFailureSignOut(authentication: authentication)
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Your saved conversation file on this device won’t be erased. Signing out lets you sign in again.")
+        }
+    }
+
     var body: some View {
         Group {
             if let chat {
@@ -82,8 +198,7 @@ struct ConnectedChatRoot: View {
                     }
                 }
             } else if let error {
-                ContentUnavailableView(
-                    "Your conversations couldn’t be opened", systemImage: "lock.shield", description: Text(error))
+                openFailureView(message: error)
             } else {
                 ProgressView("Connecting to your chats")
             }
@@ -106,7 +221,8 @@ struct ConnectedChatRoot: View {
         .onChange(of: authentication.session?.accessToken) { _, _ in
             if let chat, !chat.ready || chat.needsReauthentication { Task { await chat.start() } }
         }
-        .task(id: authentication.session?.userID) {
+        .task(id: OpenTrigger(userID: authentication.session?.userID, attempt: openAttempt)) {
+            self.error = nil
             try? botOwner.close()
             #if DEBUG
             botOwner = qualification?.makeBotOwner(nil) ?? BotConversationOwner()
@@ -133,8 +249,14 @@ struct ConnectedChatRoot: View {
                 chat = value
                 await value.start()
             } catch {
-                self.error = String(
-                    localized: "Your saved data is still here. Please close and reopen Vipi to try again.")
+                let hasDatabase = Self.hasSavedMessageDatabase(forUser: userID)
+                self.error =
+                    hasDatabase
+                    ? String(localized: "Your saved data is still here. Please close and reopen Vipi to try again.")
+                    : String(
+                        localized:
+                            "Your previous conversations aren’t on this device anymore. Sign in again to continue."
+                    )
             }
         }
         .onDisappear {

@@ -287,3 +287,175 @@ import XCTest
         XCTAssertTrue(api.registrations.suffix(3).allSatisfy { $0.0 == candidate.device.id && $0.1 })
     }
 }
+
+@MainActor final class OpenFailureRecoveryTests: XCTestCase {
+    private let protectedSessionKeys = ["session", "pending-sign-in", "pending-identity-link"]
+
+    private struct Fixture {
+        let user: String
+        let account: UUID
+        let profileKey: String
+        let messagesKey: String
+        let initKey: String
+        let locationKey: String
+
+        init(prefix: String, keepSQLite: Bool, seedRecord: Data? = nil) throws {
+            let user = prefix + UUID().uuidString
+            let account = UUID()
+            let accountKey = account.uuidString.lowercased()
+            self.user = user
+            self.account = account
+            self.profileKey = "profile-" + user
+            self.messagesKey = "messages-" + accountKey
+            self.initKey = "messages-initializing-" + accountKey
+            self.locationKey = "notification-store-location-" + accountKey
+
+            // Open via real NotificationAccess storage so MessageVault enforces missing-SQLite lockout.
+            let vault = try MessageVault(account: account)
+            let folder = vault.url.deletingLastPathComponent()
+            if let seedRecord {
+                try vault.transaction { try vault.put("test", "kept", seedRecord) }
+            }
+            try vault.close()
+            if !keepSQLite {
+                try FileManager.default.removeItem(at: folder)
+            }
+            try KeychainStore.save(
+                JSONEncoder().encode(ChatProfile(id: account, username: "recovery_user", display_name: "Recovery")),
+                account: profileKey)
+            try KeychainStore.save(
+                JSONEncoder().encode(
+                    VipiSession(
+                        userID: user, accessToken: "synthetic-access", refreshToken: "synthetic-refresh",
+                        authority: .vipiStaging)),
+                account: "session")
+        }
+
+        func cleanup() {
+            KeychainStore.delete(account: profileKey)
+            KeychainStore.delete(account: messagesKey)
+            KeychainStore.delete(account: initKey)
+            KeychainStore.delete(account: locationKey)
+            let accountKey = account.uuidString.lowercased()
+            for root in [NotificationAccess.root, NotificationAccess.legacyRoot].compactMap(\.self) {
+                try? FileManager.default.removeItem(at: root.appendingPathComponent(accountKey, isDirectory: true))
+            }
+        }
+    }
+
+    private func captureKeys() throws -> [(String, Data?)] {
+        try protectedSessionKeys.map { ($0, try KeychainStore.read(account: $0)) }
+    }
+
+    private func restoreKeys(_ saved: [(String, Data?)]) {
+        for (key, data) in saved {
+            if let data { try? KeychainStore.save(data, account: key) } else { KeychainStore.delete(account: key) }
+        }
+    }
+
+    private func withIsolatedDefaults(_ body: (UserDefaults, String) throws -> Void) throws {
+        let suite = "open-failure-recovery-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        try body(defaults, suite)
+    }
+
+    func testSignOutRecoveryClearsOrphanedKeysOnlyWhenDatabaseIsMissing() throws {
+        let saved = try captureKeys()
+        defer { restoreKeys(saved) }
+
+        let fixture = try Fixture(prefix: "open-recovery-missing-", keepSQLite: false)
+        defer { fixture.cleanup() }
+
+        let auth = AuthenticationManager()
+        XCTAssertEqual(auth.session?.userID, fixture.user)
+        XCTAssertThrowsError(try ChatSession(authentication: auth, userID: fixture.user)) { error in
+            guard case MessageVault.Failure.missingKey = error else {
+                XCTFail("Expected MessageVault.Failure.missingKey, got \(error)")
+                return
+            }
+        }
+        XCTAssertFalse(ConnectedChatRoot.hasSavedMessageDatabase(forUser: fixture.user))
+
+        ConnectedChatRoot.recoverOpenFailureSignOut(authentication: auth)
+        XCTAssertNil(auth.session)
+        XCTAssertNil(try KeychainStore.read(account: "session"))
+        XCTAssertNil(try KeychainStore.read(account: fixture.profileKey))
+        XCTAssertNil(try KeychainStore.read(account: fixture.messagesKey))
+        XCTAssertNil(try KeychainStore.read(account: fixture.locationKey))
+
+        // After recovery, signing back into the same account can initialize a fresh store cleanly.
+        let recreated = try MessageVault(account: fixture.account)
+        try recreated.close()
+    }
+
+    func testSignOutRecoveryPreservesDatabaseKeyWhenSQLiteExists() throws {
+        let saved = try captureKeys()
+        defer { restoreKeys(saved) }
+
+        let fixture = try Fixture(
+            prefix: "open-recovery-present-", keepSQLite: true, seedRecord: Data("still-here".utf8))
+        defer { fixture.cleanup() }
+
+        let auth = AuthenticationManager()
+        XCTAssertTrue(ConnectedChatRoot.hasSavedMessageDatabase(forUser: fixture.user))
+
+        ConnectedChatRoot.recoverOpenFailureSignOut(authentication: auth)
+        XCTAssertNil(auth.session)
+        XCTAssertNil(try KeychainStore.read(account: "session"))
+        XCTAssertNotNil(try KeychainStore.read(account: fixture.profileKey))
+        XCTAssertNotNil(try KeychainStore.read(account: fixture.messagesKey))
+        XCTAssertNotNil(try KeychainStore.read(account: fixture.locationKey))
+
+        let reopened = try MessageVault(account: fixture.account)
+        defer { try? reopened.close() }
+        XCTAssertEqual(try reopened.transaction { try reopened.get("test", "kept") }, Data("still-here".utf8))
+    }
+
+    func testStartupRecoveryClearsOrphanedKeysOnlyOnFreshInstallWhenDatabaseIsMissing() throws {
+        let saved = try captureKeys()
+        defer { restoreKeys(saved) }
+
+        try withIsolatedDefaults { defaults, _ in
+            let missing = try Fixture(prefix: "startup-missing-", keepSQLite: false)
+            defer { missing.cleanup() }
+            let missingAuth = AuthenticationManager()
+            let sharedRoot = try XCTUnwrap(NotificationAccess.root)
+
+            ConnectedChatRoot.recoverStaleInstallSessionIfNeeded(
+                authentication: missingAuth, defaults: defaults, shared: sharedRoot)
+            XCTAssertNil(missingAuth.session)
+            XCTAssertNil(try KeychainStore.read(account: "session"))
+            XCTAssertNil(try KeychainStore.read(account: missing.profileKey))
+            XCTAssertNil(try KeychainStore.read(account: missing.messagesKey))
+            XCTAssertNil(try KeychainStore.read(account: missing.locationKey))
+
+            // Once initialized, normal launches do not clear Keychain state again.
+            let alreadyInitialized = try Fixture(prefix: "startup-marked-", keepSQLite: false)
+            defer { alreadyInitialized.cleanup() }
+            let markedAuth = AuthenticationManager()
+            ConnectedChatRoot.recoverStaleInstallSessionIfNeeded(
+                authentication: markedAuth, defaults: defaults, shared: sharedRoot)
+            XCTAssertNotNil(markedAuth.session)
+            XCTAssertNotNil(try KeychainStore.read(account: alreadyInitialized.messagesKey))
+        }
+
+        // An upgrade from an older build without the marker keeps an intact database untouched.
+        try withIsolatedDefaults { defaults, _ in
+            let present = try Fixture(
+                prefix: "startup-present-", keepSQLite: true, seedRecord: Data("kept-on-upgrade".utf8))
+            defer { present.cleanup() }
+            let upgradeAuth = AuthenticationManager()
+            let sharedRoot = try XCTUnwrap(NotificationAccess.root)
+
+            ConnectedChatRoot.recoverStaleInstallSessionIfNeeded(
+                authentication: upgradeAuth, defaults: defaults, shared: sharedRoot)
+            XCTAssertEqual(upgradeAuth.session?.userID, present.user)
+            XCTAssertNotNil(try KeychainStore.read(account: present.profileKey))
+            XCTAssertNotNil(try KeychainStore.read(account: present.messagesKey))
+            let reopened = try MessageVault(account: present.account)
+            defer { try? reopened.close() }
+            XCTAssertEqual(try reopened.transaction { try reopened.get("test", "kept") }, Data("kept-on-upgrade".utf8))
+        }
+    }
+}

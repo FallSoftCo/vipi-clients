@@ -23,7 +23,14 @@ import SwiftUI
         #endif
         let authentication = AuthenticationManager()
         #if DEBUG
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
+            !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") })
+        {
+            ConnectedChatRoot.recoverStaleInstallSessionIfNeeded(authentication: authentication)
+        }
         FirstMonthRootQualification.current?.bind(authentication)
+        #else
+        ConnectedChatRoot.recoverStaleInstallSessionIfNeeded(authentication: authentication)
         #endif
         _authentication = State(initialValue: authentication)
         #if DEBUG
