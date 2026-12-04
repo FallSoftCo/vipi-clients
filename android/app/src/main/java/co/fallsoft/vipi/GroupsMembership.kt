@@ -92,7 +92,9 @@ internal data class GroupRosterTransition(
             members == other.members &&
             newRole == other.newRole &&
             ((titleKey == null && other.titleKey == null) ||
-                (titleKey != null && other.titleKey != null && titleKey.contentEquals(other.titleKey)))
+                (titleKey != null &&
+                    other.titleKey != null &&
+                    titleKey.contentEquals(other.titleKey)))
     }
 
     override fun hashCode(): Int {
@@ -108,6 +110,7 @@ internal data class GroupRosterTransition(
         result = 31 * result + (titleKey?.contentHashCode() ?: 0)
         return result
     }
+
     fun validated(
         group: UUID,
         previous: GroupApprovedRoster,
@@ -239,7 +242,9 @@ internal data class GroupRosterTransition(
                 o.getJSONArray("previous_members").objects().map(GroupApprovedPerson::parse),
                 o.getJSONArray("members").objects().map(GroupApprovedPerson::parse),
                 if (o.has("role")) GroupRole.parse(o.getString("role")) else null,
-                if (o.has("title_key")) java.util.Base64.getDecoder().decode(o.getString("title_key")) else null,
+                if (o.has("title_key"))
+                    java.util.Base64.getDecoder().decode(o.getString("title_key"))
+                else null,
             )
         }
     }

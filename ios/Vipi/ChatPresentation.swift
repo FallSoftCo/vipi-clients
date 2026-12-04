@@ -89,6 +89,7 @@ struct MessageDeliveryMark: View {
                 : failed ? VipiDesign.messageFailure(outgoing) : VipiDesign.messageSecondary(outgoing)
         )
         .accessibilityElement(children: .ignore).accessibilityLabel(Self.localizedDescription(state))
+        .accessibilityRespondsToUserInteraction(false)
         .accessibilityIdentifier("message-state-" + state)
     }
 }
@@ -235,20 +236,141 @@ struct MessageBubbleSurface: ViewModifier {
     }
 }
 
+struct BubbleStretchesWidthKey: LayoutValueKey {
+    static let defaultValue = false
+}
+
+/// Aligns body elements cleanly, stretches full-width cards (like quoted
+/// replies) to match the bubble's natural content width without inflating narrow
+/// bubbles, and pins the metadata footer to the bottom-trailing corner.
+struct BubbleFooterColumnLayout: Layout {
+    let outgoing: Bool
+    var spacing: CGFloat = 2
+
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard !subviews.isEmpty else { return .zero }
+        let widthLimit = proposal.width
+        let childProposal = ProposedViewSize(width: widthLimit, height: nil)
+        let sizes = subviews.map { $0.sizeThatFits(childProposal) }
+        let maxW = sizes.map(\.width).max() ?? 0
+        let totalH = sizes.map(\.height).reduce(0, +) + spacing * CGFloat(max(0, subviews.count - 1))
+        return CGSize(width: widthLimit.map { min(maxW, $0) } ?? maxW, height: totalH)
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard !subviews.isEmpty else { return }
+        let childProposal = ProposedViewSize(width: bounds.width, height: nil)
+        var y = bounds.minY
+        for index in subviews.indices {
+            let subview = subviews[index]
+            let stretch = subview[BubbleStretchesWidthKey.self]
+            let activeProposal = stretch ? ProposedViewSize(width: bounds.width, height: nil) : childProposal
+            let size = subview.sizeThatFits(activeProposal)
+            let isFooter = index == subviews.count - 1
+            let x: CGFloat =
+                stretch
+                ? bounds.minX
+                : isFooter
+                    ? max(bounds.minX, bounds.maxX - size.width)
+                    : bounds.minX
+            subview.place(
+                at: CGPoint(x: x, y: y), anchor: .topLeading,
+                proposal: ProposedViewSize(width: stretch ? bounds.width : size.width, height: size.height))
+            y += size.height + spacing
+        }
+    }
+}
+
+/// Measures natural compact width from its content view (child 1) while
+/// allowing its background card (child 0) to expand to the full proposed
+/// width when placed inside a wider bubble.
+struct BubbleQuoteCardLayout: Layout {
+    func sizeThatFits(proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) -> CGSize {
+        guard subviews.count >= 2 else { return subviews.first?.sizeThatFits(proposal) ?? .zero }
+        let content = subviews[1].sizeThatFits(proposal)
+        if let proposed = proposal.width, proposed.isFinite, proposed > content.width {
+            return CGSize(width: proposed, height: content.height)
+        }
+        return content
+    }
+
+    func placeSubviews(in bounds: CGRect, proposal: ProposedViewSize, subviews: Subviews, cache: inout ()) {
+        guard subviews.count >= 2 else {
+            subviews.first?.place(at: bounds.origin, anchor: .topLeading, proposal: proposal)
+            return
+        }
+        let bgProposal = ProposedViewSize(width: bounds.width, height: bounds.height)
+        subviews[0].place(at: bounds.origin, anchor: .topLeading, proposal: bgProposal)
+        subviews[1].place(
+            at: bounds.origin, anchor: .topLeading,
+            proposal: ProposedViewSize(width: bounds.width, height: nil))
+    }
+}
+
+/// Docks an applied reaction pill along the top-outer bubble shoulder using its measured height
+/// so it clears text/quotes inside without shifting vertical row layout.
+struct TopOuterReactionOverlay: ViewModifier {
+    let outgoing: Bool
+    let badge: AnyView?
+    @State private var badgeHeight: CGFloat = 22
+
+    func body(content: Content) -> some View {
+        content.overlay(alignment: outgoing ? .topLeading : .topTrailing) {
+            if let badge {
+                badge
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.height
+                    } action: {
+                        if $0 > 0 { badgeHeight = $0 }
+                    }
+                    .offset(x: outgoing ? 8 : -8, y: -max(0, badgeHeight - 4))
+            }
+        }
+    }
+}
+
 /// One message row shared by conversations and onboarding. Content keeps its
 /// natural width, long messages stop at the production gutter, and the bubble
 /// surface is always supplied by the same presentation primitive.
 struct MessageBubbleRow<Content: View>: View {
     let outgoing: Bool
+    var highlighted: Bool = false
+    var onBubbleFrame: ((CGRect) -> Void)? = nil
+    var topOuterBadge: AnyView? = nil
     let content: Content
-    init(outgoing: Bool, @ViewBuilder content: () -> Content) {
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    init(
+        outgoing: Bool, highlighted: Bool = false, onBubbleFrame: ((CGRect) -> Void)? = nil,
+        topOuterBadge: AnyView? = nil,
+        @ViewBuilder content: () -> Content
+    ) {
         self.outgoing = outgoing
+        self.highlighted = highlighted
+        self.onBubbleFrame = onBubbleFrame
+        self.topOuterBadge = topOuterBadge
         self.content = content()
     }
     var body: some View {
+        let shape = VipiMessageBubbleShape(outgoing: outgoing)
         HStack {
             if outgoing { Spacer(minLength: 38) }
-            content.modifier(MessageBubbleSurface(outgoing: outgoing))
+            content
+                .modifier(MessageBubbleSurface(outgoing: outgoing))
+                .overlay {
+                    ZStack {
+                        shape.fill(VipiDesign.focus.opacity(highlighted ? 0.12 : 0))
+                        shape.strokeBorder(VipiDesign.focus.opacity(highlighted ? 0.42 : 0), lineWidth: 1.5)
+                    }
+                    .allowsHitTesting(false)
+                    .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: highlighted)
+                }
+                .onGeometryChange(for: CGRect.self) {
+                    $0.frame(in: .global)
+                } action: {
+                    onBubbleFrame?($0)
+                }
+                .modifier(TopOuterReactionOverlay(outgoing: outgoing, badge: topOuterBadge))
+                .padding(.top, 12)
             if !outgoing { Spacer(minLength: 38) }
         }
     }

@@ -63,6 +63,7 @@ internal class ChatSession(
         )
     private var registeredMediaDevice: UUID? = null
     private var registeringMedia = false
+    private var keysProvisionedDevice: UUID? = null
 
     fun avatar(peer: UUID): ProfileAvatar? = vault?.let { it.transaction { it.avatar(peer) } }
 
@@ -438,6 +439,9 @@ internal class ChatSession(
         private set
 
     var notice by mutableStateOf<String?>(null)
+    var lastProfileErrorCode by mutableStateOf<String?>(null)
+        private set
+
     var needsReauthentication by mutableStateOf(false)
         private set
 
@@ -721,10 +725,17 @@ internal class ChatSession(
         if (ready) synchronize()
     }
 
+    internal fun clearProfileNotice() {
+        notice = null
+        lastProfileErrorCode = null
+    }
+
     suspend fun createProfile(username: String, name: String) {
         if (busy || closed) return
         busy = true
         notice = null
+        lastProfileErrorCode = null
+        var profileSaved = false
         try {
             applyServerProfile(
                 request(
@@ -735,11 +746,24 @@ internal class ChatSession(
                         .put("display_name", name),
                 )
             )
+            profileSaved = true
             provision()
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
-            notice = explanation(context, error)
+            val normalizedFailure =
+                if (!profileSaved && error is ServiceFailure) {
+                    when {
+                        error.code == "username_taken" ||
+                            (error.status == 409 && error.code == "service_unavailable") ->
+                            ServiceFailure(error.status, "username_unavailable")
+                        error.status == 422 && error.code == "service_unavailable" ->
+                            ServiceFailure(error.status, "invalid_username")
+                        else -> error
+                    }
+                } else error
+            lastProfileErrorCode = (normalizedFailure as? ServiceFailure)?.code
+            notice = explanation(context, normalizedFailure)
         } finally {
             busy = false
         }
@@ -778,12 +802,26 @@ internal class ChatSession(
             val result = request("PUT", "/v1/keys", publication, core.device)
             core.keys.published(result.getInt("revision"))
         }
+        if (this.core === core && ready) keysProvisionedDevice = core.device.id
+    }
+
+    private suspend fun ensureKeysProvisioned() {
+        if (!ready || closed) return
+        val active = core ?: return
+        if (keysProvisionedDevice != active.device.id) provision()
     }
 
     suspend fun confirmDeviceReplacement() {
+        // Run on session-lived mediaScope so removing DeviceRecoveryCard from composition when
+        // needsDeviceRecovery clears never cancels prekey publication mid-flight.
+        mediaScope.launch { performDeviceReplacement() }.join()
+    }
+
+    private suspend fun performDeviceReplacement() {
         if (closed || busy || !needsDeviceRecovery) return
         busy = true
         ready = false
+        keysProvisionedDevice = null
         notice = null
         recoveryNeedsSignIn = false
         try {
@@ -1389,7 +1427,19 @@ internal class ChatSession(
 
     private suspend fun ensureSenderCertificate(core: MessagingCore) {
         if (core.keys.cachedSenderCertificate(System.currentTimeMillis()) != null) return
-        val response = request("GET", "/v1/sender-certificate", device = core.device)
+        ensureKeysProvisioned()
+        val response =
+            try {
+                request("GET", "/v1/sender-certificate", device = core.device)
+            } catch (error: ServiceFailure) {
+                if (error.code == "prekeys_required") {
+                    keysProvisionedDevice = null
+                    provision()
+                    request("GET", "/v1/sender-certificate", device = core.device)
+                } else {
+                    throw error
+                }
+            }
         val certBytes = java.util.Base64.getDecoder().decode(response.getString("certificate"))
         val expiresMs = response.getLong("expires_ms")
         core.keys.saveSenderCertificate(certBytes, expiresMs)
@@ -1446,6 +1496,7 @@ internal class ChatSession(
         var completed = true
         syncDone = kotlinx.coroutines.CompletableDeferred()
         try {
+            ensureKeysProvisioned()
             do {
                 syncAgain = false
                 currentCoroutineContext().ensureActive()
@@ -1504,11 +1555,15 @@ internal class ChatSession(
                             val duplicate =
                                 vault!!.transaction {
                                     vault!!.get("incoming", msgId.toString()) != null ||
-                                        vault!!.get("sealed-receipt-handled", msgId.toString()) != null
+                                        vault!!.get("sealed-receipt-handled", msgId.toString()) !=
+                                            null
                                 }
                             val outcome =
-                                core.receiveIncoming(raw, profile!!.id, System.currentTimeMillis()) {
-                                    sender ->
+                                core.receiveIncoming(
+                                    raw,
+                                    profile!!.id,
+                                    System.currentTimeMillis(),
+                                ) { sender ->
                                     if (sender in blockedPeers) throw PeerIdentityChanged(sender)
                                 }
                             if (outcome.isReceipt) return@repeat
@@ -1817,6 +1872,7 @@ internal class ChatSession(
         if (closed) return
         PushDelivery.clearPosted(context)
         ready = false
+        keysProvisionedDevice = null
         needsDeviceRecovery = true
         needsReauthentication = false
         notice = context.getString(R.string.ui_54a04d4e9955)
@@ -1824,6 +1880,7 @@ internal class ChatSession(
 
     override fun close() {
         mediaScope.cancel()
+        keysProvisionedDevice = null
         activity?.close()
         activity = null
         newMessageObservers.clear()
@@ -1948,9 +2005,13 @@ internal class ChatSession(
             if (error is PeerIdentityChanged) return context.getString(R.string.ui_2e03fab81b5f)
             if (error is ServiceFailure) {
                 when (error.code) {
-                    "username_unavailable" -> return context.getString(R.string.ui_5cd3939d3b90)
+                    "username_unavailable",
+                    "username_taken" -> return context.getString(R.string.ui_5cd3939d3b90)
                     "person_not_found" -> return context.getString(R.string.ui_eb7c5193d2ac)
                     "invalid_username" -> return context.getString(R.string.ui_5394002806ab)
+                    "invalid_display_name",
+                    "display_name_too_long" ->
+                        return context.getString(R.string.profile_invalid_display_name)
                     "own_username" -> return context.getString(R.string.ui_901dc3311d68)
                     "service_not_available" -> return context.getString(R.string.ui_e1e68ee1cefa)
                     "device_replacement_confirmation_required" ->

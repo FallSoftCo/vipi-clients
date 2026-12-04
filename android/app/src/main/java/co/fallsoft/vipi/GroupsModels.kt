@@ -50,9 +50,12 @@ internal data class GroupInvitation(
     companion object {
         fun parse(o: JSONObject): GroupInvitation {
             val dec = java.util.Base64.getDecoder()
-            val enc = o.optString("encrypted_title", "").takeIf { it.isNotEmpty() }?.let(dec::decode)
+            val enc =
+                o.optString("encrypted_title", "").takeIf { it.isNotEmpty() }?.let(dec::decode)
             val grpEnc =
-                o.optString("group_encrypted_title", "").takeIf { it.isNotEmpty() }?.let(dec::decode)
+                o.optString("group_encrypted_title", "")
+                    .takeIf { it.isNotEmpty() }
+                    ?.let(dec::decode)
             return GroupInvitation(
                 o.uuid("id"),
                 o.uuid("group_id"),

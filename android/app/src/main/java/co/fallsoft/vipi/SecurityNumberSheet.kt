@@ -60,7 +60,28 @@ internal fun SecurityNumberSheet(chat: ChatSession, peer: java.util.UUID, dismis
             load()
         }
     }
-    LaunchedEffect(peer) { load() }
+    fun requestPeerRecovery() {
+        if (recoveryBusy) return
+        recoveryBusy = true
+        recoveryError = null
+        scope.launch {
+            try {
+                recovery = chat.previewPeerRecovery(peer)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (_: Exception) {
+                recoveryError = context.getString(R.string.security_identity_check_failed)
+            } finally {
+                recoveryBusy = false
+            }
+        }
+    }
+    LaunchedEffect(peer) {
+        load()
+        if (recovery == null && number != null && chat.ready && peer in chat.peersNeedingRecovery) {
+            requestPeerRecovery()
+        }
+    }
     val contentDensity = LocalDensity.current
     val lightBars = MaterialTheme.colorScheme.background.luminance() > 0.5f
     ModalBottomSheet(
@@ -184,24 +205,7 @@ internal fun SecurityNumberSheet(chat: ChatSession, peer: java.util.UUID, dismis
                             )
                         TextButton(
                             enabled = !recoveryBusy,
-                            onClick = {
-                                recoveryBusy = true
-                                recoveryError = null
-                                scope.launch {
-                                    try {
-                                        recovery = chat.previewPeerRecovery(peer)
-                                    } catch (error: CancellationException) {
-                                        throw error
-                                    } catch (_: Exception) {
-                                        recoveryError =
-                                            context.getString(
-                                                R.string.security_identity_check_failed
-                                            )
-                                    } finally {
-                                        recoveryBusy = false
-                                    }
-                                }
-                            },
+                            onClick = { requestPeerRecovery() },
                         ) {
                             Text(
                                 if (recoveryBusy) stringResource(R.string.ui_8767b4501794)

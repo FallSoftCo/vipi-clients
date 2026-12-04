@@ -24,6 +24,8 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 
 @Composable
@@ -275,6 +277,155 @@ private fun PairDownloadControls(
                 }
             },
         )
+}
+
+@Stable
+internal class PracticeLanguageSwitcher(
+    private val context: android.content.Context,
+    private val scope: kotlinx.coroutines.CoroutineScope,
+    private val enabled: Boolean,
+    private val sourceProvider: () -> String,
+    private val onReady: () -> Unit,
+) {
+    private data class Prompt(val models: List<String>, val offline: Boolean)
+
+    var busy by mutableStateOf(false)
+        private set
+
+    var downloadingNames by mutableStateOf<String?>(null)
+        private set
+
+    var errorNotice by mutableStateOf<String?>(null)
+        private set
+
+    private var prompt by mutableStateOf<Prompt?>(null)
+    private var activeJob: Job? = null
+
+    fun switchLanguage(
+        target: String,
+        messageTexts: List<String> = emptyList(),
+        applyChoice: () -> Unit,
+    ) {
+        applyChoice()
+        if (!enabled) return
+        val source = sourceProvider()
+        activeJob?.cancel()
+        prompt = null
+        errorNotice = null
+        activeJob = scope.launch {
+            val detected = detectLanguagesForTexts(messageTexts)
+            requestModels(setOf(source, target) + detected)
+        }
+    }
+
+    fun requestModels(languages: Set<String>) {
+        if (!enabled) return
+        activeJob?.cancel()
+        prompt = null
+        errorNotice = null
+        activeJob = scope.launch {
+            try {
+                val missing = missingTranslationModels(languages)
+                if (missing.isEmpty()) {
+                    onReady()
+                    return@launch
+                }
+                val network = currentPackNetwork(context)
+                if (network.wifi) {
+                    download(missing, allowCellular = false)
+                } else {
+                    prompt = Prompt(missing, offline = !network.connected)
+                }
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                errorNotice = context.getString(R.string.languages_download_failed)
+            }
+        }
+    }
+
+    private suspend fun download(models: List<String>, allowCellular: Boolean) {
+        busy = true
+        downloadingNames = models.joinToString(", ") { languageName(it) }
+        errorNotice = null
+        try {
+            downloadTranslationModels(models, allowCellular)
+            onReady()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            errorNotice = context.getString(R.string.languages_download_failed)
+        } finally {
+            busy = false
+            downloadingNames = null
+        }
+    }
+
+    @Composable
+    fun DialogHost() {
+        val active = prompt ?: return
+        val names = active.models.joinToString(", ") { languageName(it) }
+        AlertDialog(
+            onDismissRequest = { prompt = null },
+            title = { Text(stringResource(R.string.download_languages_prompt_title, names)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (active.offline) R.string.download_languages_prompt_offline
+                        else R.string.download_languages_prompt_cellular,
+                        names,
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        prompt = null
+                        if (active.offline) requestModels(active.models.toSet())
+                        else
+                            activeJob = scope.launch {
+                                download(active.models, allowCellular = true)
+                            }
+                    }
+                ) {
+                    Text(
+                        stringResource(
+                            if (active.offline) R.string.try_again else R.string.lookup_download
+                        )
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { prompt = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+}
+
+@Composable
+internal fun rememberPracticeLanguageSwitcher(
+    source: String,
+    enabled: Boolean,
+    translation: ConversationTranslation? = null,
+): PracticeLanguageSwitcher {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    val scope = rememberCoroutineScope()
+    val currentSource by rememberUpdatedState(source)
+    val currentTranslation by rememberUpdatedState(translation)
+    val switcher =
+        remember(context, enabled) {
+            PracticeLanguageSwitcher(
+                context = context,
+                scope = scope,
+                enabled = enabled,
+                sourceProvider = { currentSource },
+                onReady = { currentTranslation?.onModelsDownloaded() },
+            )
+        }
+    switcher.DialogHost()
+    return switcher
 }
 
 @Composable

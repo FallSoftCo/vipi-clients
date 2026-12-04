@@ -539,6 +539,7 @@ struct StableImmersionText: UIViewRepresentable {
     var onMeaning: (() -> Void)? = nil
     var showingMeaning = false
     var onScript: (() -> Void)? = nil
+    var onToggleLanguage: (() -> Void)? = nil
     var showingNativeScript = false
     var originalForCopy: String? = nil
     var accessibilityMessageContext: String? = nil
@@ -765,6 +766,12 @@ struct StableImmersionText: UIViewRepresentable {
                         ? String(localized: "Show transliteration") : String(localized: "Show native script")
                 ) { _ in
                     onScript()
+                    return true
+                })
+        } else if let onToggleLanguage {
+            view.accessibilityCustomActions?.append(
+                UIAccessibilityCustomAction(name: String(localized: "Switch detected language")) { _ in
+                    onToggleLanguage()
                     return true
                 })
         }

@@ -724,6 +724,44 @@ import VipiCore
         XCTAssertNil(current.translation(for: identity))
     }
 
+    func testBoundedTimeoutAutoRetriesAndNeverPoisonsVault() async throws {
+        let vault = try store()
+        let current = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            fullTranslationTimeout: .milliseconds(80),
+            identify: { _ in nil })
+        await current.configure(pair: .init(source: "en", target: "es"), mode: .fullMessages)
+        current.attachCache(vault)
+        defer { current.close() }
+
+        // First timeout triggers automatic retry without failing immediately; second attempt succeeds.
+        let recoverable = current.identity(messageID: "recover-1", text: "Good morning!")
+        let recoverTask = Task { await current.translatedMessage(for: recoverable) }
+        _ = try await request(current)  // Let attempt 1 time out at ~80ms
+        let attempt2 = try await complete(
+            current, id: recoverable.messageID, text: recoverable.text, target: "¡Buenos días!")
+        let recovered = await recoverTask.value
+        XCTAssertEqual(recovered?.practiceText, attempt2.practiceText)
+        XCTAssertEqual(current.phase(for: recoverable), .ready)
+
+        // Exhausting all 3 attempts sets ephemeral .timedOut (no vault poisoning) and recovers on retry.
+        let stalled = current.identity(messageID: "stall-1", text: "Stalled message")
+        let stalledTask = Task { await current.translatedMessage(for: stalled) }
+        for _ in 0..<3 {
+            _ = try await request(current)
+            try await Task.sleep(for: .milliseconds(120))
+        }
+        let exhausted = await stalledTask.value
+        XCTAssertNil(exhausted)
+        XCTAssertEqual(current.phase(for: stalled), .timedOut)
+        XCTAssertEqual(try vault.transaction { try vault.ids("full-message-translation-failure").count }, 0)
+
+        current.retryTransientTimeouts()
+        let healed = try await complete(
+            current, id: stalled.messageID, text: stalled.text, target: "Mensaje recuperado")
+        XCTAssertEqual(healed.practiceText, "Mensaje recuperado")
+    }
+
 }
 
 private actor ReadingStatusProbe {

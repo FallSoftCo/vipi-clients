@@ -46,6 +46,7 @@ struct NativeMessageEditor: UIViewRepresentable {
         view.textContainer.lineFragmentPadding = 0
         view.isScrollEnabled = true
         view.adjustsFontForContentSizeCategory = true
+        view.font = .preferredFont(forTextStyle: .body)
         view.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         view.autocapitalizationType = .sentences
         return view
@@ -68,7 +69,7 @@ struct NativeMessageEditor: UIViewRepresentable {
     }
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: DraftTextView, context: Context) -> CGSize? {
         guard let width = proposal.width, width > 0 else { return nil }
-        let line = uiView.font?.lineHeight ?? 22
+        let line = ceil(uiView.font?.lineHeight ?? 22)
         let measured = uiView.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
         // Large text and a software keyboard still need room for the native
         // navigation bar and a visible validation message. The draft scrolls

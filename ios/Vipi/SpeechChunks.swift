@@ -74,6 +74,44 @@ enum SpeechChunks {
         }
         return ranges
     }
+    static func alignedNativeMarks(_ marks: [SpeechMark], text: String, language: String) -> [SpeechMark] {
+        alignedNativeMarks(marks, words: wordRanges(text, language: language), limit: text.utf16.count)
+    }
+
+    static func alignedNativeMarks(_ marks: [SpeechMark], spans: [(text: String, language: String)]) -> [SpeechMark] {
+        var words: [NSRange] = []
+        var offset = 0
+        for span in spans {
+            for word in wordRanges(span.text, language: span.language) {
+                words.append(NSRange(location: offset + word.location, length: word.length))
+            }
+            offset += span.text.utf16.count
+        }
+        return alignedNativeMarks(marks, words: words, limit: offset)
+    }
+
+    private static func alignedNativeMarks(_ marks: [SpeechMark], words: [NSRange], limit: Int) -> [SpeechMark] {
+        guard !words.isEmpty else { return marks }
+        return marks.map { mark in
+            guard mark.start >= 0, mark.start <= limit, mark.length > 0, mark.length <= limit - mark.start else {
+                return mark
+            }
+            let range = NSRange(location: mark.start, length: mark.length)
+            var matched: NSRange?
+            for word in words where NSIntersectionRange(range, word).length > 0 {
+                if matched != nil { return mark }
+                matched = word
+            }
+            if let word = matched, range.location <= word.location, NSMaxRange(range) >= NSMaxRange(word),
+                word != range
+            {
+                return SpeechMark(
+                    start: word.location, length: word.length, byteSampleOffset: mark.byteSampleOffset,
+                    source: mark.source, endByteSampleOffset: mark.endByteSampleOffset)
+            }
+            return mark
+        }
+    }
     static func marksCoverWords(_ marks: [SpeechMark], text: String, language: String) -> Bool {
         let words = wordRanges(text, language: language)
         guard !words.isEmpty, !marks.isEmpty else { return false }

@@ -73,9 +73,10 @@ internal object GroupTitleCrypto {
         }
     }
 
-    fun saveKey(keyData: ByteArray, epoch: Int, group: UUID, vault: MessageVault) = vault.transaction {
-        saveKeyInTransaction(keyData, epoch, group, vault)
-    }
+    fun saveKey(keyData: ByteArray, epoch: Int, group: UUID, vault: MessageVault) =
+        vault.transaction {
+            saveKeyInTransaction(keyData, epoch, group, vault)
+        }
 
     fun saveKeyInTransaction(
         keyData: ByteArray,

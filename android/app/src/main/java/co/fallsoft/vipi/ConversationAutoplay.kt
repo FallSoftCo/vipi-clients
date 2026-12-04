@@ -29,6 +29,7 @@ internal class ConversationAutoplay(
         val id: String,
         val load: () -> String?,
         var loadedText: String? = null,
+        val inlineText: String? = null,
     )
 
     private val queue = ArrayDeque<Message>()
@@ -126,7 +127,10 @@ internal class ConversationAutoplay(
         presented: FullMessageTranslation? = null,
     ) {
         MessageAudioQualification.emit("translation_wait", message.id, "automatic" to automatic)
-        val text = kotlinx.coroutines.withContext(Dispatchers.IO) { message.load() } ?: return
+        val text =
+            message.inlineText
+                ?: kotlinx.coroutines.withContext(Dispatchers.IO) { message.load() }
+                ?: return
         kotlinx.coroutines.currentCoroutineContext().ensureActive()
         message.loadedText = text
         val value =
@@ -139,7 +143,12 @@ internal class ConversationAutoplay(
                             translation.state(message.id, text)?.phase ==
                                 MessageTranslationPhase.FAILED,
                 )
-        if (value.words?.isEmpty() == true || value.practiceText.isBlank()) return
+        val singleWordFallback =
+            !automatic &&
+                value.words?.isEmpty() == true &&
+                MessageSpeech.lexicalRanges(value.original, value.practiceLanguage).size == 1
+        if ((value.words?.isEmpty() == true && !singleWordFallback) || value.practiceText.isBlank())
+            return
         MessageAudioQualification.emit(
             "translation_ready",
             message.id,
@@ -237,7 +246,11 @@ internal class ConversationAutoplay(
         manual =
             scope.launch(Dispatchers.Main.immediate) {
                 try {
-                    play(Message(id, load = { text }), automatic = false, presented = presented)
+                    play(
+                        Message(id, load = { text }, inlineText = text),
+                        automatic = false,
+                        presented = presented,
+                    )
                 } catch (cancelled: CancellationException) {
                     throw cancelled
                 } catch (failure: Exception) {
@@ -269,6 +282,10 @@ internal class ConversationAutoplay(
         queue.clear()
         offered.clear()
         speech.stop()
+    }
+
+    fun stopPlayback() {
+        if (!closed) stopAll()
     }
 
     fun background() {

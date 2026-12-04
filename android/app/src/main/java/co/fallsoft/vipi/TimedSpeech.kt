@@ -36,19 +36,31 @@ internal class PlaybackWords {
 internal class TimedSpeech(
     private val pair: LocalSpeechPair,
     private val language: String,
-    private val projection: SpeechProjection?,
+    projection: SpeechProjection?,
     private val fullUtterance: Boolean = false,
     private val onFirstRender: (RenderedSpeech) -> Unit = {},
+    private val projectionProvider: (suspend () -> SpeechProjection?)? = projection?.let { { it } },
 ) {
+
     private var first = true
+    private var resolvedProjection: SpeechProjection? = null
+    private var projectionLoaded = false
+
+    private suspend fun projection(): SpeechProjection? {
+        if (!projectionLoaded) {
+            resolvedProjection = projectionProvider?.invoke()
+            projectionLoaded = true
+        }
+        return resolvedProjection
+    }
 
     private suspend fun render(text: String): PcmWave {
-        val rendered = pair.render(listOf(SpeechSpan(text, language)))
+        val rendered = pair.renderWave(listOf(SpeechSpan(text, language)))
         if (first) {
             first = false
-            onFirstRender(rendered)
+            onFirstRender(rendered.speech)
         }
-        return PcmWave.read(rendered.file)
+        return rendered.wave
     }
 
     suspend fun enqueue(piece: SpeechPiece, output: SendChannel<TimedPcm>) {
@@ -57,15 +69,16 @@ internal class TimedSpeech(
             output.send(TimedPcm(silence, emptyList()))
         }
         val wave = render(piece.text)
+        val activeProjection = projection()
         val words =
-            if (projection == null) emptyList()
+            if (activeProjection == null) emptyList()
             else MessageSpeech.lexicalRanges(piece.text, language)
         if (words.isEmpty()) {
             output.send(TimedPcm(wave, emptyList()))
             return
         }
         fun word(range: IntRange) =
-            projection!!.word(piece.start + range.first..piece.start + range.last)
+            activeProjection!!.word(piece.start + range.first..piece.start + range.last)
         val frames = wave.samples.size / (wave.channels * 2)
         val marks =
             wave.marks.filter {

@@ -207,11 +207,14 @@ class MediaOutboxDeviceTest {
                 assertEquals("accepted", sender.journal.outgoing(id)?.state)
                 assertEquals(
                     listOf(manifest),
-                    receiver.receiveIncoming(
-                        JSONObject(sent.last().toString()),
-                        bob,
-                        System.currentTimeMillis(),
-                    ).chat?.attachments,
+                    receiver
+                        .receiveIncoming(
+                            JSONObject(sent.last().toString()),
+                            bob,
+                            System.currentTimeMillis(),
+                        )
+                        .chat
+                        ?.attachments,
                 )
                 val beforeText = reservations
                 chat!!.send("Text still uses its existing outbox", bob)

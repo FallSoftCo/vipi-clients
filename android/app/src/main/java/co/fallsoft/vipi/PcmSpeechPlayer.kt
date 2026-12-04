@@ -10,8 +10,11 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 
 /** One stream for all language spans. Native backpressure bounds queued PCM. */
-internal class PcmSpeechPlayer(rate: Int, private val channels: Int, attributes: AudioAttributes) :
-    AutoCloseable {
+internal class PcmSpeechPlayer(
+    private val rate: Int,
+    private val channels: Int,
+    attributes: AudioAttributes,
+) : AutoCloseable {
     private val channelMask =
         if (channels == 1) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO
     private val minimum =
@@ -50,9 +53,9 @@ internal class PcmSpeechPlayer(rate: Int, private val channels: Int, attributes:
         while (offset < wave.samples.size) {
             currentCoroutineContext().ensureActive()
             check(!closed.get())
-            // Prime a bounded amount before starting, then let the native output
+            // Prime one minimum buffer before starting, then let the native 4x ring
             // apply backpressure. No independent players or inserted join gaps.
-            val count = minOf(if (started) minimum else minimum * 4, wave.samples.size - offset)
+            val count = minOf(minimum, wave.samples.size - offset)
             val written = track.write(wave.samples, offset, count, AudioTrack.WRITE_BLOCKING)
             check(written > 0) { "PCM output failed" }
             offset += written
@@ -67,9 +70,24 @@ internal class PcmSpeechPlayer(rate: Int, private val channels: Int, attributes:
 
     suspend fun finish() =
         withTimeout(10_000) {
+            val startedAt = System.nanoTime()
+            val expectedMs = (frames * 1000L) / rate.coerceAtLeast(1)
+            var lastHead = -1L
+            var stalledSinceNs = startedAt
             while ((track.playbackHeadPosition.toLong() and 0xffffffffL) < frames) {
                 currentCoroutineContext().ensureActive()
                 check(!closed.get())
+                val head = track.playbackHeadPosition.toLong() and 0xffffffffL
+                val now = System.nanoTime()
+                if (head != lastHead) {
+                    lastHead = head
+                    stalledSinceNs = now
+                } else if (
+                    (now - startedAt) / 1_000_000L >= expectedMs + 400L &&
+                        (now - stalledSinceNs) / 1_000_000L >= 400L
+                ) {
+                    break
+                }
                 delay(10)
             }
         }

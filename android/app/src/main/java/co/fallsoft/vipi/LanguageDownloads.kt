@@ -1,10 +1,14 @@
 package co.fallsoft.vipi
 
+import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.compose.runtime.*
+import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
+import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.channels.awaitClose
@@ -276,5 +280,66 @@ internal class OnboardingDownloads(
         networkJob.cancel()
         active?.cancel()
         downloads.close()
+    }
+}
+
+internal fun currentPackNetwork(context: Context): PackNetwork {
+    val manager =
+        context.getSystemService(ConnectivityManager::class.java)
+            ?: return PackNetwork(connected = false, wifi = false)
+    val caps = manager.getNetworkCapabilities(manager.activeNetwork)
+    val connected = caps?.hasCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET) == true
+    return PackNetwork(
+        connected = connected,
+        wifi = connected && caps?.hasTransport(NetworkCapabilities.TRANSPORT_WIFI) == true,
+    )
+}
+
+internal suspend fun detectLanguagesForTexts(texts: List<String>): Set<String> {
+    if (texts.isEmpty()) return emptySet()
+    val identifier =
+        LanguageIdentification.getClient(
+            LanguageIdentificationOptions.Builder().setConfidenceThreshold(.8f).build()
+        )
+    return try {
+        buildSet {
+            for (text in texts.takeLast(24)) {
+                if (text.isBlank()) continue
+                val detected = runCatching { identifier.identifyLanguage(text).await() }.getOrNull()
+                detected?.let(::translationCode)?.let(::add)
+            }
+        }
+    } finally {
+        identifier.close()
+    }
+}
+
+internal suspend fun missingTranslationModels(requiredLanguages: Set<String>): List<String> {
+    val needed = requiredLanguages.filter { it in translationCodes && it != "en" }.distinct()
+    if (needed.isEmpty()) return emptyList()
+    val manager = RemoteModelManager.getInstance()
+    val downloaded =
+        manager
+            .getDownloadedModels(TranslateRemoteModel::class.java)
+            .await()
+            .map { it.language }
+            .toSet()
+    return needed.filter { it !in downloaded }
+}
+
+internal suspend fun downloadTranslationModels(
+    models: List<String>,
+    allowCellular: Boolean,
+) {
+    if (models.isEmpty()) return
+    val manager = RemoteModelManager.getInstance()
+    val conditions =
+        DownloadConditions.Builder().apply { if (!allowCellular) requireWifi() }.build()
+    for (code in models) {
+        if (code == "en" || code !in translationCodes) continue
+        val model = TranslateRemoteModel.Builder(code).build()
+        if (!manager.isModelDownloaded(model).await()) {
+            manager.download(model, conditions).await()
+        }
     }
 }

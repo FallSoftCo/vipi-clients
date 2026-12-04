@@ -412,8 +412,7 @@ struct BotConversationView: View {
     @State private var rejectedDraftEdit = false
     @State private var composing = false
     var body: some View {
-        VStack(spacing: 0) {
-            ChatRevealCue(reading: state.chatReading, vault: session?.vault, composing: composing)
+        ZStack(alignment: .top) {
             if let session {
                 conversation(session)
             } else {
@@ -421,6 +420,7 @@ struct BotConversationView: View {
                     "Your vBot conversation", systemImage: "bubble.left",
                     description: Text(error ?? String(localized: "Opening your saved conversation…")))
             }
+            ChatRevealCue(reading: state.chatReading, vault: session?.vault, composing: composing)
         }.background(VipiDesign.canvas).navigationTitle("vBot").navigationBarTitleDisplayMode(.inline)
             .background { if owner.translationOwner == nil { ConversationTranslationTask(immersion: immersion) } }
             .background { ChatReadingGestureSurface(reading: state.chatReading) }

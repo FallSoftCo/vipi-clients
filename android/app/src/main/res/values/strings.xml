@@ -73,6 +73,7 @@
     <string name="full_translation_practice">Show practice words</string>
     <string name="full_translation_script">Show native script</string>
     <string name="full_translation_reading">Show transliteration</string>
+    <string name="full_translation_switch_language">Switch detected language</string>
     <string name="full_translation_play">Play practice words</string>
     <string name="full_translation_copy_original">Copy original message</string>
     <string name="full_translation_gestures">Tap to listen. Hold to see meanings. Double-tap to change script.</string>

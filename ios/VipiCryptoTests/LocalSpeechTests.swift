@@ -286,4 +286,48 @@ import XCTest
         XCTAssertEqual(rows.filter { $0["status"] as? String == "synthesized" }.count, languages.count)
         XCTAssertEqual(pairReport["status"] as? String, "single_pcm_file_rendered")
     }
+
+    func testPrewarmInMemoryPCMCacheAndWarmVoicePrepare() async throws {
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        let controller = SpeechPlayback()
+        defer {
+            controller.close()
+            try? FileManager.default.removeItem(at: directory)
+        }
+        controller.prepare(source: "en", target: "es", warmups: ["en": "Hello.", "es": "Hola."])
+        try await waitForNativeVoicePreparation(controller)
+
+        let pair = try LocalSpeechPair(source: "en", target: "es", root: directory)
+        let warmStart = ProcessInfo.processInfo.systemUptime
+        try await pair.prepare(warmups: ["en": "Hello.", "es": "Hola."])
+        let warmPrepareMs = (ProcessInfo.processInfo.systemUptime - warmStart) * 1000
+        let spans = [(text: "¿Nos vemos en la biblioteca?", language: "es")]
+        XCTAssertFalse(pair.isCached(spans))
+        await pair.prewarm(spans)
+        XCTAssertTrue(pair.isCached(spans))
+        let memStart = ProcessInfo.processInfo.systemUptime
+        let rendered = try await pair.render(spans)
+        let memHitMs = (ProcessInfo.processInfo.systemUptime - memStart) * 1000
+        XCTAssertNotNil(rendered.pcm)
+        XCTAssertLessThan(warmPrepareMs, 1500)
+        XCTAssertLessThan(memHitMs, 250)
+
+        controller.prewarm(message: "prewarmed-msg", spans: spans)
+        try await Task.sleep(for: .milliseconds(350))
+        let playStart = ProcessInfo.processInfo.systemUptime
+        controller.toggle(message: "prewarmed-msg", spans: spans)
+        let deadline = Date().addingTimeInterval(15)
+        while controller.state != .playing {
+            guard Date() < deadline else {
+                XCTFail("Prewarmed playback timed out")
+                throw LocalSpeechError.timedOut
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let startLatencyMs = (ProcessInfo.processInfo.systemUptime - playStart) * 1000
+        print(
+            "VIPI_IOS_TTS_LATENCY warm_prepare_ms=\(warmPrepareMs) mem_hit_ms=\(memHitMs) start_ms=\(startLatencyMs)")
+        XCTAssertLessThan(startLatencyMs, 500)
+        controller.stop()
+    }
 }

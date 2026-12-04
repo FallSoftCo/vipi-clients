@@ -80,4 +80,79 @@ class SpeechAudioFocusDeviceTest {
             activity.close()
         }
     }
+
+    @Test
+    fun prewarmAndWarmPoolYieldsFastPlaybackStart(): Unit = runBlocking {
+        val inst = InstrumentationRegistry.getInstrumentation()
+        val context = inst.targetContext
+        assumeTrue(BuildConfig.APPLICATION_ID == "co.fallsoft.vipi.sourcecontextqa")
+        assumeTrue(
+            InstrumentationRegistry.getArguments().getString("vipiDedicatedEmulator") == "true"
+        )
+        val activity = ActivityScenario.launch(MainActivity::class.java)
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val first = withContext(Dispatchers.Main) { SpeechPlayback(context, "en", scope) }
+        val second = withContext(Dispatchers.Main) { SpeechPlayback(context, "en", scope) }
+        try {
+            withContext(Dispatchers.Main) { first.prepare(mapOf("en" to "hello")) }
+            withTimeout(90_000) {
+                while (withContext(Dispatchers.Main) { first.state } != SpeechState.READY) {
+                    assertNull(first.error)
+                    delay(20)
+                }
+            }
+            withContext(Dispatchers.Main) { first.close() }
+
+            val warmStart = android.os.SystemClock.elapsedRealtimeNanos()
+            withContext(Dispatchers.Main) { second.prepare(mapOf("en" to "hello")) }
+            withTimeout(90_000) {
+                while (withContext(Dispatchers.Main) { second.state } != SpeechState.READY) {
+                    assertNull(second.error)
+                    delay(10)
+                }
+            }
+            val warmPrepareMs =
+                (android.os.SystemClock.elapsedRealtimeNanos() - warmStart) / 1_000_000.0
+
+            val value =
+                FullMessageTranslation(
+                    original = "Let's meet at the cafe.",
+                    practiceText = "Let's meet at the cafe.",
+                    meaningText = "Let's meet at the cafe.",
+                    inputLanguage = "en",
+                    practiceLanguage = "en",
+                    meaningLanguage = "en",
+                    mode = ImmersionMode.FULL_MESSAGES,
+                )
+            withContext(Dispatchers.Main) { second.prewarm("msg-1", value) }
+            delay(500)
+
+            val playStart = android.os.SystemClock.elapsedRealtimeNanos()
+            withContext(Dispatchers.Main) { second.toggleTranslation("msg-1", value) }
+            withTimeout(15_000) {
+                while (withContext(Dispatchers.Main) { second.state } != SpeechState.PLAYING) {
+                    assertNull(second.error)
+                    delay(5)
+                }
+            }
+            val startMs = (android.os.SystemClock.elapsedRealtimeNanos() - playStart) / 1_000_000.0
+            android.util.Log.i(
+                "VipiTtsLatency",
+                "warm_prepare_ms=$warmPrepareMs start_ms=$startMs",
+            )
+            assertTrue(
+                "Expected warm prepare under 1500ms, got $warmPrepareMs",
+                warmPrepareMs < 1500.0,
+            )
+            assertTrue("Expected prewarmed start under 500ms, got $startMs", startMs < 500.0)
+            withContext(Dispatchers.Main) { second.stop() }
+        } finally {
+            withContext(Dispatchers.Main) {
+                first.close()
+                second.close()
+                scope.cancel()
+            }
+            activity.close()
+        }
+    }
 }

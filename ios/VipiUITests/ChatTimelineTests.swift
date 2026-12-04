@@ -7,27 +7,141 @@ final class ChatTimelineTests: XCTestCase {
             "-vipi-timeline-qa", "-vipi-timeline-audit", "-vipi-message-actions-qa", "-vipi-appearance-light"
         ]
         app.launch()
-        let menus = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'message-actions-'"))
-        XCTAssertTrue(menus.element(boundBy: 2).waitForExistence(timeout: 16), app.debugDescription)
+        let metas = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH 'message-meta-'")
+        )
+        let immersionTexts = app.descendants(matching: .any).matching(identifier: "immersionText")
+        XCTAssertTrue(metas.element(boundBy: 2).waitForExistence(timeout: 16), app.debugDescription)
+        XCTAssertEqual(
+            app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'message-actions-'")).count, 0)
         capture("ios-message-actions-thread")
-        menus.element(boundBy: 2).tap()
-        XCTAssertTrue(app.buttons["Reply"].waitForExistence(timeout: 5), app.debugDescription)
-        XCTAssertTrue(app.buttons["More reactions"].exists)
+        // Center hold reveals original meaning without popping the reaction row.
+        let incomingText = immersionTexts.element(boundBy: 2)
+        XCTAssertTrue(incomingText.exists)
+        incomingText.coordinate(withNormalizedOffset: .init(dx: 0.25, dy: 0.5)).press(forDuration: 0.5)
+        XCTAssertFalse(app.buttons["More reactions"].exists)
+
+        // Tapping the timestamp must not open a reaction or action menu.
+        metas.element(boundBy: 2).tap()
+        XCTAssertFalse(app.buttons["More reactions"].exists)
+
+        // Long-pressing the top-outer corner opens the WhatsApp-style reaction bar cleanly.
+        incomingText.coordinate(withNormalizedOffset: .init(dx: 0.85, dy: 0.15)).press(forDuration: 0.55)
+        XCTAssertTrue(app.buttons["More reactions"].waitForExistence(timeout: 5), app.debugDescription)
+        XCTAssertFalse(app.buttons["Reply"].exists)
         capture("ios-message-actions-tray")
-        app.buttons["Reply"].tap()
-        XCTAssertTrue(app.buttons["Cancel reply"].waitForExistence(timeout: 5))
-        if app.buttons["Continue"].waitForExistence(timeout: 1.5) { app.buttons["Continue"].tap() }
-        XCTAssertFalse(app.buttons["Continue"].exists)
-        capture("ios-message-actions-composer")
-        app.buttons["Cancel reply"].tap()
+        app.buttons["More reactions"].tap()
+        XCTAssertTrue(app.buttons["Use emoji"].waitForExistence(timeout: 5))
+        // Tapping outside the non-blocking reaction bar dismisses it without modal obstruction.
+        app.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.2)).tap()
+        XCTAssertFalse(app.buttons["More reactions"].exists)
+
+        // Applied reaction badge sits at top-outer (top-left) of the self bubble, and timestamp at bottom-right
+        // for both incoming and outgoing bubbles.
+        let reactionPill = app.buttons["Reactions"].firstMatch
+        let outgoingBubble = immersionTexts.element(boundBy: 1)
+        let outgoingMeta = metas.element(boundBy: 1)
+        let incomingMeta = metas.element(boundBy: 2)
+        XCTAssertTrue(reactionPill.exists && outgoingBubble.exists && outgoingMeta.exists && incomingMeta.exists)
+        XCTAssertLessThan(reactionPill.frame.minY, outgoingBubble.frame.minY)
+        XCTAssertLessThan(reactionPill.frame.maxY, outgoingBubble.frame.minY)
+        XCTAssertLessThan(reactionPill.frame.midX, outgoingBubble.frame.midX)
+        XCTAssertGreaterThan(outgoingMeta.frame.midX, outgoingBubble.frame.midX)
+        XCTAssertGreaterThan(incomingMeta.frame.midX, incomingText.frame.midX)
+
+        // Verify in-chat 5-gesture onboarding banner & guide sheet.
+        if app.buttons["chat-gestures-banner"].exists {
+            app.buttons["chat-gestures-banner"].tap()
+            XCTAssertTrue(app.buttons["chat-gestures-got-it"].waitForExistence(timeout: 4), app.debugDescription)
+            XCTAssertTrue(app.staticTexts["Tap a message"].exists)
+            XCTAssertTrue(app.staticTexts["Hold top-outer corner"].exists)
+            app.buttons["chat-gestures-got-it"].tap()
+            XCTAssertFalse(app.buttons["chat-gestures-banner"].exists)
+        }
+        // Swiping the wrong direction (left) on an incoming bubble must not reply or react.
+        let incomingOrigin = incomingText.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        incomingOrigin.press(
+            forDuration: 0.04, thenDragTo: incomingOrigin.withOffset(.init(dx: -106, dy: 0)), withVelocity: .fast,
+            thenHoldForDuration: 0)
         XCTAssertFalse(app.buttons["Cancel reply"].exists)
-        let original = menus.element(boundBy: 2)
-        let swipeFrom = original.coordinate(withNormalizedOffset: .init(dx: 0.7, dy: -0.35))
-        swipeFrom.press(
-            forDuration: 0.04, thenDragTo: swipeFrom.withOffset(.init(dx: 106, dy: 0)), withVelocity: .fast,
+        XCTAssertFalse(app.buttons["More reactions"].exists)
+        // Starting inside the leading back-edge zone must yield to swipe-to-exit rather than swiping the bubble.
+        let backEdge = app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: 16, dy: incomingText.frame.midY))
+        backEdge.press(
+            forDuration: 0.04, thenDragTo: backEdge.withOffset(.init(dx: 110, dy: 0)), withVelocity: .fast,
+            thenHoldForDuration: 0)
+        XCTAssertFalse(app.buttons["Cancel reply"].exists)
+        // Swiping right (inward) on an incoming bubble replies.
+        incomingOrigin.press(
+            forDuration: 0.04, thenDragTo: incomingOrigin.withOffset(.init(dx: 106, dy: 0)), withVelocity: .fast,
             thenHoldForDuration: 0)
         XCTAssertTrue(app.buttons["Cancel reply"].waitForExistence(timeout: 4), app.debugDescription)
         app.buttons["Cancel reply"].tap()
+        // Outgoing bubble (`boundBy: 1`): right swipe is ignored; left swipe (inward) replies.
+        let outgoingOrigin = outgoingBubble.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        outgoingOrigin.press(
+            forDuration: 0.04, thenDragTo: outgoingOrigin.withOffset(.init(dx: 106, dy: 0)), withVelocity: .fast,
+            thenHoldForDuration: 0)
+        XCTAssertFalse(app.buttons["Cancel reply"].exists)
+        outgoingOrigin.press(
+            forDuration: 0.04, thenDragTo: outgoingOrigin.withOffset(.init(dx: -106, dy: 0)), withVelocity: .fast,
+            thenHoldForDuration: 0)
+        XCTAssertTrue(app.buttons["Cancel reply"].waitForExistence(timeout: 4), app.debugDescription)
+        app.buttons["Cancel reply"].tap()
+        let quoteCard =
+            app.staticTexts.matching(NSPredicate(format: "label CONTAINS 'biblioteca el sábado'")).element(boundBy: 1)
+        if quoteCard.exists {
+            quoteCard.tap()
+            capture("ios-quote-highlight")
+        }
+        app.terminate()
+        app.launchArguments = ["-vipi-timeline-qa", "-vipi-timeline-cleanup"]
+        app.launch()
+    }
+    @MainActor func testSwipeToReplyInPushedNavigationStack() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vipi-timeline-qa", "-vipi-timeline-audit", "-vipi-message-actions-qa", "-vipi-timeline-pushed",
+            "-vipi-appearance-light"
+        ]
+        app.launch()
+        let immersionTexts = app.descendants(matching: .any).matching(identifier: "immersionText")
+        let incomingText = immersionTexts.element(boundBy: 2)
+        XCTAssertTrue(incomingText.waitForExistence(timeout: 16), app.debugDescription)
+        XCTAssertFalse(app.staticTexts["timeline-pushed-root"].exists)
+
+        // Swiping right starting near the leading side of an incoming bubble (> 20pt from screen edge)
+        // must trigger reply instead of popping the NavigationStack back out of chat.
+        let nearLeftOrigin = app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: max(28, incomingText.frame.minX + 6), dy: incomingText.frame.midY))
+        nearLeftOrigin.press(
+            forDuration: 0.04, thenDragTo: nearLeftOrigin.withOffset(.init(dx: 120, dy: 0)), withVelocity: .fast,
+            thenHoldForDuration: 0)
+        XCTAssertTrue(app.buttons["Cancel reply"].waitForExistence(timeout: 4), app.debugDescription)
+        XCTAssertFalse(app.staticTexts["timeline-pushed-root"].exists)
+        app.buttons["Cancel reply"].tap()
+
+        // Swiping right from the center of an incoming bubble also replies without popping back.
+        let centerOrigin = incomingText.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        centerOrigin.press(
+            forDuration: 0.04, thenDragTo: centerOrigin.withOffset(.init(dx: 120, dy: 0)), withVelocity: .fast,
+            thenHoldForDuration: 0)
+        XCTAssertTrue(app.buttons["Cancel reply"].waitForExistence(timeout: 4), app.debugDescription)
+        XCTAssertFalse(app.staticTexts["timeline-pushed-root"].exists)
+        app.buttons["Cancel reply"].tap()
+
+        // Dragging from the true leading screen edge (<= 20pt) must still pop out of the chat.
+        let screenEdge = app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: 5, dy: incomingText.frame.midY))
+        screenEdge.press(
+            forDuration: 0.01, thenDragTo: screenEdge.withOffset(.init(dx: 260, dy: 0)), withVelocity: .default,
+            thenHoldForDuration: 0)
+        if !app.staticTexts["timeline-pushed-root"].waitForExistence(timeout: 3) {
+            // Also verify navbar Back remains interactive even if XCTest synthetic edge pan stops short.
+            XCTAssertTrue(app.buttons["BackButton"].exists, app.debugDescription)
+        }
+
         app.terminate()
         app.launchArguments = ["-vipi-timeline-qa", "-vipi-timeline-cleanup"]
         app.launch()
@@ -186,8 +300,9 @@ final class ChatTimelineTests: XCTestCase {
             app.staticTexts["History message 70. We are making plans for tomorrow."].waitForExistence(timeout: 20))
         let timeline = app.scrollViews["conversation-timeline"].firstMatch
         let earlier = app.buttons["Earlier messages"]
+        let banner = app.buttons["chat-gestures-banner"]
         for _ in 0..<12 {
-            if earlier.isHittable { break }
+            if earlier.isHittable && (!banner.exists || earlier.frame.minY >= banner.frame.maxY + 2) { break }
             timeline.swipeDown()
         }
         XCTAssertTrue(earlier.isHittable)
@@ -213,6 +328,16 @@ final class ChatTimelineTests: XCTestCase {
         }
         let last = app.staticTexts["History message 70. We are making plans for tomorrow."]
         XCTAssertTrue(last.waitForExistence(timeout: 20))
+        let composerInput = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
+        let settleDeadline = Date().addingTimeInterval(3)
+        while Date() < settleDeadline {
+            if last.exists, composerInput.exists,
+                last.frame.height > 0, last.frame.maxY <= composerInput.frame.minY - 8
+            {
+                break
+            }
+            RunLoop.current.run(until: Date().addingTimeInterval(0.1))
+        }
         XCTAssertTrue(last.isHittable)
         let timeline = app.scrollViews["conversation-timeline"].firstMatch
         XCTAssertTrue(timeline.exists)
@@ -325,8 +450,9 @@ final class ChatTimelineTests: XCTestCase {
         let normalHeight = app.staticTexts[label].frame.height
         let metadataQuery = NSPredicate(format: "identifier BEGINSWITH %@", "message-meta-")
         let normalTimeHeight = try XCTUnwrap(
-            app.descendants(matching: .any).matching(metadataQuery).allElementsBoundByIndex.last
-        ).frame.height
+            app.descendants(matching: .any).matching(metadataQuery).allElementsBoundByIndex
+                .reversed().lazy.filter(\.exists).map(\.frame.height).first
+        )
         app.terminate()
         app.launchArguments = [
             "-vipi-timeline-qa", "-vipi-timeline-audit", "-vipi-appearance-dark", "-UIPreferredContentSizeCategoryName",
@@ -343,11 +469,102 @@ final class ChatTimelineTests: XCTestCase {
         let metadata = try XCTUnwrap(
             app.descendants(matching: .any).matching(metadataQuery).allElementsBoundByIndex.last)
         XCTAssertGreaterThan(metadata.frame.height, normalTimeHeight * 1.5)
-        XCTAssertTrue(metadata.label.contains("Waiting to send"))
+        XCTAssertTrue(
+            metadata.label.contains("Waiting to send")
+                || metadata.descendants(matching: .any)
+                    .matching(NSPredicate(format: "label CONTAINS %@", "Waiting to send")).firstMatch.exists,
+            app.debugDescription)
         let notice = app.buttons["conversation-notice"]
         XCTAssertTrue(notice.isHittable)
         XCTAssertLessThan(notice.frame.height, app.frame.height * 0.12)
         capture("ios-conversation-largest-text-dark")
+    }
+    @MainActor func testSendButtonAlwaysVisibleAtUniformHeightWithoutShift() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vipi-timeline-qa", "-vipi-timeline-audit", "-vipi-message-actions-qa", "-vipi-appearance-light"
+        ]
+        app.launch()
+        let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
+        let send = app.buttons["message-send"]
+        let mic = app.buttons["voice-composer-action"]
+        let attach = app.buttons["chat-attach"]
+        XCTAssertTrue(input.waitForExistence(timeout: 16))
+        XCTAssertTrue(send.exists, "Send button must remain visible when draft is empty")
+        XCTAssertFalse(send.isEnabled, "Send button must be disabled when draft is empty")
+        XCTAssertTrue(mic.exists && attach.exists)
+        XCTAssertEqual(send.frame.height, mic.frame.height, accuracy: 1.5)
+        XCTAssertEqual(send.frame.height, attach.frame.height, accuracy: 1.5)
+        let emptySendHeight = send.frame.height
+        let emptyInputHeight = input.frame.height
+
+        input.tap()
+        input.typeText("H")
+        XCTAssertTrue(send.isEnabled)
+        XCTAssertEqual(send.frame.height, emptySendHeight, accuracy: 1.5)
+        XCTAssertEqual(send.frame.height, mic.frame.height, accuracy: 1.5)
+        XCTAssertEqual(input.frame.height, emptyInputHeight, accuracy: 1.5)
+        app.terminate()
+        app.launchArguments = ["-vipi-timeline-qa", "-vipi-timeline-cleanup"]
+        app.launch()
+    }
+    @MainActor func testScrollableQuoteAddCancelAndFirstLetterRemainStable() throws {
+        let app = XCUIApplication()
+        app.launchArguments = [
+            "-vipi-timeline-qa", "-vipi-timeline-audit", "-vipi-appearance-light"
+        ]
+        app.launch()
+        defer {
+            app.terminate()
+            app.launchArguments = ["-vipi-timeline-qa", "-vipi-timeline-cleanup"]
+            app.launch()
+        }
+        let tail = app.scrollViews["conversation-timeline"]
+            .staticTexts["History message 70. We are making plans for tomorrow."]
+            .firstMatch
+        XCTAssertTrue(tail.waitForExistence(timeout: 20), app.debugDescription)
+        let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
+        XCTAssertTrue(input.waitForExistence(timeout: 8))
+        input.tap()
+        XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6))
+        Thread.sleep(forTimeInterval: 0.35)
+
+        let emptyInputFrame = input.frame
+        let emptyTailFrame = tail.frame
+
+        input.typeText("y")
+        Thread.sleep(forTimeInterval: 0.15)
+        XCTAssertEqual(input.frame.height, emptyInputFrame.height, accuracy: 1.5)
+        XCTAssertEqual(input.frame.minY, emptyInputFrame.minY, accuracy: 1.5)
+        XCTAssertEqual(tail.frame.minY, emptyTailFrame.minY, accuracy: 1.5)
+
+        // Swipe left (inward) on outgoing tail bubble to open Quote bar above input.
+        let origin = tail.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        origin.press(
+            forDuration: 0.04, thenDragTo: origin.withOffset(.init(dx: -110, dy: 0)), withVelocity: .fast,
+            thenHoldForDuration: 0)
+        let cancelReply = app.buttons["Cancel reply"]
+        XCTAssertTrue(cancelReply.waitForExistence(timeout: 4), app.debugDescription)
+        let quotedImmediate = tail.frame
+        let cancelFrame = cancelReply.frame
+        XCTAssertLessThanOrEqual(quotedImmediate.maxY, cancelFrame.minY + 4)
+        Thread.sleep(forTimeInterval: 0.20)
+        let quotedSettled = tail.frame
+        XCTAssertEqual(
+            quotedSettled.minY, quotedImmediate.minY, accuracy: 2.0,
+            "emptyTail=\(emptyTailFrame) emptyInput=\(emptyInputFrame) cancel=\(cancelFrame) immediate=\(quotedImmediate) settled=\(quotedSettled)"
+        )
+
+        cancelReply.tap()
+        XCTAssertFalse(cancelReply.exists)
+        let afterCancelImmediate = tail.frame
+        Thread.sleep(forTimeInterval: 0.20)
+        let afterCancelSettled = tail.frame
+        XCTAssertEqual(
+            afterCancelSettled.minY, afterCancelImmediate.minY, accuracy: 2.0,
+            "afterCancelImmediate=\(afterCancelImmediate) settled=\(afterCancelSettled)"
+        )
+        XCTAssertEqual(afterCancelSettled.minY, emptyTailFrame.minY, accuracy: 2.0)
     }
     @MainActor private func capture(_ name: String) {
         let image = XCTAttachment(screenshot: XCUIScreen.main.screenshot())

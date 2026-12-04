@@ -62,7 +62,9 @@ private constructor(val group: UUID, val request: UUID, val body: String) {
         private fun validFieldSet(action: String, fieldKeys: Set<String>): Boolean =
             when (action) {
                 "rename" -> fieldKeys == setOf("title") || fieldKeys == setOf("encrypted_title")
-                "invite" -> fieldKeys == setOf("target_id") || fieldKeys == setOf("target_id", "encrypted_title")
+                "invite" ->
+                    fieldKeys == setOf("target_id") ||
+                        fieldKeys == setOf("target_id", "encrypted_title")
                 else -> needs[action] == fieldKeys
             }
 

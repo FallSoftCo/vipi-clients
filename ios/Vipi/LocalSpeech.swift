@@ -30,6 +30,29 @@ enum LocalSpeechError: Error {
     case missingVoice(String), invalidAudio, unavailable, formatMismatch, notPrepared, timedOut
 }
 
+struct BufferedPCM: Sendable {
+    let sampleRate: Double
+    let channels: UInt32
+    let samples: [Float]
+
+    var byteCount: Int { samples.count * MemoryLayout<Float>.size }
+
+    func makePCMBuffer() -> AVAudioPCMBuffer? {
+        guard sampleRate > 0, channels > 0, !samples.isEmpty,
+            let format = AVAudioFormat(standardFormatWithSampleRate: sampleRate, channels: channels)
+        else { return nil }
+        let frameCount = AVAudioFrameCount(samples.count / Int(channels))
+        guard frameCount > 0, let buffer = AVAudioPCMBuffer(pcmFormat: format, frameCapacity: frameCount),
+            let dst = buffer.floatChannelData?[0]
+        else { return nil }
+        buffer.frameLength = frameCount
+        samples.withUnsafeBufferPointer { src in
+            if let base = src.baseAddress { dst.update(from: base, count: samples.count) }
+        }
+        return buffer
+    }
+}
+
 struct RenderedSpeech: Sendable {
     let file: URL
     let milliseconds: Double
@@ -37,6 +60,7 @@ struct RenderedSpeech: Sendable {
     let channels: UInt32
     var marks: [SpeechMark] = []
     var boundaryFrames: [Int] = []
+    var pcm: BufferedPCM? = nil
 }
 
 struct SpeechMark: Codable, Sendable {
@@ -48,19 +72,69 @@ struct SpeechMark: Codable, Sendable {
 }
 
 /// AVSpeechSynthesizer invokes buffer callbacks outside the main actor.
-/// This object confines AVAudioFile access and continuation completion to a lock.
+/// This object confines AVAudioFile / memory buffer capture and continuation completion to a lock.
 private final class SpeechFileWriter: @unchecked Sendable {
     private let lock = NSLock()
     private var file: AVAudioFile?
+    private var capturedFormat: AVAudioFormat?
+    private var capturedSamples: [Float] = []
     private var frames: AVAudioFramePosition = 0
     private var continuation: CheckedContinuation<RenderedSpeech, Error>?
-    private let url: URL
+    private let url: URL?
     private var marks: [SpeechMark] = []
 
-    init(url: URL, continuation: CheckedContinuation<RenderedSpeech, Error>) {
+    init(url: URL?, continuation: CheckedContinuation<RenderedSpeech, Error>) {
         self.url = url
         self.continuation = continuation
     }
+
+    private func extractFloatSamples(from pcm: AVAudioPCMBuffer) throws -> [Float] {
+        let count = Int(pcm.frameLength)
+        let channels = max(1, Int(pcm.format.channelCount))
+        var out = [Float](repeating: 0, count: count)
+        if let floatData = pcm.floatChannelData {
+            if channels == 1 {
+                out.withUnsafeMutableBufferPointer { dst in
+                    dst.baseAddress!.update(from: floatData[0], count: count)
+                }
+            } else {
+                for frame in 0..<count {
+                    var sum: Float = 0
+                    for ch in 0..<channels { sum += floatData[ch][frame] }
+                    out[frame] = sum / Float(channels)
+                }
+            }
+            return out
+        }
+        if let int16Data = pcm.int16ChannelData {
+            let scale: Float = 1.0 / 32768.0
+            if channels == 1 {
+                for i in 0..<count { out[i] = Float(int16Data[0][i]) * scale }
+            } else {
+                for frame in 0..<count {
+                    var sum: Float = 0
+                    for ch in 0..<channels { sum += Float(int16Data[ch][frame]) * scale }
+                    out[frame] = sum / Float(channels)
+                }
+            }
+            return out
+        }
+        if let int32Data = pcm.int32ChannelData {
+            let scale: Float = 1.0 / 2147483648.0
+            if channels == 1 {
+                for i in 0..<count { out[i] = Float(int32Data[0][i]) * scale }
+            } else {
+                for frame in 0..<count {
+                    var sum: Float = 0
+                    for ch in 0..<channels { sum += Float(int32Data[ch][frame]) * scale }
+                    out[frame] = sum / Float(channels)
+                }
+            }
+            return out
+        }
+        throw LocalSpeechError.invalidAudio
+    }
+
     func accept(_ buffer: AVAudioBuffer) {
         lock.lock()
         defer { lock.unlock() }
@@ -68,15 +142,43 @@ private final class SpeechFileWriter: @unchecked Sendable {
         do {
             guard let pcm = buffer as? AVAudioPCMBuffer else { throw LocalSpeechError.invalidAudio }
             if pcm.frameLength == 0 {
-                guard let file, frames > 0 else { throw LocalSpeechError.invalidAudio }
-                let result = RenderedSpeech(
-                    file: url, milliseconds: Double(frames) * 1000 / file.processingFormat.sampleRate,
-                    sampleRate: file.processingFormat.sampleRate, channels: file.processingFormat.channelCount,
-                    marks: marks)
-                self.file = nil
-                self.continuation = nil
-                continuation.resume(returning: result)
-            } else {
+                let sampleRate: Double
+                let channels: UInt32
+                var outputPCM: BufferedPCM? = nil
+                if let url {
+                    guard let file, frames > 0 else { throw LocalSpeechError.invalidAudio }
+                    sampleRate = file.processingFormat.sampleRate
+                    channels = file.processingFormat.channelCount
+                    self.file = nil
+                    self.continuation = nil
+                    continuation.resume(
+                        returning: RenderedSpeech(
+                            file: url, milliseconds: Double(frames) * 1000 / sampleRate,
+                            sampleRate: sampleRate, channels: channels, marks: marks))
+                } else {
+                    guard let capturedFormat, frames > 0, !capturedSamples.isEmpty else {
+                        throw LocalSpeechError.invalidAudio
+                    }
+                    sampleRate = capturedFormat.sampleRate
+                    channels = 1
+                    let bytesPerFrame = max(1, Int(capturedFormat.streamDescription.pointee.mBytesPerFrame))
+                    let scaledMarks = marks.map {
+                        SpeechMark(
+                            start: $0.start, length: $0.length,
+                            byteSampleOffset: ($0.byteSampleOffset / bytesPerFrame) * 4,
+                            source: $0.source, endByteSampleOffset: $0.endByteSampleOffset)
+                    }
+                    outputPCM = BufferedPCM(sampleRate: sampleRate, channels: channels, samples: capturedSamples)
+                    capturedSamples = []
+                    self.capturedFormat = nil
+                    self.continuation = nil
+                    continuation.resume(
+                        returning: RenderedSpeech(
+                            file: URL(fileURLWithPath: "/dev/null"),
+                            milliseconds: Double(frames) * 1000 / sampleRate,
+                            sampleRate: sampleRate, channels: channels, marks: scaledMarks, pcm: outputPCM))
+                }
+            } else if let url {
                 if file == nil {
                     file = try AVAudioFile(
                         forWriting: url, settings: pcm.format.settings,
@@ -85,9 +187,21 @@ private final class SpeechFileWriter: @unchecked Sendable {
                 guard file!.processingFormat == pcm.format else { throw LocalSpeechError.formatMismatch }
                 try file!.write(from: pcm)
                 frames += AVAudioFramePosition(pcm.frameLength)
+            } else {
+                if capturedFormat == nil {
+                    capturedFormat = pcm.format
+                } else if capturedFormat!.sampleRate != pcm.format.sampleRate
+                    || capturedFormat!.channelCount != pcm.format.channelCount
+                {
+                    throw LocalSpeechError.formatMismatch
+                }
+                capturedSamples.append(contentsOf: try extractFloatSamples(from: pcm))
+                frames += AVAudioFramePosition(pcm.frameLength)
             }
         } catch {
             self.file = nil
+            self.capturedSamples = []
+            self.capturedFormat = nil
             self.continuation = nil
             continuation.resume(throwing: error)
         }
@@ -96,8 +210,15 @@ private final class SpeechFileWriter: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         file = nil
+        capturedSamples = []
+        capturedFormat = nil
         continuation?.resume(throwing: error)
         continuation = nil
+    }
+    var hasFrames: Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return frames > 0
     }
     func acceptMarkers(_ values: [AVSpeechSynthesisMarker]) {
         lock.lock()
@@ -137,6 +258,7 @@ private final class ConverterInput: @unchecked Sendable {
         case bundled(String)
     }
     private let provider: Provider
+    private let bundledFallback: String?
     var identifier: String {
         switch provider {
         case .system(let voice): voice.identifier
@@ -152,11 +274,32 @@ private final class ConverterInput: @unchecked Sendable {
     var qualificationStallTimeout: Duration?
     #endif
 
+    private static var warmedIdentifiers: Set<String> = []
+    private static var failedSystemIdentifiers: Set<String> = []
+    static func isVoiceWarmed(_ identifier: String) -> Bool { warmedIdentifiers.contains(identifier) }
+    static func markVoiceWarmed(_ identifier: String) { warmedIdentifiers.insert(identifier) }
+
+    /// Passively warms voice discovery and synthesis on Home so opening the first chat is instant.
+    static func warmDefault(language: String) async {
+        guard let voice = try? await LocalVoice(language: language) else { return }
+        if isVoiceWarmed(voice.identifier) { return }
+        let sample = VipiLanguage.named(language).localName
+        let temp = FileManager.default.temporaryDirectory.appendingPathComponent("vipi-warm-\(UUID()).caf")
+        defer { try? FileManager.default.removeItem(at: temp) }
+        if (try? await voice.render(sample, to: temp)) != nil {
+            markVoiceWarmed(voice.identifier)
+        }
+    }
+
     private static var voiceInventory: Task<[AVSpeechSynthesisVoice], Never>?
     private static let voiceChangeObserver = NotificationCenter.default.addObserver(
         forName: AVSpeechSynthesizer.availableVoicesDidChangeNotification, object: nil, queue: .main
     ) { _ in
-        MainActor.assumeIsolated { voiceInventory = nil }
+        MainActor.assumeIsolated {
+            voiceInventory = nil
+            warmedIdentifiers.removeAll()
+            failedSystemIdentifiers.removeAll()
+        }
     }
 
     fileprivate static func installedVoices() async -> [AVSpeechSynthesisVoice] {
@@ -184,6 +327,7 @@ private final class ConverterInput: @unchecked Sendable {
         self.language = language
         let code = LocalLanguageCatalog.canonicalCode(language)
         let fallback = BundledSpeech.voice(for: code)
+        self.bundledFallback = fallback
         if code == "sw", let fallback {
             provider = .bundled(fallback)
             return
@@ -195,6 +339,7 @@ private final class ConverterInput: @unchecked Sendable {
             ][language] ?? language
         let matching = available.filter {
             LocalLanguageCatalog.practiceVoiceCode($0.language) == code
+                && (!Self.failedSystemIdentifiers.contains($0.identifier) || fallback == nil)
         }.sorted {
             // An explicitly selected dialect takes precedence. For a language
             // without a region, prefer its best installed natural voice.
@@ -224,16 +369,56 @@ private final class ConverterInput: @unchecked Sendable {
         else { throw LocalSpeechError.unavailable }
         switch provider {
         case .bundled(let voice):
-            let job = BundledSpeech.Job()
-            bundledJob = job
-            defer { bundledJob = nil }
-            return try await BundledSpeech.shared.render(text, voice: voice, to: url, job: job)
+            return try await renderBundled(text, voice: voice, to: url)
         case .system(let voice):
-            return try await renderSystem(text, voice: voice, to: url)
+            return try await renderSystemWithFallback(text, voice: voice, to: url, fallbackURL: url)
         }
     }
 
-    private func renderSystem(_ text: String, voice: AVSpeechSynthesisVoice, to url: URL) async throws -> RenderedSpeech
+    func renderToMemory(_ text: String, fallbackURL: URL) async throws -> RenderedSpeech {
+        try Task.checkCancellation()
+        guard active == nil, bundledJob == nil, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            text.utf8.count <= FullMessageBudget.recordBytes
+        else { throw LocalSpeechError.unavailable }
+        switch provider {
+        case .bundled(let voice):
+            return try await renderBundled(text, voice: voice, to: fallbackURL)
+        case .system(let voice):
+            return try await renderSystemWithFallback(text, voice: voice, to: nil, fallbackURL: fallbackURL)
+        }
+    }
+
+    private func renderBundled(_ text: String, voice: String, to url: URL) async throws -> RenderedSpeech {
+        let job = BundledSpeech.Job()
+        bundledJob = job
+        defer { bundledJob = nil }
+        return try await BundledSpeech.shared.render(text, voice: voice, to: url, job: job)
+    }
+
+    private func renderSystemWithFallback(
+        _ text: String, voice: AVSpeechSynthesisVoice, to url: URL?, fallbackURL: URL
+    ) async throws -> RenderedSpeech {
+        #if DEBUG
+        let allowFallback = qualificationStallTimeout == nil
+        #else
+        let allowFallback = true
+        #endif
+        if allowFallback, Self.failedSystemIdentifiers.contains(voice.identifier), let bundledFallback {
+            return try await renderBundled(text, voice: bundledFallback, to: fallbackURL)
+        }
+        do {
+            return try await renderSystem(text, voice: voice, to: url)
+        } catch let error {
+            guard allowFallback, !(error is CancellationError), !Task.isCancelled, let bundledFallback else {
+                throw error
+            }
+            Self.failedSystemIdentifiers.insert(voice.identifier)
+            return try await renderBundled(text, voice: bundledFallback, to: fallbackURL)
+        }
+    }
+
+    private func renderSystem(_ text: String, voice: AVSpeechSynthesisVoice, to url: URL?) async throws
+        -> RenderedSpeech
     {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
@@ -243,8 +428,12 @@ private final class ConverterInput: @unchecked Sendable {
         let request = UUID()
         renderID = request
         var deadline: Duration = .seconds(30)
+        var initialFrameDeadline: Duration? = bundledFallback != nil ? .seconds(5) : nil
         #if DEBUG
-        if let qualificationStallTimeout { deadline = qualificationStallTimeout }
+        if let qualificationStallTimeout {
+            deadline = qualificationStallTimeout
+            initialFrameDeadline = nil
+        }
         #endif
         let timeout = Task { @MainActor [weak self] in
             do {
@@ -253,8 +442,20 @@ private final class ConverterInput: @unchecked Sendable {
                 self?.finish(request: request, error: LocalSpeechError.timedOut)
             } catch {}
         }
+        let earlyWatchdog: Task<Void, Never>? = initialFrameDeadline.map { wait in
+            Task { @MainActor [weak self] in
+                do {
+                    try await Task.sleep(for: wait)
+                    try Task.checkCancellation()
+                    if let self, self.renderID == request, self.active?.hasFrames == false {
+                        self.finish(request: request, error: LocalSpeechError.unavailable)
+                    }
+                } catch {}
+            }
+        }
         defer {
             timeout.cancel()
+            earlyWatchdog?.cancel()
             if renderID == request { active = nil }
         }
         return try await withTaskCancellationHandler {
@@ -291,6 +492,13 @@ private final class ConverterInput: @unchecked Sendable {
     func prepare(warmups: [String: String]) async throws
     func render(_ spans: [(text: String, language: String)]) async throws -> RenderedSpeech
     func stop()
+    func isCached(_ spans: [(text: String, language: String)]) -> Bool
+    func prewarm(_ spans: [(text: String, language: String)]) async
+}
+
+extension PreparedSpeechPair {
+    func isCached(_ spans: [(text: String, language: String)]) -> Bool { false }
+    func prewarm(_ spans: [(text: String, language: String)]) async {}
 }
 
 @MainActor final class LocalSpeechPair: PreparedSpeechPair {
@@ -299,6 +507,10 @@ private final class ConverterInput: @unchecked Sendable {
     private var voices: [String: LocalVoice] = [:]
     private var prepared = false
     private var busy = false
+    private var memoryCache: [String: RenderedSpeech] = [:]
+    private var memoryOrder: [String] = []
+    private var memoryBytes = 0
+    private static let maxMemoryBytes = 8 * 1024 * 1024
     #if DEBUG
     /// Simulate incomplete OS marker coverage without altering synthesized audio.
     var qualificationRetainNativeMarkers: Int?
@@ -309,6 +521,61 @@ private final class ConverterInput: @unchecked Sendable {
         languages = source == target ? [source] : [source, target]
         try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
     }
+
+    private func cacheIdentity(for spans: [(text: String, language: String)]) -> (
+        normalized: [(text: String, language: String)], hash: String, output: URL, metadata: URL
+    )? {
+        let normalized = SpeechChunks.coalesced(spans)
+        guard !normalized.isEmpty else { return nil }
+        for span in normalized where voices[span.language] == nil { return nil }
+        let identity =
+            "native-phrase-pcm-4\0guided\0"
+            + normalized.map { $0.language + "\0" + voices[$0.language]!.identifier + "\0" + $0.text }.joined(
+                separator: "\0")
+        let hash = SHA256.hash(data: Data(identity.utf8)).map { String(format: "%02x", $0) }.joined()
+        let output = root.appendingPathComponent(hash + ".caf")
+        let metadata = output.appendingPathExtension("words.json")
+        return (normalized, hash, output, metadata)
+    }
+
+    private func clearMemoryCache() {
+        memoryCache.removeAll()
+        memoryOrder.removeAll()
+        memoryBytes = 0
+    }
+
+    private func storeInMemory(hash: String, speech: RenderedSpeech) {
+        let bytes = speech.pcm?.byteCount ?? 0
+        guard bytes > 0, bytes <= Self.maxMemoryBytes else { return }
+        if let existing = memoryCache.removeValue(forKey: hash) {
+            memoryBytes -= existing.pcm?.byteCount ?? 0
+            memoryOrder.removeAll { $0 == hash }
+        }
+        memoryCache[hash] = speech
+        memoryOrder.append(hash)
+        memoryBytes += bytes
+        while memoryBytes > Self.maxMemoryBytes, let oldest = memoryOrder.first {
+            memoryOrder.removeFirst()
+            if let removed = memoryCache.removeValue(forKey: oldest) {
+                memoryBytes -= removed.pcm?.byteCount ?? 0
+            }
+        }
+    }
+
+    func isCached(_ spans: [(text: String, language: String)]) -> Bool {
+        guard prepared, FileManager.default.fileExists(atPath: root.path),
+            let key = cacheIdentity(for: spans)
+        else { return false }
+        if memoryCache[key.hash] != nil { return true }
+        return FileManager.default.fileExists(atPath: key.output.path)
+            && FileManager.default.fileExists(atPath: key.metadata.path)
+    }
+
+    func prewarm(_ spans: [(text: String, language: String)]) async {
+        guard prepared, !busy, !isCached(spans) else { return }
+        _ = try? await render(spans)
+    }
+
     func prepare(warmups: [String: String]) async throws {
         if prepared { return }
         guard !busy else { throw LocalSpeechError.unavailable }
@@ -323,12 +590,20 @@ private final class ConverterInput: @unchecked Sendable {
         voices = selected
         for (language, voice) in voices {
             guard let text = warmups[language] else { throw LocalSpeechError.unavailable }
+            #if DEBUG
+            let forceWarmup = voice.qualificationStallTimeout != nil
+            #else
+            let forceWarmup = false
+            #endif
+            if !forceWarmup && LocalVoice.isVoiceWarmed(voice.identifier) { continue }
             let file = root.appendingPathComponent("warm-\(UUID()).caf")
             defer { try? FileManager.default.removeItem(at: file) }
             _ = try await voice.render(text, to: file)
+            LocalVoice.markVoiceWarmed(voice.identifier)
         }
         prepared = true
     }
+
     func render(_ spans: [(text: String, language: String)]) async throws -> RenderedSpeech {
         guard prepared else { throw LocalSpeechError.notPrepared }
         guard !busy, !spans.isEmpty, spans.reduce(0, { $0 + $1.text.utf8.count }) <= FullMessageBudget.recordBytes
@@ -338,37 +613,51 @@ private final class ConverterInput: @unchecked Sendable {
         for span in spans {
             guard voices[span.language] != nil else { throw LocalSpeechError.missingVoice(span.language) }
         }
-        let normalized = SpeechChunks.coalesced(spans)
-        let identity =
-            "native-phrase-pcm-4\0guided\0"
-            + normalized.map { $0.language + "\0" + voices[$0.language]!.identifier + "\0" + $0.text }.joined(
-                separator: "\0")
-        let hash = SHA256.hash(data: Data(identity.utf8)).map { String(format: "%02x", $0) }.joined()
-        let output = root.appendingPathComponent(hash + ".caf")
-        let metadata = output.appendingPathExtension("words.json")
+        guard let key = cacheIdentity(for: spans) else { throw LocalSpeechError.unavailable }
+        let normalized = key.normalized, hash = key.hash, output = key.output, metadata = key.metadata
+        if !FileManager.default.fileExists(atPath: root.path) {
+            clearMemoryCache()
+        } else if let cached = memoryCache[hash], FileManager.default.fileExists(atPath: output.path) {
+            memoryOrder.removeAll { $0 == hash }
+            memoryOrder.append(hash)
+            return cached
+        }
         // Older audio has no native timing metadata. Regenerate instead of
         // guessing word timing or showing a whole-message highlight.
         if FileManager.default.fileExists(atPath: output.path),
             let bytes = try? Data(contentsOf: metadata),
-            let marks = try? JSONDecoder().decode([SpeechMark].self, from: bytes)
+            let rawMarks = try? JSONDecoder().decode([SpeechMark].self, from: bytes)
         {
-            var result = try Self.inspect(output)
-            result.marks = marks
+            let marks = SpeechChunks.alignedNativeMarks(rawMarks, spans: normalized)
+            var result = try await Task.detached(priority: .userInitiated) {
+                var inspected = try Self.inspect(output, loadPCM: true)
+                inspected.marks = marks
+                return inspected
+            }.value
+            storeInMemory(hash: hash, speech: result)
             return result
         }
         try? FileManager.default.removeItem(at: output)
-        var parts: [URL] = [], temporary: [URL] = []
-        var rendered: [RenderedSpeech] = [], lengths: [Int] = []
+        var parts: [JoinedInput] = [], temporary: [URL] = []
         defer { for part in temporary { try? FileManager.default.removeItem(at: part) } }
         for span in normalized {
-            let part = root.appendingPathComponent("span-\(UUID()).caf")
-            temporary.append(part)
-            var native = try await voices[span.language]!.render(span.text, to: part)
-            let nativeFile = try AVAudioFile(forReading: part)
-            let nativeBytesPerFrame = max(1, Int(nativeFile.processingFormat.streamDescription.pointee.mBytesPerFrame))
-            native.marks = native.marks.filter {
-                $0.byteSampleOffset >= 0 && $0.byteSampleOffset / nativeBytesPerFrame < Int(nativeFile.length)
+            let fallback = root.appendingPathComponent("span-\(UUID()).caf")
+            temporary.append(fallback)
+            var native = try await voices[span.language]!.renderToMemory(span.text, fallbackURL: fallback)
+            let nativeBytesPerFrame: Int
+            let nativeFrames: Int
+            if let pcm = native.pcm {
+                nativeBytesPerFrame = 4
+                nativeFrames = pcm.samples.count / max(1, Int(pcm.channels))
+            } else {
+                let nativeFile = try AVAudioFile(forReading: native.file)
+                nativeBytesPerFrame = max(1, Int(nativeFile.processingFormat.streamDescription.pointee.mBytesPerFrame))
+                nativeFrames = Int(nativeFile.length)
             }
+            native.marks = SpeechChunks.alignedNativeMarks(
+                native.marks.filter {
+                    $0.byteSampleOffset >= 0 && $0.byteSampleOffset / nativeBytesPerFrame < nativeFrames
+                }, text: span.text, language: span.language)
             #if DEBUG
             if let count = qualificationRetainNativeMarkers { native.marks = Array(native.marks.prefix(count)) }
             #endif
@@ -387,25 +676,62 @@ private final class ConverterInput: @unchecked Sendable {
                     ]
                 } else {
                     let marks = native.marks
+                    let pcm = native.pcm
+                    let partFile = native.file
                     native.marks = try await Task.detached(priority: .userInitiated) {
-                        try Self.guidedMarks(file: part, text: span.text, language: span.language, marks: marks)
+                        if let pcm {
+                            return Self.guidedMarks(pcm: pcm, text: span.text, language: span.language, marks: marks)
+                        }
+                        return try Self.guidedMarks(
+                            file: partFile, text: span.text, language: span.language, marks: marks)
                     }.value
                 }
             }
-            parts.append(part)
-            rendered.append(native)
-            lengths.append(span.text.utf16.count)
+            parts.append(
+                .init(file: native.pcm == nil ? native.file : nil, timing: native, textLength: span.text.utf16.count))
         }
-        // Disk IO and standard AVAudioConverter resampling happen off the UI actor.
-        let inputs = parts, timings = rendered, textLengths = lengths
-        return try await Task.detached { [inputs, output, timings, textLengths, metadata] in
-            let result = try Self.join(inputs, timings: timings, lengths: textLengths, to: output)
-            try JSONEncoder().encode(result.marks).write(to: metadata, options: .atomic)
+        let inputs = parts
+        let result = try await Task.detached(priority: .userInitiated) { [inputs, output, metadata] in
+            let rendered = try Self.join(inputs, to: output)
+            try JSONEncoder().encode(rendered.marks).write(to: metadata, options: .atomic)
             Self.pruneCache(in: output.deletingLastPathComponent(), keeping: output)
-            return result
+            return rendered
         }.value
+        storeInMemory(hash: hash, speech: result)
+        return result
     }
+
     func stop() { for voice in voices.values { voice.stop() } }
+
+    private struct JoinedInput: Sendable {
+        let file: URL?
+        let timing: RenderedSpeech
+        let textLength: Int
+    }
+
+    private nonisolated static func guidedMarks(
+        pcm: BufferedPCM, text: String, language: String, marks: [SpeechMark]
+    ) -> [SpeechMark] {
+        let frames = pcm.samples.count / max(1, Int(pcm.channels))
+        let window = max(1, Int(pcm.sampleRate * 0.01))
+        guard frames > 0, pcm.sampleRate > 0 else { return [] }
+        var energy: [Float] = []
+        energy.reserveCapacity((frames + window - 1) / window)
+        for start in stride(from: 0, to: frames, by: window) {
+            let end = min(frames, start + window)
+            var sum: Float = 0
+            for i in start..<end {
+                let value = pcm.samples[i]
+                sum += value * value
+            }
+            energy.append(sqrt(sum / Float(end - start)))
+        }
+        let voiced = SpeechWordTiming.regions(
+            energy: energy, window: window, frames: frames, sampleRate: pcm.sampleRate)
+        return SpeechWordTiming.interpolate(
+            text: text, language: language, marks: marks, regions: voiced,
+            frames: frames, bytesPerFrame: 4, sampleRate: pcm.sampleRate)
+    }
 
     private nonisolated static func guidedMarks(file url: URL, text: String, language: String, marks: [SpeechMark])
         throws -> [SpeechMark]
@@ -437,6 +763,7 @@ private final class ConverterInput: @unchecked Sendable {
             frames: frames, bytesPerFrame: Int(format.streamDescription.pointee.mBytesPerFrame),
             sampleRate: format.sampleRate)
     }
+
     private nonisolated static func pruneCache(in root: URL, keeping output: URL) {
         let keys: Set<URLResourceKey> = [.fileSizeKey, .contentModificationDateKey]
         guard
@@ -462,59 +789,105 @@ private final class ConverterInput: @unchecked Sendable {
         }
     }
 
-    private nonisolated static func inspect(_ url: URL) throws -> RenderedSpeech {
+    private nonisolated static func inspect(_ url: URL, loadPCM: Bool = false) throws -> RenderedSpeech {
         let file = try AVAudioFile(forReading: url)
         guard file.length > 0 else { throw LocalSpeechError.invalidAudio }
+        var pcm: BufferedPCM? = nil
+        if loadPCM, file.length < 10_000_000,
+            let buffer = AVAudioPCMBuffer(
+                pcmFormat: file.processingFormat, frameCapacity: AVAudioFrameCount(file.length))
+        {
+            try file.read(into: buffer)
+            if buffer.frameLength > 0, let channel = buffer.floatChannelData?[0] {
+                let count = Int(buffer.frameLength)
+                pcm = BufferedPCM(
+                    sampleRate: file.processingFormat.sampleRate,
+                    channels: file.processingFormat.channelCount,
+                    samples: Array(UnsafeBufferPointer(start: channel, count: count)))
+            }
+        }
         return RenderedSpeech(
             file: url, milliseconds: Double(file.length) * 1000 / file.processingFormat.sampleRate,
-            sampleRate: file.processingFormat.sampleRate, channels: file.processingFormat.channelCount)
+            sampleRate: file.processingFormat.sampleRate, channels: file.processingFormat.channelCount, pcm: pcm)
     }
-    private nonisolated static func join(_ parts: [URL], timings: [RenderedSpeech], lengths: [Int], to output: URL)
-        throws -> RenderedSpeech
-    {
+
+    private nonisolated static func join(_ inputs: [JoinedInput], to output: URL) throws -> RenderedSpeech {
         let temporary = output.deletingLastPathComponent().appendingPathComponent("joined-\(UUID()).caf")
         defer { try? FileManager.default.removeItem(at: temporary) }
         let format = AVAudioFormat(standardFormatWithSampleRate: 24_000, channels: 1)!
         var destination: AVAudioFile? = try AVAudioFile(forWriting: temporary, settings: format.settings)
         var frames = 0
         var boundaries: [Int] = [], marks: [SpeechMark] = [], textOffset = 0
-        for (index, part) in parts.enumerated() {
-            let input = try AVAudioFile(forReading: part)
-            guard input.length > 0, input.length < 10_000_000,
-                let buffer = AVAudioPCMBuffer(
-                    pcmFormat: input.processingFormat, frameCapacity: AVAudioFrameCount(input.length))
-            else { throw LocalSpeechError.invalidAudio }
-            try input.read(into: buffer)
-            guard let converter = AVAudioConverter(from: input.processingFormat, to: format),
-                let converted = AVAudioPCMBuffer(
-                    pcmFormat: format,
-                    frameCapacity: AVAudioFrameCount(
-                        ceil(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate)) + 64)
-            else { throw LocalSpeechError.invalidAudio }
-            let provider = ConverterInput(buffer)
-            var error: NSError?
-            let status = converter.convert(to: converted, error: &error) { _, state in
-                return provider.next(state)
-            }
-            guard status != .error, error == nil, converted.frameLength > 0 else {
-                throw error ?? LocalSpeechError.invalidAudio as NSError
+        var joinedSamples: [Float] = []
+        for part in inputs {
+            let inputRate: Double
+            let inputBytesPerFrame: Int
+            let converted: AVAudioPCMBuffer
+            let convertedSamples: [Float]
+            if let sourcePCM = part.timing.pcm {
+                inputRate = sourcePCM.sampleRate
+                inputBytesPerFrame = 4
+                if sourcePCM.sampleRate == format.sampleRate && sourcePCM.channels == format.channelCount,
+                    let direct = sourcePCM.makePCMBuffer()
+                {
+                    converted = direct
+                    convertedSamples = sourcePCM.samples
+                } else {
+                    guard let buffer = sourcePCM.makePCMBuffer(),
+                        let converter = AVAudioConverter(from: buffer.format, to: format),
+                        let out = AVAudioPCMBuffer(
+                            pcmFormat: format,
+                            frameCapacity: AVAudioFrameCount(
+                                ceil(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate)) + 64)
+                    else { throw LocalSpeechError.invalidAudio }
+                    let provider = ConverterInput(buffer)
+                    var error: NSError?
+                    let status = converter.convert(to: out, error: &error) { _, state in provider.next(state) }
+                    guard status != .error, error == nil, out.frameLength > 0, let channel = out.floatChannelData?[0]
+                    else { throw error ?? LocalSpeechError.invalidAudio as NSError }
+                    converted = out
+                    convertedSamples = Array(UnsafeBufferPointer(start: channel, count: Int(out.frameLength)))
+                }
+            } else if let fileURL = part.file {
+                let input = try AVAudioFile(forReading: fileURL)
+                guard input.length > 0, input.length < 10_000_000,
+                    let buffer = AVAudioPCMBuffer(
+                        pcmFormat: input.processingFormat, frameCapacity: AVAudioFrameCount(input.length))
+                else { throw LocalSpeechError.invalidAudio }
+                try input.read(into: buffer)
+                guard let converter = AVAudioConverter(from: input.processingFormat, to: format),
+                    let out = AVAudioPCMBuffer(
+                        pcmFormat: format,
+                        frameCapacity: AVAudioFrameCount(
+                            ceil(Double(buffer.frameLength) * format.sampleRate / buffer.format.sampleRate)) + 64)
+                else { throw LocalSpeechError.invalidAudio }
+                let provider = ConverterInput(buffer)
+                var error: NSError?
+                let status = converter.convert(to: out, error: &error) { _, state in provider.next(state) }
+                guard status != .error, error == nil, out.frameLength > 0, let channel = out.floatChannelData?[0]
+                else { throw error ?? LocalSpeechError.invalidAudio as NSError }
+                inputRate = input.processingFormat.sampleRate
+                inputBytesPerFrame = max(1, Int(input.processingFormat.streamDescription.pointee.mBytesPerFrame))
+                converted = out
+                convertedSamples = Array(UnsafeBufferPointer(start: channel, count: Int(out.frameLength)))
+            } else {
+                throw LocalSpeechError.invalidAudio
             }
             if frames > 0 { boundaries.append(frames) }
-            let bytesPerFrame = max(1, Int(input.processingFormat.streamDescription.pointee.mBytesPerFrame))
-            for mark in timings[index].marks
-            where mark.start >= 0 && mark.start <= lengths[index] && mark.length > 0
-                && mark.length <= lengths[index] - mark.start
+            for mark in part.timing.marks
+            where mark.start >= 0 && mark.start <= part.textLength && mark.length > 0
+                && mark.length <= part.textLength - mark.start
             {
-                let localFrame = Double(mark.byteSampleOffset) / Double(bytesPerFrame)
+                let localFrame = Double(mark.byteSampleOffset) / Double(inputBytesPerFrame)
                 let outputFrame =
-                    frames + Int((localFrame * format.sampleRate / input.processingFormat.sampleRate).rounded())
+                    frames + Int((localFrame * format.sampleRate / inputRate).rounded())
                 guard outputFrame >= frames, outputFrame < frames + Int(converted.frameLength) else { continue }
                 let outputBytes = Int(format.streamDescription.pointee.mBytesPerFrame)
                 let end = mark.endByteSampleOffset.map { offset in
-                    let local = Double(offset) / Double(bytesPerFrame)
+                    let local = Double(offset) / Double(inputBytesPerFrame)
                     return min(
                         frames + Int(converted.frameLength),
-                        frames + Int((local * format.sampleRate / input.processingFormat.sampleRate).rounded()))
+                        frames + Int((local * format.sampleRate / inputRate).rounded()))
                         * outputBytes
                 }
                 marks.append(
@@ -522,15 +895,21 @@ private final class ConverterInput: @unchecked Sendable {
                         start: textOffset + mark.start, length: mark.length,
                         byteSampleOffset: outputFrame * outputBytes, source: mark.source, endByteSampleOffset: end))
             }
-            textOffset += lengths[index]
+            textOffset += part.textLength
             try destination!.write(from: converted)
+            joinedSamples.append(contentsOf: convertedSamples)
             frames += Int(converted.frameLength)
         }
         destination = nil
         try FileManager.default.moveItem(at: temporary, to: output)
-        var result = try inspect(output)
-        result.boundaryFrames = boundaries
-        result.marks = marks
-        return result
+        let pcm = BufferedPCM(sampleRate: format.sampleRate, channels: format.channelCount, samples: joinedSamples)
+        return RenderedSpeech(
+            file: output,
+            milliseconds: Double(frames) * 1000 / format.sampleRate,
+            sampleRate: format.sampleRate,
+            channels: format.channelCount,
+            marks: marks,
+            boundaryFrames: boundaries,
+            pcm: pcm)
     }
 }

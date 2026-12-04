@@ -34,10 +34,23 @@ internal class IntroducedWords(private val vault: MessageVault?) : AutoCloseable
     fun reference(source: String, target: String, key: String): String =
         opaque("introduced-word-v1", listOf(source, target, key).joinToString("\u0000"))
 
-    fun planKey(id: String, text: String, source: String, target: String): String =
+    fun planKey(
+        id: String,
+        text: String,
+        source: String,
+        target: String,
+        inputLanguage: String? = null,
+    ): String =
         opaque(
             "word-message-plan-v1",
-            listOf(id, WordMessagePlan.hash(text), source, target).joinToString("\u0000"),
+            buildList {
+                    add(id)
+                    add(WordMessagePlan.hash(text))
+                    add(source)
+                    add(target)
+                    if (inputLanguage != null) add(inputLanguage)
+                }
+                .joinToString("\u0000"),
         )
 
     private fun opaque(scope: String, value: String): String {

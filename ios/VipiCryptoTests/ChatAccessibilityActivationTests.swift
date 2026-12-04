@@ -222,6 +222,69 @@ import VipiCore
         XCTAssertTrue(paragraph.accessibilityActivate())
         XCTAssertEqual(selected, [identity])
     }
+    func testDoubleTapWithoutAlternateScriptTogglesLanguageWhileScriptMessagesToggleScript() async throws {
+        let suite = "double-tap-recovery-" + UUID().uuidString
+        let defaults = try XCTUnwrap(UserDefaults(suiteName: suite))
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let reading = ChatReadingState(defaults: defaults)
+        let latinID = ImmersionRequestIdentity(
+            messageID: "latin-1", text: "No", source: "en", target: "es", inputLanguage: "es", generation: UUID())
+        let jaID = ImmersionRequestIdentity(
+            messageID: "ja-1", text: "Tomorrow.", source: "en", target: "ja", inputLanguage: "en", generation: UUID())
+        var toggles = 0
+        reading.register(
+            .init(
+                identity: latinID, frame: CGRect(x: 10, y: 20, width: 140, height: 48), activate: { _ in true },
+                hasAlternateScript: false, onToggleLanguage: { toggles += 1 }))
+        reading.register(
+            .init(
+                identity: jaID, frame: CGRect(x: 10, y: 90, width: 140, height: 48), activate: { _ in true },
+                hasAlternateScript: true, onToggleLanguage: { toggles += 100 }))
+        XCTAssertTrue(reading.rowSupportsDoubleTap(at: CGPoint(x: 30, y: 40)))
+        XCTAssertFalse(reading.nativeScript)
+        reading.doubleTap(at: CGPoint(x: 30, y: 40))
+        XCTAssertEqual(toggles, 1)
+        XCTAssertFalse(reading.nativeScript)
+
+        reading.doubleTap(at: CGPoint(x: 30, y: 110))
+        XCTAssertEqual(toggles, 1)
+        XCTAssertTrue(reading.nativeScript)
+
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first { $0.isKeyWindow }, window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+        let result = FullMessageTranslation(
+            original: "No", practiceText: "No", meaningText: "No (translated)", inputLanguage: "es",
+            practiceLanguage: "es", meaningLanguage: "en")
+        let host = UIHostingController(
+            rootView: ImmersionBubble(
+                result: result.presentation, targetLanguage: "es", messageID: latinID.messageID,
+                embedded: true, originalMessage: result.original, meaningText: result.meaningText,
+                onToggleLanguage: { toggles += 1 }, reading: reading, identity: latinID
+            ).frame(maxWidth: 350))
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.rootViewController = nil
+            window.isHidden = true
+            previous?.makeKeyAndVisible()
+        }
+        func find(_ view: UIView) -> ImmersionTextContainer? {
+            if let value = view as? ImmersionTextContainer { return value }
+            return view.subviews.lazy.compactMap(find).first
+        }
+        let deadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while find(host.view)?.accessibilityElements?.isEmpty != false && ContinuousClock.now < deadline {
+            host.view.layoutIfNeeded()
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        let paragraph = try XCTUnwrap(find(host.view)?.accessibilityElements?.first as? UIAccessibilityElement)
+        let actions = paragraph.accessibilityCustomActions ?? []
+        let switchAction = try XCTUnwrap(actions.first { $0.name == String(localized: "Switch detected language") })
+        let handler = try XCTUnwrap(switchAction.actionHandler)
+        XCTAssertTrue(handler(switchAction))
+        XCTAssertEqual(toggles, 2)
+    }
     func testCopyAnchorOwnershipFollowsNativeWindowAttachmentAcrossReplacement() throws {
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first { $0.isKeyWindow }, window = UIWindow(windowScene: scene)

@@ -48,13 +48,46 @@ struct DisplayedPracticeAudio {
         var frame: CGRect
         let activate: (Bool) -> Bool
         var hasAlternateScript = false
+        var onToggleLanguage: (() -> Void)? = nil
         var audio: DisplayedPracticeAudio? = nil
         var visibleTranslation = false
+    }
+    struct BubbleAction {
+        let id: UUID
+        var frame: CGRect
+        var outgoing: Bool
+        let trigger: () -> Void
+
+        func isInReactionCorner(_ point: CGPoint, rtl: Bool) -> Bool {
+            guard frame.contains(point) else { return false }
+            let cornerWidth = min(76, max(40, frame.width * 0.42))
+            let cornerHeight = min(56, max(44, frame.height * 0.55))
+            let outerOnRight = rtl ? outgoing : !outgoing
+            let minX = outerOnRight ? (frame.maxX - cornerWidth) : frame.minX
+            let maxX = outerOnRight ? frame.maxX : (frame.minX + cornerWidth)
+            let corner = CGRect(
+                x: minX,
+                y: frame.minY,
+                width: maxX - minX,
+                height: min(frame.height, cornerHeight))
+            return corner.contains(point)
+        }
     }
     @ObservationIgnored weak var revealVisit: RevealHintVisit?
     private(set) var hasVisibleTranslation = false
     private(set) var hasAlternateScript = false
     @ObservationIgnored private var rows: [String: Row] = [:]
+    private struct QuoteTarget {
+        let frame: CGRect
+        let onTap: (() -> Void)?
+    }
+    @ObservationIgnored private var bubbleFrames: [String: CGRect] = [:]
+    @ObservationIgnored private var quoteFrames: [String: QuoteTarget] = [:]
+    @ObservationIgnored private var bubbleActions: [UUID: BubbleAction] = [:]
+    @ObservationIgnored private var overlayInteractiveFrames: [String: CGRect] = [:]
+    @ObservationIgnored var onOverlayDismiss: (() -> Void)? = nil
+    @ObservationIgnored private var lastOverlayDismissAt: TimeInterval = 0
+    var isActionOverlayOpen: Bool { onOverlayDismiss != nil }
     @ObservationIgnored private var pendingPlayback: ImmersionRequestIdentity?
     @ObservationIgnored private var playbackOwner: UUID?
     @ObservationIgnored private var manualPlayback: ((ImmersionRequestIdentity, DisplayedPracticeAudio?) -> Void)?
@@ -64,6 +97,48 @@ struct DisplayedPracticeAudio {
     }
     func pointInHint(_ point: CGPoint) -> Bool { hintFrames.values.contains { $0.contains(point) } }
     func removeHintFrame(owner: UUID) { hintFrames.removeValue(forKey: owner) }
+    func registerBubbleAction(_ action: BubbleAction) { bubbleActions[action.id] = action }
+    func removeBubbleAction(_ id: UUID) { bubbleActions.removeValue(forKey: id) }
+    func bubbleActionFrame(for id: UUID) -> CGRect? { bubbleActions[id]?.frame }
+    func bubbleAction(at point: CGPoint, rtl: Bool = false) -> BubbleAction? {
+        bubbleActions.values.filter { $0.isInReactionCorner(point, rtl: rtl) }.min {
+            $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height
+        }
+    }
+    func setBubbleFrame(_ frame: CGRect, for messageID: String) {
+        if frame.isNull || frame.isEmpty {
+            bubbleFrames.removeValue(forKey: messageID)
+        } else {
+            bubbleFrames[messageID] = frame
+        }
+    }
+    func removeBubbleFrame(for messageID: String) { bubbleFrames.removeValue(forKey: messageID) }
+    func setQuoteFrame(_ frame: CGRect, for messageID: String, onTap: (() -> Void)? = nil) {
+        if frame.isNull || frame.isEmpty {
+            quoteFrames.removeValue(forKey: messageID)
+        } else {
+            quoteFrames[messageID] = QuoteTarget(frame: frame, onTap: onTap)
+        }
+    }
+    func removeQuoteFrame(for messageID: String) { quoteFrames.removeValue(forKey: messageID) }
+    func isPointInQuote(_ point: CGPoint) -> Bool {
+        quoteFrames.values.contains { $0.frame.contains(point) }
+    }
+    func isPointInPlayableBubble(_ point: CGPoint) -> Bool {
+        row(at: point) != nil
+    }
+    func setOverlayInteractiveFrame(_ key: String, frame: CGRect) {
+        if frame.isNull || frame.isEmpty {
+            overlayInteractiveFrames.removeValue(forKey: key)
+        } else {
+            overlayInteractiveFrames[key] = frame
+        }
+    }
+    func clearOverlayInteractiveFrames() { overlayInteractiveFrames.removeAll() }
+    func markOverlayDismissed() { lastOverlayDismissAt = ProcessInfo.processInfo.systemUptime }
+    func pointInOverlayControls(_ point: CGPoint) -> Bool {
+        overlayInteractiveFrames.values.contains { $0.contains(point) }
+    }
     func bindPlayback(owner: UUID, play: @escaping (ImmersionRequestIdentity, DisplayedPracticeAudio?) -> Void) {
         playbackOwner = owner
         manualPlayback = play
@@ -122,15 +197,51 @@ struct DisplayedPracticeAudio {
             local()
         }
     }
+    private func hitFrame(for row: Row) -> CGRect {
+        bubbleFrames[row.identity.messageID] ?? row.frame
+    }
     private func row(at point: CGPoint) -> Row? {
-        rows.values.filter { $0.frame.contains(point) }.min {
-            $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height
+        rows.values.filter {
+            hitFrame(for: $0).contains(point) && quoteFrames[$0.identity.messageID]?.frame.contains(point) != true
+        }.min {
+            let a = hitFrame(for: $0), b = hitFrame(for: $1)
+            return a.width * a.height < b.width * b.height
+        }
+    }
+    func rowHasAlternateScript(at point: CGPoint) -> Bool {
+        row(at: point)?.hasAlternateScript ?? hasAlternateScript
+    }
+    func rowSupportsDoubleTap(at point: CGPoint) -> Bool {
+        guard let target = row(at: point) else { return hasAlternateScript }
+        return target.hasAlternateScript || target.onToggleLanguage != nil || hasAlternateScript
+    }
+    func doubleTap(at point: CGPoint) {
+        guard let target = row(at: point) else {
+            if hasAlternateScript { toggleScript() }
+            return
+        }
+        if target.hasAlternateScript {
+            toggleScript()
+        } else if let toggle = target.onToggleLanguage {
+            learnedGesture()
+            toggle()
+        } else if hasAlternateScript {
+            toggleScript()
         }
     }
     func tap(at point: CGPoint) {
+        if isActionOverlayOpen {
+            if !pointInOverlayControls(point) { onOverlayDismiss?() }
+            return
+        }
+        if ProcessInfo.processInfo.systemUptime - lastOverlayDismissAt < 0.6 { return }
         // A scrolled row may extend behind the first-chat hint. Only visible
         // message content should respond to a playback tap in that area.
         guard !pointInHint(point) else { return }
+        if let quote = quoteFrames.values.first(where: { $0.frame.contains(point) }) {
+            quote.onTap?()
+            return
+        }
         if let row = row(at: point) { activate(row.identity) }
     }
     func hold(at point: CGPoint) {
@@ -283,6 +394,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
         var reading: ChatReadingState
         var onTouch: (() -> Void)?
         private weak var installedWindow: UIWindow?
+        private var lastTouchRequiresDoubleTapFailure = false
         private lazy var single = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
         private lazy var double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
         private lazy var hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
@@ -299,9 +411,6 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             double.numberOfTapsRequired = 2
             hold.minimumPressDuration = 0.35
             hold.allowableMovement = 10
-            single.require(toFail: double)
-            single.require(toFail: hold)
-            double.require(toFail: hold)
             for recognizer in [single, double, hold] {
                 recognizer.delegate = self
                 recognizer.cancelsTouchesInView = false
@@ -314,13 +423,28 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             installedWindow = nil
             reading.releaseHold()
         }
+        func gestureRecognizer(
+            _ gestureRecognizer: UIGestureRecognizer,
+            shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
+        ) -> Bool {
+            if otherGestureRecognizer === hold { return true }
+            if gestureRecognizer === single && otherGestureRecognizer === double {
+                return lastTouchRequiresDoubleTapFailure
+            }
+            return false
+        }
         func gestureRecognizer(_ gestureRecognizer: UIGestureRecognizer, shouldReceive touch: UITouch) -> Bool {
             guard let window, !isHidden, alpha > 0, bounds.width > 0, bounds.height > 0,
                 convert(bounds, to: window).contains(touch.location(in: window))
             else { return false }
             onTouch?()
+            let point = touch.location(in: window)
+            if gestureRecognizer === single {
+                lastTouchRequiresDoubleTapFailure = reading.rowSupportsDoubleTap(at: point)
+            }
+            if reading.isActionOverlayOpen && reading.pointInOverlayControls(point) { return false }
             // VoiceOver owns its double tap. Equivalent named native actions remain available.
-            if UIAccessibility.isVoiceOverRunning || reading.pointInHint(touch.location(in: window)) { return false }
+            if UIAccessibility.isVoiceOverRunning || reading.pointInHint(point) { return false }
             var view = touch.view
             while let candidate = view {
                 if candidate is UIControl
@@ -338,14 +462,34 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             _ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
         ) -> Bool { false }
         @objc private func tapped(_ gesture: UITapGestureRecognizer) {
-            if gesture.state == .ended, let window { reading.tap(at: gesture.location(in: window)) }
+            if gesture.state == .ended, let window {
+                let point = gesture.location(in: window)
+                if reading.isActionOverlayOpen && !reading.pointInOverlayControls(point) {
+                    reading.onOverlayDismiss?()
+                    return
+                }
+                reading.tap(at: point)
+            }
         }
         @objc private func doubleTapped(_ gesture: UITapGestureRecognizer) {
-            if gesture.state == .ended { reading.toggleScript() }
+            if gesture.state == .ended, let window {
+                reading.doubleTap(at: gesture.location(in: window))
+            }
         }
         @objc private func held(_ gesture: UILongPressGestureRecognizer) {
             switch gesture.state {
-            case .began: if let window { reading.hold(at: gesture.location(in: window)) }
+            case .began:
+                if let window {
+                    let point = gesture.location(in: window)
+                    reading.hold(at: point)
+                    let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
+                    if let bubble = reading.bubbleAction(at: point, rtl: rtl) {
+                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        bubble.trigger()
+                    } else if reading.isActionOverlayOpen && !reading.pointInOverlayControls(point) {
+                        reading.onOverlayDismiss?()
+                    }
+                }
             case .ended, .cancelled, .failed: reading.releaseHold()
             default: break
             }
@@ -378,6 +522,8 @@ struct ImmersionBubble: View {
     var onVoiceHelp: (() -> Void)? = nil
     var originalMessage: String? = nil
     var inputLanguage: String? = nil
+    var meaningText: String? = nil
+    var onToggleLanguage: (() -> Void)? = nil
     var onInputLanguage: ((String?) -> Void)? = nil
     var onReport: (() -> Void)? = nil
     var rawSourceLanguage: String? = nil
@@ -402,9 +548,14 @@ struct ImmersionBubble: View {
                 generation: UUID(uuidString: "00000000-0000-0000-0000-000000000000")!)
     }
     private var practice: String { result.translation ?? result.original }
-    private var faces: [String] { [result.original, practice] + (fullReading.map { [$0] } ?? []) }
+    private var meaning: String { meaningText ?? result.original }
+    private var faces: [String] {
+        (meaning == result.original ? [result.original, practice] : [result.original, meaning, practice])
+            + (fullReading.map { [$0] } ?? [])
+    }
     private var displayed: String {
-        if controls.showingMeaning || mode == .original { return result.original }
+        if controls.showingMeaning { return meaning }
+        if mode == .original { return result.original }
         return controls.nativeScript ? practice : (fullReading ?? practice)
     }
     private func play(start: Bool) -> Bool {
@@ -440,6 +591,11 @@ struct ImmersionBubble: View {
             }
             end = NSMaxRange(word.range)
         }
+        if spans.isEmpty,
+            SpeechChunks.wordRanges(result.original, language: targetLanguage).count == 1
+        {
+            return [(result.original, targetLanguage)]
+        }
         return spans
     }
     private var playing: SpeechPlayback.ActiveWord? {
@@ -450,14 +606,22 @@ struct ImmersionBubble: View {
     }
     private var hasAlternateScript: Bool { fullReading.map { !$0.isEmpty && $0 != practice } ?? false }
     private func register() {
+        let spans = playbackSpans
         controls.register(
             .init(
                 identity: binding, frame: frame, activate: play, hasAlternateScript: hasAlternateScript,
-                audio: .init(face: transitionFace, spans: playbackSpans, incremental: incremental),
+                onToggleLanguage: hasAlternateScript ? nil : onToggleLanguage,
+                audio: .init(face: transitionFace, spans: spans, incremental: incremental),
                 visibleTranslation: visibleInScroll && mode != .original
                     && (incremental
-                        ? result.spans.contains { $0.original != $0.translated } : practice != result.original)
+                        ? result.spans.contains { $0.original != $0.translated }
+                        : (practice != result.original || meaning != result.original))
             ))
+        if visibleInScroll, scenePhase == .active, mode != .original,
+            result.translation != nil || incremental, !spans.isEmpty
+        {
+            speech?.prewarm(message: messageID, spans: spans, pauseBetweenSpans: incremental)
+        }
     }
     private var native: StableImmersionText {
         let revealed =
@@ -516,14 +680,18 @@ struct ImmersionBubble: View {
         view.onPlayMessage = { controls.activate(binding) }
         view.onMeaning = { controls.toggleMeaning() }
         view.showingMeaning = controls.showingMeaning
-        if hasAlternateScript { view.onScript = { controls.toggleScript() } }
+        if hasAlternateScript {
+            view.onScript = { controls.toggleScript() }
+        } else if let onToggleLanguage {
+            view.onToggleLanguage = onToggleLanguage
+        }
         view.showingNativeScript = controls.nativeScript
         view.accessibilityMessageContext = accessibilityMessageContext
         view.originalForCopy = originalMessage ?? result.original
         view.onReport = onReport
         return view
     }
-    var body: some View {
+    @ViewBuilder private var bodyContent: some View {
         VStack(alignment: .leading, spacing: 4) {
             native
             if readingUnavailable {
@@ -551,49 +719,65 @@ struct ImmersionBubble: View {
                         }
                     }
             }
-            if let metadata { metadata }
         }
-        .fixedSize(horizontal: false, vertical: true)
-        .padding(.horizontal, 15).padding(.vertical, 12)
-        .background(embedded ? Color.clear : VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18))
-        .animation(reduceMotion || voiceOver ? nil : .easeOut(duration: 0.22), value: transitionFace)
-        .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .global)
-        } action: {
-            frame = $0
-            register()
-        }
-        .onScrollVisibilityChange(threshold: 0.1) { visible in
-            visibleInScroll = visible
-            register()
-        }
-        .onAppear { register() }
-        .task(id: practice + "\u{0}" + displayed + "\u{0}" + targetLanguage) {
-            let text = practice, face = displayed, language = targetLanguage
-            let value = await Task.detached {
-                FullSentenceReadings.alignment(text: text, reading: face, language: language)
-            }.value
-            guard !Task.isCancelled else { return }
-            playbackAlignment = value
-        }
-        .onChange(of: controls.showingMeaning) { _, meaning in if meaning { speech?.stop() } }
-        .onChange(of: binding) { old, _ in
-            controls.remove(old)
-            register()
-        }
-        .onChange(of: transitionFace) { register() }
-        .onChange(of: result) { register() }
-        .onChange(of: fullReading) { register() }
-        .onChange(of: speech?.state) { register() }
-        .onChange(of: interactionPaused) { if !$0 { register() } }
-        .onDisappear { controls.remove(binding) }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
-                controls.cancelInteractions()
-                if speech?.activeMessage == messageID && speech?.autoplayOwned != true { speech?.stop() }
+    }
+
+    @ViewBuilder private var columnContainer: some View {
+        if let metadata {
+            BubbleFooterColumnLayout(outgoing: outgoingMessage, spacing: 4) {
+                bodyContent
+                metadata
             }
+        } else {
+            bodyContent
         }
-        .background { if reading == nil { ChatReadingGestureSurface(reading: localReading) } }
+    }
+
+    var body: some View {
+        columnContainer
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, embedded ? 12 : 15)
+            .padding(.top, embedded ? 9 : 12)
+            .padding(.bottom, metadata == nil ? 2 : 10)
+            .background(embedded ? Color.clear : VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18))
+            .animation(reduceMotion || voiceOver ? nil : .easeOut(duration: 0.22), value: transitionFace)
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: {
+                frame = $0
+                register()
+            }
+            .onScrollVisibilityChange(threshold: 0.1) { visible in
+                visibleInScroll = visible
+                register()
+            }
+            .onAppear { register() }
+            .task(id: practice + "\u{0}" + displayed + "\u{0}" + targetLanguage) {
+                let text = practice, face = displayed, language = targetLanguage
+                let value = await Task.detached {
+                    FullSentenceReadings.alignment(text: text, reading: face, language: language)
+                }.value
+                guard !Task.isCancelled else { return }
+                playbackAlignment = value
+            }
+            .onChange(of: controls.showingMeaning) { _, meaning in if meaning { speech?.stop() } }
+            .onChange(of: binding) { old, _ in
+                controls.remove(old)
+                register()
+            }
+            .onChange(of: transitionFace) { register() }
+            .onChange(of: result) { register() }
+            .onChange(of: fullReading) { register() }
+            .onChange(of: speech?.state) { register() }
+            .onChange(of: interactionPaused) { if !$0 { register() } }
+            .onDisappear { controls.remove(binding) }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active {
+                    controls.cancelInteractions()
+                    if speech?.activeMessage == messageID && speech?.autoplayOwned != true { speech?.stop() }
+                }
+            }
+            .background { if reading == nil { ChatReadingGestureSurface(reading: localReading) } }
     }
 }
 
@@ -734,9 +918,15 @@ struct ImmersionBubble: View {
                 default: break
                 }
                 guard let value = await immersion.translatedMessage(for: identity) else { return }
+                let rawSpans = value.practiceSpeech.map { ($0.text, $0.language) }
+                let spans: [(text: String, language: String)] =
+                    rawSpans.isEmpty
+                        && SpeechChunks.wordRanges(value.original, language: value.practiceLanguage).count == 1
+                    ? [(value.practiceText, value.practiceLanguage)]
+                    : rawSpans
                 audio = .init(
                     face: .init(scope: immersion.displayGeneration, message: identity.messageID, mode: immersion.mode),
-                    spans: value.practiceSpeech.map { ($0.text, $0.language) }, incremental: value.words != nil)
+                    spans: spans, incremental: value.words != nil && !rawSpans.isEmpty)
             }
             guard !audio.spans.isEmpty else { return }
             while speech.state == .preparing {
@@ -791,7 +981,13 @@ struct ImmersionBubble: View {
                     if queue.first?.id == next.id { queue.removeFirst() }
                     continue
                 }
-                guard !value.practiceSpeech.isEmpty else {
+                let rawSpans = value.practiceSpeech.map { ($0.text, $0.language) }
+                let spans: [(text: String, language: String)] =
+                    rawSpans.isEmpty
+                        && SpeechChunks.wordRanges(value.original, language: value.practiceLanguage).count == 1
+                    ? [(value.practiceText, value.practiceLanguage)]
+                    : rawSpans
+                guard !spans.isEmpty else {
                     if queue.first?.id == next.id { queue.removeFirst() }
                     continue
                 }
@@ -809,8 +1005,8 @@ struct ImmersionBubble: View {
                     return
                 }
                 speech.start(
-                    message: next.id, spans: value.practiceSpeech.map { ($0.text, $0.language) }, autoplay: true,
-                    pauseBetweenSpans: value.words != nil,
+                    message: next.id, spans: spans, autoplay: true,
+                    pauseBetweenSpans: value.words != nil && !rawSpans.isEmpty,
                     face: .init(scope: immersion.displayGeneration, message: next.id, mode: immersion.mode))
                 let serial = speech.playbackSerial
                 while speech.activeMessage == next.id {

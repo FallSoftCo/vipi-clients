@@ -46,6 +46,7 @@ class DeviceRecoveryUIDeviceTest {
         val peerDevice = UUID.randomUUID()
         val claims = mutableListOf<String>()
         var takeovers = 0
+        var publishedAfterTakeover = 0
         val publication =
             MessageVault(context, peer).use {
                 MessagingCore(it).keys.publication(System.currentTimeMillis(), 1)
@@ -60,7 +61,10 @@ class DeviceRecoveryUIDeviceTest {
                     query: Map<String, String>,
                 ): JSONObject =
                     when {
-                        path == "/v1/me" -> ChatProfile(account, "recovery_ui", "UI QA").json()
+                        path == "/v1/me" -> {
+                            if (takeovers > 0) delay(50)
+                            ChatProfile(account, "recovery_ui", "UI QA").json()
+                        }
                         path == "/v1/devices" -> {
                             if (body!!.optBoolean("replace_active")) takeovers++
                             JSONObject().put("id", body.getString("device_id")).put("active", true)
@@ -68,7 +72,10 @@ class DeviceRecoveryUIDeviceTest {
                         path == "/v1/keys" ->
                             if (method == "GET")
                                 JSONObject().put("remaining", if (takeovers == 0) 20 else 0)
-                            else JSONObject().put("revision", body!!.getInt("revision"))
+                            else {
+                                if (takeovers > 0) publishedAfterTakeover++
+                                JSONObject().put("revision", body!!.getInt("revision"))
+                            }
                         path == "/v1/people/alex" -> ChatProfile(peer, "alex", "Alex").json()
                         path == "/v1/messages/pending" -> JSONObject().put("messages", JSONArray())
                         path == "/v1/people/$peer/keys" -> {
@@ -179,8 +186,9 @@ class DeviceRecoveryUIDeviceTest {
             assertEquals(0, takeovers)
             compose.onNodeWithText("Use this device").performClick()
             compose.onAllNodesWithText("Use this device").onLast().performClick()
-            compose.waitUntil(5000) { chat.ready }
+            compose.waitUntil(5000) { chat.ready && publishedAfterTakeover == 1 }
             assertEquals(1, takeovers)
+            assertEquals(1, publishedAfterTakeover)
             compose.onNodeWithText("This device is connected").assertIsDisplayed()
             capture("own-connected-dark-large")
             File(output, "receipt.json")

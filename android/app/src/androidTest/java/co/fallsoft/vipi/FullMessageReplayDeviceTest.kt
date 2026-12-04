@@ -47,6 +47,7 @@ class FullMessageReplayDeviceTest {
         val vault = MessageVault(context, account)
         val provider = Provider()
         val cache = FullMessageTranslationStore(vault)
+        val mode = ImmersionMode.FULL_MESSAGES
         val owner =
             ConversationTranslation(
                 context,
@@ -57,6 +58,7 @@ class FullMessageReplayDeviceTest {
                 language,
                 reading = { _, _ -> FullMessageReading.notNeeded() },
                 cacheByteLimit = 1_024,
+                mode = mode,
             )
         try {
             owner.retain("visible", "Pinned visible paragraph")
@@ -78,7 +80,7 @@ class FullMessageReplayDeviceTest {
             for (message in saved) {
                 assertEquals(
                     "es:${message.text}",
-                    cache.read(owner.key(message.id, message.text))?.practiceText,
+                    cache.read(owner.key(message.id, message.text), mode)?.practiceText,
                 )
             }
             val before = provider.calls.size
@@ -120,6 +122,7 @@ class FullMessageReplayDeviceTest {
                 translator = provider,
                 language = language,
                 reading = { _, _ -> FullMessageReading.notNeeded() },
+                mode = ImmersionMode.FULL_MESSAGES,
             )
         try {
             owner.replaySaved {
@@ -173,6 +176,7 @@ class FullMessageReplayDeviceTest {
         val gate = CompletableDeferred<Unit>()
         provider.gates["Saved catchup 0"] = gate
         val cache = FullMessageTranslationStore(vault)
+        val mode = ImmersionMode.FULL_MESSAGES
         val owner =
             ConversationTranslation(
                 context,
@@ -183,6 +187,7 @@ class FullMessageReplayDeviceTest {
                 language,
                 reading = { _, _ -> FullMessageReading.notNeeded() },
                 cacheByteLimit = 1_024,
+                mode = mode,
             )
         val loads = CopyOnWriteArrayList<String>()
         try {
@@ -225,7 +230,9 @@ class FullMessageReplayDeviceTest {
                 if (index != 700) {
                     assertEquals(
                         "es:Saved catchup $index",
-                        cache.read(owner.key("id-$index", "Saved catchup $index"))?.practiceText,
+                        cache
+                            .read(owner.key("id-$index", "Saved catchup $index"), mode)
+                            ?.practiceText,
                     )
                 }
             }

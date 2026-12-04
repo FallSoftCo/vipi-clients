@@ -18,6 +18,7 @@ struct ConversationHeaderActions<Identity: View, Options: View>: View {
     let toggleMode: () -> Void
     let toggleAutoplay: () -> Void
     let language: ConversationLanguageSelection
+    var onDownloadRequested: ((String) -> Void)? = nil
     @ViewBuilder let identity: (_ showsAvatar: Bool) -> Identity
     @ViewBuilder let options: () -> Options
     @State private var choosingLanguage = false
@@ -39,7 +40,12 @@ struct ConversationHeaderActions<Identity: View, Options: View>: View {
             NavigationStack {
                 LanguageSelectionView(
                     title: "Practice language",
-                    selection: Binding(get: { language.target }, set: language.select),
+                    selection: Binding(
+                        get: { language.target },
+                        set: { selected in
+                            language.select(selected)
+                            onDownloadRequested?(selected)
+                        }),
                     choices: VipiLanguage.initial, localName: true, practiceSource: language.source
                 )
                 .toolbar {
@@ -51,6 +57,7 @@ struct ConversationHeaderActions<Identity: View, Options: View>: View {
                     if !language.usesDefault {
                         Button {
                             language.useDefault()
+                            onDownloadRequested?(language.defaultTarget)
                             choosingLanguage = false
                         } label: {
                             Text(
