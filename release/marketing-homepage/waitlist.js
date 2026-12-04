@@ -34,22 +34,52 @@ export function initializeWaitlist(i18n = {}) {
   const fields = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
   const campaignKey = 'vipi-first-touch-campaign-v1';
   const visitorKey = 'vipi-visitor-id-v1';
+  const pageViewKey = 'vipi-page-view-sent-v1';
+  const VISITOR_TTL_MS = 30 * 24 * 60 * 60 * 1000;
   class SubmissionError extends Error {}
 
-  function readSession(key) {
+  function readStorage(storage, key) {
     try {
-      return sessionStorage.getItem(key);
+      return storage ? storage.getItem(key) : null;
     } catch (_) {
       return null;
     }
   }
 
-  function writeSession(key, value) {
+  function writeStorage(storage, key, value) {
     try {
-      sessionStorage.setItem(key, value);
+      if (storage) storage.setItem(key, value);
     } catch (_) {
       /* Storage can be unavailable. */
     }
+  }
+
+  function readSession(key) {
+    return readStorage(window.sessionStorage, key);
+  }
+
+  function writeSession(key, value) {
+    writeStorage(window.sessionStorage, key, value);
+  }
+
+  function readTimedLocal(key, expectedId = null) {
+    const raw = readStorage(window.localStorage, key);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        typeof parsed.expiresAt === 'number' &&
+        parsed.expiresAt > Date.now() &&
+        (!expectedId || parsed.id === expectedId)
+      ) {
+        return parsed;
+      }
+    } catch (_) {
+      /* Ignore malformed storage values. */
+    }
+    return null;
   }
 
   function currentCampaign() {
@@ -79,14 +109,25 @@ export function initializeWaitlist(i18n = {}) {
   }
 
   function visitorId() {
-    let id = readSession(visitorKey);
-    if (id) return id;
-    if (crypto.randomUUID) id = crypto.randomUUID();
-    else {
-      const bytes = crypto.getRandomValues(new Uint8Array(16));
-      id = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
+    const saved = readTimedLocal(visitorKey);
+    if (saved && typeof saved.id === 'string' && saved.id) {
+      writeSession(visitorKey, saved.id);
+      return saved.id;
     }
-    writeSession(visitorKey, id);
+    let id = readSession(visitorKey);
+    if (!id) {
+      if (crypto.randomUUID) id = crypto.randomUUID();
+      else {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        id = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
+      }
+      writeSession(visitorKey, id);
+    }
+    writeStorage(
+      window.localStorage,
+      visitorKey,
+      JSON.stringify({ id, expiresAt: Date.now() + VISITOR_TTL_MS }),
+    );
     return id;
   }
 
@@ -117,11 +158,18 @@ export function initializeWaitlist(i18n = {}) {
     }).catch(() => {});
   }
 
-  record('page_view');
+  if (readSession(pageViewKey) !== '1' && !readTimedLocal(pageViewKey, visitor)) {
+    record('page_view');
+    writeSession(pageViewKey, '1');
+    writeStorage(
+      window.localStorage,
+      pageViewKey,
+      JSON.stringify({ id: visitor, expiresAt: Date.now() + VISITOR_TTL_MS }),
+    );
+  }
   window.addEventListener('vipi:routechange', () => {
     if (!campaign.captured_at) campaign.landing_path = trackedPath();
     if (landingPath) landingPath.value = campaign.landing_path || trackedPath();
-    record('page_view');
   });
   document.addEventListener('click', (event) => {
     const link = event.target.closest && event.target.closest('a[href="#waitlist"]');

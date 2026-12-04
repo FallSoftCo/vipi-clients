@@ -9,7 +9,7 @@ import {
   pathForPair,
   uiStrings as initialUiStrings,
 } from './demo-conversation.js?v=ec33a5ff3e33';
-import { initializeWaitlist } from './waitlist.js?v=b633e88bfdcc';
+import { initializeWaitlist } from './waitlist.js?v=82ed3a83d189';
 
 function escapeHtml(text) {
   return String(text)
