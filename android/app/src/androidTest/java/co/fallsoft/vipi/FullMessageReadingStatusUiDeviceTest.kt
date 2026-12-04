@@ -263,8 +263,9 @@ class FullMessageReadingStatusUiDeviceTest {
 
                 override fun close() = Unit
             }
+        val mode = ImmersionMode.FULL_MESSAGES
         store.write(
-            FullMessageTranslation.key(id, original, "en", "ja"),
+            FullMessageTranslation.key(id, original, "en", "ja", mode),
             FullMessageTranslation(
                 original,
                 practice,
@@ -275,12 +276,13 @@ class FullMessageReadingStatusUiDeviceTest {
                 readingPolicy = FullMessageReadings.policy("ja"),
                 readingStatus = FullMessageReadingStatus.UNAVAILABLE,
                 readingFailure = FullMessageReadingFailure.PRODUCER_FAILURE,
+                mode = mode,
             ),
         )
         val literalId = UUID.randomUUID().toString()
         val literalOriginal = "Second original."
         store.write(
-            FullMessageTranslation.key(literalId, literalOriginal, "en", "ja"),
+            FullMessageTranslation.key(literalId, literalOriginal, "en", "ja", mode),
             FullMessageTranslation(
                 literalOriginal,
                 "OK 🙂",
@@ -290,12 +292,13 @@ class FullMessageReadingStatusUiDeviceTest {
                 "en",
                 readingPolicy = FullMessageReadings.policy("ja"),
                 readingStatus = FullMessageReadingStatus.NOT_NEEDED,
+                mode = mode,
             ),
         )
         val limitId = UUID.randomUUID().toString()
         val limitOriginal = "Static refusal original."
         store.write(
-            FullMessageTranslation.key(limitId, limitOriginal, "en", "ja"),
+            FullMessageTranslation.key(limitId, limitOriginal, "en", "ja", mode),
             FullMessageTranslation(
                 limitOriginal,
                 "追加",
@@ -306,6 +309,7 @@ class FullMessageReadingStatusUiDeviceTest {
                 readingPolicy = FullMessageReadings.policy("ja"),
                 readingStatus = FullMessageReadingStatus.UNAVAILABLE,
                 readingFailure = FullMessageReadingFailure.INPUT_LIMIT,
+                mode = mode,
             ),
         )
         val translation =
@@ -327,6 +331,7 @@ class FullMessageReadingStatusUiDeviceTest {
                     release.await()
                     FullMessageReadings.read(context, text, code)
                 },
+                mode = mode,
             )
         val audio =
             withContext(Dispatchers.Main) {
@@ -518,6 +523,120 @@ class FullMessageReadingStatusUiDeviceTest {
                         )
                         .toString(2)
                 )
+        } finally {
+            compose.runOnIdle { mounted.value = false }
+            withContext(Dispatchers.Main) {
+                audio.close()
+                scope.cancel()
+            }
+            translation.close()
+            vault.close()
+            vault.file.parentFile!!.deleteRecursively()
+            KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                deleteEntry("co.fallsoft.vipi.messages.$account")
+            }
+        }
+    }
+
+    @Test
+    fun doubleTapWithoutAlternateReadingTogglesDetectedLanguageAndExposesAccessibilityAction():
+        Unit = runBlocking {
+        val account = UUID.randomUUID()
+        val vault = MessageVault(context, account)
+        val id = UUID.randomUUID().toString()
+        val original = "No"
+        val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        val speech =
+            object : ConversationSpeech {
+                override val state = SpeechState.READY
+                override val error: String? = null
+                override val activeMessage: String? = null
+                override val interruption = 0L
+
+                override fun toggle(message: String, spans: List<SpeechSpan>) = Unit
+
+                override fun stop() = Unit
+
+                override fun showMutedVolumeControl() = Unit
+
+                override fun failureMessage() = "Unexpected voice failure"
+            }
+        val model =
+            object : LanguageTranslation {
+                override suspend fun prepare(
+                    source: String,
+                    target: String,
+                    cellularAllowed: Boolean,
+                ) = Unit
+
+                override suspend fun isReady(source: String, target: String) = true
+
+                override suspend fun translate(
+                    text: String,
+                    source: String,
+                    target: String,
+                ): String = "$target:$text"
+
+                override fun close() = Unit
+            }
+        val detector =
+            object : MessageTranslationLanguage {
+                override suspend fun identify(text: String) = "es"
+
+                override fun close() = Unit
+            }
+        val translation =
+            ConversationTranslation(
+                context,
+                "en",
+                "es",
+                FullMessageTranslationStore(vault),
+                model,
+                detector,
+                reading = { _, _ -> FullMessageReading.notNeeded() },
+                mode = ImmersionMode.FULL_MESSAGES,
+            )
+        val audio =
+            withContext(Dispatchers.Main) {
+                ConversationAutoplay(translation, speech, scope) {}
+            }
+        val gestures = FullMessageGestures()
+        val mounted = androidx.compose.runtime.mutableStateOf(true)
+        try {
+            val initial = translation.resolve(id, original)
+            assertEquals("es", initial.inputLanguage)
+            assertEquals("No", initial.practiceText)
+
+            compose.setContent {
+                if (mounted.value) {
+                    VipiTheme(Appearance.LIGHT) {
+                        Column(
+                            Modifier.testTag("latin-double-tap-layout")
+                                .fullMessageGestures(gestures)
+                        ) {
+                            FullMessageBubble(original, id, translation, gestures, audio) {}
+                        }
+                    }
+                }
+            }
+            compose.waitUntil(5_000) {
+                runCatching { paragraph(original).displayed == "No" }.getOrDefault(false)
+            }
+            val switchLabel = context.getString(R.string.full_translation_switch_language)
+            assertTrue(
+                "Latin bubble without alternate script exposes Switch detected language action",
+                paragraph(original).actions.contains(switchLabel),
+            )
+            assertFalse(gestures.canSwitchScript)
+            assertTrue(gestures.canToggleLanguage)
+
+            compose.onNodeWithTag("latin-double-tap-layout").performTouchInput { doubleClick() }
+            compose.waitUntil(5_000) {
+                runCatching { paragraph(original).displayed == "es:No" }.getOrDefault(false)
+            }
+            assertEquals("en", translation.state(id, original)?.value?.inputLanguage)
+            assertFalse(gestures.nativeScript)
         } finally {
             compose.runOnIdle { mounted.value = false }
             withContext(Dispatchers.Main) {

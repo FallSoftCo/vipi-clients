@@ -115,6 +115,7 @@ internal class SpeechProjection(
     companion object {
         fun build(context: Context, value: FullMessageTranslation): SpeechProjection {
             val guide = value.practiceReading ?: return SpeechProjection(true, emptyList())
+            if (guide == value.practiceText) return SpeechProjection(true, emptyList())
             val entries = mutableListOf<PlayingWord>()
             fun align(text: String, reading: String, base: Int, guideBase: Int) {
                 val marks =

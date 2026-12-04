@@ -44,21 +44,28 @@ enum IncrementalWords {
         let tagger = NLTagger(tagSchemes: [.lexicalClass, .nameType])
         tagger.string = text
         tagger.setLanguage(NLLanguage(rawValue: language), range: text.startIndex..<text.endIndex)
-        var values: [Token] = []
+        var candidates: [(range: Range<String.Index>, ns: NSRange, word: String)] = []
         tokenizer.enumerateTokens(in: text.startIndex..<text.endIndex) { range, _ in
             let ns = NSRange(range, in: text), word = String(text[range])
             guard word.unicodeScalars.contains(where: CharacterSet.letters.contains),
                 !protected.contains(where: { NSIntersectionRange($0, ns).length > 0 }),
                 SourceOrthography.permitsReplacement(in: text, range: ns)
             else { return true }
-            let name = tagger.tag(at: range.lowerBound, unit: .word, scheme: .nameType).0
-            if name == .personalName || name == .placeName || name == .organizationName { return true }
-            let kind = tagger.tag(at: range.lowerBound, unit: .word, scheme: .lexicalClass).0
+            candidates.append((range: range, ns: ns, word: word))
+            return true
+        }
+        var values: [Token] = []
+        let filterProperNames = candidates.count > 1
+        for item in candidates {
+            if filterProperNames {
+                let name = tagger.tag(at: item.range.lowerBound, unit: .word, scheme: .nameType).0
+                if name == .personalName || name == .placeName || name == .organizationName { continue }
+            }
+            let kind = tagger.tag(at: item.range.lowerBound, unit: .word, scheme: .lexicalClass).0
             values.append(
                 Token(
-                    range: ns, text: word, key: normalized(word, language: language),
+                    range: item.ns, text: item.word, key: normalized(item.word, language: language),
                     preferred: kind == .noun || kind == .verb || kind == .adjective || kind == .adverb))
-            return true
         }
         return values
     }

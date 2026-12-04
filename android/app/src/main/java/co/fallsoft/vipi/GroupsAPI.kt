@@ -40,7 +40,10 @@ internal class GroupsAPI(
                 "/v1/groups",
                 JSONObject()
                     .put("id", id)
-                    .put("encrypted_title", java.util.Base64.getEncoder().encodeToString(encryptedTitle)),
+                    .put(
+                        "encrypted_title",
+                        java.util.Base64.getEncoder().encodeToString(encryptedTitle),
+                    ),
                 device,
             )
         )

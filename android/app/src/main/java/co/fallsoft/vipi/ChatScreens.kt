@@ -6,6 +6,7 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.stopScroll
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
@@ -19,6 +20,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreVert
@@ -82,6 +84,41 @@ internal fun androidx.compose.ui.unit.Density.resolvedComposeLineHeight(
 internal val EmbeddedMessageVerticalPadding = 12.dp
 
 /**
+ * Keeps a bottom-following LazyColumn anchored through viewport height changes when no custom
+ * tail-positioning loop owns the list (for example in Group conversations).
+ */
+@Composable
+internal fun BottomAnchoredTimeline(
+    list: LazyListState,
+    followingLatest: Boolean,
+    hasMessages: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val latestFollowing by rememberUpdatedState(followingLatest)
+    val latestHasMessages by rememberUpdatedState(hasMessages)
+    LaunchedEffect(list) {
+        var previousHeight = 0
+        snapshotFlow { list.layoutInfo.viewportSize.height }
+            .collect { nextHeight ->
+                if (
+                    previousHeight > 0 &&
+                        nextHeight > 0 &&
+                        previousHeight != nextHeight &&
+                        latestFollowing &&
+                        latestHasMessages &&
+                        !list.isScrollInProgress
+                ) {
+                    val lastIndex = (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                    list.scrollToItem(lastIndex)
+                }
+                if (nextHeight > 0) previousHeight = nextHeight
+            }
+    }
+    Box(modifier = modifier) { content() }
+}
+
+/**
  * Keep opposing messages together on wide screens without narrowing the scrolling/gesture surface
  * or changing the available width on phones.
  */
@@ -92,12 +129,175 @@ internal fun ConversationTranscriptItem(content: @Composable () -> Unit) {
     }
 }
 
+private const val PROFILE_NAME_MAX_LENGTH = 80
+private const val PROFILE_USERNAME_MIN_LENGTH = 3
+private const val PROFILE_USERNAME_MAX_LENGTH = 24
+private val PROFILE_USERNAME_REGEX = Regex("[a-zA-Z][a-zA-Z0-9_]{2,23}")
+
+private data class ProfileFieldFeedback(
+    val message: String? = null,
+    val isError: Boolean = false,
+    val isValid: Boolean = false,
+    val isServerError: Boolean = false,
+)
+
+private fun isAsciiLetter(ch: Char): Boolean = ch in 'a'..'z' || ch in 'A'..'Z'
+
+private fun isAllowedUsernameChar(ch: Char): Boolean =
+    isAsciiLetter(ch) || ch in '0'..'9' || ch == '_'
+
+@Composable
+private fun rememberProfileNameError(
+    name: String,
+    blurred: Boolean,
+    serverCode: String?,
+    serverNotice: String?,
+): String? =
+    when {
+        name.length > PROFILE_NAME_MAX_LENGTH ->
+            stringResource(
+                R.string.profile_name_too_long_error,
+                name.length,
+                PROFILE_NAME_MAX_LENGTH,
+            )
+        blurred && name.isBlank() -> stringResource(R.string.profile_name_empty_error)
+        serverCode in setOf("invalid_display_name", "display_name_too_long") &&
+            serverNotice != null -> serverNotice
+        else -> null
+    }
+
+@Composable
+private fun rememberProfileUsernameFeedback(
+    username: String,
+    blurred: Boolean,
+    serverErrorForSubmitted: Pair<String?, String?>,
+): ProfileFieldFeedback {
+    val (serverCode, serverNotice) = serverErrorForSubmitted
+    val isUsernameServerError =
+        serverCode in setOf("username_unavailable", "username_taken", "invalid_username") &&
+            serverNotice != null
+    return when {
+        username.startsWith("@") ->
+            ProfileFieldFeedback(
+                message = stringResource(R.string.profile_username_has_at_error),
+                isError = true,
+            )
+        username.any { it.isWhitespace() } ->
+            ProfileFieldFeedback(
+                message = stringResource(R.string.profile_username_whitespace_error),
+                isError = true,
+            )
+        username.any { !isAllowedUsernameChar(it) } ->
+            ProfileFieldFeedback(
+                message = stringResource(R.string.profile_username_chars_error),
+                isError = true,
+            )
+        username.isNotEmpty() && !isAsciiLetter(username.first()) ->
+            ProfileFieldFeedback(
+                message = stringResource(R.string.profile_username_start_letter_error),
+                isError = true,
+            )
+        username.length > PROFILE_USERNAME_MAX_LENGTH ->
+            ProfileFieldFeedback(
+                message =
+                    stringResource(
+                        R.string.profile_username_too_long_error,
+                        username.length,
+                        PROFILE_USERNAME_MAX_LENGTH,
+                    ),
+                isError = true,
+            )
+        isUsernameServerError ->
+            ProfileFieldFeedback(
+                message = serverNotice,
+                isError = true,
+                isServerError = true,
+            )
+        blurred && username.isEmpty() ->
+            ProfileFieldFeedback(
+                message = stringResource(R.string.profile_username_empty_error),
+                isError = true,
+            )
+        username.length in 1 until PROFILE_USERNAME_MIN_LENGTH && blurred ->
+            ProfileFieldFeedback(
+                message =
+                    stringResource(
+                        R.string.profile_username_too_short_error,
+                        PROFILE_USERNAME_MIN_LENGTH,
+                        username.length,
+                        PROFILE_USERNAME_MAX_LENGTH,
+                    ),
+                isError = true,
+            )
+        username.length in 1 until PROFILE_USERNAME_MIN_LENGTH ->
+            ProfileFieldFeedback(
+                message =
+                    stringResource(
+                        R.string.profile_username_short_hint,
+                        PROFILE_USERNAME_MIN_LENGTH,
+                        username.length,
+                        PROFILE_USERNAME_MAX_LENGTH,
+                    )
+            )
+        PROFILE_USERNAME_REGEX.matches(username) ->
+            ProfileFieldFeedback(
+                message =
+                    stringResource(
+                        R.string.profile_username_valid,
+                        username.length,
+                        PROFILE_USERNAME_MAX_LENGTH,
+                    ),
+                isValid = true,
+            )
+        else -> ProfileFieldFeedback()
+    }
+}
+
 @Composable
 internal fun ProfileSetupScreen(model: VipiModel) {
     val chat = model.chat ?: return
     var name by rememberSaveable { mutableStateOf("") }
     var username by rememberSaveable { mutableStateOf("") }
+    var nameFocusedOnce by remember { mutableStateOf(false) }
+    var nameBlurred by rememberSaveable { mutableStateOf(false) }
+    var usernameFocusedOnce by remember { mutableStateOf(false) }
+    var usernameBlurred by rememberSaveable { mutableStateOf(false) }
+    var submittedUsername by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val serverCode = chat.lastProfileErrorCode
+    val serverNotice = chat.notice
+    val serverAppliesToCurrentUsername =
+        submittedUsername == null || username.trim().lowercase() == submittedUsername
+    val nameError =
+        rememberProfileNameError(
+            name = name,
+            blurred = nameBlurred,
+            serverCode = serverCode,
+            serverNotice = serverNotice,
+        )
+    val usernameFeedback =
+        rememberProfileUsernameFeedback(
+            username = username,
+            blurred = usernameBlurred,
+            serverErrorForSubmitted =
+                if (serverAppliesToCurrentUsername) serverCode to serverNotice else null to null,
+        )
+    val serverErrorBanner =
+        if (
+            serverNotice != null &&
+                (serverAppliesToCurrentUsername ||
+                    serverCode !in
+                        setOf("username_unavailable", "username_taken", "invalid_username"))
+        ) {
+            serverNotice
+        } else {
+            null
+        }
+    val formValid =
+        name.isNotBlank() &&
+            name.length <= PROFILE_NAME_MAX_LENGTH &&
+            PROFILE_USERNAME_REGEX.matches(username)
+
     Text(stringResource(R.string.ui_73bee38b06e8), fontSize = 34.sp, lineHeight = 40.sp)
     Text(
         stringResource(R.string.ui_956d8b926f8d),
@@ -105,26 +305,130 @@ internal fun ProfileSetupScreen(model: VipiModel) {
     )
     OutlinedTextField(
         name,
-        { name = it },
+        {
+            name = it
+            if (serverCode in setOf("invalid_display_name", "display_name_too_long")) {
+                chat.clearProfileNotice()
+            }
+        },
         colors = vipiTextFieldColors(),
         label = { Text(stringResource(R.string.ui_2c6b2e253c01)) },
+        isError = nameError != null,
+        supportingText = {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (nameError != null) {
+                        Text(
+                            nameError,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("profile-name-error"),
+                        )
+                    }
+                }
+                if (name.isNotEmpty() || nameError != null) {
+                    Text(
+                        stringResource(
+                            R.string.profile_char_count,
+                            name.length,
+                            PROFILE_NAME_MAX_LENGTH,
+                        ),
+                        color =
+                            if (name.length > PROFILE_NAME_MAX_LENGTH)
+                                MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
         singleLine = true,
-        modifier = Modifier.fillMaxWidth().testTag("profile-name"),
+        modifier =
+            Modifier.fillMaxWidth()
+                .onFocusChanged { focus ->
+                    if (focus.isFocused) nameFocusedOnce = true
+                    else if (nameFocusedOnce) nameBlurred = true
+                }
+                .testTag("profile-name"),
         shape = RoundedCornerShape(16.dp),
     )
     OutlinedTextField(
         username,
-        { username = it },
+        {
+            username = it
+            if (serverCode in setOf("username_unavailable", "username_taken", "invalid_username")) {
+                chat.clearProfileNotice()
+            }
+        },
         colors = vipiTextFieldColors(),
         label = { Text(stringResource(R.string.ui_e3b89e9d33f8)) },
         prefix = { Text("@") },
+        isError = usernameFeedback.isError,
+        trailingIcon = {
+            when {
+                usernameFeedback.isError ->
+                    Icon(
+                        Icons.Outlined.ErrorOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                usernameFeedback.isValid ->
+                    Icon(
+                        Icons.Outlined.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+            }
+        },
+        supportingText = {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    usernameFeedback.message?.let { message ->
+                        Text(
+                            message,
+                            color =
+                                when {
+                                    usernameFeedback.isError -> MaterialTheme.colorScheme.error
+                                    usernameFeedback.isValid -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            modifier = Modifier.testTag("profile-username-error"),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(
+                        R.string.profile_char_count,
+                        username.length,
+                        PROFILE_USERNAME_MAX_LENGTH,
+                    ),
+                    color =
+                        if (username.length > PROFILE_USERNAME_MAX_LENGTH)
+                            MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
         singleLine = true,
         keyboardOptions =
             KeyboardOptions(
                 capitalization = KeyboardCapitalization.None,
                 autoCorrectEnabled = false,
             ),
-        modifier = Modifier.fillMaxWidth().testTag("profile-username"),
+        modifier =
+            Modifier.fillMaxWidth()
+                .onFocusChanged { focus ->
+                    if (focus.isFocused) usernameFocusedOnce = true
+                    else if (usernameFocusedOnce) usernameBlurred = true
+                }
+                .testTag("profile-username"),
         shape = RoundedCornerShape(16.dp),
     )
     Text(
@@ -132,11 +436,36 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    chat.notice?.let {
-        Text(it, fontSize = 14.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+    serverErrorBanner?.let { message ->
+        Surface(
+            color = MaterialTheme.colorScheme.errorContainer,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Outlined.ErrorOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.testTag("profile-error"),
+                )
+            }
+        }
     }
     Button(
         onClick = {
+            nameBlurred = true
+            usernameBlurred = true
+            submittedUsername = username.trim().lowercase()
             scope.launch {
                 chat.createProfile(username, name)
                 if (chat.ready) {
@@ -144,11 +473,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
                 }
             }
         },
-        enabled =
-            !chat.busy &&
-                name.isNotBlank() &&
-                name.length <= 80 &&
-                username.matches(Regex("[a-zA-Z][a-zA-Z0-9_]{2,23}")),
+        enabled = !chat.busy && formValid,
         shape = RoundedCornerShape(18.dp),
         modifier = Modifier.fillMaxWidth().testTag("profile-submit"),
         contentPadding = PaddingValues(20.dp),
@@ -174,6 +499,7 @@ internal fun FriendConversationScreen(
     onImmersionMode: ((ImmersionMode) -> Unit)? = null,
     notificationEducation: ReplyNotificationEducation? = null,
     onNotificationPermission: () -> Unit = {},
+    downloadsEnabled: Boolean = true,
     back: () -> Unit,
 ) {
     var messages by remember(peer) { mutableStateOf<List<ChatItem>>(emptyList()) }
@@ -238,12 +564,23 @@ internal fun FriendConversationScreen(
         }
     val focusManager = LocalFocusManager.current
     val translation = chat.translationFor(conversation)
-    var showDownloads by remember(source, target) { mutableStateOf(false) }
-    if (showDownloads)
-        PairDownloadsSheet(DownloadPair(source, target)) {
-            showDownloads = false
-            translation?.refreshAvailability()
+    val switcher = rememberPracticeLanguageSwitcher(source, downloadsEnabled, translation)
+    var autoRequestedModels by remember(source, target) { mutableStateOf(emptySet<String>()) }
+    val missingInputs = translation?.missingInputLanguages.orEmpty()
+    LaunchedEffect(missingInputs, translation?.preparationFailed, source, target) {
+        val needed = buildSet {
+            addAll(missingInputs)
+            if (translation?.preparationFailed == true) {
+                add(source)
+                add(target)
+            }
         }
+        val fresh = needed - autoRequestedModels
+        if (fresh.isNotEmpty()) {
+            autoRequestedModels = autoRequestedModels + fresh
+            switcher.requestModels(needed + setOf(source, target))
+        }
+    }
     val gestures =
         remember(chat, peer, source, target) {
             FullMessageGestures().also { it.mode = translation?.mode ?: ImmersionMode.NEW_WORD }
@@ -274,6 +611,10 @@ internal fun FriendConversationScreen(
         }
     val peerTyping = foreground && chat.isPeerTyping(peer)
     var composing by remember { mutableStateOf(false) }
+    var showGesturesGuide by remember { mutableStateOf(false) }
+    var gesturesGuideDismissed by
+        remember(chat) { mutableStateOf(ChatGesturesGuideStore.isDismissed(chat.streakVault)) }
+    var revealCueVisible by remember { mutableStateOf(false) }
     var topBarHeightPx by remember { mutableIntStateOf(0) }
     val composerStatusScroll = rememberScrollState()
     LaunchedEffect(peer, error, chat.notice, speech.error, messageTooLong, rejectedDraftEdit) {
@@ -421,7 +762,7 @@ internal fun FriendConversationScreen(
                 if (
                     resized && followingLatest && !list.isScrollInProgress && messages.isNotEmpty()
                 ) {
-                    withFrameNanos {}
+                    if (sharedSizeChanged) withFrameNanos {}
                     if (followingLatest && !list.isScrollInProgress && messages.isNotEmpty())
                         revealNewestMessage()
                 } else if (
@@ -621,6 +962,9 @@ internal fun FriendConversationScreen(
                 (speech.state != SpeechState.UNAVAILABLE && speech.error != null) ||
                 error != null ||
                 chat.notice != null ||
+                translation?.preparationFailed == true ||
+                switcher.downloadingNames != null ||
+                switcher.errorNotice != null ||
                 chat.needsDeviceRecovery ||
                 peer in chat.peersNeedingRecovery
         // Reserve readable conversation space before a growing draft consumes it.
@@ -729,7 +1073,7 @@ internal fun FriendConversationScreen(
                     onMode =
                         onImmersionMode?.let { change ->
                             {
-                                audio?.close()
+                                audio?.stopPlayback()
                                 change(
                                     if (mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
                                     else ImmersionMode.FULL_MESSAGES
@@ -743,8 +1087,24 @@ internal fun FriendConversationScreen(
                     languageTarget = target,
                     languageDefaultTarget = chat.defaultTargetLanguage(),
                     languageUsesDefault = targetUsesDefault,
-                    onLanguage = onConversationLanguage,
-                    onUseDefaultLanguage = onUseDefaultConversationLanguage,
+                    onLanguage =
+                        onConversationLanguage?.let { select ->
+                            { selected ->
+                                switcher.switchLanguage(selected, messages.map { it.text }) {
+                                    select(selected)
+                                }
+                            }
+                        },
+                    onUseDefaultLanguage =
+                        onUseDefaultConversationLanguage?.let { reset ->
+                            {
+                                switcher.switchLanguage(
+                                    chat.defaultTargetLanguage(),
+                                    messages.map { it.text },
+                                    reset,
+                                )
+                            }
+                        },
                     modifier =
                         Modifier.fillMaxWidth()
                             .onSizeChanged { topBarHeightPx = it.height }
@@ -794,6 +1154,14 @@ internal fun FriendConversationScreen(
                                         focusManager.clearFocus(force = true)
                                     options = false
                                     chooseCopy = true
+                                },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("Message gestures") },
+                                modifier = Modifier.testTag("conversation-gestures-guide"),
+                                onClick = {
+                                    options = false
+                                    showGesturesGuide = true
                                 },
                             )
                             DropdownMenuItem(
@@ -878,8 +1246,50 @@ internal fun FriendConversationScreen(
                                     Modifier.padding(horizontal = 18.dp)
                                         .testTag("message-length-notice"),
                             )
-                        if (translation?.preparationFailed == true)
-                            TextButton(onClick = { showDownloads = true }) {
+                        switcher.downloadingNames?.let { names ->
+                            Row(
+                                Modifier.padding(
+                                    horizontal = 18.dp,
+                                    vertical = if (compact) 2.dp else 6.dp,
+                                ),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                CircularProgressIndicator(
+                                    Modifier.size(14.dp),
+                                    strokeWidth = 2.dp,
+                                )
+                                Text(
+                                    stringResource(R.string.downloading_named_languages, names),
+                                    fontSize = 13.sp,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        switcher.errorNotice?.let { notice ->
+                            TextButton(
+                                onClick = {
+                                    switcher.requestModels(
+                                        setOf(source, target) +
+                                            translation?.missingInputLanguages.orEmpty()
+                                    )
+                                }
+                            ) {
+                                Text(notice, color = MaterialTheme.colorScheme.error)
+                            }
+                        }
+                        if (
+                            translation?.preparationFailed == true &&
+                                switcher.downloadingNames == null &&
+                                switcher.errorNotice == null
+                        )
+                            TextButton(
+                                onClick = {
+                                    switcher.requestModels(
+                                        setOf(source, target) + translation.missingInputLanguages
+                                    )
+                                }
+                            ) {
                                 Text(stringResource(R.string.lookup_download))
                             }
                         if (showVoiceHelp || speech.state == SpeechState.UNAVAILABLE)
@@ -1149,7 +1559,13 @@ internal fun FriendConversationScreen(
                                                 }
                                             }
                                         },
-                                contentPadding = PaddingValues(18.dp),
+                                contentPadding =
+                                    PaddingValues(
+                                        start = 18.dp,
+                                        end = 18.dp,
+                                        top = 44.dp,
+                                        bottom = 18.dp,
+                                    ),
                                 verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
                                 item(key = "history-header") {
@@ -1173,11 +1589,11 @@ internal fun FriendConversationScreen(
                                                             MaterialTheme.colorScheme.background,
                                                             RoundedCornerShape(20.dp),
                                                         )
-                                                        .padding(30.dp),
+                                                        .padding(24.dp),
                                                     horizontalAlignment =
                                                         Alignment.CenterHorizontally,
                                                     verticalArrangement =
-                                                        Arrangement.spacedBy(12.dp),
+                                                        Arrangement.spacedBy(10.dp),
                                                 ) {
                                                     Icon(Icons.Outlined.Lock, null)
                                                     Text(
@@ -1187,6 +1603,13 @@ internal fun FriendConversationScreen(
                                                     Text(
                                                         stringResource(R.string.ui_48e35bc10280),
                                                         fontSize = 14.sp,
+                                                        color =
+                                                            MaterialTheme.colorScheme
+                                                                .onSurfaceVariant,
+                                                    )
+                                                    Text(
+                                                        "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
+                                                        fontSize = 12.sp,
                                                         color =
                                                             MaterialTheme.colorScheme
                                                                 .onSurfaceVariant,
@@ -1245,6 +1668,19 @@ internal fun FriendConversationScreen(
                                                 if (item.outgoing) requireNotNull(chat.profile).id
                                                 else peer
                                             var menu by remember(item.id) { mutableStateOf(false) }
+                                            val reactions =
+                                                remember(chat.revision, item.id) {
+                                                    chat.streakVault
+                                                        ?.let {
+                                                            ConversationReactions(it)
+                                                                .visible(
+                                                                    conversation,
+                                                                    item.id,
+                                                                    sender,
+                                                                )
+                                                        }
+                                                        .orEmpty()
+                                                }
                                             val quote = {
                                                 val media = item.attachments.firstOrNull()?.kind
                                                 val excerpt =
@@ -1265,323 +1701,384 @@ internal fun FriendConversationScreen(
                                                 runCatching { inputFocus.requestFocus() }
                                                 Unit
                                             }
-                                            val border =
-                                                if (highlight == item.id)
-                                                    Modifier.border(
-                                                        2.dp,
-                                                        MaterialTheme.colorScheme.primary,
-                                                        RoundedCornerShape(18.dp),
-                                                    )
-                                                else Modifier
+                                            val footer: @Composable () -> Unit = {
+                                                ActionFooter(
+                                                    id = item.id.toString(),
+                                                    outgoing = item.outgoing,
+                                                    open = menu,
+                                                    openChange = { menu = it },
+                                                    actions = gestures.actions,
+                                                    reactions = reactions,
+                                                    me = requireNotNull(chat.profile).id,
+                                                    author = ::author,
+                                                    copyText = item.text,
+                                                    report =
+                                                        if (
+                                                            !item.outgoing &&
+                                                                item.state != "imported"
+                                                        ) {
+                                                            {
+                                                                reportedMessage = item
+                                                                reportReason = ""
+                                                            }
+                                                        } else null,
+                                                    reply = quote,
+                                                    react = { emoji ->
+                                                        scope.launch {
+                                                            try {
+                                                                chat.react(
+                                                                    peer,
+                                                                    item.id,
+                                                                    sender,
+                                                                    emoji,
+                                                                )
+                                                                chat.synchronize()
+                                                            } catch (
+                                                                cancel: CancellationException) {
+                                                                throw cancel
+                                                            } catch (_: Exception) {
+                                                                error =
+                                                                    context.getString(
+                                                                        R.string
+                                                                            .message_react_unavailable
+                                                                    )
+                                                            }
+                                                        }
+                                                    },
+                                                ) {
+                                                    ChatMessageMetadata(item, locale)
+                                                }
+                                            }
+                                            LaunchedEffect(list.isScrollInProgress) {
+                                                if (list.isScrollInProgress) {
+                                                    gestures.actions.overlay = null
+                                                    menu = false
+                                                }
+                                            }
                                             ConversationMessageRow(
                                                 item.outgoing,
                                                 bubbleModifier =
-                                                    border
+                                                    Modifier.registerBubblePlayback(
+                                                            gestures,
+                                                            item.id.toString(),
+                                                        )
                                                         .messageSwipes(
                                                             gestures,
                                                             item.id.toString(),
+                                                            outgoing = item.outgoing,
                                                             quote,
                                                         ) {
                                                             menu = true
                                                         }
                                                         .testTag("message-row-${item.id}"),
+                                                highlighted = highlight == item.id,
+                                                topOuterBadge =
+                                                    if (reactions.isEmpty()) null
+                                                    else {
+                                                        {
+                                                            AppliedReactionsBadge(
+                                                                reactions = reactions,
+                                                                author = ::author,
+                                                                onOpenBar = { menu = true },
+                                                            )
+                                                        }
+                                                    },
                                             ) {
-                                                Column {
-                                                    item.features.reply?.let { q ->
-                                                        val original =
-                                                            remember(chat.revision, q) {
-                                                                chat.quoteTarget(
-                                                                    peer,
-                                                                    q.message,
-                                                                    q.sender,
-                                                                )
-                                                            }
-                                                        val display =
-                                                            original?.let {
-                                                                translation
-                                                                    ?.state(
-                                                                        it.id.toString(),
-                                                                        it.text,
-                                                                    )
-                                                                    ?.value
-                                                                    ?.practiceText ?: it.text
-                                                            } ?: q.excerpt
-                                                        QuoteStrip(
-                                                            author(q.sender),
-                                                            display,
-                                                            jump =
-                                                                original?.let { row ->
-                                                                    {
-                                                                        followingLatest = false
-                                                                        scope.launch {
-                                                                            var before =
-                                                                                messages
-                                                                                    .firstOrNull()
-                                                                                    ?.cursor
-                                                                            val older =
-                                                                                mutableListOf<
-                                                                                    ChatItem
-                                                                                >()
-                                                                            while (
-                                                                                before != null &&
-                                                                                    before >
-                                                                                        row
-                                                                                            .cursor &&
-                                                                                    messages.none {
+                                                BubbleFooterColumn(
+                                                    quote =
+                                                        item.features.reply?.let { q ->
+                                                            {
+                                                                val original =
+                                                                    remember(chat.revision, q) {
+                                                                        chat.quoteTarget(
+                                                                            peer,
+                                                                            q.message,
+                                                                            q.sender,
+                                                                        )
+                                                                    }
+                                                                val display =
+                                                                    original?.let {
+                                                                        translation
+                                                                            ?.state(
+                                                                                it.id.toString(),
+                                                                                it.text,
+                                                                            )
+                                                                            ?.value
+                                                                            ?.practiceText
+                                                                            ?: it.text
+                                                                    } ?: q.excerpt
+                                                                val quoteJump: (() -> Unit)? =
+                                                                    original?.let { row ->
+                                                                        {
+                                                                            followingLatest = false
+                                                                            scope.launch {
+                                                                                var before =
+                                                                                    messages
+                                                                                        .firstOrNull()
+                                                                                        ?.cursor
+                                                                                val older =
+                                                                                    mutableListOf<
+                                                                                        ChatItem
+                                                                                    >()
+                                                                                while (
+                                                                                    before !=
+                                                                                        null &&
+                                                                                        before >
+                                                                                            row
+                                                                                                .cursor &&
+                                                                                        messages
+                                                                                            .none {
+                                                                                                it
+                                                                                                    .id ==
+                                                                                                    row
+                                                                                                        .id
+                                                                                            }
+                                                                                ) {
+                                                                                    val page =
+                                                                                        kotlinx
+                                                                                            .coroutines
+                                                                                            .withContext(
+                                                                                                kotlinx
+                                                                                                    .coroutines
+                                                                                                    .Dispatchers
+                                                                                                    .IO
+                                                                                            ) {
+                                                                                                chat
+                                                                                                    .messages(
+                                                                                                        peer,
+                                                                                                        before,
+                                                                                                    )
+                                                                                            }
+                                                                                    if (
+                                                                                        page
+                                                                                            .isEmpty()
+                                                                                    )
+                                                                                        break
+                                                                                    older.addAll(
+                                                                                        page
+                                                                                    )
+                                                                                    before =
+                                                                                        page
+                                                                                            .last()
+                                                                                            .cursor
+                                                                                    earlierAvailable =
+                                                                                        page.size ==
+                                                                                            50
+                                                                                }
+                                                                                if (
+                                                                                    older
+                                                                                        .isNotEmpty()
+                                                                                )
+                                                                                    messages =
+                                                                                        (older +
+                                                                                                messages)
+                                                                                            .distinctBy {
+                                                                                                it
+                                                                                                    .id
+                                                                                            }
+                                                                                            .sortedBy {
+                                                                                                it
+                                                                                                    .cursor
+                                                                                            }
+                                                                                val index =
+                                                                                    messages.indexOfFirst {
                                                                                         it.id ==
                                                                                             row.id
                                                                                     }
-                                                                            ) {
-                                                                                val page =
-                                                                                    kotlinx
-                                                                                        .coroutines
-                                                                                        .withContext(
-                                                                                            kotlinx
-                                                                                                .coroutines
-                                                                                                .Dispatchers
-                                                                                                .IO
-                                                                                        ) {
-                                                                                            chat
-                                                                                                .messages(
-                                                                                                    peer,
-                                                                                                    before,
-                                                                                                )
-                                                                                        }
-                                                                                if (page.isEmpty())
-                                                                                    break
-                                                                                older.addAll(page)
-                                                                                before =
-                                                                                    page
-                                                                                        .last()
-                                                                                        .cursor
-                                                                                earlierAvailable =
-                                                                                    page.size == 50
-                                                                            }
-                                                                            if (older.isNotEmpty())
-                                                                                messages =
-                                                                                    (older +
-                                                                                            messages)
-                                                                                        .distinctBy {
-                                                                                            it.id
-                                                                                        }
-                                                                                        .sortedBy {
-                                                                                            it
-                                                                                                .cursor
-                                                                                        }
-                                                                            val index =
-                                                                                messages.indexOfFirst {
-                                                                                    it.id == row.id
+                                                                                if (index >= 0) {
+                                                                                    highlight =
+                                                                                        row.id
+                                                                                    withFrameNanos {}
+                                                                                    list
+                                                                                        .scrollToItem(
+                                                                                            index +
+                                                                                                1
+                                                                                        )
                                                                                 }
-                                                                            if (index >= 0) {
-                                                                                highlight = row.id
-                                                                                withFrameNanos {}
-                                                                                list.scrollToItem(
-                                                                                    index + 1
-                                                                                )
                                                                             }
                                                                         }
                                                                     }
-                                                                },
-                                                        )
-                                                    }
-                                                    item.features.preview?.let { SnapshotCard(it) }
-                                                    val footer: @Composable () -> Unit = {
-                                                        val reactions =
-                                                            remember(chat.revision, item.id) {
-                                                                chat.streakVault
-                                                                    ?.let {
-                                                                        ConversationReactions(it)
-                                                                            .visible(
-                                                                                conversation,
-                                                                                item.id,
-                                                                                sender,
-                                                                            )
-                                                                    }
-                                                                    .orEmpty()
-                                                            }
-                                                        ActionFooter(
-                                                            menu,
-                                                            { menu = it },
-                                                            reactions,
-                                                            requireNotNull(chat.profile).id,
-                                                            ::author,
-                                                            quote,
-                                                            { emoji ->
-                                                                scope.launch {
-                                                                    try {
-                                                                        chat.react(
-                                                                            peer,
-                                                                            item.id,
-                                                                            sender,
-                                                                            emoji,
+                                                                QuoteStrip(
+                                                                    author(q.sender),
+                                                                    display,
+                                                                    onBounds = {
+                                                                        gestures.registerQuote(
+                                                                            item.id.toString(),
+                                                                            it,
+                                                                            quoteJump,
                                                                         )
-                                                                        chat.synchronize()
-                                                                    } catch (
-                                                                        cancel:
-                                                                            CancellationException) {
-                                                                        throw cancel
-                                                                    } catch (_: Exception) {
-                                                                        error =
-                                                                            context.getString(
-                                                                                R.string
-                                                                                    .message_react_unavailable
-                                                                            )
-                                                                    }
-                                                                }
-                                                            },
-                                                        ) {
-                                                            ChatMessageMetadata(item, locale)
+                                                                    },
+                                                                    jump = quoteJump,
+                                                                )
+                                                            }
+                                                        },
+                                                    body = {
+                                                        item.features.preview?.let {
+                                                            SnapshotCard(it)
                                                         }
-                                                    }
-                                                    val status =
-                                                        deliveryLabel(item.state, item.outgoing)
-                                                    val accessible =
-                                                        MessageTimelineMetadata.exactTime(
-                                                            item.createdAt,
-                                                            locale,
-                                                        ) + " · " + status
-                                                    val messageContent: @Composable () -> Unit = {
-                                                        if (item.hasVoiceOnlyPlaceholder) {
-                                                            Box(
-                                                                Modifier.padding(
-                                                                        start = 12.dp,
-                                                                        end = 12.dp,
-                                                                        bottom = 6.dp,
-                                                                    )
-                                                                    .semantics {
-                                                                        contentDescription =
-                                                                            accessible
-                                                                    }
-                                                            ) {
-                                                                footer()
-                                                            }
-                                                        } else if (
-                                                            translation != null && audio != null
-                                                        )
-                                                            FullMessageBubble(
-                                                                item.text,
-                                                                item.id.toString(),
-                                                                translation,
-                                                                gestures,
-                                                                audio,
-                                                                accessibilityContext = accessible,
-                                                            ) {
-                                                                footer()
-                                                            }
-                                                        else footer()
-                                                    }
-                                                    if (
-                                                        photoRepository != null &&
-                                                            item.attachments.isNotEmpty()
-                                                    ) {
-                                                        Column {
-                                                            for (attachment in item.attachments) {
-                                                                key(
-                                                                    chat,
-                                                                    photoOwner,
-                                                                    peer,
-                                                                    attachment.id,
-                                                                ) {
-                                                                    if (
-                                                                        attachment.kind in
-                                                                            setOf(
-                                                                                AttachmentKind
-                                                                                    .VIDEO,
-                                                                                AttachmentKind
-                                                                                    .VOICE,
+                                                        val status =
+                                                            deliveryLabel(item.state, item.outgoing)
+                                                        val accessible =
+                                                            MessageTimelineMetadata.exactTime(
+                                                                item.createdAt,
+                                                                locale,
+                                                            ) + " · " + status
+                                                        val messageContent: @Composable () -> Unit =
+                                                            {
+                                                                if (
+                                                                    !item.hasVoiceOnlyPlaceholder &&
+                                                                        translation != null &&
+                                                                        audio != null
+                                                                )
+                                                                    FullMessageBubble(
+                                                                        item.text,
+                                                                        item.id.toString(),
+                                                                        translation,
+                                                                        gestures,
+                                                                        audio,
+                                                                        accessibilityContext =
+                                                                            accessible,
+                                                                        horizontalPadding = 12.dp,
+                                                                        topPadding =
+                                                                            if (
+                                                                                item.features
+                                                                                    .reply != null
                                                                             )
+                                                                                6.dp
+                                                                            else 9.dp,
+                                                                        bottomPadding = 2.dp,
+                                                                    ) {}
+                                                            }
+                                                        if (
+                                                            photoRepository != null &&
+                                                                item.attachments.isNotEmpty()
+                                                        ) {
+                                                            Column {
+                                                                for (attachment in
+                                                                    item.attachments) {
+                                                                    key(
+                                                                        chat,
+                                                                        photoOwner,
+                                                                        peer,
+                                                                        attachment.id,
                                                                     ) {
                                                                         if (
-                                                                            chat.ready &&
-                                                                                !blocked &&
-                                                                                peer !in
-                                                                                    chat
-                                                                                        .peersNeedingRecovery &&
-                                                                                !chat
-                                                                                    .needsReauthentication
+                                                                            attachment.kind in
+                                                                                setOf(
+                                                                                    AttachmentKind
+                                                                                        .VIDEO,
+                                                                                    AttachmentKind
+                                                                                        .VOICE,
+                                                                                )
                                                                         ) {
                                                                             if (
-                                                                                attachment.kind ==
-                                                                                    AttachmentKind
-                                                                                        .VOICE
-                                                                            )
-                                                                                InlineVoicePlayer(
+                                                                                chat.ready &&
+                                                                                    !blocked &&
+                                                                                    peer !in
+                                                                                        chat
+                                                                                            .peersNeedingRecovery &&
+                                                                                    !chat
+                                                                                        .needsReauthentication
+                                                                            ) {
+                                                                                if (
                                                                                     attachment
-                                                                                        .durationMillis
-                                                                                        ?: 0L,
-                                                                                    Modifier
-                                                                                        .padding(
-                                                                                            start =
-                                                                                                12
-                                                                                                    .dp,
-                                                                                            end =
-                                                                                                12
-                                                                                                    .dp,
-                                                                                            top =
-                                                                                                4
-                                                                                                    .dp,
-                                                                                        ),
-                                                                                ) {
-                                                                                    val opened =
+                                                                                        .kind ==
+                                                                                        AttachmentKind
+                                                                                            .VOICE
+                                                                                )
+                                                                                    InlineVoicePlayer(
+                                                                                        attachment
+                                                                                            .durationMillis
+                                                                                            ?: 0L,
+                                                                                        Modifier
+                                                                                            .padding(
+                                                                                                start =
+                                                                                                    12
+                                                                                                        .dp,
+                                                                                                end =
+                                                                                                    12
+                                                                                                        .dp,
+                                                                                                top =
+                                                                                                    4
+                                                                                                        .dp,
+                                                                                            ),
+                                                                                    ) {
+                                                                                        val opened =
+                                                                                            chat
+                                                                                                .openMedia(
+                                                                                                    peer,
+                                                                                                    attachment,
+                                                                                                    photoRepository,
+                                                                                                )
+                                                                                        try {
+                                                                                            android
+                                                                                                .os
+                                                                                                .ParcelFileDescriptor
+                                                                                                .open(
+                                                                                                    opened,
+                                                                                                    android
+                                                                                                        .os
+                                                                                                        .ParcelFileDescriptor
+                                                                                                        .MODE_READ_ONLY,
+                                                                                                )
+                                                                                        } finally {
+                                                                                            opened
+                                                                                                .delete()
+                                                                                        }
+                                                                                    }
+                                                                                else
+                                                                                    PrivateMediaPlayback(
+                                                                                        attachment
+                                                                                            .kind
+                                                                                    ) {
                                                                                         chat
                                                                                             .openMedia(
                                                                                                 peer,
                                                                                                 attachment,
                                                                                                 photoRepository,
                                                                                             )
-                                                                                    try {
-                                                                                        android.os
-                                                                                            .ParcelFileDescriptor
-                                                                                            .open(
-                                                                                                opened,
-                                                                                                android
-                                                                                                    .os
-                                                                                                    .ParcelFileDescriptor
-                                                                                                    .MODE_READ_ONLY,
-                                                                                            )
-                                                                                    } finally {
-                                                                                        opened
-                                                                                            .delete()
                                                                                     }
-                                                                                }
-                                                                            else
-                                                                                PrivateMediaPlayback(
-                                                                                    attachment.kind
-                                                                                ) {
-                                                                                    chat.openMedia(
-                                                                                        peer,
-                                                                                        attachment,
-                                                                                        photoRepository,
-                                                                                    )
-                                                                                }
-                                                                        }
-                                                                    } else if (
-                                                                        attachment.kind ==
-                                                                            AttachmentKind.PHOTO
-                                                                    )
-                                                                        ConversationPhoto(
-                                                                            photoRepository,
-                                                                            attachment,
-                                                                            chat.ready &&
-                                                                                !blocked &&
-                                                                                !chat
-                                                                                    .needsReauthentication &&
-                                                                                peer !in
-                                                                                    chat
-                                                                                        .peersNeedingRecovery,
-                                                                        ) {
-                                                                            chat.viewPhoto(
-                                                                                peer,
-                                                                                attachment,
+                                                                            }
+                                                                        } else if (
+                                                                            attachment.kind ==
+                                                                                AttachmentKind.PHOTO
+                                                                        )
+                                                                            ConversationPhoto(
                                                                                 photoRepository,
-                                                                            )
-                                                                        }
+                                                                                attachment,
+                                                                                chat.ready &&
+                                                                                    !blocked &&
+                                                                                    !chat
+                                                                                        .needsReauthentication &&
+                                                                                    peer !in
+                                                                                        chat
+                                                                                            .peersNeedingRecovery,
+                                                                            ) {
+                                                                                chat.viewPhoto(
+                                                                                    peer,
+                                                                                    attachment,
+                                                                                    photoRepository,
+                                                                                )
+                                                                            }
+                                                                    }
                                                                 }
+                                                                messageContent()
                                                             }
-                                                            messageContent()
+                                                        } else messageContent()
+                                                    },
+                                                    footer = {
+                                                        Box(
+                                                            Modifier.padding(
+                                                                start = 12.dp,
+                                                                end = 10.dp,
+                                                                top = 1.dp,
+                                                                bottom = 6.dp,
+                                                            )
+                                                        ) {
+                                                            footer()
                                                         }
-                                                    } else messageContent()
-                                                }
+                                                    },
+                                                )
                                             }
                                         }
                                     }
@@ -1641,6 +2138,26 @@ internal fun FriendConversationScreen(
                                     }
                                 }
                             }
+                            ChatGesturesFloatingBanner(
+                                dismissed = gesturesGuideDismissed,
+                                composing = composing,
+                                deferred =
+                                    revealCueVisible ||
+                                        compact ||
+                                        !foreground ||
+                                        options ||
+                                        chooseCopy ||
+                                        chooseReport ||
+                                        showSecurityNumber ||
+                                        confirmBlock ||
+                                        reportedMessage != null,
+                                onOpenGuide = { showGesturesGuide = true },
+                                onDismiss = {
+                                    gesturesGuideDismissed = true
+                                    ChatGesturesGuideStore.dismiss(chat.streakVault)
+                                },
+                                modifier = Modifier.align(Alignment.TopCenter),
+                            )
                         }
                     }
                     FullMessageGestureCue(
@@ -1656,11 +2173,19 @@ internal fun FriendConversationScreen(
                                 !showSecurityNumber &&
                                 !confirmBlock &&
                                 reportedMessage == null,
+                        onVisibilityChanged = { revealCueVisible = it },
                     )
                 }
             }
         }
+        MessageReactionOverlayHost(gestures)
     }
+    if (showGesturesGuide)
+        ChatGesturesGuideDialog {
+            gesturesGuideDismissed = true
+            ChatGesturesGuideStore.dismiss(chat.streakVault)
+            showGesturesGuide = false
+        }
     if (showSecurityNumber)
         SecurityNumberSheet(chat, peer, dismiss = { showSecurityNumber = false })
     if (chooseCopy)

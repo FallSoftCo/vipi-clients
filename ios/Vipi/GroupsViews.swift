@@ -291,6 +291,7 @@ struct GroupConversationView: View {
     let reviewIdentity: (UUID) -> Void
     @Environment(AppState.self) private var state
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var text = ""
     @FocusState private var composing: Bool
     @State private var immersion: ConversationImmersion
@@ -301,9 +302,16 @@ struct GroupConversationView: View {
     @State private var visibleMessages = Set<UUID>()
     @State private var actionDraft = MessageActionDraft()
     @State private var selectedActions: UUID?
+    @State private var overlayRegistry = MessageOverlayRegistry()
+    @State private var downloadCoordinator = LanguageSwitchDownloadCoordinator()
+    @State private var autoRequestedPairs: Set<TranslationPair> = []
     @State private var highlightedMessage: UUID?
     @State private var voiceHelp = false
+    @State private var showGesturesGuide = false
+    @State private var gesturesGuideDismissed = false
     @State private var translationHelp: TranslationPair?
+    @State private var followingLatest = true
+    @State private var scrolling = false
     private var group: GroupSnapshot? { groups.snapshot(groupID) }
     private var messages: [GroupMessage] { groups.messages(groupID) }
     @State private var headerViewport: CGFloat = 0
@@ -328,120 +336,191 @@ struct GroupConversationView: View {
         self.reviewIdentity = reviewIdentity
         _immersion = State(initialValue: chat.translationFor(.group(groupID)) ?? ConversationImmersion())
     }
-    var body: some View {
+    private var conversationBody: some View {
         VStack(spacing: 0) {
-            ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: composing)
-            if let notice = groups.notice {
-                VStack(alignment: .leading, spacing: 10) {
-                    Text(notice).font(.body)
-                    Button("Refresh group") { Task { await groups.refresh() } }
-                }.padding().frame(maxWidth: .infinity, alignment: .leading).background(VipiDesign.surface)
-            }
-            ScrollViewReader { proxy in
-                ScrollView {
-                    LazyVStack(alignment: .leading, spacing: 18) {
-                        if messages.isEmpty {
-                            VStack(alignment: .leading, spacing: 12) {
-                                Text("Your group starts here").font(.title2.bold())
-                                Text(
-                                    "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you."
-                                ).font(.body)
-                            }.padding(.vertical, 24)
-                        }
-                        ForEach(groups.heldMessages(groupID), id: \.id) { item in
-                            heldMessageRow(item)
-                        }
-                        ForEach(messages) { message in messageRow(message, proxy: proxy) }
-                    }.padding(18).frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
-                }.scrollDismissesKeyboard(.interactively).background {
-                    ChatReadingGestureSurface(reading: state.chatReading)
+            VStack(spacing: 6) {
+                LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
+                    .padding(.horizontal, 18)
+                if let notice = groups.notice {
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(notice).font(.body)
+                        Button("Refresh group") { Task { await groups.refresh() } }
+                    }.padding().frame(maxWidth: .infinity, alignment: .leading).background(VipiDesign.surface)
                 }
-                .onChange(of: messages.count) { old, _ in scrollToNewest(proxy, oldCount: old) }
+            }
+            ZStack(alignment: .top) {
+                conversationScroll
+                VStack(spacing: 6) {
+                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: composing)
+                    ChatGesturesFloatingBanner(
+                        reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
+                        onOpenGuide: { showGesturesGuide = true },
+                        onDismiss: {
+                            gesturesGuideDismissed = true
+                            ChatGesturesGuideStore.dismiss(groups.store.vault)
+                        })
+                }
             }
             VStack(spacing: 0) { conversationFooter }
                 .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
+                .modifier(
+                    MessageComposerDraftObserver(
+                        draft: actionDraft, text: text, vault: groups.store.vault,
+                        conversation: conversationRef.storageKey))
         }
         .background(VipiDesign.canvas)
+        .background { ChatNavigationPopGuard() }
         .background { ConversationTranslationTask(immersion: immersion) }
-        .onGeometryChange(for: CGFloat.self) {
-            $0.size.width
-        } action: {
-            headerViewport = $0
-        }
-        .navigationTitle(group?.title ?? "Group").navigationBarTitleDisplayMode(.inline)
-        .toolbar { groupToolbar }
-        .sheet(isPresented: $showInfo) {
-            if let group {
-                NavigationStack {
-                    GroupInfoView(groups: groups, groupID: group.id, people: people, reviewIdentity: reviewIdentity)
+    }
+    var body: some View {
+        conversationBody
+            .overlay {
+                WhatsAppMessageOverlayHost(
+                    selected: $selectedActions, registry: overlayRegistry, reading: state.chatReading)
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                headerViewport = $0
+            }
+            .navigationTitle(group?.title ?? "Group").navigationBarTitleDisplayMode(.inline)
+            .toolbar { groupToolbar }
+            .sheet(isPresented: $showGesturesGuide) {
+                ChatGesturesGuideSheet {
+                    gesturesGuideDismissed = true
+                    ChatGesturesGuideStore.dismiss(groups.store.vault)
+                    showGesturesGuide = false
                 }
             }
-        }
-        .alert("Speech isn’t available", isPresented: $voiceHelp) {
-            Button("OK", role: .cancel) {}
-        } message: {
-            Text("Check the voice for your practice language in language settings.")
-        }
-        .alert(
-            "Language download needed",
-            isPresented: Binding(get: { translationHelp != nil }, set: { if !$0 { translationHelp = nil } })
-        ) {
-            Button("OK", role: .cancel) { translationHelp = nil }
-        } message: {
-            Text("Open language settings to download the language used in this message.")
-        }
-        .task(
-            id:
-                "\(state.knownLanguage)-\(state.targetLanguage)-\(state.immersionMode.rawValue)-\(chat.translationGeneration)"
-        ) {
-            chat.activateConversation(conversationRef)
-            await chat.configureTranslation(
-                pair: .init(source: state.knownLanguage, target: state.targetLanguage),
-                mode: state.immersionMode, services: state.translationServices)
-            guard let owner = chat.translationFor(conversationRef) else { return }
-            guard !Task.isCancelled else { return }
-            immersion = owner
-            immersion.warm(messages.map { (id: $0.renderID, text: $0.text) })
-        }
-        .task(id: languageSelection.target) {
-            autoplay.stop(speech: speech)
-            speech.close()
-            let language = languageSelection.target
-            speech.prepare(
-                source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
-        }
-        .task {
-            text = groups.preferences(groupID).draft
-            actionDraft.restore(
-                MessageComposerContext.saved(groups.store.vault, conversation: conversationRef.storageKey))
-            arrivalObserver = groups.observe { message in
-                guard message.groupID == groupID else { return }
-                let id = message.id
-                autoplay.arrived(
-                    .init(id: message.renderID, load: { groups.messageOriginal(id, group: groupID) }),
-                    immersion: immersion, speech: speech, foreground: scenePhase == .active)
+            .sheet(isPresented: $showInfo) {
+                if let group {
+                    NavigationStack {
+                        GroupInfoView(groups: groups, groupID: group.id, people: people, reviewIdentity: reviewIdentity)
+                    }
+                }
             }
-            await groups.refresh()
-        }
-        .onChange(of: text) { _, value in groups.saveDraft(groupID, value) }
-        .onChange(of: messages) { _, value in immersion.warm(value.map { (id: $0.renderID, text: $0.text) }) }
-        .onChange(of: messages) { _, _ in
-            if scenePhase == .active { groups.markRead(groupID, visible: visibleMessages) }
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
+            .alert("Speech isn’t available", isPresented: $voiceHelp) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text("Check the voice for your practice language in language settings.")
+            }
+            .alert(
+                "Language download needed",
+                isPresented: Binding(get: { translationHelp != nil }, set: { if !$0 { translationHelp = nil } })
+            ) {
+                Button("OK", role: .cancel) { translationHelp = nil }
+            } message: {
+                Text("Open language settings to download the language used in this message.")
+            }
+            .task(
+                id:
+                    "\(state.knownLanguage)-\(state.targetLanguage)-\(state.immersionMode.rawValue)-\(chat.translationGeneration)"
+            ) {
+                chat.activateConversation(conversationRef)
+                await chat.configureTranslation(
+                    pair: .init(source: state.knownLanguage, target: state.targetLanguage),
+                    mode: state.immersionMode, services: state.translationServices)
+                guard let owner = chat.translationFor(conversationRef) else { return }
+                guard !Task.isCancelled else { return }
+                immersion = owner
+                immersion.warm(messages.map { (id: $0.renderID, text: $0.text) })
+            }
+            .onChange(of: immersion.missingPairs) { _, missing in
+                let fresh = missing.filter { !autoRequestedPairs.contains($0) }
+                guard !fresh.isEmpty else { return }
+                autoRequestedPairs.formUnion(fresh)
+                downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
+                downloadCoordinator.request(pairs: missing)
+            }
+            .onAppear {
+                downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
+                gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(groups.store.vault)
+            }
+            .task(id: languageSelection.target) {
                 autoplay.stop(speech: speech)
-                speech.stop()
-            } else {
-                groups.markRead(groupID, visible: visibleMessages)
+                speech.close()
+                let language = languageSelection.target
+                speech.prepare(
+                    source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
             }
-        }
-        .onDisappear {
-            if let arrivalObserver { groups.removeObserver(arrivalObserver) }
-            arrivalObserver = nil
-            autoplay.stop(speech: speech)
-            speech.close()
-            state.chatReading.cancelInteractions()
+            .task {
+                text = groups.preferences(groupID).draft
+                actionDraft.restore(
+                    MessageComposerContext.saved(groups.store.vault, conversation: conversationRef.storageKey))
+                arrivalObserver = groups.observe { message in
+                    guard message.groupID == groupID else { return }
+                    let id = message.id
+                    autoplay.arrived(
+                        .init(id: message.renderID, load: { groups.messageOriginal(id, group: groupID) }),
+                        immersion: immersion, speech: speech, foreground: scenePhase == .active)
+                }
+                await groups.refresh()
+            }
+            .onChange(of: text) { _, value in groups.saveDraft(groupID, value) }
+            .onChange(of: messages) { _, value in immersion.warm(value.map { (id: $0.renderID, text: $0.text) }) }
+            .onChange(of: messages) { _, _ in
+                if scenePhase == .active { groups.markRead(groupID, visible: visibleMessages) }
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active {
+                    autoplay.stop(speech: speech)
+                    speech.stop()
+                } else {
+                    groups.markRead(groupID, visible: visibleMessages)
+                }
+            }
+            .onDisappear {
+                if let arrivalObserver { groups.removeObserver(arrivalObserver) }
+                arrivalObserver = nil
+                autoplay.stop(speech: speech)
+                speech.close()
+                state.chatReading.cancelInteractions()
+            }
+    }
+    @ViewBuilder private var conversationScroll: some View {
+        ScrollViewReader { proxy in
+            ScrollView {
+                LazyVStack(alignment: .leading, spacing: 18) {
+                    if messages.isEmpty {
+                        VStack(alignment: .leading, spacing: 12) {
+                            Text("Your group starts here").font(.title2.bold())
+                            Text(
+                                "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you."
+                            ).font(.body)
+                            Text(
+                                "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react"
+                            )
+                            .font(.caption).foregroundStyle(VipiDesign.secondary)
+                        }.padding(.vertical, 24)
+                    }
+                    ForEach(groups.heldMessages(groupID), id: \.id) { item in
+                        heldMessageRow(item)
+                    }
+                    ForEach(messages) { message in messageRow(message, proxy: proxy) }
+                    Color.clear.frame(height: 1).id("group-bottom")
+                }.padding(.horizontal, 18).padding(.top, 52).padding(.bottom, 18)
+                    .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
+            }.scrollDismissesKeyboard(.interactively).background {
+                ChatReadingGestureSurface(reading: state.chatReading)
+            }
+            .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
+            .onScrollGeometryChange(for: CGSize.self) { geometry in
+                let remaining =
+                    geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y
+                    - geometry.visibleRect.height
+                return CGSize(width: geometry.visibleRect.height, height: remaining)
+            } action: { old, new in
+                let nearBottom = new.height <= 44
+                if scrolling || nearBottom { followingLatest = nearBottom }
+                if abs(old.width - new.width) > 0.5, followingLatest, !scrolling, !messages.isEmpty {
+                    Task { @MainActor in
+                        await Task.yield()
+                        guard followingLatest, !scrolling, !messages.isEmpty else { return }
+                        proxy.scrollTo("group-bottom", anchor: .bottom)
+                    }
+                }
+            }
+            .onChange(of: messages.count) { old, _ in scrollToNewest(proxy, oldCount: old) }
         }
     }
     private func scrollToNewest(_ proxy: ScrollViewProxy, oldCount: Int) {
@@ -450,9 +529,11 @@ struct GroupConversationView: View {
     }
     @ViewBuilder private var conversationFooter: some View {
         if groups.isActive(groupID), group?.role(for: groups.account) != nil {
-            MessageComposerContext(
-                draft: actionDraft, text: text, name: authorName, vault: groups.store.vault,
-                conversation: conversationRef.storageKey)
+            if actionDraft.hasContext(for: text) {
+                MessageComposerContext(
+                    draft: actionDraft, text: text, name: authorName, vault: groups.store.vault,
+                    conversation: conversationRef.storageKey)
+            }
             groupComposer
         } else {
             Text("You’re no longer in this group. Saved messages remain on this device.")
@@ -473,6 +554,7 @@ struct GroupConversationView: View {
         HStack(alignment: .bottom, spacing: 12) {
             TextField("Message the group", text: $text, axis: .vertical)
                 .focused($composing).font(.body).lineLimit(1...6).padding(12)
+                .frame(minHeight: 48)
                 .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14))
                 .accessibilityIdentifier("group-message-input")
             Button("Send") {
@@ -495,7 +577,14 @@ struct GroupConversationView: View {
                 count in
                 ConversationHeaderActions(
                     viewportWidth: headerViewport, mode: state.immersionMode, autoplay: autoplay.enabled,
-                    toggleMode: toggleMode, toggleAutoplay: toggleAutoplay, language: languageSelection
+                    toggleMode: toggleMode, toggleAutoplay: toggleAutoplay, language: languageSelection,
+                    onDownloadRequested: { target in
+                        downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
+                        downloadCoordinator.request(
+                            languages: [state.knownLanguage, target],
+                            source: state.knownLanguage, target: target,
+                            sampleTexts: messages.map(\.text))
+                    }
                 ) { _ in
                     ConversationStreakLabel(
                         count: count, scope: .group, headerName: group?.title ?? String(localized: "Group"))
@@ -548,98 +637,180 @@ struct GroupConversationView: View {
             allowReaction: groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
                 && group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 })
                     == true,
-            metadataLabel: status(message), name: authorName, reply: { startReply(message) },
+            metadataLabel: status(message), name: authorName,
+            outgoing: message.sender == groups.account, copyText: message.text,
+            overlayRegistry: overlayRegistry,
+            reply: { startReply(message) },
             react: { emoji in
                 guard let group else { throw GroupsFailure.notMember }
                 _ = try await groups.sendReaction(group, target: message, emoji: emoji)
             }, selected: $selectedActions
         ) { Text(status(message)).font(.caption).foregroundStyle(VipiDesign.secondary) }
     }
-    @ViewBuilder private func decorations(_ message: GroupMessage, proxy: ScrollViewProxy) -> some View {
-        if let reply = message.features?.reply {
-            let original = messages.first {
-                $0.id == reply.message_id && $0.sender == reply.sender_id && $0.delivery != .withheld
-            }
-            let cached = original.flatMap { immersion.cached($0.text, messageID: $0.renderID) }
-            let text =
-                (state.immersionMode == .fullMessages
-                    ? cached?.translation
-                    : cached?.speech(source: state.knownLanguage, target: state.targetLanguage).map(\.text).joined())
-                ?? original?.text ?? reply.excerpt
-            Button {
-                guard let original else { return }
-                highlightedMessage = original.id
-                proxy.scrollTo(original.id, anchor: .center)
+    @ViewBuilder private func replyDecoration(
+        _ message: GroupMessage, reply: ChatFeatures.Reply, proxy: ScrollViewProxy
+    ) -> some View {
+        let original = messages.first {
+            $0.id == reply.message_id && $0.sender == reply.sender_id && $0.delivery != .withheld
+        }
+        let cached = original.flatMap { immersion.cached($0.text, messageID: $0.renderID) }
+        let text =
+            (state.immersionMode == .fullMessages
+                ? cached?.translation
+                : cached?.speech(source: state.knownLanguage, target: state.targetLanguage).map(\.text).joined())
+            ?? original?.text ?? reply.excerpt
+        let jump: (() -> Void)? = original.map { orig in
+            {
+                highlightedMessage = orig.id
+                proxy.scrollTo(orig.id, anchor: .center)
                 Task {
                     try? await Task.sleep(for: .seconds(1))
-                    if highlightedMessage == original.id { highlightedMessage = nil }
+                    if highlightedMessage == orig.id { highlightedMessage = nil }
                 }
-            } label: {
-                ReplyExcerptView(author: authorName(reply.sender_id), excerpt: text)
-            }.buttonStyle(.plain).disabled(original == nil)
+            }
         }
+        BubbleQuotedReplyCard(author: authorName(reply.sender_id), excerpt: text)
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: {
+                state.chatReading.setQuoteFrame($0, for: message.renderID, onTap: jump)
+            }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(jump != nil ? .isButton : [])
+            .accessibilityAction { jump?() }
+            .padding(.horizontal, 6).padding(.top, 4)
+    }
+
+    @ViewBuilder private func linkDecoration(_ message: GroupMessage) -> some View {
         if let preview = message.features?.link_preview, let url = URL(string: preview.url) {
             Link(destination: url) { EmbeddedLinkCard(preview: preview) }.buttonStyle(.plain)
+                .padding(.horizontal, 6)
         }
     }
+    private func messageReactions(_ message: GroupMessage) -> [MessageReactions.Entry] {
+        (try? MessageReactions.entries(
+            groups.store.vault, scope: .group, conversation: groupID, target: message.id, author: message.sender)) ?? []
+    }
+
     private func messageRow(_ message: GroupMessage, proxy: ScrollViewProxy) -> some View {
-        VStack(alignment: .leading, spacing: 8) {
+        let outgoing = message.sender == groups.account
+        let reactionEntries = messageReactions(message)
+        let hasReactions = reactionEntries.contains(where: { $0.emoji != nil })
+        let allowReaction =
+            groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
+            && group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 }) == true
+        return VStack(alignment: .leading, spacing: 4) {
             Text(sender(message)).font(.headline).accessibilityAddTraits(.isHeader)
+                .padding(.horizontal, 12).padding(.top, 10)
             if message.delivery == .withheld {
                 if message.withheldReason == "changed" {
                     Text(
                         "The people in this group changed before this message arrived. Ask \(sender(message)) to send it again."
-                    ).font(.body)
+                    ).font(.body).padding(.horizontal, 12)
                     Button("Ask sender to resend") {
                         text = "\(sender(message)), could you send your last message again?"
                         groups.saveDraft(groupID, text)
-                    }
+                    }.padding(.horizontal, 12).padding(.bottom, 10)
                 } else {
                     Text(
                         "An admin needs to confirm who’s in this group before this message can open. It is saved securely on this device."
-                    ).font(.body)
+                    ).font(.body).padding(.horizontal, 12)
                     Button("Review group approval") { showInfo = true }
+                        .padding(.horizontal, 12).padding(.bottom, 10)
                 }
             } else {
-                decorations(message, proxy: proxy)
-                ConversationImmersionText(
-                    text: message.text, id: message.renderID, immersion: immersion, speech: speech,
-                    paused: scenePhase != .active, metadata: AnyView(actionMetadata(message)),
-                    onVoiceHelp: { voiceHelp = true }, onTranslationSetup: { translationHelp = $0 }, playback: autoplay,
-                    accessibilityMessageContext: sender(message) + ". " + status(message))
+                BubbleFooterColumnLayout(outgoing: outgoing, spacing: 2) {
+                    if let reply = message.features?.reply {
+                        replyDecoration(message, reply: reply, proxy: proxy)
+                            .layoutValue(key: BubbleStretchesWidthKey.self, value: true)
+                    }
+                    VStack(alignment: .leading, spacing: 6) {
+                        linkDecoration(message)
+                        ConversationImmersionText(
+                            text: message.text, id: message.renderID, immersion: immersion, speech: speech,
+                            paused: scenePhase != .active, metadata: nil,
+                            onVoiceHelp: { voiceHelp = true },
+                            onTranslationSetup: { pair in
+                                downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
+                                downloadCoordinator.request(pairs: [pair])
+                            }, playback: autoplay,
+                            accessibilityMessageContext: sender(message) + ". " + status(message)
+                        )
+                        .environment(\.vipiOutgoingMessage, outgoing)
+                    }
+                    actionMetadata(message)
+                        .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
+                }
             }
             if message.sender == groups.account && [.queued, .failed].contains(message.delivery) {
                 Button("Retry sending to everyone") { Task { await groups.retry(message) } }.font(.body).disabled(
-                    groups.busy)
+                    groups.busy
+                ).padding(.horizontal, 12).padding(.bottom, 8)
             }
             if [.membershipChanged, .identityChanged].contains(message.delivery) {
                 Text("This message wasn’t sent. Review Group info, then copy it into a new message when you’re ready.")
-                    .font(.body)
+                    .font(.body).padding(.horizontal, 12)
                 Button("Copy to draft") {
                     text = message.text
                     groups.saveDraft(groupID, text)
-                }
+                }.padding(.horizontal, 12).padding(.bottom, 8)
             }
-        }.padding(14).frame(maxWidth: 600, alignment: .leading)
-            .background(
-                message.sender == groups.account ? VipiDesign.outgoing : VipiDesign.surface,
-                in: RoundedRectangle(cornerRadius: 18)
-            )
-            .modifier(
-                MessageSwipeActions(
-                    reply: { startReply(message) },
-                    actions: { if message.delivery != .withheld { selectedActions = message.id } })
-            )
-            .overlay {
-                if highlightedMessage == message.id {
-                    RoundedRectangle(cornerRadius: 18).stroke(VipiDesign.focus, lineWidth: 2).allowsHitTesting(false)
-                }
+        }
+        .frame(maxWidth: 600, alignment: .leading)
+        .background(
+            outgoing ? VipiDesign.outgoing : VipiDesign.surface,
+            in: RoundedRectangle(cornerRadius: 18)
+        )
+        .overlay {
+            let highlighted = highlightedMessage == message.id
+            let shape = RoundedRectangle(cornerRadius: 18)
+            ZStack {
+                shape.fill(VipiDesign.focus.opacity(highlighted ? 0.12 : 0))
+                shape.strokeBorder(VipiDesign.focus.opacity(highlighted ? 0.42 : 0), lineWidth: 1.5)
             }
-            .id(message.id)
-            .onScrollVisibilityChange(threshold: 0.5) { visible in
-                if visible { visibleMessages.insert(message.id) } else { visibleMessages.remove(message.id) }
-                if visible && scenePhase == .active { groups.markRead(groupID, visible: [message.id]) }
+            .allowsHitTesting(false)
+            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: highlighted)
+        }
+        .modifier(
+            TopOuterReactionOverlay(
+                outgoing: outgoing,
+                badge: hasReactions
+                    ? AnyView(
+                        AppliedReactionsBadge(
+                            targetID: message.id, account: groups.account,
+                            entries: reactionEntries, allowReaction: allowReaction, name: authorName,
+                            onOpenBar: { selectedActions = message.id })) : nil)
+        )
+        .padding(.top, 4)
+        .modifier(
+            MessageSwipeActions(
+                outgoing: outgoing,
+                reply: { startReply(message) },
+                actions: { if message.delivery != .withheld { selectedActions = message.id } })
+        )
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: { frame in
+            state.chatReading.setBubbleFrame(frame, for: message.renderID)
+            if message.delivery != .withheld {
+                state.chatReading.registerBubbleAction(
+                    .init(id: message.id, frame: frame, outgoing: outgoing) {
+                        selectedActions = message.id
+                    })
             }
+        }
+        .id(message.id)
+        .onScrollVisibilityChange(threshold: 0.5) { visible in
+            if visible { visibleMessages.insert(message.id) } else { visibleMessages.remove(message.id) }
+            if visible && scenePhase == .active { groups.markRead(groupID, visible: [message.id]) }
+        }
+        .onDisappear {
+            state.chatReading.removeBubbleAction(message.id)
+            state.chatReading.removeBubbleFrame(for: message.renderID)
+            state.chatReading.removeQuoteFrame(for: message.renderID)
+            overlayRegistry.items.removeValue(forKey: message.id)
+        }
     }
     private func sender(_ message: GroupMessage) -> String {
         if message.sender == groups.account { return "You" }
@@ -671,6 +842,7 @@ struct GroupInfoView: View {
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var adding = false
+    @State private var showGesturesGuide = false
     @State private var confirmation: GroupConfirmation?
     @State private var bootstrap: GroupPendingControl?
     private var group: GroupSnapshot? { groups.snapshot(groupID) }
@@ -730,6 +902,8 @@ struct GroupInfoView: View {
                     Text(
                         "Your language practice settings apply to you alone. Other people can practise different languages in the same conversation."
                     ).font(.body)
+                    Button("Message gestures", systemImage: "hand.tap") { showGesturesGuide = true }
+                        .accessibilityIdentifier("conversation-gestures-guide")
                 }
                 ForEach(groups.heldControls(groupID), id: \.id) { item in
                     Section("Group approval waiting for encryption review") {
@@ -879,6 +1053,9 @@ struct GroupInfoView: View {
         .task { name = group?.title ?? "" }
         .sheet(isPresented: $adding) {
             if let group { NavigationStack { GroupInviteView(groups: groups, groupID: group.id, people: people) } }
+        }
+        .sheet(isPresented: $showGesturesGuide) {
+            ChatGesturesGuideSheet { showGesturesGuide = false }
         }
         .alert(item: $confirmation) { action in
             Alert(

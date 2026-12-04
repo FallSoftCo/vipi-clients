@@ -1,7 +1,13 @@
 package co.fallsoft.vipi
 
+import android.animation.ValueAnimator
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -9,14 +15,17 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -55,6 +64,7 @@ internal fun ChatCanvas(modifier: Modifier = Modifier) {
 internal fun ChatBubbleFrame(
     outgoing: Boolean,
     modifier: Modifier = Modifier,
+    highlighted: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val palette = vipiPalette()
@@ -106,11 +116,39 @@ internal fun ChatBubbleFrame(
                         error = context.failed,
                     )
             ) {
-                content()
+                Box(Modifier.bubbleHighlight(highlighted, shape)) { content() }
             }
         }
     }
 }
+
+@Composable
+internal fun Modifier.bubbleHighlight(highlighted: Boolean, shape: Shape): Modifier {
+    val animate = ValueAnimator.areAnimatorsEnabled()
+    val alpha by
+        animateFloatAsState(
+            targetValue = if (highlighted) 1f else 0f,
+            animationSpec = if (animate) tween(250) else snap(),
+            label = "BubbleQuoteHighlight",
+        )
+    if (alpha <= 0f) return this
+    val tint = vipiPalette().action
+    return this.background(tint.copy(alpha = 0.12f * alpha), shape)
+        .border(1.5.dp, tint.copy(alpha = 0.42f * alpha), shape)
+}
+
+/**
+ * Docks an applied reaction pill along the top-outer bubble shoulder without invading text padding.
+ */
+internal fun Modifier.topOuterReactionBadge(outgoing: Boolean): Modifier =
+    layout { measurable, constraints ->
+        val placeable = measurable.measure(constraints)
+        layout(placeable.width, placeable.height) {
+            val xShift = if (outgoing) 8.dp.roundToPx() else (-8).dp.roundToPx()
+            val yShift = -(placeable.height - 4.dp.roundToPx())
+            placeable.placeRelative(xShift, yShift)
+        }
+    }
 
 /**
  * The conversation row contract: hug the message, cap long text, and reserve the same reachable
@@ -121,6 +159,8 @@ internal fun ConversationMessageRow(
     outgoing: Boolean,
     modifier: Modifier = Modifier,
     bubbleModifier: Modifier = Modifier,
+    highlighted: Boolean = false,
+    topOuterBadge: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
     Row(
@@ -128,10 +168,62 @@ internal fun ConversationMessageRow(
         horizontalArrangement = if (outgoing) Arrangement.End else Arrangement.Start,
     ) {
         if (outgoing) Spacer(Modifier.width(32.dp))
-        Box(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).then(bubbleModifier)) {
-            ChatBubbleFrame(outgoing, content = content)
+        Box(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).padding(top = 12.dp)) {
+            Box(bubbleModifier) {
+                ChatBubbleFrame(outgoing, highlighted = highlighted) { content() }
+                if (topOuterBadge != null) {
+                    Box(
+                        Modifier.align(if (outgoing) Alignment.TopStart else Alignment.TopEnd)
+                            .topOuterReactionBadge(outgoing)
+                    ) {
+                        topOuterBadge()
+                    }
+                }
+            }
         }
         if (!outgoing) Spacer(Modifier.width(32.dp))
+    }
+}
+
+@Composable
+internal fun BubbleFooterColumn(
+    modifier: Modifier = Modifier,
+    quote: (@Composable () -> Unit)? = null,
+    body: @Composable () -> Unit,
+    footer: @Composable () -> Unit,
+) {
+    androidx.compose.ui.layout.Layout(
+        content = {
+            if (quote != null) quote()
+            Column { body() }
+            Box { footer() }
+        },
+        modifier = modifier,
+    ) { measurables, constraints ->
+        val loose = constraints.copy(minWidth = 0)
+        var cursor = 0
+        val quoteMeasurable = if (quote != null) measurables[cursor++] else null
+        val bodyPlaceable = measurables[cursor++].measure(loose)
+        val footerPlaceable = measurables[cursor].measure(loose)
+        val quoteDesired =
+            quoteMeasurable
+                ?.maxIntrinsicWidth(constraints.maxHeight)
+                ?.coerceAtMost(constraints.maxWidth) ?: 0
+        val width =
+            maxOf(quoteDesired, bodyPlaceable.width, footerPlaceable.width)
+                .coerceIn(constraints.minWidth, constraints.maxWidth)
+        val quotePlaceable =
+            quoteMeasurable?.measure(constraints.copy(minWidth = width, maxWidth = width))
+        val quoteHeight = quotePlaceable?.height ?: 0
+        val height = quoteHeight + bodyPlaceable.height + footerPlaceable.height
+        layout(width, height) {
+            quotePlaceable?.placeRelative(0, 0)
+            bodyPlaceable.placeRelative(0, quoteHeight)
+            footerPlaceable.placeRelative(
+                (width - footerPlaceable.width).coerceAtLeast(0),
+                quoteHeight + bodyPlaceable.height,
+            )
+        }
     }
 }
 

@@ -295,6 +295,11 @@ private fun VipiApp(model: VipiModel) {
     }
     val scrollState = rememberScrollState()
     LaunchedEffect(model.screen) { scrollState.scrollTo(0) }
+    LaunchedEffect(model.targetLanguage, model.authentication.userID) {
+        if (model.authentication.userID != null) {
+            WarmTtsPool.prewarm(model.getApplication(), model.targetLanguage)
+        }
+    }
     val onboarding =
         model.screen in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL, Screen.ACCOUNT)
     val largeText = androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f
@@ -346,6 +351,7 @@ private fun VipiApp(model: VipiModel) {
                     chat.activateConversation(ConversationRef.Group(groupID))
                     chat.visitedConversation = true
                 },
+                downloadsEnabled = model.translationFactory == null,
             )
         } else LaunchedEffect(Unit) { model.navigate(Screen.HOME) }
         return
@@ -374,6 +380,7 @@ private fun VipiApp(model: VipiModel) {
                 onImmersionMode = model::selectImmersionMode,
                 notificationEducation = model.replyNotificationEducation,
                 onNotificationPermission = model::notificationPermissionChanged,
+                downloadsEnabled = model.translationFactory == null,
             ) {
                 model.back()
             }

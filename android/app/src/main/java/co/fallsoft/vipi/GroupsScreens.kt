@@ -12,6 +12,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.TouchApp
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -53,6 +54,7 @@ internal fun GroupsNavigator(
     startWithCreate: Boolean = false,
     entryGroup: UUID? = null,
     onVisitConversation: (UUID) -> Unit = {},
+    downloadsEnabled: Boolean = true,
 ) {
     var route by
         remember(session.account, entryGroup) {
@@ -109,6 +111,7 @@ internal fun GroupsNavigator(
                         onUseDefaultLanguage = { onUseDefaultLanguage(ref) },
                         onInfo = { route = "info" },
                         onBack = back,
+                        downloadsEnabled = downloadsEnabled,
                     )
                 }
             }
@@ -569,6 +572,7 @@ internal fun GroupConversationScreen(
     onUseDefaultLanguage: () -> Unit,
     onInfo: () -> Unit,
     onBack: () -> Unit,
+    downloadsEnabled: Boolean = true,
 ) {
     val revision = session.revision
     val group = session.group(groupID)
@@ -596,7 +600,14 @@ internal fun GroupConversationScreen(
                 ?: unknown
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
+    var followingLatest by remember(groupID) { mutableStateOf(true) }
     var composerFocused by remember(groupID) { mutableStateOf(false) }
+    var showGesturesGuide by remember { mutableStateOf(false) }
+    var gesturesGuideDismissed by
+        remember(session) {
+            mutableStateOf(ChatGesturesGuideStore.isDismissed(session.store.vault))
+        }
+    var revealCueVisible by remember { mutableStateOf(false) }
     val holdEducation = remember(session) { HoldEducation(session.store.vault) }
     val context = LocalContext.current
     val speech =
@@ -610,6 +621,23 @@ internal fun GroupConversationScreen(
         remember(session, groupID, translation.mode) {
             FullMessageGestures().also { it.mode = translation.mode }
         }
+    val switcher = rememberPracticeLanguageSwitcher(source, downloadsEnabled, translation)
+    var autoRequestedModels by remember(source, target) { mutableStateOf(emptySet<String>()) }
+    val missingInputs = translation.missingInputLanguages
+    LaunchedEffect(missingInputs, translation.preparationFailed, source, target) {
+        val needed = buildSet {
+            addAll(missingInputs)
+            if (translation.preparationFailed) {
+                add(source)
+                add(target)
+            }
+        }
+        val fresh = needed - autoRequestedModels
+        if (fresh.isNotEmpty()) {
+            autoRequestedModels = autoRequestedModels + fresh
+            switcher.requestModels(needed + setOf(source, target))
+        }
+    }
     val warmups = remember(source, target) { mapOf(source to "1", target to "1") }
     LaunchedEffect(speech) { speech.prepare(warmups) }
     LaunchedEffect(speech.state) { if (speech.state == SpeechState.READY) voiceHelp = false }
@@ -643,6 +671,29 @@ internal fun GroupConversationScreen(
         }
     }
     LaunchedEffect(groupID) { session.refresh() }
+    LaunchedEffect(list, groupID) {
+        snapshotFlow {
+            val layout = list.layoutInfo
+            val last = layout.visibleItemsInfo.lastOrNull()
+            val nearBottom =
+                last != null && layout.viewportSize.height > 0 && !list.canScrollForward
+            Triple(
+                list.isScrollInProgress,
+                nearBottom,
+                layout.visibleItemsInfo.firstOrNull()?.index == list.firstVisibleItemIndex,
+            )
+        }
+            .collect { (scrolling, nearBottom, measuredPosition) ->
+                if (measuredPosition && (scrolling || nearBottom)) followingLatest = nearBottom
+            }
+    }
+    LaunchedEffect(messages.lastOrNull()?.id) {
+        if (followingLatest && messages.isNotEmpty()) {
+            withFrameNanos {}
+            if (followingLatest && !list.isScrollInProgress && messages.isNotEmpty())
+                list.scrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+        }
+    }
     Box(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter,
@@ -662,7 +713,7 @@ internal fun GroupConversationScreen(
                     onAutoplay = { audio.setAutoplayEnabled(!audio.enabled) },
                     mode = translation.mode,
                     onMode = {
-                        audio.background()
+                        audio.stopPlayback()
                         changeMode(
                             if (translation.mode == ImmersionMode.FULL_MESSAGES)
                                 ImmersionMode.NEW_WORD
@@ -675,8 +726,18 @@ internal fun GroupConversationScreen(
                     languageTarget = target,
                     languageDefaultTarget = defaultTarget,
                     languageUsesDefault = targetUsesDefault,
-                    onLanguage = onLanguage,
-                    onUseDefaultLanguage = onUseDefaultLanguage,
+                    onLanguage = { selected ->
+                        switcher.switchLanguage(selected, messages.map { it.text }) {
+                            onLanguage(selected)
+                        }
+                    },
+                    onUseDefaultLanguage = {
+                        switcher.switchLanguage(
+                            defaultTarget,
+                            messages.map { it.text },
+                            onUseDefaultLanguage,
+                        )
+                    },
                     back = {
                         IconButton(onClick = onBack) {
                             Icon(
@@ -686,8 +747,16 @@ internal fun GroupConversationScreen(
                         }
                     },
                     overflow = {
-                        IconButton(onClick = onInfo) {
-                            Icon(Icons.Outlined.Groups, stringResource(R.string.group_field_info))
+                        Row {
+                            IconButton(onClick = { showGesturesGuide = true }) {
+                                Icon(Icons.Outlined.TouchApp, "Message gestures")
+                            }
+                            IconButton(onClick = onInfo) {
+                                Icon(
+                                    Icons.Outlined.Groups,
+                                    stringResource(R.string.group_field_info),
+                                )
+                            }
                         }
                     },
                 )
@@ -697,231 +766,404 @@ internal fun GroupConversationScreen(
                 Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
             ) {
                 GroupNotice(session)
-                LazyColumn(
-                    Modifier.weight(1f).fillMaxWidth().fullMessageGestures(gestures),
-                    state = list,
-                    contentPadding = PaddingValues(18.dp),
-                    verticalArrangement = Arrangement.spacedBy(18.dp),
-                ) {
-                    if (messages.isEmpty())
-                        item {
-                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                Text(
-                                    "Your group starts here",
-                                    style = MaterialTheme.typography.headlineSmall,
-                                )
-                                Text(
-                                    "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you.",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                            }
-                        }
-                    items(
-                        session.heldMessages(groupID),
-                        key = { "held:${it.routed.envelope.id}" },
-                    ) { item ->
-                        Column(
-                            Modifier.fillMaxWidth().padding(16.dp),
-                            verticalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            Text(
-                                "Message waiting for encryption review",
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                "Confirm this sender’s encryption details to open their saved message. It is kept securely on this device.",
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            TextButton(onClick = onInfo) { Text("Review sender in Group info") }
-                            TextButton(onClick = { session.retryHeld(groupID) }) {
-                                Text("Try opening saved message")
-                            }
-                        }
+                switcher.downloadingNames?.let { names ->
+                    Row(
+                        Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Text(
+                            stringResource(R.string.downloading_named_languages, names),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
                     }
-                    items(messages, key = { it.id }) { message ->
-                        val name =
-                            if (message.sender == session.account) "You"
-                            else
-                                group?.members?.firstOrNull { it.id == message.sender }?.name
-                                    ?: people.firstOrNull { it.id == message.sender }?.displayName
-                                    ?: session.savedSenderName(groupID, message.sender)
-                                    ?: "Group member"
-                        val status = groupDelivery(message)
-                        var menu by remember(message.id) { mutableStateOf(false) }
-                        val quote = {
-                            draftActions.quote(
-                                MessageQuote(
-                                    message.id,
-                                    message.sender,
-                                    "text",
-                                    ChatFeatures.snippet(message.text),
-                                )
+                }
+                switcher.errorNotice?.let { notice ->
+                    TextButton(
+                        onClick = {
+                            switcher.requestModels(
+                                setOf(source, target) + translation.missingInputLanguages
                             )
-                            runCatching { inputFocus.requestFocus() }
-                            Unit
                         }
-                        val gesturesModifier =
-                            if (message.delivery == GroupDelivery.WITHHELD) Modifier
-                            else
-                                Modifier.messageSwipes(gestures, message.id.toString(), quote) {
-                                    menu = true
-                                }
-                        val border =
-                            if (highlight == message.id)
-                                Modifier.border(
-                                    2.dp,
-                                    MaterialTheme.colorScheme.primary,
-                                    RoundedCornerShape(18.dp),
-                                )
-                            else Modifier
-                        Column(
-                            Modifier.fillMaxWidth()
-                                .then(gesturesModifier)
-                                .then(border)
-                                .background(
-                                    if (message.sender == session.account)
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    else MaterialTheme.colorScheme.surfaceContainer,
-                                    RoundedCornerShape(18.dp),
-                                )
-                                .padding(14.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Text(
-                                name,
-                                style = MaterialTheme.typography.titleMedium,
-                                modifier = Modifier.semantics { heading() },
+                    ) {
+                        Text(notice, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                if (
+                    translation.preparationFailed &&
+                        switcher.downloadingNames == null &&
+                        switcher.errorNotice == null
+                )
+                    TextButton(
+                        onClick = {
+                            switcher.requestModels(
+                                setOf(source, target) + translation.missingInputLanguages
                             )
-                            if (message.delivery == GroupDelivery.WITHHELD) {
-                                if (message.withheldReason == "changed") {
-                                    Text(
-                                        "The people in this group changed before this message arrived. Ask $name to send it again.",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                    TextButton(
-                                        onClick = {
-                                            text = "$name, could you send your last message again?"
-                                            session.draft(groupID, text)
-                                        }
-                                    ) {
-                                        Text("Ask sender to resend")
+                        }
+                    ) {
+                        Text(stringResource(R.string.lookup_download))
+                    }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    BottomAnchoredTimeline(
+                        list = list,
+                        followingLatest = followingLatest,
+                        hasMessages = messages.isNotEmpty(),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        LazyColumn(
+                            Modifier.fillMaxSize().fullMessageGestures(gestures),
+                            state = list,
+                            contentPadding =
+                                PaddingValues(
+                                    start = 18.dp,
+                                    end = 18.dp,
+                                    top = 44.dp,
+                                    bottom = 18.dp,
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                        ) {
+                            if (messages.isEmpty())
+                                item {
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Text(
+                                            "Your group starts here",
+                                            style = MaterialTheme.typography.headlineSmall,
+                                        )
+                                        Text(
+                                            "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you.",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                        )
+                                        Text(
+                                            "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
                                     }
-                                } else {
-                                    Text(
-                                        "An admin needs to confirm who’s in this group before this message can open. It is saved securely on this device.",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                    TextButton(onClick = onInfo) { Text("Review group approval") }
                                 }
-                            } else {
-                                message.features.reply?.let { q ->
-                                    val original = messages.find {
-                                        it.id == q.message &&
-                                            it.sender == q.sender &&
-                                            it.delivery != GroupDelivery.WITHHELD
-                                    }
-                                    val display =
-                                        original?.let {
-                                            translation
-                                                .state(it.renderID, it.text)
-                                                ?.value
-                                                ?.practiceText ?: it.text
-                                        } ?: q.excerpt
-                                    QuoteStrip(
-                                        author(q.sender),
-                                        display,
-                                        jump =
-                                            original?.let { row ->
-                                                {
-                                                    highlight = row.id
-                                                    scope.launch {
-                                                        list.scrollToItem(
-                                                            session.heldMessages(groupID).size +
-                                                                messages.indexOf(row)
-                                                        )
-                                                    }
-                                                }
-                                            },
-                                    )
-                                }
-                                message.features.preview?.let { SnapshotCard(it) }
-                                FullMessageBubble(
-                                    message.text,
-                                    message.renderID,
-                                    translation,
-                                    gestures,
-                                    audio,
-                                    "$name. $status",
+                            items(
+                                session.heldMessages(groupID),
+                                key = { "held:${it.routed.envelope.id}" },
+                            ) { item ->
+                                Column(
+                                    Modifier.fillMaxWidth().padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
                                 ) {
-                                    val reactions =
-                                        remember(revision, message.id) {
-                                            ConversationReactions(session.store.vault)
-                                                .visible(ref, message.id, message.sender)
+                                    Text(
+                                        "Message waiting for encryption review",
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Text(
+                                        "Confirm this sender’s encryption details to open their saved message. It is kept securely on this device.",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    TextButton(onClick = onInfo) {
+                                        Text("Review sender in Group info")
+                                    }
+                                    TextButton(onClick = { session.retryHeld(groupID) }) {
+                                        Text("Try opening saved message")
+                                    }
+                                }
+                            }
+                            items(messages, key = { it.id }) { message ->
+                                val name =
+                                    if (message.sender == session.account) "You"
+                                    else
+                                        group
+                                            ?.members
+                                            ?.firstOrNull { it.id == message.sender }
+                                            ?.name
+                                            ?: people
+                                                .firstOrNull { it.id == message.sender }
+                                                ?.displayName
+                                            ?: session.savedSenderName(groupID, message.sender)
+                                            ?: "Group member"
+                                val status = groupDelivery(message)
+                                var menu by remember(message.id) { mutableStateOf(false) }
+                                val outgoing = message.sender == session.account
+                                val reactions =
+                                    remember(revision, message.id) {
+                                        ConversationReactions(session.store.vault)
+                                            .visible(ref, message.id, message.sender)
+                                    }
+                                LaunchedEffect(list.isScrollInProgress) {
+                                    if (list.isScrollInProgress) {
+                                        gestures.actions.overlay = null
+                                        menu = false
+                                    }
+                                }
+                                val quote = {
+                                    draftActions.quote(
+                                        MessageQuote(
+                                            message.id,
+                                            message.sender,
+                                            "text",
+                                            ChatFeatures.snippet(message.text),
+                                        )
+                                    )
+                                    runCatching { inputFocus.requestFocus() }
+                                    Unit
+                                }
+                                val gesturesModifier =
+                                    if (message.delivery == GroupDelivery.WITHHELD) Modifier
+                                    else
+                                        Modifier.messageSwipes(
+                                            gestures,
+                                            message.id.toString(),
+                                            outgoing = outgoing,
+                                            quote,
+                                        ) {
+                                            menu = true
                                         }
-                                    ActionFooter(
-                                        menu,
-                                        { menu = it },
-                                        reactions,
-                                        session.account,
-                                        ::author,
-                                        quote,
-                                        { emoji ->
-                                            scope.launch {
-                                                try {
-                                                    session.react(
-                                                        requireNotNull(group),
-                                                        message.id,
-                                                        message.sender,
-                                                        emoji,
+                                Box(
+                                    Modifier.fillMaxWidth()
+                                        .then(gesturesModifier)
+                                        .padding(top = 4.dp)
+                                ) {
+                                    Column(
+                                        Modifier.fillMaxWidth()
+                                            .registerBubblePlayback(gestures, message.renderID)
+                                            .background(
+                                                if (outgoing)
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                                else MaterialTheme.colorScheme.surfaceContainer,
+                                                RoundedCornerShape(18.dp),
+                                            )
+                                            .bubbleHighlight(
+                                                highlight == message.id,
+                                                RoundedCornerShape(18.dp),
+                                            ),
+                                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                                    ) {
+                                        Text(
+                                            name,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            modifier =
+                                                Modifier.padding(
+                                                        start = 12.dp,
+                                                        end = 12.dp,
+                                                        top = 10.dp,
                                                     )
-                                                    actionError = false
-                                                } catch (
-                                                    cancel:
-                                                        kotlinx.coroutines.CancellationException) {
-                                                    throw cancel
-                                                } catch (_: Exception) {
-                                                    actionError = true
+                                                    .semantics { heading() },
+                                        )
+                                        if (message.delivery == GroupDelivery.WITHHELD) {
+                                            if (message.withheldReason == "changed") {
+                                                Text(
+                                                    "The people in this group changed before this message arrived. Ask $name to send it again.",
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                                )
+                                                TextButton(
+                                                    onClick = {
+                                                        text =
+                                                            "$name, could you send your last message again?"
+                                                        session.draft(groupID, text)
+                                                    },
+                                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                                ) {
+                                                    Text("Ask sender to resend")
+                                                }
+                                            } else {
+                                                Text(
+                                                    "An admin needs to confirm who’s in this group before this message can open. It is saved securely on this device.",
+                                                    style = MaterialTheme.typography.bodyLarge,
+                                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                                )
+                                                TextButton(
+                                                    onClick = onInfo,
+                                                    modifier = Modifier.padding(horizontal = 12.dp),
+                                                ) {
+                                                    Text("Review group approval")
                                                 }
                                             }
-                                        },
-                                    ) {
-                                        Text(status, style = MaterialTheme.typography.bodySmall)
+                                        } else {
+                                            BubbleFooterColumn(
+                                                quote =
+                                                    message.features.reply?.let { q ->
+                                                        {
+                                                            val original = messages.find {
+                                                                it.id == q.message &&
+                                                                    it.sender == q.sender &&
+                                                                    it.delivery !=
+                                                                        GroupDelivery.WITHHELD
+                                                            }
+                                                            val display =
+                                                                original?.let {
+                                                                    translation
+                                                                        .state(it.renderID, it.text)
+                                                                        ?.value
+                                                                        ?.practiceText ?: it.text
+                                                                } ?: q.excerpt
+                                                            val quoteJump: (() -> Unit)? =
+                                                                original?.let { row ->
+                                                                    {
+                                                                        highlight = row.id
+                                                                        scope.launch {
+                                                                            list.scrollToItem(
+                                                                                session
+                                                                                    .heldMessages(
+                                                                                        groupID
+                                                                                    )
+                                                                                    .size +
+                                                                                    messages
+                                                                                        .indexOf(
+                                                                                            row
+                                                                                        )
+                                                                            )
+                                                                        }
+                                                                    }
+                                                                }
+                                                            QuoteStrip(
+                                                                author(q.sender),
+                                                                display,
+                                                                onBounds = {
+                                                                    gestures.registerQuote(
+                                                                        message.renderID,
+                                                                        it,
+                                                                        quoteJump,
+                                                                    )
+                                                                },
+                                                                jump = quoteJump,
+                                                            )
+                                                        }
+                                                    },
+                                                body = {
+                                                    message.features.preview?.let {
+                                                        SnapshotCard(it)
+                                                    }
+                                                    FullMessageBubble(
+                                                        message.text,
+                                                        message.renderID,
+                                                        translation,
+                                                        gestures,
+                                                        audio,
+                                                        "$name. $status",
+                                                        horizontalPadding = 12.dp,
+                                                        topPadding =
+                                                            if (message.features.reply != null) 6.dp
+                                                            else 8.dp,
+                                                        bottomPadding = 2.dp,
+                                                    ) {}
+                                                },
+                                                footer = {
+                                                    Box(
+                                                        Modifier.padding(
+                                                            start = 12.dp,
+                                                            end = 10.dp,
+                                                            top = 1.dp,
+                                                            bottom = 6.dp,
+                                                        )
+                                                    ) {
+                                                        ActionFooter(
+                                                            id = message.id.toString(),
+                                                            outgoing = outgoing,
+                                                            open = menu,
+                                                            openChange = { menu = it },
+                                                            actions = gestures.actions,
+                                                            reactions = reactions,
+                                                            me = session.account,
+                                                            author = ::author,
+                                                            copyText = message.text,
+                                                            reply = quote,
+                                                            react = { emoji ->
+                                                                scope.launch {
+                                                                    try {
+                                                                        session.react(
+                                                                            requireNotNull(group),
+                                                                            message.id,
+                                                                            message.sender,
+                                                                            emoji,
+                                                                        )
+                                                                        actionError = false
+                                                                    } catch (
+                                                                        cancel:
+                                                                            kotlinx.coroutines.CancellationException) {
+                                                                        throw cancel
+                                                                    } catch (_: Exception) {
+                                                                        actionError = true
+                                                                    }
+                                                                }
+                                                            },
+                                                        ) {
+                                                            Text(
+                                                                status,
+                                                                style =
+                                                                    MaterialTheme.typography
+                                                                        .bodySmall,
+                                                            )
+                                                        }
+                                                    }
+                                                },
+                                            )
+                                        }
+                                        if (
+                                            outgoing &&
+                                                message.delivery in
+                                                    setOf(
+                                                        GroupDelivery.QUEUED,
+                                                        GroupDelivery.FAILED,
+                                                    )
+                                        )
+                                            TextButton(
+                                                onClick = {
+                                                    scope.launch { session.retry(message) }
+                                                },
+                                                enabled = !session.busy,
+                                            ) {
+                                                Text("Retry sending to everyone")
+                                            }
+                                        if (
+                                            message.delivery in
+                                                setOf(
+                                                    GroupDelivery.MEMBERSHIP_CHANGED,
+                                                    GroupDelivery.IDENTITY_CHANGED,
+                                                )
+                                        ) {
+                                            Text(
+                                                "This message wasn’t sent. Review Group info, then copy it into a new message when you’re ready.",
+                                                style = MaterialTheme.typography.bodyLarge,
+                                            )
+                                            TextButton(
+                                                onClick = {
+                                                    text = message.text
+                                                    session.draft(groupID, text)
+                                                }
+                                            ) {
+                                                Text("Copy to draft")
+                                            }
+                                        }
                                     }
-                                }
-                            }
-                            if (
-                                message.sender == session.account &&
-                                    message.delivery in
-                                        setOf(GroupDelivery.QUEUED, GroupDelivery.FAILED)
-                            )
-                                TextButton(
-                                    onClick = { scope.launch { session.retry(message) } },
-                                    enabled = !session.busy,
-                                ) {
-                                    Text("Retry sending to everyone")
-                                }
-                            if (
-                                message.delivery in
-                                    setOf(
-                                        GroupDelivery.MEMBERSHIP_CHANGED,
-                                        GroupDelivery.IDENTITY_CHANGED,
-                                    )
-                            ) {
-                                Text(
-                                    "This message wasn’t sent. Review Group info, then copy it into a new message when you’re ready.",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                TextButton(
-                                    onClick = {
-                                        text = message.text
-                                        session.draft(groupID, text)
+                                    if (reactions.isNotEmpty()) {
+                                        Box(
+                                            Modifier.align(
+                                                    if (outgoing) Alignment.TopStart
+                                                    else Alignment.TopEnd
+                                                )
+                                                .topOuterReactionBadge(outgoing)
+                                        ) {
+                                            AppliedReactionsBadge(
+                                                reactions = reactions,
+                                                author = ::author,
+                                                onOpenBar = { menu = true },
+                                            )
+                                        }
                                     }
-                                ) {
-                                    Text("Copy to draft")
                                 }
                             }
                         }
                     }
+                    ChatGesturesFloatingBanner(
+                        dismissed = gesturesGuideDismissed,
+                        composing = composerFocused,
+                        deferred = revealCueVisible || !foreground,
+                        onOpenGuide = { showGesturesGuide = true },
+                        onDismiss = {
+                            gesturesGuideDismissed = true
+                            ChatGesturesGuideStore.dismiss(session.store.vault)
+                        },
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
                 }
                 val readable =
                     messages
@@ -946,6 +1188,7 @@ internal fun GroupConversationScreen(
                     composerFocused,
                     deferred = list.isScrollInProgress,
                     foreground = foreground,
+                    onVisibilityChanged = { revealCueVisible = it },
                 )
                 if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
                     SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
@@ -974,9 +1217,21 @@ internal fun GroupConversationScreen(
                         shown,
                     )
                 }
-                if (session.isActive(groupID) && group?.role(session.account) != null)
+                if (session.isActive(groupID) && group?.role(session.account) != null) {
+                    val groupDensity = androidx.compose.ui.platform.LocalDensity.current
+                    val groupComposerPadding = OutlinedTextFieldDefaults.contentPadding()
+                    val minimumGroupComposerHeight =
+                        maxOf(
+                            OutlinedTextFieldDefaults.MinHeight,
+                            with(groupDensity) {
+                                resolvedComposeLineHeight(MaterialTheme.typography.bodyLarge)
+                            } +
+                                groupComposerPadding.calculateTopPadding() +
+                                groupComposerPadding.calculateBottomPadding(),
+                        )
                     Row(
                         Modifier.fillMaxWidth().padding(12.dp),
+                        verticalAlignment = Alignment.Bottom,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         OutlinedTextField(
@@ -985,12 +1240,18 @@ internal fun GroupConversationScreen(
                                 text = it
                                 session.draft(groupID, it)
                             },
-                            label = { Text(stringResource(R.string.group_field_message)) },
+                            textStyle =
+                                MaterialTheme.typography.bodyLarge.copy(
+                                    textDirection =
+                                        androidx.compose.ui.text.style.TextDirection.Content
+                                ),
+                            placeholder = { Text(stringResource(R.string.group_field_message)) },
                             maxLines = 6,
                             modifier =
-                                Modifier.weight(1f).focusRequester(inputFocus).onFocusChanged {
-                                    composerFocused = it.isFocused
-                                },
+                                Modifier.weight(1f)
+                                    .heightIn(min = minimumGroupComposerHeight)
+                                    .focusRequester(inputFocus)
+                                    .onFocusChanged { composerFocused = it.isFocused },
                         )
                         Button(
                             onClick = {
@@ -1011,7 +1272,7 @@ internal fun GroupConversationScreen(
                             Text(stringResource(R.string.media_send))
                         }
                     }
-                else
+                } else
                     Text(
                         "You’re no longer in this group. Saved messages remain on this device.",
                         style = MaterialTheme.typography.bodyLarge,
@@ -1019,6 +1280,13 @@ internal fun GroupConversationScreen(
                     )
             }
         }
+        MessageReactionOverlayHost(gestures)
+        if (showGesturesGuide)
+            ChatGesturesGuideDialog {
+                gesturesGuideDismissed = true
+                ChatGesturesGuideStore.dismiss(session.store.vault)
+                showGesturesGuide = false
+            }
     }
 }
 

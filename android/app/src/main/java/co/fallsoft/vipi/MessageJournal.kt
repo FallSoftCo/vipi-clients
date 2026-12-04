@@ -287,7 +287,8 @@ internal class MessageJournal(private val vault: MessageVault) {
                         if (attachments.isNotEmpty())
                             it.put("attachments", MessageAttachments.json(attachments))
                         if (features.reaction == null) vault.attachOwnAvatar(it, recipient, id)
-                        if (senderDevice != null) it.put("sender_device_id", senderDevice.toString())
+                        if (senderDevice != null)
+                            it.put("sender_device_id", senderDevice.toString())
                         features.writeWire(it)
                     }
                     .toString()
@@ -499,7 +500,11 @@ internal class MessageJournal(private val vault: MessageVault) {
     }
 
     fun queueSealedDeliveryReceiptInTransaction(id: UUID, peer: UUID) {
-        vault.put("sealed-delivery-receipt", id.toString(), peer.toString().toByteArray(Charsets.UTF_8))
+        vault.put(
+            "sealed-delivery-receipt",
+            id.toString(),
+            peer.toString().toByteArray(Charsets.UTF_8),
+        )
     }
 
     fun pendingSealedDeliveryReceipts(): Map<UUID, List<UUID>> = vault.transaction {

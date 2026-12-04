@@ -291,4 +291,64 @@ import VipiCore
         XCTAssertNil(collision)
         XCTAssertEqual(calls, ["water"])
     }
+
+    func testSingleWordMessagesProducePlayablePracticeSpeechIncludingTargetAndCognateWords() async throws {
+        let vault = try store()
+        let value = await owner(vault) { word, _ in
+            switch word.lowercased() {
+            case "chocolate": return "chocolate"
+            case "hola": return "hola"
+            case "good": return "bueno"
+            default: return "traducción"
+            }
+        }
+        defer { value.close() }
+
+        let cognate = try await message(value, "cognate-1", "Chocolate")
+        XCTAssertEqual(cognate.original, "Chocolate")
+        XCTAssertTrue(cognate.words?.isEmpty == true)
+        XCTAssertEqual(SpeechChunks.wordRanges(cognate.original, language: "es").count, 1)
+
+        let singleTranslated = try await message(value, "cap-1", "Good")
+        XCTAssertEqual(singleTranslated.words?.count, 1)
+        XCTAssertEqual(singleTranslated.practiceSpeech.map(\.text), ["bueno"])
+
+        // Standalone target-language messages detected via real MessageLanguage never call forward en->es
+        // or introduce words, and fall back to original meaning when es->en is not installed.
+        let noReverseDetect = ConversationImmersion(
+            modelStatus: { requested in requested == .init(source: "en", target: "es") ? .installed : .downloadable },
+            nativeTranslation: { word, pair in
+                XCTFail("Undownloaded reverse model must not translate '\(word)' via \(pair)")
+                return word
+            })
+        await noReverseDetect.configure(pair: .init(source: "en", target: "es"))
+        noReverseDetect.attachCache(vault)
+        defer { noReverseDetect.close() }
+
+        for (index, word) in ["Hola", "Gracias", "Bueno", "Sí"].enumerated() {
+            let result = try await message(noReverseDetect, "target-\(index)", word)
+            XCTAssertEqual(result.inputLanguage, "es")
+            XCTAssertNil(result.words)
+            XCTAssertEqual(result.meaningText, word)
+            XCTAssertEqual(result.practiceSpeech.map(\.text), [word])
+        }
+
+        // When the reverse model IS installed, single-word target messages reverse-translate meaningText
+        // via es->en while preserving practiceSpeech and never calling en->es.
+        let reverseVault = try store()
+        let withReverse = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            nativeTranslation: { word, pair in
+                XCTAssertEqual(pair, .init(source: "es", target: "en"))
+                return "mean(\(word))"
+            })
+        await withReverse.configure(pair: .init(source: "en", target: "es"))
+        withReverse.attachCache(reverseVault)
+        defer { withReverse.close() }
+        let hola = try await message(withReverse, "target-rev-0", "Hola")
+        XCTAssertEqual(hola.inputLanguage, "es")
+        XCTAssertEqual(hola.practiceText, "Hola")
+        XCTAssertEqual(hola.meaningText, "mean(Hola)")
+        XCTAssertEqual(hola.practiceSpeech.map(\.text), ["Hola"])
+    }
 }

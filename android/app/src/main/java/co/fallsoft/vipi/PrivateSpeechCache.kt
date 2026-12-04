@@ -75,6 +75,7 @@ internal object PrivateSpeechCache {
 
     fun erase(context: Context) =
         synchronized(gate) {
+            WarmTtsPool.clearForRoot(context)
             val root = File(context.cacheDir, "vipi-speech")
             leases.filter { it.base == root }.toList().forEach { it.close() }
             // Includes legacy flat-cache audio and abandoned files from a previous process.

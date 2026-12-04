@@ -1,6 +1,108 @@
 import Foundation
 import NaturalLanguage
 
+enum ScriptKind: Hashable {
+    case latin, arabic, cyrillic, devanagari, bengali, gujarati, kannada, tamil, telugu, greek, hebrew, georgian,
+        hangul,
+        kana, han, thai, other
+
+    static func of(_ scalar: Unicode.Scalar) -> ScriptKind? {
+        guard CharacterSet.letters.contains(scalar) else { return nil }
+        switch scalar.value {
+        case 0x0041...0x024F, 0x1E00...0x1EFF, 0x2C60...0x2C7F, 0xA720...0xA7FF:
+            return .latin
+        case 0x0370...0x03FF, 0x1F00...0x1FFF:
+            return .greek
+        case 0x0400...0x052F, 0x2DE0...0x2DFF, 0xA640...0xA69F:
+            return .cyrillic
+        case 0x0590...0x05FF, 0xFB1D...0xFB4F:
+            return .hebrew
+        case 0x0600...0x06FF, 0x0750...0x077F, 0x08A0...0x08FF, 0xFB50...0xFDFF, 0xFE70...0xFEFF:
+            return .arabic
+        case 0x0900...0x097F:
+            return .devanagari
+        case 0x0980...0x09FF:
+            return .bengali
+        case 0x0A80...0x0AFF:
+            return .gujarati
+        case 0x0B80...0x0BFF:
+            return .tamil
+        case 0x0C00...0x0C7F:
+            return .telugu
+        case 0x0C80...0x0CFF:
+            return .kannada
+        case 0x0E00...0x0E7F:
+            return .thai
+        case 0x10A0...0x10FF, 0x2D00...0x2D2F:
+            return .georgian
+        case 0x1100...0x11FF, 0x3130...0x318F, 0xA960...0xA97F, 0xAC00...0xD7AF, 0xD7B0...0xD7FF:
+            return .hangul
+        case 0x3040...0x309F, 0x30A0...0x30FF, 0x31F0...0x31FF, 0xFF65...0xFF9F:
+            return .kana
+        case 0x3400...0x4DBF, 0x4E00...0x9FFF, 0xF900...0xFAFF, 0x20000...0x2A6DF:
+            return .han
+        default:
+            return .other
+        }
+    }
+
+    static func primary(for language: String) -> ScriptKind {
+        switch LocalLanguageCatalog.canonicalCode(language) {
+        case "ar", "fa", "ur": return .arabic
+        case "ru", "uk", "bg", "be", "mk": return .cyrillic
+        case "hi", "mr": return .devanagari
+        case "bn": return .bengali
+        case "gu": return .gujarati
+        case "kn": return .kannada
+        case "ta": return .tamil
+        case "te": return .telugu
+        case "el": return .greek
+        case "he": return .hebrew
+        case "ka": return .georgian
+        case "ko": return .hangul
+        case "ja": return .kana
+        case "zh": return .han
+        case "th": return .thai
+        default: return .latin
+        }
+    }
+
+    static func hasDistinctScripts(source: String, target: String) -> Bool {
+        let s = LocalLanguageCatalog.canonicalCode(source)
+        let t = LocalLanguageCatalog.canonicalCode(target)
+        if Set([s, t]) == ["zh", "ja"] { return false }
+        return primary(for: s) != primary(for: t)
+    }
+
+    static func containsLetters(_ text: String, matching language: String) -> Bool {
+        let canonical = LocalLanguageCatalog.canonicalCode(language)
+        if canonical == "ja" {
+            return text.unicodeScalars.contains {
+                let kind = of($0)
+                return kind == .kana || kind == .han
+            }
+        }
+        let target = primary(for: canonical)
+        return text.unicodeScalars.contains { of($0) == target }
+    }
+
+    static func containsNonLatinLetters(_ text: String) -> Bool {
+        text.unicodeScalars.contains {
+            guard let kind = of($0) else { return false }
+            return kind != .latin
+        }
+    }
+
+    static func containsAnyLetter(_ text: String) -> Bool {
+        text.unicodeScalars.contains { of($0) != nil }
+    }
+}
+
+struct SentenceSpan {
+    let range: Range<String.Index>
+    let text: String
+}
+
 /// Native classification is advisory: the caller falls back to the configured
 /// source whenever this device cannot identify short or ambiguous text.
 @MainActor final class MessageLanguage {
@@ -14,5 +116,258 @@ import NaturalLanguage
         try Task.checkCancellation()
         guard let code = recognizer.dominantLanguage?.rawValue else { return nil }
         return LocalLanguageCatalog.canonicalCode(code)
+    }
+
+    func matchesShortTarget(_ text: String, target: String, source: String? = nil) -> Bool {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.utf8.count <= 32_768 else { return false }
+        let recognizer = NLLanguageRecognizer()
+        recognizer.processString(trimmed)
+        let targetCode = LocalLanguageCatalog.canonicalCode(target)
+        let sourceCode = source.map(LocalLanguageCatalog.canonicalCode)
+        let distinctScript = ScriptKind.containsNonLatinLetters(trimmed)
+        if let sourceCode, ScriptKind.hasDistinctScripts(source: sourceCode, target: targetCode) {
+            let hasSourceScript = ScriptKind.containsLetters(trimmed, matching: sourceCode)
+            let hasTargetScript = ScriptKind.containsLetters(trimmed, matching: targetCode)
+            if hasSourceScript && hasTargetScript { return false }
+        }
+        let hypotheses = recognizer.languageHypotheses(withMaximum: 4)
+        var targetScore = 0.0
+        var sourceScore = 0.0
+        for (language, score) in hypotheses {
+            let code = LocalLanguageCatalog.canonicalCode(language.rawValue)
+            if code == targetCode { targetScore = max(targetScore, score) }
+            if let sourceCode, code == sourceCode { sourceScore = max(sourceScore, score) }
+        }
+        if let dominant = recognizer.dominantLanguage?.rawValue,
+            LocalLanguageCatalog.canonicalCode(dominant) == targetCode,
+            distinctScript,
+            sourceScore < 0.15
+        {
+            return true
+        }
+        if let sourceCode, sourceScore >= 0.20, !distinctScript {
+            return false
+        }
+        let hasDiacritic = trimmed.unicodeScalars.contains { !$0.isASCII && CharacterSet.letters.contains($0) }
+        let threshold = (hasDiacritic || distinctScript) ? 0.35 : 0.45
+        if targetScore < threshold { return false }
+        if sourceCode != nil && !distinctScript && targetScore <= sourceScore + 0.15 { return false }
+        return true
+    }
+
+    static func sentenceSpans(in text: String) -> [SentenceSpan] {
+        guard !text.isEmpty else { return [] }
+        var spans: [SentenceSpan] = []
+        var lineStart = text.startIndex
+        func appendSentences(in range: Range<String.Index>) {
+            let tokenizer = NLTokenizer(unit: .sentence)
+            tokenizer.string = text
+            var count = 0
+            func appendTrimmed(_ r: Range<String.Index>) {
+                var s = r.lowerBound, e = r.upperBound
+                while s < e && text[s].isWhitespace { s = text.index(after: s) }
+                while e > s && text[text.index(before: e)].isWhitespace { e = text.index(before: e) }
+                if s < e {
+                    spans.append(SentenceSpan(range: s..<e, text: String(text[s..<e])))
+                    count += 1
+                }
+            }
+            tokenizer.enumerateTokens(in: range) { sentenceRange, _ in
+                appendTrimmed(sentenceRange)
+                return true
+            }
+            if count == 0 {
+                appendTrimmed(range)
+            }
+        }
+        var cursor = text.startIndex
+        while cursor < text.endIndex {
+            if text[cursor].isNewline {
+                if lineStart < cursor { appendSentences(in: lineStart..<cursor) }
+                while cursor < text.endIndex && text[cursor].isNewline {
+                    cursor = text.index(after: cursor)
+                }
+                lineStart = cursor
+            } else {
+                cursor = text.index(after: cursor)
+            }
+        }
+        if lineStart < text.endIndex { appendSentences(in: lineStart..<text.endIndex) }
+        return spans.isEmpty ? [SentenceSpan(range: text.startIndex..<text.endIndex, text: text)] : spans
+    }
+
+    func classifySegment(
+        _ segment: String, source: String, target: String,
+        customIdentify: ((String) async throws -> String?)? = nil
+    ) async -> String {
+        let trimmed = segment.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, ScriptKind.containsAnyLetter(trimmed) else { return source }
+        let sourceCode = LocalLanguageCatalog.canonicalCode(source)
+        let targetCode = LocalLanguageCatalog.canonicalCode(target)
+        let distinctScripts = ScriptKind.hasDistinctScripts(source: sourceCode, target: targetCode)
+        let hasSourceScript = ScriptKind.containsLetters(trimmed, matching: sourceCode)
+        let hasTargetScript = ScriptKind.containsLetters(trimmed, matching: targetCode)
+        let hasNonLatin = ScriptKind.containsNonLatinLetters(trimmed)
+
+        func tokenCount(language: String) -> Int {
+            let tokenizer = NLTokenizer(unit: .word)
+            tokenizer.string = trimmed
+            tokenizer.setLanguage(NLLanguage(rawValue: language))
+            var count = 0
+            tokenizer.enumerateTokens(in: trimmed.startIndex..<trimmed.endIndex) { range, _ in
+                if trimmed[range].unicodeScalars.contains(where: CharacterSet.letters.contains) {
+                    count += 1
+                }
+                return count < 3
+            }
+            return count
+        }
+
+        if distinctScripts {
+            if hasSourceScript && hasTargetScript { return sourceCode }
+            if hasTargetScript && !hasSourceScript {
+                let targetTokens = tokenCount(language: targetCode)
+                if customIdentify == nil {
+                    if matchesShortTarget(trimmed, target: targetCode, source: sourceCode) {
+                        return targetCode
+                    }
+                    if !hasNonLatin && targetTokens < 3 {
+                        let recognizer = NLLanguageRecognizer()
+                        recognizer.processString(trimmed)
+                        let dominant = recognizer.dominantLanguage.map {
+                            LocalLanguageCatalog.canonicalCode($0.rawValue)
+                        }
+                        if dominant == nil || dominant == targetCode { return targetCode }
+                    }
+                    if targetTokens >= 3, !hasNonLatin {
+                        let recognizer = NLLanguageRecognizer()
+                        recognizer.processString(trimmed)
+                        let hyps = recognizer.languageHypotheses(withMaximum: 4)
+                        if let best = recognizer.dominantLanguage.map({
+                            LocalLanguageCatalog.canonicalCode($0.rawValue)
+                        }),
+                            best != sourceCode, best != targetCode,
+                            LocalLanguageCatalog.codes.contains(best)
+                        {
+                            let bestScore =
+                                hyps.first {
+                                    LocalLanguageCatalog.canonicalCode($0.key.rawValue) == best
+                                }?.value ?? 0
+                            let tScore =
+                                hyps.first {
+                                    LocalLanguageCatalog.canonicalCode($0.key.rawValue) == targetCode
+                                }?.value ?? 0
+                            if bestScore >= 0.75 && bestScore > tScore + 0.25 { return best }
+                        }
+                        if recognizer.dominantLanguage.map({ LocalLanguageCatalog.canonicalCode($0.rawValue) })
+                            == targetCode
+                        {
+                            return targetCode
+                        }
+                    }
+                    return sourceCode
+                } else {
+                    let cand = (try? await customIdentify?(trimmed)).map(LocalLanguageCatalog.canonicalCode)
+                    if cand == targetCode { return targetCode }
+                    if let cand, cand != sourceCode, LocalLanguageCatalog.codes.contains(cand), targetTokens >= 3 {
+                        return cand
+                    }
+                    return cand == nil ? sourceCode : targetCode
+                }
+            }
+            if !hasSourceScript && !hasTargetScript {
+                // Third non-Latin script message in a distinct pair (e.g. Arabic in en->ja)
+                let cand: String?
+                if let customIdentify {
+                    cand = (try? await customIdentify(trimmed)).map(LocalLanguageCatalog.canonicalCode)
+                } else {
+                    cand = try? await identify(trimmed)
+                }
+                if let cand, cand != sourceCode, LocalLanguageCatalog.codes.contains(cand),
+                    hasNonLatin || tokenCount(language: sourceCode) >= 3
+                {
+                    return cand
+                }
+                return sourceCode
+            }
+            // hasSourceScript && !hasTargetScript
+            if tokenCount(language: sourceCode) >= 3 {
+                if let customIdentify {
+                    let cand = (try? await customIdentify(trimmed)).map(LocalLanguageCatalog.canonicalCode)
+                    if let cand, cand != sourceCode, cand != targetCode, LocalLanguageCatalog.codes.contains(cand) {
+                        return cand
+                    }
+                } else {
+                    let recognizer = NLLanguageRecognizer()
+                    recognizer.processString(trimmed)
+                    let hyps = recognizer.languageHypotheses(withMaximum: 4)
+                    if let best = recognizer.dominantLanguage.map({ LocalLanguageCatalog.canonicalCode($0.rawValue) }),
+                        best != sourceCode, best != targetCode, LocalLanguageCatalog.codes.contains(best)
+                    {
+                        let bestScore =
+                            hyps.first {
+                                LocalLanguageCatalog.canonicalCode($0.key.rawValue) == best
+                            }?.value ?? 0
+                        let sScore =
+                            hyps.first {
+                                LocalLanguageCatalog.canonicalCode($0.key.rawValue) == sourceCode
+                            }?.value ?? 0
+                        if bestScore >= 0.75 && bestScore > sScore + 0.25 { return best }
+                    }
+                }
+            }
+            return sourceCode
+        }
+
+        // Same script pair (typically Latin<->Latin, or zh<->ja).
+        if hasNonLatin {
+            let cand: String?
+            if let customIdentify {
+                cand = (try? await customIdentify(trimmed)).map(LocalLanguageCatalog.canonicalCode)
+            } else {
+                cand = try? await identify(trimmed)
+            }
+            if let cand, LocalLanguageCatalog.codes.contains(cand) {
+                return cand
+            }
+            return sourceCode
+        }
+
+        let count = tokenCount(language: sourceCode)
+        if let customIdentify {
+            let cand = (try? await customIdentify(trimmed)).map(LocalLanguageCatalog.canonicalCode)
+            if cand == targetCode { return targetCode }
+            if let cand, cand != sourceCode, LocalLanguageCatalog.codes.contains(cand), count >= 3 {
+                return cand
+            }
+            return sourceCode
+        }
+
+        if matchesShortTarget(trimmed, target: targetCode, source: sourceCode) {
+            return targetCode
+        }
+        if count >= 3 {
+            let recognizer = NLLanguageRecognizer()
+            recognizer.processString(trimmed)
+            let hyps = recognizer.languageHypotheses(withMaximum: 4)
+            let sScore = hyps.first { LocalLanguageCatalog.canonicalCode($0.key.rawValue) == sourceCode }?.value ?? 0
+            let tScore = hyps.first { LocalLanguageCatalog.canonicalCode($0.key.rawValue) == targetCode }?.value ?? 0
+            if tScore >= 0.50 && sScore < 0.20 && tScore > sScore + 0.15 {
+                return targetCode
+            }
+            if let best = recognizer.dominantLanguage.map({ LocalLanguageCatalog.canonicalCode($0.rawValue) }),
+                best != sourceCode, best != targetCode, LocalLanguageCatalog.codes.contains(best)
+            {
+                let bestScore =
+                    hyps.first {
+                        LocalLanguageCatalog.canonicalCode($0.key.rawValue) == best
+                    }?.value ?? 0
+                if bestScore >= 0.75 && bestScore > sScore + 0.25 && bestScore > tScore + 0.25 {
+                    return best
+                }
+            }
+        }
+        return sourceCode
     }
 }

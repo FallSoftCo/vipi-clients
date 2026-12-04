@@ -157,6 +157,7 @@ struct AuthenticatedChatProfile: Decodable {
     private(set) var blockedPeers = Set<UUID>()
     private(set) var revision = 0
     var notice: String?
+    private(set) var lastProfileErrorCode: String?
     private var syncAgain = false
     private var events: ForegroundEvents?
     private var activity: ChatActivityEvents?
@@ -683,10 +684,17 @@ struct AuthenticatedChatProfile: Decodable {
         busy = false
         if ready { await synchronize() }
     }
+    func clearProfileNotice() {
+        notice = nil
+        lastProfileErrorCode = nil
+    }
+
     func createProfile(username: String, name: String) async {
         guard !busy, !closed else { return }
         busy = true
         notice = nil
+        lastProfileErrorCode = nil
+        var profileSaved = false
         do {
             let value: AuthenticatedChatProfile = try await request(
                 "PUT", "/v1/me",
@@ -694,9 +702,26 @@ struct AuthenticatedChatProfile: Decodable {
                     "username": username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
                     "display_name": name
                 ]))
+            profileSaved = true
             try openAuthenticatedProfile(value)
             try await provision()
-        } catch is CancellationError {} catch { notice = Self.explanation(error) }
+        } catch is CancellationError {} catch {
+            let normalizedFailure: Error
+            if !profileSaved, let failure = error as? ServiceFailure {
+                if failure.code == "username_taken" || (failure.status == 409 && failure.code == "service_unavailable")
+                {
+                    normalizedFailure = ServiceFailure(status: failure.status, code: "username_unavailable")
+                } else if failure.status == 422 && failure.code == "service_unavailable" {
+                    normalizedFailure = ServiceFailure(status: failure.status, code: "invalid_username")
+                } else {
+                    normalizedFailure = error
+                }
+            } else {
+                normalizedFailure = error
+            }
+            lastProfileErrorCode = (normalizedFailure as? ServiceFailure)?.code
+            notice = Self.explanation(normalizedFailure)
+        }
         busy = false
         if ready { await synchronize() }
     }
@@ -852,6 +877,7 @@ struct AuthenticatedChatProfile: Decodable {
         _ = try core.keys.establish(
             peer: response.user_id, requestID: response.request_id, response: current, replacing: candidate)
         changedIdentities.remove(response.user_id)
+        notice = nil
         try reload()
         await synchronize()
     }
@@ -906,7 +932,10 @@ struct AuthenticatedChatProfile: Decodable {
         return value
     }
     func createInvitation() async throws -> URL {
-        struct Created: Decodable { let url: URL; let expires_at: String }
+        struct Created: Decodable {
+            let url: URL
+            let expires_at: String
+        }
         guard let account = profile?.id, ready, !needsReauthentication else { throw CancellationError() }
         do {
             let response: Created = try await request("POST", "/v1/invitations")
@@ -937,13 +966,17 @@ struct AuthenticatedChatProfile: Decodable {
     }
 
     func claimInvitation(_ invite: InvitationContinuation, isCurrent: () -> Bool) async throws -> UUID {
-        struct Claimed: Decodable { let inviter: ChatProfile?; let status: String? }
+        struct Claimed: Decodable {
+            let inviter: ChatProfile?
+            let status: String?
+        }
         guard invite.owner == userID, let account = profile?.id, ready, !needsReauthentication, let vault,
             isCurrent()
         else { throw CancellationError() }
         let response: Claimed = try await request("POST", "/v1/invitations/claim", body: body(["token": invite.token]))
         guard let peer = response.inviter else {
-            throw ServiceFailure(status: 202, code: response.status == "awaiting_inviter" ? "awaiting_inviter" : "invalid_response")
+            throw ServiceFailure(
+                status: 202, code: response.status == "awaiting_inviter" ? "awaiting_inviter" : "invalid_response")
         }
         guard profile?.id == account, self.vault === vault, ready, !needsReauthentication, isCurrent()
         else { throw CancellationError() }
@@ -1263,6 +1296,7 @@ struct AuthenticatedChatProfile: Decodable {
         defer { syncing = false }
         repeat {
             syncAgain = false
+            var passHadNotice = false
             do {
                 var cursor: String? = nil
                 var seenCursors = Set<String>()
@@ -1331,11 +1365,13 @@ struct AuthenticatedChatProfile: Decodable {
                             if let senderID = core.peekSenderUUID(item) {
                                 try recordIdentityChange(senderID)
                             }
+                            passHadNotice = true
                             notice = String(
                                 localized:
                                     "A friend’s encryption keys changed. Review their encryption details before continuing."
                             )
                         } catch {
+                            passHadNotice = true
                             notice = String(
                                 localized:
                                     "A message couldn’t be opened securely. Your existing conversations are saved.")
@@ -1381,7 +1417,9 @@ struct AuthenticatedChatProfile: Decodable {
                         }
                     } catch {}
                 }
-                let pendingDraftList = try core.journal.pendingDrafts(now: now).sorted(by: { $0.createdAt < $1.createdAt })
+                let pendingDraftList = try core.journal.pendingDrafts(now: now).sorted(by: {
+                    $0.createdAt < $1.createdAt
+                })
                 for draft in pendingDraftList {
                     do {
                         if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
@@ -1401,6 +1439,7 @@ struct AuthenticatedChatProfile: Decodable {
                             attachments: draft.attachments ?? [], features: draft.features,
                             senderName: profile?.display_name)
                     } catch is CancellationError { throw CancellationError() } catch {
+                        passHadNotice = true
                         notice = Self.explanation(error)
                     }
                 }
@@ -1431,6 +1470,7 @@ struct AuthenticatedChatProfile: Decodable {
                         if saved.features?.reaction != nil
                             && ["chat_features_unavailable", "chat_features_backlog_full"].contains(error.code)
                         {
+                            passHadNotice = true
                             notice = Self.explanation(error)
                         }
                         if let state = Self.terminalSendState(error) {
@@ -1438,6 +1478,7 @@ struct AuthenticatedChatProfile: Decodable {
                         } else if !["recipient_queue_full", "chat_features_backlog_full"].contains(error.code) {
                             throw error
                         }
+                        passHadNotice = true
                         notice = Self.explanation(error)
                     }
                 }
@@ -1457,6 +1498,7 @@ struct AuthenticatedChatProfile: Decodable {
                         { break }
                     }
                 }
+                if !passHadNotice && changedIdentities.isEmpty { notice = nil }
             } catch is CancellationError { break } catch {
                 notice = Self.explanation(error)
                 break
@@ -1646,11 +1688,14 @@ struct AuthenticatedChatProfile: Decodable {
     static func explanation(_ error: Error) -> String {
         if let failure = error as? ServiceFailure {
             switch failure.code {
-            case "username_unavailable": return String(localized: "That username isn’t available. Try another.")
+            case "username_unavailable", "username_taken":
+                return String(localized: "That username isn’t available. Try another.")
             case "person_not_found":
                 return String(localized: "No one was found with that username. Check the spelling with your friend.")
             case "invalid_username":
                 return String(localized: "Use 3–24 letters, numbers or underscores, starting with a letter.")
+            case "invalid_display_name", "display_name_too_long":
+                return String(localized: "Enter a valid name (up to 80 characters).")
             case "own_username":
                 return String(localized: "That’s your username. Enter your friend’s username to start a conversation.")
             case "service_not_available":

@@ -170,7 +170,9 @@ internal class GroupsSession(
         val resolved = GroupTitleCrypto.resolve(raw, store.vault)
         val value =
             if (resolved.title.isEmpty()) {
-                resolved.copy(title = group(raw.id)?.title?.takeIf { it.isNotEmpty() } ?: "Encrypted group")
+                resolved.copy(
+                    title = group(raw.id)?.title?.takeIf { it.isNotEmpty() } ?: "Encrypted group"
+                )
             } else resolved
         store.save(value)
         groups = groups.filter { it.id != value.id } + value
@@ -331,8 +333,7 @@ internal class GroupsSession(
         if (keyRecord != null) {
             try {
                 preparePeer(user)
-                val pkg =
-                    GroupInviteTitlePackage(group.id, group.epoch, group.title, keyRecord.key)
+                val pkg = GroupInviteTitlePackage(group.id, group.epoch, group.title, keyRecord.key)
                 val sealed =
                     requireNotNull(
                         crypto.messagingCore.encryptOpaqueSealed(
@@ -340,7 +341,9 @@ internal class GroupsSession(
                             user,
                             System.currentTimeMillis(),
                         )
-                    ) { "Sender certificate unavailable for encrypted group invitation." }
+                    ) {
+                        "Sender certificate unavailable for encrypted group invitation."
+                    }
                 fields["encrypted_title"] = java.util.Base64.getEncoder().encodeToString(sealed)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
@@ -361,8 +364,7 @@ internal class GroupsSession(
                 "PATCH",
                 fields =
                     mapOf(
-                        "encrypted_title" to
-                            java.util.Base64.getEncoder().encodeToString(encrypted)
+                        "encrypted_title" to java.util.Base64.getEncoder().encodeToString(encrypted)
                     ),
                 titleKey = newKey,
             )
@@ -805,7 +807,8 @@ internal class GroupsSession(
                                 .toSet()
                                 .containsAll(previous.members)
                     )
-                    val titleKey = GroupTitleCrypto.loadRecordInTransaction(group.id, store.vault)?.key
+                    val titleKey =
+                        GroupTitleCrypto.loadRecordInTransaction(group.id, store.vault)?.key
                     val change =
                         GroupRosterTransition(
                             account,
@@ -984,11 +987,16 @@ internal class GroupsSession(
                 val resolved =
                     GroupTitleCrypto.resolveInTransaction(raw, store.vault).let {
                         if (it.title.isEmpty()) {
-                            it.copy(title = group(raw.id)?.title?.takeIf { t -> t.isNotEmpty() } ?: "Encrypted group")
+                            it.copy(
+                                title =
+                                    group(raw.id)?.title?.takeIf { t -> t.isNotEmpty() }
+                                        ?: "Encrypted group"
+                            )
                         } else it
                     }
                 val saved = store.snapshotsInTransaction().firstOrNull { it.id == resolved.id }
-                if (saved == null || resolved.epoch >= saved.epoch) store.saveInTransaction(resolved)
+                if (saved == null || resolved.epoch >= saved.epoch)
+                    store.saveInTransaction(resolved)
             }
             store.saveActiveIDsInTransaction(
                 active

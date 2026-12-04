@@ -30,17 +30,22 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
@@ -83,28 +88,91 @@ internal class FullMessageGestures {
 
     private data class Hit(val bounds: Rect, val play: () -> Unit)
 
+    private data class QuoteHit(val bounds: Rect, val jump: (() -> Unit)?)
+
     private val messages = mutableMapOf<String, Hit>()
+    private val bubbleBounds = mutableMapOf<String, Rect>()
+    private val quotes = mutableMapOf<String, QuoteHit>()
     private val alternateReadings = mutableStateMapOf<String, Boolean>()
+    private val languageToggles = mutableStateMapOf<String, () -> Unit>()
     val canSwitchScript: Boolean
         get() = alternateReadings.values.any { it }
 
+    val canToggleLanguage: Boolean
+        get() = languageToggles.isNotEmpty()
+
     fun register(id: String, bounds: Rect, play: () -> Unit) {
         messages[id] = Hit(bounds, play)
+    }
+
+    fun registerBubble(id: String, bounds: Rect) {
+        bubbleBounds[id] = bounds
+    }
+
+    fun removeBubble(id: String) {
+        bubbleBounds.remove(id)
+        quotes.remove(id)
+    }
+
+    fun registerQuote(id: String, bounds: Rect, jump: (() -> Unit)? = null) {
+        quotes[id] = QuoteHit(bounds, jump)
+    }
+
+    fun removeQuote(id: String) {
+        quotes.remove(id)
     }
 
     fun readingAvailable(id: String, available: Boolean) {
         if (alternateReadings[id] != available) alternateReadings[id] = available
     }
 
+    fun languageToggle(id: String, toggle: (() -> Unit)?) {
+        if (toggle == null) {
+            languageToggles.remove(id)
+        } else {
+            languageToggles[id] = toggle
+        }
+    }
+
     fun remove(id: String) {
         messages.remove(id)
         alternateReadings.remove(id)
+        languageToggles.remove(id)
         translated.remove(id)
         onscreen.remove(id)
     }
 
     fun tap(position: Offset) {
-        messages.values.lastOrNull { it.bounds.contains(position) }?.play?.invoke()
+        val quote = quotes.values.lastOrNull { it.bounds.contains(position) }
+        if (quote != null) {
+            quote.jump?.invoke()
+            return
+        }
+        messages.entries
+            .lastOrNull { (id, hit) -> (bubbleBounds[id] ?: hit.bounds).contains(position) }
+            ?.value
+            ?.play
+            ?.invoke()
+    }
+
+    fun doubleTap(position: Offset) {
+        val id =
+            messages.entries
+                .lastOrNull { (entryID, hit) ->
+                    (bubbleBounds[entryID] ?: hit.bounds).contains(position)
+                }
+                ?.key ?: bubbleBounds.entries.lastOrNull { it.value.contains(position) }?.key
+        if (id != null) {
+            if (alternateReadings[id] == true) {
+                toggleScript()
+                return
+            }
+            languageToggles[id]?.let {
+                it()
+                return
+            }
+        }
+        if (canSwitchScript) toggleScript()
     }
 
     fun toggleScript() {
@@ -115,8 +183,15 @@ internal class FullMessageGestures {
 }
 
 @Composable
+internal fun Modifier.registerBubblePlayback(gestures: FullMessageGestures, id: String): Modifier {
+    DisposableEffect(gestures, id) { onDispose { gestures.removeBubble(id) } }
+    return onGloballyPositioned { gestures.registerBubble(id, it.boundsInWindow()) }
+}
+
+@Composable
 internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier {
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    val haptic = LocalHapticFeedback.current
     val reveal = stringResource(R.string.full_translation_meaning)
     val practice =
         stringResource(
@@ -125,6 +200,8 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
         )
     val script = stringResource(R.string.full_translation_script)
     val reading = stringResource(R.string.full_translation_reading)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val density = LocalDensity.current
     DisposableEffect(state) { onDispose { state.held = false } }
     return transcriptSwipes(state.actions)
         .onGloballyPositioned { coordinates = it }
@@ -152,7 +229,8 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
                     )
             }
         }
-        .pointerInput(state) {
+        .pointerInput(state, rtl, state.canSwitchScript, state.canToggleLanguage) {
+            val doubleTapEnabled = state.canSwitchScript || state.canToggleLanguage
             detectTapGestures(
                 onPress = {
                     try {
@@ -161,11 +239,36 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
                         state.held = false
                     }
                 },
-                onLongPress = { state.showOriginal(byTouch = true) },
-                onDoubleTap = { state.toggleScript() },
-                // detectTapGestures delays this until the double-tap window ends:
-                // double/long press never also dispatches practice audio.
+                onLongPress = { point ->
+                    state.showOriginal(byTouch = true)
+                    coordinates
+                        ?.takeIf { it.isAttached }
+                        ?.let { coords ->
+                            val windowPoint = coords.localToWindow(point)
+                            val hit = state.actions.hitReactionCornerAt(windowPoint, rtl, density)
+                            if (hit != null) {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                hit.actions()
+                            } else if (state.actions.overlay != null) {
+                                state.actions.overlay = null
+                            }
+                        }
+                },
+                onDoubleTap =
+                    if (doubleTapEnabled) {
+                        { point ->
+                            val windowPoint =
+                                coordinates?.takeIf { it.isAttached }?.localToWindow(point)
+                            if (windowPoint != null) state.doubleTap(windowPoint)
+                            else if (state.canSwitchScript) state.toggleScript()
+                        }
+                    } else null,
+                // detectTapGestures delays this until the double-tap window only
+                // when double-tap script or language switching is active.
                 onTap = { point ->
+                    if (state.actions.overlay != null) {
+                        state.actions.overlay = null
+                    }
                     coordinates
                         ?.takeIf { it.isAttached }
                         ?.let { state.tap(it.localToWindow(point)) }
@@ -211,6 +314,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
     var reveal: (() -> Unit)? = null
     var practice: (() -> Unit)? = null
     var script: (() -> Unit)? = null
+    var switchLanguage: (() -> Unit)? = null
 
     init {
         setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
@@ -398,6 +502,13 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
                     ),
                 )
             )
+        else if (switchLanguage != null)
+            info.addAction(
+                AccessibilityNodeInfo.AccessibilityAction(
+                    LANGUAGE,
+                    context.getString(R.string.full_translation_switch_language),
+                )
+            )
         info.addAction(
             AccessibilityNodeInfo.AccessibilityAction(
                 AccessibilityNodeInfo.ACTION_COPY,
@@ -426,6 +537,11 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
                 callback()
                 return true
             }
+            LANGUAGE -> {
+                val callback = switchLanguage ?: return false
+                callback()
+                return true
+            }
             AccessibilityNodeInfo.ACTION_COPY -> {
                 context
                     .getSystemService(ClipboardManager::class.java)
@@ -440,6 +556,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         private const val REVEAL = 0x02010001
         private const val PRACTICE = 0x02010002
         private const val SCRIPT = 0x02010003
+        private const val LANGUAGE = 0x02010004
     }
 }
 
@@ -453,6 +570,9 @@ internal fun FullMessageBubble(
     accessibilityContext: String? = null,
     previewOriginal: Boolean = false,
     lesson: FullMessageTranslation? = null,
+    horizontalPadding: androidx.compose.ui.unit.Dp = 15.dp,
+    topPadding: androidx.compose.ui.unit.Dp = EmbeddedMessageVerticalPadding,
+    bottomPadding: androidx.compose.ui.unit.Dp = EmbeddedMessageVerticalPadding,
     metadata: @Composable () -> Unit,
 ) {
     val visibleTextPx = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.toPx() }
@@ -471,6 +591,9 @@ internal fun FullMessageBubble(
         }
     SideEffect {
         if (value != null) {
+            if (prepared.values.any { it.inputLanguage != value.inputLanguage }) {
+                prepared.clear()
+            }
             prepared[value.mode] = value
             lastReadyMode = value.mode
         }
@@ -483,7 +606,26 @@ internal fun FullMessageBubble(
     val spokenInk = palette.spokenInk.toArgb()
     val wordColor = palette.practiceFill.toArgb()
     val wordInk = palette.practiceInk.toArgb()
-    LaunchedEffect(translation, id, text, lesson) {
+    var isVisibleInViewport by remember { mutableStateOf(false) }
+    LaunchedEffect(
+        translation,
+        id,
+        text,
+        lesson,
+        translation.modelRevision,
+        translation.overrideRevision,
+        isVisibleInViewport,
+    ) {
+        if (
+            lesson == null &&
+                (isVisibleInViewport ||
+                    translation.modelRevision > 0 ||
+                    translation.overrideRevision > 0)
+        ) {
+            translation.enqueue(id, text)
+        }
+    }
+    LaunchedEffect(translation, id, text, lesson, translation.overrideRevision) {
         if (lesson == null) translation.enqueue(id, text)
     }
     val targetMode =
@@ -513,21 +655,47 @@ internal fun FullMessageBubble(
         } else value ?: prepared[targetMode]
     val alternateReading =
         face?.practiceReading?.let { it.isNotBlank() && it != face.practiceText } == true
+    val canPlaySingleWord =
+        remember(text, translation.target) {
+            MessageSpeech.lexicalRanges(text, translation.target).size == 1
+        }
+    val canPlayFace = face?.words?.isEmpty() != true || canPlaySingleWord
     val play by rememberUpdatedState {
-        if (face?.words?.isEmpty() != true) {
+        if (canPlayFace) {
             audio.manual(id, text, face)
         }
     }
+    LaunchedEffect(isVisibleInViewport, face, speech.state, lesson, gestures.meaning) {
+        if (
+            lesson == null &&
+                isVisibleInViewport &&
+                !gestures.meaning &&
+                face != null &&
+                canPlayFace &&
+                speech is SpeechPlayback &&
+                speech.state == SpeechState.READY
+        ) {
+            speech.prewarm(id, face)
+        }
+    }
+    val switchLanguage =
+        if (lesson == null && translation.source != translation.target) {
+            { translation.toggleInputLanguage(id, text) }
+        } else {
+            null
+        }
     // Readings complete independently of stable paragraph geometry. Bounds
     // registration must never be the only trigger for action availability.
     SideEffect {
         gestures.mode = translation.mode
         gestures.readingAvailable(id, alternateReading)
+        gestures.languageToggle(id, if (!alternateReading) switchLanguage else null)
         gestures.translated(
             id,
             face != null &&
-                (if (gestures.nativeScript) face.practiceText
-                else face.practiceReading ?: face.practiceText) != face.meaningText,
+                ((if (gestures.nativeScript) face.practiceText
+                else face.practiceReading ?: face.practiceText) != face.meaningText ||
+                    face.meaningText != face.original),
         )
     }
     DisposableEffect(gestures, translation, id, text) {
@@ -552,7 +720,12 @@ internal fun FullMessageBubble(
                         2.dp.toPx(),
                     )
             }
-            .padding(horizontal = 15.dp, vertical = EmbeddedMessageVerticalPadding),
+            .padding(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = topPadding,
+                bottom = bottomPadding,
+            ),
         verticalArrangement = Arrangement.spacedBy(4.dp),
     ) {
         val showingMeaning = gestures.meaning || previewOriginal
@@ -560,7 +733,8 @@ internal fun FullMessageBubble(
         val displayed =
             when {
                 face == null -> text
-                showingMeaning -> face.meaningText
+                previewOriginal -> text
+                gestures.meaning -> face.meaningText
                 showingScript -> face.practiceText
                 else -> face.practiceReading ?: face.practiceText
             }
@@ -580,12 +754,12 @@ internal fun FullMessageBubble(
             modifier =
                 Modifier.onGloballyPositioned {
                         val clipped = it.boundsInWindow()
-                        gestures.visible(
-                            id,
+                        val visible =
                             clipped.width > 0 &&
                                 clipped.height > 0 &&
-                                clipped.height >= minOf(it.size.height.toFloat(), visibleTextPx),
-                        )
+                                clipped.height >= minOf(it.size.height.toFloat(), visibleTextPx)
+                        isVisibleInViewport = visible
+                        gestures.visible(id, visible)
                     }
                     .animateContentSize(animationSpec = if (animateMode) tween(100) else snap())
                     .graphicsLayer {
@@ -595,7 +769,7 @@ internal fun FullMessageBubble(
                             else 1f
                     },
             update = { view ->
-                view.play = play.takeIf { face?.words?.isEmpty() != true }
+                view.play = play.takeIf { canPlayFace }
                 view.fullMode = (face?.mode ?: translation.mode) == ImmersionMode.FULL_MESSAGES
                 view.showingNativeScript = showingScript
                 view.readingUnavailable = showReadingFailure
@@ -606,6 +780,7 @@ internal fun FullMessageBubble(
                     gestures.held = false
                 }
                 view.script = if (alternateReading) ({ gestures.toggleScript() }) else null
+                view.switchLanguage = if (!alternateReading) switchLanguage else null
                 val highlights =
                     if (showingMeaning) emptyList()
                     else
@@ -661,7 +836,7 @@ internal fun FullMessageBubble(
         if (readingUnavailable) {
             // Keep this failure-only footprint across held meaning/script so
             // the row stays under the user's finger. Hidden copy has no AX.
-            val retryable = value?.readingFailure == FullMessageReadingFailure.PRODUCER_FAILURE
+            val retryable = value.readingFailure == FullMessageReadingFailure.PRODUCER_FAILURE
             val retry = stringResource(R.string.try_again)
             val unavailable = stringResource(R.string.lookup_reading_unavailable)
             val feedbackLayout =

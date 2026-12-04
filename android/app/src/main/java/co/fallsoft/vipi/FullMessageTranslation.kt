@@ -122,7 +122,7 @@ internal data class FullMessageTranslation(
                     mode,
                 )
                 .also {
-                    require(it.practiceText.isNotBlank() && it.meaningText == it.original)
+                    require(it.practiceText.isNotBlank() && it.meaningText.isNotBlank())
                     require(it.mode != ImmersionMode.FULL_MESSAGES || it.words == null)
                     if (it.words != null)
                         require(
@@ -144,16 +144,32 @@ internal data class FullMessageTranslation(
             source: String,
             target: String,
             mode: ImmersionMode = ImmersionMode.NEW_WORD,
+            inputLanguage: String? = null,
         ): String =
             MessageDigest.getInstance("SHA-256")
                 .digest(
-                    listOf(
-                            if (mode == ImmersionMode.FULL_MESSAGES) FULL_POLICY else POLICY,
-                            id,
-                            original,
-                            source,
-                            target,
-                        )
+                    buildList {
+                            add(if (mode == ImmersionMode.FULL_MESSAGES) FULL_POLICY else POLICY)
+                            add(id)
+                            add(original)
+                            add(source)
+                            add(target)
+                            if (inputLanguage != null) add(inputLanguage)
+                        }
+                        .joinToString("\u0000")
+                        .toByteArray(Charsets.UTF_8)
+                )
+                .joinToString("") { "%02x".format(it) }
+
+        fun overrideKey(
+            id: String,
+            original: String,
+            source: String,
+            target: String,
+        ): String =
+            MessageDigest.getInstance("SHA-256")
+                .digest(
+                    listOf(id, original, source, target)
                         .joinToString("\u0000")
                         .toByteArray(Charsets.UTF_8)
                 )
@@ -231,6 +247,15 @@ internal class FullMessageTranslationStore(private val vault: MessageVault) {
             value.json().toString().toByteArray(Charsets.UTF_8),
         )
     }
+
+    fun inputLanguage(key: String): String? = vault.transaction {
+        vault.get("message-input-language", key)?.toString(Charsets.UTF_8)
+    }
+
+    fun saveInputLanguage(key: String, language: String?) = vault.transaction {
+        if (language == null) vault.remove("message-input-language", key)
+        else vault.put("message-input-language", key, language.toByteArray(Charsets.UTF_8))
+    }
 }
 
 internal enum class MessageTranslationPhase {
@@ -252,17 +277,34 @@ internal data class MessageTranslationState(
  */
 internal interface MessageTranslationLanguage : AutoCloseable {
     suspend fun identify(text: String): String?
+
+    suspend fun identifyPossible(text: String): List<Pair<String, Float>> =
+        listOfNotNull(identify(text)?.let { it to 1.0f })
 }
 
 private class NativeMessageTranslationLanguage : MessageTranslationLanguage {
     private val client =
         LanguageIdentification.getClient(
-            LanguageIdentificationOptions.Builder().setConfidenceThreshold(.8f).build()
+            LanguageIdentificationOptions.Builder().setConfidenceThreshold(0.01f).build()
         )
 
     override suspend fun identify(text: String): String? {
-        val code = client.identifyLanguage(text).await()
-        return translationCode(code)
+        val code = client.identifyPossibleLanguages(text).await().firstOrNull() ?: return null
+        return if (code.confidence >= 0.8f) translationCode(code.languageTag) else null
+    }
+
+    override suspend fun identifyPossible(text: String): List<Pair<String, Float>> {
+        return client
+            .identifyPossibleLanguages(text)
+            .await()
+            .mapNotNull { candidate ->
+                translationCode(candidate.languageTag)?.let { it to candidate.confidence }
+            }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, scores) -> scores.max() }
+            .entries
+            .sortedByDescending { it.value }
+            .map { it.key to it.value }
     }
 
     override fun close() = client.close()
@@ -308,6 +350,7 @@ internal class ConversationTranslation(
 
     private val tasks = mutableMapOf<String, Deferred<FullMessageTranslation>>()
     private val completed = linkedMapOf<String, FullMessageTranslation>()
+    private val inputLanguageOverrides = mutableMapOf<String, String?>()
     private var completedBytes = 0L
 
     private fun retainedBytes(value: FullMessageTranslation): Long =
@@ -471,6 +514,15 @@ internal class ConversationTranslation(
     var preparationFailed by mutableStateOf(false)
         private set
 
+    var modelRevision by mutableStateOf(0)
+        private set
+
+    var missingInputLanguages by mutableStateOf<Set<String>>(emptySet())
+        private set
+
+    var overrideRevision by mutableStateOf(0)
+        private set
+
     init {
         require(cacheByteLimit > 0)
         require(
@@ -481,9 +533,70 @@ internal class ConversationTranslation(
         refreshAvailability()
     }
 
-    fun key(id: String, text: String) = FullMessageTranslation.key(id, text, source, target, mode)
+    private fun overrideKey(id: String, text: String) =
+        FullMessageTranslation.overrideKey(id, text, source, target)
+
+    fun inputLanguageOverride(id: String, text: String): String? {
+        val oKey = overrideKey(id, text)
+        synchronized(lock) {
+            if (inputLanguageOverrides.containsKey(oKey)) return inputLanguageOverrides[oKey]
+        }
+        val persisted = store?.let {
+            try {
+                it.inputLanguage(oKey)?.takeIf { code -> code == source || code == target }
+            } catch (_: Exception) {
+                null
+            }
+        }
+        synchronized(lock) {
+            if (!inputLanguageOverrides.containsKey(oKey)) {
+                inputLanguageOverrides[oKey] = persisted
+            }
+            return inputLanguageOverrides[oKey]
+        }
+    }
+
+    fun key(id: String, text: String) =
+        FullMessageTranslation.key(id, text, source, target, mode, inputLanguageOverride(id, text))
+
+    fun toggleInputLanguage(id: String, text: String) {
+        val oKey = overrideKey(id, text)
+        val currentOverride = inputLanguageOverride(id, text)
+        val currentKey = key(id, text)
+        val next =
+            synchronized(lock) {
+                if (closed) return
+                val existing = completed[currentKey] ?: states[currentKey]?.value
+                val current = currentOverride ?: existing?.inputLanguage ?: source
+                if (current == source) target else source
+            }
+        selectInputLanguage(next, id, text)
+    }
+
+    fun selectInputLanguage(language: String?, id: String, text: String) {
+        require(language == null || language == source || language == target)
+        val oKey = overrideKey(id, text)
+        val oldKey = key(id, text)
+        synchronized(lock) {
+            if (closed) return
+            inputLanguageOverrides[oKey] = language
+            tasks.remove(oldKey)?.cancel()
+            overrideRevision++
+        }
+        scope.launch {
+            try {
+                withContext(Dispatchers.IO) { store?.saveInputLanguage(oKey, language) }
+                resolve(id, text)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                /* State records the visible failure. */
+            }
+        }
+    }
 
     fun state(id: String, text: String): MessageTranslationState? {
+        @Suppress("UNUSED_VARIABLE") val revision = overrideRevision
         val key = key(id, text)
         val state = states[key]
         if (state?.value != null) return state
@@ -495,10 +608,29 @@ internal class ConversationTranslation(
         } ?: state
     }
 
+    fun onModelsDownloaded() {
+        synchronized(lock) {
+            if (closed) return
+            val staleFailures =
+                states.entries
+                    .filter { it.value.phase == MessageTranslationPhase.FAILED }
+                    .map { it.key }
+            staleFailures.forEach { states.remove(it) }
+        }
+        preparationFailed = false
+        missingInputLanguages = emptySet()
+        modelRevision++
+    }
+
     fun refreshAvailability() {
         scope.launch {
             try {
-                preparationFailed = !withTimeout(8_000) { translator.isReady(source, target) }
+                val ready = withTimeout(8_000) { translator.isReady(source, target) }
+                if (ready) {
+                    onModelsDownloaded()
+                } else {
+                    preparationFailed = true
+                }
             } catch (_: TimeoutCancellationException) {
                 preparationFailed = true
             } catch (cancelled: CancellationException) {
@@ -613,8 +745,9 @@ internal class ConversationTranslation(
         text: String,
         retry: Boolean,
     ): FullMessageTranslation {
-        val key = key(id, text)
-        val planKey = vocabulary.planKey(id, text, source, target)
+        val inputOverride = inputLanguageOverride(id, text)
+        val key = FullMessageTranslation.key(id, text, source, target, mode, inputOverride)
+        val planKey = vocabulary.planKey(id, text, source, target, inputOverride)
         val task =
             synchronized(lock) {
                 if (closed) throw CancellationException("Translation owner closed")
@@ -670,7 +803,9 @@ internal class ConversationTranslation(
                                                 )
                                             }
                                                 ?: modelExecution.withLock {
-                                                    withTimeout(60_000) { fullMessage(text, key) }
+                                                    withTimeout(60_000) {
+                                                        fullMessage(text, key, inputOverride)
+                                                    }
                                                 }
                                         } else {
                                             val marker =
@@ -756,6 +891,7 @@ internal class ConversationTranslation(
                                                                         text,
                                                                         key,
                                                                         mayIntroduce,
+                                                                        inputOverride,
                                                                     )
                                                                 }
                                                             val snapshot =
@@ -985,7 +1121,27 @@ internal class ConversationTranslation(
     ): FullMessageTranslation {
         val spans =
             referencedWords(text, plan)
-                ?: return FullMessageTranslation(text, text, text, target, target, source)
+                ?: run {
+                    val meaning =
+                        resolveReverseMeaning(
+                            text,
+                            meaningLanguage = source,
+                            fromLanguage = target,
+                        )
+                    val guide = safeReading(text)
+                    return FullMessageTranslation(
+                        text,
+                        text,
+                        meaning,
+                        plan.input,
+                        target,
+                        source,
+                        practiceReading = guide.text,
+                        readingPolicy = readingPolicy,
+                        readingStatus = guide.status,
+                        readingFailure = guide.failure,
+                    )
+                }
         return refreshWordReading(
             FullMessageTranslation(
                 text,
@@ -999,38 +1155,275 @@ internal class ConversationTranslation(
         )
     }
 
+    private suspend fun translateWithBoundedRetry(
+        text: String,
+        input: String,
+        target: String,
+    ): String {
+        val maxAttempts = 3
+        var attempt = 1
+        while (true) {
+            try {
+                return withTimeout(30_000L) { translator.translate(text, input, target) }
+            } catch (timeout: TimeoutCancellationException) {
+                if (attempt >= maxAttempts) throw timeout
+                attempt++
+                delay(if (attempt == 2) 250L else 1_000L)
+            }
+        }
+    }
+
+    private data class ClassifiedSegmentGroup(
+        val start: Int,
+        val end: Int,
+        val language: String,
+        val mixedDistinctScripts: Boolean,
+    )
+
+    private suspend fun possibleLanguages(text: String): List<Pair<String, Float>> =
+        try {
+            withTimeoutOrNull(2_000) { language.identifyPossible(text) }.orEmpty()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            emptyList()
+        }
+
+    private suspend fun classifyGroups(
+        text: String,
+        forcedInput: String?,
+    ): List<ClassifiedSegmentGroup> {
+        val allowed = TranslateLanguage.getAllLanguages().toSet()
+        if (forcedInput != null) {
+            val mixed =
+                MessageSegmentation.hasDistinctScripts(forcedInput, target) &&
+                    MessageSegmentation.containsLetters(text, forcedInput) &&
+                    MessageSegmentation.containsLetters(text, target)
+            return listOf(ClassifiedSegmentGroup(0, text.length, forcedInput, mixed))
+        }
+        val ranges = MessageSegmentation.sentenceRanges(text)
+        if (ranges.size <= 1) {
+            val hyps = possibleLanguages(text)
+            val result =
+                MessageSegmentation.classifySegment(
+                    text,
+                    source,
+                    target,
+                    hyps,
+                    allowedLanguages = allowed,
+                    tokenCountProvider = { s, lang -> IncrementalWords.tokens(s, lang).size },
+                )
+            val lang = result.language.takeIf { it in allowed } ?: source
+            return listOf(ClassifiedSegmentGroup(0, text.length, lang, result.mixedDistinctScripts))
+        }
+        val groups = mutableListOf<ClassifiedSegmentGroup>()
+        for (range in ranges) {
+            val segment = text.substring(range.first, range.last + 1)
+            val hyps = possibleLanguages(segment)
+            val result =
+                MessageSegmentation.classifySegment(
+                    segment,
+                    source,
+                    target,
+                    hyps,
+                    allowedLanguages = allowed,
+                    tokenCountProvider = { s, lang -> IncrementalWords.tokens(s, lang).size },
+                )
+            val lang = result.language.takeIf { it in allowed } ?: source
+            val last = groups.lastOrNull()
+            if (last != null && last.language == lang) {
+                groups[groups.lastIndex] =
+                    ClassifiedSegmentGroup(
+                        last.start,
+                        range.last + 1,
+                        lang,
+                        last.mixedDistinctScripts || result.mixedDistinctScripts,
+                    )
+            } else {
+                groups +=
+                    ClassifiedSegmentGroup(
+                        range.first,
+                        range.last + 1,
+                        lang,
+                        result.mixedDistinctScripts,
+                    )
+            }
+        }
+        if (groups.size == 1) {
+            val only = groups.first()
+            return listOf(
+                ClassifiedSegmentGroup(
+                    0,
+                    text.length,
+                    only.language,
+                    only.mixedDistinctScripts,
+                )
+            )
+        }
+        return groups
+    }
+
+    private suspend fun ensureDirectionReady(input: String, out: String) {
+        if (input == out) return
+        if (
+            (input != source || translator is LocalTranslation) && !translator.isReady(input, out)
+        ) {
+            missingInputLanguages = missingInputLanguages + input + out
+            if (input == source) preparationFailed = true
+            error("Required language models are not prepared")
+        }
+    }
+
+    private suspend fun translateForDirection(
+        text: String,
+        input: String,
+        out: String,
+        mixedDistinctScripts: Boolean,
+    ): String {
+        if (!mixedDistinctScripts || !MessageSegmentation.hasDistinctScripts(input, out)) {
+            return translateWithBoundedRetry(text, input, out)
+        }
+        val runs = MessageSegmentation.scriptRuns(text, input, out)
+        val result = StringBuilder(text.length)
+        for (run in runs) {
+            val piece = text.substring(run.start, run.end)
+            when (run.kind) {
+                ScriptRunKind.SOURCE -> result.append(translateWithBoundedRetry(piece, input, out))
+                ScriptRunKind.TARGET,
+                ScriptRunKind.LITERAL -> result.append(piece)
+            }
+        }
+        return result.toString()
+    }
+
+    private suspend fun resolveReverseMeaning(
+        targetText: String,
+        meaningLanguage: String = source,
+        fromLanguage: String = target,
+    ): String {
+        if (fromLanguage == meaningLanguage) return targetText
+        if (!translator.isReady(fromLanguage, meaningLanguage)) return targetText
+        val mixed =
+            MessageSegmentation.hasDistinctScripts(fromLanguage, meaningLanguage) &&
+                MessageSegmentation.containsLetters(targetText, fromLanguage) &&
+                MessageSegmentation.containsLetters(targetText, meaningLanguage)
+        return try {
+            translateForDirection(targetText, fromLanguage, meaningLanguage, mixed).trim().takeIf {
+                it.isNotBlank()
+            } ?: targetText
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            targetText
+        }
+    }
+
     /**
      * Reuses the pre-incremental local whole-message route, with exact authored original as the
-     * held face. No vocabulary selection/commit.
+     * held face (or target->source meaning when input is already in target). No vocabulary commit.
      */
-    private suspend fun fullMessage(text: String, key: String): FullMessageTranslation {
-        val detected =
-            try {
-                withTimeoutOrNull(2_000) { language.identify(text) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                null
-            }
+    private suspend fun fullMessage(
+        text: String,
+        key: String,
+        forcedInput: String? = null,
+    ): FullMessageTranslation {
+        val groups = classifyGroups(text, forcedInput)
         currentCoroutineContext().ensureActive()
-        val input = detected?.takeIf { it in TranslateLanguage.getAllLanguages() } ?: source
-        val practice =
-            if (input == target) text
-            else {
-                if (input != source)
-                    check(translator.isReady(input, target)) {
-                        "Detected language models are not prepared"
-                    }
-                publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
-                translator.translate(text, input, target)
+        if (groups.size == 1) {
+            val single = groups.first()
+            val input = single.language
+            if (input == target) {
+                val meaning =
+                    resolveReverseMeaning(text, meaningLanguage = source, fromLanguage = target)
+                currentCoroutineContext().ensureActive()
+                return FullMessageTranslation(
+                    text,
+                    text,
+                    meaning,
+                    input,
+                    target,
+                    source,
+                    mode = ImmersionMode.FULL_MESSAGES,
+                )
             }
+            ensureDirectionReady(input, target)
+            publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
+            val practice = translateForDirection(text, input, target, single.mixedDistinctScripts)
+            currentCoroutineContext().ensureActive()
+            require(practice.isNotBlank()) { "Empty local translation" }
+            val meaning =
+                if (input != source && translator.isReady(input, source))
+                    resolveReverseMeaning(text, meaningLanguage = source, fromLanguage = input)
+                else text
+            return FullMessageTranslation(
+                text,
+                practice,
+                meaning,
+                input,
+                target,
+                source,
+                mode = ImmersionMode.FULL_MESSAGES,
+            )
+        }
+
+        // Mixed multi-sentence message: verify forward directions first, keep pure-target
+        // sentences verbatim on the practice face, and reverse-translate them on hold.
+        for (group in groups) {
+            if (group.language != target) ensureDirectionReady(group.language, target)
+        }
+        publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
+        val practiceBuilder = StringBuilder(text.length)
+        val meaningBuilder = StringBuilder(text.length)
+        var cursor = 0
+        for (group in groups) {
+            if (group.start > cursor) {
+                val gap = text.substring(cursor, group.start)
+                practiceBuilder.append(gap)
+                meaningBuilder.append(gap)
+            }
+            val piece = text.substring(group.start, group.end)
+            if (group.language == target) {
+                practiceBuilder.append(piece)
+                meaningBuilder.append(
+                    resolveReverseMeaning(piece, meaningLanguage = source, fromLanguage = target)
+                )
+            } else {
+                practiceBuilder.append(
+                    translateForDirection(
+                        piece,
+                        group.language,
+                        target,
+                        group.mixedDistinctScripts,
+                    )
+                )
+                meaningBuilder.append(
+                    if (group.language != source && translator.isReady(group.language, source))
+                        resolveReverseMeaning(
+                            piece,
+                            meaningLanguage = source,
+                            fromLanguage = group.language,
+                        )
+                    else piece
+                )
+            }
+            currentCoroutineContext().ensureActive()
+            cursor = group.end
+        }
+        if (cursor < text.length) {
+            val tail = text.substring(cursor)
+            practiceBuilder.append(tail)
+            meaningBuilder.append(tail)
+        }
+        val practice = practiceBuilder.toString()
+        val meaning = meaningBuilder.toString().ifBlank { text }
         currentCoroutineContext().ensureActive()
         require(practice.isNotBlank()) { "Empty local translation" }
+        val resolvedInput = if (groups.all { it.language == target }) target else source
         return FullMessageTranslation(
             text,
             practice,
-            text,
-            input,
+            meaning,
+            resolvedInput,
             target,
             source,
             mode = ImmersionMode.FULL_MESSAGES,
@@ -1042,23 +1435,31 @@ internal class ConversationTranslation(
         text: String,
         key: String,
         mayIntroduce: Boolean,
+        forcedInput: String? = null,
     ): Pair<FullMessageTranslation, IntroducedWord?> {
-        val configured = IncrementalWords.tokens(text, source)
-        val detected =
-            if (configured.size >= 3)
-                try {
-                    withTimeoutOrNull(2_000) { language.identify(text) }
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Exception) {
-                    null
-                }
-            else null
+        val groups = classifyGroups(text, forcedInput)
         currentCoroutineContext().ensureActive()
-        val input = detected?.takeIf { it in TranslateLanguage.getAllLanguages() } ?: source
-        if (input == target)
-            return FullMessageTranslation(text, text, text, input, target, source) to null
-        val tokens = IncrementalWords.tokens(text, input)
+        val input =
+            when {
+                groups.all { it.language == target } -> target
+                groups.size == 1 -> groups.first().language
+                else -> source
+            }
+        if (input == target) {
+            val meaning =
+                resolveReverseMeaning(text, meaningLanguage = source, fromLanguage = target)
+            return FullMessageTranslation(text, text, meaning, input, target, source) to null
+        }
+        val blockedTargetRanges =
+            if (groups.size > 1)
+                groups.filter { it.language == target }.map { it.start until it.end }
+            else emptyList()
+        val distinctScripts = MessageSegmentation.hasDistinctScripts(input, target)
+        val tokens =
+            IncrementalWords.tokens(text, input).filter { token ->
+                blockedTargetRanges.none { token.start <= it.last && token.end > it.first } &&
+                    (!distinctScripts || !MessageSegmentation.containsLetters(token.text, target))
+            }
         val known = mutableMapOf<String, IntroducedWord>()
         var targetCharacters = 0L
         var guideCharacters = 0L
@@ -1080,12 +1481,22 @@ internal class ConversationTranslation(
         for (offset in candidates.indices) {
             if (!mayIntroduce) break
             val token = candidates[(start + offset) % candidates.size]
-            if (input != source)
-                check(translator.isReady(input, target)) {
-                    "Detected language models are not prepared; no download fallback"
+            if (!distinctScripts && candidates.size > 1) {
+                val wordHyps = possibleLanguages(token.text)
+                if (MessageSegmentation.matchesShortTarget(token.text, target, input, wordHyps)) {
+                    continue
                 }
+            }
+            if (
+                (input != source || translator is LocalTranslation) &&
+                    !translator.isReady(input, target)
+            ) {
+                missingInputLanguages = missingInputLanguages + input + target
+                if (input == source) preparationFailed = true
+                error("Required language models are not prepared; no download fallback")
+            }
             publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
-            val translated = translator.translate(token.text, input, target).trim()
+            val translated = translateWithBoundedRetry(token.text, input, target).trim()
             currentCoroutineContext().ensureActive()
             require(translated.toByteArray(Charsets.UTF_8).size <= 2_097_152) {
                 "Word equivalent exceeds record capacity"
@@ -1138,6 +1549,7 @@ internal class ConversationTranslation(
             closed = true
             tasks.clear()
             completed.clear()
+            inputLanguageOverrides.clear()
             completedBytes = 0
             states.clear()
             stateOrder.clear()

@@ -428,4 +428,27 @@ class IncrementalWordProgressionDeviceTest {
             assertEquals(2, f.count("introduced-word"))
         }
     }
+
+    @Test
+    fun singleWordCognateAndShortTargetMessageRemainPlayable(): Unit = runBlocking {
+        Fixture().use { f ->
+            val p = Provider { word, _, _ ->
+                if (word.equals("chocolate", ignoreCase = true)) "chocolate"
+                else error("Unexpected $word")
+            }
+            val cognate = f.owner(p).resolve("single-cognate", "Chocolate")
+            assertEquals("Chocolate", cognate.practiceText)
+            assertTrue(cognate.words!!.isEmpty())
+            assertEquals(1, MessageSpeech.lexicalRanges(cognate.original, "es").size)
+        }
+        Fixture().use { f ->
+            val p = Provider { _, _, _ ->
+                error("Target-language single word must not reverse-translate")
+            }
+            val target = f.owner(p) { "es" }.resolve("single-target", "Hola")
+            assertEquals("es", target.inputLanguage)
+            assertEquals("Hola", target.practiceText)
+            assertNull(target.words)
+        }
+    }
 }

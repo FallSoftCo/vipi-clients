@@ -11,7 +11,7 @@ internal object PcmNormalization {
     private const val RATE = 24000
     private const val PHASES = 256
 
-    private data class Kernel(val radius: Int, val weights: Array<DoubleArray>)
+    private data class Kernel(val radius: Int, val weights: Array<FloatArray>)
 
     private val kernels = ConcurrentHashMap<Int, Kernel>()
 
@@ -38,7 +38,7 @@ internal object PcmNormalization {
                         }
                     val total = values.sum()
                     require(total.isFinite() && total > 0)
-                    values.apply { indices.forEach { this[it] /= total } }
+                    FloatArray(radius * 2) { index -> (values[index] / total).toFloat() }
                 },
             )
         }
@@ -51,38 +51,66 @@ internal object PcmNormalization {
             return input
         }
         val frames = input.samples.size / (2 * input.channels)
+        val raw = input.samples
+        val mono = FloatArray(frames)
+        if (input.channels == 1) {
+            for (i in 0 until frames) {
+                val at = i * 2
+                mono[i] =
+                    ((raw[at].toInt() and 255) or (raw[at + 1].toInt() shl 8)).toShort().toFloat()
+            }
+        } else {
+            for (i in 0 until frames) {
+                val at = i * 4
+                val left =
+                    ((raw[at].toInt() and 255) or (raw[at + 1].toInt() shl 8)).toShort().toInt()
+                val right =
+                    ((raw[at + 2].toInt() and 255) or (raw[at + 3].toInt() shl 8)).toShort().toInt()
+                mono[i] = (left + right) * 0.5f
+            }
+        }
+        checkCancelled()
+        if (input.sampleRate == RATE) {
+            val result = ByteArray(frames * 2)
+            for (i in 0 until frames) {
+                val quantized = mono[i].roundToInt().coerceIn(-32768, 32767)
+                result[i * 2] = quantized.toByte()
+                result[i * 2 + 1] = (quantized shr 8).toByte()
+            }
+            return PcmWave(RATE, 1, result)
+        }
         val count = (frames.toDouble() * RATE / input.sampleRate).roundToLong()
         require(count in 1..16_777_216)
-        val result = ByteArray(count.toInt() * 2)
-        fun mono(index: Int): Double {
-            val offset = index.coerceIn(0, frames - 1) * input.channels * 2
-            fun sample(at: Int) =
-                ((input.samples[at].toInt() and 255) or (input.samples[at + 1].toInt() shl 8))
-                    .toShort()
-                    .toInt()
-            return if (input.channels == 1) sample(offset).toDouble()
-            else (sample(offset) + sample(offset + 2)) / 2.0
-        }
-        val filter = if (input.sampleRate == RATE) null else kernel(input.sampleRate)
-        for (index in 0 until count.toInt()) {
-            if (index % 1024 == 0) checkCancelled()
-            val value =
-                if (filter == null) mono(index)
-                else {
-                    val position = index.toDouble() * input.sampleRate / RATE
-                    var base = floor(position).toInt()
-                    var phase = ((position - base) * PHASES).roundToInt()
-                    if (phase == PHASES) {
-                        base++
-                        phase = 0
-                    }
-                    val weights = filter.weights[phase]
-                    var sum = 0.0
-                    for (tap in weights.indices) sum +=
-                        mono(base + tap - filter.radius + 1) * weights[tap]
-                    sum
+        val countInt = count.toInt()
+        val result = ByteArray(countInt * 2)
+        val filter = kernel(input.sampleRate)
+        val radius = filter.radius
+        val tapCount = radius * 2
+        val step = input.sampleRate.toDouble() / RATE
+        val lastFrame = frames - 1
+        for (index in 0 until countInt) {
+            if (index % 2048 == 0) checkCancelled()
+            val position = index * step
+            var base = floor(position).toInt()
+            var phase = ((position - base) * PHASES).roundToInt()
+            if (phase == PHASES) {
+                base++
+                phase = 0
+            }
+            val weights = filter.weights[phase]
+            var sum = 0f
+            val firstTap = base - radius + 1
+            if (firstTap >= 0 && firstTap + tapCount <= frames) {
+                for (tap in 0 until tapCount) {
+                    sum += mono[firstTap + tap] * weights[tap]
                 }
-            val quantized = value.roundToInt().coerceIn(-32768, 32767)
+            } else {
+                for (tap in 0 until tapCount) {
+                    val sampleIdx = (firstTap + tap).coerceIn(0, lastFrame)
+                    sum += mono[sampleIdx] * weights[tap]
+                }
+            }
+            val quantized = sum.roundToInt().coerceIn(-32768, 32767)
             result[index * 2] = quantized.toByte()
             result[index * 2 + 1] = (quantized shr 8).toByte()
         }

@@ -1,3 +1,5 @@
+import SwiftUI
+import UIKit
 import XCTest
 @testable import Vipi
 
@@ -108,5 +110,87 @@ import XCTest
             _ = try await SenderLinkPreview.load(URL(string: "https://localhost/")!)
             XCTFail("Unexpected local request")
         } catch SenderLinkPreview.Failure.unavailable {}
+    }
+
+    func testChatNavigationPopGuardDisablesContentPopAndRestores() throws {
+        let rootVC = UIViewController()
+        let chatVC = UIViewController()
+        let nav = UINavigationController(rootViewController: rootVC)
+        nav.setViewControllers([rootVC, chatVC], animated: false)
+        let window = UIWindow(frame: CGRect(x: 0, y: 0, width: 375, height: 667))
+        window.rootViewController = nav
+        window.makeKeyAndVisible()
+        nav.view.layoutIfNeeded()
+
+        #if compiler(>=6.2)
+        if #available(iOS 26.0, *) {
+            let contentPop = try XCTUnwrap(nav.interactiveContentPopGestureRecognizer)
+            XCTAssertTrue(contentPop.isEnabled)
+            XCTAssertTrue(nav.interactivePopGestureRecognizer?.isEnabled == true)
+
+            let guardView = ChatNavigationPopGuard.GuardView()
+            chatVC.view.addSubview(guardView)
+            guardView.attachIfNeeded()
+            XCTAssertFalse(contentPop.isEnabled)
+            XCTAssertTrue(nav.interactivePopGestureRecognizer?.isEnabled == true)
+
+            guardView.restore()
+            guardView.removeFromSuperview()
+            XCTAssertTrue(contentPop.isEnabled)
+        }
+        #endif
+    }
+
+    func testMessagePanEdgeThresholdAndPopPriority() {
+        let pan = MessagePan.Pan()
+        let delegate = MessagePan.Delegate(outgoing: false, rtl: false)
+        let edgePan = UIScreenEdgePanGestureRecognizer()
+        let scrollPan = UIPanGestureRecognizer()
+
+        pan.startWindowX = 16
+        pan.windowWidth = 375
+        XCTAssertTrue(pan.isInBackEdge(rtl: false))
+        XCTAssertFalse(delegate.gestureRecognizer(pan, shouldBeRequiredToFailBy: edgePan))
+
+        pan.startWindowX = 28
+        XCTAssertFalse(pan.isInBackEdge(rtl: false))
+        XCTAssertFalse(delegate.gestureRecognizer(pan, shouldRequireFailureOf: edgePan))
+        XCTAssertTrue(delegate.gestureRecognizer(pan, shouldBeRequiredToFailBy: edgePan))
+        XCTAssertFalse(delegate.gestureRecognizer(pan, shouldBeRequiredToFailBy: scrollPan))
+    }
+
+    func testNativeMessageEditorFirstCharacterHeightInvariant() {
+        var draft = ""
+        let editorRepresentable = NativeMessageEditor(
+            text: Binding(get: { draft }, set: { draft = $0 }),
+            placeholder: "Message",
+            focus: .constant(false),
+            maximumBytes: 128 * 1024,
+            rejected: {}
+        )
+        let coordinator = editorRepresentable.makeCoordinator()
+        let editor = DraftTextView.messageEditor()
+        editor.delegate = coordinator
+        editor.backgroundColor = .clear
+        editor.textContainerInset = .zero
+        editor.textContainer.lineFragmentPadding = 0
+        editor.isScrollEnabled = true
+        editor.font = .preferredFont(forTextStyle: .body)
+
+        let width: CGFloat = 210
+        // ConnectedChatView wraps MessageEditor in .padding(.vertical, 12).frame(minHeight: 46)
+        let minPadded = 46 - 24
+        func effectiveHeight(for value: String) -> CGFloat {
+            editor.text = value
+            let line = ceil(editor.font?.lineHeight ?? 22)
+            let measured = editor.sizeThatFits(CGSize(width: width, height: .greatestFiniteMagnitude))
+            let desired = min(max(line, measured.height), line * 6)
+            return max(CGFloat(minPadded), max(line, desired))
+        }
+
+        let emptyHeight = effectiveHeight(for: "")
+        for sample in ["a", "y", "H"] {
+            XCTAssertEqual(effectiveHeight(for: sample), emptyHeight, accuracy: 0.5, "Height jumped for \(sample)")
+        }
     }
 }

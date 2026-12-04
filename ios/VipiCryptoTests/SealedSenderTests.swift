@@ -83,7 +83,8 @@ final class SealedSenderTests: XCTestCase {
         let nseEnvelope = NotificationEnvelope(
             id: msgID, peer: nil, display_name: nil, accepted_at: Double(now) / 1000, messages: [wire])
         let preview = try nseEnvelope.previewWithPeer(
-            grant: bobGrant, vault: nseVault, device: bobCore.device, trustRoots: trustRoots) { bobGrant }
+            grant: bobGrant, vault: nseVault, device: bobCore.device, trustRoots: trustRoots
+        ) { bobGrant }
         XCTAssertEqual(preview.sender, "Alice Display")
         XCTAssertEqual(preview.body, "Hello via sealed sender")
         XCTAssertEqual(preview.peer, alice)
@@ -157,14 +158,19 @@ final class SealedSenderTests: XCTestCase {
         XCTAssertEqual(decoded, transition)
         let next = try decoded.validated(
             group: groupID,
-            previous: GroupApprovedRoster(group_id: groupID, revision: 1, members: [.init(user_id: actor, role: .owner)]),
+            previous: GroupApprovedRoster(
+                group_id: groupID, revision: 1, members: [.init(user_id: actor, role: .owner)]),
             authenticatedSender: actor)
         XCTAssertEqual(next.revision, 2)
     }
 
     func testValidatesPythonIssuedSenderCertificateFixture() throws {
         let rootPubData = try XCTUnwrap(Data(base64Encoded: "BfL+EUk9a/YnBTc/NORAmF7nN8LsTfrz9Y4SR5mv87dg"))
-        let certData = try XCTUnwrap(Data(base64Encoded: "Cr8BEAEZAKyCHaMBAAAiIQV1o3I9qICTWUO2PGd+zD/yU+qcZihdi6t+HhwSetDXOSppCiUIARIhBTouZTvGS0wOSUXBD8YgDPDL0mwh6PMn1JpjLBdWN0FpEkBG5UJOeyczXff1IWovc4u58cjrflMCXA/uoU4OJ2rUIeH4un0hBbqPmp4Q7oeHCcJ8DTZ8AMh8orvJvzd0O2uDMiQxMTExMTExMS0yMjIyLTQzMzMtODQ0NC01NTU1NTU1NTU1NTUSQNsAkGIEEeUq3d01xatVqIqo0uulpSw21vIjbly4KvdZ6eflvMc9RiWx9SYDbSbEOu3Q4cSL7XYx9RSEWbxiPwQ="))
+        let certData = try XCTUnwrap(
+            Data(
+                base64Encoded:
+                    "Cr8BEAEZAKyCHaMBAAAiIQV1o3I9qICTWUO2PGd+zD/yU+qcZihdi6t+HhwSetDXOSppCiUIARIhBTouZTvGS0wOSUXBD8YgDPDL0mwh6PMn1JpjLBdWN0FpEkBG5UJOeyczXff1IWovc4u58cjrflMCXA/uoU4OJ2rUIeH4un0hBbqPmp4Q7oeHCcJ8DTZ8AMh8orvJvzd0O2uDMiQxMTExMTExMS0yMjIyLTQzMzMtODQ0NC01NTU1NTU1NTU1NTUSQNsAkGIEEeUq3d01xatVqIqo0uulpSw21vIjbly4KvdZ6eflvMc9RiWx9SYDbSbEOu3Q4cSL7XYx9RSEWbxiPwQ="
+            ))
         let rootPub = try PublicKey(rootPubData)
         let cert = try SenderCertificate(certData)
         XCTAssertEqual(cert.senderUuid, "11111111-2222-4333-8444-555555555555")
@@ -173,5 +179,121 @@ final class SealedSenderTests: XCTestCase {
         XCTAssertTrue(cert.validate(trustRoots: [rootPub], time: 1_800_000_000_000))
         XCTAssertFalse(cert.validate(trustRoots: [PrivateKey.generate().publicKey], time: 1_800_000_000_000))
         XCTAssertFalse(cert.validate(trustRoots: [rootPub], time: 1_800_086_400_001))
+    }
+
+    func testPeerReplacementThenMultiplePendingPreKeySealedMessagesDecryptCleanly() throws {
+        let alice = UUID(), bob = UUID(), now = Int64(Date().timeIntervalSince1970 * 1000)
+        let expiresMs = UInt64(now) + 86_400_000
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            for id in [alice, bob] { KeychainStore.delete(account: "messages-" + id.uuidString.lowercased()) }
+        }
+        let trustRootPriv = PrivateKey.generate()
+        let trustRoots = [trustRootPriv.publicKey]
+
+        let aliceVault = try MessageVault(account: alice, directory: root)
+        let bobVault = try MessageVault(account: bob, directory: root)
+        var aliceCore = try MessagingCore(vault: aliceVault, trustRoots: trustRoots)
+        let bobCore = try MessagingCore(vault: bobVault, trustRoots: trustRoots)
+
+        // Initial session: Alice v1 -> Bob
+        let bobPub1 = try bobCore.keys.publication(now: now)
+        let claim1 = UUID()
+        _ = try aliceCore.keys.establish(
+            peer: bob, requestID: claim1,
+            response: ClaimedKeys(
+                request_id: claim1, user_id: bob, device_id: bobCore.device.id, signal_device_id: 1,
+                registration_id: bobPub1.registration_id, identity_key: bobPub1.identity_key,
+                signed: bobPub1.signed, one_time: bobPub1.one_time[0]))
+        let alicePub1 = try aliceCore.keys.publication(now: now)
+        let aliceCert1 = try makeCertificate(
+            senderUUID: alice, identityPub: try PublicKey(alicePub1.identity_key),
+            trustRootPriv: trustRootPriv, expiresMs: expiresMs)
+        try aliceCore.keys.saveSenderCertificate(aliceCert1, expiresMs: expiresMs)
+
+        let date = ISO8601DateFormatter()
+        date.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let m0ID = UUID()
+        let m0Out = try aliceCore.queue(id: m0ID, peer: bob, text: "initial", createdAt: now, now: now)
+        _ = try bobCore.receiveIncoming(
+            RoutedMessage.Received(
+                id: m0ID, sender_id: nil, sender_device_id: nil, recipient_device_id: bobCore.device.id,
+                created_at: date.string(from: Date(timeIntervalSince1970: Double(now) / 1000)),
+                cipher_type: 4, ciphertext: m0Out.envelope.ciphertext,
+                group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil),
+            account: bob, now: now)
+
+        // Alice replaces her device -> Alice v2
+        let replacement = try aliceCore.replacementCandidate()
+        try aliceCore.confirmDeviceReplacement(replacement)
+        aliceCore = try MessagingCore(vault: aliceVault, trustRoots: trustRoots)
+        let alicePub2 = try aliceCore.keys.publication(now: now + 10)
+        let aliceCert2 = try makeCertificate(
+            senderUUID: alice, identityPub: try PublicKey(alicePub2.identity_key),
+            trustRootPriv: trustRootPriv, expiresMs: expiresMs)
+        try aliceCore.keys.saveSenderCertificate(aliceCert2, expiresMs: expiresMs)
+
+        // Alice v2 claims a fresh prekey for Bob and sends 3 messages before Bob replies
+        let claim2 = UUID()
+        _ = try aliceCore.keys.establish(
+            peer: bob, requestID: claim2,
+            response: ClaimedKeys(
+                request_id: claim2, user_id: bob, device_id: bobCore.device.id, signal_device_id: 1,
+                registration_id: bobPub1.registration_id, identity_key: bobPub1.identity_key,
+                signed: bobPub1.signed, one_time: bobPub1.one_time[1]))
+
+        var pendingWires: [RoutedMessage.Received] = []
+        for idx in 1...3 {
+            let msgID = UUID()
+            let t = now + Int64(idx * 1000)
+            let out = try aliceCore.queue(id: msgID, peer: bob, text: "msg \(idx)", createdAt: t, now: t)
+            pendingWires.append(
+                RoutedMessage.Received(
+                    id: msgID, sender_id: nil, sender_device_id: nil, recipient_device_id: bobCore.device.id,
+                    created_at: date.string(from: Date(timeIntervalSince1970: Double(t) / 1000)),
+                    cipher_type: 4, ciphertext: out.envelope.ciphertext,
+                    group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil))
+        }
+
+        // Bob detects identityChanged on the first pending message
+        XCTAssertThrowsError(try bobCore.receiveIncoming(pendingWires[0], account: bob, now: now + 5000)) { error in
+            guard case DurableSignalStore.Failure.identityChanged = error else {
+                return XCTFail("Expected identityChanged, got \(error)")
+            }
+        }
+
+        // Bob reviews and accepts Alice v2's keys
+        let reviewReq = UUID()
+        let claimedAlice2 = ClaimedKeys(
+            request_id: reviewReq, user_id: alice, device_id: aliceCore.device.id, signal_device_id: 1,
+            registration_id: alicePub2.registration_id, identity_key: alicePub2.identity_key,
+            signed: alicePub2.signed, one_time: alicePub2.one_time[0])
+        let change = try bobCore.keys.reviewReplacement(peer: alice, requestID: reviewReq, response: claimedAlice2)
+        _ = try bobCore.keys.establish(
+            peer: alice, requestID: reviewReq, response: claimedAlice2, replacing: change)
+
+        // All 3 queued PreKeySignalMessages from Alice v2 must now decrypt cleanly
+        for (idx, wire) in pendingWires.enumerated() {
+            let outcome = try bobCore.receiveIncoming(wire, account: bob, now: now + 6000)
+            XCTAssertEqual(outcome.chat?.text, "msg \(idx + 1)")
+        }
+
+        // And Bob can send back to Alice v2
+        let bobCert = try makeCertificate(
+            senderUUID: bob, identityPub: try PublicKey(bobPub1.identity_key),
+            trustRootPriv: trustRootPriv, expiresMs: expiresMs)
+        try bobCore.keys.saveSenderCertificate(bobCert, expiresMs: expiresMs)
+        let replyID = UUID()
+        let reply = try bobCore.queue(
+            id: replyID, peer: alice, text: "reply to v2", createdAt: now + 7000, now: now + 7000)
+        let aliceOutcome = try aliceCore.receiveIncoming(
+            RoutedMessage.Received(
+                id: replyID, sender_id: nil, sender_device_id: nil, recipient_device_id: aliceCore.device.id,
+                created_at: date.string(from: Date(timeIntervalSince1970: Double(now + 7000) / 1000)),
+                cipher_type: 4, ciphertext: reply.envelope.ciphertext,
+                group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil),
+            account: alice, now: now + 7000)
+        XCTAssertEqual(aliceOutcome.chat?.text, "reply to v2")
     }
 }

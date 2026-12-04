@@ -16,6 +16,9 @@ struct FriendConversationView: View {
     @State private var messages: [ChatItem] = []
     @State private var actionDraft = MessageActionDraft()
     @State private var selectedActions: UUID?
+    @State private var overlayRegistry = MessageOverlayRegistry()
+    @State private var downloadCoordinator = LanguageSwitchDownloadCoordinator()
+    @State private var autoRequestedPairs: Set<TranslationPair> = []
     @State private var highlightedMessage: UUID?
     @State private var quoteJump: Task<Void, Never>?
     @State private var supportsReactions = false
@@ -28,6 +31,8 @@ struct FriendConversationView: View {
     @State private var showSecurityNumber = false
     @State private var showVoiceHelp = false
     @State private var showTranslationHelp = false
+    @State private var showGesturesGuide = false
+    @State private var gesturesGuideDismissed = false
     @State private var translationHelpPair: TranslationPair?
     @State private var showMessageStatus = false
     @State private var reporting: HumanReportSelection?
@@ -51,6 +56,7 @@ struct FriendConversationView: View {
     @Environment(\.openURL) private var openURL
     @State private var scrolling = false
     @State private var userScrolling = false
+    private static let bottomScrollID = UUID(uuidString: "00000000-0000-0000-0000-000000000001")!
     @State private var position = ScrollPosition(idType: UUID.self, edge: .bottom)
     @State private var jumpRevision = 0
     @State private var firstMessageFrame = CGRect.zero
@@ -71,6 +77,12 @@ struct FriendConversationView: View {
     @State private var pageAnchorFrame = CGRect.zero
     @State private var pageRestore: Task<Void, Never>?
     @State private var viewportRestore: Task<Void, Never>?
+    private struct ReadingPositionAnchor: Equatable {
+        let message: UUID
+        let top: CGFloat
+    }
+    @State private var readingRestore: Task<Void, Never>?
+    @State private var readingStableAnchors: [ReadingPositionAnchor] = []
     @State private var textSizeRestore: Task<Void, Never>?
     @State private var textSizeAnchorID: UUID?
     @State private var textSizeAnchorFrame = CGRect.zero
@@ -245,6 +257,68 @@ struct FriendConversationView: View {
             }
         }
     }
+    private func visibleReadingAnchors() -> [ReadingPositionAnchor] {
+        let viewport = visibleTimeline
+        guard viewport.height > 0 else { return [] }
+        let intersecting = messageFrames.filter { $0.value.intersects(viewport) }.sorted {
+            $0.value.minY < $1.value.minY
+        }
+        let inView = intersecting.filter { $0.value.minY >= viewport.minY + 4 }
+        let aboveTop = intersecting.filter { $0.value.minY < viewport.minY + 4 }.reversed()
+        return (inView + aboveTop).map { ReadingPositionAnchor(message: $0.key, top: $0.value.minY - viewport.minY) }
+    }
+    private func recordReadingAnchorsIfAvailable() {
+        let anchors = visibleReadingAnchors()
+        if !anchors.isEmpty { readingStableAnchors = anchors }
+    }
+    @MainActor
+    private func restoreReadingPosition(anchors: [ReadingPositionAnchor], fallbackID: UUID) async {
+        // Keep reading across multi-frame keyboard and LazyVStack estimate shifts
+        // using any surviving visible row before falling back to a single ID scroll.
+        var settled = 0
+        var didIDFallback = false
+        for step in 0..<14 {
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            guard !followingLatest, !userScrolling, !copyOriginal.holdingLayout,
+                messages.contains(where: { $0.id == fallbackID })
+            else {
+                readingRestore = nil
+                return
+            }
+            if let match = anchors.first(where: { messageFrames[$0.message] != nil }),
+                let row = messageFrames[match.message]
+            {
+                didIDFallback = false
+                let delta = row.minY - visibleTimeline.minY - match.top
+                if abs(delta) > max(viewportHeight, 900) {
+                    settled = 0
+                } else if abs(delta) > 0.5 {
+                    let target = min(latestScrollY, max(-viewportTopInset, scrollOffset + delta))
+                    if abs(target - scrollOffset) > 0.5 {
+                        settled = 0
+                        scrollVertically(to: target)
+                    } else {
+                        settled += 1
+                        if settled >= 2 { break }
+                    }
+                } else {
+                    settled += 1
+                    if settled >= 2 { break }
+                }
+            } else {
+                settled = 0
+                if step >= 2 && !didIDFallback {
+                    didIDFallback = true
+                    position.scrollTo(id: fallbackID, anchor: .top)
+                }
+            }
+            do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
+        }
+        guard !Task.isCancelled else { return }
+        readingRestore = nil
+        if !followingLatest && !userScrolling { recordReadingAnchorsIfAvailable() }
+    }
     private func cancelPageRestoration() {
         modeAnchorTask?.cancel()
         modeAnchorTask = nil
@@ -252,6 +326,9 @@ struct FriendConversationView: View {
         pageRestore?.cancel()
         pageRestore = nil
         pageAnchorID = nil
+        readingRestore?.cancel()
+        readingRestore = nil
+        readingStableAnchors = []
     }
     private func scrollVertically(to y: CGFloat) {
         // Keyboard resizing can make the y-only overload choose x = 0 even
@@ -297,7 +374,11 @@ struct FriendConversationView: View {
             "following_latest": followingLatest, "scrolling": scrolling
         ])
         #endif
-        scrollVertically(to: target)
+        if let last = messages.last, messageFrames[last.id] != nil {
+            scrollVertically(to: target)
+        } else {
+            position.scrollTo(id: Self.bottomScrollID, anchor: .bottom)
+        }
     }
     private func refresh() {
         do {
@@ -326,6 +407,8 @@ struct FriendConversationView: View {
             let frame = firstMessageFrame
             let relativeY = frame.minY / max(1, viewportHeight - frame.height)
             pageRestore?.cancel()
+            readingRestore?.cancel()
+            readingRestore = nil
             pageAnchorID = anchorID
             pageAnchorFrame = frame
             let page = try chat.messages(peer, before: messages.first?.cursor)
@@ -335,20 +418,28 @@ struct FriendConversationView: View {
             if let anchorID {
                 followingLatest = false
                 pageRestore = Task { @MainActor in
-                    await Task.yield()
+                    do { try await Task.sleep(for: .milliseconds(25)) } catch { return }
                     guard !Task.isCancelled else { return }
                     position.scrollTo(id: anchorID, anchor: UnitPoint(x: 0.5, y: relativeY))
                     // Lazy row estimates can make ID restoration inaccurate on
                     // iPadOS 18. Preserve the measured row position as the new
                     // page lays out. A fresh touch cancels this bounded settling.
-                    for _ in 0..<8 {
+                    var settled = 0
+                    for _ in 0..<16 {
                         do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
                         guard pageAnchorID == anchorID else { return }
                         let delta = pageAnchorFrame.minY - frame.minY
-                        if abs(delta) > 0.5 { scrollVertically(to: scrollOffset + delta) }
+                        if abs(delta) > 0.5 {
+                            settled = 0
+                            scrollVertically(to: scrollOffset + delta)
+                        } else {
+                            settled += 1
+                            if settled >= 2 { break }
+                        }
                     }
                     pageAnchorID = nil
                     pageRestore = nil
+                    recordReadingAnchorsIfAvailable()
                 }
             }
         } catch { self.error = String(localized: "Earlier messages couldn’t be opened. Please try again.") }
@@ -388,59 +479,122 @@ struct FriendConversationView: View {
             }
         }
     }
+    private var topStatusBanner: some View {
+        VStack(spacing: 6) {
+            if hasTopStatusItems {
+                HStack(spacing: 12) {
+                    if immersion.availability == .downloadable {
+                        Button {
+                            downloadCoordinator.request(
+                                languages: [state.knownLanguage, languageSelection.target],
+                                source: state.knownLanguage, target: languageSelection.target,
+                                sampleTexts: messages.map(\.text))
+                        } label: {
+                            statusLabel("Translation downloads", symbol: "arrow.down.circle")
+                        }
+                        .disabled(downloadCoordinator.busy)
+                        .accessibilityIdentifier("conversation-language-download")
+                    }
+                    if chat.changedIdentities.contains(peer) {
+                        Button("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark") {
+                            showSecurityNumber = true
+                        }
+                        .accessibilityIdentifier("peer-identity-review")
+                    }
+                    if let notice = messageNotice {
+                        Button {
+                            showMessageStatus = true
+                        } label: {
+                            statusLabel("Message status", symbol: "exclamationmark.circle")
+                        }.accessibilityHint(notice).accessibilityIdentifier("conversation-notice")
+                    }
+                    if speech.state != .unavailable, let notice = speech.error {
+                        Button {
+                            showVoiceHelp = true
+                        } label: {
+                            statusLabel("Audio", symbol: "speaker.badge.exclamationmark")
+                        }.accessibilityHint(notice)
+                    }
+                }
+                .font(.subheadline)
+                .padding(.horizontal, 12).padding(.vertical, 6)
+                .background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                .padding(.horizontal, 18)
+                .padding(.vertical, 6)
+            }
+            LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
+                .padding(.horizontal, 18)
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var floatingGestureBanner: some View {
+        VStack(spacing: 6) {
+            ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: composing)
+            ChatGesturesFloatingBanner(
+                reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
+                onOpenGuide: { showGesturesGuide = true },
+                onDismiss: {
+                    gesturesGuideDismissed = true
+                    ChatGesturesGuideStore.dismiss(chat.feedbackVault)
+                })
+        }
+        .frame(maxWidth: .infinity)
+    }
+
+    private var hasTopStatusItems: Bool {
+        immersion.availability == .downloadable || chat.changedIdentities.contains(peer) || messageNotice != nil
+            || (speech.state != .unavailable && speech.error != nil)
+    }
+
     private var timeline: some View {
-        VStack(spacing: 0) {
-            // At accessibility sizes, labelled controls expose the same details
-            // without pinning several paragraphs above the composer.
-            HStack(spacing: 12) {
-                if immersion.availability == .downloadable {
-                    NavigationLink {
-                        LanguageDownloadView()
-                    } label: {
-                        statusLabel("Translation downloads", symbol: "arrow.down.circle")
-                    }.accessibilityIdentifier("conversation-language-download")
+        ScrollView {
+            LazyVStack(spacing: 10) {
+                if earlierAvailable {
+                    Button("Earlier messages", action: earlier).font(.footnote).padding(8).background(
+                        VipiDesign.canvas, in: Capsule())
                 }
-                Spacer(minLength: 0)
-                if chat.changedIdentities.contains(peer) {
-                    Button("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark") {
-                        showSecurityNumber = true
-                    }
-                    .accessibilityIdentifier("peer-identity-review")
+                if messages.isEmpty {
+                    VStack(spacing: 12) {
+                        Image(systemName: "lock.shield").font(.title2)
+                        Text("Just between you two").font(.headline)
+                        Text("Say hello. Your messages are end-to-end encrypted.")
+                            .font(.subheadline).multilineTextAlignment(.center)
+                        Text(
+                            "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react"
+                        )
+                        .font(.caption).multilineTextAlignment(.center)
+                    }.foregroundStyle(VipiDesign.secondary).padding(24).background(
+                        VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 20))
                 }
-                if let notice = messageNotice {
-                    Button {
-                        showMessageStatus = true
-                    } label: {
-                        statusLabel("Message status", symbol: "exclamationmark.circle")
-                    }.accessibilityHint(notice).accessibilityIdentifier("conversation-notice")
-                }
-                if speech.state != .unavailable, let notice = speech.error {
-                    Button {
-                        showVoiceHelp = true
-                    } label: {
-                        statusLabel("Audio", symbol: "speaker.badge.exclamationmark")
-                    }.accessibilityHint(notice)
-                }
-            }.font(.subheadline).padding(.horizontal, 18)
-            ScrollView {
-                LazyVStack(spacing: 14) {
-                    if earlierAvailable {
-                        Button("Earlier messages", action: earlier).font(.footnote).padding(8).background(
-                            VipiDesign.canvas, in: Capsule())
-                    }
-                    if messages.isEmpty {
-                        VStack(spacing: 12) {
-                            Image(systemName: "lock.shield").font(.title2)
-                            Text("Just between you two").font(.headline)
-                            Text("Say hello. Your messages are end-to-end encrypted.")
-                                .font(.subheadline).multilineTextAlignment(.center)
-                        }.foregroundStyle(VipiDesign.secondary).padding(30).background(
-                            VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 20))
-                    }
-                    ForEach(messages) { item in
-                        MessageBubbleRow(outgoing: item.outgoing) {
-                            VStack(alignment: .leading, spacing: 7) {
-                                decorations(item)
+                ForEach(messages) { item in
+                    let reactionEntries = messageReactions(item)
+                    let allowReaction = supportsReactions && ["accepted", "delivered", "read"].contains(item.state)
+                    MessageBubbleRow(
+                        outgoing: item.outgoing,
+                        highlighted: highlightedMessage == item.id,
+                        onBubbleFrame: { frame in
+                            state.chatReading.setBubbleFrame(frame, for: item.id.uuidString)
+                            state.chatReading.registerBubbleAction(
+                                .init(id: item.id, frame: frame, outgoing: item.outgoing) {
+                                    selectedActions = item.id
+                                })
+                        },
+                        topOuterBadge: reactionEntries.contains { $0.emoji != nil }
+                            ? AnyView(
+                                AppliedReactionsBadge(
+                                    targetID: item.id, account: chat.profile?.id ?? UUID(),
+                                    entries: reactionEntries, allowReaction: allowReaction, name: authorName,
+                                    onOpenBar: { selectedActions = item.id })) : nil
+                    ) {
+                        BubbleFooterColumnLayout(outgoing: item.outgoing, spacing: 2) {
+                            if let reply = item.features?.reply {
+                                replyDecoration(item, reply: reply)
+                                    .layoutValue(key: BubbleStretchesWidthKey.self, value: true)
+                            }
+                            VStack(alignment: .leading, spacing: 6) {
+                                linkDecoration(item)
                                 ForEach(item.attachments.filter { $0.kind == .photo }, id: \.id) { photo in
                                     ConversationPhotoButton(available: chat.canViewPhoto(peer: peer)) {
                                         try await chat.viewPhoto(photo, peer: peer)
@@ -454,17 +608,16 @@ struct FriendConversationView: View {
                                         return try await chat.openMedia(attachment, peer: peer)
                                     }
                                 }
-                                if item.hasVoiceOnlyPlaceholder {
-                                    voiceNoteMetadata(item)
-                                        .padding(.horizontal, 12).padding(.bottom, 6)
-                                } else {
+                                if !item.hasVoiceOnlyPlaceholder {
                                     ConversationImmersionText(
                                         text: item.text, id: item.id.uuidString, immersion: immersion,
                                         speech: speech, paused: scrolling || (composing && !text.isEmpty),
-                                        metadata: AnyView(actionMetadata(item)), onVoiceHelp: { showVoiceHelp = true },
-                                        onTranslationSetup: {
-                                            translationHelpPair = $0
-                                            showTranslationHelp = true
+                                        metadata: nil, onVoiceHelp: { showVoiceHelp = true },
+                                        onTranslationSetup: { pair in
+                                            downloadCoordinator.onCompleted = {
+                                                Task { await immersion.refreshAvailability() }
+                                            }
+                                            downloadCoordinator.request(pairs: [pair])
                                         },
                                         onReport: !item.outgoing && item.state != "imported"
                                             ? { reporting = HumanReportSelection(message: item) } : nil,
@@ -472,276 +625,347 @@ struct FriendConversationView: View {
                                         accessibilityMessageContext: messageAccessibilityContext(item))
                                 }
                             }
-                        }.modifier(
-                            MessageSwipeActions(reply: { startReply(item) }, actions: { selectedActions = item.id })
-                        )
-                        .background(
-                            highlightedMessage == item.id ? VipiDesign.highlight.opacity(0.3) : .clear,
-                            in: RoundedRectangle(cornerRadius: 16)
-                        )
-                        .id(item.id)
+                            Group {
+                                if item.hasVoiceOnlyPlaceholder {
+                                    voiceNoteMetadata(item)
+                                } else {
+                                    actionMetadata(item)
+                                }
+                            }
+                            .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
+                        }
+                    }.modifier(
+                        MessageSwipeActions(
+                            outgoing: item.outgoing, reply: { startReply(item) },
+                            actions: { selectedActions = item.id })
+                    )
+                    .id(item.id)
+                    .onGeometryChange(for: CGRect.self) {
+                        $0.frame(in: .global)
+                    } action: { frame in
+                        messageFrames[item.id] = frame
+                        reportVisibleMessages()
+                        settleModeAnchor()
+                        if item.id == messages.last?.id { settleMeasuredLatest() }
+                    }
+                    .onDisappear {
+                        messageFrames.removeValue(forKey: item.id)
+                        state.chatReading.removeBubbleAction(item.id)
+                        state.chatReading.removeBubbleFrame(for: item.id.uuidString)
+                        state.chatReading.removeQuoteFrame(for: item.id.uuidString)
+                        overlayRegistry.items.removeValue(forKey: item.id)
+                        reportVisibleMessages()
+                    }
+                    #if DEBUG
+                    .onGeometryChange(for: CGRect.self) {
+                        $0.frame(in: .global)
+                    } action: { value in
+                        LiveImmersionQualification.recordFullMessageGeometry([
+                            "event": "full_message_row_geometry", "message_id": item.id.uuidString,
+                            "outgoing": item.outgoing, "frame": LiveImmersionQualification.frameFields(value)
+                        ])
+                    }
+                    #endif
+                    .onGeometryChange(for: CGRect.self) { proxy in
+                        proxy.frame(in: .named("conversation-timeline"))
+                    } action: { frame in
+                        if item.id == messages.first?.id { firstMessageFrame = frame }
+                        if item.id == pageAnchorID { pageAnchorFrame = frame }
+                        if item.id == textSizeAnchorID { textSizeAnchorFrame = frame }
+                    }
+                }
+                if chat.isPeerTyping(peer), conversationActive {
+                    PeerTypingBubble().id("peer-typing")
                         .onGeometryChange(for: CGRect.self) {
                             $0.frame(in: .global)
                         } action: { frame in
-                            messageFrames[item.id] = frame
-                            reportVisibleMessages()
-                            settleModeAnchor()
-                            if item.id == messages.last?.id { settleMeasuredLatest() }
+                            peerTypingFrame = frame
+                            settleMeasuredLatest()
                         }
                         .onDisappear {
-                            messageFrames.removeValue(forKey: item.id)
-                            reportVisibleMessages()
+                            peerTypingFrame = .zero
+                            settleMeasuredLatest()
                         }
-                        #if DEBUG
-                        .onGeometryChange(for: CGRect.self) {
-                            $0.frame(in: .global)
-                        } action: { value in
-                            LiveImmersionQualification.recordFullMessageGeometry([
-                                "event": "full_message_row_geometry", "message_id": item.id.uuidString,
-                                "outgoing": item.outgoing, "frame": LiveImmersionQualification.frameFields(value)
-                            ])
-                        }
-                        #endif
-                        .onGeometryChange(for: CGRect.self) { proxy in
-                            proxy.frame(in: .named("conversation-timeline"))
-                        } action: { frame in
-                            if item.id == messages.first?.id { firstMessageFrame = frame }
-                            if item.id == pageAnchorID { pageAnchorFrame = frame }
-                            if item.id == textSizeAnchorID { textSizeAnchorFrame = frame }
-                        }
-                    }
-                    if chat.isPeerTyping(peer), conversationActive {
-                        PeerTypingBubble().id("peer-typing")
-                            .onGeometryChange(for: CGRect.self) {
-                                $0.frame(in: .global)
-                            } action: { frame in
-                                peerTypingFrame = frame
-                                settleMeasuredLatest()
-                            }
-                            .onDisappear {
-                                peerTypingFrame = .zero
-                                settleMeasuredLatest()
-                            }
-                    }
-                    Color.clear.frame(height: 1).id("bottom")
-                }.scrollTargetLayout().padding(.vertical, 18).frame(maxWidth: VipiDesign.conversationWidth).frame(
-                    maxWidth: .infinity)
-            }.contentMargins(.horizontal, 18, for: .scrollContent)
-                .clipped()
-                .scrollDismissesKeyboard(.interactively)
-                .accessibilityIdentifier("conversation-timeline")
-                .coordinateSpace(name: "conversation-timeline")
-                .onGeometryChange(for: CGRect.self) {
-                    $0.frame(in: .global)
-                } action: { frame in
-                    timelineFrame = frame
-                    reportVisibleMessages()
                 }
-                #if DEBUG
-            .onScrollGeometryChange(for: FullMessageViewportGeometry.self) {
-                FullMessageViewportGeometry($0)
-            } action: { _, value in
-                var fields = value.fields
-                fields["event"] = "full_message_scroll_geometry"
-                fields["composing"] = composing
-                LiveImmersionQualification.recordFullMessageGeometry(fields)
+                Color.clear.frame(height: 8).id(Self.bottomScrollID)
+            }.scrollTargetLayout(
+                isEnabled: followingLatest || pageRestore != nil || textSizeRestore != nil || quoteJump != nil
+            ).padding(.top, 60).frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
+        }.contentMargins(.horizontal, 18, for: .scrollContent)
+            .clipped()
+            .scrollDismissesKeyboard(.interactively)
+            .accessibilityIdentifier("conversation-timeline")
+            .coordinateSpace(name: "conversation-timeline")
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: { frame in
+                timelineFrame = frame
+                reportVisibleMessages()
             }
-                #endif
-                .scrollPosition($position)
-                .onScrollPhaseChange { _, phase in
-                    scrolling = phase.isScrolling
-                    userScrolling = phase == .interacting || phase == .decelerating
-                    // A lazy row may finish measuring during a programmatic
-                    // scroll. Its height change was intentionally not followed
-                    // while moving; settle that new bottom once motion ends.
-                    if phase == .idle, followingLatest, !copyOriginal.holdingLayout, textSizeRestore == nil,
-                        abs(scrollOffset - measuredLatestScrollY) > 0.5
-                    {
-                        viewportRestore?.cancel()
-                        viewportRestore = Task { @MainActor in
-                            do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
-                            guard followingLatest, !scrolling, !copyOriginal.holdingLayout else { return }
-                            scrollToLatest("idle_after_lazy_layout")
-                            viewportRestore = nil
-                        }
-                    }
-                    if phase == .tracking || phase == .interacting {
-                        cancelPageRestoration()
-                        viewportRestore?.cancel()
+            #if DEBUG
+        .onScrollGeometryChange(for: FullMessageViewportGeometry.self) {
+            FullMessageViewportGeometry($0)
+        } action: { _, value in
+            var fields = value.fields
+            fields["event"] = "full_message_scroll_geometry"
+            fields["composing"] = composing
+            LiveImmersionQualification.recordFullMessageGeometry(fields)
+        }
+            #endif
+            .scrollPosition($position)
+            .onScrollPhaseChange { _, phase in
+                scrolling = phase.isScrolling
+                userScrolling = phase == .interacting || phase == .decelerating
+                // A lazy row may finish measuring during a programmatic
+                // scroll. Its height change was intentionally not followed
+                // while moving; settle that new bottom once motion ends.
+                if phase == .idle, followingLatest, !copyOriginal.holdingLayout, textSizeRestore == nil,
+                    abs(scrollOffset - measuredLatestScrollY) > 0.5
+                {
+                    viewportRestore?.cancel()
+                    viewportRestore = Task { @MainActor in
+                        do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
+                        guard followingLatest, !scrolling, !copyOriginal.holdingLayout else { return }
+                        scrollToLatest("idle_after_lazy_layout")
                         viewportRestore = nil
-                        textSizeRestore?.cancel()
-                        textSizeRestore = nil
-                        textSizeAnchorID = nil
                     }
                 }
-                .onScrollGeometryChange(for: ConversationViewport.self) { geometry in
-                    ConversationViewport(
-                        offset: geometry.contentOffset.y, visibleOffset: geometry.visibleRect.minY,
-                        height: geometry.visibleRect.height, containerHeight: geometry.containerSize.height,
-                        content: geometry.contentSize.height,
-                        bottomInset: geometry.contentInsets.bottom, topInset: geometry.contentInsets.top,
-                        leadingInset: geometry.contentInsets.leading)
-                } action: { old, new in
-                    #if DEBUG
-                    LiveImmersionQualification.record([
-                        "event": "viewport", "offset": Double(new.offset), "visible_offset": Double(new.visibleOffset),
-                        "height": Double(new.height), "content": Double(new.content),
-                        "bottom_inset": Double(new.bottomInset), "top_inset": Double(new.topInset),
-                        "following_latest": followingLatest, "scrolling": scrolling, "user_scrolling": userScrolling,
-                        "composing": composing, "draft_empty": text.isEmpty
-                    ])
-                    #endif
-                    viewportHeight = new.height
-                    viewportContainerHeight = new.containerHeight
-                    viewportTopInset = new.topInset
-                    viewportBottomInset = new.bottomInset
-                    viewportLeadingInset = new.leadingInset
-                    scrollOffset = new.offset
-                    latestScrollY = new.latestScrollY
-                    // Only a user's scroll changes reading intent. Lazy row
-                    // estimates can briefly look like the bottom during a
-                    // keyboard resize, even while reading much older messages.
-                    if userScrolling {
-                        followingLatest = new.nearBottom
-                        if followingLatest {
-                            unseenIncoming.removeAll()
-                            try? chat.markRead(peer)
-                        }
-                    }
-                    reportVisibleMessages()
-                    // Message changes arrive before lazy rows have their final
-                    // heights. Follow the current measured bottom after content
-                    // or viewport changes; offset-only changes never reschedule.
-                    let layoutChanged =
-                        abs(old.height - new.height) > 0.5 || abs(old.content - new.content) > 0.5
-                        || abs(old.bottomInset - new.bottomInset) > 0.5 || abs(old.topInset - new.topInset) > 0.5
-                        || abs(old.leadingInset - new.leadingInset) > 0.5
-                    if !copyOriginal.holdingLayout && followingLatest && !scrolling && textSizeRestore == nil
-                        && layoutChanged
-                    {
-                        viewportRestore?.cancel()
-                        viewportRestore = Task { @MainActor in
-                            do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
-                            guard followingLatest && !scrolling else { return }
-                            scrollToLatest("layout_settled")
-                            viewportRestore = nil
-                        }
-                    }
+                if phase == .idle, !followingLatest, !copyOriginal.holdingLayout, pageRestore == nil,
+                    textSizeRestore == nil, readingRestore == nil
+                {
+                    recordReadingAnchorsIfAvailable()
                 }
-                .refreshable {
-                    await chat.synchronize()
-                    refresh()
-                }
-                .onChange(of: messages.last?.id) { _, _ in if followingLatest { scrollToLatest("newest_message") } }
-                .onChange(of: jumpRevision) { _, _ in scrollToLatest("send") }
-                .onChange(of: composing) { _, focused in
-                    modeAnchorTask?.cancel()
-                    modeAnchorTask = nil
-                    modeAnchor = nil
-                    if focused && followingLatest && !copyOriginal.holdingLayout { scrollToLatest("composer_focus") }
-                }
-                .onChange(of: typeSize) { _, _ in
-                    // Font changes invalidate every lazy row's measured height.
-                    // Restore a semantic message anchor after the new layout,
-                    // rather than keeping an offset calculated with old fonts.
-                    let latest = followingLatest
-                    guard let target = latest ? messages.last?.id : position.viewID(type: UUID.self) else { return }
+                if phase == .tracking || phase == .interacting {
                     cancelPageRestoration()
                     viewportRestore?.cancel()
                     viewportRestore = nil
                     textSizeRestore?.cancel()
-                    textSizeAnchorID = target
-                    textSizeAnchorFrame = .zero
-                    textSizeRestore = Task { @MainActor in
-                        do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
-                        guard !scrolling else {
-                            textSizeRestore = nil
-                            return
+                    textSizeRestore = nil
+                    textSizeAnchorID = nil
+                }
+            }
+            .onScrollGeometryChange(for: ConversationViewport.self) { geometry in
+                ConversationViewport(
+                    offset: geometry.contentOffset.y, visibleOffset: geometry.visibleRect.minY,
+                    height: geometry.visibleRect.height, containerHeight: geometry.containerSize.height,
+                    content: geometry.contentSize.height,
+                    bottomInset: geometry.contentInsets.bottom, topInset: geometry.contentInsets.top,
+                    leadingInset: geometry.contentInsets.leading)
+            } action: { old, new in
+                #if DEBUG
+                LiveImmersionQualification.record([
+                    "event": "viewport", "offset": Double(new.offset), "visible_offset": Double(new.visibleOffset),
+                    "height": Double(new.height), "content": Double(new.content),
+                    "bottom_inset": Double(new.bottomInset), "top_inset": Double(new.topInset),
+                    "following_latest": followingLatest, "scrolling": scrolling, "user_scrolling": userScrolling,
+                    "composing": composing, "draft_empty": text.isEmpty
+                ])
+                #endif
+                viewportHeight = new.height
+                viewportContainerHeight = new.containerHeight
+                viewportTopInset = new.topInset
+                viewportBottomInset = new.bottomInset
+                viewportLeadingInset = new.leadingInset
+                scrollOffset = new.offset
+                if userScrolling && abs(new.offset - old.offset) > 8, selectedActions != nil {
+                    selectedActions = nil
+                }
+                latestScrollY = new.latestScrollY
+                // Only a user's scroll changes reading intent. Lazy row
+                // estimates can briefly look like the bottom during a
+                // keyboard resize, even while reading much older messages.
+                if userScrolling {
+                    followingLatest = new.nearBottom
+                    if followingLatest {
+                        unseenIncoming.removeAll()
+                        try? chat.markRead(peer)
+                    }
+                }
+                reportVisibleMessages()
+                // Message changes arrive before lazy rows have their final
+                // heights. Follow the current measured bottom after content
+                // or viewport changes; offset-only changes never reschedule.
+                let viewportResized =
+                    abs(old.height - new.height) > 0.5 || abs(old.bottomInset - new.bottomInset) > 0.5
+                    || abs(old.topInset - new.topInset) > 0.5 || abs(old.leadingInset - new.leadingInset) > 0.5
+                let contentResized = abs(old.content - new.content) > 0.5
+                if !viewportResized && !contentResized && !followingLatest && !scrolling && !userScrolling
+                    && pageRestore == nil && textSizeRestore == nil && readingRestore == nil && modeAnchor == nil
+                {
+                    recordReadingAnchorsIfAvailable()
+                } else if !viewportResized && followingLatest {
+                    readingStableAnchors = []
+                }
+                if !copyOriginal.holdingLayout && !followingLatest && !userScrolling
+                    && pageRestore == nil && textSizeRestore == nil && modeAnchor == nil && viewportResized
+                {
+                    let anchors = !readingStableAnchors.isEmpty ? readingStableAnchors : visibleReadingAnchors()
+                    if let primary = anchors.first(where: { anchored in
+                        messages.contains { $0.id == anchored.message }
+                    }) {
+                        readingStableAnchors = anchors
+                        readingRestore?.cancel()
+                        readingRestore = Task { @MainActor in
+                            await restoreReadingPosition(anchors: anchors, fallbackID: primary.message)
                         }
-                        position.scrollTo(id: target, anchor: latest ? .bottom : .top)
-                        // Realizing a large lazy row can replace another size
-                        // estimate after the initial ID scroll. Settle only this
-                        // explicit font change against its measured row; never
-                        // turn ordinary content growth into automatic following.
-                        var settled = 0
-                        for _ in 0..<8 {
-                            do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
-                            guard textSizeAnchorID == target, !userScrolling,
-                                messages.contains(where: { $0.id == target })
-                            else { return }
-                            guard textSizeAnchorFrame.height > 0 else { continue }
-                            let desired = latest ? viewportHeight - viewportBottomInset - 18 : 0
-                            let actual = latest ? textSizeAnchorFrame.maxY : textSizeAnchorFrame.minY
-                            let delta = actual - desired
-                            #if DEBUG
-                            LiveImmersionQualification.record([
-                                "event": "text_size_anchor", "message_id": target.uuidString,
-                                "latest": latest, "actual": Double(actual), "desired": Double(desired),
-                                "delta": Double(delta)
-                            ])
-                            #endif
-                            if abs(delta) > 0.5 {
-                                settled = 0
-                                scrollVertically(to: scrollOffset + delta)
-                            } else {
-                                settled += 1
-                                if settled >= 2 { break }
-                            }
+                    }
+                }
+                if !copyOriginal.holdingLayout && followingLatest && !scrolling && textSizeRestore == nil
+                    && (viewportResized || contentResized)
+                {
+                    let keepLazySettle = contentResized || viewportRestore != nil
+                    viewportRestore?.cancel()
+                    viewportRestore = Task { @MainActor in
+                        if viewportResized {
+                            await Task.yield()
+                            guard !Task.isCancelled, followingLatest, !scrolling else { return }
+                            scrollToLatest("viewport_resized")
                         }
-                        textSizeAnchorID = nil
+                        if keepLazySettle {
+                            do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
+                            guard followingLatest && !scrolling else { return }
+                            scrollToLatest("layout_settled")
+                        }
+                        viewportRestore = nil
+                    }
+                }
+            }
+            .refreshable {
+                await chat.synchronize()
+                refresh()
+            }
+            .onChange(of: messages.last?.id) { _, _ in if followingLatest { scrollToLatest("newest_message") } }
+            .onChange(of: jumpRevision) { _, _ in scrollToLatest("send") }
+            .onChange(of: composing) { _, focused in
+                modeAnchorTask?.cancel()
+                modeAnchorTask = nil
+                modeAnchor = nil
+                if !followingLatest && !scrolling && readingRestore == nil {
+                    recordReadingAnchorsIfAvailable()
+                }
+                if focused && followingLatest && !copyOriginal.holdingLayout { scrollToLatest("composer_focus") }
+            }
+            .onChange(of: typeSize) { _, _ in
+                // Font changes invalidate every lazy row's measured height.
+                // Restore a semantic message anchor after the new layout,
+                // rather than keeping an offset calculated with old fonts.
+                let latest = followingLatest
+                guard
+                    let target = latest
+                        ? messages.last?.id
+                        : (readingStableAnchors.first?.message
+                            ?? visibleReadingAnchors().first?.message
+                            ?? messages.first { messageFrames[$0.id] != nil }?.id)
+                else { return }
+                cancelPageRestoration()
+                viewportRestore?.cancel()
+                viewportRestore = nil
+                textSizeRestore?.cancel()
+                textSizeAnchorID = target
+                textSizeAnchorFrame = .zero
+                textSizeRestore = Task { @MainActor in
+                    do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
+                    guard !scrolling else {
                         textSizeRestore = nil
+                        return
                     }
-                }
-                .overlay {
-                    GeometryReader { proxy in
-                        if !followingLatest && !messages.isEmpty {
-                            VStack {
-                                Spacer(minLength: 0)
-                                HStack {
-                                    Spacer(minLength: 0)
-                                    Button {
-                                        cancelPageRestoration()
-                                        followingLatest = true
-                                        unseenIncoming.removeAll()
-                                        try? chat.markRead(peer)
-                                        scrollToLatest("explicit_latest")
-                                    } label: {
-                                        HStack(spacing: 6) {
-                                            Image(systemName: "arrow.down").font(.body.weight(.semibold))
-                                            if !unseenIncoming.isEmpty {
-                                                Text("New messages").font(.subheadline.weight(.medium))
-                                                Text(unseenIncoming.count, format: .number).font(
-                                                    .caption.weight(.semibold)
-                                                ).monospacedDigit()
-                                            }
-                                        }.frame(minWidth: 24, minHeight: 24).padding(12)
-                                    }
-                                    .buttonStyle(.borderedProminent).foregroundStyle(VipiDesign.onHighlight)
-                                    .buttonBorderShape(.capsule)
-                                    .accessibilityLabel("Jump to latest messages").accessibilityIdentifier(
-                                        "conversation-latest")
-                                }
-                                .padding(.trailing, 12)
-                                // The actual overlay frame can include the keyboard
-                                // while ScrollView uses content insets. Anchor the
-                                // action to the measured readable viewport in either case.
-                                .padding(.bottom, max(12, proxy.frame(in: .global).maxY - visibleTimeline.maxY + 12))
-                            }
+                    position.scrollTo(id: target, anchor: latest ? .bottom : .top)
+                    // Realizing a large lazy row can replace another size
+                    // estimate after the initial ID scroll. Settle only this
+                    // explicit font change against its measured row; never
+                    // turn ordinary content growth into automatic following.
+                    var settled = 0
+                    for _ in 0..<8 {
+                        do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
+                        guard textSizeAnchorID == target, !userScrolling,
+                            messages.contains(where: { $0.id == target })
+                        else { return }
+                        guard textSizeAnchorFrame.height > 0 else { continue }
+                        let desired = latest ? viewportHeight - viewportBottomInset - 18 : 0
+                        let actual = latest ? textSizeAnchorFrame.maxY : textSizeAnchorFrame.minY
+                        let delta = actual - desired
+                        #if DEBUG
+                        LiveImmersionQualification.record([
+                            "event": "text_size_anchor", "message_id": target.uuidString,
+                            "latest": latest, "actual": Double(actual), "desired": Double(desired),
+                            "delta": Double(delta)
+                        ])
+                        #endif
+                        if abs(delta) > 0.5 {
+                            settled = 0
+                            scrollVertically(to: scrollOffset + delta)
+                        } else {
+                            settled += 1
+                            if settled >= 2 { break }
                         }
                     }
+                    textSizeAnchorID = nil
+                    textSizeRestore = nil
                 }
-        }
+            }
     }
+
+    @ViewBuilder private var scrollToLatestButton: some View {
+        Button {
+            cancelPageRestoration()
+            followingLatest = true
+            unseenIncoming.removeAll()
+            try? chat.markRead(peer)
+            scrollToLatest("explicit_latest")
+        } label: {
+            if unseenIncoming.isEmpty {
+                Image(systemName: "chevron.down")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                    .frame(width: 40, height: 40)
+                    .background(.regularMaterial, in: Circle())
+                    .overlay(Circle().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                    .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
+            } else {
+                HStack(spacing: 6) {
+                    Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
+                    Text("New messages").font(.subheadline.weight(.medium))
+                    Text(unseenIncoming.count, format: .number).font(.caption.weight(.semibold)).monospacedDigit()
+                }
+                .foregroundStyle(VipiDesign.onHighlight)
+                .padding(.horizontal, 14)
+                .frame(minHeight: 40)
+                .background(VipiDesign.highlight, in: Capsule())
+                .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
+            }
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel("Jump to latest messages")
+        .accessibilityIdentifier("conversation-latest")
+    }
+
     var body: some View {
         VStack(spacing: 0) {
-            ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: composing)
-            timeline
+            topStatusBanner
+            ZStack(alignment: .top) {
+                timeline
+                floatingGestureBanner
+            }
+        }
+        .overlay {
+            VStack(spacing: 0) {
+                Spacer(minLength: 0)
+                HStack {
+                    Spacer(minLength: 0)
+                    if !followingLatest && !messages.isEmpty {
+                        scrollToLatestButton
+                    }
+                }
+                .padding(.trailing, 14)
+                .padding(.bottom, 12)
+            }
         }
         .background {
             ConversationWaterScene(mode: state.immersionMode, motionEnabled: state.animateConversationBackground)
         }
         .background { if !usesAppTranslationServices { ConversationTranslationTask(immersion: immersion) } }
         .background { ChatReadingGestureSurface(reading: state.chatReading) }
+        .background { ChatNavigationPopGuard() }
         .background { CopyOriginalAnchor(context: copyOriginal) }
         #if DEBUG
         .copyOriginalProof(context: copyOriginal, autoplay: autoplay, speech: speech)
@@ -753,11 +977,22 @@ struct FriendConversationView: View {
             .copyOriginalProof(context: copyOriginal, autoplay: autoplay, speech: speech)
                 #endif
         }
+        .overlay {
+            WhatsAppMessageOverlayHost(
+                selected: $selectedActions, registry: overlayRegistry, reading: state.chatReading)
+        }
         .sheet(isPresented: $showTranslationHelp) {
             NavigationStack {
                 LanguageDownloadView(requestedPair: translationHelpPair).toolbar {
                     ToolbarItem(placement: .confirmationAction) { Button("Done") { showTranslationHelp = false } }
                 }
+            }
+        }
+        .sheet(isPresented: $showGesturesGuide) {
+            ChatGesturesGuideSheet {
+                gesturesGuideDismissed = true
+                ChatGesturesGuideStore.dismiss(chat.feedbackVault)
+                showGesturesGuide = false
             }
         }
         .onGeometryChange(for: CGFloat.self) {
@@ -772,7 +1007,13 @@ struct FriendConversationView: View {
                     count in
                     ConversationHeaderActions(
                         viewportWidth: headerViewport, mode: state.immersionMode, autoplay: autoplay.enabled,
-                        toggleMode: toggleMode, toggleAutoplay: toggleAutoplay, language: languageSelection
+                        toggleMode: toggleMode, toggleAutoplay: toggleAutoplay, language: languageSelection,
+                        onDownloadRequested: { target in
+                            downloadCoordinator.request(
+                                languages: [state.knownLanguage, target],
+                                source: state.knownLanguage, target: target,
+                                sampleTexts: messages.map(\.text))
+                        }
                     ) { showsAvatar in
                         ConversationStreakLabel(
                             count: count, scope: .direct, headerName: chat.name(peer),
@@ -821,9 +1062,24 @@ struct FriendConversationView: View {
         .sheet(isPresented: $showMessageStatus) {
             NavigationStack {
                 ScrollView {
-                    Text(messageNotice ?? "Your messages are up to date.")
-                        .frame(maxWidth: .infinity, alignment: .leading).padding(24)
-                        .accessibilityIdentifier("conversation-notice-detail")
+                    VStack(alignment: .leading, spacing: 16) {
+                        Text(messageNotice ?? "Your messages are up to date.")
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("conversation-notice-detail")
+                        if chat.changedIdentities.contains(peer) {
+                            Button {
+                                showMessageStatus = false
+                                showSecurityNumber = true
+                            } label: {
+                                Label("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark")
+                                    .frame(minHeight: 44)
+                            }
+                            .buttonStyle(.borderedProminent)
+                            .foregroundStyle(VipiDesign.onHighlight)
+                            .accessibilityIdentifier("status-peer-identity-review")
+                        }
+                    }
+                    .padding(24)
                 }.background(VipiDesign.canvas).navigationTitle("Message status")
                     .navigationBarTitleDisplayMode(.inline)
                     .toolbar {
@@ -875,6 +1131,8 @@ struct FriendConversationView: View {
             immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
         }
         .onAppear {
+            downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
+            gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(chat.feedbackVault)
             conversationActive = true
             chat.visibleMessages(peer, incoming: [], outgoing: [])
             reportVisibleMessages()
@@ -897,6 +1155,13 @@ struct FriendConversationView: View {
         }
         .onChange(of: messages.map(\.id), initial: true) { _, _ in
             immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
+        }
+        .onChange(of: immersion.missingPairs) { _, missing in
+            let fresh = missing.filter { !autoRequestedPairs.contains($0) }
+            guard !fresh.isEmpty else { return }
+            autoRequestedPairs.formUnion(fresh)
+            downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
+            downloadCoordinator.request(pairs: missing)
         }
         .onChange(of: immersion.revision) { _, _ in
             immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
@@ -942,6 +1207,7 @@ struct FriendConversationView: View {
                 reportVisibleMessages()
                 Task {
                     await immersion.refreshAvailability()
+                    immersion.retryTransientTimeouts()
                     prepareVoices()
                 }
             }
@@ -973,6 +1239,9 @@ struct FriendConversationView: View {
             await chat.synchronize()
         }
         .onChange(of: chat.revision) { _, _ in refresh() }
+        .onChange(of: chat.changedIdentities.contains(peer)) { _, changed in
+            if !changed { error = nil }
+        }
         .onChange(of: text) { _, value in
             guard loaded else { return }
             do { try chat.saveCompose(value, peer: peer) } catch {
@@ -1000,6 +1269,8 @@ struct FriendConversationView: View {
                     messages.map { .init(id: $0.id.uuidString, original: $0.text) }, autoplay: autoplay, speech: speech,
                     reading: state.chatReading, fromMenu: true)
             }.disabled(messages.isEmpty).accessibilityIdentifier("copy-original-picker")
+            Button("Message gestures", systemImage: "hand.tap") { showGesturesGuide = true }
+                .accessibilityIdentifier("conversation-gestures-guide")
             Button("Verify encryption", systemImage: "lock.shield") { showSecurityNumber = true }
             if messages.contains(where: { !$0.outgoing && $0.state != "imported" }) {
                 Button("Report a message", systemImage: "flag") { choosingReport = true }
@@ -1029,10 +1300,40 @@ struct FriendConversationView: View {
     }
     private var composer: some View {
         VStack(spacing: 9) {
-            if !blocked && !voice.active {
+            if !blocked && !voice.active, actionDraft.hasContext(for: text) {
                 MessageComposerContext(
                     draft: actionDraft, text: text, name: authorName, vault: chat.feedbackVault,
                     conversation: ConversationRef.direct(peer).storageKey)
+            }
+            if !blocked && chat.changedIdentities.contains(peer) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Review this friend’s changed encryption keys before sending another message.")
+                        .font(.subheadline)
+                        .foregroundStyle(VipiDesign.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        showSecurityNumber = true
+                    } label: {
+                        Label("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark")
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(VipiDesign.onHighlight)
+                    .accessibilityIdentifier("composer-peer-identity-review")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                .padding(.horizontal, 14)
+            } else if !blocked, let error, !error.isEmpty {
+                Text(error)
+                    .font(.subheadline)
+                    .foregroundStyle(VipiDesign.destructive)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .accessibilityIdentifier("composer-send-error")
             }
             // A large optional card must not consume the transcript while
             // an accessibility-size keyboard is open. Keep the invitation
@@ -1098,22 +1399,24 @@ struct FriendConversationView: View {
                         )
                         .disabled(!loaded)
                         .id(typeSize)
-                        .padding(13).background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 23))
+                        .padding(.horizontal, 14).padding(.vertical, 12)
+                        .frame(minHeight: 46)
+                        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 23))
                         .overlay(
                             RoundedRectangle(cornerRadius: 23).strokeBorder(
                                 composing ? VipiDesign.focus : VipiDesign.outline, lineWidth: composing ? 1.5 : 1)
                         )
                         .accessibilityIdentifier("message-input")
-                        if !text.isEmpty {
-                            Button(action: send) {
-                                Image(systemName: "arrow.up").font(.body.weight(.semibold))
-                                    .frame(minWidth: 46, minHeight: 46).padding(6)
-                                    .foregroundStyle(canSend ? VipiDesign.onHighlight : VipiDesign.secondary)
-                                    .background(canSend ? VipiDesign.highlight : VipiDesign.subdued, in: Circle())
-                            }
-                            .buttonStyle(.plain).accessibilityLabel("Send message")
-                            .accessibilityIdentifier("message-send").disabled(!canSend)
+                        Button(action: send) {
+                            Image(systemName: "arrow.up").font(.body.weight(.semibold))
+                                .frame(width: 46, height: 46)
+                                .foregroundStyle(canSend ? VipiDesign.onHighlight : VipiDesign.secondary)
+                                .background(
+                                    canSend ? VipiDesign.highlight : VipiDesign.secondary.opacity(0.16),
+                                    in: Circle())
                         }
+                        .buttonStyle(.plain).accessibilityLabel("Send message")
+                        .accessibilityIdentifier("message-send").disabled(!canSend)
                     }
                     InlineMicButton(voice: voice, enabled: loaded && chat.canViewPhoto(peer: peer)) {
                         composing = false
@@ -1121,8 +1424,13 @@ struct FriendConversationView: View {
                     }
                 }.padding(.horizontal, 14).padding(.bottom, 10)
             }
-        }.frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
+        }.padding(.top, 9).frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
             .background(VipiDesign.canvas)
+            .modifier(
+                MessageComposerDraftObserver(
+                    draft: actionDraft, text: text, vault: chat.feedbackVault,
+                    conversation: ConversationRef.direct(peer).storageKey)
+            )
             .onAppear {
                 voice.bind(chat, peer: peer) {
                     followingLatest = true
@@ -1198,20 +1506,26 @@ struct FriendConversationView: View {
         composing = true
     }
     private func authorName(_ id: UUID) -> String { id == chat.profile?.id ? String(localized: "You") : chat.name(id) }
-    @ViewBuilder private func decorations(_ item: ChatItem) -> some View {
-        if let reply = item.features?.reply {
-            let original = chat.quotedOriginal(reply.message_id, peer: peer, author: reply.sender_id)
-            let value = original.map { quotedText($0, reply: reply) } ?? reply.excerpt
-            Button {
-                guard let original else { return }
-                jumpToQuote(original)
-            } label: {
-                ReplyExcerptView(author: authorName(reply.sender_id), excerpt: value)
+    @ViewBuilder private func replyDecoration(_ item: ChatItem, reply: ChatFeatures.Reply) -> some View {
+        let original = chat.quotedOriginal(reply.message_id, peer: peer, author: reply.sender_id)
+        let value = original.map { quotedText($0, reply: reply) } ?? reply.excerpt
+        let jump: (() -> Void)? = original.map { orig in { jumpToQuote(orig) } }
+        BubbleQuotedReplyCard(author: authorName(reply.sender_id), excerpt: value)
+            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: {
+                state.chatReading.setQuoteFrame($0, for: item.id.uuidString, onTap: jump)
             }
-            .buttonStyle(.plain).disabled(original == nil).padding(.horizontal, 12).padding(.top, 8)
-        }
+            .accessibilityElement(children: .combine)
+            .accessibilityAddTraits(jump != nil ? .isButton : [])
+            .accessibilityAction { jump?() }
+            .padding(.horizontal, 6).padding(.top, 8)
+    }
+
+    @ViewBuilder private func linkDecoration(_ item: ChatItem) -> some View {
         if let preview = item.features?.link_preview, let url = URL(string: preview.url) {
-            Link(destination: url) { EmbeddedLinkCard(preview: preview) }.buttonStyle(.plain).padding(.horizontal, 8)
+            Link(destination: url) { EmbeddedLinkCard(preview: preview) }.buttonStyle(.plain).padding(.horizontal, 6)
                 .padding(.top, 6)
         }
     }
@@ -1237,10 +1551,14 @@ struct FriendConversationView: View {
             guard messages.contains(where: { $0.id == original.id }) else { return }
             followingLatest = false
             highlightedMessage = original.id
-            await Task.yield()
+            do { try await Task.sleep(for: .milliseconds(25)) } catch { return }
+            guard !Task.isCancelled else { return }
             position.scrollTo(id: original.id, anchor: .center)
             try? await Task.sleep(for: .seconds(1))
-            if !Task.isCancelled { highlightedMessage = nil }
+            if !Task.isCancelled {
+                highlightedMessage = nil
+                quoteJump = nil
+            }
         }
     }
     private func quotedText(_ item: ChatItem, reply: ChatFeatures.Reply) -> String {
@@ -1251,18 +1569,26 @@ struct FriendConversationView: View {
         if state.immersionMode == .fullMessages { return cached.translation ?? item.text }
         return cached.speech(source: state.knownLanguage, target: state.targetLanguage).map(\.text).joined()
     }
+    private func messageReactions(_ item: ChatItem) -> [MessageReactions.Entry] {
+        guard let account = chat.profile?.id else { return [] }
+        let target = actionTarget(item, account: account)
+        return chat.feedbackVault.flatMap {
+            try? MessageReactions.entries(
+                $0, scope: .direct, conversation: peer, target: item.id, author: target.sender)
+        } ?? []
+    }
     @ViewBuilder private func actionMetadata(_ item: ChatItem) -> some View {
         if let account = chat.profile?.id {
             let target = actionTarget(item, account: account)
-            let entries =
-                chat.feedbackVault.flatMap {
-                    try? MessageReactions.entries(
-                        $0, scope: .direct, conversation: peer, target: item.id, author: target.sender)
-                } ?? []
+            let entries = messageReactions(item)
             MessageActionFooter(
                 target: target, account: account, entries: entries,
                 allowReaction: supportsReactions && ["accepted", "delivered", "read"].contains(item.state),
                 metadataLabel: messageAccessibilityContext(item), name: authorName,
+                outgoing: item.outgoing, copyText: item.text,
+                onReport: !item.outgoing && item.state != "imported"
+                    ? { reporting = HumanReportSelection(message: item) } : nil,
+                overlayRegistry: overlayRegistry,
                 reply: { startReply(item) },
                 react: { emoji in
                     _ = try await chat.sendReaction(peer: peer, target: item.id, author: target.sender, emoji: emoji)
@@ -1278,6 +1604,7 @@ struct FriendConversationView: View {
             .fixedSize(horizontal: false, vertical: true)
             .foregroundStyle(VipiDesign.messageSecondary(item.outgoing))
             .accessibilityElement(children: .contain)
+            .accessibilityRespondsToUserInteraction(false)
             .accessibilityIdentifier("message-meta-" + item.id.uuidString)
     }
 
@@ -1300,7 +1627,8 @@ struct FriendConversationView: View {
         let displayedTime = time ?? messageDate(item).formatted(date: .omitted, time: .shortened)
         ViewThatFits(in: .horizontal) {
             HStack(spacing: 4) {
-                Text(displayedTime).monospacedDigit().accessibilityIdentifier("message-time-" + item.id.uuidString)
+                Text(displayedTime).monospacedDigit().accessibilityRespondsToUserInteraction(false)
+                    .accessibilityIdentifier("message-time-" + item.id.uuidString)
                 if item.state == "imported" {
                     Text("Saved history")
                 } else if item.outgoing {
@@ -1309,6 +1637,7 @@ struct FriendConversationView: View {
             }.fixedSize(horizontal: true, vertical: false)
             VStack(alignment: .leading, spacing: 2) {
                 Text(displayedTime).monospacedDigit().fixedSize(horizontal: false, vertical: true)
+                    .accessibilityRespondsToUserInteraction(false)
                     .accessibilityIdentifier("message-time-" + item.id.uuidString)
                 if item.state == "imported" {
                     Text("Saved history")

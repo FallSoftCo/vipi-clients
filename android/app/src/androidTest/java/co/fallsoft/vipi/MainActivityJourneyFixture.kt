@@ -7,9 +7,15 @@ import android.content.Intent
 import android.content.SharedPreferences
 import android.graphics.Rect
 import android.graphics.RectF
+import android.os.Build
 import android.os.Bundle
 import android.view.View
 import android.view.ViewGroup
+import android.view.ViewTreeObserver
+import android.view.WindowInsets
+import android.view.WindowInsetsAnimation
+import androidx.core.view.ViewCompat
+import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
@@ -268,6 +274,103 @@ internal class MainActivityJourneyFixture(
                 .insetsController
                 ?.hide(android.view.WindowInsets.Type.ime())
         }
+    }
+
+    /**
+     * Runs [trigger] and awaits the OS IME inset and WindowInsetsAnimation completion on a
+     * transient probe view rather than sleeping or guessing screen-height thresholds.
+     */
+    fun performAndAwaitKeyboard(timeoutMs: Long = 5_000L, trigger: () -> Unit) {
+        val latch = java.util.concurrent.CountDownLatch(1)
+        var decor: ViewGroup? = null
+        var probe: View? = null
+        var layoutListener: ViewTreeObserver.OnGlobalLayoutListener? = null
+        instrumentation.runOnMainSync {
+            val host = requireNotNull(activity)
+            val root = host.window.decorView as ViewGroup
+            decor = root
+            val alreadyVisible =
+                ViewCompat.getRootWindowInsets(root)?.isVisible(WindowInsetsCompat.Type.ime()) ==
+                    true
+            if (alreadyVisible) {
+                latch.countDown()
+                return@runOnMainSync
+            }
+            val marker =
+                View(host).apply {
+                    isClickable = false
+                    isFocusable = false
+                    importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_NO
+                }
+            probe = marker
+            if (Build.VERSION.SDK_INT >= 30) {
+                var activeImeAnimations = 0
+                marker.setWindowInsetsAnimationCallback(
+                    object : WindowInsetsAnimation.Callback(DISPATCH_MODE_CONTINUE_ON_SUBTREE) {
+                        override fun onPrepare(animation: WindowInsetsAnimation) {
+                            if ((animation.typeMask and WindowInsets.Type.ime()) != 0) {
+                                activeImeAnimations++
+                            }
+                        }
+
+                        override fun onProgress(
+                            insets: WindowInsets,
+                            runningAnimations: MutableList<WindowInsetsAnimation>,
+                        ): WindowInsets = insets
+
+                        override fun onEnd(animation: WindowInsetsAnimation) {
+                            if ((animation.typeMask and WindowInsets.Type.ime()) != 0) {
+                                activeImeAnimations = (activeImeAnimations - 1).coerceAtLeast(0)
+                                if (
+                                    activeImeAnimations == 0 &&
+                                        marker.rootWindowInsets?.isVisible(
+                                            WindowInsets.Type.ime()
+                                        ) == true
+                                ) {
+                                    latch.countDown()
+                                }
+                            }
+                        }
+                    }
+                )
+                marker.setOnApplyWindowInsetsListener { _, insets ->
+                    if (activeImeAnimations == 0 && insets.isVisible(WindowInsets.Type.ime())) {
+                        latch.countDown()
+                    }
+                    insets
+                }
+            } else {
+                val listener = ViewTreeObserver.OnGlobalLayoutListener {
+                    if (
+                        ViewCompat.getRootWindowInsets(root)
+                            ?.isVisible(WindowInsetsCompat.Type.ime()) == true
+                    ) {
+                        latch.countDown()
+                    }
+                }
+                layoutListener = listener
+                root.viewTreeObserver.addOnGlobalLayoutListener(listener)
+            }
+            root.addView(marker, ViewGroup.LayoutParams(0, 0))
+        }
+        try {
+            trigger()
+            check(latch.await(timeoutMs, java.util.concurrent.TimeUnit.MILLISECONDS)) {
+                "Soft keyboard did not finish opening within ${timeoutMs}ms"
+            }
+        } finally {
+            instrumentation.runOnMainSync {
+                layoutListener?.let { decor?.viewTreeObserver?.removeOnGlobalLayoutListener(it) }
+                probe?.let { marker ->
+                    if (Build.VERSION.SDK_INT >= 30) {
+                        marker.setWindowInsetsAnimationCallback(null)
+                    }
+                    marker.setOnApplyWindowInsetsListener(null)
+                    decor?.removeView(marker)
+                }
+            }
+        }
+        instrumentation.waitForIdleSync()
     }
 
     fun unobscuredWindow(): Rect {

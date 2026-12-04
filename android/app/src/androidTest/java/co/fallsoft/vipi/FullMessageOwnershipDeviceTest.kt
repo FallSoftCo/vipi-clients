@@ -23,11 +23,15 @@ class FullMessageOwnershipDeviceTest {
 
     private class Model : LanguageTranslation {
         val calls = CopyOnWriteArrayList<String>()
+        val unready = mutableSetOf<Pair<String, String>>()
         var failure = false
         var gate: CompletableDeferred<Unit>? = null
 
         override suspend fun prepare(source: String, target: String, cellularAllowed: Boolean) =
             Unit
+
+        override suspend fun isReady(source: String, target: String) =
+            source == target || (source to target) !in unready
 
         override suspend fun translate(text: String, source: String, target: String): String {
             calls += "$source->$target:$text"
@@ -108,7 +112,14 @@ class FullMessageOwnershipDeviceTest {
             val store = FullMessageTranslationStore(vault)
             val model = Model()
             val text = "OK, José: https://example.test/9 ☕."
-            val key = FullMessageTranslation.key("same", text, "en", "es")
+            val key =
+                FullMessageTranslation.key(
+                    "same",
+                    text,
+                    "en",
+                    "es",
+                    ImmersionMode.FULL_MESSAGES,
+                )
             vault.transaction {
                 vault.put("full-message-translation", key, "not JSON".toByteArray())
             }
@@ -119,7 +130,10 @@ class FullMessageOwnershipDeviceTest {
                 assertEquals(1, model.calls.size)
                 assertEquals(1, values.distinct().size)
                 assertEquals(text, values.first().original)
-                assertEquals("es:$text", store.read(key)?.practiceText)
+                assertEquals(
+                    "es:$text",
+                    store.read(key, ImmersionMode.FULL_MESSAGES)?.practiceText,
+                )
             }
             val neverCalled = Model().also { it.failure = true }
             owner(neverCalled, store = store).use { restored ->
@@ -161,19 +175,131 @@ class FullMessageOwnershipDeviceTest {
         owner(model, language("fr")).use { translation ->
             model.failure = true
             try {
-                translation.resolve("third", "Bonjour.")
+                translation.resolve("third", "Bonjour mon ami.")
                 fail("Provider failure must not be READY")
             } catch (_: IllegalStateException) {}
             assertEquals(
                 MessageTranslationPhase.FAILED,
-                translation.state("third", "Bonjour.")?.phase,
+                translation.state("third", "Bonjour mon ami.")?.phase,
             )
             model.failure = false
-            val value = translation.resolve("third", "Bonjour.", retry = true)
-            assertEquals("es:Bonjour.", value.practiceText)
-            assertEquals("en:Bonjour.", value.meaningText)
+            val value = translation.resolve("third", "Bonjour mon ami.", retry = true)
+            assertEquals("es:Bonjour mon ami.", value.practiceText)
+            assertEquals("en:Bonjour mon ami.", value.meaningText)
             assertEquals("fr", value.inputLanguage)
             assertEquals(3, model.calls.size)
+        }
+    }
+
+    @Test
+    fun shortTargetHypothesisMixedSentencesAndScriptIsolationWorkEndToEnd(): Unit = runBlocking {
+        val hypsDetector =
+            object : MessageTranslationLanguage {
+                override suspend fun identify(text: String): String? = null
+
+                override suspend fun identifyPossible(text: String): List<Pair<String, Float>> =
+                    when {
+                        text.startsWith("Hola") || text == "como estas" -> listOf("es" to 0.55f)
+                        text.startsWith("Can we meet") -> listOf("en" to 0.90f)
+                        else -> emptyList()
+                    }
+
+                override fun close() = Unit
+            }
+
+        val model = Model()
+        owner(model, hypsDetector).use { translation ->
+            val shortTarget = translation.resolve("short-es", "como estas")
+            assertEquals("es", shortTarget.inputLanguage)
+            assertEquals("como estas", shortTarget.practiceText)
+            assertEquals("en:como estas", shortTarget.meaningText)
+
+            model.calls.clear()
+            val mixed = translation.resolve("mix-1", "Hola. Can we meet?")
+            assertEquals("Hola. es:Can we meet?", mixed.practiceText)
+            assertEquals("en:Hola. Can we meet?", mixed.meaningText)
+            assertEquals(listOf("es->en:Hola.", "en->es:Can we meet?"), model.calls)
+        }
+
+        // Fallback when reverse model is not ready.
+        val noReverse = Model().apply { unready += ("es" to "en") }
+        owner(noReverse, hypsDetector).use { translation ->
+            val targetOnly = translation.resolve("fallback", "como estas")
+            assertEquals("como estas", targetOnly.practiceText)
+            assertEquals("como estas", targetOnly.meaningText)
+            assertTrue(noReverse.calls.isEmpty())
+        }
+
+        // Different-script mixed sentence isolates target script tokens on Android ML Kit.
+        val jaModel = Model()
+        ConversationTranslation(
+                context,
+                "en",
+                "ja",
+                translator = jaModel,
+                language = language("en"),
+                reading = { _, _ -> FullMessageReading.notNeeded() },
+                mode = ImmersionMode.FULL_MESSAGES,
+            )
+            .use { jaOwner ->
+                val result = jaOwner.resolve("mix-ja", "Let's eat 寿司 today!")
+                assertEquals("ja:Let's eat 寿司 ja:today!", result.practiceText)
+                assertEquals(listOf("en->ja:Let's eat", "en->ja:today!"), jaModel.calls)
+            }
+
+        // Shallow mode skips pure-target sentences when selecting an introduced word.
+        val shallowModel = Model()
+        ConversationTranslation(
+                context,
+                "en",
+                "es",
+                translator = shallowModel,
+                language = hypsDetector,
+                reading = { _, _ -> FullMessageReading.notNeeded() },
+                mode = ImmersionMode.NEW_WORD,
+            )
+            .use { shallow ->
+                val result = shallow.resolve("shallow-mix", "Hola. Can")
+                assertEquals("Hola. es:Can", result.practiceText)
+                assertEquals(listOf("en->es:Can"), shallowModel.calls)
+            }
+    }
+
+    @Test
+    fun doubleTapInputLanguageOverridePersistsAcrossRestart(): Unit = runBlocking {
+        val account = UUID.randomUUID()
+        val vault = MessageVault(context, account)
+        try {
+            val store = FullMessageTranslationStore(vault)
+            val model = Model()
+            val text = "No"
+            owner(model, language("es"), store = store).use { translation ->
+                val auto = translation.resolve("msg-1", text)
+                assertEquals("es", auto.inputLanguage)
+                assertEquals("No", auto.practiceText)
+
+                translation.toggleInputLanguage("msg-1", text)
+                until {
+                    translation.state("msg-1", text)?.value?.practiceText == "es:No"
+                }
+                val switched = translation.state("msg-1", text)?.value!!
+                assertEquals("en", switched.inputLanguage)
+                assertEquals("No", switched.meaningText)
+            }
+            model.calls.clear()
+            owner(model, language("es"), store = store).use { reopened ->
+                val persisted = reopened.resolve("msg-1", text)
+                assertEquals("en", persisted.inputLanguage)
+                assertEquals("es:No", persisted.practiceText)
+                assertTrue(model.calls.isEmpty())
+            }
+        } finally {
+            vault.close()
+            vault.file.parentFile!!.deleteRecursively()
+            KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                deleteEntry("co.fallsoft.vipi.messages.$account")
+            }
         }
     }
 

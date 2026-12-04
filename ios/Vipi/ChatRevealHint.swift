@@ -107,22 +107,27 @@ struct ChatRevealCue: View {
         VStack(spacing: 0) {
             if !composing && ((visit.visible && eligible) || (visit.reservedDuringReveal && reading.holding)) {
                 HStack(spacing: 4) {
-                    Text("Hold to see the original").font(.subheadline)
+                    Text("Hold to see the original").font(.footnote.weight(.medium))
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("chat-gesture-hint")
                     Button {
                         visit.dismiss()
                     } label: {
-                        Image(systemName: "xmark").font(.footnote).frame(width: 44, height: 44).contentShape(
-                            Rectangle())
+                        Image(systemName: "xmark").font(.caption2.weight(.semibold))
+                            .frame(width: 28, height: 28).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityLabel("Dismiss hint")
                 }
-                .foregroundStyle(VipiDesign.secondary)
+                .foregroundStyle(VipiDesign.ink)
+                .padding(.leading, 12).padding(.trailing, 4).padding(.vertical, 2)
+                .background(.regularMaterial, in: Capsule())
+                .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
                 .opacity(visit.visible && eligible ? 1 : 0)
                 .accessibilityHidden(!visit.visible || !eligible)
                 .allowsHitTesting(visit.visible && eligible)
             }
         }
+        .padding(.top, 6)
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGRect.self) {
             $0.frame(in: .global)
@@ -147,5 +152,166 @@ struct ChatRevealCue: View {
             if reading.revealVisit === visit { reading.revealVisit = nil }
             reading.removeHintFrame(owner: owner)
         }
+    }
+}
+
+enum ChatGesturesGuideStore {
+    private static let key = "chat-gestures-guide-v1"
+    static func isDismissed(_ vault: MessageVault?) -> Bool {
+        guard let vault else { return false }
+        return (try? vault.transaction { try vault.get("local", key) != nil }) ?? false
+    }
+    static func dismiss(_ vault: MessageVault?) {
+        guard let vault else { return }
+        try? vault.transaction { try vault.put("local", key, Data([1])) }
+    }
+}
+
+struct ChatGesturesFloatingBanner: View {
+    let reading: ChatReadingState
+    let composing: Bool
+    let dismissed: Bool
+    let onOpenGuide: () -> Void
+    let onDismiss: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var owner = UUID()
+    private var revealVisible: Bool {
+        reading.revealVisit?.visible == true && reading.hasVisibleTranslation && !reading.showingMeaning
+    }
+    private var visible: Bool { !dismissed && !composing && !revealVisible }
+
+    var body: some View {
+        Group {
+            if visible {
+                let shape = RoundedRectangle(cornerRadius: typeSize.isAccessibilitySize ? 18 : 22)
+                HStack(spacing: 6) {
+                    Button(action: onOpenGuide) {
+                        HStack(spacing: 6) {
+                            Image(systemName: "hand.tap")
+                                .font(.caption.weight(.semibold))
+                                .foregroundStyle(VipiDesign.highlight)
+                            if typeSize.isAccessibilitySize {
+                                VStack(alignment: .leading, spacing: 2) {
+                                    Text("Message gestures")
+                                        .font(.caption.weight(.medium))
+                                        .fixedSize(horizontal: false, vertical: true)
+                                    Text("Guide")
+                                        .font(.caption.weight(.semibold))
+                                        .foregroundStyle(VipiDesign.highlight)
+                                }
+                            } else {
+                                Text("Tap · Hold · Double-tap · Swipe · React")
+                                    .font(.caption.weight(.medium))
+                                    .fixedSize(horizontal: false, vertical: true)
+                                Text("Guide")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(VipiDesign.highlight)
+                            }
+                        }
+                        .padding(.leading, 12)
+                        .padding(.vertical, 6)
+                        .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityIdentifier("chat-gestures-banner")
+                    Button(action: onDismiss) {
+                        Image(systemName: "xmark")
+                            .font(.caption2.weight(.semibold))
+                            .foregroundStyle(VipiDesign.secondary)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Dismiss gesture guide")
+                    .accessibilityIdentifier("chat-gestures-dismiss")
+                }
+                .padding(.trailing, 4)
+                .foregroundStyle(VipiDesign.ink)
+                .background(.regularMaterial, in: shape)
+                .overlay(shape.strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+                .padding(.horizontal, 12)
+                .padding(.vertical, 4)
+                .onGeometryChange(for: CGRect.self) {
+                    $0.frame(in: .global)
+                } action: {
+                    reading.setHintFrame($0, owner: owner)
+                }
+                .onDisappear { reading.removeHintFrame(owner: owner) }
+            }
+        }
+    }
+}
+
+struct ChatGesturesGuideSheet: View {
+    let onDismiss: () -> Void
+    private struct Item: Identifiable {
+        let id: String
+        let symbol: String
+        let title: String
+        let detail: String
+    }
+    private let items: [Item] = [
+        .init(
+            id: "tap", symbol: "speaker.wave.2.fill",
+            title: String(localized: "Tap a message"),
+            detail: String(
+                localized: "Hear it spoken aloud. Single taps anywhere except the quoted box trigger playback.")),
+        .init(
+            id: "hold", symbol: "hand.point.up.left.fill",
+            title: String(localized: "Press & hold"),
+            detail: String(localized: "Hold anywhere on a message to reveal its original meaning while you hold.")),
+        .init(
+            id: "double", symbol: "character.bubble.fill",
+            title: String(localized: "Double-tap"),
+            detail: String(localized: "Switch between native writing and its phonetic reading guide.")),
+        .init(
+            id: "swipe", symbol: "arrowshape.turn.up.left.fill",
+            title: String(localized: "Swipe inward"),
+            detail: String(localized: "Swipe right on incoming messages or left on your own to reply.")),
+        .init(
+            id: "react", symbol: "face.smiling.fill",
+            title: String(localized: "Hold top-outer corner"),
+            detail: String(localized: "Press the top-right corner of their message or top-left of yours to react."))
+    ]
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 14) {
+                    ForEach(items) { item in
+                        HStack(alignment: .top, spacing: 12) {
+                            Image(systemName: item.symbol)
+                                .font(.body.weight(.semibold))
+                                .foregroundStyle(VipiDesign.highlight)
+                                .frame(width: 24, height: 24)
+                                .padding(.top, 2)
+                            VStack(alignment: .leading, spacing: 2) {
+                                Text(item.title).font(.subheadline.weight(.semibold))
+                                Text(item.detail).font(.footnote).foregroundStyle(VipiDesign.secondary)
+                                    .fixedSize(horizontal: false, vertical: true)
+                            }
+                        }
+                    }
+                    Text("You can reopen this guide anytime from Conversation options.")
+                        .font(.caption)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .padding(.top, 4)
+                }
+                .padding(.horizontal, 20)
+                .padding(.vertical, 12)
+                .frame(maxWidth: .infinity, alignment: .leading)
+            }
+            .navigationTitle("Message gestures")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: .confirmationAction) {
+                    Button("Got it", action: onDismiss)
+                        .accessibilityIdentifier("chat-gestures-got-it")
+                }
+            }
+        }
+        .presentationDetents([.medium, .large])
+        .accessibilityIdentifier("chat-gestures-sheet")
     }
 }

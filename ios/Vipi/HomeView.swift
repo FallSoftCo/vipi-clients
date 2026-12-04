@@ -51,6 +51,7 @@ struct HomeView: View {
     @Environment(\.scenePhase) private var scenePhase
     @Environment(\.dynamicTypeSize) private var typeSize
     @State private var choosingLanguage = false
+    @State private var downloadCoordinator = LanguageSwitchDownloadCoordinator()
     @Environment(AuthenticationManager.self) private var authentication
     @State private var invitationAttempt = 0
     @State private var showingSettings = false
@@ -228,9 +229,17 @@ struct HomeView: View {
                     }
             }
             .safeAreaInset(edge: .top, spacing: 0) {
-                if !languageFitsToolbar {
-                    languageButton.padding(.horizontal, 16).padding(.bottom, 4).frame(maxWidth: .infinity)
+                VStack(spacing: 2) {
+                    if !languageFitsToolbar {
+                        languageButton.padding(.horizontal, 16).padding(.bottom, 4).frame(maxWidth: .infinity)
+                    }
+                    LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
                 }
+            }
+            .onChange(of: state.targetLanguage) { _, selected in
+                downloadCoordinator.onCompleted = { Task { await chat?.translationOwner?.refreshAvailability() } }
+                downloadCoordinator.request(
+                    languages: [state.knownLanguage, selected], source: state.knownLanguage, target: selected)
             }
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
             .toolbar {
@@ -343,6 +352,9 @@ struct HomeView: View {
             .refreshable {
                 await chat?.synchronize()
                 await groupSession?.refresh()
+            }
+            .task(id: state.targetLanguage) {
+                await LocalVoice.warmDefault(language: state.targetLanguage)
             }
         }
         .overlay(alignment: .top) {

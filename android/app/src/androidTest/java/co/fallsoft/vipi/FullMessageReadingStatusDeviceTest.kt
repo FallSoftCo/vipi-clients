@@ -60,6 +60,7 @@ class FullMessageReadingStatusDeviceTest {
                 override fun close() = Unit
             },
             reading = reading,
+            mode = ImmersionMode.FULL_MESSAGES,
         )
 
     private fun seed(
@@ -88,9 +89,19 @@ class FullMessageReadingStatusDeviceTest {
                 "en",
                 "stale guide",
                 previous,
+                mode = ImmersionMode.FULL_MESSAGES,
             )
         FullMessageTranslationStore(vault)
-            .write(FullMessageTranslation.key(id.toString(), original, "en", target), value)
+            .write(
+                FullMessageTranslation.key(
+                    id.toString(),
+                    original,
+                    "en",
+                    target,
+                    ImmersionMode.FULL_MESSAGES,
+                ),
+                value,
+            )
     }
 
     private fun erase(vault: MessageVault, account: UUID) {

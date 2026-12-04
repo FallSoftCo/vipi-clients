@@ -433,6 +433,12 @@ private fun ChatsHeader(model: VipiModel) {
     val labelWidth = textWidth + capsulePadding * 2 + gap + chevron
     var choosingLanguage by
         androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
+    val switcher =
+        rememberPracticeLanguageSwitcher(
+            source = model.knownLanguage,
+            enabled = model.translationFactory == null,
+            translation = model.chat?.translations,
+        )
     val colors = MaterialTheme.colorScheme
     val languageControl: @Composable () -> Unit = {
         Box(contentAlignment = Alignment.Center) {
@@ -473,7 +479,9 @@ private fun ChatsHeader(model: VipiModel) {
                     model.targetLanguage,
                     rememberPracticeOptions().targets(model.knownLanguage, model.targetLanguage),
                     { choosingLanguage = false },
-                    model::selectTarget,
+                    { selected ->
+                        switcher.switchLanguage(selected) { model.selectTarget(selected) }
+                    },
                 )
         }
     }
@@ -512,6 +520,29 @@ private fun ChatsHeader(model: VipiModel) {
                     }
             }
             if (!inline) Box(Modifier.padding(bottom = 8.dp)) { languageControl() }
+            switcher.downloadingNames?.let { names ->
+                Row(
+                    Modifier.padding(bottom = 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                    Text(
+                        stringResource(R.string.downloading_named_languages, names),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = colors.onSurfaceVariant,
+                    )
+                }
+            }
+            switcher.errorNotice?.let { notice ->
+                TextButton(
+                    onClick = {
+                        switcher.requestModels(setOf(model.knownLanguage, model.targetLanguage))
+                    }
+                ) {
+                    Text(notice, style = MaterialTheme.typography.labelMedium, color = colors.error)
+                }
+            }
         }
     }
 }

@@ -329,21 +329,73 @@ final class ConversationStreakUITests: XCTestCase {
         XCTAssertTrue(options.waitForExistence(timeout: 8))
         capture("direct")
         let viewport = app.frame.insetBy(dx: 0, dy: 100)
-        func visibleAction(_ snapshot: XCUIElementSnapshot) -> String? {
-            if snapshot.identifier.hasPrefix("message-actions-"), viewport.contains(snapshot.frame) {
-                return snapshot.identifier
+        func scanVisibleMessages() throws -> (texts: [CGRect], fallbacks: [CGRect], retries: [CGRect]) {
+            var nodes = [try app.snapshot()]
+            var visibleTexts: [CGRect] = []
+            var fallbackIncomings: [CGRect] = []
+            var fallbackRetries: [CGRect] = []
+            while !nodes.isEmpty {
+                let node = nodes.removeFirst()
+                if node.identifier == "immersionText", viewport.contains(node.frame) {
+                    visibleTexts.append(node.frame)
+                } else if node.elementType == .staticText, node.label == "Coffee tomorrow?",
+                    viewport.contains(node.frame)
+                {
+                    fallbackIncomings.append(node.frame)
+                } else if node.elementType == .button, node.identifier == "message-translation-retry",
+                    app.frame.contains(node.frame)
+                {
+                    fallbackRetries.append(node.frame)
+                }
+                nodes.insert(contentsOf: node.children, at: 0)
             }
-            for child in snapshot.children.reversed() {
-                if let id = visibleAction(child) { return id }
-            }
-            return nil
+            return (visibleTexts, fallbackIncomings, fallbackRetries)
         }
-        let messageAction = try XCTUnwrap(visibleAction(try app.snapshot()))
-        app.buttons[messageAction].tap()
-        let reply = app.buttons["Reply"]
-        XCTAssertTrue(reply.waitForExistence(timeout: 5))
+        var scanned = try scanVisibleMessages()
+        let settleDeadline = Date().addingTimeInterval(3)
+        while Date() < settleDeadline {
+            RunLoop.current.run(until: Date().addingTimeInterval(0.25))
+            let next = try scanVisibleMessages()
+            if !next.texts.isEmpty || !next.fallbacks.isEmpty,
+                next.texts == scanned.texts && next.fallbacks == scanned.fallbacks
+                    && next.retries == scanned.retries
+            {
+                scanned = next
+                break
+            }
+            scanned = next
+        }
+        let visibleTexts = scanned.texts
+        let fallbackIncomings = scanned.fallbacks
+        let fallbackRetries = scanned.retries
+        let targetFrame = try XCTUnwrap(visibleTexts.last ?? fallbackIncomings.last)
+        let outgoing = !visibleTexts.isEmpty ? targetFrame.midX > app.frame.midX : false
+        if !visibleTexts.isEmpty {
+            let rx =
+                outgoing ? targetFrame.minX + targetFrame.width * 0.15 : targetFrame.maxX - targetFrame.width * 0.15
+            app.coordinate(withNormalizedOffset: .zero).withOffset(
+                CGVector(dx: rx, dy: targetFrame.minY + targetFrame.height * 0.15)
+            ).press(forDuration: 0.65)
+        } else {
+            let fallbackRetry = fallbackRetries.first {
+                $0.minY > targetFrame.minY && $0.minY - targetFrame.maxY < 60
+            }
+            let cornerX = max(targetFrame.maxX - 10, (fallbackRetry?.maxX ?? targetFrame.maxX) - 18)
+            app.coordinate(withNormalizedOffset: .zero).withOffset(
+                CGVector(dx: cornerX, dy: targetFrame.minY + 8)
+            ).press(forDuration: 0.65)
+        }
+        let moreReactions = app.buttons["More reactions"]
+        XCTAssertTrue(moreReactions.waitForExistence(timeout: 5))
         capture("message-actions")
-        reply.tap()
+        app.coordinate(withNormalizedOffset: .init(dx: 0.92, dy: 0.25)).tap()
+        XCTAssertFalse(moreReactions.exists)
+        let swipeOrigin = app.coordinate(withNormalizedOffset: .zero).withOffset(
+            CGVector(dx: targetFrame.midX, dy: targetFrame.midY))
+        swipeOrigin.press(
+            forDuration: 0.04, thenDragTo: swipeOrigin.withOffset(.init(dx: outgoing ? -106 : 106, dy: 0)),
+            withVelocity: .fast, thenHoldForDuration: 0)
+        XCTAssertTrue(app.buttons["Cancel reply"].waitForExistence(timeout: 4))
         capture("reply-compose")
         options.tap()
         app.buttons["Block"].tap()

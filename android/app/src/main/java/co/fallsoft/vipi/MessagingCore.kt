@@ -124,7 +124,8 @@ internal class MessagingCore(
         features: ChatFeatures = ChatFeatures.EMPTY,
     ): RoutedMessage {
         val envelope =
-            journal.queue(id, peer, text, createdAt, now, attachments, features, device.id) { clear ->
+            journal.queue(id, peer, text, createdAt, now, attachments, features, device.id) { clear
+                ->
                 val target =
                     requireNotNull(vault.get("peer-device", peer.toString())) {
                         "Recipient keys required"
@@ -135,7 +136,8 @@ internal class MessagingCore(
                 val cert = keys.cachedSenderCertificateInTransaction(now)
                 if (cert != null) {
                     val hint =
-                        if (features.reaction != null) UnidentifiedSenderMessageContent.CONTENT_HINT_IMPLICIT
+                        if (features.reaction != null)
+                            UnidentifiedSenderMessageContent.CONTENT_HINT_IMPLICIT
                         else UnidentifiedSenderMessageContent.CONTENT_HINT_DEFAULT
                     val usmc =
                         UnidentifiedSenderMessageContent(cipher, cert, hint, Optional.empty())
@@ -190,8 +192,7 @@ internal class MessagingCore(
                     UnidentifiedSenderMessageContent.CONTENT_HINT_IMPLICIT,
                     Optional.empty(),
                 )
-            val sealed =
-                SealedSessionCipher(store, vault.account, null, 1).encrypt(address, usmc)
+            val sealed = SealedSessionCipher(store, vault.account, null, 1).encrypt(address, usmc)
             RoutedMessage(
                 ChatEnvelope(envelopeId, vault.account, peer, now, 4, sealed),
                 device.id,
@@ -235,7 +236,9 @@ internal class MessagingCore(
         cacheKey: String,
         now: Long,
     ): ByteArray = vault.transaction {
-        vault.get("sealed-opaque-cache", cacheKey)?.let { return@transaction it }
+        vault.get("sealed-opaque-cache", cacheKey)?.let {
+            return@transaction it
+        }
         val (senderUUID, clear) = decryptSealedInTransaction(sealed, now)
         require(senderUUID == expectedSender)
         vault.put("sealed-opaque-cache", cacheKey, clear)

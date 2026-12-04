@@ -202,7 +202,8 @@ class SealedSenderDeviceTest {
             val titleCipher = GroupTitleCrypto.encrypt("Epoch Two", stored.key)
             assertEquals("Epoch Two", GroupTitleCrypto.decrypt(titleCipher, stored.key))
 
-            // PreparedGroupOperation + GroupRosterTransition JSON round-trip with encrypted_title + control
+            // PreparedGroupOperation + GroupRosterTransition JSON round-trip with encrypted_title +
+            // control
             val ctrlMsg = UUID.randomUUID()
             val fanout =
                 GroupFanout(
@@ -218,7 +219,10 @@ class SealedSenderDeviceTest {
                     action = "rename",
                     expectedEpoch = 2,
                     originalDevice = aliceCore.device.id,
-                    fields = mapOf("encrypted_title" to Base64.encodeToString(titleCipher, Base64.NO_WRAP)),
+                    fields =
+                        mapOf(
+                            "encrypted_title" to Base64.encodeToString(titleCipher, Base64.NO_WRAP)
+                        ),
                     originalControl = fanout,
                 )
             assertEquals(renameOp.body, PreparedGroupOperation.parse(renameOp.json()).body)
@@ -233,7 +237,8 @@ class SealedSenderDeviceTest {
                     fields =
                         mapOf(
                             "target_id" to bob.toString(),
-                            "encrypted_title" to Base64.encodeToString(sealedInvite, Base64.NO_WRAP),
+                            "encrypted_title" to
+                                Base64.encodeToString(sealedInvite, Base64.NO_WRAP),
                         ),
                 )
             assertEquals(inviteOp.body, PreparedGroupOperation.parse(inviteOp.json()).body)

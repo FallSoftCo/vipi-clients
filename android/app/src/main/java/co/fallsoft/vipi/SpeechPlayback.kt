@@ -19,6 +19,7 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.async
 import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
@@ -48,7 +49,9 @@ internal interface ConversationSpeech {
     fun toggle(message: String, spans: List<SpeechSpan>)
 
     fun toggleTranslation(message: String, value: FullMessageTranslation) {
-        val text = value.words?.joinToString(" ") { it.target } ?: value.practiceText
+        val text =
+            value.words?.takeIf { it.isNotEmpty() }?.joinToString(" ") { it.target }
+                ?: value.practiceText
         toggle(message, listOf(SpeechSpan(text, value.practiceLanguage)))
     }
 
@@ -118,6 +121,9 @@ internal class SpeechPlayback(
     private var epoch = 0
     private var preparation: Job? = null
     private var rendering: Job? = null
+    private var prewarmJob: Job? = null
+    private val prewarmQueue = ArrayDeque<Pair<String, List<SpeechSpan>>>()
+    private val prewarmQueued = mutableSetOf<String>()
     private var player: PcmSpeechPlayer? = null
     var outputUnderruns = 0
         private set
@@ -154,6 +160,7 @@ internal class SpeechPlayback(
                     withTimeout(120_000) { pair.prepare(warmups) }
                     ready = true
                     state = SpeechState.READY
+                    drainPrewarm()
                 } catch (_: TimeoutCancellationException) {
                     error = context.getString(R.string.voices_not_ready)
                     state = SpeechState.UNAVAILABLE
@@ -194,8 +201,60 @@ internal class SpeechPlayback(
         private set
 
     override fun toggleTranslation(message: String, value: FullMessageTranslation) {
-        val text = value.words?.joinToString(" ") { it.target } ?: value.practiceText
+        val text =
+            value.words?.takeIf { it.isNotEmpty() }?.joinToString(" ") { it.target }
+                ?: value.practiceText
         play(message, listOf(SpeechSpan(text, value.practiceLanguage)), value)
+    }
+
+    fun prewarm(message: String, value: FullMessageTranslation) {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        if (closed || !ready || value.practiceLanguage != target || activeMessage == message) return
+        if (!prewarmQueued.add(message)) return
+        val pieces =
+            if (value.words?.isEmpty() == true) listOf(SpeechPiece(value.practiceText, 0))
+            else MessageSpeech.pieces(value)
+        val first = pieces.firstOrNull()?.takeIf { it.text.isNotBlank() }
+        if (first == null) {
+            prewarmQueued.remove(message)
+            return
+        }
+        val spans = listOf(SpeechSpan(first.text, target))
+        if (pair.isCached(spans)) return
+        if (prewarmQueue.size >= 12) {
+            val dropped = prewarmQueue.removeFirst()
+            prewarmQueued.remove(dropped.first)
+        }
+        prewarmQueue.addLast(message to spans)
+        drainPrewarm()
+    }
+
+    private fun cancelPrewarm() {
+        prewarmJob?.cancel()
+        prewarmJob = null
+        prewarmQueue.clear()
+        prewarmQueued.clear()
+    }
+
+    private fun drainPrewarm() {
+        if (
+            closed ||
+                !ready ||
+                activeMessage != null ||
+                rendering?.isActive == true ||
+                prewarmJob?.isActive == true
+        )
+            return
+        val (_, spans) = prewarmQueue.removeFirstOrNull() ?: return
+        prewarmJob =
+            scope.launch(Dispatchers.Main.immediate) {
+                try {
+                    withContext(Dispatchers.IO) { pair.prewarm(spans) }
+                } finally {
+                    prewarmJob = null
+                    drainPrewarm()
+                }
+            }
     }
 
     override fun toggle(message: String, spans: List<SpeechSpan>) = play(message, spans, null)
@@ -219,6 +278,7 @@ internal class SpeechPlayback(
             return
         }
         if (BuildConfig.DEBUG) qualificationInput?.invoke(message, spans)
+        val priorPrewarm = prewarmJob
         stop()
         val request = epoch
         activeMessage = message
@@ -227,29 +287,37 @@ internal class SpeechPlayback(
         rendering =
             scope.launch(Dispatchers.Main.immediate) {
                 try {
+                    priorPrewarm?.join()
                     coroutineScope {
                         val queue = Channel<TimedPcm>(capacity = 2)
+                        val projectionJob = value?.let {
+                            async(Dispatchers.Default) { SpeechProjection.build(context, it) }
+                        }
                         launch(Dispatchers.IO) {
                             try {
-                                val projection = value?.let { SpeechProjection.build(context, it) }
                                 val renderer =
                                     TimedSpeech(
                                         pair,
                                         target,
-                                        projection,
-                                        fullUtterance = value?.words == null,
-                                    ) { rendered ->
-                                        MessageAudioQualification.emit(
-                                            "speech_rendered",
-                                            message,
-                                            "path" to rendered.file.absolutePath,
-                                            "sample_rate" to rendered.sampleRate,
-                                            "channels" to rendered.channels,
-                                            "duration_ms" to rendered.milliseconds,
-                                        )
-                                    }
+                                        projection = null,
+                                        fullUtterance =
+                                            value?.words == null || value.words.isEmpty(),
+                                        onFirstRender = { rendered ->
+                                            MessageAudioQualification.emit(
+                                                "speech_rendered",
+                                                message,
+                                                "path" to rendered.file.absolutePath,
+                                                "sample_rate" to rendered.sampleRate,
+                                                "channels" to rendered.channels,
+                                                "duration_ms" to rendered.milliseconds,
+                                            )
+                                        },
+                                        projectionProvider =
+                                            projectionJob?.let { job -> suspend { job.await() } },
+                                    )
                                 val chunks =
-                                    if (value != null) MessageSpeech.pieces(value)
+                                    if (value != null && value.words?.isEmpty() != true)
+                                        MessageSpeech.pieces(value)
                                     else
                                         SpeechChunks.plan(spans).map { chunk ->
                                             SpeechPiece(chunk.joinToString("") { it.text }, 0)
@@ -338,6 +406,7 @@ internal class SpeechPlayback(
             MessageAudioQualification.emit("speech_stopped", it, "state" to state.name)
         }
         epoch++
+        cancelPrewarm()
         rendering?.cancel()
         rendering = null
         try {

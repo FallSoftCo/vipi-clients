@@ -22,7 +22,7 @@ struct AttachmentComposeButton: View {
             Button("Choose photo or video", systemImage: "photo.on.rectangle") { choose(.library) }
             Button("Camera", systemImage: "camera") { choose(.camera) }
         } label: {
-            Image(systemName: "camera").font(.title2).frame(minWidth: 44, minHeight: 44)
+            Image(systemName: "camera").font(.title2).frame(minWidth: 46, minHeight: 46)
         }.accessibilityLabel("Camera and photo library").accessibilityIdentifier("chat-attach")
             .disabled(busy || !chat.canViewPhoto(peer: peer))
             .sheet(

@@ -160,35 +160,235 @@ struct ConnectedChatRoot: View {
 }
 
 struct ProfileSetupView: View {
+    private enum Field: Hashable { case name, username }
+    private struct UsernameFeedback {
+        var message: String?
+        var isError = false
+        var isValid = false
+        var isServerError = false
+    }
+
+    private static let maximumNameLength = 80
+    private static let minimumUsernameLength = 3
+    private static let maximumUsernameLength = 24
+    private static let usernamePattern = "^[a-zA-Z][a-zA-Z0-9_]{2,23}$"
+    private static let usernameServerCodes: Set<String> = ["username_unavailable", "username_taken", "invalid_username"]
+    private static let nameServerCodes: Set<String> = ["invalid_display_name", "display_name_too_long"]
+
     let chat: ChatSession
     @State private var name = ""
     @State private var username = ""
+    @State private var nameBlurred = false
+    @State private var usernameBlurred = false
+    @State private var submittedUsername: String?
     @State private var showDelete = false
     @State private var acceptedTerms = false
-    private var valid: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && name.count <= 80
-            && username.range(of: "^[a-zA-Z][a-zA-Z0-9_]{2,23}$", options: .regularExpression) != nil
+    @FocusState private var focusedField: Field?
+
+    private var nameValid: Bool {
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && name.count <= Self.maximumNameLength
     }
+    private var usernameValid: Bool {
+        username.range(of: Self.usernamePattern, options: .regularExpression) != nil
+    }
+    private var valid: Bool { nameValid && usernameValid }
+
+    private var nameError: String? {
+        if name.count > Self.maximumNameLength {
+            return String(localized: "Name is too long (\(name.count)/\(Self.maximumNameLength) characters max).")
+        }
+        if nameBlurred && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
+            return String(localized: "Enter your name.")
+        }
+        if let code = chat.lastProfileErrorCode, Self.nameServerCodes.contains(code), let notice = chat.notice {
+            return notice
+        }
+        return nil
+    }
+
+    private var usernameFeedback: UsernameFeedback {
+        let serverApplies =
+            submittedUsername == nil
+            || username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == submittedUsername
+        let serverNotice = serverApplies ? chat.notice : nil
+        let serverCode = serverApplies ? chat.lastProfileErrorCode : nil
+
+        if username.hasPrefix("@") {
+            return .init(message: String(localized: "Enter your username without @."), isError: true)
+        }
+        if username.contains(where: { $0.isWhitespace || $0.isNewline }) {
+            return .init(message: String(localized: "Usernames can’t contain spaces."), isError: true)
+        }
+        if username.unicodeScalars.contains(where: { !Self.isAllowedUsernameScalar($0) }) {
+            return .init(
+                message: String(localized: "Use only English letters (A–Z), numbers, and underscores (_)."),
+                isError: true)
+        }
+        if let first = username.unicodeScalars.first, !Self.isAsciiLetter(first) {
+            return .init(message: String(localized: "Start with an English letter (A–Z)."), isError: true)
+        }
+        if username.count > Self.maximumUsernameLength {
+            return .init(
+                message: String(
+                    localized: "Username is too long (\(username.count)/\(Self.maximumUsernameLength) characters max)."
+                ),
+                isError: true)
+        }
+        if let code = serverCode, Self.usernameServerCodes.contains(code), let notice = serverNotice {
+            return .init(message: notice, isError: true, isServerError: true)
+        }
+        if usernameBlurred && username.isEmpty {
+            return .init(message: String(localized: "Enter a username (3–24 characters)."), isError: true)
+        }
+        if username.count >= 1 && username.count < Self.minimumUsernameLength {
+            if usernameBlurred {
+                return .init(
+                    message: String(
+                        localized:
+                            "Username is too short — use at least \(Self.minimumUsernameLength) characters (\(username.count)/\(Self.maximumUsernameLength))."
+                    ),
+                    isError: true)
+            }
+            return .init(
+                message: String(
+                    localized:
+                        "Keep typing — at least \(Self.minimumUsernameLength) characters (\(username.count)/\(Self.maximumUsernameLength))"
+                ))
+        }
+        if usernameValid {
+            return .init(
+                message: String(localized: "Username looks good (\(username.count)/\(Self.maximumUsernameLength))"),
+                isValid: true)
+        }
+        return .init()
+    }
+
+    private var serverErrorBanner: String? {
+        guard let notice = chat.notice else { return nil }
+        let serverAppliesToCurrentUsername =
+            submittedUsername == nil
+            || username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == submittedUsername
+        if let code = chat.lastProfileErrorCode, Self.usernameServerCodes.contains(code),
+            !serverAppliesToCurrentUsername
+        {
+            return nil
+        }
+        return notice
+    }
+
+    private static func isAsciiLetter(_ scalar: UnicodeScalar) -> Bool {
+        ("a"..."z").contains(scalar) || ("A"..."Z").contains(scalar)
+    }
+
+    private static func isAllowedUsernameScalar(_ scalar: UnicodeScalar) -> Bool {
+        isAsciiLetter(scalar) || ("0"..."9").contains(scalar) || scalar == "_"
+    }
+
+    private func fieldBorderColor(isError: Bool, isFocused: Bool) -> Color {
+        if isError { return VipiDesign.destructive }
+        if isFocused { return VipiDesign.focus }
+        return VipiDesign.outline
+    }
+
     var body: some View {
         ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
+            VStack(alignment: .leading, spacing: 24) {
                 VipiMark(size: 50)
                 IntroHeading(
                     eyebrow: "Your profile", title: "How will friends\nfind you?",
                     detail: "Choose a name they’ll recognise and a username to share.")
                 VStack(alignment: .leading, spacing: 14) {
-                    TextField("Your name", text: $name, prompt: Text("Your name").foregroundStyle(VipiDesign.secondary))
-                        .textContentType(.name).accessibilityIdentifier("profile-name")
-                    Divider()
-                    HStack {
-                        Text("@").foregroundStyle(VipiDesign.secondary)
-                        TextField(
-                            "Username", text: $username, prompt: Text("Username").foregroundStyle(VipiDesign.secondary)
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack {
+                            TextField(
+                                "Your name", text: $name,
+                                prompt: Text("Your name").foregroundStyle(VipiDesign.secondary)
+                            )
+                            .textContentType(.name).focused($focusedField, equals: .name)
+                            .accessibilityIdentifier("profile-name")
+                            if !name.isEmpty || nameError != nil {
+                                Text("\(name.count)/\(Self.maximumNameLength)")
+                                    .font(.caption.monospacedDigit())
+                                    .foregroundStyle(
+                                        name.count > Self.maximumNameLength
+                                            ? VipiDesign.destructive : VipiDesign.secondary)
+                            }
+                        }
+                        .padding(16)
+                        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16).strokeBorder(
+                                fieldBorderColor(isError: nameError != nil, isFocused: focusedField == .name),
+                                lineWidth: nameError != nil || focusedField == .name ? 1.5 : 1)
                         )
-                        .textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username)
-                        .accessibilityIdentifier("profile-username")
+                        if let nameError {
+                            Label(nameError, systemImage: "exclamationmark.circle.fill")
+                                .font(.footnote).foregroundStyle(VipiDesign.destructive)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("profile-name-error")
+                        }
                     }
-                }.padding(20).background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 20))
+
+                    VStack(alignment: .leading, spacing: 6) {
+                        HStack(spacing: 6) {
+                            Text("@").foregroundStyle(VipiDesign.secondary)
+                            TextField(
+                                "Username", text: $username,
+                                prompt: Text("Username").foregroundStyle(VipiDesign.secondary)
+                            )
+                            .textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username)
+                            .focused($focusedField, equals: .username)
+                            .accessibilityIdentifier("profile-username")
+                            if usernameFeedback.isValid {
+                                Image(systemName: "checkmark.circle.fill")
+                                    .foregroundStyle(VipiDesign.highlight)
+                                    .accessibilityHidden(true)
+                            } else if usernameFeedback.isError {
+                                Image(systemName: "exclamationmark.circle.fill")
+                                    .foregroundStyle(VipiDesign.destructive)
+                                    .accessibilityHidden(true)
+                            }
+                            Text("\(username.count)/\(Self.maximumUsernameLength)")
+                                .font(.caption.monospacedDigit())
+                                .foregroundStyle(
+                                    username.count > Self.maximumUsernameLength
+                                        ? VipiDesign.destructive : VipiDesign.secondary)
+                        }
+                        .padding(16)
+                        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 16).strokeBorder(
+                                fieldBorderColor(
+                                    isError: usernameFeedback.isError, isFocused: focusedField == .username),
+                                lineWidth: usernameFeedback.isError || focusedField == .username ? 1.5 : 1)
+                        )
+                        if let message = usernameFeedback.message {
+                            Text(message)
+                                .font(.footnote)
+                                .foregroundStyle(
+                                    usernameFeedback.isError
+                                        ? VipiDesign.destructive
+                                        : (usernameFeedback.isValid ? VipiDesign.highlight : VipiDesign.secondary)
+                                )
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("profile-username-error")
+                        }
+                    }
+                }
+                .onChange(of: focusedField) { previous, current in
+                    if previous == .name && current != .name { nameBlurred = true }
+                    if previous == .username && current != .username { usernameBlurred = true }
+                }
+                .onChange(of: name) { _, _ in
+                    if let code = chat.lastProfileErrorCode, Self.nameServerCodes.contains(code) {
+                        chat.clearProfileNotice()
+                    }
+                }
+                .onChange(of: username) { _, _ in
+                    if let code = chat.lastProfileErrorCode, Self.usernameServerCodes.contains(code) {
+                        chat.clearProfileNotice()
+                    }
+                }
                 Text(
                     "Use 3–24 English letters, numbers or underscores. Start with a letter. Your phone number and contacts stay private."
                 )
@@ -203,11 +403,32 @@ struct ProfileSetupView: View {
                         Text("Privacy").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }
                 }.font(.subheadline)
-                if let notice = chat.notice {
-                    Text(notice).font(.subheadline).foregroundStyle(VipiDesign.secondary).accessibilityIdentifier(
-                        "profile-error")
+                if let notice = serverErrorBanner {
+                    HStack(alignment: .top, spacing: 10) {
+                        Image(systemName: "exclamationmark.triangle.fill")
+                            .foregroundStyle(VipiDesign.destructive)
+                        Text(notice)
+                            .font(.subheadline)
+                            .foregroundStyle(VipiDesign.destructive)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("profile-error")
+                    }
+                    .padding(14)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .background(VipiDesign.destructive.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14).strokeBorder(
+                            VipiDesign.destructive.opacity(0.4), lineWidth: 1)
+                    )
+                } else if valid && !acceptedTerms {
+                    Text("Accept the Terms of Service and Privacy Policy above to continue.")
+                        .font(.footnote)
+                        .foregroundStyle(VipiDesign.secondary)
                 }
                 Button {
+                    nameBlurred = true
+                    usernameBlurred = true
+                    submittedUsername = username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
                     Task { await chat.createProfile(username: username, name: name) }
                 } label: {
                     HStack {
