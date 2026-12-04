@@ -762,7 +762,7 @@ internal fun FriendConversationScreen(
                 if (
                     resized && followingLatest && !list.isScrollInProgress && messages.isNotEmpty()
                 ) {
-                    if (sharedSizeChanged) withFrameNanos {}
+                    withFrameNanos {}
                     if (followingLatest && !list.isScrollInProgress && messages.isNotEmpty())
                         revealNewestMessage()
                 } else if (

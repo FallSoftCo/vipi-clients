@@ -5,15 +5,19 @@ import android.graphics.Bitmap
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.provider.MediaStore
+import androidx.activity.ComponentActivity
+import androidx.activity.compose.setContent
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createComposeRule
+import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
 import java.io.File
 import java.security.KeyStore
+import java.util.Optional
 import java.util.UUID
 import java.util.regex.Pattern
 import kotlinx.coroutines.Dispatchers
@@ -25,13 +29,16 @@ import org.junit.Assert.*
 import org.junit.Assume.assumeTrue
 import org.junit.Rule
 import org.junit.Test
+import org.signal.libsignal.metadata.certificate.ServerCertificate
+import org.signal.libsignal.protocol.ecc.ECKeyPair
+import org.signal.libsignal.protocol.ecc.ECPublicKey
 
 /**
  * The platform photo picker, real conversation, native Signal and encrypted journal. Only the
  * service responses use an isolated transport fixture.
  */
 class PhotoPickerJourneyDeviceTest {
-    @get:Rule val compose = createComposeRule()
+    @get:Rule val compose = createEmptyComposeRule()
 
     @Test
     fun cancelThenSendOnePhotoFromTheSystemPicker() {
@@ -86,6 +93,8 @@ class PhotoPickerJourneyDeviceTest {
                 compose.onAllNodesWithText("Photo for Maya").fetchSemanticsNodes().isNotEmpty()
             }
         }
+        val previousTrustRoot = VipiTrustRoot.testExtraPublicKeyBase64
+        var scenario: ActivityScenario<ComponentActivity>? = null
         try {
             val art = Bitmap.createBitmap(640, 400, Bitmap.Config.ARGB_8888)
             val canvas = Canvas(art)
@@ -118,9 +127,38 @@ class PhotoPickerJourneyDeviceTest {
                 null,
             )
 
-            val sender = MessagingCore(MessageVault(context, alice).also(vaults::add))
-            val receiver = MessagingCore(MessageVault(context, bob).also(vaults::add))
+            val trustRoot = ECKeyPair.generate()
+            VipiTrustRoot.testExtraPublicKeyBase64 =
+                android.util.Base64.encodeToString(
+                    trustRoot.publicKey.serialize(),
+                    android.util.Base64.NO_WRAP,
+                )
+            val trustRoots = VipiTrustRoot.defaultTrustRoots()
+            val serverKeys = ECKeyPair.generate()
+            val serverCertificate = ServerCertificate(trustRoot.privateKey, 1, serverKeys.publicKey)
+            val sender = MessagingCore(MessageVault(context, alice).also(vaults::add), trustRoots)
+            val receiver = MessagingCore(MessageVault(context, bob).also(vaults::add), trustRoots)
             val keys = receiver.keys.publication(System.currentTimeMillis(), 2)
+            val identityKeysByDevice =
+                mutableMapOf(
+                    sender.device.id to
+                        ECPublicKey(
+                            android.util.Base64.decode(
+                                sender.keys
+                                    .publication(System.currentTimeMillis(), 1)
+                                    .getString("identity_key"),
+                                android.util.Base64.NO_WRAP,
+                            )
+                        ),
+                    receiver.device.id to
+                        ECPublicKey(
+                            android.util.Base64.decode(
+                                keys.getString("identity_key"),
+                                android.util.Base64.NO_WRAP,
+                            )
+                        ),
+                )
+            var keysRevision = 1
             receiver.keys.published(1)
             val claim = UUID.randomUUID()
             sender.keys.establish(
@@ -161,8 +199,48 @@ class PhotoPickerJourneyDeviceTest {
                                 JSONObject()
                                     .put("id", requireNotNull(body).getString("device_id"))
                                     .put("active", true)
-                            path == "/v1/keys" ->
-                                JSONObject().put("revision", 1).put("remaining", 20)
+                            method == "GET" && path == "/v1/keys" ->
+                                JSONObject().put("revision", keysRevision).put("remaining", 20)
+                            method == "PUT" && path == "/v1/keys" -> {
+                                val submitted = requireNotNull(body)
+                                val deviceId = device?.id ?: sender.device.id
+                                identityKeysByDevice[deviceId] =
+                                    ECPublicKey(
+                                        android.util.Base64.decode(
+                                            submitted.getString("identity_key"),
+                                            android.util.Base64.NO_WRAP,
+                                        )
+                                    )
+                                keysRevision = submitted.getInt("revision")
+                                JSONObject().put("revision", keysRevision).put("remaining", 20)
+                            }
+                            method == "GET" && path == "/v1/sender-certificate" -> {
+                                val deviceId = device?.id ?: sender.device.id
+                                val userId = if (deviceId == receiver.device.id) bob else alice
+                                val identityKey =
+                                    requireNotNull(identityKeysByDevice[deviceId]) {
+                                        "Missing identity key for device $deviceId"
+                                    }
+                                val expiresMs = System.currentTimeMillis() + 86_400_000L
+                                val certificate =
+                                    serverCertificate.issue(
+                                        serverKeys.privateKey,
+                                        userId.toString(),
+                                        Optional.empty(),
+                                        1,
+                                        identityKey,
+                                        expiresMs,
+                                    )
+                                JSONObject()
+                                    .put(
+                                        "certificate",
+                                        android.util.Base64.encodeToString(
+                                            certificate.serialized,
+                                            android.util.Base64.NO_WRAP,
+                                        ),
+                                    )
+                                    .put("expires_ms", expiresMs)
+                            }
                             path == "/v1/messages/pending" ->
                                 JSONObject()
                                     .put("messages", JSONArray())
@@ -198,16 +276,21 @@ class PhotoPickerJourneyDeviceTest {
                     check(chat.ready)
                 }
             }
-            compose.setContent {
-                if (visible.value)
-                    VipiTheme(Appearance.LIGHT) {
-                        val recipient = recipientSession.value
-                        androidx.compose.runtime.key(recipient) {
-                            if (recipient == null) FriendConversationScreen(chat, bob, back = {})
-                            else FriendConversationScreen(recipient, alice, back = {})
-                        }
+            ActivityScenario.launch(ComponentActivity::class.java)
+                .also { scenario = it }
+                .onActivity { activity ->
+                    activity.setContent {
+                        if (visible.value)
+                            VipiTheme(Appearance.LIGHT) {
+                                val recipient = recipientSession.value
+                                androidx.compose.runtime.key(recipient) {
+                                    if (recipient == null)
+                                        FriendConversationScreen(chat, bob, back = {})
+                                    else FriendConversationScreen(recipient, alice, back = {})
+                                }
+                            }
                     }
-            }
+                }
             compose.waitUntil(8000) {
                 compose.onAllNodesWithContentDescription("Attach media").fetchSemanticsNodes().any()
             }
@@ -267,14 +350,16 @@ class PhotoPickerJourneyDeviceTest {
             }
             capture("03-queued-photo")
             val routed =
-                RoutedMessage.received(
-                    JSONObject(posts.single().toString())
-                        .put("sender_id", alice)
-                        .put("sender_device_id", sender.device.id),
-                    bob,
+                requireNotNull(
+                    receiver
+                        .receiveIncoming(
+                            JSONObject(posts.single().toString()),
+                            bob,
+                            System.currentTimeMillis(),
+                        )
+                        .chat
                 )
-            val attachment =
-                receiver.receive(routed, System.currentTimeMillis()).attachments.single()
+            val attachment = routed.attachments.single()
             assertEquals(640, attachment.width)
             assertEquals(400, attachment.height)
             assertTrue(cipherDir.listFiles().orEmpty().all { it.extension == "ciphertext" })
@@ -346,6 +431,14 @@ class PhotoPickerJourneyDeviceTest {
                                 path == "/v1/blocks/$alice" -> JSONObject().put("blocked", false)
                                 path == "/v1/messages/${routed.envelope.id}/receipt" ->
                                     JSONObject().put("state", "delivered")
+                                method == "POST" && path == "/v1/messages" -> {
+                                    val sent = requireNotNull(body)
+                                    require(
+                                        sent.optBoolean("silent", false) &&
+                                            sent.optInt("cipher_type") == 4
+                                    )
+                                    JSONObject().put("state", "delivered")
+                                }
                                 else -> api.request(method, path, body, device, query)
                             }
                     }
@@ -428,12 +521,16 @@ class PhotoPickerJourneyDeviceTest {
                 http.join(1500)
             }
         } finally {
-            compose.runOnIdle { visible.value = false }
-            compose.waitForIdle()
+            if (scenario != null) {
+                compose.runOnIdle { visible.value = false }
+                compose.waitForIdle()
+                scenario.close()
+            }
             instrumentation.runOnMainSync {
                 recipientSession.value?.close()
                 session?.close()
             }
+            VipiTrustRoot.testExtraPublicKeyBase64 = previousTrustRoot
             vaults.forEach { it.close() }
             context.contentResolver.delete(photo, null, null)
             // Only this invocation's test accounts and synthetic photo are owned.
