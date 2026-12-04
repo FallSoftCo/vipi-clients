@@ -684,25 +684,25 @@ def render_target_page(active_lang, is_root=False):
 
     <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
     <header class="masthead shell">
-      <div class="masthead-start">
-        <a class="brand" href="/" aria-label="Vipi home"
-          ><img src="/assets/vipi.svg?v=000000000000" alt="" width="56" height="56" decoding="async"
-        /></a>
-        {header_pair_html}
-      </div>
+      <a class="brand" href="/" aria-label="Vipi home"
+        ><img src="/assets/vipi.svg?v=000000000000" alt="" width="56" height="56" decoding="async"
+      /></a>
     </header>
     <main id="main">
       <section class="hero shell" aria-labelledby="headline">
         <div class="hero-copy" id="type">
           <h1 id="headline" data-i18n="headline">{esc(headline)}</h1>
           <p class="hero-lead" data-i18n="heroLead">{esc(lead)}</p>
-          <a class="cta" href="#waitlist"
+          {header_pair_html}
+        </div>
+        <div class="hero-stage">
+{hero_demo_html}
+          <a class="cta hero-cta" href="#waitlist"
             ><span data-i18n="cta">Join the launch list</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
         </div>
-{hero_demo_html}
       </section>
 
       <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">
@@ -1352,25 +1352,25 @@ def render_english_from_page(src):
 
     <a class="skip" href="#main" data-i18n="skip">{esc(ui["skip"])}</a>
     <header class="masthead shell">
-      <div class="masthead-start">
-        <a class="brand" href="/" aria-label="Vipi home"
-          ><img src="/assets/vipi.svg?v=000000000000" alt="" width="56" height="56" decoding="async"
-        /></a>
-        {header_pair_html}
-      </div>
+      <a class="brand" href="/" aria-label="Vipi home"
+        ><img src="/assets/vipi.svg?v=000000000000" alt="" width="56" height="56" decoding="async"
+      /></a>
     </header>
     <main id="main">
       <section class="hero shell" aria-labelledby="headline">
         <div class="hero-copy" id="type">
           <h1 id="headline" data-i18n="headline">{esc(ui["headline"])}</h1>
           <p class="hero-lead" data-i18n="heroLead">{esc(ui["lead"])}</p>
-          <a class="cta" href="#waitlist"
+          {header_pair_html}
+        </div>
+        <div class="hero-stage">
+{en_hero_demo_html}
+          <a class="cta hero-cta" href="#waitlist"
             ><span data-i18n="cta">{esc(ui["cta"])}</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
         </div>
-{en_hero_demo_html}
       </section>
 
       <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">

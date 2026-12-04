@@ -20,7 +20,7 @@
     /><meta property="og:url" content="https://mambovipi.app/learn/italian/" />
     <link rel="icon" href="/assets/icon.png?v=bf9e40e6c920" /><link
       rel="stylesheet"
-      href="/style.css?v=96cc994b030b"
+      href="/style.css?v=0ce99ddf3ba7"
     /><link
       rel="modulepreload"
       href="/demo-conversation.js?v=d1326077430e"
@@ -38,11 +38,16 @@
 
     <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
     <header class="masthead shell">
-      <div class="masthead-start">
-        <a class="brand" href="/" aria-label="Vipi home"
-          ><img src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="56" height="56" decoding="async"
-        /></a>
-        <div class="lang-pair" role="group" aria-label="Language pair">
+      <a class="brand" href="/" aria-label="Vipi home"
+        ><img src="/assets/vipi.svg?v=36cfa2d64e12" alt="" width="56" height="56" decoding="async"
+      /></a>
+    </header>
+    <main id="main">
+      <section class="hero shell" aria-labelledby="headline">
+        <div class="hero-copy" id="type">
+          <h1 id="headline" data-i18n="headline">Learn Italian as you chat.</h1>
+          <p class="hero-lead" data-i18n="heroLead">Learn Italian with friends, for free. Write in your own language — your phone translates the chat into Italian on your device and reads it aloud.</p>
+          <div class="lang-pair" role="group" aria-label="Language pair">
           <form class="lang-picker lang-picker--from" action="/learn/english/" method="get">
             <label class="picker-kicker" for="source-language-select" data-i18n="roleFrom">I know</label>
             <span class="select-wrap">
@@ -62,19 +67,8 @@
             </span>
           </form>
         </div>
-      </div>
-    </header>
-    <main id="main">
-      <section class="hero shell" aria-labelledby="headline">
-        <div class="hero-copy" id="type">
-          <h1 id="headline" data-i18n="headline">Learn Italian as you chat.</h1>
-          <p class="hero-lead" data-i18n="heroLead">Learn Italian with friends, for free. Write in your own language — your phone translates the chat into Italian on your device and reads it aloud.</p>
-          <a class="cta" href="#waitlist"
-            ><span data-i18n="cta">Join the launch list</span>
-            <svg class="ui-icon" aria-hidden="true" focusable="false">
-              <use href="#i-arrow-right" /></svg
-          ></a>
         </div>
+        <div class="hero-stage">
         <figure class="conversation-example" aria-label="Example conversation with Auntie">
           <div class="conversation-scene">
             <picture
@@ -161,6 +155,12 @@
               ></div> </section
           ></div>
         </figure>
+          <a class="cta hero-cta" href="#waitlist"
+            ><span data-i18n="cta">Join the launch list</span>
+            <svg class="ui-icon" aria-hidden="true" focusable="false">
+              <use href="#i-arrow-right" /></svg
+          ></a>
+        </div>
       </section>
 
       <section class="immersion shell" id="immersion" aria-labelledby="immersion-title">
