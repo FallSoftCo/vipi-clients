@@ -14,6 +14,8 @@ import androidx.test.uiautomator.BySelector
 import java.io.File
 import java.security.KeyStore
 import java.time.Instant
+import java.util.Base64
+import java.util.Optional
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
@@ -30,6 +32,9 @@ import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import org.signal.libsignal.metadata.certificate.ServerCertificate
+import org.signal.libsignal.protocol.ecc.ECKeyPair
+import org.signal.libsignal.protocol.ecc.ECPublicKey
 
 /**
  * Real MainActivity + navigation + model + encrypted sessions. Only the external service,
@@ -96,10 +101,35 @@ internal class JourneyServices(
     private var peerVault: MessageVault? = null
     private var peerCore: MessagingCore? = null
     private var peerPublication: JSONObject? = null
+    private val trustRoot = ECKeyPair.generate()
+    private val serverKeys = ECKeyPair.generate()
+    private val serverCertificate = ServerCertificate(trustRoot.privateKey, 1, serverKeys.publicKey)
+    private var accountIdentityKey: ECPublicKey? = null
+    private var peerIdentityKey: ECPublicKey? = null
+    private var keysRevision = 0
     val commerceRequests = AtomicInteger(0)
     private val sockets = mutableListOf<JourneySocket>()
 
+    private fun issueSenderCertificate(
+        userId: UUID,
+        identityKey: ECPublicKey,
+    ): Pair<ByteArray, Long> {
+        val expiresMs = System.currentTimeMillis() + 86_400_000L
+        val cert =
+            serverCertificate.issue(
+                serverKeys.privateKey,
+                userId.toString(),
+                Optional.empty(),
+                1,
+                identityKey,
+                expiresMs,
+            )
+        return cert.serialized to expiresMs
+    }
+
     fun model(application: Application): VipiModel {
+        VipiTrustRoot.testExtraPublicKeyBase64 =
+            Base64.getEncoder().encodeToString(trustRoot.publicKey.serialize())
         PrivateRecords(application)
             .write(
                 "session",
@@ -133,8 +163,13 @@ internal class JourneyServices(
             }
         val vault = MessageVault(application, peer)
         peerVault = vault
-        peerCore = MessagingCore(vault)
+        peerCore = MessagingCore(vault, VipiTrustRoot.defaultTrustRoots())
         peerPublication = requireNotNull(peerCore).keys.publication(System.currentTimeMillis(), 2)
+        peerIdentityKey =
+            ECPublicKey(
+                Base64.getDecoder()
+                    .decode(requireNotNull(peerPublication).getString("identity_key"))
+            )
         requireNotNull(peerCore).keys.published(1)
         return VipiModel(application, translationFactory(), this)
     }
@@ -237,7 +272,28 @@ internal class JourneyServices(
                         JSONObject().put("id", registered!!.id).put("active", true)
                     }
                     method == "GET" && path == "/v1/keys" ->
-                        JSONObject().put("revision", 1).put("remaining", 20)
+                        JSONObject()
+                            .put("revision", keysRevision.coerceAtLeast(1))
+                            .put("remaining", if (accountIdentityKey == null) 0 else 20)
+                    method == "PUT" && path == "/v1/keys" -> {
+                        check(device == registered)
+                        val publication = requireNotNull(body)
+                        accountIdentityKey =
+                            ECPublicKey(
+                                Base64.getDecoder().decode(publication.getString("identity_key"))
+                            )
+                        keysRevision += 1
+                        JSONObject().put("revision", keysRevision).put("remaining", 100)
+                    }
+                    method == "GET" && path == "/v1/sender-certificate" -> {
+                        check(device == registered)
+                        val identityKey =
+                            accountIdentityKey ?: throw ServiceFailure(409, "prekeys_required")
+                        val (certBytes, expiresMs) = issueSenderCertificate(account, identityKey)
+                        JSONObject()
+                            .put("certificate", Base64.getEncoder().encodeToString(certBytes))
+                            .put("expires_ms", expiresMs)
+                    }
                     method == "GET" && path == "/v1/messages/pending" -> {
                         check(device == registered)
                         JSONObject()
@@ -282,6 +338,16 @@ internal class JourneyServices(
                         check(device == registered)
                         val encrypted = JSONObject(requireNotNull(body).toString())
                         check(!encrypted.toString().contains("I am reading a book now."))
+                        val routedIn = JSONObject(encrypted.toString())
+                        if (routedIn.optInt("cipher_type") != 4) {
+                            routedIn
+                                .put("sender_id", account)
+                                .put("sender_device_id", requireNotNull(registered).id)
+                        }
+                        val outcome =
+                            requireNotNull(peerCore)
+                                .receiveIncoming(routedIn, peer, System.currentTimeMillis())
+                        if (outcome.isReceipt) return JSONObject().put("state", "delivered")
                         if (cardlessAccess && baseExpired.get() && !baseRestored.get()) {
                             check(refusedFriendIDs.size < 8) {
                                 "Unexpected unbounded retry of expired send"
@@ -292,16 +358,7 @@ internal class JourneyServices(
                         }
                         check(friendPosts.incrementAndGet() <= expectedFriendPosts)
                         outgoingFriendId = UUID.fromString(encrypted.getString("id"))
-                        encrypted
-                            .put("sender_id", account)
-                            .put("sender_device_id", requireNotNull(registered).id)
-                        peerReceived =
-                            requireNotNull(peerCore)
-                                .receive(
-                                    RoutedMessage.received(encrypted, peer),
-                                    System.currentTimeMillis(),
-                                )
-                                .text
+                        peerReceived = requireNotNull(outcome.chat).text
                         JSONObject().put("state", "delivered")
                     }
                     method == "GET" && path == "/v1/entitlements" -> {
@@ -439,10 +496,17 @@ internal class JourneyServices(
         )
         val core = requireNotNull(peerCore)
         val now = System.currentTimeMillis()
+        if (core.keys.cachedSenderCertificate(now) == null) {
+            val (certBytes, expiresMs) =
+                issueSenderCertificate(peer, requireNotNull(peerIdentityKey))
+            core.keys.saveSenderCertificate(certBytes, expiresMs)
+        }
         val encrypted = core.queue(id, account, text, now, now)
         check(encrypted.recipientDevice == requireNotNull(registered).id)
-        val wire =
-            encrypted.sendJSON().put("sender_id", peer).put("sender_device_id", core.device.id)
+        val wire = encrypted.sendJSON()
+        if (encrypted.envelope.type != 4) {
+            wire.put("sender_id", peer).put("sender_device_id", core.device.id)
+        }
         check(!wire.toString().contains(text))
         generatedPeerReplies[id] = text
         pendingPeerReply = wire
@@ -506,6 +570,7 @@ internal class JourneyServices(
     }
 
     override fun close() {
+        VipiTrustRoot.testExtraPublicKeyBase64 = null
         sockets.forEach { it.cancel() }
         peerVault?.close()
         // These are isolated random fixture accounts, never a retained reviewer account.

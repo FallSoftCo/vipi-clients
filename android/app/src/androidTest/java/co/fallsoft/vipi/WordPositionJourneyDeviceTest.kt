@@ -59,6 +59,9 @@ class WordPositionJourneyDeviceTest {
             MainActivityJourneyFixture("word-position-$index", services::model).use { f ->
                 fun screen(value: Screen) = compose.waitUntil(15_000) { f.model.screen == value }
                 try {
+                    f.instrumentation.runOnMainSync {
+                        f.model.selectImmersionMode(ImmersionMode.FULL_MESSAGES)
+                    }
                     f.launch()
                     screen(Screen.HOME)
                     compose
@@ -108,9 +111,11 @@ class WordPositionJourneyDeviceTest {
                         services.queueAdditionalPeerReplyAndSignalInbox(original, id)
                     }
                     compose.waitUntil(15_000) {
-                        chat.translations?.state(rawID, original)?.phase ==
-                            MessageTranslationPhase.READY
+                        chat.messages(services.peer).any { it.id == id } &&
+                            chat.translations?.state(rawID, original)?.phase ==
+                                MessageTranslationPhase.READY
                     }
+                    compose.waitForIdle()
                     val value = requireNotNull(chat.translations?.state(rawID, original)?.value)
                     assertEquals(listOf(selected), value.words!!.map { it.source })
                     assertEquals(expected, value.practiceText)
