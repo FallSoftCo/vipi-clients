@@ -71,6 +71,15 @@ def render_shallow_html(shallow, mark_lang, mark_rtl=False, base_rtl=False):
     )
 
 
+def gesture_hand_svg(variant_class):
+    return (
+        f'<svg class="gesture gesture--demo {variant_class}" viewBox="0 0 68 76" aria-hidden="true" focusable="false">'
+        '<circle class="touch-ring" cx="17" cy="14" r="11" fill="none" stroke="#853656" stroke-width="2.2" />'
+        '<use href="#i-hand" />'
+        "</svg>"
+    )
+
+
 def render_reading_tabs(active_code):
     codes = list(READING_CODES)
     if active_code in BY_CODE and BY_CODE[active_code]["script"]:
@@ -680,6 +689,20 @@ def render_target_page(active_lang, is_root=False):
       <symbol id="i-arrow-right" viewBox="0 0 24 24">
         <path d="M4 12h16m-6-6 6 6-6 6"></path>
       </symbol>
+      <symbol id="i-hand" viewBox="0 0 68 76">
+        <g
+          transform="rotate(-21 22 30)"
+          stroke="#43233c"
+          stroke-width="2.7"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M20 55 13 39q-2-6 2-7 3-1 5 3l4 6-2-26q0-5 4-5 4 0 4 5l2 19 2-5q2-4 6-2l3 5q1-6 6-5l4 5q2-4 5-2 4 1 4 8l-1 13q-1 7-4 12l-2 6-27-1-1-7z"
+            fill="#fff0cd"
+          />
+          <path d="m27 66 28 2-1 5-27-2z" fill="#eb9c86" />
+        </g>
+      </symbol>
     </svg>
 
     <a class="skip" href="#main" data-i18n="skip">Skip to content</a>
@@ -740,6 +763,7 @@ def render_target_page(active_lang, is_root=False):
                   <span class="stamp" aria-hidden="true"
                     ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
                   >
+                  {gesture_hand_svg("gesture--tap")}
                 </div>
                 <p class="gesture-hint" data-gesture-hint="shallow">{esc(shallow_hint)}</p>
                 <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
@@ -781,6 +805,7 @@ def render_target_page(active_lang, is_root=False):
                     ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
                   >
                 </div>
+                {gesture_hand_svg("gesture--hold")}
                 <p class="gesture-hint" data-gesture-hint="deep">{esc(deep_hint)}</p>
                 <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
               </div>
@@ -840,6 +865,7 @@ def render_target_page(active_lang, is_root=False):
                 <span class="stamp" aria-hidden="true"
                   ><span class="bubble-state-badge" data-reading-badge hidden></span>4:14 PM</span
                 >
+                {gesture_hand_svg("gesture--double")}
               </div>
               <div class="reading-controls">
                 <span class="gesture-hint" data-i18n="readingHint">2× tap chat for reading guide · Hold for original</span>
@@ -1348,6 +1374,20 @@ def render_english_from_page(src):
       <symbol id="i-arrow-right" viewBox="0 0 24 24">
         <path d="M4 12h16m-6-6 6 6-6 6"></path>
       </symbol>
+      <symbol id="i-hand" viewBox="0 0 68 76">
+        <g
+          transform="rotate(-21 22 30)"
+          stroke="#43233c"
+          stroke-width="2.7"
+          stroke-linejoin="round"
+        >
+          <path
+            d="M20 55 13 39q-2-6 2-7 3-1 5 3l4 6-2-26q0-5 4-5 4 0 4 5l2 19 2-5q2-4 6-2l3 5q1-6 6-5l4 5q2-4 5-2 4 1 4 8l-1 13q-1 7-4 12l-2 6-27-1-1-7z"
+            fill="#fff0cd"
+          />
+          <path d="m27 66 28 2-1 5-27-2z" fill="#eb9c86" />
+        </g>
+      </symbol>
     </svg>
 
     <a class="skip" href="#main" data-i18n="skip">{esc(ui["skip"])}</a>
@@ -1406,6 +1446,7 @@ def render_english_from_page(src):
                   <span class="stamp" aria-hidden="true"
                     ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
                   >
+                  {gesture_hand_svg("gesture--tap")}
                 </div>
                 <p class="gesture-hint" data-gesture-hint="shallow">{esc(ui.get("gestureRoman", "Tap bubble to hear · Hold chat for original"))}</p>
                 <p class="audio-feedback" data-bubble-feedback="shallow" role="status" aria-live="polite"></p>
@@ -1445,6 +1486,7 @@ def render_english_from_page(src):
                     ><span class="bubble-state-badge" data-bubble-state hidden></span>4:14 PM</span
                   >
                 </div>
+                {gesture_hand_svg("gesture--hold")}
                 <p class="gesture-hint" data-gesture-hint="deep">{esc(ui.get("gestureRoman", "Tap bubble to hear · Hold chat for original"))}</p>
                 <p class="audio-feedback" data-bubble-feedback="deep" role="status" aria-live="polite"></p>
               </div>
@@ -1492,6 +1534,7 @@ def render_english_from_page(src):
                 <span class="stamp" aria-hidden="true"
                   ><span class="bubble-state-badge" data-reading-badge hidden></span>4:14 PM</span
                 >
+                {gesture_hand_svg("gesture--double")}
               </div>
               <div class="reading-controls">
                 <span class="gesture-hint" data-i18n="readingHint">2× tap chat for reading guide · Hold for original</span>
