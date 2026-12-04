@@ -17,6 +17,8 @@ import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
 import java.time.format.FormatStyle
+import java.util.Base64
+import java.util.Optional
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
@@ -29,6 +31,10 @@ import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test
+import org.signal.libsignal.metadata.certificate.ServerCertificate
+import org.signal.libsignal.protocol.ecc.ECKeyPair
+import org.signal.libsignal.protocol.ecc.ECPrivateKey
+import org.signal.libsignal.protocol.ecc.ECPublicKey
 
 /**
  * Host-orchestrated two-phase regression. Phase1 deliberately stays alive after its durable ready
@@ -361,6 +367,8 @@ private class PersistentJourneyRelay(private val token: String, create: Boolean)
         if (create) {
             check(!directory.exists())
             check(directory.mkdirs())
+            val trustRoot = ECKeyPair.generate()
+            val serverKeys = ECKeyPair.generate()
             write(
                 JSONObject()
                     .put("tag", TAG)
@@ -373,6 +381,7 @@ private class PersistentJourneyRelay(private val token: String, create: Boolean)
                     .put("auth_seeds", 0)
                     .put("profile_writes", 0)
                     .put("registrations", 0)
+                    .put("keys_revision", 0)
                     .put("post_attempts", 0)
                     .put("accepted_posts", 0)
                     .put("peer_decryptions", 0)
@@ -380,6 +389,22 @@ private class PersistentJourneyRelay(private val token: String, create: Boolean)
                     .put("phase", "created")
                     .put("post_ids", JSONArray())
                     .put("wire_hashes", JSONArray())
+                    .put(
+                        "trust_root_private",
+                        Base64.getEncoder().encodeToString(trustRoot.privateKey.serialize()),
+                    )
+                    .put(
+                        "trust_root_public",
+                        Base64.getEncoder().encodeToString(trustRoot.publicKey.serialize()),
+                    )
+                    .put(
+                        "server_private",
+                        Base64.getEncoder().encodeToString(serverKeys.privateKey.serialize()),
+                    )
+                    .put(
+                        "server_public",
+                        Base64.getEncoder().encodeToString(serverKeys.publicKey.serialize()),
+                    )
                     .put(
                         "first_process",
                         JSONObject().put("pid", Process.myPid()).put("start_ticks", startTicks()),
@@ -471,8 +496,9 @@ private class PersistentJourneyRelay(private val token: String, create: Boolean)
             check(ChatProfile.parse(profile).id == account)
             assertDurableQueued(application)
         }
+        VipiTrustRoot.testExtraPublicKeyBase64 = before.getString("trust_root_public")
         peerVault = MessageVault(application, peer)
-        peerCore = MessagingCore(requireNotNull(peerVault))
+        peerCore = MessagingCore(requireNotNull(peerVault), VipiTrustRoot.defaultTrustRoots())
         val core = requireNotNull(peerCore)
         if (!before.has("peer_publication")) {
             val publication = core.keys.publication(System.currentTimeMillis(), 2)
@@ -535,9 +561,52 @@ private class PersistentJourneyRelay(private val token: String, create: Boolean)
                         }
                         JSONObject().put("id", input.getString("device_id")).put("active", true)
                     }
-                    path == "/v1/keys" -> {
+                    method == "GET" && path == "/v1/keys" -> {
                         requireDevice()
-                        JSONObject().put("revision", 1).put("remaining", 20)
+                        JSONObject()
+                            .put("revision", current.optInt("keys_revision", 0).coerceAtLeast(1))
+                            .put(
+                                "remaining",
+                                if (current.optString("account_identity_key", "").isEmpty()) 0
+                                else 20,
+                            )
+                    }
+                    method == "PUT" && path == "/v1/keys" -> {
+                        requireDevice()
+                        val publication = requireNotNull(body)
+                        change {
+                            it.put("account_identity_key", publication.getString("identity_key"))
+                                .put("keys_revision", it.optInt("keys_revision", 0) + 1)
+                        }
+                        JSONObject()
+                            .put("revision", state().getInt("keys_revision"))
+                            .put("remaining", 100)
+                    }
+                    method == "GET" && path == "/v1/sender-certificate" -> {
+                        requireDevice()
+                        val identityB64 = current.optString("account_identity_key", "")
+                        if (identityB64.isEmpty()) throw ServiceFailure(409, "prekeys_required")
+                        val decoder = Base64.getDecoder()
+                        val trustPriv =
+                            ECPrivateKey(decoder.decode(current.getString("trust_root_private")))
+                        val serverPub =
+                            ECPublicKey(decoder.decode(current.getString("server_public")))
+                        val serverPriv =
+                            ECPrivateKey(decoder.decode(current.getString("server_private")))
+                        val expiresMs = System.currentTimeMillis() + 86_400_000L
+                        val cert =
+                            ServerCertificate(trustPriv, 1, serverPub)
+                                .issue(
+                                    serverPriv,
+                                    account.toString(),
+                                    Optional.empty(),
+                                    1,
+                                    ECPublicKey(decoder.decode(identityB64)),
+                                    expiresMs,
+                                )
+                        JSONObject()
+                            .put("certificate", Base64.getEncoder().encodeToString(cert.serialized))
+                            .put("expires_ms", expiresMs)
                     }
                     method == "GET" && path.startsWith("/v1/blocks/") -> {
                         requireDevice()
@@ -577,6 +646,19 @@ private class PersistentJourneyRelay(private val token: String, create: Boolean)
                         requireDevice()
                         val wire = JSONObject(requireNotNull(body).toString())
                         check(!wire.toString().contains(PROMPT))
+                        if (wire.optBoolean("silent", false)) {
+                            val core = requireNotNull(peerCore)
+                            val routedIn = JSONObject(wire.toString())
+                            if (routedIn.optInt("cipher_type") != 4) {
+                                routedIn
+                                    .put("sender_id", account)
+                                    .put("sender_device_id", current.getString("device_id"))
+                            }
+                            val outcome =
+                                core.receiveIncoming(routedIn, peer, System.currentTimeMillis())
+                            check(outcome.isReceipt)
+                            return JSONObject().put("state", "delivered")
+                        }
                         val id = wire.getString("id")
                         val fingerprint =
                             hash(
@@ -618,18 +700,16 @@ private class PersistentJourneyRelay(private val token: String, create: Boolean)
                                 fingerprint == current.getString("queued_wire_hash")
                         )
                         if (current.getInt("accepted_posts") == 0) {
-                            wire
-                                .put("sender_id", account)
-                                .put("sender_device_id", current.getString("device_id"))
                             val core = requireNotNull(peerCore)
-                            check(
-                                core
-                                    .receive(
-                                        RoutedMessage.received(wire, peer),
-                                        System.currentTimeMillis(),
-                                    )
-                                    .text == PROMPT
-                            )
+                            val routedIn = JSONObject(wire.toString())
+                            if (routedIn.optInt("cipher_type") != 4) {
+                                routedIn
+                                    .put("sender_id", account)
+                                    .put("sender_device_id", current.getString("device_id"))
+                            }
+                            val outcome =
+                                core.receiveIncoming(routedIn, peer, System.currentTimeMillis())
+                            check(!outcome.isReceipt && requireNotNull(outcome.chat).text == PROMPT)
                             val now = System.currentTimeMillis()
                             val replyId = UUID.randomUUID()
                             val reply =

@@ -170,9 +170,13 @@ class GroupsEntryJourneyTest {
                 method == "POST" && path == "/v1/groups" -> {
                     check(snapshot == null)
                     val fields = requireNotNull(body)
+                    check(!fields.has("title"))
+                    val encryptedTitle =
+                        java.util.Base64.getDecoder().decode(fields.getString("encrypted_title"))
+                    check(encryptedTitle.isNotEmpty())
                     GroupSnapshot(
                             fields.uuid("id"),
-                            fields.getString("title"),
+                            "",
                             1,
                             "active",
                             listOf(
@@ -186,6 +190,7 @@ class GroupsEntryJourneyTest {
                                 )
                             ),
                             emptyList(),
+                            encryptedTitle,
                         )
                         .also { snapshot = it }
                         .json()
@@ -195,7 +200,9 @@ class GroupsEntryJourneyTest {
                     val fields = requireNotNull(body)
                     check(
                         fields.uuid("user_id") == service.peer &&
-                            fields.getInt("expected_epoch") == group.epoch
+                            fields.getInt("expected_epoch") == group.epoch &&
+                            !fields.has("title") &&
+                            fields.getString("encrypted_title").isNotEmpty()
                     )
                     inviteCalls++
                     group
