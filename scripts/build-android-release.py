@@ -52,7 +52,7 @@ def signing_inputs(manifest, firebase, read_passwords):
         raise ValueError("The upload key alias is invalid.")
 
     firebase = private_file(firebase, "Firebase app configuration")
-    source = ROOT / "android/app/src/main/java/co/fallsoft/vipi/Authentication.kt"
+    source = ROOT / "android/app/src/main/java/co/fallsoft/vipi/auth/Authentication.kt"
     match = re.search(
         r'FALLSOFT_VIPI_PRODUCTION\("fallsoft-vipi-production", "(client_[A-Za-z0-9]+)"\)',
         source.read_text(),
