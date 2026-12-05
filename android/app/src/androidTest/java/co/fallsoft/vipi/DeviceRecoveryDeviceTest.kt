@@ -1,10 +1,10 @@
 package co.fallsoft.vipi
 
 import android.content.ContextWrapper
-import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.security.KeyStore
+import java.util.Base64
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
@@ -99,7 +99,7 @@ class DeviceRecoveryDeviceTest {
                                     getJSONObject(field)
                                         .put(
                                             "signature",
-                                            Base64.encodeToString(ByteArray(64), Base64.NO_WRAP),
+                                            Base64.getEncoder().encodeToString(ByteArray(64)),
                                         )
                                 }
                             reject { a.keys.previewRecovery(bob, request, broken) }
@@ -489,10 +489,8 @@ class DeviceRecoveryDeviceTest {
                                                     .put("cipher_type", 3)
                                                     .put(
                                                         "ciphertext",
-                                                        Base64.encodeToString(
-                                                            ByteArray(64),
-                                                            Base64.NO_WRAP,
-                                                        ),
+                                                        Base64.getEncoder()
+                                                            .encodeToString(ByteArray(64)),
                                                     )
                                             ),
                                     )

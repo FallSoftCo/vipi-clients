@@ -1,7 +1,7 @@
 package co.fallsoft.vipi
 
-import android.util.Base64
 import java.time.Instant
+import java.util.Base64
 import java.util.Optional
 import java.util.UUID
 import org.json.JSONArray
@@ -35,7 +35,7 @@ internal data class RoutedMessage(
             .put("recipient_device_id", recipientDevice)
             .put("created_at", Instant.ofEpochMilli(envelope.createdAt).toString())
             .put("cipher_type", envelope.type)
-            .put("ciphertext", Base64.encodeToString(envelope.ciphertext, Base64.NO_WRAP))
+            .put("ciphertext", Base64.getEncoder().encodeToString(envelope.ciphertext))
             .also { body ->
                 if (featureEvent) body.put("required_chat_features_version", 1)
                 if (silent) body.put("silent", true)
@@ -55,7 +55,7 @@ internal data class RoutedMessage(
                     account,
                     Instant.parse(value.getString("created_at")).toEpochMilli(),
                     value.getInt("cipher_type"),
-                    Base64.decode(value.getString("ciphertext"), Base64.NO_WRAP),
+                    Base64.getDecoder().decode(value.getString("ciphertext")),
                 ),
                 UUID.fromString(value.getString("sender_device_id")),
                 UUID.fromString(value.getString("recipient_device_id")),
@@ -263,7 +263,7 @@ internal class MessagingCore(
         val recipientDevice = UUID.fromString(raw.getString("recipient_device_id"))
         require(recipientDevice == device.id)
         val createdAt = Instant.parse(raw.getString("created_at")).toEpochMilli()
-        val ciphertext = Base64.decode(raw.getString("ciphertext"), Base64.NO_WRAP)
+        val ciphertext = Base64.getDecoder().decode(raw.getString("ciphertext"))
         require(ciphertext.size in 32..65536)
         return vault.transaction {
             val (senderUUID, clear) = decryptSealedInTransaction(ciphertext, now)

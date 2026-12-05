@@ -2,7 +2,6 @@ package co.fallsoft.vipi
 
 import android.system.Os
 import android.system.OsConstants
-import android.util.Base64
 import java.io.DataInputStream
 import java.io.File
 import java.io.FileInputStream
@@ -12,6 +11,7 @@ import java.nio.file.Files
 import java.nio.file.StandardCopyOption
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.Base64
 import java.util.Locale
 import java.util.UUID
 import javax.crypto.Cipher
@@ -114,7 +114,7 @@ internal data class AttachmentManifest(
             .put("version", 1)
             .put("id", id.toString())
             .put("kind", kind.name.lowercase(Locale.ROOT))
-            .put("key", Base64.encodeToString(key, Base64.NO_WRAP))
+            .put("key", Base64.getEncoder().encodeToString(key))
             .put("original", original.json())
             .put("thumbnail", thumbnail?.json())
             .put("filename", filename)
@@ -132,7 +132,7 @@ internal data class AttachmentManifest(
             return AttachmentManifest(
                     UUID.fromString(v.getString("id")),
                     AttachmentKind.valueOf(v.getString("kind").uppercase(Locale.ROOT)),
-                    Base64.decode(v.getString("key"), Base64.NO_WRAP),
+                    Base64.getDecoder().decode(v.getString("key")),
                     MediaPart.parse(v.getJSONObject("original")),
                     v.optJSONObject("thumbnail")?.let(MediaPart::parse),
                     v.getString("filename"),

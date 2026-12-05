@@ -1,10 +1,10 @@
 package co.fallsoft.vipi
 
 import android.content.Intent
-import android.util.Base64
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.util.Base64
 import kotlinx.coroutines.runBlocking
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -29,9 +29,7 @@ class ReauthenticationDeviceTest {
         require(original.getString("userID") == config.getString("expected_subject"))
         fun claims(session: JSONObject): JSONObject {
             val payload = session.getString("accessToken").split('.')[1]
-            return JSONObject(
-                Base64.decode(payload, Base64.URL_SAFE or Base64.NO_WRAP).toString(Charsets.UTF_8)
-            )
+            return JSONObject(Base64.getUrlDecoder().decode(payload).toString(Charsets.UTF_8))
         }
         val before = claims(original).getLong("auth_time")
         val started = System.currentTimeMillis() / 1000

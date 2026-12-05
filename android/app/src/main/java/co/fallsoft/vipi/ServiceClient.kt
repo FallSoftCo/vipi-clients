@@ -1,8 +1,8 @@
 package co.fallsoft.vipi
 
-import android.util.Base64
 import java.io.IOException
 import java.security.SecureRandom
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -31,10 +31,7 @@ internal data class DeviceCredential(val id: UUID, val secret: String) {
             val value =
                 DeviceCredential(
                     UUID.randomUUID(),
-                    Base64.encodeToString(
-                        random,
-                        Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
-                    ),
+                    Base64.getUrlEncoder().withoutPadding().encodeToString(random),
                 )
             vault.put(
                 "local",

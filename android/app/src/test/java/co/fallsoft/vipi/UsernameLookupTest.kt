@@ -4,7 +4,7 @@ import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test
 
-class UsernameLookupDeviceTest {
+class UsernameLookupTest {
     @Test
     fun invitePrefixIsAcceptedOnlyAtTheBeginning() {
         assertEquals("alice_7", normalizeLookupUsername("  @Alice_7  "))

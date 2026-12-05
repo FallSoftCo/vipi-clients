@@ -3,12 +3,12 @@ package co.fallsoft.vipi
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.text.Html
-import android.util.Base64
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.InetAddress
 import java.net.Proxy
 import java.net.UnknownHostException
+import java.util.Base64
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -205,7 +205,7 @@ internal object SenderLinkPreview {
             for (quality in listOf(75, 50, 30)) {
                 val out = ByteArrayOutputStream()
                 if (bitmap.compress(Bitmap.CompressFormat.JPEG, quality, out) && out.size() <= 8192)
-                    return Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+                    return Base64.getEncoder().encodeToString(out.toByteArray())
             }
             null
         } finally {

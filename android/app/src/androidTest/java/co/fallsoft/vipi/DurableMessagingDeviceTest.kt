@@ -1,11 +1,11 @@
 package co.fallsoft.vipi
 
 import android.database.sqlite.SQLiteDatabase
-import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.security.KeyStore
+import java.util.Base64
 import java.util.UUID
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -27,7 +27,7 @@ class DurableMessagingDeviceTest {
 
     private class Interrupted : RuntimeException()
 
-    private fun ByteArray.b64() = Base64.encodeToString(this, Base64.NO_WRAP)
+    private fun ByteArray.b64() = Base64.getEncoder().encodeToString(this)
 
     private fun reject(block: () -> Unit) {
         assertTrue(runCatching(block).isFailure)

@@ -1,7 +1,7 @@
 package co.fallsoft.vipi
 
-import android.util.Base64
 import java.time.Instant
+import java.util.Base64
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -45,7 +45,7 @@ internal data class GroupIncoming(
             .put("recipient_device_id", routed.recipientDevice)
             .put("created_at", Instant.ofEpochMilli(e.createdAt))
             .put("cipher_type", e.type)
-            .put("ciphertext", Base64.encodeToString(e.ciphertext, Base64.NO_WRAP))
+            .put("ciphertext", Base64.getEncoder().encodeToString(e.ciphertext))
             .put("group_id", group)
             .put("group_epoch", epoch)
             .put("group_message_id", message)
@@ -190,7 +190,7 @@ internal class GroupsCrypto(
                         .put("cipher_type", cipher.type)
                         .put(
                             "ciphertext",
-                            Base64.encodeToString(cipher.serialize(), Base64.NO_WRAP),
+                            Base64.getEncoder().encodeToString(cipher.serialize()),
                         )
                 )
             }
@@ -298,8 +298,7 @@ internal class GroupsCrypto(
         val held = vault.get("group-held-envelope", envelope.id.toString())?.let(GroupsStore::json)
         held?.let {
             require(
-                Base64.decode(it.getString("fingerprint"), Base64.NO_WRAP)
-                    .contentEquals(fingerprint)
+                Base64.getDecoder().decode(it.getString("fingerprint")).contentEquals(fingerprint)
             ) {
                 "Held envelope changed"
             }
@@ -327,7 +326,7 @@ internal class GroupsCrypto(
                         JSONObject()
                             .put("item", item.json())
                             .put("firstSeenAt", now)
-                            .put("fingerprint", Base64.encodeToString(fingerprint, Base64.NO_WRAP))
+                            .put("fingerprint", Base64.getEncoder().encodeToString(fingerprint))
                     )
                 holdBudget.reserveInTransaction(
                     "message",
@@ -404,7 +403,7 @@ internal class GroupsCrypto(
             val proof =
                 GroupsStore.bytes(
                     JSONObject()
-                        .put("identity", Base64.encodeToString(pinned, Base64.NO_WRAP))
+                        .put("identity", Base64.getEncoder().encodeToString(pinned))
                         .put("device", route.senderDevice)
                 )
             holdBudget.reserveInTransaction(
@@ -462,7 +461,7 @@ internal class GroupsCrypto(
                         vault
                             .get("identity", "${message.sender}/1")
                             ?.contentEquals(
-                                Base64.decode(proof.getString("identity"), Base64.NO_WRAP)
+                                Base64.getDecoder().decode(proof.getString("identity"))
                             ) == true &&
                             vault
                                 .get("peer-device", message.sender.toString())

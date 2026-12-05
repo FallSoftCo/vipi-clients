@@ -1,7 +1,7 @@
 package co.fallsoft.vipi
 
-import android.util.Base64
 import java.security.SecureRandom
+import java.util.Base64
 import java.util.UUID
 import org.json.JSONObject
 import org.signal.libsignal.protocol.IdentityKeyPair
@@ -19,10 +19,9 @@ internal object DeviceRecovery {
                 )
             }
             val secret =
-                Base64.encodeToString(
-                    ByteArray(32).also(SecureRandom()::nextBytes),
-                    Base64.URL_SAFE or Base64.NO_WRAP or Base64.NO_PADDING,
-                )
+                Base64.getUrlEncoder()
+                    .withoutPadding()
+                    .encodeToString(ByteArray(32).also(SecureRandom()::nextBytes))
             val next = DeviceCredential(UUID.randomUUID(), secret)
             vault.put(
                 "local",

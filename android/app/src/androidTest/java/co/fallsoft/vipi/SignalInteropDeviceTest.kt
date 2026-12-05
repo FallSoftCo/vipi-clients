@@ -1,9 +1,9 @@
 package co.fallsoft.vipi
 
-import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.util.Base64
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test
@@ -25,9 +25,9 @@ class SignalInteropDeviceTest {
     private val alice = SignalProtocolAddress("0fcb6760-c826-4539-811e-c9be982b4f24", 1)
     private val bob = SignalProtocolAddress("7108a872-a0a9-46d5-a994-c2a53692d31f", 1)
 
-    private fun ByteArray.b64() = Base64.encodeToString(this, Base64.NO_WRAP)
+    private fun ByteArray.b64() = Base64.getEncoder().encodeToString(this)
 
-    private fun JSONObject.bytes(name: String) = Base64.decode(getString(name), Base64.NO_WRAP)
+    private fun JSONObject.bytes(name: String) = Base64.getDecoder().decode(getString(name))
 
     @Test
     fun exportAndroidHandshake() {
@@ -103,7 +103,7 @@ class SignalInteropDeviceTest {
         val cipher = SessionCipher(sender, alice, bob)
         // Arrival order differs from send order; skipped message keys must still work.
         for (index in listOf(2, 0, 1)) {
-            val bytes = Base64.decode(replies.getString(index), Base64.NO_WRAP)
+            val bytes = Base64.getDecoder().decode(replies.getString(index))
             if (index == 2) {
                 val altered = bytes.copyOf()
                 altered[altered.lastIndex] = (altered.last().toInt() xor 1).toByte()

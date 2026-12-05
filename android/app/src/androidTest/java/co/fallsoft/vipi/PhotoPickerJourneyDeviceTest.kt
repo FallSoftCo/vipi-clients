@@ -129,10 +129,7 @@ class PhotoPickerJourneyDeviceTest {
 
             val trustRoot = ECKeyPair.generate()
             VipiTrustRoot.testExtraPublicKeyBase64 =
-                android.util.Base64.encodeToString(
-                    trustRoot.publicKey.serialize(),
-                    android.util.Base64.NO_WRAP,
-                )
+                java.util.Base64.getEncoder().encodeToString(trustRoot.publicKey.serialize())
             val trustRoots = VipiTrustRoot.defaultTrustRoots()
             val serverKeys = ECKeyPair.generate()
             val serverCertificate = ServerCertificate(trustRoot.privateKey, 1, serverKeys.publicKey)
@@ -143,19 +140,16 @@ class PhotoPickerJourneyDeviceTest {
                 mutableMapOf(
                     sender.device.id to
                         ECPublicKey(
-                            android.util.Base64.decode(
-                                sender.keys
-                                    .publication(System.currentTimeMillis(), 1)
-                                    .getString("identity_key"),
-                                android.util.Base64.NO_WRAP,
-                            )
+                            java.util.Base64.getDecoder()
+                                .decode(
+                                    sender.keys
+                                        .publication(System.currentTimeMillis(), 1)
+                                        .getString("identity_key")
+                                )
                         ),
                     receiver.device.id to
                         ECPublicKey(
-                            android.util.Base64.decode(
-                                keys.getString("identity_key"),
-                                android.util.Base64.NO_WRAP,
-                            )
+                            java.util.Base64.getDecoder().decode(keys.getString("identity_key"))
                         ),
                 )
             var keysRevision = 1
@@ -206,10 +200,8 @@ class PhotoPickerJourneyDeviceTest {
                                 val deviceId = device?.id ?: sender.device.id
                                 identityKeysByDevice[deviceId] =
                                     ECPublicKey(
-                                        android.util.Base64.decode(
-                                            submitted.getString("identity_key"),
-                                            android.util.Base64.NO_WRAP,
-                                        )
+                                        java.util.Base64.getDecoder()
+                                            .decode(submitted.getString("identity_key"))
                                     )
                                 keysRevision = submitted.getInt("revision")
                                 JSONObject().put("revision", keysRevision).put("remaining", 20)
@@ -234,10 +226,8 @@ class PhotoPickerJourneyDeviceTest {
                                 JSONObject()
                                     .put(
                                         "certificate",
-                                        android.util.Base64.encodeToString(
-                                            certificate.serialized,
-                                            android.util.Base64.NO_WRAP,
-                                        ),
+                                        java.util.Base64.getEncoder()
+                                            .encodeToString(certificate.serialized),
                                     )
                                     .put("expires_ms", expiresMs)
                             }

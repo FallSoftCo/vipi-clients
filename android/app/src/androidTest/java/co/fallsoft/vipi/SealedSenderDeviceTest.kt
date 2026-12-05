@@ -1,9 +1,9 @@
 package co.fallsoft.vipi
 
-import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.time.Instant
+import java.util.Base64
 import java.util.Optional
 import java.util.UUID
 import org.json.JSONArray
@@ -29,8 +29,8 @@ class SealedSenderDeviceTest {
         val rootPubB64 = "BfL+EUk9a/YnBTc/NORAmF7nN8LsTfrz9Y4SR5mv87dg"
         val certB64 =
             "Cr8BEAEZAKyCHaMBAAAiIQV1o3I9qICTWUO2PGd+zD/yU+qcZihdi6t+HhwSetDXOSppCiUIARIhBTouZTvGS0wOSUXBD8YgDPDL0mwh6PMn1JpjLBdWN0FpEkBG5UJOeyczXff1IWovc4u58cjrflMCXA/uoU4OJ2rUIeH4un0hBbqPmp4Q7oeHCcJ8DTZ8AMh8orvJvzd0O2uDMiQxMTExMTExMS0yMjIyLTQzMzMtODQ0NC01NTU1NTU1NTU1NTUSQNsAkGIEEeUq3d01xatVqIqo0uulpSw21vIjbly4KvdZ6eflvMc9RiWx9SYDbSbEOu3Q4cSL7XYx9RSEWbxiPwQ="
-        val rootPub = ECPublicKey(Base64.decode(rootPubB64, Base64.NO_WRAP))
-        val cert = SenderCertificate(Base64.decode(certB64, Base64.NO_WRAP))
+        val rootPub = ECPublicKey(Base64.getDecoder().decode(rootPubB64))
+        val cert = SenderCertificate(Base64.getDecoder().decode(certB64))
         assertEquals("11111111-2222-4333-8444-555555555555", cert.senderUuid)
         assertEquals(1, cert.senderDeviceId)
         assertEquals(1_800_086_400_000L, cert.expiration)
@@ -79,9 +79,9 @@ class SealedSenderDeviceTest {
 
             val alicePub = aliceCore.keys.publication(now, 1)
             val aliceIdentityPub =
-                ECPublicKey(Base64.decode(alicePub.getString("identity_key"), Base64.NO_WRAP))
+                ECPublicKey(Base64.getDecoder().decode(alicePub.getString("identity_key")))
             val bobIdentityPub =
-                ECPublicKey(Base64.decode(bobPub.getString("identity_key"), Base64.NO_WRAP))
+                ECPublicKey(Base64.getDecoder().decode(bobPub.getString("identity_key")))
 
             val serverPair = ECKeyPair.generate()
             val serverCert = ServerCertificate(trustRoot.privateKey, 1, serverPair.publicKey)
@@ -119,7 +119,7 @@ class SealedSenderDeviceTest {
                     .put("cipher_type", 4)
                     .put(
                         "ciphertext",
-                        Base64.encodeToString(outgoing.envelope.ciphertext, Base64.NO_WRAP),
+                        Base64.getEncoder().encodeToString(outgoing.envelope.ciphertext),
                     )
 
             val wrongCore = MessagingCore(bobVault, listOf(ECKeyPair.generate().publicKey))
@@ -148,10 +148,7 @@ class SealedSenderDeviceTest {
                     .put("cipher_type", 4)
                     .put(
                         "ciphertext",
-                        Base64.encodeToString(
-                            deliveryReceipt.envelope.ciphertext,
-                            Base64.NO_WRAP,
-                        ),
+                        Base64.getEncoder().encodeToString(deliveryReceipt.envelope.ciphertext),
                     )
             val aliceDelivOutcome = aliceCore.receiveIncoming(delivWire, alice, now + 1)
             assertTrue(aliceDelivOutcome.isReceipt)
@@ -168,7 +165,7 @@ class SealedSenderDeviceTest {
                     .put("cipher_type", 4)
                     .put(
                         "ciphertext",
-                        Base64.encodeToString(readReceipt.envelope.ciphertext, Base64.NO_WRAP),
+                        Base64.getEncoder().encodeToString(readReceipt.envelope.ciphertext),
                     )
             val aliceReadOutcome = aliceCore.receiveIncoming(readWire, alice, now + 2)
             assertTrue(aliceReadOutcome.isReceipt)
@@ -220,9 +217,7 @@ class SealedSenderDeviceTest {
                     expectedEpoch = 2,
                     originalDevice = aliceCore.device.id,
                     fields =
-                        mapOf(
-                            "encrypted_title" to Base64.encodeToString(titleCipher, Base64.NO_WRAP)
-                        ),
+                        mapOf("encrypted_title" to Base64.getEncoder().encodeToString(titleCipher)),
                     originalControl = fanout,
                 )
             assertEquals(renameOp.body, PreparedGroupOperation.parse(renameOp.json()).body)
@@ -237,8 +232,7 @@ class SealedSenderDeviceTest {
                     fields =
                         mapOf(
                             "target_id" to bob.toString(),
-                            "encrypted_title" to
-                                Base64.encodeToString(sealedInvite, Base64.NO_WRAP),
+                            "encrypted_title" to Base64.getEncoder().encodeToString(sealedInvite),
                         ),
                 )
             assertEquals(inviteOp.body, PreparedGroupOperation.parse(inviteOp.json()).body)

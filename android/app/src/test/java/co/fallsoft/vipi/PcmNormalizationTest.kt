@@ -4,7 +4,7 @@ import kotlin.math.*
 import org.junit.Assert.*
 import org.junit.Test
 
-class PcmNormalizationDeviceTest {
+class PcmNormalizationTest {
     private fun tone(
         rate: Int,
         frequency: Double,

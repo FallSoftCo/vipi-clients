@@ -4,7 +4,7 @@ import android.graphics.BitmapFactory
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import android.icu.text.BreakIterator
-import android.util.Base64
+import java.util.Base64
 import java.util.UUID
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import org.json.JSONObject
@@ -154,7 +154,7 @@ internal data class ChatFeatures(
         fun thumbnail(value: String?): String? {
             if (value == null || value.length !in 4..10924) return null
             return runCatching {
-                val bytes = Base64.decode(value, Base64.NO_WRAP)
+                val bytes = Base64.getDecoder().decode(value)
                 require(bytes.size <= 8192)
                 val options = BitmapFactory.Options().apply { inJustDecodeBounds = true }
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)

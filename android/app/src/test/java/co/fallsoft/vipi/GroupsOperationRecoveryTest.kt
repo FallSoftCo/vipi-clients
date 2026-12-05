@@ -1,13 +1,12 @@
 package co.fallsoft.vipi
 
-import androidx.test.ext.junit.runners.AndroidJUnit4
 import java.util.UUID
 import org.json.JSONObject
-import org.junit.Assert.*
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
 import org.junit.Test
-import org.junit.runner.RunWith
 
-@RunWith(AndroidJUnit4::class)
 class GroupsOperationRecoveryTest {
     @Test
     fun restartPreservesOriginalDeviceAndDescriptor() {
@@ -27,7 +26,9 @@ class GroupsOperationRecoveryTest {
         assertEquals(saved.body, restored.body)
         assertEquals(device, restored.originalDevice)
         assertThrows(IllegalArgumentException::class.java) {
-            PreparedGroupOperation.parse(saved.json().put("current_device", UUID.randomUUID()))
+            PreparedGroupOperation.parse(
+                saved.json().put("current_device", UUID.randomUUID().toString())
+            )
         }
         assertThrows(IllegalArgumentException::class.java) {
             PreparedGroupOperation.capture(group, request, "remove", 4, device)
@@ -56,16 +57,16 @@ class GroupsOperationRecoveryTest {
             )
         fun receipt() =
             JSONObject()
-                .put("group_id", original.group)
-                .put("request_id", original.request)
+                .put("group_id", original.group.toString())
+                .put("request_id", original.request.toString())
                 .put("status", "cancelled")
                 .put("expected_epoch", 3)
         assertTrue(original.resolution(receipt()) is GroupOperationResolution.Cancelled)
         assertThrows(IllegalArgumentException::class.java) {
-            original.resolution(receipt().put("request_id", UUID.randomUUID()))
+            original.resolution(receipt().put("request_id", UUID.randomUUID().toString()))
         }
         assertThrows(IllegalArgumentException::class.java) {
-            original.resolution(receipt().put("group_id", UUID.randomUUID()))
+            original.resolution(receipt().put("group_id", UUID.randomUUID().toString()))
         }
         assertThrows(IllegalArgumentException::class.java) {
             original.resolution(receipt().put("expected_epoch", 4))

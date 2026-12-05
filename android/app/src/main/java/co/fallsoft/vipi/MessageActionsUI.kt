@@ -4,7 +4,6 @@ import android.content.ClipData
 import android.content.ClipboardManager
 import android.content.Context
 import android.graphics.BitmapFactory
-import android.util.Base64
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -67,6 +66,7 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import java.util.Base64
 import java.util.UUID
 import kotlin.math.abs
 import kotlin.math.roundToInt
@@ -416,7 +416,7 @@ internal fun SnapshotCard(value: LinkSnapshot, remove: (() -> Unit)? = null) {
         val image =
             remember(value.thumbnail) {
                 value.thumbnail
-                    ?.let { Base64.decode(it, Base64.NO_WRAP) }
+                    ?.let { Base64.getDecoder().decode(it) }
                     ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
             }
         if (image != null) Image(image.asImageBitmap(), null, Modifier.size(42.dp))

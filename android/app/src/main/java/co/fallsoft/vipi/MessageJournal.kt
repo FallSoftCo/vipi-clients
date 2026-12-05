@@ -1,7 +1,7 @@
 package co.fallsoft.vipi
 
-import android.util.Base64
 import java.security.MessageDigest
+import java.util.Base64
 import java.util.UUID
 import org.json.JSONObject
 
@@ -20,7 +20,7 @@ internal data class ChatEnvelope(
             .put("recipient", recipient.toString())
             .put("createdAt", createdAt)
             .put("type", type)
-            .put("ciphertext", Base64.encodeToString(ciphertext, Base64.NO_WRAP))
+            .put("ciphertext", Base64.getEncoder().encodeToString(ciphertext))
 
     fun fingerprint(): ByteArray =
         MessageDigest.getInstance("SHA-256")
@@ -37,7 +37,7 @@ internal data class ChatEnvelope(
                 UUID.fromString(value.getString("recipient")),
                 value.getLong("createdAt"),
                 value.getInt("type"),
-                Base64.decode(value.getString("ciphertext"), Base64.NO_WRAP),
+                Base64.getDecoder().decode(value.getString("ciphertext")),
             )
     }
 }

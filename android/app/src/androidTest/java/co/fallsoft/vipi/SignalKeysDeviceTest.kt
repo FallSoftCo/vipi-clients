@@ -1,9 +1,9 @@
 package co.fallsoft.vipi
 
-import android.util.Base64
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
+import java.util.Base64
 import java.util.UUID
 import org.json.JSONObject
 import org.junit.Assert.*
@@ -66,7 +66,7 @@ class SignalKeysDeviceTest {
                     val broken = JSONObject(response.toString())
                     broken
                         .getJSONObject(field)
-                        .put("signature", Base64.encodeToString(ByteArray(64), Base64.NO_WRAP))
+                        .put("signature", Base64.getEncoder().encodeToString(ByteArray(64)))
                     reject { keys.establish(bob, request, broken) }
                     assertFalse(vault.transaction { store.containsSession(bobAddress) })
                 }

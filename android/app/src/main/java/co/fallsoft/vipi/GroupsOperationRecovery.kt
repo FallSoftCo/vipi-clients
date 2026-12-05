@@ -19,8 +19,8 @@ private constructor(val group: UUID, val request: UUID, val body: String) {
     fun json() =
         JSONObject()
             .put("version", 1)
-            .put("group_id", group)
-            .put("request_id", request)
+            .put("group_id", group.toString())
+            .put("request_id", request.toString())
             .put("body", body)
 
     fun resolution(response: JSONObject): GroupOperationResolution {
@@ -98,7 +98,7 @@ private constructor(val group: UUID, val request: UUID, val body: String) {
                 JSONObject(fields)
                     .put("action", action)
                     .put("expected_epoch", expectedEpoch)
-                    .put("original_device_id", originalDevice)
+                    .put("original_device_id", originalDevice.toString())
             originalControl?.let {
                 require(
                     action in setOf("control", "role", "remove", "leave", "rename") &&

@@ -3,11 +3,11 @@ package co.fallsoft.vipi
 import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.net.Uri
-import android.util.Base64
 import androidx.test.platform.app.InstrumentationRegistry
 import java.io.File
 import java.io.IOException
 import java.security.KeyStore
+import java.util.Base64
 import java.util.Optional
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers
@@ -55,7 +55,7 @@ class MediaOutboxDeviceTest {
                 val expiresMs = now + 86_400_000L
                 val alicePub = sender.keys.publication(now, 1)
                 val aliceIdentityPub =
-                    ECPublicKey(Base64.decode(alicePub.getString("identity_key"), Base64.NO_WRAP))
+                    ECPublicKey(Base64.getDecoder().decode(alicePub.getString("identity_key")))
                 val serverPair = ECKeyPair.generate()
                 val serverCert = ServerCertificate(trustRoot.privateKey, 1, serverPair.publicKey)
                 val aliceCert =
@@ -67,7 +67,7 @@ class MediaOutboxDeviceTest {
                         aliceIdentityPub,
                         expiresMs,
                     )
-                val certB64 = Base64.encodeToString(aliceCert.serialized, Base64.NO_WRAP)
+                val certB64 = Base64.getEncoder().encodeToString(aliceCert.serialized)
                 val publication = receiver.keys.publication(now, 2)
                 receiver.keys.published(1)
                 val claim = UUID.randomUUID()

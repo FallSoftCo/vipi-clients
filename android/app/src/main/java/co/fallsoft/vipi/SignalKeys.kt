@@ -1,7 +1,7 @@
 package co.fallsoft.vipi
 
-import android.util.Base64
 import java.security.MessageDigest
+import java.util.Base64
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -22,11 +22,11 @@ internal class SignalKeys(private val store: DurableSignalStore) {
     private val vault
         get() = store.vault
 
-    private fun ByteArray.b64() = Base64.encodeToString(this, Base64.NO_WRAP)
+    private fun ByteArray.b64() = Base64.getEncoder().encodeToString(this)
 
     private fun bytes(value: JSONObject, name: String, size: Int): ByteArray {
         val text = value.getString(name)
-        val data = Base64.decode(text, Base64.NO_WRAP)
+        val data = Base64.getDecoder().decode(text)
         require(data.size == size && data.b64() == text)
         return data
     }

@@ -1,7 +1,6 @@
 package co.fallsoft.vipi
 
 import android.content.Context
-import android.util.Base64
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -9,6 +8,7 @@ import java.io.File
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
+import java.util.Base64
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -166,8 +166,7 @@ internal class AccountDeletion(
     fun begin(account: UUID, userID: String, closeChat: () -> Unit) {
         check(!active && !busy)
         val random = ByteArray(32).also { SecureRandom().nextBytes(it) }
-        val secret =
-            Base64.encodeToString(random, Base64.URL_SAFE or Base64.NO_PADDING or Base64.NO_WRAP)
+        val secret = Base64.getUrlEncoder().withoutPadding().encodeToString(random)
         closeChat()
         val record = DeletionRecord(account, userID, secret, System.currentTimeMillis())
         store.save(record)

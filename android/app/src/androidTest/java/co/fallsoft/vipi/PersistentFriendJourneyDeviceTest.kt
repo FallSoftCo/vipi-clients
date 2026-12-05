@@ -685,10 +685,7 @@ private class PersistentJourneyRelay(private val token: String, create: Boolean)
                                     .put(
                                         "queued_cipher_hash",
                                         hash(
-                                            android.util.Base64.decode(
-                                                wire.getString("ciphertext"),
-                                                android.util.Base64.NO_WRAP,
-                                            )
+                                            Base64.getDecoder().decode(wire.getString("ciphertext"))
                                         ),
                                     )
                                     .put("offline", true)

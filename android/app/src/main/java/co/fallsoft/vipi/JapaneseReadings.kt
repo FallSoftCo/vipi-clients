@@ -84,9 +84,8 @@ internal object JapaneseReadings {
 
     fun supported(api: Int) = api >= 28
 
-    fun read(original: String): Result {
-        if (!supported(Build.VERSION.SDK_INT))
-            return Result(null, emptyList(), setOf(Issue.UNSUPPORTED_API))
+    fun read(original: String, sdkInt: Int = Build.VERSION.SDK_INT): Result {
+        if (!supported(sdkInt)) return Result(null, emptyList(), setOf(Issue.UNSUPPORTED_API))
         if (original.isBlank() || original.length > FullReadingLimits.MAX_TEXT_UTF16)
             return Result(null, emptyList(), setOf(Issue.INPUT_LIMIT))
         return Reader.read(original)

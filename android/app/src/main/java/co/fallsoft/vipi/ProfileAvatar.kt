@@ -5,8 +5,8 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
-import android.util.Base64
 import java.io.ByteArrayOutputStream
+import java.util.Base64
 import java.util.UUID
 import org.json.JSONObject
 
@@ -16,7 +16,7 @@ internal data class ProfileAvatar(val revision: Long, val jpeg: ByteArray?) {
             .put("revision", revision)
             .put(
                 "jpeg",
-                jpeg?.let { Base64.encodeToString(it, Base64.NO_WRAP) } ?: JSONObject.NULL,
+                jpeg?.let { Base64.getEncoder().encodeToString(it) } ?: JSONObject.NULL,
             )
 
     companion object {
@@ -29,7 +29,7 @@ internal data class ProfileAvatar(val revision: Long, val jpeg: ByteArray?) {
             if (json.isNull("jpeg")) return@runCatching ProfileAvatar(stamp, null)
             val encoded = json.get("jpeg") as String
             require(encoded.length in 1..5464)
-            val bytes = Base64.decode(encoded, Base64.NO_WRAP)
+            val bytes = Base64.getDecoder().decode(encoded)
             require(bytes.size in 1..4096)
             val bounds = BitmapFactory.Options().apply { inJustDecodeBounds = true }
             BitmapFactory.decodeByteArray(bytes, 0, bytes.size, bounds)

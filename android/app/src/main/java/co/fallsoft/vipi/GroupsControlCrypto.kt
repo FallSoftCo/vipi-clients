@@ -23,7 +23,7 @@ internal data class GroupPendingControl(
             .put("senderDevice", senderDevice)
             .put(
                 "pinned_identity",
-                android.util.Base64.encodeToString(pinnedIdentity, android.util.Base64.NO_WRAP),
+                java.util.Base64.getEncoder().encodeToString(pinnedIdentity),
             )
             .put("transition", transition.json())
 
@@ -34,10 +34,7 @@ internal data class GroupPendingControl(
                 o.uuid("group"),
                 o.uuid("sender"),
                 o.uuid("senderDevice"),
-                android.util.Base64.decode(
-                    o.getString("pinned_identity"),
-                    android.util.Base64.NO_WRAP,
-                ),
+                java.util.Base64.getDecoder().decode(o.getString("pinned_identity")),
                 GroupRosterTransition.parse(o.getJSONObject("transition")),
             )
     }
@@ -136,10 +133,7 @@ internal class GroupsControlCrypto(
                         .put("cipher_type", cipher.type)
                         .put(
                             "ciphertext",
-                            android.util.Base64.encodeToString(
-                                cipher.serialize(),
-                                android.util.Base64.NO_WRAP,
-                            ),
+                            java.util.Base64.getEncoder().encodeToString(cipher.serialize()),
                         )
                 )
             }
@@ -306,7 +300,8 @@ internal class GroupsControlCrypto(
         val held = vault.get("group-held-control", e.id.toString())?.let(GroupsStore::json)
         held?.let {
             require(
-                android.util.Base64.decode(it.getString("fingerprint"), android.util.Base64.NO_WRAP)
+                java.util.Base64.getDecoder()
+                    .decode(it.getString("fingerprint"))
                     .contentEquals(fingerprint)
             )
         }
@@ -332,10 +327,7 @@ internal class GroupsControlCrypto(
                             .put("firstSeenAt", now)
                             .put(
                                 "fingerprint",
-                                android.util.Base64.encodeToString(
-                                    fingerprint,
-                                    android.util.Base64.NO_WRAP,
-                                ),
+                                java.util.Base64.getEncoder().encodeToString(fingerprint),
                             )
                     )
                 holdBudget.reserveInTransaction("control", e.id.toString(), item.group, bytes.size)
