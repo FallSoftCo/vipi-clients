@@ -263,26 +263,11 @@ struct ImmersionTextFace: Equatable {
         addSubview(textView)
     }
     required init?(coder: NSCoder) { return nil }
-    #if DEBUG
-    private var lastQualificationGeometry = ""
-    #endif
+    private var qualificationGeometry = QualificationGeometryTracker()
     override func layoutSubviews() {
         super.layoutSubviews()
         textView.frame = bounds
-        #if DEBUG
-        guard LiveImmersionQualification.fullMessageGeometryEnabled else { return }
-        let rect = textView.convert(textView.bounds, to: nil)
-        let digest = SHA256.hash(data: Data(textView.attributedText.string.utf8)).map { String(format: "%02x", $0) }
-            .joined()
-        let key = "\(rect)|" + digest
-        if key != lastQualificationGeometry {
-            lastQualificationGeometry = key
-            LiveImmersionQualification.recordFullMessageGeometry([
-                "event": "full_message_paragraph_geometry",
-                "text_sha256": digest, "frame": LiveImmersionQualification.frameFields(rect)
-            ])
-        }
-        #endif
+        qualificationGeometry.recordParagraphGeometry(for: textView)
     }
     func refreshAccessibility() {
         paragraph.activate = textView.onPlayMessage
@@ -421,23 +406,9 @@ struct StableImmersionText: UIViewRepresentable {
             view.lastModeFace = transitionFace
             view.lastFaceFontSize = font.pointSize
             view.attributedText = current
-            #if DEBUG
-            if Bundle.main.bundleIdentifier == "co.fallsoft.vipi.uxqa",
-                ProcessInfo.processInfo.arguments.contains("-vipi-full-translation-sdk-qa"),
-                FirstMonthRootQualification.current != nil
-            {
-                LiveImmersionQualification.record([
-                    "event": "full_message_native_face",
-                    "showing_meaning": showingMeaning, "showing_native_script": showingNativeScript,
-                    "original_sha256": SHA256.hash(data: Data((originalForCopy ?? result.original).utf8)).map {
-                        String(format: "%02x", $0)
-                    }.joined(),
-                    "displayed_sha256": SHA256.hash(data: Data(view.visibleText().utf8)).map {
-                        String(format: "%02x", $0)
-                    }.joined()
-                ])
-            }
-            #endif
+            LiveImmersionQualification.recordNativeFace(
+                showingMeaning: showingMeaning, showingNativeScript: showingNativeScript,
+                original: originalForCopy ?? result.original, displayed: view.visibleText())
             view.currentFaceVariants =
                 reservedSentences.isEmpty
                 ? [current]

@@ -97,10 +97,7 @@ struct FriendConversationView: View {
             topInset: viewportTopInset, bottomInset: viewportBottomInset, composer: composerFrame)
     }
     private func reportVisibleMessages() {
-        #if DEBUG
-        LiveImmersionQualification.recordCurrentMessageViewport(visibleTimeline)
-        LiveImmersionQualification.recordCurrentMessageRows(messageFrames)
-        #endif
+        LiveImmersionQualification.recordTimelineViewportAndRows(viewport: visibleTimeline, rows: messageFrames)
         var incoming = Set<UUID>(), outgoing = Set<UUID>()
         if canReportVisible {
             let viewport = visibleTimeline
@@ -116,14 +113,8 @@ struct FriendConversationView: View {
         chat.visibleMessages(
             peer, incoming: incoming.sorted { $0.uuidString < $1.uuidString },
             outgoing: outgoing.sorted { $0.uuidString < $1.uuidString })
-        #if DEBUG
-        LiveImmersionQualification.recordFullMessageGeometry([
-            "event": "full_message_visible_geometry",
-            "viewport": LiveImmersionQualification.frameFields(visibleTimeline),
-            "incoming": incoming.map { $0.uuidString.lowercased() }.sorted(),
-            "outgoing": outgoing.map { $0.uuidString.lowercased() }.sorted(), "foreground": canReportVisible
-        ])
-        #endif
+        LiveImmersionQualification.recordVisibleGeometry(
+            viewport: visibleTimeline, incoming: incoming, outgoing: outgoing, foreground: canReportVisible)
     }
     private func clearConversationActivity() {
         chat.composerActivity(peer, active: false)
@@ -215,13 +206,9 @@ struct FriendConversationView: View {
         modeAnchorTask?.cancel()
         modeAnchorTask = nil
         modeAnchor = nil
-        #if DEBUG
-        LiveImmersionQualification.record([
-            "event": "mode_switch", "next": mode.rawValue,
-            "following_latest": followingLatest, "composing": composing, "count": messages.count,
-            "offset": Double(scrollOffset), "bottom_inset": Double(viewportBottomInset)
-        ])
-        #endif
+        LiveImmersionQualification.recordModeSwitch(
+            next: mode.rawValue, followingLatest: followingLatest, composing: composing, count: messages.count,
+            offset: scrollOffset, bottomInset: viewportBottomInset)
         if followingLatest {
             viewportRestore?.cancel()
             viewportRestore = nil
@@ -364,16 +351,10 @@ struct FriendConversationView: View {
         guard !copyOriginal.holdingLayout else { return }
         let target = measuredLatestScrollY
         guard abs(scrollOffset - target) > 0.5 else { return }
-        #if DEBUG
-        LiveImmersionQualification.record([
-            "event": "latest_scroll_command", "reason": reason,
-            "target_y": Double(target), "command_y": Double(target + viewportTopInset),
-            "fallback_y": Double(latestScrollY), "target_x": Double(-viewportLeadingInset),
-            "offset_y": Double(scrollOffset),
-            "viewport_height": Double(viewportHeight), "bottom_inset": Double(viewportBottomInset),
-            "following_latest": followingLatest, "scrolling": scrolling
-        ])
-        #endif
+        LiveImmersionQualification.recordLatestScrollCommand(
+            reason: reason, target: target, topInset: viewportTopInset, fallback: latestScrollY,
+            leadingInset: viewportLeadingInset, offset: scrollOffset, viewportHeight: viewportHeight,
+            bottomInset: viewportBottomInset, followingLatest: followingLatest, scrolling: scrolling)
         if let last = messages.last, messageFrames[last.id] != nil {
             scrollVertically(to: target)
         } else {
@@ -656,16 +637,7 @@ struct FriendConversationView: View {
                         overlayRegistry.items.removeValue(forKey: item.id)
                         reportVisibleMessages()
                     }
-                    #if DEBUG
-                    .onGeometryChange(for: CGRect.self) {
-                        $0.frame(in: .global)
-                    } action: { value in
-                        LiveImmersionQualification.recordFullMessageGeometry([
-                            "event": "full_message_row_geometry", "message_id": item.id.uuidString,
-                            "outgoing": item.outgoing, "frame": LiveImmersionQualification.frameFields(value)
-                        ])
-                    }
-                    #endif
+                    .qualificationRowGeometry(messageID: item.id, outgoing: item.outgoing)
                     .onGeometryChange(for: CGRect.self) { proxy in
                         proxy.frame(in: .named("conversation-timeline"))
                     } action: { frame in
@@ -702,16 +674,7 @@ struct FriendConversationView: View {
                 timelineFrame = frame
                 reportVisibleMessages()
             }
-            #if DEBUG
-        .onScrollGeometryChange(for: FullMessageViewportGeometry.self) {
-            FullMessageViewportGeometry($0)
-        } action: { _, value in
-            var fields = value.fields
-            fields["event"] = "full_message_scroll_geometry"
-            fields["composing"] = composing
-            LiveImmersionQualification.recordFullMessageGeometry(fields)
-        }
-            #endif
+            .qualificationScrollGeometry(composing: composing)
             .scrollPosition($position)
             .onScrollPhaseChange { _, phase in
                 scrolling = phase.isScrolling
@@ -752,15 +715,10 @@ struct FriendConversationView: View {
                     bottomInset: geometry.contentInsets.bottom, topInset: geometry.contentInsets.top,
                     leadingInset: geometry.contentInsets.leading)
             } action: { old, new in
-                #if DEBUG
-                LiveImmersionQualification.record([
-                    "event": "viewport", "offset": Double(new.offset), "visible_offset": Double(new.visibleOffset),
-                    "height": Double(new.height), "content": Double(new.content),
-                    "bottom_inset": Double(new.bottomInset), "top_inset": Double(new.topInset),
-                    "following_latest": followingLatest, "scrolling": scrolling, "user_scrolling": userScrolling,
-                    "composing": composing, "draft_empty": text.isEmpty
-                ])
-                #endif
+                LiveImmersionQualification.recordViewportChange(
+                    offset: new.offset, visibleOffset: new.visibleOffset, height: new.height, content: new.content,
+                    bottomInset: new.bottomInset, topInset: new.topInset, followingLatest: followingLatest,
+                    scrolling: scrolling, userScrolling: userScrolling, composing: composing, draftEmpty: text.isEmpty)
                 viewportHeight = new.height
                 viewportContainerHeight = new.containerHeight
                 viewportTopInset = new.topInset
@@ -884,13 +842,8 @@ struct FriendConversationView: View {
                         let desired = latest ? viewportHeight - viewportBottomInset - 18 : 0
                         let actual = latest ? textSizeAnchorFrame.maxY : textSizeAnchorFrame.minY
                         let delta = actual - desired
-                        #if DEBUG
-                        LiveImmersionQualification.record([
-                            "event": "text_size_anchor", "message_id": target.uuidString,
-                            "latest": latest, "actual": Double(actual), "desired": Double(desired),
-                            "delta": Double(delta)
-                        ])
-                        #endif
+                        LiveImmersionQualification.recordTextSizeAnchor(
+                            messageID: target, latest: latest, actual: actual, desired: desired, delta: delta)
                         if abs(delta) > 0.5 {
                             settled = 0
                             scrollVertically(to: scrollOffset + delta)
@@ -967,15 +920,11 @@ struct FriendConversationView: View {
         .background { ChatReadingGestureSurface(reading: state.chatReading) }
         .background { ChatNavigationPopGuard() }
         .background { CopyOriginalAnchor(context: copyOriginal) }
-        #if DEBUG
         .copyOriginalProof(context: copyOriginal, autoplay: autoplay, speech: speech)
-        .background { PendingPairRootBinding(autoplay: autoplay, speech: speech) }
-        #endif
+        .qualificationPendingPairBinding(autoplay: autoplay, speech: speech)
         .sheet(isPresented: $copyOriginal.presented, onDismiss: { copyOriginal.restore() }) {
             CopyOriginalPicker(choices: copyOriginal.choices)
-                #if DEBUG
-            .copyOriginalProof(context: copyOriginal, autoplay: autoplay, speech: speech)
-                #endif
+                .copyOriginalProof(context: copyOriginal, autoplay: autoplay, speech: speech)
         }
         .overlay {
             WhatsAppMessageOverlayHost(
@@ -1456,11 +1405,7 @@ struct FriendConversationView: View {
             } action: { value in
                 composerFrame = value
                 reportVisibleMessages()
-                #if DEBUG
-                LiveImmersionQualification.recordFullMessageGeometry([
-                    "event": "full_message_composer_geometry", "frame": LiveImmersionQualification.frameFields(value)
-                ])
-                #endif
+                LiveImmersionQualification.recordComposerGeometry(value)
             }
     }
     @ViewBuilder private func statusLabel(_ title: LocalizedStringKey, symbol: String) -> some View {

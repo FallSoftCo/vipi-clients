@@ -59,13 +59,9 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                     let next = word.map { ActiveWord(range: $0.range, text: $0.text) }
                     if self.activeWord != next {
                         self.activeWord = next
-                        #if DEBUG
-                        LiveImmersionQualification.recordFirstMonthSpeechOutput([
-                            "event": "speech_active_word", "message_id": self.activeMessage ?? "",
-                            "source": "synthesis_metadata_and_player_sample_time", "sample_time": sample,
-                            "start": next?.range.location ?? -1, "length": next?.range.length ?? 0
-                        ])
-                        #endif
+                        LiveImmersionQualification.recordSpeechActiveWord(
+                            messageID: self.activeMessage ?? "", sampleTime: sample,
+                            start: next?.range.location ?? -1, length: next?.range.length ?? 0)
                     }
                 }
                 do { try await Task.sleep(for: .milliseconds(20)) } catch { return }
@@ -252,9 +248,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             stop()
             return
         }
-        #if DEBUG
         LiveImmersionQualification.recordSpeech(message, spans: spans)
-        #endif
         let previous = rendering
         let priorPrewarm = prewarmTask
         stop()
@@ -377,29 +371,16 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                     self.scheduledFrames += frameLength
                     let id = UUID()
                     self.scheduled.insert(id)
-                    #if DEBUG
-                    LiveImmersionQualification.recordFirstMonthSpeechOutput([
-                        "event": "speech_file_scheduled",
-                        "message_id": message, "audio_file": audio.file.lastPathComponent,
-                        "frames": frameLength, "sample_rate": format.sampleRate
-                    ])
-                    #endif
+                    LiveImmersionQualification.recordSpeechFileScheduled(
+                        messageID: message, fileName: audio.file.lastPathComponent,
+                        frames: frameLength, sampleRate: format.sampleRate)
                     let finishChunk: @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void = { [weak self] _ in
                         Task { @MainActor [weak self] in
                             guard let self, request == self.epoch else { return }
-                            #if DEBUG
-                            let sampleTime =
-                                self.player.flatMap { player in
-                                    player.lastRenderTime.flatMap { player.playerTime(forNodeTime: $0)?.sampleTime }
-                                } ?? 0
-                            LiveImmersionQualification.recordFirstMonthSpeechOutput([
-                                "event": "speech_file_played_back",
-                                "message_id": message, "audio_file": audio.file.lastPathComponent,
-                                "frames": frameLength, "sample_rate": format.sampleRate,
-                                "node_sample_time": sampleTime, "engine_running": self.engine?.isRunning == true,
-                                "callback": "dataPlayedBack", "epoch_matches": true
-                            ])
-                            #endif
+                            LiveImmersionQualification.recordSpeechFilePlayedBack(
+                                messageID: message, fileName: audio.file.lastPathComponent,
+                                frames: frameLength, sampleRate: format.sampleRate,
+                                player: self.player, engineRunning: self.engine?.isRunning == true)
                             self.scheduled.remove(id)
                             if self.scheduled.isEmpty {
                                 if self.schedulingFinished {

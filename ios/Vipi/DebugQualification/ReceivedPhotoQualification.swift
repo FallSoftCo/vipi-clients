@@ -1,5 +1,6 @@
+#if DEBUG
 import SwiftUI
-#if DEBUG && VIPI_MEDIA_QUALIFICATION
+#if VIPI_MEDIA_QUALIFICATION
 
 /// Synthetic cached-receipt journey for the separately signed media QA bundle.
 struct ReceivedPhotoQualification: View {
@@ -117,6 +118,7 @@ struct ReceivedPhotoQualification: View {
         return (chat, sender)
     }
 }
-#elseif DEBUG
+#else
 typealias ReceivedPhotoQualification = EmptyView
+#endif
 #endif

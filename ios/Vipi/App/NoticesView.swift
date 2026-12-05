@@ -17,7 +17,7 @@ private struct DependencyNotice: Decodable, Identifiable {
         guard let url = Bundle.main.url(forResource: "index", withExtension: "json", subdirectory: "ThirdPartyNotices"),
             let bytes = try? Data(contentsOf: url), let entries = try? JSONDecoder().decode([Self].self, from: bytes)
         else { return [] }
-        return entries
+        return entries.filter { !$0.title.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty }
     }
 }
 struct NoticesView: View {

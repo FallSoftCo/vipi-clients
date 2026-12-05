@@ -1,53 +1,24 @@
 import SwiftUI
 
+/// Ownership: Application entry point owning root `AppState`, authentication,
+/// deletion progress gating, and deep-link/invitation recovery.
+/// Threading: `@MainActor` SwiftUI `App` lifecycle; authentication callbacks
+/// run asynchronously on `AuthenticationManager`.
+/// Security: Never logs credentials; cancels pending invitations when the signed-in
+/// owner changes or account deletion becomes active.
 @main struct VipiApp: App {
     @UIApplicationDelegateAdaptor(VipiAppDelegate.self) private var appDelegate
-    @State private var state = AppState()
+    @State private var state: AppState
     @State private var authentication: AuthenticationManager
     @State private var deletion: AccountDeletion
+
     init() {
-        #if DEBUG
-        precondition(
-            !(ProcessInfo.processInfo.arguments.contains("-vipi-deletion-root-qa")
-                && ProcessInfo.processInfo.arguments.contains("-vipi-first-month-root-qa")),
-            "One owned root qualification at a time")
-        ConnectedDeletionUIQualification.prepareIfRequested()
-        FirstMonthRootQualification.prepareIfRequested()
-        if ProcessInfo.processInfo.arguments.contains("-vipi-timeline-qa"),
-            ProcessInfo.processInfo.arguments.contains("-vipi-funding-qa")
-        {
-            _state = State(initialValue: AppState(translationServices: TimelineQualificationView.fundingServices))
-        } else if let services = FirstMonthRootQualification.current?.fullTranslationServices {
-            _state = State(initialValue: AppState(translationServices: services))
-        }
-        #endif
-        let authentication = AuthenticationManager()
-        #if DEBUG
-        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil,
-            !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") })
-        {
-            ConnectedChatRoot.recoverStaleInstallSessionIfNeeded(authentication: authentication)
-        }
-        FirstMonthRootQualification.current?.bind(authentication)
-        #else
-        ConnectedChatRoot.recoverStaleInstallSessionIfNeeded(authentication: authentication)
-        #endif
-        _authentication = State(initialValue: authentication)
-        #if DEBUG
-        if let qualification = ConnectedDeletionUIQualification.current {
-            do { _deletion = State(initialValue: try qualification.makeDeletion(authentication)) } catch {
-                preconditionFailure("Preserve unknown QA identity/deletion/audio state before qualification")
-            }
-        } else {
-            _deletion = State(initialValue: AccountDeletion(authentication: authentication))
-        }
-        #else
-        _deletion = State(initialValue: AccountDeletion(authentication: authentication))
-        #endif
-        #if DEBUG
-        PersistenceProbe.startIfRequested()
-        #endif
+        let bootstrap = QualificationLaunch.prepareBootstrap()
+        _state = State(initialValue: bootstrap.state)
+        _authentication = State(initialValue: bootstrap.authentication)
+        _deletion = State(initialValue: bootstrap.deletion)
     }
+
     private func recoverInvitation() {
         guard !deletion.active else { return }
         do {
@@ -65,57 +36,9 @@ import SwiftUI
                 if deletion.active {
                     AccountDeletionProgressView()
                 } else {
-                    #if DEBUG
-                    if KeychainStore.isMediaQualification,
-                        ProcessInfo.processInfo.arguments.contains("-vipi-received-photo-qa")
-                    {
-                        ReceivedPhotoQualification()
-                    } else if ProcessInfo.processInfo.arguments.contains("-vipi-real-visible-read-qa"),
-                        Bundle.main.bundleIdentifier == "co.fallsoft.vipi.uxqa"
-                    {
-                        NativeReadQualificationView()
-                    } else if ProcessInfo.processInfo.arguments.contains("-vipi-reauth-qa") {
-                        ReauthenticationQualificationView()
-                    } else if ProcessInfo.processInfo.arguments.contains("-vipi-timeline-qa") {
-                        TimelineQualificationView()
-                    } else if ProcessInfo.processInfo.arguments.contains("-vipi-home-preview-display-qa"),
-                        Bundle.main.bundleIdentifier == "co.fallsoft.vipi.uxqa"
-                    {
-                        HomePreviewDisplayQualificationView()
-                    } else if ProcessInfo.processInfo.arguments.contains("-vipi-reading-status-ui-qa") {
-                        ReadingStatusUIQualificationView()
-                    } else if ProcessInfo.processInfo.arguments.contains("-vipi-translation-matrix") {
-                        TranslationQualification()
-                    } else if state.isAuthenticated {
-                        if ProcessInfo.processInfo.arguments.contains("-vipi-preview-home") {
-                            HomeView()
-                        } else {
-                            ConnectedChatRoot(
-                                qualification: ConnectedDeletionUIQualification.current?.connection
-                                    ?? FirstMonthRootQualification.current?.connection)
-                        }
-                    } else if state.guestMode {
-                        HomeView()
-                    } else {
-                        OnboardingView()
-                    }
-                    #else
-                    if state.isAuthenticated {
-                        ConnectedChatRoot()
-                    } else if state.guestMode {
-                        HomeView()
-                    } else {
-                        OnboardingView()
-                    }
-                    #endif
+                    QualificationLaunch.rootView(state: state)
                 }
             }
-            #if DEBUG
-            .frame(
-                width: FirstMonthRootQualification.current != nil
-                    && ProcessInfo.processInfo.arguments.contains("-vipi-compact-header-window-qa")
-                    ? 375 : (ProcessInfo.processInfo.arguments.contains("-vipi-streaks-compact-qa") ? 320 : nil))
-            #endif
             .modifier(ConversationStreakClock())
             .task(id: state.onboardingDownloadPair) {
                 if let pair = state.onboardingDownloadPair {
@@ -134,9 +57,7 @@ import SwiftUI
             .tint(VipiDesign.highlight)
             .preferredColorScheme(state.appearance.scheme)
             .onChange(of: authentication.session?.userID, initial: true) { previous, value in
-                #if DEBUG
-                if ProcessInfo.processInfo.arguments.contains("-vipi-preview-home") { return }
-                #endif
+                guard !QualificationLaunch.shouldIgnoreAuthSessionChange else { return }
                 if let current = state.invitations.pending, let owner = current.owner, owner != value,
                     previous != nil || value != nil
                 {
@@ -172,34 +93,7 @@ import SwiftUI
                     PushNotifications.shared.clearInboxPresentation()
                 }
             }
-            #if DEBUG
-            .safeAreaInset(edge: .bottom, spacing: 0) {
-                if let qualification = FirstMonthRootQualification.current {
-                    if qualification.pendingPairEnabled {
-                        Button {
-                            qualification.releasePendingPair()
-                        } label: {
-                            Text("Release owned old-pair provider results")
-                            .foregroundStyle(VipiDesign.highlight).frame(minHeight: 44).contentShape(Rectangle())
-                        }
-                        .accessibilityIdentifier("pending-pair-release")
-                        .disabled(qualification.pendingPairReleased)
-                    }
-                    TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                        Color.clear.frame(height: 1).accessibilityElement(children: .ignore)
-                        .accessibilityLabel("Local journey evidence")
-                        .accessibilityIdentifier("first-month-root-qa-proof|" + qualification.proof)
-                    }
-                } else if FirstMonthRootQualification.cleaned {
-                    Text("Owned first-month fixture removed").accessibilityIdentifier("first-month-root-cleaned")
-                } else if let qualification = ConnectedDeletionUIQualification.current {
-                    TimelineView(.periodic(from: .now, by: 0.5)) { _ in
-                        Text(qualification.proof).font(.caption2).lineLimit(1)
-                        .accessibilityIdentifier("deletion-root-qa-proof")
-                    }
-                }
-            }
-            #endif
+            .qualificationWindowModifiers()
         }
     }
 }
