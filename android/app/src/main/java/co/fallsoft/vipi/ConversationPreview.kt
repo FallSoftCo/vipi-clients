@@ -2,18 +2,18 @@ package co.fallsoft.vipi
 
 import android.content.Context
 import android.content.Intent
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.compose.LifecycleEventEffect
 
 /**
  * Authored onboarding UI inputs, selected by the language the user speaks. These are not practice
@@ -108,51 +108,6 @@ internal object OnboardingPreviewSource {
                 },
             mode = mode,
         )
-    }
-}
-
-/** Preview is a real local translation request, not a lookup/example catalog. */
-@Composable
-internal fun ConversationPreview(
-    source: String,
-    target: String,
-    scrolling: Boolean = false,
-    mode: ImmersionMode =
-        if (BuildConfig.DEFAULT_FULL_IMMERSION) ImmersionMode.FULL_MESSAGES
-        else ImmersionMode.NEW_WORD,
-) {
-    val context = LocalContext.current
-    val translation =
-        remember(source, target, mode) {
-            OnboardingPreviewSource.translation(context, source, target, mode = mode)
-        }
-    val gestures = remember(source, target, mode) { FullMessageGestures().also { it.mode = mode } }
-    val scope = rememberCoroutineScope()
-    val speech = remember(source, target) { SpeechPlayback(context, target, scope) }
-    val warmups = remember(source, target) { mapOf(source to "1", target to "1") }
-    val audio =
-        remember(translation, speech) { ConversationAutoplay(translation, speech, scope) {} }
-    LaunchedEffect(speech) { speech.prepare(warmups) }
-    LaunchedEffect(scrolling) { if (scrolling) gestures.held = false }
-    LifecycleEventEffect(Lifecycle.Event.ON_STOP) { audio.background() }
-    DisposableEffect(audio) { onDispose { audio.close() } }
-    DisposableEffect(translation) { onDispose { translation.close() } }
-    DisposableEffect(speech) { onDispose { speech.close() } }
-    Column(
-        Modifier.fillMaxWidth().fullMessageGestures(gestures),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
-    ) {
-        ChatBubbleFrame(false, Modifier.fillMaxWidth()) {
-            FullMessageBubble(
-                OnboardingPreviewSource.text(source),
-                "language-preview-$source-$target",
-                translation,
-                gestures,
-                audio,
-            ) {}
-        }
-        FullMessageContextHint(gestures, source, target)
-        SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
     }
 }
 

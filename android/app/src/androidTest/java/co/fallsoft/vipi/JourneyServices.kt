@@ -84,19 +84,11 @@ internal class JourneyServices(
     private var pendingPeerReply: JSONObject? = null
     val generatedPeerReplies = linkedMapOf<UUID, String>()
     val botPosts = AtomicInteger()
-    val botAllowanceGets = AtomicInteger()
-    val cancelledBotPosts = AtomicInteger()
-    val failNextEntitlement = AtomicBoolean(false)
-    val failBotReply = AtomicBoolean(false)
     val botReplyGate = CompletableDeferred<Unit>()
-    val botReply = botReplyText
-    val botFollowupReply = "The new local reply is now fully reachable."
-    val botRequestPrompts = mutableListOf<String>()
     val invitationClaims = mutableListOf<String>()
     val lookups = mutableListOf<String>()
     var peerReceived: String? = null
     private var created = !profileRequired
-    private var remaining = 150
     private var registered: DeviceCredential? = null
     private var peerVault: MessageVault? = null
     private var peerCore: MessagingCore? = null
@@ -361,117 +353,6 @@ internal class JourneyServices(
                         peerReceived = requireNotNull(outcome.chat).text
                         JSONObject().put("state", "delivered")
                     }
-                    method == "GET" && path == "/v1/entitlements" -> {
-                        if (failNextEntitlement.getAndSet(false))
-                            throw java.io.IOException("Synthetic entitlement unavailable")
-                        if (cardlessAccess) {
-                            val expired = baseExpired.get()
-                            val restored = baseRestored.get()
-                            val now = if (expired) cardlessEnds.plusSeconds(1) else Instant.now()
-                            val base =
-                                JSONObject()
-                                    .put("active", !expired || restored)
-                                    .put(
-                                        "expires_at",
-                                        if (restored) now.plusSeconds(365 * 86_400L).toString()
-                                        else cardlessEnds.toString(),
-                                    )
-                                    .put(
-                                        "trial_ends_at",
-                                        if (!expired) cardlessEnds.toString() else JSONObject.NULL,
-                                    )
-                                    .put("review_access", false)
-                                    .put(
-                                        "access_source",
-                                        if (restored) "google_play"
-                                        else if (!expired) "cardless_trial" else JSONObject.NULL,
-                                    )
-                                    .put(
-                                        "cardless_trial",
-                                        JSONObject()
-                                            .put("started_at", cardlessStarted.toString())
-                                            .put("ends_at", cardlessEnds.toString())
-                                            .put("active", !expired),
-                                    )
-                            val bot =
-                                JSONObject()
-                                    .put("active", false)
-                                    .put("available", true)
-                                    .put("expires_at", JSONObject.NULL)
-                                    .put("trial_ends_at", JSONObject.NULL)
-                            return JSONObject()
-                                .put("base", base)
-                                .put("bot_mini", bot)
-                                .put("billing_account_id", "c".repeat(64))
-                                .put("server_time", now.toString())
-                                .put("purchases_ready", JSONObject().put("google", true))
-                        }
-                        fun plan() =
-                            JSONObject()
-                                .put("active", true)
-                                .put("expires_at", JSONObject.NULL)
-                                .put("trial_ends_at", JSONObject.NULL)
-                                .put("review_access", true)
-                                .put("access_source", "review_complimentary")
-                        JSONObject()
-                            .put("base", plan())
-                            .put("bot_mini", plan().put("available", true))
-                            .put("billing_account_id", "c".repeat(64))
-                            .put("server_time", Instant.now().toString())
-                    }
-                    method == "GET" && path == "/v1/bot/allowance" -> {
-                        botAllowanceGets.incrementAndGet()
-                        allowance()
-                    }
-                    method == "POST" && path == "/v1/bot/messages" -> {
-                        check(device == registered)
-                        val post = botPosts.incrementAndGet()
-                        check(post <= expectedBotPosts)
-                        val sent = requireNotNull(body)
-                        check(sent.getString("consent_version") == "deepseek-v1")
-                        val context = sent.getJSONArray("messages")
-                        val expectedContextSize =
-                            if (seedBotMessages == 0) minOf(post * 2 - 1, 11) else 11
-                        check(context.length() == expectedContextSize) {
-                            "POST $post must retain exactly $expectedContextSize confirmed turns plus the new prompt"
-                        }
-                        check(
-                            context.getJSONObject(context.length() - 1).getString("role") == "user"
-                        )
-                        if (post > 1) {
-                            check(
-                                context.getJSONObject(context.length() - 3).getString("content") ==
-                                    botRequestPrompts.last()
-                            )
-                            check(
-                                context.getJSONObject(context.length() - 3).getString("role") ==
-                                    "user"
-                            )
-                            check(
-                                context.getJSONObject(context.length() - 2).getString("content") ==
-                                    if (post == 2) botReply else botFollowupReply
-                            )
-                            check(
-                                context.getJSONObject(context.length() - 2).getString("role") ==
-                                    "assistant"
-                            )
-                        }
-                        botRequestPrompts +=
-                            context.getJSONObject(context.length() - 1).getString("content")
-                        try {
-                            botReplyGate.await()
-                        } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                            cancelledBotPosts.incrementAndGet()
-                            throw cancelled
-                        }
-                        if (failBotReply.get())
-                            throw java.io.IOException("Synthetic uncertain provider outcome")
-                        remaining = 150 - post
-                        JSONObject()
-                            .put("request_id", sent.getString("request_id"))
-                            .put("reply", if (post == 1) botReply else botFollowupReply)
-                            .put("allowance", allowance())
-                    }
                     else -> error("Unexpected journey service boundary request: $method $path")
                 }
             }
@@ -525,16 +406,6 @@ internal class JourneyServices(
         requireNotNull(sockets.lastOrNull { it.active })
             .event(JSONObject().put("event", "receipts_changed").put("peer", peer))
     }
-
-    private fun allowance() =
-        JSONObject()
-            .put("available", true)
-            .put("service_ready", true)
-            .put("remaining_replies", remaining)
-            .put("monthly_replies", 150)
-            .put("period", "2098-12")
-            .put("resets_at", "2099-01-01T00:00:00Z")
-            .put("max_context_bytes", 8192)
 
     override fun requestPush(context: Context, registration: Boolean) = Unit
 

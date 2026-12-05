@@ -6,32 +6,11 @@ public struct ImmersionCopyRun: Sendable, Equatable {
     public let text: String
     public let slotID: Int?
     public let showsOriginal: Bool
-    // Only the typed partial proof factory below grants sentence metadata.
-    let sentenceRange: NSRange?
-    let sentenceTarget: String?
-    let wholeFace: Bool
-    let readingFace: Bool
 
     public init(text: String, slotID: Int? = nil, showsOriginal: Bool = true) {
         self.text = text
         self.slotID = slotID
         self.showsOriginal = showsOriginal
-        sentenceRange = nil
-        sentenceTarget = nil
-        wholeFace = true
-        readingFace = false
-    }
-    init(
-        text: String, slotID: Int, showsOriginal: Bool, sentenceRange: NSRange?, sentenceTarget: String?,
-        wholeFace: Bool, readingFace: Bool
-    ) {
-        self.text = text
-        self.slotID = slotID
-        self.showsOriginal = showsOriginal
-        self.sentenceRange = sentenceRange
-        self.sentenceTarget = sentenceTarget
-        self.wholeFace = wholeFace
-        self.readingFace = readingFace
     }
 }
 
@@ -40,7 +19,6 @@ public struct ImmersionCopyRun: Sendable, Equatable {
 public enum ImmersionCopyText {
     /// Chooses the same face as the native attachment renderer. Imported faces
     /// stay atomic; revealed originals use only their selected source slice.
-    /// Sentence authority requires a matching WHOLE typed partial reference.
     public static func run(
         for span: ImmersionSpan, in value: ImmersionPresentation,
         showingOriginal: Bool, script: Bool = false,
@@ -62,21 +40,7 @@ public enum ImmersionCopyText {
             showingOriginal
             ? (value.original as NSString).substring(with: selected)
             : (script ? span.translated : span.displayedTarget)
-        var range: NSRange? = nil
-        var target: String? = nil
-        if case .partial(let partial) = value,
-            let proof = partial.references.first(where: { $0.range == span.range }),
-            proof.original.utf8.elementsEqual(span.original.utf8),
-            proof.translated.utf8.elementsEqual(span.translated.utf8),
-            span.targetRange == NSRange(location: 0, length: proof.translated.utf16.count)
-        {
-            range = proof.range
-            target = partial.targetLanguage
-        }
-        return .init(
-            text: face, slotID: span.id, showsOriginal: showingOriginal,
-            sentenceRange: range, sentenceTarget: target, wholeFace: !showingOriginal || selected == span.range,
-            readingFace: !showingOriginal && !script && span.romanization != nil)
+        return .init(text: face, slotID: span.id, showsOriginal: showingOriginal)
     }
 
     public static func compose(_ selectedRuns: [ImmersionCopyRun]) -> String {
@@ -87,24 +51,11 @@ public enum ImmersionCopyText {
                 let leftID = previous.slotID,
                 let rightID = run.slotID,
                 leftID != rightID,
-                !(previous.showsOriginal && run.showsOriginal)
+                !(previous.showsOriginal && run.showsOriginal),
+                latinLetterAtEdge(previous.text, fromEnd: true),
+                latinLetterAtEdge(run.text, fromEnd: false)
             {
-                let sentenceBoundary: Bool
-                if let left = previous.sentenceRange, let right = run.sentenceRange,
-                    NSMaxRange(left) == right.location, previous.wholeFace && run.wholeFace,
-                    let target = run.sentenceTarget, previous.sentenceTarget == target
-                {
-                    sentenceBoundary = ReferenceComposition.needsSeparator(
-                        left: previous.text, right: run.text,
-                        target: target, readingFace: previous.readingFace || run.readingFace)
-                } else {
-                    sentenceBoundary = false
-                }
-                if sentenceBoundary
-                    || (latinLetterAtEdge(previous.text, fromEnd: true) && latinLetterAtEdge(run.text, fromEnd: false))
-                {
-                    result += " "
-                }
+                result += " "
             }
             result += run.text
             previous = run

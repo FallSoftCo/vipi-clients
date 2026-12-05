@@ -9,8 +9,6 @@
     <string name="mambo_im_learning">Ich lerne</string>
     <string name="mambo_shallow_heading">Flachwasser</string>
     <string name="mambo_shallow_detail">Zeigt ein neues Wort pro Nachricht.</string>
-    <string name="mambo_type_message">Schreib eine Nachricht.</string>
-    <string name="mambo_send">Senden</string>
     <string name="mambo_deep_heading">Tiefwasser</string>
     <string name="mambo_deep_detail">Zeigt die ganze Nachricht auf %1$s.</string>
     <string name="mambo_listen_heading">Nachricht anhören</string>

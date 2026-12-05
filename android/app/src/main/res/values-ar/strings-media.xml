@@ -7,7 +7,6 @@
     <string name="media_record">اضغط باستمرار لتسجيل رسالة صوتية</string>
     <string name="media_stop">إنهاء التسجيل</string>
     <string name="media_permission">اسمح باستخدام الميكروفون لتسجيل رسالة صوتية.</string>
-    <string name="media_short">اضغط لمدة أطول قليلًا للتسجيل.</string>
     <string name="media_recorder_error">الميكروفون غير متاح. حاول مجددًا.</string>
     <string name="media_camera_error">الكاميرا غير متاحة. اختر صورة من المكتبة.</string>
     <string name="media_recipient">إرسال إلى %1$s؟</string>
@@ -25,7 +24,6 @@
     <string name="avatar_private">يتلقى أصدقاؤك صورتك الجديدة عندما تراسلهم.</string>
     <string name="avatar_save">استخدام هذه الصورة</string>
     <string name="avatar_error">تعذر استخدام هذه الصورة. اختر صورة أخرى.</string>
-    <string name="photo_attach">إرفاق صورة</string>
     <string name="photo_recipient">صورة إلى %1$s</string>
     <string name="photo_preview">الصورة المحددة</string>
     <string name="photo_send">إرسال الصورة</string>

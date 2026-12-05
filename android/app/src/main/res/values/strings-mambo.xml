@@ -18,8 +18,6 @@
 
     <string name="mambo_shallow_heading">Shallow immersion</string>
     <string name="mambo_shallow_detail">Shows one new word per message.</string>
-    <string name="mambo_type_message">Type a message.</string>
-    <string name="mambo_send">Send</string>
 
     <string name="mambo_deep_heading">Deep immersion</string>
     <string name="mambo_deep_detail">Shows the full message in %1$s.</string>

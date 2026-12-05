@@ -9,8 +9,6 @@
     <string name="mambo_im_learning">Estou a aprender</string>
     <string name="mambo_shallow_heading">Imersão à superfície</string>
     <string name="mambo_shallow_detail">Mostra uma palavra nova por mensagem.</string>
-    <string name="mambo_type_message">Escreve uma mensagem.</string>
-    <string name="mambo_send">Enviar</string>
     <string name="mambo_deep_heading">Imersão em profundidade</string>
     <string name="mambo_deep_detail">Mostra a mensagem completa em %1$s.</string>
     <string name="mambo_listen_heading">Ouvir a mensagem</string>

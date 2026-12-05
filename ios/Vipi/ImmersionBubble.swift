@@ -2,15 +2,6 @@ import SwiftUI
 import UIKit
 import VipiCore
 
-// Retained mode names for native preview qualification; conversations use gestures.
-enum ReadingMode: String, CaseIterable, Identifiable {
-    case immersed = "Immersed", original = "Original", translation = "Translation"
-    var id: String { rawValue }
-    var label: String {
-        self == .original ? String(localized: "Original message") : String(localized: "Full translation")
-    }
-}
-
 /// The speech requested by a gesture belongs to the text the reader touched.
 struct DisplayedPracticeAudio {
     let face: ImmersionTextFace?
@@ -121,12 +112,6 @@ struct DisplayedPracticeAudio {
         }
     }
     func removeQuoteFrame(for messageID: String) { quoteFrames.removeValue(forKey: messageID) }
-    func isPointInQuote(_ point: CGPoint) -> Bool {
-        quoteFrames.values.contains { $0.frame.contains(point) }
-    }
-    func isPointInPlayableBubble(_ point: CGPoint) -> Bool {
-        row(at: point) != nil
-    }
     func setOverlayInteractiveFrame(_ key: String, frame: CGRect) {
         if frame.isNull || frame.isEmpty {
             overlayInteractiveFrames.removeValue(forKey: key)
@@ -208,9 +193,6 @@ struct DisplayedPracticeAudio {
             return a.width * a.height < b.width * b.height
         }
     }
-    func rowHasAlternateScript(at point: CGPoint) -> Bool {
-        row(at: point)?.hasAlternateScript ?? hasAlternateScript
-    }
     func rowSupportsDoubleTap(at point: CGPoint) -> Bool {
         guard let target = row(at: point) else { return hasAlternateScript }
         return target.hasAlternateScript || target.onToggleLanguage != nil || hasAlternateScript
@@ -284,19 +266,6 @@ struct DisplayedPracticeAudio {
                 nativeScript ? String(localized: "Show transliteration") : String(localized: "Show native script"))
         }
         return actions.joined(separator: ". ")
-    }
-    static func gestureDescription(target: String, hasAlternateScript: Bool, incremental: Bool = true) -> String {
-        let basic =
-            incremental
-            ? String(
-                format: String(localized: "Tap to hear %1$@ words. Hold to see the original message."),
-                VipiLanguage.named(target).localizedName)
-            : String(localized: "Tap a message to listen. Hold to see the original.")
-        return hasAlternateScript
-            ? basic + " "
-                + String(
-                    format: String(localized: "Double-tap to see %1$@ writing."),
-                    VipiLanguage.named(target).localizedName) : basic
     }
 }
 
@@ -501,8 +470,6 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
 /// TextKit box, so hold/release/script changes do not move rows or scroll anchors.
 struct ImmersionBubble: View {
     let result: ImmersionPresentation
-    var outgoing = false
-    var mode: ReadingMode = .immersed
     var speech: SpeechPlayback?
     var sourceLanguage = "en"
     var targetLanguage = "es"
@@ -513,10 +480,7 @@ struct ImmersionBubble: View {
     var readingCanRetry = false
     var readingRetryPending = false
     var onReadingRetry: (() -> Void)? = nil
-    var targetDwell: Duration = .seconds(4)
-    var meaningDwell: Duration = .seconds(3)
     var embedded = false
-    var onModeChange: ((ReadingMode) -> Void)? = nil
     var metadata: AnyView? = nil
     var accessibilityMessageContext: String? = nil
     var onVoiceHelp: (() -> Void)? = nil
@@ -524,9 +488,7 @@ struct ImmersionBubble: View {
     var inputLanguage: String? = nil
     var meaningText: String? = nil
     var onToggleLanguage: (() -> Void)? = nil
-    var onInputLanguage: ((String?) -> Void)? = nil
     var onReport: (() -> Void)? = nil
-    var rawSourceLanguage: String? = nil
     var reading: ChatReadingState? = nil
     var identity: ImmersionRequestIdentity? = nil
     var incremental = false
@@ -555,7 +517,6 @@ struct ImmersionBubble: View {
     }
     private var displayed: String {
         if controls.showingMeaning { return meaning }
-        if mode == .original { return result.original }
         return controls.nativeScript ? practice : (fullReading ?? practice)
     }
     private func play(start: Bool) -> Bool {
@@ -599,7 +560,7 @@ struct ImmersionBubble: View {
         return spans
     }
     private var playing: SpeechPlayback.ActiveWord? {
-        guard !controls.showingMeaning, mode != .original, speech?.activeMessage == messageID,
+        guard !controls.showingMeaning, speech?.activeMessage == messageID,
             speech?.matchesDisplayedFace(transitionFace) == true
         else { return nil }
         return speech?.activeWord
@@ -612,21 +573,19 @@ struct ImmersionBubble: View {
                 identity: binding, frame: frame, activate: play, hasAlternateScript: hasAlternateScript,
                 onToggleLanguage: hasAlternateScript ? nil : onToggleLanguage,
                 audio: .init(face: transitionFace, spans: spans, incremental: incremental),
-                visibleTranslation: visibleInScroll && mode != .original
+                visibleTranslation: visibleInScroll
                     && (incremental
                         ? result.spans.contains { $0.original != $0.translated }
                         : (practice != result.original || meaning != result.original))
             ))
-        if visibleInScroll, scenePhase == .active, mode != .original,
+        if visibleInScroll, scenePhase == .active,
             result.translation != nil || incremental, !spans.isEmpty
         {
             speech?.prewarm(message: messageID, spans: spans, pauseBetweenSpans: incremental)
         }
     }
     private var native: StableImmersionText {
-        let revealed =
-            controls.showingMeaning || mode == .original
-            ? Set(result.spans.map(\.id)) : Set<Int>()
+        let revealed = controls.showingMeaning ? Set(result.spans.map(\.id)) : Set<Int>()
         var view = StableImmersionText(
             result: incremental ? result : .sourceOnly(original: displayed, target: targetLanguage),
             revealed: revealed, script: incremental ? controls.nativeScript : true,
@@ -639,12 +598,11 @@ struct ImmersionBubble: View {
                 controls.activateWord(binding, audio: audio) {
                     speech?.toggle(message: messageID, spans: audio.spans, face: transitionFace, wordID: id)
                 }
-            }, onSelection: { _ in })
+            })
         view.transitionFace = transitionFace
         view.fitsContentWidth = embedded
         view.reservedSentences = incremental ? [] : faces
         view.sentenceIdentity = String(describing: binding) + "|" + faces.joined(separator: "\u{0}")
-        view.fullMessage = true
         view.incremental = incremental
         if let word = playing {
             if incremental {
@@ -701,7 +659,7 @@ struct ImmersionBubble: View {
                     + (retryable ? " " + String(localized: "Try again") : "")
                 InertTextReservation(text: notice, minimumHeight: retryable ? 44 : 0)
                     .overlay(alignment: .topLeading) {
-                        if !controls.showingMeaning && !controls.nativeScript && mode != .original {
+                        if !controls.showingMeaning && !controls.nativeScript {
                             Group {
                                 if retryable, let onReadingRetry {
                                     Button(action: onReadingRetry) {

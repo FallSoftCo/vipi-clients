@@ -1700,7 +1700,6 @@ struct AuthenticatedChatProfile: Decodable {
                 return String(localized: "That’s your username. Enter your friend’s username to start a conversation.")
             case "service_not_available":
                 return String(localized: "Vipi is being prepared for launch. This account isn’t in the preview yet.")
-            case "base_subscription_required": return String(localized: "Can’t connect. Messages are saved here.")
             case "device_replacement_confirmation_required":
                 return String(
                     localized:

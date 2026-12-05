@@ -74,17 +74,8 @@ import SwiftUI
                         Bundle.main.bundleIdentifier == "co.fallsoft.vipi.uxqa"
                     {
                         NativeReadQualificationView()
-                    } else if ProcessInfo.processInfo.arguments.contains("-vipi-bot-ui-qa"),
-                        Bundle.main.bundleIdentifier == "co.fallsoft.vipi.uxqa"
-                    {
-                        BotUIQualificationView()
                     } else if ProcessInfo.processInfo.arguments.contains("-vipi-reauth-qa") {
                         ReauthenticationQualificationView()
-                    } else if ProcessInfo.processInfo.arguments.contains("-vipi-network-qa") {
-                        // The explicit native HTTP harness owns inbox ordering.
-                        // It still uses the real account session and production
-                        // cryptography; Release has no such launch path.
-                        Color.clear.accessibilityLabel("Native messaging qualification")
                     } else if ProcessInfo.processInfo.arguments.contains("-vipi-timeline-qa") {
                         TimelineQualificationView()
                     } else if ProcessInfo.processInfo.arguments.contains("-vipi-home-preview-display-qa"),
@@ -93,8 +84,6 @@ import SwiftUI
                         HomePreviewDisplayQualificationView()
                     } else if ProcessInfo.processInfo.arguments.contains("-vipi-reading-status-ui-qa") {
                         ReadingStatusUIQualificationView()
-                    } else if ProcessInfo.processInfo.arguments.contains("-vipi-full-reading-qa") {
-                        FullReadingQualificationView()
                     } else if ProcessInfo.processInfo.arguments.contains("-vipi-translation-matrix") {
                         TranslationQualification()
                     } else if state.isAuthenticated {

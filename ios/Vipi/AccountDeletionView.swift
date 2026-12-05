@@ -2,7 +2,6 @@ import SwiftUI
 
 struct DeleteAccountView: View {
     let chat: ChatSession
-    var closeBot: () throws -> Void = {}
     @Environment(AccountDeletion.self) private var deletion
     @State private var confirm = false
     @State private var error: String?
@@ -33,7 +32,6 @@ struct DeleteAccountView: View {
                         }
                         let account = chat.profile?.id ?? UUID()
                         try deletion.begin(account: account, userID: chat.userID) {
-                            try closeBot()
                             try chat.close()
                         }
                     } catch {

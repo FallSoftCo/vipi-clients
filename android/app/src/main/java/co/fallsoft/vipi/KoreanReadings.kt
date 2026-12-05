@@ -8,7 +8,6 @@ internal object KoreanReadings {
         val source: String,
         val rendered: String,
         val kind: String,
-        val insertedSeparator: Boolean,
     )
 
     data class Result(
@@ -126,7 +125,6 @@ internal object KoreanReadings {
                     source,
                     rendered,
                     if (converted) "converted" else type,
-                    separator,
                 )
             if (type == "unresolved") issues += "untranscribed_script"
             previousConverted = converted

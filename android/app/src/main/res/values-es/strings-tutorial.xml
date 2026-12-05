@@ -7,6 +7,5 @@
     <string name="tutorial_tap">Toca para escuchar</string>
     <string name="tutorial_hold">Mantén pulsado para ver el original</string>
     <string name="tutorial_script">Toca dos veces para cambiar de escritura</string>
-    <string name="tutorial_preparing_translation">Preparando la traducción…</string>
     <string name="tutorial_preparing_voice">Preparando la voz…</string>
 </resources>

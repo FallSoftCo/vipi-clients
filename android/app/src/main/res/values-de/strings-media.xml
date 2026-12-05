@@ -7,7 +7,6 @@
     <string name="media_record">Zum Aufnehmen einer Sprachnachricht gedrückt halten</string>
     <string name="media_stop">Aufnahme beenden</string>
     <string name="media_permission">Erlaube den Mikrofonzugriff für Sprachnachrichten.</string>
-    <string name="media_short">Zum Aufnehmen etwas länger gedrückt halten.</string>
     <string name="media_recorder_error">Mikrofon nicht verfügbar. Versuche es erneut.</string>
     <string name="media_camera_error">Kamera nicht verfügbar. Wähle ein Foto aus deiner Galerie.</string>
     <string name="media_recipient">An %1$s senden?</string>
@@ -25,7 +24,6 @@
     <string name="avatar_private">Deine Kontakte erhalten das neue Foto, wenn du ihnen schreibst.</string>
     <string name="avatar_save">Dieses Foto verwenden</string>
     <string name="avatar_error">Dieses Foto kann nicht verwendet werden. Wähle ein anderes.</string>
-    <string name="photo_attach">Foto anhängen</string>
     <string name="photo_recipient">Foto für %1$s</string>
     <string name="photo_preview">Ausgewähltes Foto</string>
     <string name="photo_send">Foto senden</string>

@@ -7,7 +7,6 @@
     <string name="media_record">Maintenir pour enregistrer un message vocal</string>
     <string name="media_stop">Terminer l’enregistrement</string>
     <string name="media_permission">Autorisez le micro pour enregistrer un message vocal.</string>
-    <string name="media_short">Maintenez un peu plus longtemps pour enregistrer.</string>
     <string name="media_recorder_error">Le micro est indisponible. Réessayez.</string>
     <string name="media_camera_error">L’appareil photo est indisponible. Choisissez une photo dans votre photothèque.</string>
     <string name="media_recipient">Envoyer à %1$s ?</string>
@@ -25,7 +24,6 @@
     <string name="avatar_private">Vos contacts recevront votre nouvelle photo lorsque vous leur écrirez.</string>
     <string name="avatar_save">Utiliser cette photo</string>
     <string name="avatar_error">Impossible d’utiliser cette photo. Choisissez-en une autre.</string>
-    <string name="photo_attach">Joindre une photo</string>
     <string name="photo_recipient">Photo pour %1$s</string>
     <string name="photo_preview">Photo sélectionnée</string>
     <string name="photo_send">Envoyer la photo</string>

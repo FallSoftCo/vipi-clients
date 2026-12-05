@@ -9,8 +9,6 @@
     <string name="mambo_im_learning">أتعلّم</string>
     <string name="mambo_shallow_heading">الانغماس عند السطح</string>
     <string name="mambo_shallow_detail">يعرض كلمة جديدة واحدة في كل رسالة.</string>
-    <string name="mambo_type_message">اكتب رسالة.</string>
-    <string name="mambo_send">إرسال</string>
     <string name="mambo_deep_heading">الانغماس في الأعماق</string>
     <string name="mambo_deep_detail">يعرض الرسالة كاملة باللغة %1$s.</string>
     <string name="mambo_listen_heading">استمع إلى الرسالة</string>

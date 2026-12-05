@@ -7,6 +7,5 @@
     <string name="tutorial_tap">Tap to hear it</string>
     <string name="tutorial_hold">Hold to see the original</string>
     <string name="tutorial_script">Double-tap to change script</string>
-    <string name="tutorial_preparing_translation">Preparing translation…</string>
     <string name="tutorial_preparing_voice">Preparing voice…</string>
 </resources>

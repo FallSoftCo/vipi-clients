@@ -9,8 +9,6 @@
     <string name="mambo_im_learning">学びたい言語</string>
     <string name="mambo_shallow_heading">浅瀬モード</string>
     <string name="mambo_shallow_detail">メッセージごとに新しい単語を1つ表示します。</string>
-    <string name="mambo_type_message">メッセージを入力</string>
-    <string name="mambo_send">送信</string>
     <string name="mambo_deep_heading">深海モード</string>
     <string name="mambo_deep_detail">メッセージ全体を%1$sで表示します。</string>
     <string name="mambo_listen_heading">音声で聞く</string>

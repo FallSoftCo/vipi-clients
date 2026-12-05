@@ -604,14 +604,6 @@ internal class GroupsSession(
                 .firstOrNull { it.id == id && it.delivery != GroupDelivery.WITHHELD }
                 ?.text
 
-    fun historyForImmersion(): List<GroupMessage> =
-        if (closed) emptyList()
-        else
-            (groups + departedGroups)
-                .flatMap { messages(it.id) }
-                .filter { it.delivery != GroupDelivery.WITHHELD }
-                .sortedWith(compareBy({ it.createdAt }, { it.renderID }))
-
     fun pendingReceipts() = crypto.receipts()
 
     fun receiptAccepted(id: UUID) = crypto.receiptAccepted(id)

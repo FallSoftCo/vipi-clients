@@ -7,7 +7,6 @@ import android.system.Os
 import android.system.OsConstants
 import android.util.AtomicFile
 import java.io.File
-import java.io.FileDescriptor
 import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
@@ -30,13 +29,6 @@ internal class PrivateRecordWriteFailure(
     cause: Exception,
 ) : IOException("Private record write could not be confirmed: $commitState", cause)
 
-internal enum class PrivateRecordWriteCheckpoint {
-    BEFORE_FILE_SYNC,
-    BEFORE_FINISH,
-    AFTER_FINISH,
-    BEFORE_DIRECTORY_SYNC,
-}
-
 /**
  * Authenticated local records. Success requires explicit sync and exact ciphertext readback. The
  * wrapping key never leaves Android Keystore.
@@ -50,14 +42,6 @@ internal class PrivateRecords(context: Context) {
         private val locks = ConcurrentHashMap<String, Any>()
     }
 
-    internal var qualificationWriteCheckpoint:
-        ((PrivateRecordWriteCheckpoint, FileDescriptor?) -> Unit)? =
-        null
-        set(value) {
-            check(BuildConfig.DEBUG)
-            field = value
-        }
-
     private fun currentBytes(target: AtomicFile): ByteArray? {
         if (!target.baseFile.exists()) return null
         require(target.baseFile.length() <= 65_536)
@@ -67,10 +51,6 @@ internal class PrivateRecords(context: Context) {
     private fun syncDirectory() {
         val descriptor = Os.open(directory.path, OsConstants.O_RDONLY, 0)
         try {
-            qualificationWriteCheckpoint?.invoke(
-                PrivateRecordWriteCheckpoint.BEFORE_DIRECTORY_SYNC,
-                descriptor,
-            )
             Os.fsync(descriptor)
         } catch (failure: Exception) {
             runCatching { Os.close(descriptor) }.exceptionOrNull()?.let(failure::addSuppressed)
@@ -124,23 +104,11 @@ internal class PrivateRecords(context: Context) {
             try {
                 stream = target.startWrite()
                 stream.write(bytes)
-                qualificationWriteCheckpoint?.invoke(
-                    PrivateRecordWriteCheckpoint.BEFORE_FILE_SYNC,
-                    stream.fd,
-                )
                 // AtomicFile.finishWrite logs sync/rename failures rather than throwing.
                 // Our explicit sync must succeed before it may attempt activation.
                 stream.fd.sync()
-                qualificationWriteCheckpoint?.invoke(
-                    PrivateRecordWriteCheckpoint.BEFORE_FINISH,
-                    stream.fd,
-                )
                 finishStarted = true
                 target.finishWrite(stream)
-                qualificationWriteCheckpoint?.invoke(
-                    PrivateRecordWriteCheckpoint.AFTER_FINISH,
-                    null,
-                )
                 syncDirectory()
                 check(currentBytes(target)?.contentEquals(bytes) == true) {
                     "Private record activation readback failed"

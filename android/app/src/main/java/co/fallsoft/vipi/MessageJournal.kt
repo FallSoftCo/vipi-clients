@@ -495,10 +495,6 @@ internal class MessageJournal(private val vault: MessageVault) {
         if (state != "accepted") vault.remove("pending", id.toString())
     }
 
-    fun queueSealedDeliveryReceipt(id: UUID, peer: UUID) = vault.transaction {
-        queueSealedDeliveryReceiptInTransaction(id, peer)
-    }
-
     fun queueSealedDeliveryReceiptInTransaction(id: UUID, peer: UUID) {
         vault.put(
             "sealed-delivery-receipt",

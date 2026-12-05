@@ -113,8 +113,6 @@ enum AppAppearance: String, CaseIterable, Identifiable {
             guestMode = false
         }
         if args.contains("-vipi-language") { onboarding = .language }
-        if args.contains("-vipi-tutorial") { onboarding = .tutorial }
-        if args.contains("-vipi-guest") { guestMode = true }
         if let index = args.firstIndex(of: "-vipi-source"), args.indices.contains(index + 1),
             VipiLanguage.initial.contains(where: { $0.id == args[index + 1] })
         {

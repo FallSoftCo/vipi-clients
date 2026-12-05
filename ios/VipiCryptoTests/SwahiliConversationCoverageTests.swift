@@ -110,8 +110,6 @@ import XCTest
                         Row(
                             id: turn.id, target: target, mode: mode.rawValue,
                             provider: String(describing: provider), value: value,
-                            identifierIntegrity: TranslationIntegrity.preservesIdentifiers(
-                                original: original, translation: value.practiceText),
                             elapsedMilliseconds: Double(duration.seconds) * 1000 + Double(duration.attoseconds) / 1e15))
                 }
             }
@@ -134,7 +132,6 @@ import XCTest
     private struct Row: Encodable {
         let id, target, mode, provider: String
         let value: FullMessageTranslation
-        let identifierIntegrity: Bool
         let elapsedMilliseconds: Double
     }
 

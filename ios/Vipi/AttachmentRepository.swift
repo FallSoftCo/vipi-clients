@@ -322,14 +322,4 @@ final class AttachmentRepository: Sendable {
             destination: verified.appendingPathComponent("\(manifest.id).\(part.role).verified.\(suffix)"),
             key: manifest.key, attachment: manifest.id, part: part)
     }
-    @MainActor func cancelUnsent(_ manifest: AttachmentManifest, api: any ChatTransport, device: DeviceCredential)
-        async throws
-    {
-        struct Cancelled: Decodable { let cancelled: Bool }
-        try manifest.validate()
-        for part in [manifest.original] + (manifest.thumbnail.map { [$0] } ?? []) {
-            let result: Cancelled = try await api.request("DELETE", "/v1/media/uploads/\(part.blobID)", device: device)
-            guard result.cancelled else { throw ServiceFailure(status: 0, code: "invalid_media_response") }
-        }
-    }
 }

@@ -9,8 +9,6 @@
     <string name="mambo_im_learning">我在学</string>
     <string name="mambo_shallow_heading">浅水模式</string>
     <string name="mambo_shallow_detail">每条消息显示一个新词。</string>
-    <string name="mambo_type_message">输入消息。</string>
-    <string name="mambo_send">发送</string>
     <string name="mambo_deep_heading">深水模式</string>
     <string name="mambo_deep_detail">用%1$s显示整条消息。</string>
     <string name="mambo_listen_heading">听一听</string>

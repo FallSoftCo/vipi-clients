@@ -7,6 +7,5 @@
     <string name="tutorial_tap">Gusa ili kusikiliza</string>
     <string name="tutorial_hold">Gusa na ushikilie ili kuona ujumbe wa awali</string>
     <string name="tutorial_script">Gusa mara mbili ili kubadili mfumo wa maandishi</string>
-    <string name="tutorial_preparing_translation">Tafsiri inaandaliwa…</string>
     <string name="tutorial_preparing_voice">Sauti inaandaliwa…</string>
 </resources>

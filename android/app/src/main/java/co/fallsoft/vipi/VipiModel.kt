@@ -3,16 +3,13 @@ package co.fallsoft.vipi
 import android.app.Application
 import android.content.Context
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
-import co.fallsoft.vipi.core.TranslationIntegrity
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 import org.json.JSONObject
 
 private const val ONBOARDING_VERSION = 3
@@ -61,12 +58,6 @@ enum class Screen {
     BACKUP,
     LICENSES,
     HELP,
-}
-
-enum class ReadingMode(val label: String) {
-    IMMERSED("Immersed"),
-    ORIGINAL("Original"),
-    TRANSLATION("Translation"),
 }
 
 /** Constructor-only external boundaries for native workflow qualification. */
@@ -222,18 +213,6 @@ internal constructor(
         prefs.edit().putBoolean("animateConversationBackground", value).apply()
     }
 
-    var density by mutableDoubleStateOf(prefs.getFloat("density", .25f).toDouble())
-        private set
-
-    var modelBusy by mutableStateOf(false)
-        private set
-
-    var modelMessage by mutableStateOf<String?>(null)
-        private set
-
-    var translatedText by mutableStateOf<String?>(null)
-        private set
-
     private var groupPickerState: Pair<ChatSession, String>? = null
 
     internal fun initialFriendQuery(session: ChatSession?): String =
@@ -296,8 +275,6 @@ internal constructor(
         navigate(tutorialReturnScreen)
     }
 
-    private var selectionRevision = 0L
-    private var translationRevision = 0L
     internal var chat by mutableStateOf<ChatSession?>(null)
         private set
 
@@ -608,9 +585,6 @@ internal constructor(
         else navigate(Screen.HOME)
     }
 
-    internal fun service(userID: String): ChatTransport =
-        workflow?.transport(authentication, userID) ?: ServiceClient(authentication, userID)
-
     private fun requestPush(registration: Boolean) {
         if (workflow == null) PushDelivery.request(getApplication(), registration)
         else workflow.requestPush(getApplication(), registration)
@@ -676,11 +650,6 @@ internal constructor(
         if (value == Screen.LANGUAGE_DOWNLOAD && screen != value) {
             languageReturnScreen = if (screen == Screen.CONVERSATION) screen else Screen.SETTINGS
         }
-        if (
-            value != screen &&
-                (value == Screen.LANGUAGE_DOWNLOAD || screen == Screen.LANGUAGE_DOWNLOAD)
-        )
-            sentenceChanged()
         screen = value
         if (
             value in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.ACCOUNT) ||
@@ -725,10 +694,6 @@ internal constructor(
     }
 
     private fun selectLanguagePair(source: String, target: String) {
-        if (knownLanguage != source || targetLanguage != target) {
-            selectionRevision++
-            sentenceChanged()
-        }
         knownLanguage = source
         targetLanguage = target
         prefs.edit().putString("knownLanguage", source).putString("targetLanguage", target).apply()
@@ -768,20 +733,9 @@ internal constructor(
         tourDownloads.request(DownloadPair(knownLanguage, targetLanguage), retry)
     }
 
-    fun sentenceChanged() {
-        translationRevision++
-        translatedText = null
-        modelMessage = null
-    }
-
     fun changeAppearance(value: Appearance) {
         appearance = value
         prefs.edit().putString("appearance", value.name).apply()
-    }
-
-    fun changeDensity(value: Double) {
-        density = value
-        prefs.edit().putFloat("density", value.toFloat()).apply()
     }
 
     fun back() {
@@ -811,52 +765,6 @@ internal constructor(
         val device = current.eventDevice() ?: return
         if (current.userID != authentication.userID || !authentication.canLinkFallsoft) return
         authentication.beginFallsoftLink(context, account, device)
-    }
-
-    fun downloadLanguage(cellularAllowed: Boolean) = viewModelScope.launch {
-        if (modelBusy) return@launch
-        modelBusy = true
-        modelMessage = null
-        val revision = selectionRevision
-        val source = knownLanguage
-        val target = targetLanguage
-        try {
-            translator.prepare(source, target, cellularAllowed)
-            if (revision == selectionRevision)
-                modelMessage = "${languageName(target)} is ready for offline translation."
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            if (revision == selectionRevision)
-                modelMessage = getApplication<Application>().getString(R.string.ui_235ad6028cca)
-        } finally {
-            modelBusy = false
-        }
-    }
-
-    fun translate(text: String) = viewModelScope.launch {
-        if (modelBusy || text.isBlank()) return@launch
-        modelBusy = true
-        modelMessage = null
-        translatedText = null
-        val revision = ++translationRevision
-        val source = knownLanguage
-        val target = targetLanguage
-        try {
-            val result = translator.translate(text, source, target)
-            if (revision == translationRevision) {
-                if (TranslationIntegrity.preservesIdentifiers(text, result)) translatedText = result
-                else
-                    modelMessage = getApplication<Application>().getString(R.string.ui_a0c63ae7f860)
-            }
-        } catch (error: CancellationException) {
-            throw error
-        } catch (_: Exception) {
-            if (revision == translationRevision)
-                modelMessage = getApplication<Application>().getString(R.string.ui_3a4cae7c6a6e)
-        } finally {
-            modelBusy = false
-        }
     }
 
     override fun onCleared() {

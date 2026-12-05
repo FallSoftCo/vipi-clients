@@ -1,6 +1,5 @@
 <resources>
     <string name="message_reply_action">Reply</string>
-    <string name="message_copy_action">Copy</string>
     <string name="message_react_action">React</string>
     <string name="message_remove_quote">Remove quoted reply</string>
     <string name="message_remove_preview">Remove link preview</string>

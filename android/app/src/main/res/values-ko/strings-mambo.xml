@@ -9,8 +9,6 @@
     <string name="mambo_im_learning">배우는 언어</string>
     <string name="mambo_shallow_heading">얕은 물 모드</string>
     <string name="mambo_shallow_detail">메시지마다 새로운 단어를 하나씩 보여 줘요.</string>
-    <string name="mambo_type_message">메시지를 입력하세요.</string>
-    <string name="mambo_send">보내기</string>
     <string name="mambo_deep_heading">깊은 물 모드</string>
     <string name="mambo_deep_detail">메시지 전체를 %1$s로 보여 줘요.</string>
     <string name="mambo_listen_heading">소리로 듣기</string>

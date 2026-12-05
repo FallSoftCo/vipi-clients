@@ -101,9 +101,6 @@ internal class TranscriptActions {
     var armed by mutableStateOf(false)
     var overlay by mutableStateOf<MessageOverlayRequest?>(null)
 
-    fun hitAt(windowPoint: Offset): Hit? =
-        hits.values.lastOrNull { it.bounds.contains(windowPoint) }
-
     fun hitReactionCornerAt(
         windowPoint: Offset,
         rtl: Boolean,
@@ -571,7 +568,6 @@ internal fun ActionFooter(
 ) {
     var picker by remember { mutableStateOf(false) }
     var custom by remember { mutableStateOf("") }
-    val actionsLabel = stringResource(R.string.message_actions)
     fun pick(emoji: String?) {
         openChange(false)
         actions.overlay = null

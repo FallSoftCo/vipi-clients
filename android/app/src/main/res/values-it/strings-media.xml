@@ -7,7 +7,6 @@
     <string name="media_record">Tieni premuto per registrare un messaggio vocale</string>
     <string name="media_stop">Termina registrazione</string>
     <string name="media_permission">Consenti l’accesso al microfono per registrare.</string>
-    <string name="media_short">Tieni premuto un po’ più a lungo per registrare.</string>
     <string name="media_recorder_error">Microfono non disponibile. Riprova.</string>
     <string name="media_camera_error">Fotocamera non disponibile. Scegli una foto dalla raccolta.</string>
     <string name="media_recipient">Inviare a %1$s?</string>
@@ -25,7 +24,6 @@
     <string name="avatar_private">I tuoi contatti riceveranno la nuova foto quando scriverai loro.</string>
     <string name="avatar_save">Usa questa foto</string>
     <string name="avatar_error">Impossibile usare questa foto. Scegline un’altra.</string>
-    <string name="photo_attach">Allega una foto</string>
     <string name="photo_recipient">Foto per %1$s</string>
     <string name="photo_preview">Foto selezionata</string>
     <string name="photo_send">Invia foto</string>

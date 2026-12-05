@@ -31,7 +31,8 @@ import VipiCore
                         )
                         return "en"
                     })
-                await ConversationPreview.configure(owner, pair: pair, mode: .fullMessages)
+                await owner.configure(pair: pair, mode: .fullMessages)
+                owner.selectInputLanguage(pair.source, for: "language-preview")
                 let identity = owner.identity(messageID: "language-preview", text: source.exampleGreeting)
                 let work = Task { await owner.translatedMessage(for: identity) }
                 let request = try await next(owner)

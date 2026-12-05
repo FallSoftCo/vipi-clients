@@ -38,28 +38,6 @@ import java.text.DateFormat
 import java.util.Date
 import java.util.Locale
 
-/**
- * The decorative canvas has no hit targets; the complete scroll/gesture viewport remains intact.
- */
-@Composable
-internal fun ChatCanvas(modifier: Modifier = Modifier) {
-    val ink = MaterialTheme.colorScheme.onBackground.copy(alpha = .045f)
-    Canvas(modifier) {
-        val step = 32.dp.toPx()
-        var y = step / 2
-        var row = 0
-        while (y < size.height) {
-            var x = if (row % 2 == 0) step / 2 else step
-            while (x < size.width) {
-                drawCircle(ink, .8.dp.toPx(), Offset(x, y))
-                x += step
-            }
-            row++
-            y += step
-        }
-    }
-}
-
 @Composable
 internal fun ChatBubbleFrame(
     outgoing: Boolean,

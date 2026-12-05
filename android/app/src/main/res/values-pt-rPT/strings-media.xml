@@ -7,7 +7,6 @@
     <string name="media_record">Mantenha premido para gravar uma mensagem de voz</string>
     <string name="media_stop">Concluir gravação</string>
     <string name="media_permission">Permita o acesso ao microfone para gravar.</string>
-    <string name="media_short">Mantenha premido durante mais tempo para gravar.</string>
     <string name="media_recorder_error">O microfone está indisponível. Tente novamente.</string>
     <string name="media_camera_error">A câmara está indisponível. Escolha uma fotografia da galeria.</string>
     <string name="media_recipient">Enviar para %1$s?</string>
@@ -25,7 +24,6 @@
     <string name="avatar_private">Os seus contactos receberão a nova fotografia quando lhes enviar uma mensagem.</string>
     <string name="avatar_save">Usar esta fotografia</string>
     <string name="avatar_error">Não foi possível usar esta fotografia. Escolha outra.</string>
-    <string name="photo_attach">Anexar fotografia</string>
     <string name="photo_recipient">Fotografia para %1$s</string>
     <string name="photo_preview">Fotografia selecionada</string>
     <string name="photo_send">Enviar fotografia</string>

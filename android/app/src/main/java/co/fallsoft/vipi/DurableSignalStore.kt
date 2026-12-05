@@ -129,11 +129,6 @@ internal class DurableSignalStore(val vault: MessageVault) : SignalProtocolStore
     override fun storeKyberPreKey(id: Int, record: KyberPreKeyRecord) =
         vault.put("kyber-prekey", id.toString(), record.serialize())
 
-    fun storeLastResortKyberPreKey(id: Int, record: KyberPreKeyRecord) {
-        storeKyberPreKey(id, record)
-        vault.put("kyber-last-resort", id.toString(), byteArrayOf(1))
-    }
-
     override fun markKyberPreKeyUsed(id: Int, signedPreKeyId: Int, baseKey: ECPublicKey) {
         if (vault.get("kyber-last-resort", id.toString()) == null) {
             vault.remove("kyber-prekey", id.toString())

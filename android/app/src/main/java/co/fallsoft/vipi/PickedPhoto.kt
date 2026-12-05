@@ -8,7 +8,6 @@ import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
 import java.io.Closeable
 import java.io.File
-import java.io.InputStream
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
@@ -35,8 +34,6 @@ private constructor(
     val height: Int,
     val preview: Bitmap,
 ) : Closeable {
-    @Synchronized fun input(): InputStream = File("/proc/self/fd/${snapshot.fd}").inputStream()
-
     @Synchronized override fun close() = snapshot.close()
 
     companion object {

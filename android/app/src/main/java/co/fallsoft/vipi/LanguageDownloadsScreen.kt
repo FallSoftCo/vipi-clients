@@ -67,32 +67,6 @@ internal fun LanguageDownloadsScreen(model: VipiModel) {
     )
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun PairDownloadsSheet(pair: DownloadPair, onDismiss: () -> Unit) {
-    ModalBottomSheet(onDismissRequest = onDismiss) {
-        val downloads = remember { LanguageDownloads() }
-        DisposableEffect(downloads) { onDispose { downloads.close() } }
-        Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
-        ) {
-            Text(
-                stringResource(R.string.ui_e7cde359a05e),
-                style = MaterialTheme.typography.headlineSmall,
-            )
-            PairDownloadControls(
-                pair,
-                downloads,
-                "${languageName(pair.source)} → ${languageName(pair.target)}",
-            )
-            TextButton(onClick = onDismiss, modifier = Modifier.fillMaxWidth()) {
-                Text(stringResource(R.string.ui_11a6767d5674))
-            }
-        }
-    }
-}
-
 @Composable
 internal fun LanguageDownloadsContent(
     source: String,

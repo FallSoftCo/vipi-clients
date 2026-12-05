@@ -39,8 +39,6 @@ private enum InboxConversation: Identifiable {
 
 struct HomeView: View {
     var chat: ChatSession? = nil
-    var subscriptions: SubscriptionStore? = nil
-    var botOwner = BotConversationOwner()
     var reauthenticate: (() -> Void)? = nil
     var authenticationBusy = false
     var authenticationError: String? = nil
@@ -55,12 +53,9 @@ struct HomeView: View {
     @Environment(AuthenticationManager.self) private var authentication
     @State private var invitationAttempt = 0
     @State private var showingSettings = false
-    @State private var offerBase = false
-    @State private var offeredBase = false
     @State private var showingInvite = false
     @State private var showingAccount = false
     @State private var composeLabelWidth: CGFloat = 44
-    @State private var query = ""
     @State private var path: [HomeDestination] = []
     @State private var inboxWidth: CGFloat = 0
     @State private var languageLabelWidth: CGFloat = 0
@@ -282,7 +277,7 @@ struct HomeView: View {
                 }
             }
             .navigationDestination(isPresented: $showingSettings) {
-                SettingsView(chat: chat, subscriptions: subscriptions, closeBot: botOwner.close)
+                SettingsView(chat: chat)
             }
             .sheet(isPresented: $choosingLanguage) {
                 NavigationStack {
@@ -457,7 +452,6 @@ struct HomeView: View {
             showingInvite = false
             showingSettings = false
             choosingLanguage = false
-            offerBase = false
             showingAccount = false
             path = [.friend(peer)]
         } catch is CancellationError {
@@ -484,7 +478,7 @@ struct HomeView: View {
     private var idleInChats: Bool {
         returnedToChats && path.isEmpty && scenePhase == .active && !showingSettings && !showingInvite
             && !choosingLanguage
-            && !offerBase && !authenticationBusy && chat?.busy == false && chat?.notice == nil
+            && !authenticationBusy && chat?.busy == false && chat?.notice == nil
             && chat?.incomingPreview == nil
             && state.invitationUsername == nil && state.invitations.pending == nil
             && PushNotifications.shared.inboxPresentation == nil
@@ -497,7 +491,6 @@ struct HomeView: View {
         guard state.invitationUsername != nil, chat?.ready == true, chat?.needsReauthentication == false else { return }
         choosingLanguage = false
         showingSettings = false
-        offerBase = false
         path.removeAll()
         showingInvite = true
     }
@@ -506,8 +499,6 @@ struct HomeView: View {
         showingInvite = false
         choosingLanguage = false
         showingSettings = false
-        offerBase = false
-        query = ""
         path = chat.flatMap { PushNotifications.shared.peerDestination(for: $0) }.map { [.friend($0)] } ?? []
         PushNotifications.shared.consumeInboxPresentation(request)
     }
@@ -892,28 +883,6 @@ struct NewChatView: View {
     }
 }
 
-struct BotIntroductionView: View {
-    var subscriptions: SubscriptionStore? = nil
-    var body: some View {
-        ScrollView {
-            VStack(alignment: .leading, spacing: 28) {
-                Image(systemName: "sparkle").font(.system(size: 44)).foregroundStyle(VipiDesign.highlight)
-                IntroHeading(
-                    eyebrow: "Meet vBot", title: "Chat with\na chatbot.",
-                    detail:
-                        "Ask vBot a question or talk about your day. Read and hear the replies in the language you’re learning. vBot can make mistakes; check important details."
-                )
-                Text(
-                    "vBot replies on supported devices using Apple Intelligence. Your messages stay on this device unless you choose to report a reply."
-                )
-                .font(.body).foregroundStyle(VipiDesign.secondary).lineSpacing(4)
-                Text("No extra subscription. Availability and reply languages depend on your device.")
-                    .font(.body).foregroundStyle(VipiDesign.secondary)
-            }.padding(28).frame(maxWidth: 560).frame(maxWidth: .infinity)
-        }.clipped().background(VipiDesign.canvas).navigationTitle("vBot").navigationBarTitleDisplayMode(.inline)
-    }
-}
-
 private struct PrivacyPromiseMark: View {
     let maxWidth: CGFloat
     var body: some View {
@@ -981,8 +950,6 @@ struct SettingsView: View {
     @State private var inviteFailed = false
     @State private var showingPrivacy = false
     var chat: ChatSession? = nil
-    var subscriptions: SubscriptionStore? = nil
-    var closeBot: () throws -> Void = {}
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
     var body: some View {
@@ -1130,7 +1097,7 @@ struct SettingsView: View {
                             }
                         }
                     }
-                    NavigationLink("Delete Vipi account") { DeleteAccountView(chat: chat, closeBot: closeBot) }
+                    NavigationLink("Delete Vipi account") { DeleteAccountView(chat: chat) }
                         .foregroundStyle(VipiDesign.destructive)
                 } header: {
                     Text("Account").foregroundStyle(VipiDesign.secondary)

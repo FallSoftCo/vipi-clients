@@ -4,8 +4,6 @@ struct ConnectedChatRoot: View {
     #if DEBUG
     @MainActor struct Qualification {
         let makeChat: (AuthenticationManager, String) throws -> ChatSession
-        let makeSubscriptions: (AuthenticationManager, String, UUID) throws -> SubscriptionStore
-        let makeBotOwner: (UUID?) -> BotConversationOwner
     }
     private let qualification: Qualification?
     init(qualification: Qualification? = nil) {
@@ -23,8 +21,6 @@ struct ConnectedChatRoot: View {
     @Environment(AuthenticationManager.self) private var authentication
     @Environment(\.scenePhase) private var scenePhase
     @State private var chat: ChatSession?
-    @State private var subscriptions: SubscriptionStore?
-    @State private var botOwner = BotConversationOwner()
     @State private var error: String?
     @State private var replacement: OwnDeviceReplacement?
     @State private var showReplacement = false
@@ -149,7 +145,7 @@ struct ConnectedChatRoot: View {
             if let chat {
                 if chat.profile != nil {
                     HomeView(
-                        chat: chat, subscriptions: subscriptions, botOwner: botOwner,
+                        chat: chat,
                         reauthenticate: { authentication.signIn(expectedUser: chat.userID) },
                         authenticationBusy: authentication.busy, authenticationError: authentication.errorMessage
                     )
@@ -212,7 +208,6 @@ struct ConnectedChatRoot: View {
                 await chat.configureTranslation(
                     pair: .init(source: state.knownLanguage, target: state.targetLanguage), mode: state.immersionMode,
                     services: state.translationServices)
-                botOwner.useTranslation(chat.translationOwner)
             }
         }
         .sheet(isPresented: $showReplacement) {
@@ -223,14 +218,6 @@ struct ConnectedChatRoot: View {
         }
         .task(id: OpenTrigger(userID: authentication.session?.userID, attempt: openAttempt)) {
             self.error = nil
-            try? botOwner.close()
-            #if DEBUG
-            botOwner = qualification?.makeBotOwner(nil) ?? BotConversationOwner()
-            #else
-            botOwner = BotConversationOwner()
-            #endif
-            subscriptions?.close()
-            subscriptions = nil
             PushNotifications.shared.detach()
             try? chat?.close()
             chat = nil
@@ -260,8 +247,6 @@ struct ConnectedChatRoot: View {
             }
         }
         .onDisappear {
-            try? botOwner.close()
-            subscriptions?.close()
             PushNotifications.shared.detach()
             try? chat?.close()
         }

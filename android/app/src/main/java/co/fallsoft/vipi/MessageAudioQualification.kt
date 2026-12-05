@@ -14,7 +14,6 @@ internal object MessageAudioQualification {
                 BuildConfig.APPLICATION_ID in
                     setOf(
                         "co.fallsoft.vipi.sourcecontextqa",
-                        "co.fallsoft.vipi.uxqa",
                         "co.fallsoft.vipi.tutorialqa",
                         "co.fallsoft.vipi.groupsqa",
                     )

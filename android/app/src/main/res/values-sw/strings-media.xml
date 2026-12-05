@@ -7,7 +7,6 @@
     <string name="media_record">Bonyeza na ushikilie kurekodi ujumbe wa sauti</string>
     <string name="media_stop">Maliza kurekodi</string>
     <string name="media_permission">Ruhusu matumizi ya maikrofoni ili kurekodi.</string>
-    <string name="media_short">Shikilia kwa muda mrefu kidogo ili kurekodi.</string>
     <string name="media_recorder_error">Maikrofoni haipatikani. Jaribu tena.</string>
     <string name="media_camera_error">Kamera haipatikani. Chagua picha kutoka kwenye maktaba.</string>
     <string name="media_recipient">Utume kwa %1$s?</string>
@@ -25,7 +24,6 @@
     <string name="avatar_private">Marafiki watapokea picha yako mpya utakapowatumia ujumbe.</string>
     <string name="avatar_save">Tumia picha hii</string>
     <string name="avatar_error">Imeshindikana kutumia picha hii. Chagua nyingine.</string>
-    <string name="photo_attach">Ambatisha picha</string>
     <string name="photo_recipient">Picha ya %1$s</string>
     <string name="photo_preview">Picha iliyochaguliwa</string>
     <string name="photo_send">Tuma picha</string>

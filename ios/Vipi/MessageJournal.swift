@@ -416,10 +416,6 @@ final class MessageJournal {
         if state != "accepted" { try vault.remove("pending", key(id)) }
     }
 
-    func markOutgoingRead(_ ids: [UUID], from peer: UUID) throws -> Bool {
-        try vault.transaction { try markOutgoingReadInTransaction(ids, from: peer) }
-    }
-
     func markOutgoingReadInTransaction(_ ids: [UUID], from peer: UUID) throws -> Bool {
         var changed = false
         for id in ids {
@@ -437,10 +433,6 @@ final class MessageJournal {
             changed = true
         }
         return changed
-    }
-
-    func queueSealedDeliveryReceipt(id: UUID, peer: UUID) throws {
-        try vault.transaction { try queueSealedDeliveryReceiptInTransaction(id: id, peer: peer) }
     }
 
     func queueSealedDeliveryReceiptInTransaction(id: UUID, peer: UUID) throws {

@@ -244,45 +244,17 @@ targets:
     platform: iOS
     sources:
       - path: VipiCryptoTests
-        excludes: [StoreKit]
-      - path: ../qa/packs/signed-pack-fixtures
-        type: folder
-        buildPhase: resources
       - path: ../qa/backup/ascii.vipihistory
         buildPhase: resources
       - path: ../qa/backup/unicode.vipihistory
         buildPhase: resources
       - path: ../qa/backup/android-history-v1.vipihistory
         buildPhase: resources
-      - path: ../qa/immersion/installer-fixture-assets/lexical-fixture
-        type: folder
-        buildPhase: resources
       - path: ../qa/immersion/corpus.json
         buildPhase: resources
       - path: ../qa/immersion/speech.json
         buildPhase: resources
       - path: ../qa/immersion/speech-lengths.json
-        buildPhase: resources
-    dependencies:
-      - target: Vipi
-    settings:
-      configs:
-        Simulator:
-          'EXCLUDED_ARCHS[sdk=iphonesimulator*]': ''
-          OTHER_LDFLAGS: '-lsqlite3 -lc++'
-      base:
-        GENERATE_INFOPLIST_FILE: YES
-        'LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios-sim/release
-        'LIBRARY_SEARCH_PATHS[sdk=iphoneos*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios/release
-  VipiStoreKitQualification:
-    type: bundle.unit-test
-    platform: iOS
-    sources:
-      - path: VipiStoreKitQualification
-      - path: VipiCryptoTests/SubscriptionFixture.swift
-      - path: VipiCryptoTests/StoreKit/Vipi.storekit
-        buildPhase: resources
-      - path: VipiCryptoTests/StoreKit/VipiWrongBaseTrial.storekit
         buildPhase: resources
     dependencies:
       - target: Vipi
@@ -327,13 +299,3 @@ schemes:
     test:
       config: Simulator
       targets: [VipiCryptoTests, VipiUITests]
-  VipiStoreKitTests:
-    build:
-      targets:
-        Vipi: all
-    run:
-      config: Simulator
-      storeKitConfiguration: VipiCryptoTests/StoreKit/Vipi.storekit
-    test:
-      config: Simulator
-      targets: [VipiStoreKitQualification]

@@ -188,18 +188,6 @@ import Foundation
                 let chat = try ChatSession(api: self, userID: user)
                 chats.append(chat)
                 return chat
-            },
-            makeSubscriptions: { [self] _, _, _ in
-                ledger.unexpected += 1
-                try save()
-                throw ServiceFailure(status: 0, code: "unexpected_subscription_store")
-            },
-            makeBotOwner: { [self] account in
-                if account != nil {
-                    ledger.failure = "Unexpected account-bound bot owner"
-                    try? save()
-                }
-                return BotConversationOwner()
             })
     }
     func makeDeletion(_ authentication: AuthenticationManager) throws -> AccountDeletion {

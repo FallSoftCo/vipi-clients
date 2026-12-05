@@ -80,56 +80,6 @@ internal fun fullMessageActionDescription(
 }
     .joinToString(". ")
 
-/** Running-text names follow the current app locale, without forcing case. */
-@Composable
-private fun messageLanguageName(code: String): String =
-    java.util.Locale.forLanguageTag(code).getDisplayLanguage(LocalConfiguration.current.locales[0])
-
-@Composable
-internal fun FullMessageContextHint(
-    gestures: FullMessageGestures,
-    source: String,
-    target: String,
-    modifier: Modifier = Modifier,
-) {
-    val practice = messageLanguageName(target)
-    val basic =
-        if (gestures.mode == ImmersionMode.FULL_MESSAGES)
-            stringResource(R.string.full_message_context_hint)
-        else stringResource(R.string.full_translation_context_hint, practice)
-    val writing = stringResource(R.string.full_translation_writing_hint, practice)
-    val nativeName = translationLanguages.firstOrNull { it.code == target }?.localName.orEmpty()
-    val reserveWriting =
-        nativeName.codePoints().anyMatch {
-            Character.isLetter(it) &&
-                Character.UnicodeScript.of(it) != Character.UnicodeScript.LATIN
-        }
-    val actions =
-        fullMessageActionDescription(
-            gestures.meaning,
-            gestures.nativeScript,
-            gestures.canSwitchScript,
-            gestures.mode,
-        )
-    Box(
-        modifier.clearAndSetSemantics {
-            this[SemanticsProperties.ContentDescription] = listOf(actions)
-        }
-    ) {
-        // Capacity only: never teach/announce an unavailable script action.
-        // The async Chinese reading cannot move a held message when it arrives.
-        Text(
-            if (reserveWriting) "$basic $writing" else basic,
-            Modifier.alpha(0f).clearAndSetSemantics {},
-            style = MaterialTheme.typography.bodyMedium,
-        )
-        Text(
-            if (gestures.canSwitchScript && !gestures.nativeScript) "$basic $writing" else basic,
-            style = MaterialTheme.typography.bodyMedium,
-        )
-    }
-}
-
 /** A visit that has shown a hint never counts toward independent learning. */
 @Composable
 internal fun FullMessageGestureCue(

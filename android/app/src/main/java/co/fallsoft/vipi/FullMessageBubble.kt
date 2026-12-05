@@ -118,10 +118,6 @@ internal class FullMessageGestures {
         quotes[id] = QuoteHit(bounds, jump)
     }
 
-    fun removeQuote(id: String) {
-        quotes.remove(id)
-    }
-
     fun readingAvailable(id: String, available: Boolean) {
         if (alternateReadings[id] != available) alternateReadings[id] = available
     }

@@ -1,5 +1,4 @@
 <resources>
-    <string name="photo_attach">Attach a photo</string>
     <string name="photo_recipient">Photo for %1$s</string>
     <string name="photo_preview">Selected photo</string>
     <string name="photo_send">Send photo</string>
@@ -22,7 +21,6 @@
     <string name="media_stop">Finish recording</string>
     <string name="media_recording">Recording…</string>
     <string name="media_permission">Allow microphone access to record a voice message.</string>
-    <string name="media_short">Hold a little longer to record a voice message.</string>
     <string name="media_recorder_error">The microphone is unavailable. Try again.</string>
     <string name="media_camera_error">The camera is unavailable. Choose a photo from your library.</string>
     <string name="media_recipient">Send to %1$s?</string>

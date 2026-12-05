@@ -407,7 +407,7 @@ private fun VipiApp(model: VipiModel) {
                 TopBar(model)
                 when (model.screen) {
                     Screen.WELCOME -> Unit // MamboOnboarding handles Welcome above.
-                    Screen.LANGUAGE -> LanguageSelection(model, scrollState.isScrollInProgress)
+                    Screen.LANGUAGE -> LanguageSelection(model)
                     Screen.TUTORIAL ->
                         ImmersionTutorialContent(
                             model.knownLanguage,
@@ -467,9 +467,6 @@ internal fun TopBar(model: VipiModel, trailing: (@Composable () -> Unit)? = null
             IconButton(onClick = { model.back() }) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
             }
-        } else if (model.screen == Screen.WELCOME) {
-            VipiMark(34)
-            Spacer(Modifier.width(10.dp))
         }
         Text(
             stringResource(
@@ -508,7 +505,7 @@ internal fun TopBar(model: VipiModel, trailing: (@Composable () -> Unit)? = null
 }
 
 @Composable
-private fun Heading(eyebrow: String, title: String, detail: String) {
+private fun Heading(title: String, detail: String) {
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(title, fontSize = 34.sp, lineHeight = 39.sp, fontWeight = FontWeight.Bold)
         if (detail.isNotBlank())
@@ -555,7 +552,7 @@ internal fun PrimaryButton(
 }
 
 @Composable
-private fun LanguageSelection(model: VipiModel, scrolling: Boolean) {
+private fun LanguageSelection(model: VipiModel) {
     var targetMenu by remember { mutableStateOf(false) }
     var knownMenu by remember { mutableStateOf(false) }
     val uiLocale = androidx.compose.ui.platform.LocalConfiguration.current.locales[0]
@@ -564,7 +561,6 @@ private fun LanguageSelection(model: VipiModel, scrolling: Boolean) {
             it.titlecase(uiLocale)
         }
     Heading(
-        "",
         stringResource(R.string.languages_title_concise),
         stringResource(R.string.mambo_download_selection),
     )
@@ -639,7 +635,6 @@ private fun LanguageSelection(model: VipiModel, scrolling: Boolean) {
 @Composable
 private fun AccountView() {
     Heading(
-        "",
         stringResource(R.string.account_title_concise),
         stringResource(R.string.account_detail_concise),
     )
@@ -733,7 +728,6 @@ private fun OnboardingAction(model: VipiModel, inScroll: Boolean = false) {
             }
             PrimaryButton(
                 when (model.screen) {
-                    Screen.WELCOME -> stringResource(R.string.choose_languages)
                     Screen.LANGUAGE,
                     Screen.TUTORIAL -> stringResource(R.string.continue_action)
                     else -> stringResource(R.string.continue_signin)
@@ -742,7 +736,6 @@ private fun OnboardingAction(model: VipiModel, inScroll: Boolean = false) {
                 busy = model.authentication.busy,
             ) {
                 when (model.screen) {
-                    Screen.WELCOME -> model.navigate(Screen.LANGUAGE)
                     Screen.LANGUAGE -> model.openTutorial()
                     Screen.TUTORIAL -> model.finishTutorial()
                     else -> model.authentication.signIn(context)

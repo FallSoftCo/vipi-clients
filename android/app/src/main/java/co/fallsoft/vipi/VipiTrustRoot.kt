@@ -1,7 +1,6 @@
 package co.fallsoft.vipi
 
 import java.util.Base64
-import org.signal.libsignal.metadata.certificate.CertificateValidator
 import org.signal.libsignal.protocol.ecc.ECPublicKey
 
 internal object VipiTrustRoot {
@@ -21,7 +20,4 @@ internal object VipiTrustRoot {
         }
         return listOf(productionPublicKey)
     }
-
-    fun validator(roots: List<ECPublicKey> = defaultTrustRoots()): CertificateValidator =
-        CertificateValidator(roots)
 }

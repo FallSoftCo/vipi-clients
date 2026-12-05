@@ -16,33 +16,12 @@ private enum MamboLanguagePicker: String, Identifiable {
     var id: String { rawValue }
 }
 
-#if DEBUG
-/// Store-capture entry point. Release builds begin at the welcome page.
-private enum MamboOnboardingCaptureState {
-    private static func argument(_ name: String) -> String? {
-        let args = ProcessInfo.processInfo.arguments
-        guard let index = args.firstIndex(of: name), args.indices.contains(index + 1) else { return nil }
-        return args[index + 1]
-    }
-    static var page: Int {
-        guard let value = argument("-vipi-mambo-page").flatMap(Int.init),
-            (1...MamboPage.allCases.count).contains(value)
-        else { return 0 }
-        return value - 1
-    }
-}
-#endif
-
 /// The example follows the selected pair while its translation models download.
 struct OnboardingView: View {
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    #if DEBUG
-    @State private var page = MamboOnboardingCaptureState.page
-    #else
     @State private var page = MamboPage.name.rawValue
-    #endif
     @State private var picker: MamboLanguagePicker?
     @State private var pendingLanguageSelection = false
     @State private var accountSheet = false

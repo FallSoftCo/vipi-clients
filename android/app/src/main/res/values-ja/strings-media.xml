@@ -7,7 +7,6 @@
     <string name="media_record">長押ししてボイスメッセージを録音</string>
     <string name="media_stop">録音を終了</string>
     <string name="media_permission">録音するにはマイクへのアクセスを許可してください。</string>
-    <string name="media_short">もう少し長く押して録音してください。</string>
     <string name="media_recorder_error">マイクを使用できません。もう一度お試しください。</string>
     <string name="media_camera_error">カメラを使用できません。ライブラリから写真を選んでください。</string>
     <string name="media_recipient">%1$sさんに送信しますか？</string>
@@ -25,7 +24,6 @@
     <string name="avatar_private">メッセージを送ると、新しい写真が相手に届きます。</string>
     <string name="avatar_save">この写真を使用</string>
     <string name="avatar_error">この写真を使用できません。別の写真を選んでください。</string>
-    <string name="photo_attach">写真を添付</string>
     <string name="photo_recipient">%1$sさんへの写真</string>
     <string name="photo_preview">選択した写真</string>
     <string name="photo_send">写真を送信</string>
