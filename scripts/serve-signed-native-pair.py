@@ -182,7 +182,12 @@ async def serve(args):
     )
     server = uvicorn.Server(
         uvicorn.Config(
-            app, host="127.0.0.1", port=args.port, access_log=True, log_level="info"
+            app,
+            host="127.0.0.1",
+            port=args.port,
+            access_log=True,
+            log_level="info",
+            timeout_keep_alive=65,
         )
     )
     server.capture_signals = nullcontext

@@ -40,12 +40,22 @@ def read_json(path):
     return json.loads(path.read_text(encoding="utf-8"))
 
 
-def checked_output(command, *, payload=None, seconds=30):
-    result = subprocess.run(
-        command, input=payload, capture_output=True, text=True, timeout=seconds
-    )
-    result.check_returncode()
-    return result.stdout.strip()
+def checked_output(command, *, payload=None, seconds=30, retries=0):
+    for attempt in range(retries + 1):
+        try:
+            result = subprocess.run(
+                command, input=payload, capture_output=True, text=True, timeout=seconds
+            )
+            result.check_returncode()
+            return result.stdout.strip()
+        except subprocess.TimeoutExpired:
+            if attempt >= retries:
+                raise
+            time.sleep(2)
+        except subprocess.CalledProcessError as error:
+            if error.returncode != 255 or attempt >= retries:
+                raise
+            time.sleep(2)
 
 
 def require(condition, message):
@@ -94,7 +104,20 @@ class NativePair:
         self.args = args
         self.run = args.run_directory.resolve()
         self.origin = f"http://127.0.0.1:{args.port}"
-        self.ssh = ["ssh", "-o", "BatchMode=yes", "-o", "ConnectTimeout=8", args.mac]
+        self.ssh = [
+            "ssh",
+            "-o",
+            "BatchMode=yes",
+            "-o",
+            "ConnectTimeout=8",
+            "-o",
+            "ServerAliveInterval=30",
+            "-o",
+            "ServerAliveCountMax=6",
+            "-o",
+            "ControlMaster=no",
+            args.mac,
+        ]
         self.adb = [args.adb, "-s", args.android]
         self.relay = self.run / "relay"
         self.stages = []
@@ -104,7 +127,9 @@ class NativePair:
         self.ios_inputs = set()
 
     def mac(self, command, *, payload=None):
-        return checked_output(self.ssh + [shlex.join(command)], payload=payload)
+        return checked_output(
+            self.ssh + [shlex.join(command)], payload=payload, retries=2
+        )
 
     def refresh_ios_documents(self):
         container = self.mac(
@@ -315,6 +340,7 @@ class NativePair:
         checked_output(
             self.ssh + [f"umask 077; {mode}; cat > {shlex.quote(path)}"],
             payload=json.dumps(value, ensure_ascii=True),
+            retries=2,
         )
         self.ios_inputs.add(filename)
 
