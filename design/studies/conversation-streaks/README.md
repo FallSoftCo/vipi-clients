@@ -11,4 +11,4 @@ In a list row the mark sits with the conversation name. The timestamp keeps the 
 
 The wave uses the action accent. The reference light canvas gives the wave a 7.33:1 contrast ratio and the count 13.95:1. The dark canvas gives 8.99:1 and 14.54:1 respectively. The day count remains legible when its accent color is unavailable.
 
-The count studies use the original vector, native system SF and the regular Android emulator’s variable Roboto. They place 2, 7, 30 and 1,024 beside invented chat names on each platform’s light and dark canvases. Native app captures are identified separately on the review page. [Count studies and native review](https://system76-pc.tailb77f2a.ts.net/8bar/vipi-studio-20261120/conversation-streaks-20261121-r01/conversation-streaks.html) · [Inspected reference screens and Built for Mars articles](../../mobbin/README.md#conversation-streaks-in-direct-and-group-chats)
+The count studies use the original vector, native system SF and the regular Android emulator’s variable Roboto. They place 2, 7, 30 and 1,024 beside invented chat names on each platform’s light and dark canvases.

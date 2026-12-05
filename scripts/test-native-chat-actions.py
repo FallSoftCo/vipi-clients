@@ -14,7 +14,6 @@ import os
 from pathlib import Path
 import re
 import shlex
-import sqlite3
 import subprocess
 import sys
 import time
@@ -182,11 +181,23 @@ class NativePair:
         self.mac_results = remote_output
         revision = checked_output(["git", "-C", str(SOURCE), "rev-parse", "HEAD"])
         self.revision = revision
+        backend_dir = self.args.backend_dir.resolve()
+        self.backend_script = backend_dir / "scripts/serve-signed-native-pair.py"
+        require(
+            self.backend_script.is_file(),
+            f"Relay harness not found at {self.backend_script}. Pass --backend-dir or set VIPI_BACKEND_DIR.",
+        )
+        try:
+            self.backend_revision = checked_output(
+                ["git", "-C", str(backend_dir), "rev-parse", "HEAD"]
+            )
+        except Exception:
+            self.backend_revision = "unknown"
         log = stack.enter_context((self.run / "relay.log").open("x"))
         process = subprocess.Popen(
             [
                 self.args.backend_python,
-                str(SOURCE / "scripts/serve-signed-native-pair.py"),
+                str(self.backend_script),
                 "--launch-features",
                 "--chat-features",
                 "--run-directory",
@@ -699,45 +710,66 @@ def journey(pair):
     return final_reaction, android["account"]
 
 
-def relay_audit(database, final_reaction, remaining_member):
-    with sqlite3.connect(database.as_uri() + "?mode=ro", uri=True) as connection:
-        rows = connection.execute(
-            """SELECT group_id, state, COUNT(*) FROM pending_messages
-               WHERE required_chat_features_version = 1 GROUP BY group_id, state"""
-        ).fetchall()
-        # Direct sealed-sender reaction envelopes (sender_id IS NULL) are deleted
-        # immediately on recipient acknowledgement; only group reaction rows remain
-        # in pending_messages (two copies per pre-removal edit plus one post-removal).
-        direct = sum(count for group, _, count in rows if group is None)
-        group = sum(count for group, _, count in rows if group is not None)
-        require(
-            (direct, group) == (0, 5),
-            f"Unexpected direct/group reaction fanout: {direct}/{group}.",
-        )
-        require(
-            all(state in ("delivered", "read") for _, state, _ in rows),
-            "A reaction remained in the inbox after the native recipients checked it.",
-        )
-        recipients = connection.execute(
-            "SELECT recipient_id FROM pending_messages WHERE group_message_id = ?",
-            (final_reaction,),
-        ).fetchall()
-        require(
-            recipients == [(remaining_member,)],
-            "The relay admitted an update for the removed group member.",
-        )
-        return {
-            "direct_reaction_envelopes": direct,
-            "group_reaction_envelopes": group,
-            "post_removal_reaction_recipients": len(recipients),
-        }
+def relay_audit(
+    backend_python, backend_script, database, final_reaction, remaining_member
+):
+    raw = checked_output(
+        [
+            backend_python,
+            str(backend_script),
+            "--audit-reactions",
+            str(database),
+            "--final-reaction",
+            final_reaction,
+            "--remaining-member",
+            remaining_member,
+        ]
+    )
+    audit = json.loads(raw)
+    direct = audit["direct_reaction_envelopes"]
+    group = audit["group_reaction_envelopes"]
+    require(
+        (direct, group) == (0, 5),
+        f"Unexpected direct/group reaction fanout: {direct}/{group}.",
+    )
+    require(
+        audit.get("all_delivered_or_read", True),
+        "A reaction remained in the inbox after the native recipients checked it.",
+    )
+    require(
+        audit["post_removal_reaction_recipients"] == 1
+        and audit.get("remaining_member_only", True),
+        "The relay admitted an update for the removed group member.",
+    )
+    return {
+        "direct_reaction_envelopes": direct,
+        "group_reaction_envelopes": group,
+        "post_removal_reaction_recipients": audit["post_removal_reaction_recipients"],
+    }
 
 
 def main():
+    default_backend_dir = Path(
+        os.environ.get("VIPI_BACKEND_DIR", str(SOURCE.parent / "vipi-backend"))
+    )
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--run-directory", required=True, type=Path)
-    parser.add_argument("--backend-python", default=sys.executable)
-    parser.add_argument("--mac", default="apple@macbook-pro")
+    parser.add_argument(
+        "--backend-dir",
+        type=Path,
+        default=default_backend_dir,
+        help="Path to the vipi-backend checkout (or set VIPI_BACKEND_DIR)",
+    )
+    parser.add_argument(
+        "--backend-python",
+        default=os.environ.get("VIPI_BACKEND_PYTHON", sys.executable),
+    )
+    parser.add_argument(
+        "--mac",
+        default=os.environ.get("VIPI_MAC_HOST"),
+        required=not bool(os.environ.get("VIPI_MAC_HOST")),
+        help="SSH destination for the macOS simulator host (or set VIPI_MAC_HOST)",
+    )
     parser.add_argument(
         "--ios-test-run",
         required=True,
@@ -772,12 +804,20 @@ def main():
         with ExitStack() as resources:
             pair.start(resources)
             final_reaction, remaining_member = journey(pair)
-    audit = relay_audit(pair.relay / "pair.sqlite", final_reaction, remaining_member)
+    audit = relay_audit(
+        args.backend_python,
+        pair.backend_script,
+        pair.relay / "pair.sqlite",
+        final_reaction,
+        remaining_member,
+    )
     write_json(
         pair.run / "RESULT.json",
         {
             "status": "passed",
             "revision": pair.revision,
+            "client_revision": pair.revision,
+            "backend_revision": pair.backend_revision,
             "stages": pair.stages,
             "ios_result_bundles": pair.mac_results,
             "android_emulator": args.android,

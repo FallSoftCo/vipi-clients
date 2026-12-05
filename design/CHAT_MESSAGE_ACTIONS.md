@@ -8,15 +8,13 @@ Swipe a message toward the trailing edge to reply. Mirror the direction in right
 
 Put a two-line quote above the composer with the author, a short snippet and a close button. Preserve the current draft and focus the same composer. The sent reply shows the quote just above its message text. Tapping the quote jumps to the original when it is in local history, with a brief highlight. If the original is unavailable, show the encrypted snippet and omit the jump. Use short media labels such as Photo or Voice message. Show the locally rendered quote when its original is available, so the quote follows the same Shallow or Deep setting as the conversation. The reply text stays the only part the main bubble tap speaks.
 
-[WhatsApp quote in the composer on Mobbin](https://mobbin.com/screens/31575490-2af7-4af7-9b50-b4bc98576910)
-
 ## Emoji reactions
 
 Use the message footer as a compact Message actions button. Keep delivery state and time visible and expose Reply and React through the platform accessibility menu. An opposite-direction swipe is a shortcut to the same menu. A short context hint can teach these actions without putting another toolbar above the composer.
 
 Anchor the quick emoji row to the selected bubble. Offer a few frequent reactions and a More action for the full picker. One tap applies a reaction. Choosing another replaces it. Choosing the active one clears it. In the thread, keep a compact pill next to the bubble. Tapping the pill opens the list of who reacted, with the current user’s reaction easy to change. A reaction event never enters the new-message, streak, autoplay or full-text-translation flow.
 
-[WhatsApp reaction tray on Mobbin](https://mobbin.com/screens/4ec6e62a-70da-4ba8-9105-3e9101684697) · [Signal reaction behavior](https://support.signal.org/hc/en-us/articles/360039929972-Message-Reactions)
+[Signal reaction behavior](https://support.signal.org/hc/en-us/articles/360039929972-Message-Reactions)
 
 ## Link previews
 
@@ -26,7 +24,7 @@ On iOS, the user can enable automatic requests for links they compose in Privacy
 
 The sender encrypts the preview with the message. The recipient renders the embedded snapshot and contacts the website only after tapping to open it. Show the domain derived from the actual URL in the preview card. Open the link in the system browser. The card should share width and contrast with its bubble, with no animation that moves other messages while history loads.
 
-[WhatsApp dismissible preview on Mobbin](https://mobbin.com/screens/50cfe56b-b253-41cc-8034-ec66fecf1154) · [Signal link preview settings](https://support.signal.org/hc/en-us/articles/360022474332-Link-Previews) · [Built for Mars Signal privacy teardown](https://builtformars.com/case-studies/creating-a-signal-account)
+[Signal link preview settings](https://support.signal.org/hc/en-us/articles/360022474332-Link-Previews) · [Built for Mars Signal privacy teardown](https://builtformars.com/case-studies/creating-a-signal-account)
 
 ## Gesture and accessibility checks
 

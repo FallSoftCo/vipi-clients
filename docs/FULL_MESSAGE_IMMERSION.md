@@ -55,7 +55,7 @@ Measure native paragraphs at the current width and text size, reserving sufficie
 
 The old store reviews have been withdrawn. The replacement must pass before resubmission:
 
-- Real friend and vBot journeys: input focus, keyboard, send, receive, persistence, invitation and navigation.
+- Real friend and group journeys: input focus, keyboard, send, receive, persistence, invitation and navigation.
 - Actual local translation across the 11 configured languages and all 110 directed pairs; retain inputs, outputs, errors, source detection and timing. Separate model execution from semantic quality.
 - Non-Latin transliteration, Chinese tone marks, underlying practice-text audio, completion and interruption.
 - Whole-screen hold/release, double-tap suppression of audio, scrolling, large text, RTL and accessibility actions.

@@ -8,8 +8,7 @@ messages aloud while the original chat stays available in the conversation.
 
 - Native iOS and Android clients with direct and group chats, quoted replies,
   link previews, emoji reactions and conversation streaks. Direct chats also
-  support photo, video and voice messages. Public availability is recorded
-  separately in the [release runbook](HUMAN_RELEASE.md).
+  support photo, video and voice messages.
 - FallSoft sign-in, private email, usernames and invitation links. People can
   connect without uploading their address book. One primary phone per account
   has an explicit replacement flow and peer identity-change notices.
@@ -50,8 +49,7 @@ for a missing model, a retryable failure and an undelivered message.
 ## Free accounts and privacy
 
 Ordinary chat is free and base access does not expire. Existing purchase
-rights, history and account references remain recoverable. Older paid flows
-remain documented in the [store reconciliation guide](STORE_RECONCILIATION.md).
+rights, history and account references remain recoverable on the service.
 
 The relay holds encrypted envelopes pending delivery, using a 72-hour
 deadline from the original send. A retry retains that deadline. Delivered
@@ -61,4 +59,4 @@ Vipi profile deletion is scoped to Vipi. The shared FallSoft account has
 its own lifecycle. Reporting must explain exactly what a person chooses
 to share. The service sends no message body in ordinary push hints. Review
 metadata retention, backup scope, identity processing and current company
-policies before publishing a privacy claim. [Human release checklist](HUMAN_RELEASE.md#distribute-review-and-publish)
+policies before publishing a privacy claim.

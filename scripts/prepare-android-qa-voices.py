@@ -1,21 +1,33 @@
 #!/usr/bin/env python3
-"""Drive the existing Google voice-download UI on Vipi's dedicated emulator only."""
+"""Drive the existing Google voice-download UI on a dedicated Android emulator."""
 
+import argparse
 import json
+import os
 from pathlib import Path
 import re
-import socket
 import subprocess
 import time
-import sys
 import xml.etree.ElementTree as ET
 
-assert socket.gethostname() == "ozzz-aosp"
-adb = ["/aosp/ozzz-android-toolchain/sdk/platform-tools/adb", "-s", "emulator-5620"]
+parser = argparse.ArgumentParser(description=__doc__)
+parser.add_argument("revision", nargs="?", default="001")
+parser.add_argument("--adb", default=os.environ.get("VIPI_ADB", "adb"))
+parser.add_argument(
+    "--serial",
+    default=os.environ.get("VIPI_ANDROID_SERIAL"),
+    help="Dedicated Android emulator serial (or set VIPI_ANDROID_SERIAL)",
+)
+parser.add_argument("--output", type=Path, default=None)
+args = parser.parse_args()
+if not args.serial:
+    raise SystemExit("Pass --serial <emulator-serial> or set VIPI_ANDROID_SERIAL.")
+assert args.revision.isdigit() and len(args.revision) == 3
+adb = [args.adb, "-s", args.serial]
 
 
-def shell(*args):
-    return subprocess.check_output(adb + ["shell", *args], text=True, timeout=45)
+def shell(*cmd):
+    return subprocess.check_output(adb + ["shell", *cmd], text=True, timeout=45)
 
 
 assert "sdk_gphone" in shell("getprop", "ro.product.model")
@@ -52,9 +64,11 @@ targets = [
     "Spanish (Spain)",
 ]
 receipt = []
-revision = sys.argv[1] if len(sys.argv) == 2 else "001"
-assert revision.isdigit() and len(revision) == 3
-path = Path(f"/aosp/development/vipi/artifacts/android-voice-downloads-{revision}.json")
+root = Path(__file__).resolve().parents[1]
+path = args.output or (
+    root / "artifacts" / f"android-voice-downloads-{args.revision}.json"
+)
+path.parent.mkdir(parents=True, exist_ok=True)
 # Caller has the voice language list open. If a single-language page is open,
 # return one level, rather than launching another unrelated activity.
 current = nodes()

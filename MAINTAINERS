@@ -1,0 +1,165 @@
+# Vipi Client Subsystems & Maintainers
+
+This file follows the Linux kernel `MAINTAINERS` convention: every file in the
+repository belongs to a clearly bounded subsystem with documented architectural
+invariants and explicit verification gates.
+
+## Global Organization Rules
+
+- **Mirrored Native Subsystems:** iOS (`ios/Vipi/<Subsystem>/`) and Android
+  (`android/app/src/main/java/co/fallsoft/vipi/<subsystem>/`) share identical
+  domain boundaries and conceptual naming while remaining 100% native.
+- **No Flat Dumping Grounds:** Zero `.swift` files live at `ios/Vipi/` root;
+  only the thin OS launcher anchor `MainActivity.kt` lives at Android package
+  root `co/fallsoft/vipi/`.
+- **File Size Ceiling:** Production source files stay <= 700 LOC (enforced by
+  `scripts/check-ios-structure.py` and `scripts/check-android-architecture.py`).
+- **Pure Fast-Test Cores:** Platform-independent domain logic lives in
+  `ios/VipiCore/` (macOS `swift test`) and `android/core/` (JVM `:core:test`,
+  `-Werror`).
+- **Debug Isolation:** All iOS qualification harnesses live under
+  `ios/Vipi/DebugQualification/` and compile out completely in `Release`.
+- **No Backend / Ops Here:** The private E2EE relay service and infrastructure
+  live in a separate private repository (`FallSoftCo/vipi-backend`).
+
+---
+
+## Subsystem Directory
+
+### APP ENTRY, NAVIGATION & SETTINGS
+F: ios/Vipi/App/
+F: android/app/src/main/java/co/fallsoft/vipi/MainActivity.kt
+F: android/app/src/main/java/co/fallsoft/vipi/app/
+N: Thin root entrypoints (`VipiApp.swift`, `MainActivity.kt`), inbox/home
+   navigation, onboarding, help, and third-party notices. `MainActivity` MUST
+   remain at FQCN `co.fallsoft.vipi.MainActivity` for launcher-shortcut ABI.
+T: python3 scripts/check-ios-structure.py && python3 scripts/check-android-architecture.py
+
+### AUTHENTICATION, ACCOUNT DELETION & INVITATIONS
+F: ios/Vipi/Auth/
+F: android/app/src/main/java/co/fallsoft/vipi/auth/
+F: ios/VipiClip/
+F: ios/InvitationShared/
+N: WorkOS AuthKit PKCE sign-in, session refresh serialization, device recovery,
+   app-only account deletion, and friend invitation links / App Clip.
+   `FALLSOFT_VIPI_PRODUCTION(...)` in `auth/Authentication.kt` is read by
+   `scripts/build-android-release.py`.
+
+### CRYPTOGRAPHY & ENCRYPTED STORAGE
+F: ios/Vipi/Crypto/
+F: android/app/src/main/java/co/fallsoft/vipi/crypto/
+F: ios/Vipi/Chat/MessageVault.swift
+F: ios/Vipi/Chat/MessageJournal.swift
+F: ios/Vipi/Chat/MessagingCore.swift
+N: Official `libsignal 0.105.0` bindings (PQXDH + Sealed Sender), `MessageVault`
+   (SQLite WAL + FULL sync + per-account Keychain/Keystore AES-256-GCM AEAD),
+   `DurableSignalStore`, security numbers, and media encryption.
+   Invariant: NEVER perform network awaits inside a vault transaction; NEVER
+   fall back to plaintext; ALWAYS commit ratchet advances atomically with
+   ciphertext or deduplication markers.
+   Android DAG rule: `crypto/` MUST NOT import `chat/`, `groups/`, `immersion/`,
+   or `app/`.
+
+### TRANSPORT & FOREGROUND EVENTS
+F: ios/Vipi/Transport/
+F: android/app/src/main/java/co/fallsoft/vipi/transport/
+N: Strict HTTPS REST client (loopback HTTP allowed in Debug only), ciphertext
+   transfer transport, authenticated WebSocket foreground hints, and link
+   preview fetching.
+
+### DIRECT CHAT SESSION & TIMELINE UI
+F: ios/Vipi/Chat/
+F: android/app/src/main/java/co/fallsoft/vipi/chat/
+N: Direct conversation session, sync, outgoing pipeline, history, streaks,
+   reactions, quoted replies, reporting, inbox, and direct chat UI.
+
+### GROUP MESSAGING (PROTOCOL, CRYPTO & UI)
+F: ios/Vipi/Groups/
+F: android/app/src/main/java/co/fallsoft/vipi/groups/
+F: docs/GROUPS_*.md
+F: docs/groups-approval-v1-fixtures.json
+N: Authenticated Signal group membership state machine, pairwise control &
+   sender-key encryption, encrypted group titles, operation recovery, and
+   group screens.
+
+### ENCRYPTED MEDIA & VOICE NOTES
+F: ios/Vipi/Media/
+F: android/app/src/main/java/co/fallsoft/vipi/media/
+N: Encrypted photo/video/voice upload & download repository, inline voice
+   recording, media pickers, playback, and private avatars.
+
+### ON-DEVICE IMMERSION & TRANSLATION
+F: ios/Vipi/Immersion/
+F: android/app/src/main/java/co/fallsoft/vipi/immersion/
+F: data/tutorial/
+N: Shallow (1 new word/message, persistent per-account plan) and Deep
+   (full-message) on-device translation using Apple Translation / Google ML Kit
+   (plus iOS ML Kit Swahili adapter), interactive bubbles, and tutorial.
+
+### TRANSLITERATION & READING GUIDES
+F: ios/Vipi/Readings/
+F: android/app/src/main/java/co/fallsoft/vipi/readings/
+F: data/readings/
+F: scripts/export-marked-chinese-readings.mjs
+F: scripts/check-client-reading-data.py
+N: Full-sentence Pinyin, Romaji (Kuromoji/Apple), Korean, Arabic, Hindi, and
+   Russian reading guides. Leaf subsystem: MUST NOT import `chat/`, `groups/`,
+   `transport/`, `auth/`, or `app/`.
+
+### SPEECH SYNTHESIS & WORD-TIMED PLAYBACK
+F: ios/Vipi/Speech/
+F: android/app/src/main/java/co/fallsoft/vipi/speech/
+F: android/app/src/main/cpp/
+F: android/vendor/espeak-ng/
+F: android/vendor/sonic/
+F: android/app/src/main/assets/speech/
+F: scripts/build-android-speech-data.py
+F: ios/package-swahili-speech.py
+N: Native AVSpeech/Android TTS with word-level highlighting plus bundled
+   eSpeak NG + Sonic offline fallback (JNI on Android, SPM on iOS; compiled
+   speech asset tree shared across both clients).
+   ABI invariant: `swahili_jni.cpp` exported symbols MUST match
+   `co.fallsoft.vipi.speech.SwahiliSpeech` + ProGuard `-keep` rules.
+
+### ENCRYPTED HISTORY BACKUPS
+F: ios/Vipi/Backup/
+F: android/app/src/main/java/co/fallsoft/vipi/backup/
+F: qa/backup/
+N: Cross-platform `.vipihistory` authenticated encrypted archive codec,
+   atomic staging import/export, and backup settings UI.
+
+### NOTIFICATIONS & APP EXTENSIONS
+F: ios/Vipi/Notifications/
+F: ios/VipiNotificationService/
+F: android/app/src/main/java/co/fallsoft/vipi/notifications/
+N: Opaque APNs/FCM wake handling, on-device preview decryption/redaction, and
+   WorkManager background inbox sync.
+   Android upgrade ABI invariant: `VipiApplication` MUST keep the custom
+   `WorkerFactory` mapping legacy `"co.fallsoft.vipi.InboxWorker"` to
+   `co.fallsoft.vipi.notifications.InboxWorker`.
+
+### DESIGN TOKENS & SHARED UI PRIMITIVES
+F: ios/Vipi/UI/
+F: android/app/src/main/java/co/fallsoft/vipi/ui/
+F: design/palette.json
+F: design/brand/
+F: scripts/sync-ios-palette.py
+N: Generated color palettes, typography/theme tokens, water ambient scene, and
+   brand marks. Leaf subsystem: MUST NOT import feature/session packages.
+
+### PURE PLATFORM-INDEPENDENT CORES
+F: ios/VipiCore/
+F: android/core/
+N: Zero-UIKit / zero-Android pure logic and fast sub-second unit tests.
+T: swift test --package-path ios/VipiCore --jobs 2
+T: scripts/build-android.sh :core:test
+
+### DEBUG & QUALIFICATION HARNESSES
+F: ios/Vipi/DebugQualification/
+F: android/app/src/main/java/co/fallsoft/vipi/debug/
+F: ios/VipiCryptoTests/
+F: ios/VipiUITests/
+F: android/app/src/test/
+F: android/app/src/androidTest/
+N: Strictly isolated `#if DEBUG` harnesses and automated test suites. Zero
+   `DebugQualification` symbols may ever compile into Release binaries.

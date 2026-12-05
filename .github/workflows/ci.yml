@@ -1,0 +1,83 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  hygiene-and-architecture:
+    name: Hygiene, Formatting & Architecture Gates
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+          cache: npm
+
+      - name: Install uv
+        uses: astral-sh/setup-uv@v5
+
+      - name: Install JS formatting tools
+        run: npm ci --ignore-scripts
+
+      - name: Run source, architecture, Python, JS, shell, website, and JNI checks
+        run: |
+          make check
+          python3 scripts/check-ios-structure.py --skip-swift-format
+          python3 scripts/check-android-architecture.py
+
+  android-jvm-and-build:
+    name: Android Format, JVM Tests, Lint & Debug APK
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: "21"
+
+      - uses: android-actions/setup-android@v3
+        with:
+          packages: "platforms;android-37 build-tools;36.0.0 ndk;29.0.14206865 cmake;3.22.1"
+
+      - uses: gradle/actions/setup-gradle@v4
+
+      - name: Check Kotlin formatting
+        working-directory: android
+        run: ./gradlew checkKotlinFormat
+
+      - name: Run fast JVM unit tests (:core and :app)
+        working-directory: android
+        run: ./gradlew :core:test :app:testDebugUnitTest
+
+      - name: Run Android Lint and assemble Debug APK
+        working-directory: android
+        run: ./gradlew :app:lintDebug :app:assembleDebug
+
+  ios-core-and-structure:
+    name: iOS VipiCore Tests, Swift Format & Structure
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Check iOS structure and swift-format
+        run: |
+          python3 scripts/check-ios-structure.py
+          make check-swift-format
+
+      - name: Run VipiCore SwiftPM unit tests
+        run: swift test --package-path ios/VipiCore --jobs 2

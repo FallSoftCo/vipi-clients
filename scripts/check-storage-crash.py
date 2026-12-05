@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Kill only Vipi's own emulator/simulator process while its debug transaction is armed.
 
-Run on OZZZ-OS for Android, or the Mac build host for iOS, after a successful build.
+Run after a successful debug build against a dedicated emulator or iOS simulator.
 The app uses a fresh synthetic account. This is process-crash, not power-loss proof.
 """
 
@@ -11,17 +11,25 @@ import json
 import os
 from pathlib import Path
 import signal
-import socket
 import subprocess
 import time
 
-parser = argparse.ArgumentParser()
+parser = argparse.ArgumentParser(description=__doc__)
 parser.add_argument("platform", choices=["android", "ios"])
 parser.add_argument("revision")
+parser.add_argument(
+    "--device",
+    default=None,
+    help="Dedicated Android serial (or VIPI_ANDROID_SERIAL) or iOS simulator UUID (or VIPI_IOS_SIMULATOR)",
+)
+parser.add_argument("--adb", default=os.environ.get("VIPI_ADB", "adb"))
+parser.add_argument("--apk", type=Path, default=None)
+parser.add_argument("--app", type=Path, default=None)
 args = parser.parse_args()
 assert args.revision.isdigit() and len(args.revision) == 3
 root = Path(__file__).resolve().parents[1]
 receipt = root / "artifacts" / f"storage-crash-{args.platform}-{args.revision}.json"
+receipt.parent.mkdir(parents=True, exist_ok=True)
 assert not receipt.exists(), "Use a fresh receipt revision"
 bundle = "co.fallsoft.vipi"
 result = {
@@ -51,15 +59,16 @@ def wait_for(read, accept):
 stop = None
 try:
     if args.platform == "android":
-        assert socket.gethostname() == "ozzz-aosp"
-        adb = "/aosp/ozzz-android-toolchain/sdk/platform-tools/adb"
-        device = "emulator-5620"
+        adb = args.adb
+        device = args.device or os.environ.get("VIPI_ANDROID_SERIAL")
+        if not device:
+            raise SystemExit("Pass --device <serial> or set VIPI_ANDROID_SERIAL.")
 
         def call(*values):
             return command(adb, "-s", device, *values)
 
         stop = lambda: call("shell", "am", "force-stop", bundle)
-        apk = root / "android/app/build/outputs/apk/debug/app-debug.apk"
+        apk = args.apk or (root / "android/app/build/outputs/apk/debug/app-debug.apk")
         result["artifactSHA256"] = hashlib.sha256(apk.read_bytes()).hexdigest()
         assert "Success" in call("install", "-r", str(apk))
         stop()
@@ -118,7 +127,11 @@ try:
         assert native.get("account") == probe["account"], "Stale receipt"
         result.update(device=device, termination="am force-stop")
     else:
-        device = "46CB569D-EA59-40E3-82CC-F4A0F36EDB87"
+        device = args.device or os.environ.get("VIPI_IOS_SIMULATOR")
+        if not device:
+            raise SystemExit(
+                "Pass --device <simulator-udid> or set VIPI_IOS_SIMULATOR."
+            )
 
         def call(*values):
             return command("xcrun", "simctl", *values)
@@ -126,7 +139,9 @@ try:
         stop = lambda: subprocess.run(
             ["xcrun", "simctl", "terminate", device, bundle], capture_output=True
         )
-        app = root / "build/ios/Build/Products/Debug-iphonesimulator/Vipi.app"
+        app = args.app or (
+            root / "build/ios/Build/Products/Debug-iphonesimulator/Vipi.app"
+        )
         result["artifactSHA256"] = hashlib.sha256(
             (app / "Vipi").read_bytes()
         ).hexdigest()

@@ -3,7 +3,7 @@
 This is a separately qualified upgrade. `VIPI_GROUPS_ENABLED=false` by default;
 all `/v1/groups` routes return `groups_not_available` (404) until deliberately
 enabled. It requires migration `20261119_02`; it does not change free one-to-one
-admission. No billing, trial, vBot, or server translation participates.
+admission. No billing, trial, or server translation participates.
 
 See [required authenticated membership](GROUPS_MEMBERSHIP_AUTH.md); the native
 approval chain and coordinator must be qualified before enablement.

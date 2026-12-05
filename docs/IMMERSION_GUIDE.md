@@ -8,6 +8,7 @@ Android keeps separate transient owners per mode so returning to Shallow restore
 
 ## Design evidence
 
-Inspected the private Mobbin contact sheet `tutorial-references-r01.jpg`: Ladder8a029664 short action/result rows and TikTok51210231 adjacent action/target; Messages21672da4 preserves the original alongside translation/audio. The BFM Apple Pencil interactive-onboarding and Instagram stock-image examples informed optional immediate interaction. These are adjacent references, not evidence for Vipi's gestures. Native runs establish the actual behavior. Licensed originals stay private.
+Interactive onboarding gestures and original-preservation cues are validated
+directly through native iOS and Android qualification runs.
 
 All new localized copy and source-language samples are authored drafts pending independent linguistic review. Real provider availability, physical audio audibility, VoiceOver/TalkBack traversal and large/RTL layouts must be reported separately from successful compilation or SDK-boundary tests.

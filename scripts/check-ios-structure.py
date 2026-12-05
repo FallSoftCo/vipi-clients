@@ -3,8 +3,10 @@
 
 from __future__ import annotations
 
+import argparse
 import json
 import re
+import shutil
 import subprocess
 import sys
 from pathlib import Path
@@ -47,19 +49,27 @@ def check_debug_qualification_guards(errors: list[str]) -> int:
         return 0
     for path in dq_files:
         first_non_empty = next(
-            (line.strip() for line in path.read_text(encoding="utf-8").splitlines() if line.strip()),
+            (
+                line.strip()
+                for line in path.read_text(encoding="utf-8").splitlines()
+                if line.strip()
+            ),
             "",
         )
         if not first_non_empty.startswith("#if DEBUG"):
             rel = path.relative_to(ROOT).as_posix()
-            errors.append(f"{rel} must begin with '#if DEBUG' (found: {first_non_empty!r})")
+            errors.append(
+                f"{rel} must begin with '#if DEBUG' (found: {first_non_empty!r})"
+            )
     return len(dq_files)
 
 
 def check_project_yml_paths(errors: list[str]) -> int:
     project_yml = IOS_DIR / "project.yml"
     checked = 0
-    for lineno, line in enumerate(project_yml.read_text(encoding="utf-8").splitlines(), 1):
+    for lineno, line in enumerate(
+        project_yml.read_text(encoding="utf-8").splitlines(), 1
+    ):
         match = re.match(r"^\s*(?:-\s*)?path:\s*([^\s#]+)", line)
         if not match:
             continue
@@ -67,7 +77,9 @@ def check_project_yml_paths(errors: list[str]) -> int:
         resolved = (IOS_DIR / raw).resolve()
         checked += 1
         if not resolved.exists():
-            errors.append(f"ios/project.yml:{lineno}: explicit path does not exist: {raw}")
+            errors.append(
+                f"ios/project.yml:{lineno}: explicit path does not exist: {raw}"
+            )
     if checked == 0:
         errors.append("No explicit paths found in ios/project.yml")
     return checked
@@ -81,7 +93,9 @@ def check_third_party_notices(errors: list[str]) -> int:
         return 0
     entries = json.loads(index_path.read_text(encoding="utf-8"))
     if not isinstance(entries, list) or not entries:
-        errors.append("ios/Vipi/ThirdPartyNotices/index.json must be a non-empty JSON list")
+        errors.append(
+            "ios/Vipi/ThirdPartyNotices/index.json must be a non-empty JSON list"
+        )
         return 0
     for idx, entry in enumerate(entries):
         entry_id = str(entry.get("id", f"index[{idx}]"))
@@ -89,7 +103,9 @@ def check_third_party_notices(errors: list[str]) -> int:
         filename = str(entry.get("file", ""))
         origin = str(entry.get("origin", ""))
         if not title.strip():
-            errors.append(f"ThirdPartyNotices/index.json entry {entry_id!r} has a blank title")
+            errors.append(
+                f"ThirdPartyNotices/index.json entry {entry_id!r} has a blank title"
+            )
         combined = f"{entry_id} {title} {filename} {origin}".lower()
         for retired in ("cld2", "immersion-starter-data", "immersion-starter"):
             if retired in combined:
@@ -111,7 +127,9 @@ def check_swift_format(errors: list[str]) -> int:
     swift_files = sorted(
         p
         for p in IOS_DIR.rglob("*.swift")
-        if ".build" not in p.parts and "Pods" not in p.parts and "DerivedData" not in p.parts
+        if ".build" not in p.parts
+        and "Pods" not in p.parts
+        and "DerivedData" not in p.parts
     )
     if not swift_files:
         errors.append("No Swift files found under ios/")
@@ -134,18 +152,28 @@ def check_swift_format(errors: list[str]) -> int:
         details = (proc.stderr or proc.stdout).strip().splitlines()
         sample = "\n  ".join(details[:20])
         suffix = f"\n  ... ({len(details) - 20} more)" if len(details) > 20 else ""
-        errors.append(f"swift-format lint --strict failed ({len(details)} diagnostic(s)):\n  {sample}{suffix}")
+        errors.append(
+            f"swift-format lint --strict failed ({len(details)} diagnostic(s)):\n  {sample}{suffix}"
+        )
     return len(swift_files)
 
 
 def main() -> int:
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument(
+        "--skip-swift-format",
+        action="store_true",
+        help="Skip xcrun swift-format lint (useful on non-macOS CI hosts)",
+    )
+    args = parser.parse_args()
     errors: list[str] = []
     check_no_root_swift_files(errors)
     app_count, max_loc, max_file = check_app_file_sizes(errors)
     dq_count = check_debug_qualification_guards(errors)
     yml_paths = check_project_yml_paths(errors)
     notice_count = check_third_party_notices(errors)
-    formatted_count = check_swift_format(errors)
+    run_swift_format = not args.skip_swift_format and shutil.which("xcrun") is not None
+    formatted_count = check_swift_format(errors) if run_swift_format else 0
 
     if errors:
         print("iOS structural check FAILED:", file=sys.stderr)

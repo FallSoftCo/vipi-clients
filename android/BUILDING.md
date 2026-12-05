@@ -1,9 +1,8 @@
-# Native Android source and build inputs
+# Native Android Source and Build Inputs
 
-Use the current source authority and existing Android environment described in
-`../docs/BUILD_ENVIRONMENTS.md`. Retired host commands in historical receipts
-are not current build instructions. Do not create a replacement QA VM or clear
-an existing app's data to reproduce a build.
+Build from a clean checkout with a compatible JDK and Android SDK. Do not clear
+a signed-in device's app data to reproduce a build; use isolated QA builds or a
+dedicated emulator.
 
 The checked-in wrapper pins Gradle 9.3.1 and its distribution SHA-256. The source
 pins AGP 9.1.1, Kotlin/Compose compiler 2.4.0 and R8 9.5.28. Android compilation

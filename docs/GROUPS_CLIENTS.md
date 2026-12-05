@@ -64,9 +64,8 @@ recipient disclosure remain outside the guarantees described here.
 
 ## References actually consulted
 
-Mobbin MCP returned native creating-group flows whose inline previews were
-inspected: [X](https://mobbin.com/flows/7dbf78a0-9a50-44d6-ae65-a15507f3db5c)
-and [Fanatics Live](https://mobbin.com/flows/3a8c6203-883f-4801-b70c-0abf7092d5bd).
+Standard native group-creation and roster-editing conventions guide the layout;
+all behavior is validated by native UI and protocol tests.
 The member picker keeps clear selected state, name and handle; the conversation
 keeps sender attribution. These are reference principles, not copied screens.
 

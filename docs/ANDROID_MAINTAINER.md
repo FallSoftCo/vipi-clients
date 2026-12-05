@@ -1,18 +1,17 @@
-# Vipi Android maintainer guide
+# Vipi Android Maintainer Guide
 
-Start from the private integrated source in the [maintenance guide](MAINTAINING_VIPI.md).
-Use the [release runbook](HUMAN_RELEASE.md) for shared QA, server
-deployment and store submission. This guide covers the Android build,
-measurement and publication steps.
+See [MAINTAINERS](../MAINTAINERS) and [MAINTAINING_VIPI.md](MAINTAINING_VIPI.md)
+for the 14-subsystem layout and architecture gates. This guide covers Android
+formatting, builds, instrumentation tests, and release verification.
 
 ## Format Kotlin
 
 From the repository root, run `scripts/build-android.sh formatKotlin` to
 format the app and core source sets, including JVM tests, instrumented tests
-and the four active Gradle Kotlin scripts. Run
+and the active Gradle Kotlin scripts. Run
 `scripts/build-android.sh checkKotlinFormat` for a read-only check that fails
 on differences. Both use ktfmt 0.64 with the four-space Kotlin language style
-and preserve unused imports. The first run resolves ktfmt from Maven Central.
+and remove unused imports automatically.
 Vendor sources, generated output and historical releases are outside these
 source sets.
 
@@ -171,9 +170,7 @@ visible handset behavior.
 
 Verify the current submitting track, app record, pending changes and managed
 publishing setting before sending anything for review. Record the original
-result and read it back if the response is interrupted. Use the
-[shared publication runbook](HUMAN_RELEASE.md) for submission and
-publication.
+result and read it back if the response is interrupted.
 
 [Play internal testing](https://support.google.com/googleplay/android-developer/answer/9845334)
 and [internal app sharing](https://support.google.com/googleplay/android-developer/answer/9844679)

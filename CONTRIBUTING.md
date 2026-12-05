@@ -1,101 +1,104 @@
-# Maintaining the source
+# Contributing to Vipi Clients
 
-Start from the private Git checkout and make changes on a review branch. The
-[maintainer map](docs/MAINTAINING_VIPI.md) shows which repository and module
-owns each part of the product. The [release runbook](docs/HUMAN_RELEASE.md)
-covers signing, production and store review separately.
+Thank you for contributing to Vipi! This repository holds the open-source
+**AGPL-3.0-only** native iOS and Android clients (`FallSoftCo/vipi-clients`).
+Read [MAINTAINERS](MAINTAINERS) first to see how both clients mirror a shared
+14-subsystem architecture and which invariants apply to your change.
 
-## Set up the local checks
+## Local Setup & Hygiene Checks
 
-Use Python 3.12, Node 22 with npm, uv, Bash, zsh and Make for the common checks.
-Use the checked-in Kotlin and Xcode toolchain instructions when working on the
-native apps.
+Install Python 3.12+, Node 22 (`npm`), `uv`, Bash, zsh, and GNU Make:
 
 ```sh
 npm ci --ignore-scripts
 make check
 ```
 
-The lockfile pins the website formatter. Make runs Ruff 0.15.13 and
-clang-format 23.1.5 through `uvx`. In an already provisioned environment,
-`RUFF` and `CLANG_FORMAT` can point to the same versions installed locally.
-No app account or deployment authority is needed for these checks.
+`make check` enforces:
+- Clean Git whitespace (`git diff --check`)
+- Pinned Chinese reading-data SHA-256 provenance (`scripts/check-client-reading-data.py`)
+- Client-source archive selection rules (`scripts/test-client-source-selection.py`)
+- **iOS structural invariants** (`scripts/check-ios-structure.py`): 14 subsystem folders, zero root `.swift` files, <= 700 LOC per app file, `#if DEBUG` isolation on `DebugQualification/`, `project.yml` path validity, and `ThirdPartyNotices` integrity
+- **Android architecture invariants** (`scripts/check-android-architecture.py`): 14 true subpackages, acyclic subsystem dependency DAG, pure JVM `:core`, canonical `strings.xml` (zero hashed `ui_*` keys), JNI/WorkManager/Manifest ABI parity, and <= 700 LOC per main file
+- Python formatting & syntax (`ruff 0.15.13` via `uvx`)
+- JNI C/C++ formatting (`clang-format 23.1.5` via `uvx`)
+- Shell & JS syntax checks and website asset checks
 
-## Format and check the code you change
+## Formatting Commands
 
-| Area | Apply formatting | Check without editing |
+| Area | Format in place | Check without editing |
 | --- | --- | --- |
-| Python services, tests and scripts | `make format-python` | `make check-python` |
-| Homepage HTML, CSS and JavaScript | `make format-website` | `make check-website` |
-| JavaScript developer tools | `make format-js` | `make check-js` |
-| Android JNI C and C++ | `make format-jni` | `make check-jni-format` |
-| Android app, core and tests | `make format-android` | `make check-android-format` |
-| Swift app, extension, library and tests | `make format-swift` on the native Mac | `make check-swift-format` on the native Mac |
+| Python build/check scripts | `make format-python` | `make check-python` |
+| Homepage HTML, CSS and JS | `make format-website` | `make check-website` |
+| JavaScript tools (`scripts/*.mjs`) | `make format-js` | `make check-js` |
+| Android JNI C / C++ | `make format-jni` | `make check-jni-format` |
+| Android Kotlin (`:app`, `:core`, tests) | `make format-android` | `make check-android-format` |
+| Swift (`ios/**/*.swift`, macOS) | `make format-swift` | `make check-swift-format` |
 
-Keep generated artifacts, vendored sources and historical release archives at
-their pinned bytes. Review formatting changes separately from behavior changes.
-Use `git diff --check` and review the staged diff before committing. For
-formatting-only work on a mature component, compare semantics and run the same
-tests you would run for a normal change to that component.
+## Coding & Maintenance Standards
 
-The website formatting command also refreshes content-based asset versions.
-New versioned references can start with `?v=0`. When adding or revising public
-copy, verify the loopback preview before preparing a publication.
+1. **Preserve subsystem boundaries:** Place new files in the matching subsystem folder on iOS and Android (see [MAINTAINERS](MAINTAINERS)). Keep files cohesive and under the 700-LOC ceiling.
+2. **Never break OS-upgrade ABIs:**
+   - Keep `MainActivity` at `co.fallsoft.vipi.MainActivity`.
+   - Keep `VipiApplication`'s `WorkerFactory` alias for legacy `"co.fallsoft.vipi.InboxWorker"`.
+   - Keep `android/app/src/main/cpp/swahili_jni.cpp` symbols synchronized with `co.fallsoft.vipi.speech.SwahiliSpeech` and `proguard-rules.pro`.
+   - Update `VipiNotificationService` shared paths in `ios/project.yml` whenever adding or splitting extension-shared Swift files.
+3. **Never leak `#if DEBUG` harnesses into Release builds:** Put all iOS UI/test harnesses under `ios/Vipi/DebugQualification/` guarded at line 1 by `#if DEBUG`.
+4. **Keep string keys human-readable:** Add new Android strings to the matching section of `android/app/src/main/res/values/strings.xml` with descriptive semantic names.
+5. **Prefer fast pure-core tests:** Put platform-independent logic and unit tests in `ios/VipiCore/` and `android/core/` (or `:app:testDebugUnitTest`) so tests run in under a second without an emulator or simulator.
+6. **Keep formatting commits separate from behavior changes**, and preserve pinned bytes on vendored sources (`android/vendor/espeak-ng`, `android/vendor/sonic`, `data/readings/chinese-ordinary.json`).
 
-## Run the relevant integration tests
+## Running Platform Tests
 
-- **Relay.** Run the existing suite with PostgreSQL 16 in a disposable
-  socket-only cluster. From an environment with the backend and test libraries
-  installed, run `mkdir -p build` and then
-  `make test-relay RUN_DIRECTORY=build/pg-qa-001`. The run directory itself
-  must be new. Use `PG_BIN=/path/to/postgresql/16/bin` if `pg_config` points
-  elsewhere. Use `PYTHON=/path/to/venv/bin/python` if needed. Read the JUnit
-  file and original cluster cleanup receipt in the chosen directory.
-- **Android.** Use the existing unit and instrumentation commands in the
-  [Android guide](docs/ANDROID_MAINTAINER.md). Use a dedicated emulator and
-  the isolated test app ID.
-- **iOS.** Use the native simulator build and named suites in the
-  [iOS guide](docs/IOS_MAINTAINER.md). Retain the `.xcresult` files.
-- **Message compatibility.** For changes to delivery, the wire format or
-  group membership, run the [paired native test](#run-the-paired-native-test).
+### iOS (macOS)
 
-Record the build commit, fixture scope, result and outstanding verification
-when handing off a change. Preserve original results after a timeout and
-inspect the current state before deciding whether a new run is safe.
+```sh
+# 1. Fast pure-Swift core tests (<1s)
+swift test --package-path ios/VipiCore --jobs 2
 
-## Run the paired native test
+# 2. Prepare libsignal + generate Vipi.xcworkspace
+python3 ios/prepare-libsignal.py --fetch
+LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 scripts/prepare-ios-project.sh
 
-Build both clients from the same private Git revision. Use a fresh iOS
-simulator and Android emulator. The test uses synthetic identities so it can
-register devices and create direct and group messages without a live account.
+# 3. Build and run simulator unit tests
+scripts/test-ios.sh --scheme VipiSimulator --action build
+scripts/test-ios.sh --scheme VipiSimulator --action test --only-testing VipiCryptoTests
+```
 
-1. On the native Mac, follow the [iOS simulator build](docs/IOS_MAINTAINER.md#run-the-simulator-tests)
-   for the normal `VipiSimulator` scheme. After booting the chosen simulator,
-   install `$OUT/DerivedData/Build/Products/Simulator-iphonesimulator/Vipi.app`
-   with `xcrun simctl install "$SIM_ID" /absolute/path/to/Vipi.app`. Keep the
-   original `.xctestrun` next to the build products. Record its absolute path,
-   the simulator UUID, and an existing private directory for Mac results.
-2. On system76, build and install the two isolated Android QA APKs described
-   in the [Android guide](docs/ANDROID_MAINTAINER.md#test-without-changing-a-users-account).
-   Set `QA_ANDROID_SERIAL` to that emulator's serial. The paired runner
-   invokes the instrumentation itself.
-3. On system76, use the backend test virtual environment. Choose an unused
-   loopback port on both hosts and a fresh three-digit Android run number.
-   Use your normal authorized Mac SSH route.
+See [docs/IOS_MAINTAINER.md](docs/IOS_MAINTAINER.md) for simulator and physical-device recipes.
+
+### Android
+
+```sh
+cd android
+./gradlew checkKotlinFormat :core:test :app:testDebugUnitTest :app:lintDebug :app:assembleDebug
+```
+
+For isolated emulator/device instrumentation APKs:
+
+```sh
+cd android
+./gradlew -PvipiQaAbi=arm64-v8a -PvipiSourceContextQualification=true \
+  :app:assembleDebug :app:assembleDebugAndroidTest
+```
+
+See [docs/ANDROID_MAINTAINER.md](docs/ANDROID_MAINTAINER.md) for emulator and physical-device recipes.
+
+### Cross-Platform Paired Native Relay E2E
+
+For changes to Signal wire formats, Sealed Sender, direct/group messaging, replies, reactions, or media transfer, run the paired native harness against a local relay checkout (`--backend-dir` / `VIPI_BACKEND_DIR`):
 
 ```sh
 mkdir -p build
-/path/to/backend-venv/bin/python scripts/test-native-chat-actions.py \
+python3 scripts/test-native-chat-actions.py \
+  --backend-dir "${VIPI_BACKEND_DIR:-../vipi-backend}" \
+  --backend-python "${VIPI_BACKEND_PYTHON:-python3}" \
+  --mac "${VIPI_MAC_HOST:?Set VIPI_MAC_HOST}" \
   --run-directory build/native-pair-001 --port 48948 \
   --android "$QA_ANDROID_SERIAL" --android-run 001 \
   --ios "$SIM_ID" --ios-test-run "$IOS_TEST_RUN" --ios-output "$IOS_OUTPUT"
 ```
 
-The runner starts its own loopback relay and forwards the port to both
-simulators. Read `RESULT.json`, the individual stage logs and the listed
-Mac result bundles. The journey covers encrypted direct and group messages,
-replies, reactions, link previews, direct media, and membership changes.
-It uses a local push capture. Separately verify visible notifications on the
-store-distributed builds as described in the [release runbook](docs/HUMAN_RELEASE.md).
-Keep the output private. For a new attempt after a failure, inspect the
-original stage and use a fresh simulator pair and run directory.
+## Security Issues
+
+Never open a public issue or PR for a security vulnerability. Follow [SECURITY.md](SECURITY.md).

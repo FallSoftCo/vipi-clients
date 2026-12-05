@@ -6,16 +6,20 @@ CLANG_FORMAT ?= $(UVX) --from clang-format==23.1.5 clang-format
 JNI_SOURCES = android/app/src/main/cpp/*.cpp android/app/src/main/cpp/*.c android/app/src/main/cpp/*.h
 PYTHON_SOURCES = ios/*.py scripts/*.py
 
-.PHONY: check check-source check-python check-website check-js check-shell check-jni-format check-android-format check-swift-format
-.PHONY: format-python format-website format-js format-jni format-android format-swift
+.PHONY: check check-source check-architecture check-python check-website check-js check-shell check-jni-format check-android-format check-swift-format
+.PHONY: format-python format-website format-js format-jni format-android format-swift test-core
 
-check: check-source check-python check-website check-js check-shell check-jni-format
+check: check-source check-architecture check-python check-website check-js check-shell check-jni-format
 
 check-source:
 	git diff --check
 	git diff --cached --check
 	$(PYTHON) scripts/check-client-reading-data.py
 	$(PYTHON) scripts/test-client-source-selection.py
+
+check-architecture:
+	$(PYTHON) scripts/check-ios-structure.py --skip-swift-format
+	$(PYTHON) scripts/check-android-architecture.py
 
 check-python:
 	$(RUFF) format --check $(PYTHON_SOURCES)
@@ -65,3 +69,7 @@ format-android:
 
 format-swift:
 	git ls-files -z -- 'ios/*.swift' | xargs -0 xcrun swift-format format --in-place --configuration ios/.swift-format
+
+test-core:
+	swift test --package-path ios/VipiCore --jobs 2
+	scripts/build-android.sh :core:test :app:testDebugUnitTest

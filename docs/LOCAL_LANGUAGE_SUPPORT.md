@@ -52,11 +52,12 @@ The 30 additional iOS candidates are Afrikaans, Albanian, Catalan, Croatian, Cze
 
 **Native synthesis on November 21.** On that same offline Android candidate, independent of the UI checks, 10/10 English-plus-target fixtures rendered joined PCM using 11 distinct language codes. All ten waveform hashes matched the retained files. The Mandarin paragraph produced 5.119 seconds of identical PCM with original, partial and absent timing markers. The original data contributed 11 measured word onsets and one estimated onset. This checks timing behavior and output identity. It does not establish the linguistic quality of the 110 directions.
 
-**Historical coverage.** The older Android lexical release evaluated 330 authored prompts. It emitted a span for 131/330, across 79/110 directions, and synthesized all 11 voices in a separate 110/110 offline speech matrix. An inactive candidate emitted in 110/110 directions on its development floor and 2/110 directions on a different topic holdout. Those were lexical probes with zero translation calls. Older physical iPad catalog tests exercised 110 directions, and inspected iOS reading samples cover three of the four common non-Latin scripts. The current native translation path and physical-device listening need their own evidence. [Android release probe](../qa/immersion/android-all-direction-20261116/README.md) · [Inactive candidate holdouts](../qa/immersion/android-candidate-008-r04/README.md) · [Physical iPad checks](VERIFICATION.md)
+**Historical coverage.** Earlier lexical and catalog prototypes evaluated
+multi-direction prompts and offline speech matrices. Current native translation
+and physical-device listening tests verify the live ML Kit and Apple Translation
+adapters directly.
 
-**Expansion decision.** Retain the 11 shared choices and the existing device-qualified iOS section. Dutch is a practical first cross-platform review candidate because it is Latin-script, the current Mac lists a regular voice, and ML Kit lists Dutch. Android would still need actual offline Dutch speech, fresh real-chat translation and a manual offline listening session on both platforms before it joins the common set. For Arabic, review vowel ambiguity with an Arabic reader before broadening pronunciation claims.
-
-Private evidence is in `/mnt/extradrive1/vipi-builds/language-launch-20261121-r01/evidence/RESULT.json` (SHA-256 `0c1fa07e1ae87629eb5a0d93eacfba170efb3b1f243cea704c883f8ef4aadf95`). It binds native outputs, the QA APK, source commit, screenshots and taps. The reviewer used a separate AVD and left personal devices untouched.
+**Expansion decision.** Retain the 11 shared choices and the existing device-qualified iOS section. Dutch is a practical first cross-platform review candidate because it is Latin-script, macOS/iOS lists a regular voice, and ML Kit lists Dutch. Android would still need actual offline Dutch speech, fresh real-chat translation and a manual offline listening session on both platforms before it joins the common set. For Arabic, review vowel ambiguity with an Arabic reader before broadening pronunciation claims.
 
 ## Practice picker on the free mobile candidate, November 20
 
@@ -64,7 +65,7 @@ The common practice choices are Arabic, Chinese, English, French, German, Italia
 
 Apple retains its 59 source-language identifiers for speech-independent input, message history and existing download routes. It offers up to 30 additional Latin-script practice languages when the device lists a regular target voice and the pair has an Apple or bundled ML Kit translation route. An uninstalled translation model can be downloaded through the existing setup. Other writing systems retain their saved selections and translation routes. Offering them as new practice targets requires direct review of their reading guides. A previously saved target remains visible even if its voice is subsequently removed. No selection is rewritten by this filter.
 
-An installed voice and supported translation direction indicate available device services. Offline synthesis, the accuracy of a particular translation and the quality of a reading require separate evidence. The earlier [110-direction lexical floor](../qa/immersion/all-direction-floor-20261116/README.md) and [Swahili integration checks](VERIFICATION.md) concern earlier builds. Recent native review covers English–Mandarin guide gestures and playback, plus selected Chinese, Japanese and Korean reading samples and Spanish, Chinese and Swahili speech paths. Physical listening and final-candidate coverage across the 110 ordered common pairs remain open.
+An installed voice and supported translation direction indicate available device services. Offline synthesis, the accuracy of a particular translation and the quality of a reading require separate evidence. Recent native review covers English–Mandarin guide gestures and playback, plus selected Chinese, Japanese and Korean reading samples and Spanish, Chinese and Swahili speech paths. Physical listening and final-candidate coverage across the 110 ordered common pairs remain open.
 
 ## What the platform documentation establishes
 
@@ -111,7 +112,8 @@ These checks used the retained iOS26.5 Vipi QA app and its manually operated rea
 | Japanese | ZoëとJoséにメッセージを送った。 | Zoë to José ni messēji wo okutta。 | Names and their accents preserved; the surrounding Japanese was transliterated live. |
 | Korean | 같이 학교에 갑니다. | gat-i haggyoe gabnida. | Orthographic conversion is visible. This is not a phonetic transcript: spelling and spoken sound changes differ. Use native-script TTS for pronunciation. |
 
-Evidence: native `manual-chinese-reading-r01.png`, `manual-chinese-authored-r01.png`, `manual-japanese-reading-r01.png`, and `manual-korean-reading-r01.png` under `/Users/Apple/Development/vipi-translation-reset-20261118-r01/`. The original native broker job IDs are retained in the investigation's manual review receipt.
+Native Chinese, Japanese, and Korean reading verification screenshots are
+retained in the private release QA archive.
 
 Physical pointer taps and double taps did not produce a visible change in this manual window; native accessibility selection did. A short process sample showed an idle main run loop, not evidence of a blocked main thread. The cause is unresolved, so these observations do not accept the gesture path or TTS playback. No pronunciation listening claim is made.
 

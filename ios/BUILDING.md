@@ -1,18 +1,15 @@
-# Native Apple source and dependencies
+# Native Apple Source and Dependencies
 
-New owner builds run on native `apple@macbook-pro` under the November 8 owner
-directive. Reconcile the existing VM migration receipts before using retained
-sources or artifacts; do not create new guest work or a replacement VM. Use a
-clean committed-source mirror, preserve native projects and accounts, and keep
-two compiler jobs. Check physical APFS capacity before restoring dependencies.
-Keep at least 1 GiB headroom in addition to measured operation size; a full
-source build needs its own larger admission.
+Build on a native macOS host with Xcode 26+, Swift 6, XcodeGen 2.46+, and
+CocoaPods 1.17+. Use a clean worktree and keep at least 1 GiB disk headroom in
+addition to build/dependency staging.
 
-The qualified project uses Xcode 26.6 (iOS Simulator 26.5), Swift 6, iOS deployment
-18.0, XcodeGen 2.46.0 and CocoaPods 1.17.0. Commit `Podfile.lock` and
-`Package.resolved`; never update them as part of a routine build. The Simulator
-configuration excludes the arm64-incompatible ML Kit binary adapters. It does
-not establish Apple Translation or ML Kit device inference capability.
+The qualified project uses Xcode 26.6, Swift 6, iOS deployment target 18.0,
+XcodeGen 2.46.0, and CocoaPods 1.17.0. Keep `Podfile.lock` and
+`Package.resolved` pinned; never update them as part of a routine build. The
+`Simulator` configuration excludes the arm64-incompatible ML Kit binary
+adapters. It does not establish Apple Translation or ML Kit device inference
+capability.
 
 ## libsignal source and native archive preparation
 
@@ -117,10 +114,8 @@ in `qa/release/mlkit-privacy-packaging-r01`; inspect the final signed export too
 
 ## Free edition tests
 
-The default Vipi and VipiSimulator schemes cover free friend chat and
-account-bound entitlement handling. The separate VipiStoreKitTests scheme
-preserves the historical paid-client scenarios and their local Xcode fixtures.
-Those scenarios assume checkout is enabled. The free edition disables checkout.
+The `Vipi` and `VipiSimulator` schemes cover free encrypted direct and group
+chat, on-device immersion, and account lifecycle testing.
 
 ## Swahili conversation qualification
 

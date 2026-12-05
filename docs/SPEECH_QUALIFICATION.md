@@ -14,7 +14,9 @@ User clarification, 2026-10-24: brief silence at language switches may help comp
 
 Native references: [Android audio focus](https://developer.android.com/media/optimize/audio-focus), [Apple interruptions](https://developer.apple.com/documentation/avfaudio/handling-audio-interruptions), [Apple spoken audio](https://developer.apple.com/documentation/avfaudio/avaudiosession/mode-swift.struct/spokenaudio).
 
-Mobbin inspected [Telegram's in-chat audio play control](https://mobbin.com/screens/015bba5b-a3bc-488d-91ee-916a9544cccd) and [TextNow's compact audio composer state](https://mobbin.com/screens/03929394-3e31-4e1b-8908-a2d24a76d8e9). The latter is a recording state, not evidence for playback behavior. Use familiar compact controls; neither reference proves mixed-language speech. Built for Mars [contextual interaction introduction](https://builtformars.com/ux-bites/drag-to-increase-font-size) informed placing Listen beside the message and teaching the word reveal in place; its advice is UX guidance, not an audio-quality result.
+Use familiar compact in-chat playback controls beside each message and teach
+the press-and-hold original reveal in place; native listening and timing tests
+establish actual mixed-language speech behavior.
 
 ## Measured experiment, 2026-10-24
 

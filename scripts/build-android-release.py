@@ -99,12 +99,22 @@ def main():
     parser.add_argument(
         "--signing-manifest",
         type=Path,
-        default=state / "android-signing-20261107/release-input-paths.json",
+        default=Path(
+            os.environ.get(
+                "VIPI_ANDROID_SIGNING_MANIFEST",
+                str(state / "android-signing/release-input-paths.json"),
+            )
+        ),
     )
     parser.add_argument(
         "--firebase-config",
         type=Path,
-        default=state / "firebase-20261107/google-services.json",
+        default=Path(
+            os.environ.get(
+                "VIPI_FIREBASE_CONFIG",
+                str(state / "firebase/google-services.json"),
+            )
+        ),
     )
     args = parser.parse_args()
     try:
