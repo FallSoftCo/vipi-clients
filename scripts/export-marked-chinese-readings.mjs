@@ -31,8 +31,7 @@ const patterns = PatternsNormal.filter((x) => x.priority === 1).map((x, order) =
 }));
 const reviewedBytes = fs.readFileSync(process.argv[3]);
 const reviewed = JSON.parse(reviewedBytes);
-if (reviewed.schema !== 'vipi-chinese-reviewed-words-1')
-  throw Error('Wrong reviewed word schema');
+if (reviewed.schema !== 'vipi-chinese-reviewed-words-1') throw Error('Wrong reviewed word schema');
 const words = [];
 for (const item of reviewed.words) {
   const phrase = patterns.find((x) => x.source === item.simplified);
