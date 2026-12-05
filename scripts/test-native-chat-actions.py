@@ -733,12 +733,12 @@ def relay_audit(
         f"Unexpected direct/group reaction fanout: {direct}/{group}.",
     )
     require(
-        audit.get("all_delivered_or_read", True),
+        audit["all_delivered_or_read"],
         "A reaction remained in the inbox after the native recipients checked it.",
     )
     require(
         audit["post_removal_reaction_recipients"] == 1
-        and audit.get("remaining_member_only", True),
+        and audit["only_remaining_member"],
         "The relay admitted an update for the removed group member.",
     )
     return {
