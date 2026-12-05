@@ -15,9 +15,7 @@ Vipi is an independent application and is not affiliated with Signal.
 
 On-device language identification and full-message translation use Google ML Kit.
 Its SDKs and platform-managed model preparation are governed by their respective
-terms; inference runs locally. Retained upstream CLD2 license copies describe
-historical source included in the corresponding-source archive, not the current
-runtime language identifier.
+terms; inference runs locally.
 
 Offline speech fallback uses eSpeak NG core 699e79690f23e2558d990a3a78b0050745b96932
 (GPL-3.0-or-later), its included Unicode/BSD/Apache components, and Sonic

@@ -18,19 +18,17 @@ import shutil
 import subprocess
 import tarfile
 
-TREES = ("android", "ios", "data/readings")
+TREES = ("android", "ios", "data/readings", "data/tutorial")
 FILES = (
     "CLIENT_SOURCE.md",
-    "vendor/cld2",
     "scripts/build-android.sh",
     "scripts/build-android-speech-data.py",
     "scripts/android-dependency-inventory.gradle",
     "scripts/collect-android-notices.py",
-    "scripts/collect-cld2-notices.py",
     "scripts/check-client-reading-data.py",
     "scripts/prepare-ios-project.sh",
     "scripts/prepare-client-source.py",
-    "language-packs/export_marked_chinese_readings.mjs",
+    "scripts/export-marked-chinese-readings.mjs",
     "qa/immersion/chinese-reading-upstream-r01/pinyin-pro-3.29.5.tgz",
     "qa/immersion/chinese-reading-upstream-r01/LICENSE.upstream",
     "qa/immersion/chinese-reading-upstream-r01/provenance.json",
@@ -45,10 +43,7 @@ FILES = (
     "qa/backup/format-v1.json",
     "qa/backup/history_v1.py",
 )
-FIXTURE_TREES = (
-    "qa/packs/signed-pack-fixtures",
-    "qa/immersion/installer-fixture-assets",
-)
+FIXTURE_TREES = ()
 EXCLUDED = frozenset(
     (
         "android/BUILDING.md",

@@ -43,34 +43,35 @@ class SourceSelectionTest(unittest.TestCase):
             "ios/Podfile.lock",
             "data/readings/chinese-ordinary.json",
             "data/readings/chinese-reviewed-words.json",
-            "language-packs/export_marked_chinese_readings.mjs",
+            "data/tutorial/coffee-lesson.json",
+            "scripts/export-marked-chinese-readings.mjs",
             "qa/immersion/chinese-reading-upstream-r01/pinyin-pro-3.29.5.tgz",
             "qa/immersion/chinese-reading-upstream-r01/LICENSE.upstream",
             "qa/backup/android-history-v1.vipihistory",
             "qa/immersion/speech.json",
             "scripts/build-android.sh",
             "scripts/prepare-ios-project.sh",
-            "vendor/cld2/NOTICE",
         ):
             self.assertIn(path, selected)
         self.assertFalse(
             any(
-                name.startswith(("data/immersion/", "data/lexical/", "data/examples/"))
+                name.startswith(
+                    (
+                        "data/immersion/",
+                        "data/lexical/",
+                        "data/examples/",
+                        "language-packs/",
+                        "vendor/cld2/",
+                    )
+                )
                 for name in selected
             )
         )
-        for name in selected:
-            if name.startswith("language-packs/"):
-                self.assertEqual(
-                    name, "language-packs/export_marked_chinese_readings.mjs"
-                )
 
     def test_runtime_readings_verify_without_any_translation_catalog(self):
         directory = ROOT / "data/readings"
         expected = READINGS["verify"](directory)
-        with tempfile.TemporaryDirectory(
-            prefix="vipi-reading-source-", dir=ROOT / "qa"
-        ) as temporary:
+        with tempfile.TemporaryDirectory(prefix="vipi-reading-source-") as temporary:
             isolated = pathlib.Path(temporary)
             for name in ("chinese-ordinary.json", "chinese-ordinary.provenance.json"):
                 (isolated / name).write_bytes((directory / name).read_bytes())
@@ -91,16 +92,10 @@ class SourceSelectionTest(unittest.TestCase):
         self.assertFalse(MODULE["selected_source"]("data/readings-private/key"))
 
     def test_old_release_cannot_be_exported_without_its_required_catalogs(self):
-        old_inputs = [
-            subprocess.check_output(
-                ["git", "show", "55a9f723f436f4252730c0a85358a9aa32080f8b:" + name],
-                cwd=ROOT,
-                text=True,
-            )
-            for name in ("android/app/build.gradle.kts", "ios/project.yml")
-        ]
+        old_android = 'from("../../data/immersion/catalog.json")'
+        old_ios = "resources: [../data/readings/chinese-ordinary.json, ../data/immersion/catalog.json]"
         with self.assertRaisesRegex(ValueError, "retired translation resources"):
-            MODULE["verify_provider_build_inputs"](*old_inputs)
+            MODULE["verify_provider_build_inputs"](old_android, old_ios)
 
 
 if __name__ == "__main__":

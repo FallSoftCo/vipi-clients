@@ -4,10 +4,10 @@ UVX ?= uvx
 RUFF ?= $(UVX) --from ruff==0.15.13 ruff
 CLANG_FORMAT ?= $(UVX) --from clang-format==23.1.5 clang-format
 JNI_SOURCES = android/app/src/main/cpp/*.cpp android/app/src/main/cpp/*.c android/app/src/main/cpp/*.h
-PYTHON_SOURCES = backend/vipi backend/tests ios/*.py scripts/*.py
+PYTHON_SOURCES = ios/*.py scripts/*.py
 
 .PHONY: check check-source check-python check-website check-js check-shell check-jni-format check-android-format check-swift-format
-.PHONY: format-python format-website format-js format-jni format-android format-swift test-relay
+.PHONY: format-python format-website format-js format-jni format-android format-swift
 
 check: check-source check-python check-website check-js check-shell check-jni-format
 
@@ -65,7 +65,3 @@ format-android:
 
 format-swift:
 	git ls-files -z -- 'ios/*.swift' | xargs -0 xcrun swift-format format --in-place --configuration ios/.swift-format
-
-test-relay:
-	@test -n "$(RUN_DIRECTORY)" || { printf 'Set RUN_DIRECTORY to a new local path.\n' >&2; exit 1; }
-	$(PYTHON) scripts/test-postgres.py --run-directory "$(RUN_DIRECTORY)" $(if $(PG_BIN),--pg-bin "$(PG_BIN)")

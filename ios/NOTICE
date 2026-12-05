@@ -11,11 +11,7 @@ This client uses Signal Messenger LLC’s libsignal, version 0.105.0,
 under AGPL-3.0-only: https://github.com/signalapp/libsignal/tree/v0.105.0
 Vipi is an independent application and is not affiliated with Signal.
 
-Local language identification uses Apple's NaturalLanguage framework. Earlier
-client revisions included CLD2 from the pinned pycld2 0.42 source, under Apache
-License 2.0. Copyright 2013 Google Inc. Its bundled upstream license and NOTICE
-preserve attribution and Vipi's two defined-behavior fixes. Historical source,
-patches and file hashes are retained in vendor/cld2.
+Local language identification uses Apple's NaturalLanguage framework.
 
 Vipi bundles 57 local speech profiles for its eSpeak NG fallback through the upstream Swift package,
 revision fd28f6460cc4cdf631528c8e2f7bd825747aac5c, under GPL version 3:

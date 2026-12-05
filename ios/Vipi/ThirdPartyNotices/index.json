@@ -1204,13 +1204,6 @@
     "origin": "libsignal and Rust dependencies"
   },
   {
-    "id": "171",
-    "title": "",
-    "file": "license-9397d3e89594ca5317d672d322d6b7be13f5e253067af2bafc0a2b7cff7b63d0.txt",
-    "sha256": "9397d3e89594ca5317d672d322d6b7be13f5e253067af2bafc0a2b7cff7b63d0",
-    "origin": "libsignal and Rust dependencies"
-  },
-  {
     "id": "172",
     "title": "GTMSessionFetcher",
     "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
@@ -1295,13 +1288,6 @@
     "origin": "Native SDK dependencies"
   },
   {
-    "id": "184",
-    "title": "",
-    "file": "license-409ab9dbe620071f3f6e3ebae674ba800eff86f4b7ea0db3beb68a353a2faa56.txt",
-    "sha256": "409ab9dbe620071f3f6e3ebae674ba800eff86f4b7ea0db3beb68a353a2faa56",
-    "origin": "Native SDK dependencies"
-  },
-  {
     "id": "185",
     "title": "workos-ios/LICENSE",
     "file": "license-c33f799eb6e0a36c1d683f2814daf0a107a505830f107a0f8dfd20a9870c2f51.txt",
@@ -1377,26 +1363,5 @@
     "file": "license-824f6069c5a59b0c1650d0fb9f8d091866c6019eb761c8e658dfc03f001eabd2.txt",
     "sha256": "824f6069c5a59b0c1650d0fb9f8d091866c6019eb761c8e658dfc03f001eabd2",
     "origin": "Pinned MIT upstream source/exporter retained in qa/immersion/chinese-reading-upstream-r01; exact data/readings/chinese-ordinary.json is bundled, with native port in ChineseFullReading.swift."
-  },
-  {
-    "id": "immersion-starter-data",
-    "title": "Immersion language data — JMdict, Wiktionary and project adaptations",
-    "file": "immersion-starter-notice-40b375c220742b2c8b95691cbda864e9d9e7cf1fcdda56e61829bae206fd7e62.txt",
-    "sha256": "40b375c220742b2c8b95691cbda864e9d9e7cf1fcdda56e61829bae206fd7e62",
-    "origin": "data/immersion/NOTICE.txt; official CC BY-SA 4.0 legalcode.txt; directional provenance in language-packs/directional-dictionary-007/inputs"
-  },
-  {
-    "id": "cld2-license",
-    "title": "CLD2 — Apache 2.0 license",
-    "file": "cld2-license-877c66283a889b5bb8bd6183f35d1af134f13e6b9a70032fae092b6bb522745c.txt",
-    "sha256": "877c66283a889b5bb8bd6183f35d1af134f13e6b9a70032fae092b6bb522745c",
-    "origin": "vendor/cld2/LICENSE"
-  },
-  {
-    "id": "cld2-notice",
-    "title": "CLD2 — copyright and modifications",
-    "file": "cld2-notice-82d35484ccc2c0a73342ffed2855330d5d15b7011cbfa426f9cf65fb5a54a04e.txt",
-    "sha256": "82d35484ccc2c0a73342ffed2855330d5d15b7011cbfa426f9cf65fb5a54a04e",
-    "origin": "vendor/cld2/NOTICE"
   }
 ]
