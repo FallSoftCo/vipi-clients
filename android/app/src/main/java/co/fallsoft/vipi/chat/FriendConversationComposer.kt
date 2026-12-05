@@ -1,0 +1,333 @@
+package co.fallsoft.vipi.chat
+
+import androidx.compose.foundation.ScrollState
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.ArrowUpward
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.key
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
+import co.fallsoft.vipi.immersion.SpeechPreparationHelp
+import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.media.MediaComposer
+import co.fallsoft.vipi.media.VoiceComposer
+import co.fallsoft.vipi.notifications.ReplyNotificationCard
+import co.fallsoft.vipi.notifications.ReplyNotificationEducation
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.vipiTextFieldColors
+import java.util.UUID
+
+@Composable
+internal fun FriendConversationComposer(
+    chat: ChatSession,
+    peer: UUID,
+    photoOwner: UUID?,
+    photoRepository: AttachmentRepository?,
+    source: String,
+    target: String,
+    translation: ConversationTranslation?,
+    switcher: PracticeLanguageSwitcher,
+    speech: SpeechPlayback,
+    warmups: Map<String, String>,
+    draftActions: MessageActionDraft,
+    author: (UUID) -> String,
+    notificationEducation: ReplyNotificationEducation?,
+    onNotificationPermission: () -> Unit,
+    text: String,
+    onTextChange: (String) -> Unit,
+    loaded: Boolean,
+    blocked: Boolean,
+    blockBusy: Boolean,
+    voiceActive: Boolean,
+    onVoiceActiveChange: (Boolean) -> Unit,
+    rejectedDraftEdit: Boolean,
+    onRejectedDraftEditChange: (Boolean) -> Unit,
+    messageTooLong: Boolean,
+    showVoiceHelp: Boolean,
+    error: String?,
+    onErrorChange: (String?) -> Unit,
+    compact: Boolean,
+    footerMaxHeight: Dp,
+    minimumComposerHeight: Dp,
+    composerMaxHeight: Dp,
+    composerStatusScroll: ScrollState,
+    inputFocus: FocusRequester,
+    onComposingChange: (Boolean) -> Unit,
+    onConfirmBlock: () -> Unit,
+    onShowSecurityNumber: () -> Unit,
+    onBack: () -> Unit,
+    sendMedia: suspend (AttachmentManifest, () -> Unit) -> Unit,
+    onSendText: () -> Unit,
+) {
+    val context = LocalContext.current
+    // Scaffold measures bars independently. Keep the complete footer
+    // below the measured toolbar, even with a multiline draft and IME.
+    Column(
+        Modifier.heightIn(max = footerMaxHeight)
+            .background(MaterialTheme.colorScheme.background)
+            .navigationBarsPadding()
+            .imePadding()
+    ) {
+        Column(
+            Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(composerStatusScroll)
+        ) {
+            if (!blocked && !voiceActive) {
+                val quote = draftActions.features.reply
+                val original =
+                    remember(chat.revision, quote) {
+                        quote?.let { chat.quoteTarget(peer, it.message, it.sender) }
+                    }
+                val shown = original?.let {
+                    translation?.state(it.id.toString(), it.text)?.value?.practiceText ?: it.text
+                }
+                ActionComposer(
+                    draftActions,
+                    text,
+                    chat.streakVault?.autoLinks() == true,
+                    author,
+                    shown,
+                )
+            }
+            if (notificationEducation != null)
+                ReplyNotificationCard(
+                    notificationEducation,
+                    chat.notificationPreviews,
+                    onNotificationPermission,
+                )
+            if (rejectedDraftEdit || messageTooLong)
+                Text(
+                    stringResource(
+                        if (rejectedDraftEdit) R.string.draft_edit_too_large
+                        else R.string.bot_message_too_long
+                    ),
+                    color = MaterialTheme.colorScheme.error,
+                    fontSize = 14.sp,
+                    modifier =
+                        Modifier.padding(horizontal = 18.dp).testTag("message-length-notice"),
+                )
+            switcher.downloadingNames?.let { names ->
+                Row(
+                    Modifier.padding(horizontal = 18.dp, vertical = if (compact) 2.dp else 6.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                    Text(
+                        stringResource(R.string.downloading_named_languages, names),
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            switcher.errorNotice?.let { notice ->
+                TextButton(
+                    onClick = {
+                        switcher.requestModels(
+                            setOf(source, target) + translation?.missingInputLanguages.orEmpty()
+                        )
+                    }
+                ) {
+                    Text(notice, color = MaterialTheme.colorScheme.error)
+                }
+            }
+            if (
+                translation?.preparationFailed == true &&
+                    switcher.downloadingNames == null &&
+                    switcher.errorNotice == null
+            )
+                TextButton(
+                    onClick = {
+                        switcher.requestModels(
+                            setOf(source, target) + translation.missingInputLanguages
+                        )
+                    }
+                ) {
+                    Text(stringResource(R.string.lookup_download))
+                }
+            if (showVoiceHelp || speech.state == SpeechState.UNAVAILABLE)
+                SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
+            if (speech.state != SpeechState.UNAVAILABLE)
+                speech.error?.let {
+                    Text(
+                        it,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier =
+                            Modifier.padding(
+                                horizontal = 18.dp,
+                                vertical = if (compact) 0.dp else 8.dp,
+                            ),
+                    )
+                }
+            // A failed security check must not hide the current connection or
+            // persistence explanation. Keep both distinct current failures
+            // in the same bounded status area, with transport recovery first.
+            listOfNotNull(chat.notice, error).distinct().forEach {
+                Text(
+                    it,
+                    fontSize = 14.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier =
+                        Modifier.padding(
+                            horizontal = 18.dp,
+                            vertical = if (compact) 0.dp else 8.dp,
+                        ),
+                )
+            }
+            if (chat.needsDeviceRecovery)
+                TextButton(onClick = onBack, modifier = Modifier.padding(horizontal = 8.dp)) {
+                    Text(stringResource(R.string.device_recovery_connect_action))
+                }
+            if (peer in chat.peersNeedingRecovery)
+                TextButton(
+                    onClick = onShowSecurityNumber,
+                    modifier = Modifier.padding(horizontal = 8.dp),
+                ) {
+                    Text(stringResource(R.string.security_review_changed_action))
+                }
+        }
+        if (blocked)
+            Row(
+                Modifier.fillMaxWidth().padding(16.dp).testTag("conversation-blocked"),
+                horizontalArrangement = Arrangement.Center,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(stringResource(R.string.chat_blocked_banner), fontSize = 14.sp)
+                TextButton(onClick = onConfirmBlock, enabled = !blockBusy) {
+                    Text(stringResource(R.string.chat_unblock_action))
+                }
+            }
+        else {
+            Row(
+                Modifier.fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = if (compact) 0.dp else 8.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                if (!voiceActive) {
+                    if (photoRepository != null) {
+                        key(chat, photoOwner, peer) {
+                            MediaComposer(
+                                photoRepository,
+                                chat.name(peer),
+                                text,
+                                loaded &&
+                                    chat.ready &&
+                                    peer !in chat.peersNeedingRecovery &&
+                                    !messageTooLong,
+                                checkPeer = { chat.requirePeerMedia(peer) },
+                                send = sendMedia,
+                                onError = { onErrorChange(ChatSession.explanation(context, it)) },
+                            )
+                        }
+                    }
+                    OutlinedTextField(
+                        text,
+                        { value ->
+                            if (!loaded) return@OutlinedTextField
+                            if (
+                                value.toByteArray(Charsets.UTF_8).size >
+                                    ConversationHistory.MAX_DRAFT_BYTES
+                            ) {
+                                onRejectedDraftEditChange(true)
+                                return@OutlinedTextField
+                            }
+                            // Selection/restoration can echo the unchanged value
+                            // after a rejected paste. Keep its reason until an
+                            // accepted content change actually replaces that draft.
+                            if (value != text) onRejectedDraftEditChange(false)
+                            if (value != text) chat.composerActivity(peer, value.isNotBlank())
+                            onTextChange(value)
+                            try {
+                                chat.saveCompose(value, peer)
+                            } catch (_: Exception) {
+                                onErrorChange(context.getString(R.string.chat_draft_save_failed))
+                            }
+                        },
+                        colors = vipiTextFieldColors(),
+                        enabled = loaded,
+                        textStyle =
+                            MaterialTheme.typography.bodyLarge.copy(
+                                textDirection = TextDirection.Content
+                            ),
+                        placeholder = { Text(stringResource(R.string.message_hint)) },
+                        maxLines = 6,
+                        shape = RoundedCornerShape(24.dp),
+                        modifier =
+                            Modifier.weight(1f)
+                                .focusRequester(inputFocus)
+                                .heightIn(min = minimumComposerHeight, max = composerMaxHeight)
+                                .onFocusChanged { onComposingChange(it.isFocused) }
+                                .testTag("message-input"),
+                    )
+                    if (text.isNotBlank() || photoRepository == null)
+                        FilledIconButton(
+                            onClick = onSendText,
+                            enabled =
+                                loaded &&
+                                    chat.ready &&
+                                    peer !in chat.peersNeedingRecovery &&
+                                    text.isNotBlank() &&
+                                    !messageTooLong,
+                            modifier = Modifier.size(48.dp).testTag("message-send"),
+                        ) {
+                            Icon(
+                                Icons.Outlined.ArrowUpward,
+                                stringResource(R.string.send_message),
+                            )
+                        }
+                }
+                if (text.isBlank() && photoRepository != null)
+                    key(chat, photoOwner, peer) {
+                        VoiceComposer(
+                            requireNotNull(chat.voiceDrafts),
+                            peer,
+                            loaded &&
+                                chat.ready &&
+                                peer !in chat.peersNeedingRecovery &&
+                                !chat.needsReauthentication,
+                            checkPeer = { chat.requirePeerMedia(peer) },
+                            send = sendMedia,
+                            onActive = onVoiceActiveChange,
+                            onError = { onErrorChange(ChatSession.explanation(context, it)) },
+                        )
+                    }
+            }
+        }
+    }
+}

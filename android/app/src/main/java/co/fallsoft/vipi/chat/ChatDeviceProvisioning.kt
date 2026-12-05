@@ -1,0 +1,287 @@
+package co.fallsoft.vipi.chat
+
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.app.LaunchFeedback
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.DeviceRecovery
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.crypto.SignalKeys
+import co.fallsoft.vipi.immersion.HoldEducation
+import co.fallsoft.vipi.speech.PrivateSpeechCache
+import co.fallsoft.vipi.transport.ServiceFailure
+import java.util.Base64
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+internal fun ChatSession.scheduleChatFeaturesRefresh() {
+    val device = eventDevice() ?: return
+    val now = android.os.SystemClock.elapsedRealtime()
+    if (chatFeatureDevice == device.id && now < nextChatFeatureRefresh) return
+    chatFeatureDevice = device.id
+    nextChatFeatureRefresh = now + 5 * 60_000L
+    sessionMediaScope.launch {
+        try {
+            val result =
+                sessionRequest(
+                    "PUT",
+                    "/v1/devices/chat-features",
+                    JSONObject().put("version", 1),
+                    device,
+                )
+            if (result.optInt("version") == 1 && eventDevice() == device)
+                nextChatFeatureRefresh =
+                    android.os.SystemClock.elapsedRealtime() + 3L * 24 * 60 * 60_000
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            /* Retry on a later ordinary sync; text remains available on legacy servers. */
+        }
+    }
+}
+
+internal fun ChatSession.scheduleMediaRegistration() {
+    val device = eventDevice() ?: return
+    if (sessionMediaTransport == null || registeringMedia || registeredMediaDevice == device.id)
+        return
+    registeringMedia = true
+    sessionMediaScope.launch {
+        try {
+            val result =
+                sessionRequest(
+                    "PUT",
+                    "/v1/media/capability",
+                    JSONObject().put("version", 1),
+                    device,
+                )
+            if (result.optInt("version") == 1 && eventDevice() == device)
+                registeredMediaDevice = device.id
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            /* Older services support text. Retry on the next session start. */
+        } finally {
+            registeringMedia = false
+        }
+    }
+}
+
+internal suspend fun ChatSession.provisionDeviceAndKeys() {
+    val activeCore = sessionCore ?: return
+    val store = sessionVault ?: return
+    if (!ready) {
+        val result =
+            sessionRequest(
+                "POST",
+                "/v1/devices",
+                JSONObject()
+                    .put("device_id", activeCore.device.id)
+                    .put("secret", activeCore.device.secret),
+            )
+        check(
+            result.getBoolean("active") &&
+                UUID.fromString(result.getString("id")) == activeCore.device.id
+        )
+        store.transaction {
+            store.put(
+                "local",
+                "registered-device",
+                activeCore.device.id.toString().toByteArray(Charsets.UTF_8),
+            )
+        }
+        ready = true
+    }
+    scheduleMediaRegistration()
+    scheduleChatFeaturesRefresh()
+    val inventory = sessionRequest("GET", "/v1/keys", device = activeCore.device)
+    val hasPending = store.transaction { store.get("key-directory", "pending") != null }
+    if (hasPending || inventory.getInt("remaining") < 10) {
+        val publication = activeCore.keys.publication(System.currentTimeMillis())
+        val result = sessionRequest("PUT", "/v1/keys", publication, activeCore.device)
+        activeCore.keys.published(result.getInt("revision"))
+    }
+    if (sessionCore === activeCore && ready) keysProvisionedDevice = activeCore.device.id
+}
+
+internal suspend fun ChatSession.ensureKeysProvisionedIfNeeded() {
+    if (!ready || isSessionClosed) return
+    val active = sessionCore ?: return
+    if (keysProvisionedDevice != active.device.id) provisionDeviceAndKeys()
+}
+
+internal suspend fun ChatSession.runDeviceReplacement() {
+    if (isSessionClosed || busy || !needsDeviceRecovery) return
+    busy = true
+    ready = false
+    keysProvisionedDevice = null
+    notice = null
+    recoveryNeedsSignIn = false
+    try {
+        syncDone?.await()
+        while (historyBusy) {
+            historyDone?.await()
+            ensureSessionOpen()
+        }
+        val old = requireNotNull(sessionCore)
+        val store = requireNotNull(sessionVault)
+        PrivateSpeechCache.erase(appContext)
+        val next = DeviceRecovery.candidate(store, old.device)
+        val result =
+            sessionRequest(
+                "POST",
+                "/v1/devices",
+                JSONObject()
+                    .put("device_id", next.id)
+                    .put("secret", next.secret)
+                    .put("replace_active", true),
+            )
+        check(result.getBoolean("active") && UUID.fromString(result.getString("id")) == next.id)
+        DeviceRecovery.commit(store, old.device, next)
+        groups?.close()
+        groups = null
+        groupProtocolChecked = false
+        feedback = LaunchFeedback(store)
+        holdEducation = HoldEducation(store)
+        sessionCore = MessagingCore(store)
+        groups = createGroupSession(store.account, store, requireNotNull(sessionCore))
+        ready = true
+        needsDeviceRecovery = false
+        checkInboxProtocol()
+        provisionDeviceAndKeys()
+        reloadSession()
+        notice = appContext.getString(R.string.device_recovery_connected_notice)
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        if (
+            error is Authentication.SignInRequired ||
+                error is ServiceFailure &&
+                    error.code in setOf("recent_sign_in_required", "sign_in_required")
+        )
+            recoveryNeedsSignIn = true
+        if (error is ServiceFailure && error.code == "device_revoked") {
+            // The pending candidate was displaced after an uncertain earlier success.
+            // A further takeover needs another explicit user confirmation with a new candidate.
+            sessionVault?.transaction { sessionVault?.remove("local", "replacement-device") }
+        }
+        notice = ChatSession.explanation(appContext, error)
+    } finally {
+        busy = false
+    }
+    if (ready) synchronize()
+}
+
+internal suspend fun ChatSession.ensureSenderCertificateFor(activeCore: MessagingCore) {
+    if (activeCore.keys.cachedSenderCertificate(System.currentTimeMillis()) != null) return
+    ensureKeysProvisionedIfNeeded()
+    val response =
+        try {
+            sessionRequest("GET", "/v1/sender-certificate", device = activeCore.device)
+        } catch (error: ServiceFailure) {
+            if (error.code == "prekeys_required") {
+                keysProvisionedDevice = null
+                provisionDeviceAndKeys()
+                sessionRequest("GET", "/v1/sender-certificate", device = activeCore.device)
+            } else {
+                throw error
+            }
+        }
+    val certBytes = Base64.getDecoder().decode(response.getString("certificate"))
+    val expiresMs = response.getLong("expires_ms")
+    activeCore.keys.saveSenderCertificate(certBytes, expiresMs)
+}
+
+internal suspend fun ChatSession.establishPeerSession(peer: UUID) {
+    val activeCore = sessionCore ?: return
+    val store = sessionVault ?: return
+    if (activeCore.hasSession(peer)) return
+    val requestID = store.transaction {
+        store.get("pending-claim", peer.toString())?.let {
+            UUID.fromString(it.toString(Charsets.UTF_8))
+        }
+            ?: UUID.randomUUID().also {
+                store.put(
+                    "pending-claim",
+                    peer.toString(),
+                    it.toString().toByteArray(Charsets.UTF_8),
+                )
+            }
+    }
+    try {
+        val response =
+            sessionRequest(
+                "POST",
+                "/v1/people/$peer/keys",
+                JSONObject().put("request_id", requestID),
+                activeCore.device,
+            )
+        activeCore.keys.establish(peer, requestID, response)
+        store.transaction { store.remove("pending-claim", peer.toString()) }
+    } catch (error: ServiceFailure) {
+        if (error.status == 410)
+            store.transaction { store.remove("pending-claim", peer.toString()) }
+        throw error
+    }
+}
+
+internal suspend fun ChatSession.fetchPeerRecoveryPreview(peer: UUID): SignalKeys.RecoveryPreview {
+    val activeCore = sessionCore ?: throw ServiceFailure(0, "device_not_ready")
+    val store = requireNotNull(sessionVault)
+    check(ready && peer !in blockedPeers)
+    while (historyBusy) {
+        historyDone?.await()
+        ensureSessionOpen()
+    }
+    val id = store.transaction {
+        store.get("pending-recovery", peer.toString())?.let {
+            UUID.fromString(it.toString(Charsets.UTF_8))
+        }
+            ?: UUID.randomUUID().also {
+                store.put("pending-recovery", peer.toString(), it.toString().toByteArray())
+            }
+    }
+    try {
+        val response =
+            sessionRequest(
+                "POST",
+                "/v1/people/$peer/keys",
+                JSONObject().put("request_id", id),
+                activeCore.device,
+            )
+        return activeCore.keys.previewRecovery(peer, id, response)
+    } catch (error: ServiceFailure) {
+        if (error.status == 410 || error.code == "recipient_identity_changed")
+            store.transaction { store.remove("pending-recovery", peer.toString()) }
+        throw error
+    }
+}
+
+internal suspend fun ChatSession.commitPeerRecovery(compared: SignalKeys.RecoveryPreview) {
+    val activeCore = sessionCore ?: throw ServiceFailure(0, "device_not_ready")
+    check(ready && compared.peer !in blockedPeers)
+    // Same claim replay checks that this is still the active directory device.
+    val response =
+        sessionRequest(
+            "POST",
+            "/v1/people/${compared.peer}/keys",
+            JSONObject().put("request_id", compared.requestID),
+            activeCore.device,
+        )
+    while (historyBusy) {
+        historyDone?.await()
+        ensureSessionOpen()
+    }
+    require(
+        requireNotNull(sessionVault).transaction {
+            requireNotNull(sessionVault)
+                .get("pending-recovery", compared.peer.toString())
+                ?.toString(Charsets.UTF_8)
+        } == compared.requestID.toString()
+    )
+    activeCore.keys.confirmRecovery(compared, response)
+    peersNeedingRecovery = peersNeedingRecovery - compared.peer
+    notice = appContext.getString(R.string.security_encryption_updated_notice)
+    reloadSession()
+    synchronize()
+}

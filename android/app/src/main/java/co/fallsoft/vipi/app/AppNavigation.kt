@@ -1,0 +1,163 @@
+package co.fallsoft.vipi.app
+
+import android.content.Context
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.DeletionTransport
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.immersion.LocalTranslation
+import co.fallsoft.vipi.transport.ChatTransport
+import co.fallsoft.vipi.transport.ForegroundInboxEvents
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+
+/** Top-level UI destinations navigated by [VipiModel]. */
+enum class Screen {
+    WELCOME,
+    LANGUAGE,
+    TUTORIAL,
+    ACCOUNT,
+    HOME,
+    SETTINGS,
+    NEW_CHAT,
+    GROUPS,
+    LANGUAGE_DOWNLOAD,
+    CONVERSATION,
+    PROFILE,
+    DELETE_ACCOUNT,
+    BACKUP,
+    LICENSES,
+    HELP,
+}
+
+/** Constructor-only external boundaries for native workflow qualification. */
+internal interface VipiWorkflowBoundary {
+    fun transport(authentication: Authentication, userID: String): ChatTransport
+
+    fun requestPush(context: Context, registration: Boolean)
+
+    fun cancelPush(context: Context)
+
+    fun foregroundEvents(
+        scope: CoroutineScope,
+        authentication: Authentication,
+        chat: ChatSession,
+    ): ForegroundInboxEvents
+
+    fun deletionTransport(authentication: Authentication): DeletionTransport? = null
+
+    fun translationClient(): LanguageTranslation = LocalTranslation()
+}
+
+internal fun VipiModel.navigateToScreen(requested: Screen) {
+    val value =
+        if (
+            requested == Screen.HOME &&
+                screen in setOf(Screen.PROFILE, Screen.ACCOUNT) &&
+                chat?.ready == true &&
+                invitationUsername != null
+        )
+            Screen.NEW_CHAT
+        else requested
+    if (value != Screen.GROUPS) inboxGroup = null
+    if (value != Screen.WELCOME) guideReturnScreen = null
+    if (value != Screen.GROUPS && !(screen == Screen.GROUPS && value == Screen.NEW_CHAT))
+        groupPickerState = null
+    if (value == Screen.LANGUAGE_DOWNLOAD && screen != value) {
+        languageReturnScreen = if (screen == Screen.CONVERSATION) screen else Screen.SETTINGS
+    }
+    screen = value
+    if (
+        value in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.ACCOUNT) ||
+            (value == Screen.TUTORIAL && tutorialReturnScreen == Screen.ACCOUNT)
+    )
+        prefs.edit().putString("onboardingStep", value.name).apply()
+}
+
+internal fun VipiModel.navigateBack() {
+    if (screen == Screen.NEW_CHAT) clearInvitationUsername()
+    navigateToScreen(
+        when (screen) {
+            Screen.LANGUAGE -> Screen.WELCOME
+            Screen.ACCOUNT -> Screen.TUTORIAL
+            Screen.TUTORIAL ->
+                if (tutorialReturnScreen == Screen.ACCOUNT) Screen.LANGUAGE
+                else tutorialReturnScreen
+            Screen.LANGUAGE_DOWNLOAD -> languageReturnScreen
+            Screen.DELETE_ACCOUNT ->
+                if (chat?.needsProfile == true) Screen.PROFILE else Screen.SETTINGS
+            Screen.GROUPS -> if (inboxGroup != null) Screen.HOME else Screen.NEW_CHAT
+            Screen.BACKUP,
+            Screen.LICENSES,
+            Screen.HELP -> Screen.SETTINGS
+            else -> Screen.HOME
+        }
+    )
+}
+
+internal fun VipiModel.openDirectConversation(peer: UUID) {
+    clearInvitationUsername()
+    selectedPeer = peer
+    chat?.activateConversation(ConversationRef.Direct(peer))
+    navigateToScreen(Screen.CONVERSATION)
+}
+
+internal fun VipiModel.openGroupFromInbox(id: UUID) {
+    val active = chat ?: return
+    val groups = active.groups ?: return
+    if (
+        screen != Screen.HOME ||
+            !active.ready ||
+            active.needsReauthentication ||
+            active.userID != authentication.userID ||
+            !groups.isActive(id) ||
+            groups.group(id)?.role(groups.account) == null
+    )
+        return
+    inboxGroup = id
+    createGroupOnEntry = false
+    navigateToScreen(Screen.GROUPS)
+}
+
+internal fun VipiModel.openGroupsFlow(create: Boolean, query: String) {
+    val active = chat ?: return
+    if (
+        active.groups == null ||
+            !active.ready ||
+            active.needsReauthentication ||
+            active.userID != authentication.userID
+    )
+        return
+    if (screen != Screen.NEW_CHAT || (!create && active.groups?.remoteAvailable != true)) return
+    inboxGroup = null
+    groupPickerState = active to query
+    createGroupOnEntry = create
+    navigateToScreen(Screen.GROUPS)
+}
+
+internal fun VipiModel.queueNotificationNavigation(peer: String?, account: String?) {
+    if (deletion.active || (account != null && account != authentication.userID)) return
+    notificationRequested = true
+    notificationAccount = account
+    notificationPeer = peer?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+    clearInvitationUsername()
+    if (chat?.ready == true) openQueuedNotification()
+}
+
+internal fun VipiModel.openQueuedNotification() {
+    if (!notificationRequested) return
+    notificationRequested = false
+    val peer = notificationPeer
+    notificationPeer = null
+    val session = chat ?: return
+    if (notificationAccount != null && notificationAccount != session.userID) return
+    if (
+        peer != null &&
+            peer !in session.blockedPeers &&
+            peer !in session.peersNeedingRecovery &&
+            session.threads.any { it.peer == peer }
+    )
+        openDirectConversation(peer)
+    else navigateToScreen(Screen.HOME)
+}

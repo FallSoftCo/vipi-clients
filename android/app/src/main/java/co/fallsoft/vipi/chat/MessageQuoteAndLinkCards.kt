@@ -1,0 +1,213 @@
+package co.fallsoft.vipi.chat
+
+import android.graphics.BitmapFactory
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.onClick
+import androidx.compose.ui.semantics.role
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import java.util.Base64
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+
+@Composable
+internal fun QuoteStrip(
+    author: String,
+    snippet: String,
+    jump: (() -> Unit)? = null,
+    remove: (() -> Unit)? = null,
+    onBounds: ((Rect) -> Unit)? = null,
+) {
+    val colors = MaterialTheme.colorScheme
+    Row(
+        Modifier.padding(
+                start = 6.dp,
+                end = 6.dp,
+                top = if (onBounds != null) 8.dp else 6.dp,
+                bottom = 2.dp,
+            )
+            .then(
+                if (onBounds == null) Modifier
+                else Modifier.onGloballyPositioned { onBounds(it.boundsInWindow()) }
+            )
+            .background(colors.onSurface.copy(alpha = .08f), RoundedCornerShape(9.dp))
+            .then(
+                when {
+                    jump == null -> Modifier
+                    onBounds != null ->
+                        Modifier.semantics(mergeDescendants = true) {
+                            role = Role.Button
+                            onClick {
+                                jump()
+                                true
+                            }
+                        }
+                    else -> Modifier.clickable(onClick = jump)
+                }
+            )
+            .padding(horizontal = 10.dp, vertical = 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.width(3.dp)
+                .height(32.dp)
+                .background(MaterialTheme.colorScheme.primary, RoundedCornerShape(2.dp))
+        )
+        Spacer(Modifier.width(8.dp))
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(
+                author,
+                style = MaterialTheme.typography.labelMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                snippet,
+                style = MaterialTheme.typography.bodySmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (remove != null)
+            IconButton(remove) {
+                Icon(Icons.Outlined.Close, stringResource(R.string.message_remove_quote))
+            }
+    }
+}
+
+@Composable
+internal fun SnapshotCard(value: LinkSnapshot, remove: (() -> Unit)? = null) {
+    val launcher = LocalUriHandler.current
+    Row(
+        Modifier.padding(8.dp)
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
+            .then(
+                if (remove == null)
+                    Modifier.clickable { runCatching { launcher.openUri(value.url) } }
+                else Modifier
+            )
+            .padding(10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        val image =
+            remember(value.thumbnail) {
+                value.thumbnail
+                    ?.let { Base64.getDecoder().decode(it) }
+                    ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            }
+        if (image != null) Image(image.asImageBitmap(), null, Modifier.size(42.dp))
+        Column(Modifier.weight(1f, fill = false)) {
+            Text(
+                value.title,
+                style = MaterialTheme.typography.titleSmall,
+                maxLines = 2,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Text(
+                value.host,
+                style = MaterialTheme.typography.labelMedium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+        }
+        if (remove != null)
+            IconButton(remove) {
+                Icon(Icons.Outlined.Close, stringResource(R.string.message_remove_preview))
+            }
+    }
+}
+
+@Composable
+internal fun ActionComposer(
+    draft: MessageActionDraft,
+    text: String,
+    auto: Boolean,
+    author: (UUID) -> String,
+    quoteText: String? = null,
+    fetch: suspend (String) -> LinkSnapshot? = SenderLinkPreview::load,
+) {
+    draft.features.reply?.let {
+        QuoteStrip(author(it.sender), quoteText ?: it.excerpt, remove = { draft.quote(null) })
+    }
+    val url = remember(text) { ChatFeatures.links(text).firstOrNull() }
+    var requested by remember(url) { mutableStateOf(false) }
+    var failed by remember(url) { mutableStateOf(false) }
+    val actual = draft.features.preview
+    LaunchedEffect(url, requested, auto) {
+        if (actual != null && actual.url != url) draft.preview(null)
+        if (url == null || actual?.url == url || (!requested && (!auto || draft.suppressed == url)))
+            return@LaunchedEffect
+        val result =
+            try {
+                fetch(url)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                null
+            }
+        if (result != null) draft.preview(result) else failed = true
+    }
+    if (url != null) {
+        if (actual?.url == url)
+            SnapshotCard(actual) {
+                draft.preview(null, url)
+                requested = false
+            }
+        else if (failed)
+            Text(
+                stringResource(R.string.message_preview_unavailable),
+                Modifier.padding(horizontal = 12.dp),
+                style = MaterialTheme.typography.bodySmall,
+            )
+        else
+            TextButton({ requested = true }, enabled = !requested) {
+                Text(
+                    stringResource(
+                        if (requested) R.string.message_preview_loading
+                        else R.string.message_add_preview
+                    )
+                )
+            }
+    }
+}

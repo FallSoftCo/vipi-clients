@@ -1,0 +1,74 @@
+package co.fallsoft.vipi.app
+
+import android.app.Application
+import android.app.Notification
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.content.Context
+import androidx.work.Configuration
+import androidx.work.ListenableWorker
+import androidx.work.WorkerFactory
+import androidx.work.WorkerParameters
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.notifications.InboxWorker
+import co.fallsoft.vipi.notifications.PushDelivery
+import com.google.firebase.FirebaseApp
+import com.google.firebase.FirebaseOptions
+
+/**
+ * Process entry point owning Firebase bootstrap, message notification channel creation, and
+ * WorkManager upgrade compatibility for persisted `"co.fallsoft.vipi.InboxWorker"` jobs.
+ */
+class VipiApplication : Application(), Configuration.Provider {
+    override val workManagerConfiguration: Configuration
+        get() =
+            Configuration.Builder()
+                .setWorkerFactory(
+                    object : WorkerFactory() {
+                        override fun createWorker(
+                            appContext: Context,
+                            workerClassName: String,
+                            workerParameters: WorkerParameters,
+                        ): ListenableWorker? =
+                            when (workerClassName) {
+                                LEGACY_INBOX_WORKER_CLASS,
+                                InboxWorker::class.java.name ->
+                                    InboxWorker(appContext, workerParameters)
+                                else -> null
+                            }
+                    }
+                )
+                .build()
+
+    override fun onCreate() {
+        super.onCreate()
+        if (BuildConfig.FIREBASE_CONFIGURED && FirebaseApp.getApps(this).isEmpty()) {
+            FirebaseApp.initializeApp(
+                this,
+                FirebaseOptions.Builder()
+                    .setApplicationId(BuildConfig.FIREBASE_APP_ID)
+                    .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
+                    .setGcmSenderId(BuildConfig.FIREBASE_SENDER_ID)
+                    .setApiKey(BuildConfig.FIREBASE_API_KEY)
+                    .build(),
+            )
+        }
+        getSystemService(NotificationManager::class.java)
+            .createNotificationChannel(
+                NotificationChannel(
+                        PushDelivery.CHANNEL,
+                        getString(R.string.notification_channel_messages),
+                        NotificationManager.IMPORTANCE_DEFAULT,
+                    )
+                    .apply {
+                        description = getString(R.string.notification_channel_description)
+                        lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                    }
+            )
+    }
+
+    private companion object {
+        const val LEGACY_INBOX_WORKER_CLASS = "co.fallsoft.vipi.InboxWorker"
+    }
+}

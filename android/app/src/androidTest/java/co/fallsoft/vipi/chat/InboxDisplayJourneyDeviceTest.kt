@@ -1,0 +1,446 @@
+package co.fallsoft.vipi
+
+import androidx.compose.ui.semantics.SemanticsProperties
+import androidx.compose.ui.test.*
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.ui.Appearance
+import java.io.File
+import java.util.UUID
+import kotlinx.coroutines.CompletableDeferred
+import org.json.JSONObject
+import org.junit.Assert.*
+import org.junit.Test
+
+class InboxDisplayJourneyDeviceTest : InboxJourneyBase() {
+    @Test
+    fun waterInboxEmptyHasTextureAndKeepsOneNewChatAction() =
+        emptyInbox("inbox-empty-water", waterReview = true)
+
+    @Test
+    fun waterInboxRowsStayFixedOverMovingWaterAndNavigate() =
+        populated("inbox-populated-water", captureOnly = false, waterReview = true)
+
+    @Test
+    fun emptyInboxHasOnePrimaryActionAndNativeLookupNavigation() =
+        emptyInbox("inbox-empty", waterReview = false)
+
+    private fun emptyInbox(fixtureName: String, waterReview: Boolean) {
+        val service =
+            JourneyServices(
+                profileRequired = false,
+                accountDisplayName = "Alex",
+                peerDisplayName = "Maya",
+            )
+        MainActivityJourneyFixture(fixtureName, service::model).use { f ->
+            try {
+                f.launch()
+                screen(f, Screen.HOME)
+                compose.onNodeWithTag("inbox-empty").assertIsDisplayed()
+                compose.onAllNodesWithTag("inbox-compose").assertCountEquals(1)
+                compose.onNodeWithTag("inbox-compose").assertIsEnabled().assertIsDisplayed()
+                if (waterReview) {
+                    for (appearance in listOf(Appearance.LIGHT, Appearance.DARK)) {
+                        compose.runOnIdle {
+                            f.model.changeAppearance(appearance)
+                            f.model.selectImmersionMode(ImmersionMode.FULL_MESSAGES)
+                        }
+                        paint(f, "water-empty-${appearance.name.lowercase()}")
+                    }
+                    compose.onNodeWithTag("inbox-compose").performClick()
+                    screen(f, Screen.NEW_CHAT)
+                    compose.onNode(hasSetTextAction()).assertIsDisplayed()
+                    paint(f, "water-new-chat-before-system-back")
+                    f.device.pressBack()
+                    screen(f, Screen.HOME)
+                    compose.onAllNodesWithTag("inbox-compose").assertCountEquals(1)
+                    service.assertNoPurchase()
+                    return
+                }
+                paint(f, "01-empty")
+                compose.onNodeWithTag("inbox-compose").performClick()
+                screen(f, Screen.NEW_CHAT)
+                compose.onNode(hasSetTextAction()).performScrollTo().assertIsDisplayed()
+                compose
+                    .onNodeWithText(f.base.getString(R.string.nav_invite))
+                    .performScrollTo()
+                    .assertIsDisplayed()
+                paint(f, "02-new-chat")
+                compose.onNodeWithText(f.base.getString(R.string.nav_invite)).performClick()
+                compose.waitUntil(8_000) {
+                    f.device.currentPackageName in setOf("android", "com.android.intentresolver")
+                }
+                f.device.waitForIdle()
+                f.capture("03-native-share")
+                f.device.pressBack()
+                compose.waitUntil(8_000) {
+                    f.device.currentPackageName == BuildConfig.APPLICATION_ID
+                }
+                compose.onNode(hasSetTextAction()).assertIsDisplayed()
+                paint(f, "04-share-cancelled")
+                compose.onNode(hasSetTextAction()).performTextInput("journey_friend")
+                compose.onNode(hasSetTextAction()).performImeAction()
+                screen(f, Screen.CONVERSATION)
+                assertEquals(service.peer, f.model.selectedPeer)
+                paint(f, "05-found-friend")
+                f.device.pressBack()
+                screen(f, Screen.HOME)
+                compose
+                    .onNodeWithContentDescription(f.base.getString(R.string.nav_settings))
+                    .performClick()
+                screen(f, Screen.SETTINGS)
+                compose
+                    .onNodeWithText(f.base.getString(R.string.settings_title))
+                    .assertIsDisplayed()
+                paint(f, "06-settings-before-system-back")
+                f.device.pressBack()
+                screen(f, Screen.HOME)
+                compose.onNodeWithTag("inbox-empty").assertIsDisplayed()
+                service.assertNoPurchase()
+            } catch (error: Throwable) {
+                runCatching { paint(f, "failure") }
+                    .onFailure { runCatching { f.capture("failure-uncommitted") } }
+                throw error
+            } finally {
+                f.stopActivity()
+                service.close()
+            }
+        }
+    }
+
+    @Test
+    fun populatedInboxKeepsOriginalPendingPreviewsUnreadDatesAndRowNavigation() =
+        populated("inbox-populated", captureOnly = false)
+
+    @Test
+    fun decorativeAvatarsFitWithLargestText() = populated("inbox-large-text", captureOnly = true)
+
+    private fun populated(fixtureName: String, captureOnly: Boolean, waterReview: Boolean = false) {
+        val held = CompletableDeferred<Unit>()
+        val service =
+            JourneyServices(
+                profileRequired = false,
+                accountDisplayName = "Alex",
+                peerDisplayName = "Maya",
+                translationFactory = {
+                    object : LanguageTranslation {
+                        override suspend fun prepare(
+                            source: String,
+                            target: String,
+                            cellularAllowed: Boolean,
+                        ) = Unit
+
+                        override suspend fun isReady(source: String, target: String) = true
+
+                        override suspend fun translate(
+                            text: String,
+                            source: String,
+                            target: String,
+                        ): String {
+                            held.await()
+                            error("Screenshot translation gate must stay held")
+                        }
+
+                        override fun close() = Unit
+                    }
+                },
+            )
+        val now = System.currentTimeMillis()
+        val rows =
+            listOf(
+                Row(
+                    service.peer,
+                    "Maya",
+                    "Coffee at six? I found a quiet place ☕",
+                    now - 60_000,
+                    unread = 3,
+                ),
+                Row(
+                    UUID.randomUUID(),
+                    "Alexandria Fernández-Sørensen",
+                    "The photos are ready — take a look when you can.",
+                    now - 3_600_000,
+                ),
+                Row(
+                    UUID.randomUUID(),
+                    "Sam",
+                    "I will bring the book. See you there!",
+                    now - 86_400_000,
+                    outgoing = true,
+                ),
+                Row(
+                    UUID.randomUUID(),
+                    "ليلى منصور",
+                    "هل نلتقي غدًا؟ 🌿",
+                    now - 3 * 86_400_000L,
+                    unread = 1,
+                ),
+                Row(
+                    UUID.randomUUID(),
+                    "Renée",
+                    "The weekend walk was lovely.",
+                    now - 12 * 86_400_000L,
+                ),
+                Row(
+                    UUID.randomUUID(),
+                    "Kenji",
+                    "Thanks! That works for me.",
+                    now - 400 * 86_400_000L,
+                    outgoing = true,
+                ),
+            )
+        MainActivityJourneyFixture(
+                fixtureName,
+                { app ->
+                    seed(app, service, rows)
+                    service.model(app)
+                },
+            )
+            .use { f ->
+                try {
+                    f.instrumentation.runOnMainSync {
+                        f.model.selectTarget("zh")
+                        f.model.selectImmersionMode(ImmersionMode.FULL_MESSAGES)
+                        f.model.changeAppearance(Appearance.LIGHT)
+                    }
+                    f.launch()
+                    screen(f, Screen.HOME)
+                    compose.onNodeWithTag("inbox-empty").assertDoesNotExist()
+                    compose.onNodeWithTag("inbox-compose").assertIsEnabled()
+                    // Check every real row by scrolling it into the actual viewport;
+                    // compact landscape must not assume six rows fit at once.
+                    rows.forEachIndexed { index, row ->
+                        compose.onNodeWithTag("inbox-list").performScrollToIndex(index)
+                        compose.onNodeWithTag("inbox-row-${row.peer}").assertIsDisplayed()
+                        compose
+                            .onNodeWithTag("home-message-preview-${row.id}", useUnmergedTree = true)
+                            .assertTextEquals(row.text)
+                        if (row.unread > 0)
+                            compose
+                                .onNodeWithTag("inbox-unread-${row.peer}", useUnmergedTree = true)
+                                .assertIsDisplayed()
+                    }
+                    compose.onNodeWithTag("inbox-list").performScrollToIndex(0)
+                    if (waterReview) {
+                        val originalBounds =
+                            compose
+                                .onNodeWithTag("inbox-row-${service.peer}")
+                                .fetchSemanticsNode()
+                                .boundsInWindow
+                        for (appearance in listOf(Appearance.LIGHT, Appearance.DARK)) {
+                            compose.runOnIdle { f.model.changeAppearance(appearance) }
+                            paint(f, "water-populated-${appearance.name.lowercase()}-deep")
+                            compose.runOnIdle {
+                                f.model.selectImmersionMode(ImmersionMode.NEW_WORD)
+                            }
+                            paint(f, "water-populated-${appearance.name.lowercase()}-shallow")
+                            assertEquals(
+                                "Decoration must never change native row geometry",
+                                originalBounds,
+                                compose
+                                    .onNodeWithTag("inbox-row-${service.peer}")
+                                    .fetchSemanticsNode()
+                                    .boundsInWindow,
+                            )
+                            compose.runOnIdle {
+                                f.model.selectImmersionMode(ImmersionMode.FULL_MESSAGES)
+                            }
+                        }
+                        compose.runOnIdle { f.model.changeConversationAnimation(false) }
+                        paint(f, "water-paused-before")
+                        Thread.sleep(900)
+                        paint(f, "water-paused-after")
+                        compose.onNodeWithTag("inbox-row-${service.peer}").performClick()
+                        screen(f, Screen.CONVERSATION)
+                        assertEquals(service.peer, f.model.selectedPeer)
+                        compose.onNodeWithTag("message-input").assertIsDisplayed()
+                        paint(f, "water-friend-before-system-back")
+                        f.device.pressBack()
+                        screen(f, Screen.HOME)
+                        compose.onNodeWithTag("inbox-list").performScrollToIndex(rows.lastIndex)
+                        compose.onNodeWithTag("inbox-row-${rows.last().peer}").assertIsDisplayed()
+                        compose.onNodeWithTag("inbox-compose").performClick()
+                        screen(f, Screen.NEW_CHAT)
+                        compose.onNode(hasSetTextAction()).assertIsDisplayed()
+                        paint(f, "water-new-chat-before-system-back")
+                        f.device.pressBack()
+                        screen(f, Screen.HOME)
+                        service.assertNoPurchase()
+                        return
+                    }
+                    geometry(f, "01-populated-day", rows.take(1))
+                    paint(f, "01-populated-day")
+                    compose.runOnIdle { f.model.changeAppearance(Appearance.DARK) }
+                    paint(f, "02-populated-night")
+                    compose.onAllNodesWithTag("inbox-compose").assertCountEquals(1)
+                    val fabNode =
+                        compose
+                            .onNodeWithTag("inbox-compose")
+                            .assertIsEnabled()
+                            .assertIsDisplayed()
+                            .fetchSemanticsNode()
+                    assertEquals(
+                        androidx.compose.ui.semantics.Role.Button,
+                        fabNode.config[SemanticsProperties.Role],
+                    )
+                    val fab = fabNode.boundsInWindow
+                    val window = f.unobscuredWindow()
+                    val density = f.base.resources.displayMetrics.density
+                    val rtl =
+                        f.base.resources.configuration.layoutDirection ==
+                            android.view.View.LAYOUT_DIRECTION_RTL
+                    assertTrue(
+                        "FAB has a real >=48dp target",
+                        fab.width >= 48 * density && fab.height >= 48 * density,
+                    )
+                    assertTrue(
+                        "FAB stays inside safe gesture/window bounds",
+                        fab.left >= window.left &&
+                            fab.right <= window.right &&
+                            fab.top >= window.top &&
+                            fab.bottom <= window.bottom,
+                    )
+                    val paneWidth = minOf(window.width().toFloat(), 680 * density)
+                    val paneLeft = window.exactCenterX() - paneWidth / 2
+                    val paneRight = paneLeft + paneWidth
+                    if (rtl)
+                        assertTrue(
+                            "RTL FAB is near the pane trailing left edge",
+                            fab.left >= paneLeft && fab.left <= paneLeft + 24 * density,
+                        )
+                    else
+                        assertTrue(
+                            "LTR FAB is near the pane trailing right edge",
+                            fab.right <= paneRight && fab.right >= paneRight - 24 * density,
+                        )
+                    compose.onNodeWithTag("inbox-list").performScrollToIndex(rows.lastIndex)
+                    val finalRow =
+                        compose
+                            .onNodeWithTag("inbox-row-${rows.last().peer}")
+                            .assertIsDisplayed()
+                            .fetchSemanticsNode()
+                            .boundsInWindow
+                    assertTrue(
+                        "Final complete row scrolls above FAB with breathing room",
+                        finalRow.bottom <= fab.top - 8 * density,
+                    )
+                    File(f.output, "fab-geometry.json")
+                        .writeText(
+                            JSONObject()
+                                .put("fab", fab.toString())
+                                .put("last_row", finalRow.toString())
+                                .put("safe_window", window.toString())
+                                .put("rtl", rtl)
+                                .put("font_scale", f.base.resources.configuration.fontScale)
+                                .put("width_px", f.device.displayWidth)
+                                .toString(2)
+                        )
+                    paint(f, "03-last-row-clear-fab")
+                    compose.onNodeWithTag("inbox-compose").performClick()
+                    screen(f, Screen.NEW_CHAT)
+                    compose.onNode(hasSetTextAction()).performScrollTo().assertIsDisplayed()
+                    paint(f, "04-fab-new-chat")
+                    f.device.pressBack()
+                    screen(f, Screen.HOME)
+                    compose.onNodeWithTag("inbox-row-${rows.last().peer}").assertIsDisplayed()
+                    paint(f, "05-fab-back-keeps-history-position")
+                    if (captureOnly) {
+                        check(f.base.resources.configuration.fontScale >= 1.5f)
+                        service.assertNoPurchase()
+                        return
+                    }
+                    // Older dated rows remain reachable; long names never displace dates offscreen.
+                    compose.onNodeWithTag("inbox-list").performScrollToIndex(rows.lastIndex)
+                    compose.onNodeWithTag("inbox-row-${rows.last().peer}").assertIsDisplayed()
+                    paint(f, "03-older-date")
+                    compose.onNodeWithTag("inbox-list").performScrollToIndex(0)
+                    compose.onNodeWithTag("inbox-row-${service.peer}").performClick()
+                    screen(f, Screen.CONVERSATION)
+                    assertEquals(service.peer, f.model.selectedPeer)
+                    compose.onNodeWithTag("message-input").performTextInput("Keep this draft ☕")
+                    f.device.pressBack() // dismiss native IME first
+                    compose.waitForIdle()
+                    if (f.model.screen == Screen.CONVERSATION) f.device.pressBack()
+                    screen(f, Screen.HOME)
+                    assertEquals("Keep this draft ☕", f.model.chat!!.compose(service.peer))
+                    compose
+                        .onNodeWithTag("inbox-unread-${service.peer}", useUnmergedTree = true)
+                        .assertDoesNotExist()
+                    paint(f, "04-after-opening-unread")
+                    service.assertNoPurchase()
+                    assertFalse(held.isCompleted)
+                } catch (error: Throwable) {
+                    runCatching { paint(f, "failure") }
+                        .onFailure { runCatching { f.capture("failure-uncommitted") } }
+                    throw error
+                } finally {
+                    f.stopActivity()
+                    held.cancel()
+                    service.close()
+                }
+            }
+    }
+
+    @Test
+    fun screenArtworkGivesWayToTheSearchAndLargeText() {
+        val service =
+            JourneyServices(
+                profileRequired = false,
+                accountDisplayName = "Alex",
+                peerDisplayName = "Maya",
+            )
+        val recent = Row(service.peer, "Maya", "Coffee tomorrow?", System.currentTimeMillis())
+        MainActivityJourneyFixture(
+                "screen-spots",
+                { app ->
+                    seed(app, service, listOf(recent))
+                    service.model(app)
+                },
+            )
+            .use { f ->
+                val config = f.base.resources.configuration
+                val spacious =
+                    config.screenWidthDp >= 360 &&
+                        config.screenHeightDp >= 480 &&
+                        config.fontScale < 1.5f
+                val spot = compose.onNodeWithTag("screen-spot", useUnmergedTree = true)
+                fun checkSpace() {
+                    if (spacious) spot.assertIsDisplayed().assertHasNoClickAction()
+                    else spot.assertDoesNotExist()
+                }
+                try {
+                    f.launch()
+                    screen(f, Screen.HOME)
+                    compose
+                        .onNodeWithContentDescription(f.base.getString(R.string.nav_settings))
+                        .performClick()
+                    screen(f, Screen.SETTINGS)
+                    checkSpace()
+                    paint(f, "01-settings")
+                    f.device.pressBack()
+                    screen(f, Screen.HOME)
+                    compose.onNodeWithTag("inbox-compose").performClick()
+                    screen(f, Screen.NEW_CHAT)
+                    checkSpace()
+                    paint(f, "02-new-chat")
+                    val search = compose.onNodeWithTag("new-chat-search")
+                    val before = search.fetchSemanticsNode().boundsInWindow.width
+                    search.performTouchInput { click() }.performTextInput("may")
+                    spot.assertDoesNotExist()
+                    val after = search.fetchSemanticsNode().boundsInWindow.width
+                    assertEquals(
+                        "Focusing search never changes the full-width field",
+                        before,
+                        after,
+                        1f,
+                    )
+                    search.assertIsFocused().assertTextContains("may")
+                    paint(f, "03-editing")
+                } finally {
+                    f.stopActivity()
+                    service.close()
+                }
+            }
+    }
+}

@@ -1,8 +1,0 @@
-<resources>
-    <string name="invitation_sign_in">Melde dich an, um den Chat zu öffnen</string>
-    <string name="invitation_empty_thread">Beginne das Gespräch</string>
-    <string name="invitation_unavailable">Diese Einladung ist nicht verfügbar. Bitte um einen neuen Link.</string>
-    <string name="invitation_try_again">Die Einladung konnte nicht geöffnet werden. Prüfe deine Verbindung und versuche es erneut.</string>
-    <string name="invitation_retry">Erneut versuchen</string>
-    <string name="invitation_share_failed">Die Einladung konnte nicht geteilt werden. Versuche es erneut.</string>
-</resources>

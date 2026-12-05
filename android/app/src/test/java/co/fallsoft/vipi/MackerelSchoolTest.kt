@@ -1,5 +1,6 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.ui.mackerelSchool
 import org.junit.Assert.*
 import org.junit.Test
 

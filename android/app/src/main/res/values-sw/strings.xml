@@ -1,268 +1,531 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nav_back">Rudi</string>
-    <string name="nav_settings">Wasifu na mipangilio yako</string>
-    <string name="nav_chats">Mazungumzo</string>
-    <string name="nav_new_chat">Mazungumzo mapya</string>
-    <string name="nav_plan">Mpango wako</string>
-    <string name="nav_invite">Mwalike rafiki</string>
-    <string name="nav_terms">Masharti</string>
-    <string name="nav_privacy">Faragha</string>
-    <string name="settings_title">Mipangilio</string>
-    <string name="try_again">Jaribu tena</string>
+    <!-- App & Navigation -->
+    <string name="action_done" formatted="false">Nimemaliza</string>
+    <string name="action_remove" formatted="false">Ondoa</string>
+    <string name="action_stop" formatted="false">Simamisha</string>
+    <string name="app_brand_name" formatted="false">Vipi</string>
+    <string name="app_vault_open_failed" formatted="false">Hatukuweza kufungua mazungumzo uliyohifadhi. Tafadhali funga na ufungue tena Vipi ili kujaribu tena.</string>
+    <string name="app_wordmark" formatted="false">vipi</string>
     <string name="cancel_action">Ghairi</string>
     <string name="continue_action">Endelea</string>
-    <string name="send_message">Tuma ujumbe</string>
     <string name="message_hint">Ujumbe</string>
-    <string name="choose_languages">Chagua lugha</string>
+    <string name="nav_back">Rudi</string>
+    <string name="nav_chats">Mazungumzo</string>
+    <string name="nav_help">Msaada</string>
+    <string name="nav_invite">Mwalike rafiki</string>
+    <string name="nav_new_chat">Mazungumzo mapya</string>
+    <string name="nav_plan">Mpango wako</string>
+    <string name="nav_privacy">Faragha</string>
+    <string name="nav_settings">Wasifu na mipangilio yako</string>
+    <string name="nav_terms">Masharti</string>
+    <string name="send_message">Tuma ujumbe</string>
+    <string name="try_again">Jaribu tena</string>
+
+    <!-- Onboarding & Mambo Tour -->
+    <string name="account_detail_concise">Ingia, chagua jina la mtumiaji, kisha utafute marafiki zako.</string>
+    <string name="account_private_detail">Mazungumzo yako na marafiki yamesimbwa kwa njia fiche kutoka mwisho hadi mwisho. Marafiki wanaona jina lako la mtumiaji, si barua pepe yako.</string>
+    <string name="account_private_title">Mazungumzo ya faragha na marafiki</string>
+    <string name="account_title_concise">Ingia kwenye Vipi</string>
+    <string name="account_trial_concise">Tumia bila malipo. Hakuna usajili wa kulipia.</string>
     <string name="already_speak">Ninazungumza</string>
-    <string name="want_learn">Nataka kujifunza</string>
+    <string name="choose_languages">Chagua lugha</string>
     <string name="continue_signin">Endelea kuingia</string>
-    <string name="terms_service">Masharti ya Huduma</string>
+    <string name="fallsoft_link_detail">Ingia tena katika Vipi, kisha unganisha akaunti yako ya Fallsoft. Gumzo, wasifu na kipindi chako cha awali cha majaribio vitahifadhiwa.</string>
+    <string name="fallsoft_link_title">Tumia akaunti yako ya Fallsoft</string>
+    <string name="languages_title_concise">Lugha zako</string>
+    <string name="learn_concise">Ninajifunza</string>
+    <string name="mambo_account_detail">Kutumiana ujumbe kwenye Vipi ni bure. Ingia au fungua akaunti ili uwaalike marafiki na uzungumze nao kwa usalama.</string>
+    <string name="mambo_account_title">Fungua akaunti ili uzungumze na marafiki.</string>
+    <string name="mambo_bundled_example">Mfano uliomo · %1$s → %2$s</string>
+    <string name="mambo_closing">Anza kutumia lugha mpya leo. Una swali? Wasiliana nasi wakati wowote.</string>
+    <string name="mambo_create_account">Fungua akaunti</string>
+    <string name="mambo_deep_detail">Huonyesha ujumbe mzima kwa %1$s.</string>
+    <string name="mambo_deep_heading">Kina kirefu</string>
+    <string name="mambo_download_selection">Ukichagua lugha ya kujifunza, itaanza kupakuliwa kwa ajili ya gumzo. Endelea itatumia lugha zinazoonyeshwa.</string>
+    <string name="mambo_downloading_wifi">Inasubiri Wi-Fi…</string>
+    <string name="mambo_encryption">Kila gumzo husimbwa kwa njia fiche kutoka mwanzo hadi mwisho kwa kutumia itifaki ya Signal. Hatuwezi kusoma mazungumzo yenu, na hatuuzi data yako.</string>
+    <string name="mambo_i_speak">Ninazungumza</string>
+    <string name="mambo_im_learning">Ninajifunza</string>
+    <string name="mambo_invite_detail">Mwalike rafiki, kisha tumianeni ujumbe kila siku ili muendeleze mfululizo wenu.</string>
+    <string name="mambo_invite_heading">Mwalike rafiki</string>
+    <string name="mambo_languages_detail">Chagua lugha unayozungumza na ile unayotaka kujifunza.</string>
+    <string name="mambo_languages_heading">Lugha zako</string>
+    <string name="mambo_listen_detail">Gusa ujumbe ili uusikilize kwa %1$s.</string>
+    <string name="mambo_listen_heading">Sikiliza ujumbe</string>
+    <string name="mambo_meaning">Ni salamu ya Kiswahili inayomaanisha “Habari gani?” Hapo ndipo jina letu lilipotoka.</string>
+    <string name="mambo_not_now">Si sasa</string>
+    <string name="mambo_pack_title">Lugha za gumzo · %1$s → %2$s</string>
+    <string name="mambo_privacy_heading">Faragha tangu mwanzo</string>
+    <string name="mambo_reentry">Fahamu Vipi</string>
+    <string name="mambo_shallow_detail">Huonyesha neno moja jipya katika kila ujumbe.</string>
+    <string name="mambo_shallow_heading">Kina kifupi</string>
+    <string name="mambo_share">Shiriki Vipi</string>
+    <string name="mambo_share_failed">Imeshindikana kufungua chaguo za kushiriki. Jaribu tena.</string>
+    <string name="mambo_share_text">Jaribu Vipi ujifunze lugha kupitia mazungumzo yako ya kila siku.\n%1$s</string>
+    <string name="mambo_start">Anza kutumia Vipi</string>
+    <string name="mambo_step">%1$d kati ya %2$d</string>
+    <string name="mambo_terms_agree">Ninakubali Masharti ya Huduma na nimesoma Sera ya Faragha.</string>
+    <string name="mambo_waiting_network">Inasubiri muunganisho wa intaneti…</string>
+    <string name="onboarding_choose_known_language" formatted="false">Chagua lugha unayoijua</string>
+    <string name="onboarding_choose_target_language" formatted="false">Chagua lugha unayotaka kujifunza</string>
+    <string name="onboarding_step_account" formatted="false">Akaunti · 2 kati ya 2</string>
+    <string name="onboarding_step_language" formatted="false">Lugha · 1 kati ya 2</string>
+    <string name="onboarding_terms_consent" formatted="false">Ninakubali Masharti ya Huduma na nimesoma Sera ya Faragha.</string>
+    <string name="privacy_claim_chat_sale">Hatuuzi maudhui ya mazungumzo yako.</string>
     <string name="privacy_policy">Sera ya Faragha</string>
-    <string name="ui_00e255330e43" formatted="false">Lugha · 1 kati ya 2</string>
-    <string name="ui_03fdb0dfc1b8" formatted="false">Ufute akaunti yako ya Vipi?</string>
-    <string name="ui_048a626ab4bb" formatted="false">Uondoe vipakuliwa?</string>
-    <string name="ui_04c8049b72ff">Tumia angalau vibambo 12. Hifadhi nenosiri hili mahali salama. Vipi haiwezi kulirejesha.</string>
-    <string name="ui_04d7b4833927" formatted="false">Ujumbe</string>
-    <string name="ui_0882ca640d5a" formatted="false">Vipi</string>
-    <string name="ui_0c574552109f" formatted="false">Chagua lugha unayotaka kujifunza</string>
-    <string name="ui_0cb9c0cf3bb1" formatted="false">Ingia tena ili kuunganisha upya. Mazungumzo uliyohifadhi yanabaki kwenye kifaa hiki.</string>
-    <string name="ui_0cd8734d2fcd" formatted="false">Nakala za marafiki na nakala rudufu zilizohifadhiwa kwingine zinabaki.</string>
-    <string name="ui_0fac2fda13a5" formatted="false">Akaunti hii tayari inatumika kwenye kifaa kingine. Kuhamisha akaunti yako kunahitaji uthibitisho tofauti.</string>
-    <string name="ui_115f6d951109" formatted="false">Ruhusu data ya simu</string>
-    <string name="ui_11a6767d5674" formatted="false">Nimemaliza</string>
-    <string name="ui_13dff14c70d6" formatted="false">Ondoa kizuizi kwa mtu huyu ili kutuma ujumbe mpya.</string>
-    <string name="ui_18714cc5a562" formatted="false">Rafiki amebadili simu?</string>
-    <string name="ui_1afc1c2532c4" formatted="false">Hatukuweza kuthibitisha kuingia huku. Tafadhali anza tena.</string>
-    <string name="ui_20b395d8ee06" formatted="false">Unganisha kwenye intaneti mara moja ili kumaliza kusanidi kifaa hiki.</string>
-    <string name="ui_211d0bb8cf4f" formatted="false">Zuia</string>
-    <string name="ui_24f13e3dc8e4" formatted="false">Nakala rudufu ya mazungumzo</string>
-    <string name="ui_25cb0ec8237b" formatted="false">Mnaweza kutumiana ujumbe mpya tena. Ujumbe uliositishwa hautatumwa tena.</string>
-    <string name="ui_2a6b4d12ccfb" formatted="false">Leseni na taarifa</string>
-    <string name="ui_2b338821b42c" formatted="false">Hii inaondoa akaunti yako kwenye kifaa kingine kinachotumika. Mazungumzo yaliyo kwenye kifaa hiki yanabaki hapa. Ujumbe unaosubiri hauwezi kuhamishwa kati ya vifaa na utasitishwa. Funguo zako za usimbaji fiche zinabadilika; marafiki watahitaji kuzikubali na kulinganisha nambari za usalama tena.</string>
-    <string name="ui_2c6b2e253c01" formatted="false">Jina lako</string>
-    <string name="ui_2e03fab81b5f" formatted="false">Utambulisho wa usimbaji fiche wa rafiki yako umebadilika. Kagua funguo mpya kabla ya kutuma ujumbe mwingine. Historia uliyohifadhi inabaki hapa.</string>
-    <string name="ui_2f7e29fbc47d" formatted="false">vipi</string>
-    <string name="ui_318655cea4bd" formatted="false">Lugha</string>
-    <string name="ui_33875a9b79e5" formatted="false">Tumia vibambo 3–24: herufi za Kiingereza, nambari au alama ya mstari wa chini. Anza kwa herufi ya Kiingereza. Nambari yako ya simu na anwani zako hubaki kuwa za faragha.</string>
-    <string name="ui_339484dc1f78" formatted="false">Mazungumzo yako</string>
-    <string name="ui_33a2ae335a6b" formatted="false">Ombi la kufuta limetumwa</string>
-    <string name="ui_3446735cfdee" formatted="false">Ondoa uthibitisho</string>
-    <string name="ui_380f81884c22" formatted="false">Imetengenezwa na FallSoft.Co</string>
-    <string name="ui_38d5b00c27da" formatted="false">Kagua mabadiliko ya usimbaji fiche</string>
-    <string name="ui_3907fa7f8072" formatted="false">Mwonekano</string>
-    <string name="ui_3abeae7a3bed" formatted="false">Una ujumbe mpya.</string>
-    <string name="ui_3e39703b6e87" formatted="false">Nenosiri la nakala rudufu</string>
-    <string name="ui_48e35bc10280" formatted="false">Sema habari. Ujumbe wako una usimbaji fiche kutoka mwanzo hadi mwisho.</string>
-    <string name="ui_4a144bcc83d9" formatted="false">Tafadhali subiri kidogo kabla ya kujaribu tena. Ujumbe wako umehifadhiwa.</string>
-    <string name="ui_51fbe1dc8a73" formatted="false">Ingia tena</string>
-    <string name="ui_52c236be01ef" formatted="false">Jifunze maneno unapochati. Tafsiri hufanyika kwenye kifaa hiki, hata bila intaneti.</string>
-    <string name="ui_5394002806ab" formatted="false">Tumia herufi, nambari au mistari ya chini 3–24, ukianza na herufi.</string>
-    <string name="ui_53b6cd2365c7" formatted="false">Thibitisha usimbaji fiche</string>
-    <string name="ui_54a04d4e9955" formatted="false">Akaunti yako imehamishwa kwenye kifaa kingine. Mazungumzo uliyohifadhi bado yanapatikana hapa.</string>
-    <string name="ui_561a197a2807" formatted="false">Ujumbe wa awali</string>
-    <string name="ui_56dd441b2ba6" formatted="false">Ripoti ujumbe huu</string>
-    <string name="ui_5cd3939d3b90" formatted="false">Jina hilo la mtumiaji halipatikani. Jaribu jingine.</string>
-    <string name="ui_5d670c14e5b1" formatted="false">Akaunti ya Vipi imefutwa</string>
-    <string name="ui_5f0f1b251f45" formatted="false">Usimbaji fiche umesasishwa. Ujumbe uliokuwa unasubiri umesitishwa. Linganisha nambari mpya ya usalama na rafiki yako.</string>
-    <string name="ui_6151d69d167a" formatted="false">Ikiwa kundi lolote linatofautiana, usiweke alama ya kuthibitisha. Simu mpya au kusakinisha upya programu kunaweza kubadilisha nambari hizi.</string>
-    <string name="ui_6315acd44d88" formatted="false">Muda wa kuwasilisha ujumbe huu uliisha kabla haujafika. Unaweza kuutuma tena.</string>
-    <string name="ui_63568f0582af" formatted="false">Mipangilio ya arifa</string>
-    <string name="ui_6416c5a47450" formatted="false">Inakagua ufutaji…</string>
-    <string name="ui_66201beae1d2" formatted="false">Inakagua vipakuliwa</string>
-    <string name="ui_682be64ae780" formatted="false">Washa arifa</string>
-    <string name="ui_69cd3590300a" formatted="false">Kagua hali</string>
-    <string name="ui_6a6965bcf571" formatted="false">Hifadhi nakala rudufu iliyosimbwa fiche</string>
-    <string name="ui_6a8b22232bef" formatted="false">Sauti haziko tayari.</string>
-    <string name="ui_70526d2742fe" formatted="false">Kujaribu tena kunatumia ripoti ileile, hivyo haitatumwa mara mbili.</string>
-    <string name="ui_712da63171e0" formatted="false">Ondoa kizuizi</string>
-    <string name="ui_71c971aaf02d" formatted="false">Jua marafiki wanapojibu. Arifa huficha maandishi ya ujumbe.</string>
-    <string name="ui_73bee38b06e8" formatted="false">Marafiki\nwatakupataje?</string>
-    <string name="ui_77d4347c1125" formatted="false">Tafadhali ingia tena ili kuunganisha akaunti yako upya. Mazungumzo uliyohifadhi bado yako kwenye kifaa hiki.</string>
-    <string name="ui_79290727c58b" formatted="false">Hatukuweza kufungua njia salama ya kuingia. Tafadhali jaribu tena.</string>
-    <string name="ui_79a7ada4e1f1" formatted="false">Lugha zako</string>
-    <string name="ui_7ab60595358e" formatted="false">Futa akaunti yako ya Vipi</string>
-    <string name="ui_817b085ae5a9" formatted="false">Ujumbe kati yenu utasitishwa. Mazungumzo yanabaki kwenye kifaa hiki. Unaweza kuondoa kizuizi wakati wowote.</string>
-    <string name="ui_8201f9bbb22b" formatted="false">Bado haijalinganishwa</string>
-    <string name="ui_8218810809d6" formatted="false">Hatukuweza kufungua mazungumzo uliyohifadhi. Tafadhali funga na ufungue tena Vipi ili kujaribu tena.</string>
-    <string name="ui_84368a0f0b2d" formatted="false">Usasishe usimbaji fiche?</string>
-    <string name="ui_84b61960effd" formatted="false">Kuendelea kunatumia funguo hizi lakini hakuweki alama kuwa zimethibitishwa. Linganisha makundi yote 12 na rafiki yako ana kwa ana au kupitia simu unayoamini kabla ya kuziwekea alama kuwa zimethibitishwa.</string>
-    <string name="ui_8767b4501794" formatted="false">Inakagua usimbaji fiche…</string>
-    <string name="ui_8a9877b04214" formatted="false">Tumia funguo hizi</string>
-    <string name="ui_8b3f05442c1b" formatted="false">Mipangilio ya sauti</string>
-    <string name="ui_8def6a81a73d" formatted="false">Wasifu wako na ujumbe unaosubiri kuwasilishwa vitaondolewa kwenye Vipi. Mazungumzo yaliyohifadhiwa kwenye kifaa hiki pia yatafutwa.</string>
-    <string name="ui_8ec4723d54ba" formatted="false">Utahitaji kupakua lugha hizi tena kabla ya kutafsiri bila intaneti. Mazungumzo yako yanabaki kwenye simu hii.</string>
-    <string name="ui_8ffeaed375d8" formatted="false">Umethibitisha funguo hizi</string>
-    <string name="ui_901dc3311d68" formatted="false">Hilo ni jina lako la mtumiaji. Weka jina la mtumiaji la rafiki yako ili kuanza mazungumzo.</string>
-    <string name="ui_94455044f130" formatted="false">Ingia kwenye akaunti ileile ili kuendelea.</string>
-    <string name="ui_956d8b926f8d" formatted="false">Chagua jina watakalolitambua na jina la mtumiaji la kuwapa.</string>
-    <string name="ui_9648f84b6ea3" formatted="false">Arifa binafsi marafiki wanapojibu</string>
-    <string name="ui_965e47e6fb9e" formatted="false">Rafiki yako anahitaji kufungua Vipi kabla ya ujumbe huu wa kwanza kutumwa. Ujumbe wako umehifadhiwa.</string>
-    <string name="ui_967b3ede020c" formatted="false">Ujumbe wa awali hapa chini, mtumaji wake na sababu yako vitatumwa kwa Fallible Software kwa ukaguzi. Mazungumzo mengine yanabaki binafsi. Ripoti huhifadhiwa kwa hadi siku 30.</string>
-    <string name="ui_9bbf916f3af5" formatted="false">Kati yenu wawili tu</string>
-    <string name="ui_9d2dbb5de070" formatted="false">Ingia ili kuthibitisha</string>
-    <string name="ui_9e36cb35d1a0" formatted="false">Ujumbe fulani haukuweza kuwasilishwa. Mazungumzo yako mengine yanaweza kuendelea.</string>
-    <string name="ui_9ed65d7add5f" formatted="false">Ninakubali Masharti ya Huduma na nimesoma Sera ya Faragha.</string>
-    <string name="ui_a2e20a335700" formatted="false">Futa akaunti ya Vipi</string>
-    <string name="ui_a44d35311325" formatted="false">Tuma ripoti</string>
-    <string name="ui_a67f154bcb16" formatted="false">Chagua nakala rudufu ya kurejesha</string>
-    <string name="ui_aae89a15c1be" formatted="false">Chagua lugha unayoijua</string>
-    <string name="ui_ac6b07b85d0f" formatted="false">Huenda funguo zimebadilika au chaguo lako halikuhifadhiwa. Linganisha nambari za sasa tena.</string>
-    <string name="ui_af8a897d2feb" formatted="false">Chaguo za mazungumzo</string>
-    <string name="ui_b1fe736c0809" formatted="false">Umemzuia mtu huyu.</string>
-    <string name="ui_b47e6d6e77c8" formatted="false">Hatukuweza kufungua maelezo ya usimbaji fiche. Uthibitisho wako haujabadilika.</string>
-    <string name="ui_b68710eee013" formatted="false">Inaunganisha kwenye mazungumzo yako</string>
-    <string name="ui_b6ec9d55ae3b" formatted="false">Nimelinganisha makundi yote 12</string>
-    <string name="ui_b8173b954090" formatted="false">Ondoa vipakuliwa vya tafsiri</string>
-    <string name="ui_b8ed5279e897" formatted="false">Inatuma…</string>
-    <string name="ui_bb1fe2470e72" formatted="false">Maneno uliyojifunza, utambulisho wako wa kutuma ujumbe na ujumbe ambao hujatuma hubaki kwenye kifaa hiki.</string>
-    <string name="ui_beb6c51b9bf6" formatted="false">Rejesha historia</string>
-    <string name="ui_c011d6097bfb" formatted="false">Leseni</string>
-    <string name="ui_c26d4e55137b" formatted="false">Akaunti yako ya Vipi na mazungumzo kwenye kifaa hiki vitafutwa kabisa. Hili haliwezi kutenduliwa.</string>
-    <string name="ui_c3812fc4acb8" formatted="false">Ondoa</string>
-    <string name="ui_c754691a97ca" formatted="false">Tumianeni ujumbe kwanza ili kuunda nambari ya usalama ya mazungumzo haya.</string>
-    <string name="ui_cae7d57bc067" formatted="false">Simamisha</string>
-    <string name="ui_cc39ebccb529" formatted="false">Muulize vBot swali au zungumza kuhusu siku yako. vBot ni roboti ya mazungumzo na inaweza kukosea; hakiki taarifa muhimu.</string>
-    <string name="ui_cc9317e2ab2e" formatted="false">Msimbo wa programu ya Vipi una leseni ya AGPL-3.0-only. Unatolewa bila dhamana. Unaweza kuunakili na kuubadilisha chini ya masharti ya leseni. Programu za wahusika wengine zinabaki na leseni zao.</string>
-    <string name="ui_d42ff6022f50" formatted="false">Urejeshe historia ya mazungumzo?</string>
-    <string name="ui_d55f942dbeea" formatted="false">Tafsiri imetolewa na Google. Tafsiri zinaweza kuwa na makosa.</string>
-    <string name="ui_d63cd658184e">Thibitisha nenosiri la nakala rudufu</string>
-    <string name="ui_d75c6cdd950a" formatted="false">Fungua mipangilio ya arifa za Vipi katika Mipangilio ya Android.</string>
-    <string name="ui_d8b8392e2c54" formatted="false">Jaribu tena</string>
-    <string name="ui_dad92e0774f7" formatted="false">Fungua Mipangilio ya simu yako na utafute kubadilisha maandishi kuwa sauti.</string>
-    <string name="ui_db2b1ef64bbf" formatted="false">Utumie Vipi kwenye kifaa hiki?</string>
-    <string name="ui_de6e21a278c4" formatted="false">Akaunti · 2 kati ya 2</string>
-    <string name="ui_dfe40efe921f" formatted="false">Inasasisha…</string>
-    <string name="ui_e1e68ee1cefa" formatted="false">Vipi inaandaliwa kuzinduliwa. Akaunti hii bado haijajumuishwa katika majaribio.</string>
-    <string name="ui_e3b89e9d33f8" formatted="false">Jina la mtumiaji</string>
-    <string name="ui_e48800c742a6" formatted="false">Tumia kifaa hiki</string>
-    <string name="ui_e7cde359a05e" formatted="false">Lugha na vipakuliwa</string>
-    <string name="ui_ea1029db5e5d" formatted="false">Kifaa hiki kimeunganishwa. Historia uliyohifadhi inabaki hapa. Ujumbe uliokuwa unasubiri umesitishwa; marafiki wataona funguo mpya za usimbaji fiche.</string>
-    <string name="ui_eb55b8291994" formatted="false">Endelea kufuta</string>
-    <string name="ui_eb7c5193d2ac" formatted="false">Hakuna aliyepatikana kwa jina hilo la mtumiaji. Hakiki tahajia na rafiki yako.</string>
-    <string name="ui_ed783fa140ed" formatted="false">Jaribu sauti tena</string>
-    <string name="ui_ef32661fdda0" formatted="false">Nenda kwenye ujumbe wa hivi karibuni</string>
-    <string name="ui_efd4b5d37081" formatted="false">Hatukuweza kufungua mazungumzo uliyohifadhi. Tafadhali jaribu tena.</string>
-    <string name="ui_f173182378d0" formatted="false">vBot</string>
-    <string name="ui_f897de52ea1a" formatted="false">Kagua vipakuliwa</string>
-    <string name="ui_f9adde8b7f6a" formatted="false">Weka vipakuliwa</string>
-    <string name="ui_fa3d530cf72d" formatted="false">Unganisha kifaa hiki</string>
-    <string name="ui_fc3360ba8336" formatted="false">Haiwezi kuunganishwa. Ujumbe umehifadhiwa hapa.</string>
-    <string name="ui_fd5e205fa654" formatted="false">Hii haitafuta nakala za marafiki au nakala rudufu ulizohifadhi kwingine.</string>
-    <string name="security_number_description">Nambari ya usalama, %1$s</string>
-    <string name="languages_downloading">Inapakua lugha…</string>
-    <string name="languages_removing">Inaondoa vipakuliwa…</string>
-    <string name="languages_check_failed">Hatukuweza kukagua vipakuliwa vyako. Tafadhali jaribu tena.</string>
-    <string name="languages_download_failed">Upakuaji haukukamilika. Kagua muunganisho wako na ujaribu tena.</string>
-    <string name="languages_remove_failed">Baadhi ya vipakuliwa havikuweza kuondolewa. Tafadhali jaribu tena.</string>
-    <string name="languages_checking">Inakagua simu hii…</string>
-    <string name="languages_ready">%1$s na %2$s ziko tayari kwa tafsiri ya ujumbe mzima bila intaneti.</string>
-    <string name="languages_status_unavailable">Hali ya upakuaji haipatikani.</string>
-    <string name="languages_download_explanation">Pakua lugha zako ili kutafsiri maneno na ujumbe mzima kwenye kifaa hiki.</string>
-    <string name="voice_download_needed">Pakua sauti ya %1$s kwenye mipangilio ya sauti ya simu yako, kisha ujaribu tena.</string>
-    <string name="voices_not_ready">Hatukuweza kuandaa sauti. Jaribu tena.</string>
-    <string name="audio_busy">Sauti nyingine inacheza. Jaribu tena ikimalizika.</string>
-    <string name="audio_play_failed">Ujumbe huu haukuweza kusomwa kwa sauti. Jaribu tena.</string>
-    <string name="chat_saved_open_failed">Ujumbe uliohifadhiwa haukuweza kufunguliwa. Tafadhali jaribu tena.</string>
-    <string name="chat_earlier_open_failed">Ujumbe wa awali haukuweza kufunguliwa. Tafadhali jaribu tena.</string>
-    <string name="chat_block_check_failed">Hatukuweza kukagua hali ya kizuizi. Chaguo lako la mwisho lililothibitishwa limehifadhiwa.</string>
-    <string name="chat_draft_save_failed">Rasimu hii haikuweza kuhifadhiwa. Acha mazungumzo haya wazi na ujaribu tena.</string>
-    <string name="chat_report_received">Ripoti imepokelewa. Unaweza pia kumzuia mtu huyu kwenye Chaguo za mazungumzo.</string>
-    <string name="chat_report_unconfirmed">Hatukuweza kuthibitisha ripoti. Unaweza kujaribu kutuma ripoti hii hii tena.</string>
-    <string name="chat_change_unconfirmed">Hatukuweza kuthibitisha mabadiliko. Kagua muunganisho wako na ujaribu tena.</string>
+    <string name="privacy_promise_fallsoft">Ahadi ya FallSoft kuhusu faragha</string>
+    <string name="speak_concise">Ninazungumza</string>
+    <string name="terms_service">Masharti ya Huduma</string>
+    <string name="tutorial_deep_description">Ujumbe mzima</string>
+    <string name="tutorial_hold">Gusa na ushikilie ili kuona ujumbe wa awali</string>
+    <string name="tutorial_preparing_voice">Sauti inaandaliwa…</string>
+    <string name="tutorial_reentry">Mwongozo wa kujifunza kwa mazungumzo</string>
+    <string name="tutorial_script">Gusa mara mbili ili kubadili mfumo wa maandishi</string>
+    <string name="tutorial_shallow_description">Neno moja jipya kwa wakati mmoja</string>
+    <string name="tutorial_tap">Gusa ili kusikiliza</string>
+    <string name="want_learn">Nataka kujifunza</string>
+
+    <!-- Authentication, Account Deletion & Device Recovery -->
+    <string name="auth_open_browser_failed" formatted="false">Hatukuweza kufungua njia salama ya kuingia. Tafadhali jaribu tena.</string>
+    <string name="auth_preview_not_enabled" formatted="false">Vipi inaandaliwa kuzinduliwa. Akaunti hii bado haijajumuishwa katika majaribio.</string>
+    <string name="auth_reconnect_required" formatted="false">Tafadhali ingia tena ili kuunganisha akaunti yako upya. Mazungumzo uliyohifadhi bado yako kwenye kifaa hiki.</string>
+    <string name="auth_same_account_required" formatted="false">Ingia kwenye akaunti ileile ili kuendelea.</string>
+    <string name="auth_sign_in_again" formatted="false">Ingia tena</string>
+    <string name="auth_verify_failed" formatted="false">Hatukuweza kuthibitisha kuingia huku. Tafadhali anza tena.</string>
+    <string name="deletion_accepted">Vipi imekubali ombi lako. Tunamalizia kufuta. Unaweza kufunga programu na kukagua tena baadaye.</string>
+    <string name="deletion_action" formatted="false">Futa akaunti ya Vipi</string>
+    <string name="deletion_check_failed">Ombi lako limehifadhiwa. Hatukuweza kuangalia kama limekamilika. Tafadhali jaribu tena.</string>
+    <string name="deletion_check_status_action" formatted="false">Kagua hali</string>
+    <string name="deletion_checking_status" formatted="false">Inakagua ufutaji…</string>
+    <string name="deletion_completed">Akaunti yako ya Vipi na mazungumzo kwenye kifaa hiki vimeondolewa.</string>
+    <string name="deletion_completed_copies_note" formatted="false">Nakala za marafiki na nakala rudufu zilizohifadhiwa kwingine zinabaki.</string>
+    <string name="deletion_completed_title" formatted="false">Akaunti ya Vipi imefutwa</string>
+    <string name="deletion_confirm_detail" formatted="false">Akaunti yako ya Vipi na mazungumzo kwenye kifaa hiki vitafutwa kabisa. Hili haliwezi kutenduliwa.</string>
+    <string name="deletion_confirm_title" formatted="false">Ufute akaunti yako ya Vipi?</string>
+    <string name="deletion_continue_action" formatted="false">Endelea kufuta</string>
+    <string name="deletion_fallsoft_retained">Akaunti yako ya kuingia kwenye Fallsoft na akaunti zako katika programu nyingine za Fallsoft zitabaki.</string>
+    <string name="deletion_interrupted">Ombi limekatizwa. Angalia hali yake ili kuendelea.</string>
+    <string name="deletion_other_copies_remain_note" formatted="false">Hii haitafuta nakala za marafiki au nakala rudufu ulizohifadhi kwingine.</string>
+    <string name="deletion_pending">Tutathibitisha ombi na kuondoa mazungumzo uliyohifadhi kwenye kifaa hiki. Vipi huhifadhi hatua ulizofikia muunganisho ukikatika.</string>
     <string name="deletion_prepare_failed">Ufutaji haukuweza kuandaliwa. Funga na ufungue tena Vipi ili kujaribu tena.</string>
-    <string name="licenses_open_failed">Leseni hazikuweza kufunguliwa. Tafadhali jaribu tena.</string>
-    <string name="friends_sign_in_required">Ingia ili kutafuta marafiki zako.</string>
+    <string name="deletion_receipt_clear_failed">Uthibitisho wa kukamilika haukuweza kuondolewa. Tafadhali jaribu tena.</string>
+    <string name="deletion_receipt_open_failed">Uthibitisho wa kufuta akaunti yako haukuweza kufunguliwa. Funga na ufungue Vipi tena ili kujaribu tena.</string>
+    <string name="deletion_request_unconfirmed">Hatukuweza kuthibitisha ombi lako. Angalia muunganisho wako na ujaribu tena. Hutahitaji kuanza upya.</string>
+    <string name="deletion_requested_title" formatted="false">Ombi la kufuta limetumwa</string>
+    <string name="deletion_screen_summary" formatted="false">Wasifu wako na ujumbe unaosubiri kuwasilishwa vitaondolewa kwenye Vipi. Mazungumzo yaliyohifadhiwa kwenye kifaa hiki pia yatafutwa.</string>
+    <string name="deletion_screen_title" formatted="false">Futa akaunti yako ya Vipi</string>
+    <string name="deletion_sign_in_again">Ingia tena kwenye akaunti hiyo hiyo ili kuthibitisha kuwa ni wewe, kisha uendelee.</string>
+    <string name="deletion_sign_in_confirm_action" formatted="false">Ingia ili kuthibitisha</string>
+    <string name="device_moved_elsewhere_notice" formatted="false">Akaunti yako imehamishwa kwenye kifaa kingine. Mazungumzo uliyohifadhi bado yanapatikana hapa.</string>
+    <string name="device_recovery_active_elsewhere" formatted="false">Akaunti hii tayari inatumika kwenye kifaa kingine. Kuhamisha akaunti yako kunahitaji uthibitisho tofauti.</string>
+    <string name="device_recovery_confirm_detail" formatted="false">Hii inaondoa akaunti yako kwenye kifaa kingine kinachotumika. Mazungumzo yaliyo kwenye kifaa hiki yanabaki hapa. Ujumbe unaosubiri hauwezi kuhamishwa kati ya vifaa na utasitishwa. Funguo zako za usimbaji fiche zinabadilika; marafiki watahitaji kuzikubali na kulinganisha nambari za usalama tena.</string>
+    <string name="device_recovery_confirm_title" formatted="false">Utumie Vipi kwenye kifaa hiki?</string>
+    <string name="device_recovery_connect_action" formatted="false">Unganisha kifaa hiki</string>
+    <string name="device_recovery_connected_notice" formatted="false">Kifaa hiki kimeunganishwa. Historia uliyohifadhi inabaki hapa. Ujumbe uliokuwa unasubiri umesitishwa; marafiki wataona funguo mpya za usimbaji fiche.</string>
+    <string name="device_recovery_explanation">Akaunti yako inatumika kwenye kifaa kingine. Mazungumzo yaliyohifadhiwa bado yanapatikana hapa.</string>
+    <string name="device_recovery_use_this_action" formatted="false">Tumia kifaa hiki</string>
+    <string name="reauth_reconnect_detail" formatted="false">Ingia tena ili kuunganisha upya. Mazungumzo uliyohifadhi yanabaki kwenye kifaa hiki.</string>
+    <string name="sign_in_attempt_expired">Jaribio hili la kuingia limeisha muda. Tafadhali anza tena.</string>
+
+    <!-- Security & Encryption Verification -->
+    <string name="security_checking_encryption" formatted="false">Inakagua usimbaji fiche…</string>
+    <string name="security_clear_verification" formatted="false">Ondoa uthibitisho</string>
+    <string name="security_compare_caution" formatted="false">Ikiwa kundi lolote linatofautiana, usiweke alama ya kuthibitisha. Simu mpya au kusakinisha upya programu kunaweza kubadilisha nambari hizi.</string>
     <string name="security_compare_with_friend">Linganisha makundi yote 12 na %1$s ana kwa ana au kupitia simu unayoamini ili kuthibitisha kuwa funguo zenu za usimbaji fiche zinafanana.</string>
+    <string name="security_confirmation_expired">Funguo zimebadilika tena au muda wa uthibitisho umeisha. Funga dirisha hili na ukague tena. Funguo zako za awali hazijabadilika.</string>
+    <string name="security_details_open_failed" formatted="false">Hatukuweza kufungua maelezo ya usimbaji fiche. Uthibitisho wako haujabadilika.</string>
+    <string name="security_encryption_updated_notice" formatted="false">Usimbaji fiche umesasishwa. Ujumbe uliokuwa unasubiri umesitishwa. Linganisha nambari mpya ya usalama na rafiki yako.</string>
+    <string name="security_exchange_first_prompt" formatted="false">Tumianeni ujumbe kwanza ili kuunda nambari ya usalama ya mazungumzo haya.</string>
+    <string name="security_friend_changed_phone" formatted="false">Rafiki amebadili simu?</string>
     <string name="security_identity_changed">Kifaa au utambulisho wa usimbaji fiche wa %1$s umebadilika. Historia uliyohifadhi inabaki hapa. Ujumbe uliokuwa unasubiri utasitishwa na hautatumwa tena.</string>
     <string name="security_identity_check_failed">Utambulisho wa usimbaji fiche uliobadilika haukuweza kuthibitishwa. Funguo zako za sasa hazijabadilika. Mwombe rafiki yako afungue Vipi, kisha ujaribu tena.</string>
-    <string name="security_confirmation_expired">Funguo zimebadilika tena au muda wa uthibitisho umeisha. Funga dirisha hili na ukague tena. Funguo zako za awali hazijabadilika.</string>
-    <string name="backup_contents">Nakala rudufu hii ina %1$s na %2$s. Ujumbe unaofanana huhifadhiwa mara moja tu. Mazungumzo yaliyopo na usalama wa ujumbe vinabaki kama vilivyo.</string>
-    <string name="deletion_completed">Akaunti yako ya Vipi na mazungumzo kwenye kifaa hiki vimeondolewa.</string>
-    <string name="deletion_accepted">Vipi imekubali ombi lako. Tunamalizia kufuta. Unaweza kufunga programu na kukagua tena baadaye.</string>
-    <string name="deletion_pending">Tutathibitisha ombi na kuondoa mazungumzo uliyohifadhi kwenye kifaa hiki. Vipi huhifadhi hatua ulizofikia muunganisho ukikatika.</string>
-    <string name="backup_wrong_account">Nakala rudufu hii ni ya akaunti nyingine ya Vipi. Ingia kwenye akaunti hiyo ili kuirejesha.</string>
-    <string name="backup_open_failed">Nakala ya usalama haikuweza kufunguliwa. Angalia nenosiri na faili, kisha ujaribu tena.</string>
-    <string name="backup_saved">Nakala rudufu ya mazungumzo iliyosimbwa fiche imehifadhiwa. Tunza nenosiri lake mahali salama.</string>
-    <string name="backup_restore_result">Imerejeshwa: %1$s. Iliyokuwa tayari imehifadhiwa: %2$s.</string>
-    <string name="bot_message_too_long">Ujumbe huu ni mrefu sana. Tuma ujumbe mfupi zaidi.</string>
-    <string name="settings_page_open_failed">Ukurasa huu haukuweza kufunguliwa. Tafadhali jaribu tena.</string>
-    <string name="appearance_system">Mfumo</string>
-    <string name="appearance_light">Mwanga</string>
-    <string name="appearance_dark">Giza</string>
-    <plurals name="backup_messages">
-        <item quantity="one">ujumbe %1$s</item>
-        <item quantity="other">ujumbe %1$s</item>
+    <string name="security_mark_verified_action" formatted="false">Nimelinganisha makundi yote 12</string>
+    <string name="security_not_compared_status" formatted="false">Bado haijalinganishwa</string>
+    <string name="security_number_description">Nambari ya usalama, %1$s</string>
+    <string name="security_peer_identity_changed_notice" formatted="false">Utambulisho wa usimbaji fiche wa rafiki yako umebadilika. Kagua funguo mpya kabla ya kutuma ujumbe mwingine. Historia uliyohifadhi inabaki hapa.</string>
+    <string name="security_review_changed_action" formatted="false">Kagua mabadiliko ya usimbaji fiche</string>
+    <string name="security_update_confirm_detail" formatted="false">Kuendelea kunatumia funguo hizi lakini hakuweki alama kuwa zimethibitishwa. Linganisha makundi yote 12 na rafiki yako ana kwa ana au kupitia simu unayoamini kabla ya kuziwekea alama kuwa zimethibitishwa.</string>
+    <string name="security_update_confirm_title" formatted="false">Usasishe usimbaji fiche?</string>
+    <string name="security_updating_status" formatted="false">Inasasisha…</string>
+    <string name="security_use_new_keys_action" formatted="false">Tumia funguo hizi</string>
+    <string name="security_verification_save_failed" formatted="false">Huenda funguo zimebadilika au chaguo lako halikuhifadhiwa. Linganisha nambari za sasa tena.</string>
+    <string name="security_verified_status" formatted="false">Umethibitisha funguo hizi</string>
+    <string name="security_verify_title" formatted="false">Thibitisha usimbaji fiche</string>
+
+    <!-- Profile Setup & Avatars -->
+    <string name="avatar_change">Badilisha picha ya wasifu</string>
+    <string name="avatar_choose">Weka picha ya wasifu</string>
+    <string name="avatar_error">Imeshindikana kutumia picha hii. Chagua nyingine.</string>
+    <string name="avatar_preview">Hakiki picha ya wasifu</string>
+    <string name="avatar_private">Marafiki watapokea picha yako mpya utakapowatumia ujumbe.</string>
+    <string name="avatar_remove">Ondoa picha ya wasifu</string>
+    <string name="avatar_save">Tumia picha hii</string>
+    <string name="profile_name_label" formatted="false">Jina lako</string>
+    <string name="profile_setup_heading" formatted="false">Marafiki\nwatakupataje?</string>
+    <string name="profile_setup_subtitle" formatted="false">Chagua jina watakalolitambua na jina la mtumiaji la kuwapa.</string>
+    <string name="profile_username_guidance" formatted="false">Tumia vibambo 3–24: herufi za Kiingereza, nambari au alama ya mstari wa chini. Anza kwa herufi ya Kiingereza. Nambari yako ya simu na anwani zako hubaki kuwa za faragha.</string>
+    <string name="profile_username_invalid_short" formatted="false">Tumia herufi, nambari au mistari ya chini 3–24, ukianza na herufi.</string>
+    <string name="profile_username_label" formatted="false">Jina la mtumiaji</string>
+    <string name="profile_username_taken" formatted="false">Jina hilo la mtumiaji halipatikani. Jaribu jingine.</string>
+
+    <!-- Inbox, Invitations & New Chat -->
+    <string name="chats_practice_language">Badilisha lugha ya mazoezi</string>
+    <string name="compose_new_action">Anzisha</string>
+    <string name="conversations_local">Mazungumzo yako yanabaki kwenye kifaa chako.</string>
+    <string name="friends_sign_in_required">Ingia ili kutafuta marafiki zako.</string>
+    <string name="inbox_account_detail">Mazungumzo yako husimbwa kwa njia fiche kutoka mwanzo hadi mwisho kwa kutumia itifaki ya Signal.</string>
+    <string name="inbox_account_required">Ingia ili uanze kuzungumza na marafiki.</string>
+    <string name="inbox_connecting" formatted="false">Inaunganisha kwenye mazungumzo yako</string>
+    <string name="inbox_find_or_invite">Tafuta rafiki kwa jina la mtumiaji au umtumie mwaliko.</string>
+    <string name="inbox_invited_account">Ingia ili uzungumze na @%1$s.</string>
+    <string name="inbox_sign_in">Ingia</string>
+    <string name="inbox_try_again" formatted="false">Jaribu tena</string>
+    <plurals name="inbox_unread">
+        <item quantity="one">Ujumbe %1$s haujasomwa</item>
+        <item quantity="other">Jumbe %1$s hazijasomwa</item>
     </plurals>
+    <string name="invitation_empty_thread">Anza mazungumzo</string>
+    <string name="invitation_retry">Jaribu tena</string>
+    <string name="invitation_share_failed">Imeshindikana kushiriki mwaliko. Jaribu tena.</string>
+    <string name="invitation_sign_in">Ingia ili kufungua gumzo na rafiki yako</string>
+    <string name="invitation_try_again">Imeshindikana kufungua mwaliko. Angalia muunganisho wako kisha ujaribu tena.</string>
+    <string name="invitation_unavailable">Mwaliko huu haupatikani. Mwombe rafiki yako akutumie kiungo kipya.</string>
+    <string name="invite_share_text">Zungumza nami kwenye Vipi. Jina langu la mtumiaji ni @%1$s. %2$s</string>
+    <string name="new_chat_empty">Tafuta kwa jina la mtumiaji au mwalike rafiki.</string>
+    <string name="new_chat_lookup">Tafuta @%1$s kwenye Vipi</string>
+    <string name="new_chat_no_matches">Hakuna rafiki aliyehifadhiwa anayelingana. Jaribu @jinalamtumiaji kamili au tuma mwaliko.</string>
+    <string name="new_chat_phone_contacts">Tumia anwani za simu</string>
+    <string name="new_chat_privacy">Alika kwa SMS au barua pepe. Orodha yako ya anwani inabaki kwenye simu hii.</string>
+    <string name="new_chat_saved">Marafiki wa Vipi</string>
+    <string name="new_chat_search">Jina au @jinalamtumiaji</string>
+    <string name="new_chat_unavailable">Mtu huyu hapatikani.</string>
+    <string name="phone_contacts_denied">Ruhusa ya anwani imezimwa</string>
+    <string name="phone_contacts_denied_detail">Bado unaweza kufungua gumzo au kushiriki mwaliko bila ruhusa ya anwani.</string>
+    <string name="phone_contacts_empty">Hakuna anwani inayolingana yenye namba au barua pepe.</string>
+    <string name="phone_contacts_explain">Vipi haihifadhi wala kushiriki orodha yako ya anwani. Chagua mtu kwenye simu hii umwalike kwa SMS au barua pepe. Unaamua kama utatuma.</string>
+    <string name="phone_contacts_read_error">Imeshindikana kupakia anwani.</string>
+    <string name="phone_contacts_search">Tafuta anwani za simu</string>
+    <string name="phone_contacts_title">Utumie anwani za simu yako?</string>
+    <string name="phone_email_to">Barua pepe kwa %1$s</string>
+    <string name="phone_no_draft">Hakuna programu iliyoweza kufungua rasimu hii.</string>
+    <string name="phone_text_to">SMS kwa %1$s</string>
+
+    <!-- Conversations, Delivery & Actions -->
+    <string name="animate_conversation_background">Huisha mandharinyuma ya gumzo</string>
+    <string name="block_person_question">Mzuie %1$s?</string>
+    <string name="bot_display_name" formatted="false">vBot</string>
+    <string name="bot_intro_disclaimer" formatted="false">Muulize vBot swali au zungumza kuhusu siku yako. vBot ni roboti ya mazungumzo na inaweza kukosea; hakiki taarifa muhimu.</string>
+    <string name="bot_message_too_long">Ujumbe huu ni mrefu sana. Tuma ujumbe mfupi zaidi.</string>
+    <string name="chat_block_action" formatted="false">Zuia</string>
+    <string name="chat_block_check_failed">Hatukuweza kukagua hali ya kizuizi. Chaguo lako la mwisho lililothibitishwa limehifadhiwa.</string>
+    <string name="chat_block_detail" formatted="false">Ujumbe kati yenu utasitishwa. Mazungumzo yanabaki kwenye kifaa hiki. Unaweza kuondoa kizuizi wakati wowote.</string>
+    <string name="chat_blocked_banner" formatted="false">Umemzuia mtu huyu.</string>
+    <string name="chat_change_unconfirmed">Hatukuweza kuthibitisha mabadiliko. Kagua muunganisho wako na ujaribu tena.</string>
+    <string name="chat_connect_finish_setup" formatted="false">Unganisha kwenye intaneti mara moja ili kumaliza kusanidi kifaa hiki.</string>
+    <string name="chat_conversations_open_failed" formatted="false">Hatukuweza kufungua mazungumzo uliyohifadhi. Tafadhali jaribu tena.</string>
+    <string name="chat_draft_save_failed">Rasimu hii haikuweza kuhifadhiwa. Acha mazungumzo haya wazi na ujaribu tena.</string>
+    <string name="chat_earlier_messages" formatted="false">Ujumbe wa awali</string>
+    <string name="chat_earlier_open_failed">Ujumbe wa awali haukuweza kufunguliwa. Tafadhali jaribu tena.</string>
+    <string name="chat_empty_encrypted_prompt" formatted="false">Sema habari. Ujumbe wako una usimbaji fiche kutoka mwanzo hadi mwisho.</string>
+    <string name="chat_empty_title" formatted="false">Kati yenu wawili tu</string>
+    <string name="chat_friend_needs_open_vipi" formatted="false">Rafiki yako anahitaji kufungua Vipi kabla ya ujumbe huu wa kwanza kutumwa. Ujumbe wako umehifadhiwa.</string>
+    <string name="chat_jump_to_latest" formatted="false">Nenda kwenye ujumbe wa hivi karibuni</string>
+    <string name="chat_message_delivery_failed" formatted="false">Ujumbe fulani haukuweza kuwasilishwa. Mazungumzo yako mengine yanaweza kuendelea.</string>
+    <string name="chat_message_expired_notice" formatted="false">Muda wa kuwasilisha ujumbe huu uliisha kabla haujafika. Unaweza kuutuma tena.</string>
+    <string name="chat_new_messages">Ujumbe mpya</string>
+    <string name="chat_offline_saved_notice" formatted="false">Haiwezi kuunganishwa. Ujumbe umehifadhiwa hapa.</string>
+    <string name="chat_options_content_desc" formatted="false">Chaguo za mazungumzo</string>
+    <string name="chat_rate_limited_notice" formatted="false">Tafadhali subiri kidogo kabla ya kujaribu tena. Ujumbe wako umehifadhiwa.</string>
+    <string name="chat_report_received">Ripoti imepokelewa. Unaweza pia kumzuia mtu huyu kwenye Chaguo za mazungumzo.</string>
+    <string name="chat_report_unconfirmed">Hatukuweza kuthibitisha ripoti. Unaweza kujaribu kutuma ripoti hii hii tena.</string>
+    <string name="chat_saved_open_failed">Ujumbe uliohifadhiwa haukuweza kufunguliwa. Tafadhali jaribu tena.</string>
+    <string name="chat_self_username_error" formatted="false">Hilo ni jina lako la mtumiaji. Weka jina la mtumiaji la rafiki yako ili kuanza mazungumzo.</string>
+    <string name="chat_sending_status" formatted="false">Inatuma…</string>
+    <string name="chat_switch_mode">Badilisha hadi %1$s</string>
+    <string name="chat_typing">%1$s anaandika…</string>
+    <string name="chat_unblock_action" formatted="false">Ondoa kizuizi</string>
+    <string name="chat_unblock_detail" formatted="false">Mnaweza kutumiana ujumbe mpya tena. Ujumbe uliositishwa hautatumwa tena.</string>
+    <string name="chat_unblock_to_send" formatted="false">Ondoa kizuizi kwa mtu huyu ili kutuma ujumbe mpya.</string>
+    <string name="chat_username_not_found" formatted="false">Hakuna aliyepatikana kwa jina hilo la mtumiaji. Hakiki tahajia na rafiki yako.</string>
+    <string name="delivery_delivered">Umefika</string>
+    <string name="delivery_expired">Haujafika · Saa 72 zimepita</string>
+    <string name="delivery_failed">Haujafika</string>
+    <string name="delivery_imported">Umeletwa kutoka nakala</string>
+    <string name="delivery_read">Umesomwa</string>
+    <string name="delivery_received">Umepokelewa</string>
+    <string name="delivery_sent">Umetumwa</string>
+    <string name="delivery_stopped">Umesitishwa</string>
+    <string name="delivery_unknown">Hali haijulikani</string>
+    <string name="delivery_waiting">Unasubiri kutumwa</string>
+    <string name="draft_edit_too_large">Maandishi hayo ni marefu sana. Rasimu yako ya awali bado ipo.</string>
+    <string name="message_actions">Vitendo vya ujumbe</string>
+    <string name="message_add_preview">Ongeza muhtasari</string>
+    <string name="message_any_emoji">Weka emoji</string>
+    <string name="message_auto_links">Onyesha kiotomatiki muhtasari wa viungo ninavyoandika</string>
+    <string name="message_link_consent">Unapoongeza muhtasari, kifaa chako huwasiliana na tovuti hiyo.</string>
+    <string name="message_more_emoji">Emoji zaidi</string>
+    <string name="message_preview_loading">Inapakia muhtasari…</string>
+    <string name="message_preview_unavailable">Muhtasari haupatikani. Bado unaweza kutuma kiungo.</string>
+    <string name="message_react_action">Ongeza hisia</string>
+    <string name="message_react_unavailable">Ili kutumia hisia, kila mshiriki anahitaji kifaa kinachooana na kilichounganishwa.</string>
+    <string name="message_reactions">Hisia</string>
+    <string name="message_remove_preview">Ondoa muhtasari wa kiungo</string>
+    <string name="message_remove_quote">Ondoa nukuu</string>
+    <string name="message_reply_action">Jibu</string>
+    <string name="message_secure_open_failed">Ujumbe haukuweza kufunguliwa kwa usalama. Mazungumzo yako yaliyopo yamehifadhiwa.</string>
+    <string name="message_self">Wewe</string>
+    <string name="message_unknown_author">Mshiriki wa gumzo</string>
+    <string name="report_dialog_explanation" formatted="false">Ujumbe wa awali hapa chini, mtumaji wake na sababu yako vitatumwa kwa Fallible Software kwa ukaguzi. Mazungumzo mengine yanabaki binafsi. Ripoti huhifadhiwa kwa hadi siku 30.</string>
+    <string name="report_dialog_title" formatted="false">Ripoti ujumbe huu</string>
+    <string name="report_harassment">Unyanyasaji</string>
+    <string name="report_harmful_content">Maudhui hatari</string>
+    <string name="report_message">Ripoti ujumbe</string>
+    <string name="report_other">Jambo lingine</string>
+    <string name="report_retry_dedupe_note" formatted="false">Kujaribu tena kunatumia ripoti ileile, hivyo haitatumwa mara mbili.</string>
+    <string name="report_send_action" formatted="false">Tuma ripoti</string>
+    <string name="report_spam">Barua taka</string>
+    <string name="streak_days">Siku mfululizo: %1$s</string>
+    <string name="streak_direct_rule">Siku inahesabiwa ikiwa kila mmoja wenu anamtumia mwenzake ujumbe na jumbe zote mbili zinafika. Siku huanza usiku wa manane kwa saa za UTC.</string>
+    <string name="streak_group_rule">Siku inahesabiwa ikiwa angalau watu wawili tofauti katika kikundi wanatuma ujumbe. Siku huanza usiku wa manane kwa saa za UTC.</string>
+    <string name="unblock_person_question">Ondoa kizuizi kwa %1$s?</string>
+
+    <!-- Groups -->
+    <string name="group_draft_offline">Mazungumzo ya kikundi yataanza hivi karibuni. Unaweza kuhifadhi rasimu kwenye simu hii.</string>
+    <string name="group_draft_save">Hifadhi rasimu</string>
+    <string name="group_draft_saved">Rasimu imehifadhiwa kwenye simu hii.</string>
+    <string name="group_field_add_first">Ongeza rafiki kabla ya kuunda kikundi.</string>
+    <string name="group_field_create">Unda kikundi</string>
+    <string name="group_field_decline">Kataa</string>
+    <string name="group_field_example">Kwa mfano, Marafiki wa wikendi</string>
+    <string name="group_field_info">Taarifa za kikundi</string>
+    <string name="group_field_invite">Alika watu</string>
+    <string name="group_field_invite_count">Unda kikundi na uwaalike watu %1$d</string>
+    <string name="group_field_join">Jiunge na kikundi</string>
+    <string name="group_field_limit">Watu wasizidi 16</string>
+    <string name="group_field_message">Andikia kikundi</string>
+    <string name="group_field_name">Jina la kikundi</string>
+    <string name="group_field_no_match">Hakuna anayelingana. Jaribu jina au jina jingine la mtumiaji.</string>
+    <string name="group_field_privacy">Maandishi ya ujumbe yamesimbwa kwa njia fiche kutoka mwanzo hadi mwisho. Vipi inaweza kuona jina la kikundi, wanachama na mialiko.</string>
+    <string name="group_field_retry">Jaribu tena kutuma mialiko iliyobaki</string>
+    <string name="group_field_search">Tafuta kwa jina au jina la mtumiaji</string>
+    <string name="group_field_selected">Umechagua watu %1$d kati ya 16, pamoja nawe</string>
+    <string name="groups_and_invitations">Vikundi na mialiko</string>
+    <string name="groups_none_yet">Bado hakuna vikundi</string>
+    <string name="groups_title">Vikundi</string>
+    <string name="new_group_action">Kikundi kipya</string>
+
+    <!-- Media, Photos & Voice Notes -->
+    <string name="media_attach">Ambatisha picha au sauti</string>
+    <string name="media_camera">Piga picha</string>
+    <string name="media_camera_error">Kamera haipatikani. Chagua picha kutoka kwenye maktaba.</string>
+    <string name="media_gallery">Picha na video</string>
+    <string name="media_invalid">Chagua faili inayotumika yenye ukubwa usiozidi MiB 32. Video na ujumbe wa sauti vinaweza kudumu hadi dakika tatu.</string>
+    <string name="media_open_error">Imeshindikana kufungua kiambatisho.</string>
+    <string name="media_open_video">Fungua video</string>
+    <string name="media_open_voice">Cheza ujumbe wa sauti</string>
+    <string name="media_pause">Sitisha</string>
+    <string name="media_peer_unavailable">Programu ya rafiki yako bado haipokei viambatisho. Unaweza kutuma maandishi.</string>
+    <string name="media_permission">Ruhusu matumizi ya maikrofoni ili kurekodi.</string>
+    <string name="media_play">Cheza</string>
+    <string name="media_recipient">Utume kwa %1$s?</string>
+    <string name="media_record">Bonyeza na ushikilie kurekodi ujumbe wa sauti</string>
+    <string name="media_recorder_error">Maikrofoni haipatikani. Jaribu tena.</string>
+    <string name="media_recording">Inarekodi…</string>
+    <string name="media_send">Tuma</string>
+    <string name="media_stop">Maliza kurekodi</string>
+    <string name="media_video">Video</string>
+    <string name="media_voice">Ujumbe wa sauti</string>
+    <string name="photo_close">Funga</string>
+    <string name="photo_message">Picha</string>
+    <string name="photo_open">Fungua picha</string>
+    <string name="photo_open_error">Imeshindikana kufungua picha hii.</string>
+    <string name="photo_opening">Inafungua picha…</string>
+    <string name="photo_preview">Picha iliyochaguliwa</string>
+    <string name="photo_recipient">Picha ya %1$s</string>
+    <string name="photo_retry">Jaribu tena</string>
+    <string name="photo_send">Tuma picha</string>
+    <string name="photo_sending">Inatuma…</string>
+    <string name="photo_too_large">Picha hii ni kubwa sana kufunguliwa.</string>
+    <string name="photo_unavailable">Picha hii haipatikani tena.</string>
+    <string name="photo_viewed">Picha iliyofunguliwa</string>
+    <string name="voice_discard">Futa rekodi</string>
+    <string name="voice_download_needed">Pakua sauti ya %1$s kwenye mipangilio ya sauti ya simu yako, kisha ujaribu tena.</string>
+    <string name="voice_gestures">Telezesha ili kughairi · Juu ili kufunga</string>
+    <string name="voice_handsfree">Rekodi bila kushikilia</string>
+    <string name="voice_locked">Inarekodi bila kushikilia</string>
+    <string name="voice_send_recording">Tuma ujumbe wa sauti</string>
+    <string name="voice_tap_hint">Shikilia ili kurekodi kisha achia ili kutuma, au gusa kufuli ili kurekodi bila kushikilia.</string>
+
+    <!-- Immersion, Translation & Languages -->
+    <string name="conversation_language">Lugha ya kujifunza</string>
+    <string name="conversation_language_change">Badilisha lugha ya kujifunza katika mazungumzo haya</string>
+    <string name="conversation_language_use_default">Tumia lugha chaguomsingi ya akaunti (%1$s)</string>
+    <string name="full_message_failed">Tafsiri imeshindikana. Gusa ili ujaribu tena.</string>
+    <string name="full_message_show_translation">Onyesha maandishi ya lugha unayojifunza</string>
+    <string name="full_translation_copy_original">Nakili ujumbe wa asili</string>
+    <string name="full_translation_failed">Imeshindikana kuongeza neno la kufanya mazoezi. Gusa ili ujaribu tena.</string>
+    <string name="full_translation_meaning">Onyesha ujumbe asilia</string>
+    <string name="full_translation_play">Sikiliza maneno ya mazoezi</string>
+    <string name="full_translation_practice">Onyesha maneno ya mazoezi</string>
+    <string name="full_translation_reading">Onyesha maandishi kwa herufi za Kilatini</string>
+    <string name="full_translation_script">Onyesha herufi asilia</string>
+    <string name="hold_hint_dismiss">Ficha kidokezo</string>
+    <string name="hold_original_hint">Bonyeza kwa muda ili kuona ujumbe wa awali</string>
+    <string name="immersion_mode_full">Kina kirefu</string>
+    <string name="immersion_mode_title">Tafsiri kwenye gumzo</string>
+    <string name="immersion_mode_words_short">Kina kifupi</string>
+    <string name="languages_allow_mobile_data" formatted="false">Ruhusu data ya simu</string>
+    <string name="languages_check_downloads_action" formatted="false">Kagua vipakuliwa</string>
+    <string name="languages_check_failed">Hatukuweza kukagua vipakuliwa vyako. Tafadhali jaribu tena.</string>
+    <string name="languages_checking">Inakagua simu hii…</string>
+    <string name="languages_checking_downloads" formatted="false">Inakagua vipakuliwa</string>
+    <string name="languages_download_explanation">Pakua lugha zako ili kutafsiri maneno na ujumbe mzima kwenye kifaa hiki.</string>
+    <string name="languages_download_failed">Upakuaji haukukamilika. Kagua muunganisho wako na ujaribu tena.</string>
+    <string name="languages_downloading">Inapakua lugha…</string>
+    <string name="languages_downloads_title" formatted="false">Lugha na vipakuliwa</string>
+    <string name="languages_google_attribution" formatted="false">Tafsiri imetolewa na Google. Tafsiri zinaweza kuwa na makosa.</string>
+    <string name="languages_keep_downloads_action" formatted="false">Weka vipakuliwa</string>
+    <string name="languages_label" formatted="false">Lugha</string>
+    <string name="languages_offline_intro" formatted="false">Jifunze maneno unapochati. Tafsiri hufanyika kwenye kifaa hiki, hata bila intaneti.</string>
+    <string name="languages_ready">%1$s na %2$s ziko tayari kwa tafsiri ya ujumbe mzima bila intaneti.</string>
+    <string name="languages_remove_confirm_detail" formatted="false">Utahitaji kupakua lugha hizi tena kabla ya kutafsiri bila intaneti. Mazungumzo yako yanabaki kwenye simu hii.</string>
+    <string name="languages_remove_confirm_title" formatted="false">Uondoe vipakuliwa?</string>
+    <string name="languages_remove_downloads_action" formatted="false">Ondoa vipakuliwa vya tafsiri</string>
+    <string name="languages_remove_failed">Baadhi ya vipakuliwa havikuweza kuondolewa. Tafadhali jaribu tena.</string>
+    <string name="languages_removing">Inaondoa vipakuliwa…</string>
+    <string name="languages_section_yours" formatted="false">Lugha zako</string>
+    <string name="languages_status_unavailable">Hali ya upakuaji haipatikani.</string>
+    <string name="lookup_close">Funga</string>
+    <string name="lookup_download">Pakua lugha</string>
+    <string name="lookup_play_message">Sikiliza ujumbe</string>
+    <string name="lookup_reading_unavailable">Mwongozo wa kusoma haupatikani.</string>
+
+    <!-- Speech & Autoplay -->
+    <string name="audio_busy">Sauti nyingine inacheza. Jaribu tena ikimalizika.</string>
+    <string name="audio_play_failed">Ujumbe huu haukuweza kusomwa kwa sauti. Jaribu tena.</string>
+    <string name="autoplay_label">Usomaji otomatiki</string>
+    <string name="autoplay_on_notice">Usomaji wa kiotomatiki umewashwa. Ujumbe mpya utasomwa kwa sauti.</string>
+    <string name="autoplay_turn_off">Zima usomaji wa kiotomatiki</string>
+    <string name="autoplay_turn_on">Washa usomaji wa kiotomatiki</string>
+    <string name="speech_open_tts_settings_hint" formatted="false">Fungua Mipangilio ya simu yako na utafute kubadilisha maandishi kuwa sauti.</string>
+    <string name="speech_retry_voices_action" formatted="false">Jaribu sauti tena</string>
+    <string name="speech_settings_action" formatted="false">Mipangilio ya sauti</string>
+    <string name="speech_voices_not_ready_short" formatted="false">Sauti haziko tayari.</string>
+    <string name="voices_not_ready">Hatukuweza kuandaa sauti. Jaribu tena.</string>
+
+    <!-- Chat Backup & Restore -->
+    <string name="backup_choose_file_action" formatted="false">Chagua nakala rudufu ya kurejesha</string>
+    <string name="backup_confirm_password_label">Thibitisha nenosiri la nakala rudufu</string>
+    <string name="backup_contents">Nakala rudufu hii ina %1$s na %2$s. Ujumbe unaofanana huhifadhiwa mara moja tu. Mazungumzo yaliyopo na usalama wa ujumbe vinabaki kama vilivyo.</string>
     <plurals name="backup_conversations">
         <item quantity="one">mazungumzo %1$s</item>
         <item quantity="other">mazungumzo %1$s</item>
     </plurals>
-    <string name="delivery_delivered">Umefika</string>
-    <string name="delivery_sent">Umetumwa</string>
-    <string name="delivery_expired">Haujafika · Saa 72 zimepita</string>
-    <string name="delivery_failed">Haujafika</string>
-    <string name="delivery_stopped">Umesitishwa</string>
-    <string name="delivery_imported">Umeletwa kutoka nakala</string>
-    <string name="delivery_waiting">Unasubiri kutumwa</string>
-    <string name="conversations_local">Mazungumzo yako yanabaki kwenye kifaa chako.</string>
-    <string name="invite_share_text">Zungumza nami kwenye Vipi. Jina langu la mtumiaji ni @%1$s. %2$s</string>
-    <string name="deletion_receipt_open_failed">Uthibitisho wa kufuta akaunti yako haukuweza kufunguliwa. Funga na ufungue Vipi tena ili kujaribu tena.</string>
-    <string name="deletion_interrupted">Ombi limekatizwa. Angalia hali yake ili kuendelea.</string>
-    <string name="deletion_sign_in_again">Ingia tena kwenye akaunti hiyo hiyo ili kuthibitisha kuwa ni wewe, kisha uendelee.</string>
-    <string name="deletion_request_unconfirmed">Hatukuweza kuthibitisha ombi lako. Angalia muunganisho wako na ujaribu tena. Hutahitaji kuanza upya.</string>
-    <string name="deletion_check_failed">Ombi lako limehifadhiwa. Hatukuweza kuangalia kama limekamilika. Tafadhali jaribu tena.</string>
-    <string name="deletion_receipt_clear_failed">Uthibitisho wa kukamilika haukuweza kuondolewa. Tafadhali jaribu tena.</string>
-    <string name="report_other">Jambo lingine</string>
-    <string name="device_recovery_explanation">Akaunti yako inatumika kwenye kifaa kingine. Mazungumzo yaliyohifadhiwa bado yanapatikana hapa.</string>
-    <string name="report_harmful_content">Maudhui hatari</string>
-    <string name="message_secure_open_failed">Ujumbe haukuweza kufunguliwa kwa usalama. Mazungumzo yako yaliyopo yamehifadhiwa.</string>
-    <string name="report_harassment">Unyanyasaji</string>
-    <string name="block_person_question">Mzuie %1$s?</string>
-    <string name="unblock_person_question">Ondoa kizuizi kwa %1$s?</string>
-    <string name="report_spam">Barua taka</string>
-    <string name="nav_help">Msaada</string>
-    <string name="backup_save_failed">Nakala ya usalama haikuweza kuhifadhiwa. Mazungumzo yako bado yapo. Tafadhali jaribu tena.</string>
-    <string name="languages_title_concise">Lugha zako</string>
-    <string name="account_title_concise">Ingia kwenye Vipi</string>
-    <string name="account_detail_concise">Ingia, chagua jina la mtumiaji, kisha utafute marafiki zako.</string>
-    <string name="account_private_title">Mazungumzo ya faragha na marafiki</string>
-    <string name="account_private_detail">Mazungumzo yako na marafiki yamesimbwa kwa njia fiche kutoka mwisho hadi mwisho. Marafiki wanaona jina lako la mtumiaji, si barua pepe yako.</string>
-    <string name="account_trial_concise">Tumia bila malipo. Hakuna usajili wa kulipia.</string>
-    <string name="speak_concise">Ninazungumza</string>
-    <string name="learn_concise">Ninajifunza</string>
-    <string name="lookup_close">Funga</string>
-    <string name="lookup_reading_unavailable">Mwongozo wa kusoma haupatikani.</string>
-    <string name="lookup_download">Pakua lugha</string>
-    <string name="lookup_play_message">Sikiliza ujumbe</string>
-    <string name="deletion_fallsoft_retained">Akaunti yako ya kuingia kwenye Fallsoft na akaunti zako katika programu nyingine za Fallsoft zitabaki.</string>
-    <string name="fallsoft_link_title">Tumia akaunti yako ya Fallsoft</string>
-    <string name="fallsoft_link_detail">Ingia tena katika Vipi, kisha unganisha akaunti yako ya Fallsoft. Gumzo, wasifu na kipindi chako cha awali cha majaribio vitahifadhiwa.</string>
-    <string name="full_translation_failed">Imeshindikana kuongeza neno la kufanya mazoezi. Gusa ili ujaribu tena.</string>
-    <string name="full_translation_meaning">Onyesha ujumbe asilia</string>
-    <string name="full_translation_practice">Onyesha maneno ya mazoezi</string>
-    <string name="full_translation_script">Onyesha herufi asilia</string>
-    <string name="full_translation_reading">Onyesha maandishi kwa herufi za Kilatini</string>
-    <string name="full_translation_play">Sikiliza maneno ya mazoezi</string>
-    <string name="full_translation_copy_original">Nakili ujumbe wa asili</string>
-    <string name="autoplay_turn_on">Washa usomaji wa kiotomatiki</string>
-    <string name="autoplay_turn_off">Zima usomaji wa kiotomatiki</string>
-    <string name="autoplay_on_notice">Usomaji wa kiotomatiki umewashwa. Ujumbe mpya utasomwa kwa sauti.</string>
-    <string name="report_message">Ripoti ujumbe</string>
-    <string name="draft_edit_too_large">Maandishi hayo ni marefu sana. Rasimu yako ya awali bado ipo.</string>
-    <string name="backup_password_too_short">Tumia angalau vibambo 12.</string>
-    <string name="backup_password_too_long">Nenosiri hili ni refu mno.</string>
-    <string name="backup_password_mismatch">Manenosiri hayalingani.</string>
+    <string name="backup_intent">Hifadhi nakala ya mazungumzo na marafiki katika faili lililosimbwa kwa njia fiche.</string>
+    <string name="backup_local_exclusions_note" formatted="false">Maneno uliyojifunza, utambulisho wako wa kutuma ujumbe na ujumbe ambao hujatuma hubaki kwenye kifaa hiki.</string>
+    <plurals name="backup_messages">
+        <item quantity="one">ujumbe %1$s</item>
+        <item quantity="other">ujumbe %1$s</item>
+    </plurals>
     <string name="backup_new_password">Nenosiri jipya la nakala rudufu</string>
+    <string name="backup_open_failed">Nakala ya usalama haikuweza kufunguliwa. Angalia nenosiri na faili, kisha ujaribu tena.</string>
+    <string name="backup_password_guidance">Tumia angalau vibambo 12. Hifadhi nenosiri hili mahali salama. Vipi haiwezi kulirejesha.</string>
+    <string name="backup_password_label" formatted="false">Nenosiri la nakala rudufu</string>
+    <string name="backup_password_mismatch">Manenosiri hayalingani.</string>
+    <string name="backup_password_too_long">Nenosiri hili ni refu mno.</string>
+    <string name="backup_password_too_short">Tumia angalau vibambo 12.</string>
+    <string name="backup_restore_action" formatted="false">Rejesha historia</string>
+    <string name="backup_restore_confirm_title" formatted="false">Urejeshe historia ya mazungumzo?</string>
+    <string name="backup_restore_result">Imerejeshwa: %1$s. Iliyokuwa tayari imehifadhiwa: %2$s.</string>
+    <string name="backup_save_action" formatted="false">Hifadhi nakala rudufu iliyosimbwa fiche</string>
+    <string name="backup_save_failed">Nakala ya usalama haikuweza kuhifadhiwa. Mazungumzo yako bado yapo. Tafadhali jaribu tena.</string>
+    <string name="backup_saved">Nakala rudufu ya mazungumzo iliyosimbwa fiche imehifadhiwa. Tunza nenosiri lake mahali salama.</string>
+    <string name="backup_title" formatted="false">Nakala rudufu ya mazungumzo</string>
+    <string name="backup_wrong_account">Nakala rudufu hii ni ya akaunti nyingine ya Vipi. Ingia kwenye akaunti hiyo ili kuirejesha.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_description" formatted="false">Arifa binafsi marafiki wanapojibu</string>
+    <string name="notification_channel_messages" formatted="false">Ujumbe</string>
+    <string name="notification_enable_button" formatted="false">Washa arifa</string>
+    <string name="notification_enable_detail" formatted="false">Jua marafiki wanapojibu. Arifa huficha maandishi ya ujumbe.</string>
+    <string name="notification_new_message_body" formatted="false">Una ujumbe mpya.</string>
+    <string name="notification_open_android_settings_hint" formatted="false">Fungua mipangilio ya arifa za Vipi katika Mipangilio ya Android.</string>
+    <string name="notification_reply_allow">Nijulishe</string>
+    <string name="notification_reply_later">Si sasa</string>
+    <string name="notification_reply_prompt">Uonyeshwe jibu la %1$s kwenye arifa?</string>
+    <string name="notification_reply_prompt_private">Uarifiwe %1$s akijibu bila kuonyesha ujumbe?</string>
+    <string name="notification_settings_button" formatted="false">Mipangilio ya arifa</string>
+
+    <!-- Settings, Feedback & Legal -->
+    <string name="appearance_dark">Giza</string>
+    <string name="appearance_light">Mwanga</string>
+    <string name="appearance_system">Mfumo</string>
+    <string name="funding_context">Tunachunguza jinsi ya kugharamia mazungumzo ya faragha. Kwa sasa Vipi ni bure.</string>
+    <string name="funding_maybe">Sina uhakika</string>
+    <string name="funding_no">Hapana</string>
+    <string name="funding_question">Je, ungelipia Vipi dola moja ya Marekani kwa mwezi?</string>
+    <string name="funding_skip">Ruka</string>
+    <string name="funding_yes">Ndiyo</string>
+    <string name="licenses_agpl_summary" formatted="false">Msimbo wa programu ya Vipi una leseni ya AGPL-3.0-only. Unatolewa bila dhamana. Unaweza kuunakili na kuubadilisha chini ya masharti ya leseni. Programu za wahusika wengine zinabaki na leseni zao.</string>
     <string name="licenses_client_source">Msimbo chanzo wa Vipi</string>
-    <string name="immersion_mode_title">Tafsiri kwenye gumzo</string>
-    <string name="immersion_mode_full">Kina kirefu</string>
-    <string name="full_message_failed">Tafsiri imeshindikana. Gusa ili ujaribu tena.</string>
-    <string name="full_message_show_translation">Onyesha maandishi ya lugha unayojifunza</string>
-    <string name="autoplay_label">Usomaji otomatiki</string>
-    <string name="conversation_language">Lugha ya kujifunza</string>
-    <string name="conversation_language_change">Badilisha lugha ya kujifunza katika mazungumzo haya</string>
-    <string name="conversation_language_use_default">Tumia lugha chaguomsingi ya akaunti (%1$s)</string>
-    <string name="groups_title">Vikundi</string>
+    <string name="licenses_open_failed">Leseni hazikuweza kufunguliwa. Tafadhali jaribu tena.</string>
+    <string name="licenses_section_license" formatted="false">Leseni</string>
+    <string name="licenses_title" formatted="false">Leseni na taarifa</string>
+    <string name="settings_about">Kuhusu Vipi</string>
+    <string name="settings_account">Akaunti</string>
+    <string name="settings_appearance" formatted="false">Mwonekano</string>
+    <string name="settings_delivery">Arifa za ujumbe</string>
+    <string name="settings_example">Mfano wa arifa</string>
+    <string name="settings_maker_credit" formatted="false">Imetengenezwa na FallSoft.Co</string>
+    <string name="settings_message_previews">Onyesha mtumaji na ujumbe</string>
+    <string name="settings_notifications">Arifa</string>
+    <string name="settings_off">Zimezimwa</string>
+    <string name="settings_on">Zimewashwa</string>
+    <string name="settings_page_open_failed">Ukurasa huu haukuweza kufunguliwa. Tafadhali jaribu tena.</string>
+    <string name="settings_preview_lockscreen">Android hudhibiti kinachoonekana kwenye skrini iliyofungwa.</string>
+    <string name="settings_sample_message">Tunywe kahawa saa kumi na mbili?</string>
+    <string name="settings_sample_sender">Maya</string>
+    <string name="settings_save_failed">Imeshindikana kuhifadhi mabadiliko. Jaribu tena.</string>
+    <string name="settings_section_chats" formatted="false">Mazungumzo yako</string>
+    <string name="settings_theme">Mandhari</string>
+    <string name="settings_title">Mipangilio</string>
+
+    <!-- Help Guides -->
+    <string name="help_account_step1">Ikiwa Vipi inakuomba uingie tena, tumia akaunti ileile. Gumzo zilizohifadhiwa hubaki kwenye kifaa hiki.</string>
+    <string name="help_account_step2">Ukichagua Tumia kifaa hiki, simu mpya itaanza kutumika na ya awali itatenganishwa. Ujumbe unaosubiri kuwasilishwa hauhamishwi. Linganisha namba mpya ya usalama na marafiki zako.</string>
+    <string name="help_account_title">Unganisha tena au badili simu</string>
+    <string name="help_backup_step1">Fungua nakala rudufu ya gumzo katika Mipangilio. Tengeneza nakala iliyosimbwa kwa njia fiche, thibitisha nenosiri jipya na uchague mahali pa kuhifadhi faili. Weka nenosiri kando.</string>
+    <string name="help_backup_step2">Ili kurejesha, ingia kwenye akaunti ileile, chagua faili na uandike nenosiri lake. Soma muhtasari kabla ya kuthibitisha. Nakala ina historia ya mazungumzo na marafiki. Haina ujumbe ambao haujatumwa wala funguo za mawasiliano.</string>
+    <string name="help_backup_title">Hifadhi na urejeshe mazungumzo</string>
+    <string name="help_email">Tuma barua pepe kwa usaidizi</string>
+    <string name="help_friends_step1">Katika Gumzo, anza mazungumzo mapya. Chagua rafiki uliyemhifadhi au andika jina lake la mtumiaji wa Vipi kwa usahihi.</string>
+    <string name="help_friends_step2">Mtu ambaye bado hatumii Vipi anaweza kualikwa kupitia Alika rafiki. Soma mwaliko kabla ya kuutuma.</string>
+    <string name="help_friends_title">Tafuta na ualike marafiki</string>
+    <string name="help_groups_step1">Fungua gumzo jipya na uchague kikundi kipya. Kipe kikundi jina na uchague marafiki unaotaka kuwaalika.</string>
+    <string name="help_groups_step2">Hakiki orodha kabla ya kutuma mialiko. Katika Vikundi na mialiko unaweza kuona maombi na kuchagua vikundi vya kujiunga navyo.</string>
+    <string name="help_groups_title">Anzisha kikundi</string>
+    <string name="help_guide_intro">Jaribu aina zote mbili za mazoezi kwa kutumia ujumbe wa mfano. Bonyeza na ushikilie ili kuona ujumbe asilia wa rafiki yako.</string>
+    <string name="help_guides">Miongozo zaidi</string>
+    <string name="help_languages_step1">Gusa lugha iliyo juu ya orodha ya gumzo kisha uchague lugha unayotaka kufanyia mazoezi.</string>
+    <string name="help_languages_step2">Fungua Lugha katika Mipangilio ili kudhibiti vipakuliwa. Gusa ujumbe wa mazoezi ili kuusikiliza ikiwa sauti inapatikana.</string>
+    <string name="help_languages_title">Chagua lugha ya kufanya mazoezi</string>
+    <string name="help_notifications_step1">Fungua Arifa katika Mipangilio na uzime chaguo la kuonyesha mtumaji na ujumbe.</string>
+    <string name="help_notifications_step2">Angalia mfano na mipangilio ya skrini iliyofungwa ya simu yako.</string>
+    <string name="help_notifications_title">Ficha maudhui ya arifa</string>
+    <string name="help_reading_step1">Gusa ujumbe wa mazoezi ili kuusikiliza. Gusa mara mbili ili kubadili kati ya maandishi asilia na namna ya kuyasoma ikiwa zote zinapatikana.</string>
+    <string name="help_reading_step2">Washa uchezaji wa kiotomatiki katika chaguo za mazungumzo ili kusikia ujumbe mpya. Uchezaji hukoma ukiondoka. Ikiwa sauti au lugha haipo, fuata maelekezo ya kuipakua.</string>
+    <string name="help_reading_title">Sikiliza na ubadili mfumo wa maandishi</string>
+    <string name="help_safety_step1">Katika mazungumzo na rafiki yako, fungua namba ya usalama. Linganisheni makundi yote 12 ya tarakimu ana kwa ana au kupitia simu mnayoiamini.</string>
+    <string name="help_safety_step2">Weka alama ya kuthibitisha ikiwa makundi yote yanafanana. Unaweza kumzuia au kumripoti mtu kupitia chaguo za mazungumzo. Hakiki taarifa utakazoshiriki kabla ya kutuma ripoti.</string>
+    <string name="help_safety_title">Thibitisha unayezungumza naye</string>
+    <string name="help_status_step1">Alama moja inaonyesha Vipi imepokea ujumbe. Mbili zinaonyesha umefika kwenye kifaa cha rafiki yako. Rangi hubadilika programu yake inapothibitisha kuwa ujumbe ulionyeshwa.</string>
+    <string name="help_status_step2">Ujumbe ukikosekana, unganisha tena na ufungue mazungumzo. Ujumbe ambao haujawasilishwa huisha baada ya saa 72. Tuma ujumbe mpya ikiwa bado unahitajika.</string>
+    <string name="help_status_title">Elewa alama za uwasilishaji</string>
+    <string name="help_voice_cancel">Telezesha ili kughairi</string>
+    <string name="help_voice_hold">Shikilia ili kurekodi</string>
+    <string name="help_voice_lock">Telezesha juu ili kurekodi bila kushikilia</string>
+    <string name="help_voice_step1">Katika gumzo na rafiki, bonyeza na ushikilie maikrofoni ili kurekodi. Achia ili kutuma. Ukiwa bado umeshikilia, telezesha kuelekea Ghairi ili kufuta, au juu ili kuendelea kurekodi bila kushikilia.</string>
+    <string name="help_voice_step2">Unaporekodi bila kushikilia, gusa Tuma ili kutuma mara moja au Simamisha ili usikilize kwanza. Gusa aikoni ya pipa la taka ili kufuta. Katika gumzo, gusa ujumbe wa sauti ili uusikilize au uusitishe.</string>
+    <string name="help_voice_title">Rekodi na usikilize ujumbe wa sauti</string>
 </resources>

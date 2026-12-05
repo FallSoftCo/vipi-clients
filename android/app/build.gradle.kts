@@ -173,6 +173,14 @@ android {
             setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/CONTRIBUTORS.md")
         resources.merges += setOf("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/DEPENDENCIES")
     }
+    lint {
+        abortOnError = true
+        // English-only newly added copy, callback-scoped LocalContext string lookups, and the
+        // non-AppCompat platform TextView (StableImmersionText) are intentional; keep all
+        // security, manifest, WorkManager, and resource correctness checks fatal.
+        disable +=
+            setOf("MissingTranslation", "LocalContextGetResourceValueCall", "AppCompatCustomView")
+    }
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
@@ -269,6 +277,7 @@ dependencies {
     implementation("com.workos:workos-android:0.4.0")
     implementation("androidx.browser:browser:1.9.0")
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.json:json:20240303")
     androidTestImplementation("androidx.test:runner:1.6.2")
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")

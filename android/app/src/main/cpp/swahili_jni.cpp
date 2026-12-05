@@ -56,9 +56,8 @@ void le32(unsigned char* at, uint32_t value) {
 }
 }
 
-extern "C" JNIEXPORT jint JNICALL Java_co_fallsoft_vipi_SwahiliSpeech_prepareNative(JNIEnv* env,
-                                                                                    jclass,
-                                                                                    jstring root) {
+extern "C" JNIEXPORT jint JNICALL
+Java_co_fallsoft_vipi_speech_SwahiliSpeech_prepareNative(JNIEnv* env, jclass, jstring root) {
     if (!initialized) {
         const char* path = env->GetStringUTFChars(root, nullptr);
         if (!path)
@@ -80,7 +79,7 @@ extern "C" JNIEXPORT jint JNICALL Java_co_fallsoft_vipi_SwahiliSpeech_prepareNat
     return espeak_ng_GetSampleRate();
 }
 
-extern "C" JNIEXPORT jintArray JNICALL Java_co_fallsoft_vipi_SwahiliSpeech_renderNative(
+extern "C" JNIEXPORT jintArray JNICALL Java_co_fallsoft_vipi_speech_SwahiliSpeech_renderNative(
     JNIEnv* env, jclass, jbyteArray text, jstring destination, jobject job, jstring language) {
     const char* voice = env->GetStringUTFChars(language, nullptr);
     if (!voice)

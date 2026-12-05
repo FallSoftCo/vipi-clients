@@ -1,0 +1,170 @@
+package co.fallsoft.vipi.immersion
+
+import com.google.mlkit.nl.translate.TranslateLanguage
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * Per-sentence language detection, script-run routing, and bounded-retry local ML Kit translation
+ * helpers shared by [FullMessagePipeline] and [IncrementalWordPipeline].
+ */
+internal data class ClassifiedSegmentGroup(
+    val start: Int,
+    val end: Int,
+    val language: String,
+    val mixedDistinctScripts: Boolean,
+)
+
+internal suspend fun ConversationTranslation.possibleLanguages(
+    text: String
+): List<Pair<String, Float>> =
+    try {
+        withTimeoutOrNull(2_000) { language.identifyPossible(text) }.orEmpty()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+internal suspend fun ConversationTranslation.classifyGroups(
+    text: String,
+    forcedInput: String?,
+): List<ClassifiedSegmentGroup> {
+    val allowed = TranslateLanguage.getAllLanguages().toSet()
+    if (forcedInput != null) {
+        val mixed =
+            MessageSegmentation.hasDistinctScripts(forcedInput, target) &&
+                MessageSegmentation.containsLetters(text, forcedInput) &&
+                MessageSegmentation.containsLetters(text, target)
+        return listOf(ClassifiedSegmentGroup(0, text.length, forcedInput, mixed))
+    }
+    val ranges = MessageSegmentation.sentenceRanges(text)
+    if (ranges.size <= 1) {
+        val hyps = possibleLanguages(text)
+        val result =
+            MessageSegmentation.classifySegment(
+                text,
+                source,
+                target,
+                hyps,
+                allowedLanguages = allowed,
+                tokenCountProvider = { s, lang -> IncrementalWords.tokens(s, lang).size },
+            )
+        val lang = result.language.takeIf { it in allowed } ?: source
+        return listOf(ClassifiedSegmentGroup(0, text.length, lang, result.mixedDistinctScripts))
+    }
+    val groups = mutableListOf<ClassifiedSegmentGroup>()
+    for (range in ranges) {
+        val segment = text.substring(range.first, range.last + 1)
+        val hyps = possibleLanguages(segment)
+        val result =
+            MessageSegmentation.classifySegment(
+                segment,
+                source,
+                target,
+                hyps,
+                allowedLanguages = allowed,
+                tokenCountProvider = { s, lang -> IncrementalWords.tokens(s, lang).size },
+            )
+        val lang = result.language.takeIf { it in allowed } ?: source
+        val last = groups.lastOrNull()
+        if (last != null && last.language == lang) {
+            groups[groups.lastIndex] =
+                ClassifiedSegmentGroup(
+                    last.start,
+                    range.last + 1,
+                    lang,
+                    last.mixedDistinctScripts || result.mixedDistinctScripts,
+                )
+        } else {
+            groups +=
+                ClassifiedSegmentGroup(
+                    range.first,
+                    range.last + 1,
+                    lang,
+                    result.mixedDistinctScripts,
+                )
+        }
+    }
+    if (groups.size == 1) {
+        val only = groups.first()
+        return listOf(
+            ClassifiedSegmentGroup(0, text.length, only.language, only.mixedDistinctScripts)
+        )
+    }
+    return groups
+}
+
+internal suspend fun ConversationTranslation.ensureDirectionReady(input: String, out: String) {
+    if (input == out) return
+    if ((input != source || translator is LocalTranslation) && !translator.isReady(input, out)) {
+        missingInputLanguages = missingInputLanguages + input + out
+        if (input == source) preparationFailed = true
+        error("Required language models are not prepared")
+    }
+}
+
+internal suspend fun ConversationTranslation.translateWithBoundedRetry(
+    text: String,
+    input: String,
+    target: String,
+): String {
+    val maxAttempts = 3
+    var attempt = 1
+    while (true) {
+        try {
+            return withTimeout(30_000L) { translator.translate(text, input, target) }
+        } catch (timeout: TimeoutCancellationException) {
+            if (attempt >= maxAttempts) throw timeout
+            attempt++
+            delay(if (attempt == 2) 250L else 1_000L)
+        }
+    }
+}
+
+internal suspend fun ConversationTranslation.translateForDirection(
+    text: String,
+    input: String,
+    out: String,
+    mixedDistinctScripts: Boolean,
+): String {
+    if (!mixedDistinctScripts || !MessageSegmentation.hasDistinctScripts(input, out)) {
+        return translateWithBoundedRetry(text, input, out)
+    }
+    val runs = MessageSegmentation.scriptRuns(text, input, out)
+    val result = StringBuilder(text.length)
+    for (run in runs) {
+        val piece = text.substring(run.start, run.end)
+        when (run.kind) {
+            ScriptRunKind.SOURCE -> result.append(translateWithBoundedRetry(piece, input, out))
+            ScriptRunKind.TARGET,
+            ScriptRunKind.LITERAL -> result.append(piece)
+        }
+    }
+    return result.toString()
+}
+
+internal suspend fun ConversationTranslation.resolveReverseMeaning(
+    targetText: String,
+    meaningLanguage: String = source,
+    fromLanguage: String = target,
+): String {
+    if (fromLanguage == meaningLanguage) return targetText
+    if (!translator.isReady(fromLanguage, meaningLanguage)) return targetText
+    val mixed =
+        MessageSegmentation.hasDistinctScripts(fromLanguage, meaningLanguage) &&
+            MessageSegmentation.containsLetters(targetText, fromLanguage) &&
+            MessageSegmentation.containsLetters(targetText, meaningLanguage)
+    return try {
+        translateForDirection(targetText, fromLanguage, meaningLanguage, mixed).trim().takeIf {
+            it.isNotBlank()
+        } ?: targetText
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        targetText
+    }
+}

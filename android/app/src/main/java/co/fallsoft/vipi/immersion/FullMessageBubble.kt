@@ -1,0 +1,361 @@
+package co.fallsoft.vipi.immersion
+
+import android.animation.ValueAnimator
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.viewinterop.AndroidView
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.EmbeddedMessageVerticalPadding
+import co.fallsoft.vipi.readings.FullMessageReadingFailure
+import co.fallsoft.vipi.readings.FullMessageReadingStatus
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.speech.MessageSpeech
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.vipiPalette
+import kotlin.math.abs
+
+@Composable
+internal fun FullMessageBubble(
+    text: String,
+    id: String,
+    translation: ConversationTranslation,
+    gestures: FullMessageGestures,
+    audio: ConversationAutoplay,
+    accessibilityContext: String? = null,
+    previewOriginal: Boolean = false,
+    lesson: FullMessageTranslation? = null,
+    horizontalPadding: Dp = 15.dp,
+    topPadding: Dp = EmbeddedMessageVerticalPadding,
+    bottomPadding: Dp = EmbeddedMessageVerticalPadding,
+    metadata: @Composable () -> Unit,
+) {
+    val visibleTextPx = with(LocalDensity.current) { 12.dp.toPx() }
+    val speech = audio.speech
+    val state = translation.state(id, text)
+    val value = lesson ?: state?.value
+    // Mounted rows remember the two prepared faces. Nothing here schedules
+    // translation or audio, and disposing the row releases its presentation.
+    val prepared =
+        remember(gestures, id, text, translation.source, translation.target) {
+            mutableStateMapOf<ImmersionMode, FullMessageTranslation>()
+        }
+    var lastReadyMode by
+        remember(gestures, id, text, translation.source, translation.target) {
+            mutableStateOf(translation.mode)
+        }
+    SideEffect {
+        if (value != null) {
+            if (prepared.values.any { it.inputLanguage != value.inputLanguage }) {
+                prepared.clear()
+            }
+            prepared[value.mode] = value
+            lastReadyMode = value.mode
+        }
+    }
+    val readingUnavailable = value?.readingStatus == FullMessageReadingStatus.UNAVAILABLE
+    val showReadingFailure = readingUnavailable && !gestures.meaning && !gestures.nativeScript
+    val palette = vipiPalette()
+    val ink = palette.ink.toArgb()
+    val activityColor = palette.spokenFill
+    val spokenInk = palette.spokenInk.toArgb()
+    val wordColor = palette.practiceFill.toArgb()
+    val wordInk = palette.practiceInk.toArgb()
+    var isVisibleInViewport by remember { mutableStateOf(false) }
+    LaunchedEffect(
+        translation,
+        id,
+        text,
+        lesson,
+        translation.modelRevision,
+        translation.overrideRevision,
+        isVisibleInViewport,
+    ) {
+        if (
+            lesson == null &&
+                (isVisibleInViewport ||
+                    translation.modelRevision > 0 ||
+                    translation.overrideRevision > 0)
+        ) {
+            translation.enqueue(id, text)
+        }
+    }
+    LaunchedEffect(translation, id, text, lesson, translation.overrideRevision) {
+        if (lesson == null) translation.enqueue(id, text)
+    }
+    val targetMode =
+        if (value != null || translation.mode in prepared) translation.mode else lastReadyMode
+    val shallow =
+        value?.takeIf { it.mode == ImmersionMode.NEW_WORD } ?: prepared[ImmersionMode.NEW_WORD]
+    val deep =
+        value?.takeIf { it.mode == ImmersionMode.FULL_MESSAGES }
+            ?: prepared[ImmersionMode.FULL_MESSAGES]
+    val paired = shallow != null && deep != null
+    val animateMode = paired && ValueAnimator.areAnimatorsEnabled()
+    val targetDepth = if (targetMode == ImmersionMode.FULL_MESSAGES) 1f else 0f
+    val depth =
+        animateFloatAsState(
+            targetDepth,
+            animationSpec = if (animateMode) tween(240, easing = LinearEasing) else snap(),
+            label = "Immersion paragraph",
+        )
+    val showDeep by remember { derivedStateOf { depth.value >= .5f } }
+    val travelling by
+        remember(animateMode, targetDepth) {
+            derivedStateOf { animateMode && depth.value != targetDepth }
+        }
+    val face =
+        if (paired) {
+            if (showDeep) deep else shallow
+        } else value ?: prepared[targetMode]
+    val alternateReading =
+        face?.practiceReading?.let { it.isNotBlank() && it != face.practiceText } == true
+    val canPlaySingleWord =
+        remember(text, translation.target) {
+            MessageSpeech.lexicalRanges(text, translation.target).size == 1
+        }
+    val canPlayFace = face?.words?.isEmpty() != true || canPlaySingleWord
+    val play by rememberUpdatedState {
+        if (canPlayFace) {
+            audio.manual(id, text, face)
+        }
+    }
+    LaunchedEffect(isVisibleInViewport, face, speech.state, lesson, gestures.meaning) {
+        if (
+            lesson == null &&
+                isVisibleInViewport &&
+                !gestures.meaning &&
+                face != null &&
+                canPlayFace &&
+                speech is SpeechPlayback &&
+                speech.state == SpeechState.READY
+        ) {
+            speech.prewarm(id, face)
+        }
+    }
+    val switchLanguage =
+        if (lesson == null && translation.source != translation.target) {
+            { translation.toggleInputLanguage(id, text) }
+        } else {
+            null
+        }
+    // Readings complete independently of stable paragraph geometry. Bounds
+    // registration must never be the only trigger for action availability.
+    SideEffect {
+        gestures.mode = translation.mode
+        gestures.readingAvailable(id, alternateReading)
+        gestures.languageToggle(id, if (!alternateReading) switchLanguage else null)
+        gestures.translated(
+            id,
+            face != null &&
+                ((if (gestures.nativeScript) face.practiceText
+                else face.practiceReading ?: face.practiceText) != face.meaningText ||
+                    face.meaningText != face.original),
+        )
+    }
+    DisposableEffect(gestures, translation, id, text) {
+        translation.retain(id, text)
+        onDispose { translation.release(id, text) }
+    }
+    DisposableEffect(gestures, id) { onDispose { gestures.remove(id) } }
+    Column(
+        Modifier.widthIn(max = 520.dp)
+            .onGloballyPositioned { gestures.register(id, it.boundsInWindow()) { play() } }
+            .drawWithContent {
+                drawContent()
+                if (speech.activeMessage == id || audio.manualMessage == id)
+                    drawLine(
+                        activityColor,
+                        Offset(15.dp.toPx(), size.height - 4.dp.toPx()),
+                        Offset(size.width - 15.dp.toPx(), size.height - 4.dp.toPx()),
+                        2.dp.toPx(),
+                    )
+            }
+            .padding(
+                start = horizontalPadding,
+                end = horizontalPadding,
+                top = topPadding,
+                bottom = bottomPadding,
+            ),
+        verticalArrangement = Arrangement.spacedBy(4.dp),
+    ) {
+        val showingMeaning = gestures.meaning || previewOriginal
+        val showingScript = gestures.nativeScript
+        val displayed =
+            when {
+                face == null -> text
+                previewOriginal -> text
+                gestures.meaning -> face.meaningText
+                showingScript -> face.practiceText
+                else -> face.practiceReading ?: face.practiceText
+            }
+        val faces =
+            remember(face, travelling, shallow, deep) {
+                // Grow before swapping in a longer paragraph; shrink once a shorter
+                // face is readable. Use actual script and reading metrics in both.
+                val candidates =
+                    if (travelling) listOfNotNull(shallow, deep) else listOfNotNull(face)
+                candidates
+                    .flatMap { listOfNotNull(it.practiceText, it.meaningText, it.practiceReading) }
+                    .distinct()
+                    .ifEmpty { listOf(text) }
+            }
+        AndroidView(
+            factory = { FullMessageTextView(it) },
+            modifier =
+                Modifier.onGloballyPositioned {
+                        val clipped = it.boundsInWindow()
+                        val visible =
+                            clipped.width > 0 &&
+                                clipped.height > 0 &&
+                                clipped.height >= minOf(it.size.height.toFloat(), visibleTextPx)
+                        isVisibleInViewport = visible
+                        gestures.visible(id, visible)
+                    }
+                    .animateContentSize(animationSpec = if (animateMode) tween(100) else snap())
+                    .graphicsLayer {
+                        alpha =
+                            if (animateMode && !showingMeaning)
+                                .72f + .28f * abs(2f * depth.value - 1f)
+                            else 1f
+                    },
+            update = { view ->
+                view.play = play.takeIf { canPlayFace }
+                view.fullMode = (face?.mode ?: translation.mode) == ImmersionMode.FULL_MESSAGES
+                view.showingNativeScript = showingScript
+                view.readingUnavailable = showReadingFailure
+                view.playing = speech.activeMessage == id || audio.manualMessage == id
+                view.reveal = { gestures.showOriginal(byTouch = false) }
+                view.practice = {
+                    gestures.accessibilityMeaning = false
+                    gestures.held = false
+                }
+                view.script = if (alternateReading) ({ gestures.toggleScript() }) else null
+                view.switchLanguage = if (!alternateReading) switchLanguage else null
+                val highlights =
+                    if (showingMeaning) emptyList()
+                    else
+                        face
+                            ?.words
+                            ?.let {
+                                WordReplacement.ranges(
+                                    it,
+                                    reading = !showingScript && face.practiceReading != null,
+                                )
+                            }
+                            .orEmpty()
+                val word =
+                    if (!showingMeaning && speech.activeMessage == id && audio.speakingFace == face)
+                        speech.playingWord
+                    else null
+                val spoken = if (showingScript || !alternateReading) word?.script else word?.reading
+                view.bind(
+                    displayed,
+                    text,
+                    faces,
+                    ink,
+                    accessibilityContext,
+                    highlights,
+                    wordColor,
+                    spoken,
+                    activityColor.toArgb(),
+                    spokenInk,
+                    wordInk,
+                )
+            },
+        )
+
+        if (value == null) {
+            if (state?.phase == MessageTranslationPhase.FAILED) {
+                Text(
+                    stringResource(
+                        if (translation.mode == ImmersionMode.FULL_MESSAGES)
+                            R.string.full_message_failed
+                        else R.string.full_translation_failed
+                    ),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
+                TextButton(
+                    onClick = { translation.enqueue(id, text, retry = true) },
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.try_again))
+                }
+            }
+        }
+        if (readingUnavailable) {
+            // Keep this failure-only footprint across held meaning/script so
+            // the row stays under the user's finger. Hidden copy has no AX.
+            val retryable = value.readingFailure == FullMessageReadingFailure.PRODUCER_FAILURE
+            val retry = stringResource(R.string.try_again)
+            val unavailable = stringResource(R.string.lookup_reading_unavailable)
+            val feedbackLayout =
+                if (retryable) Modifier.heightIn(min = 48.dp).wrapContentHeight() else Modifier
+            val feedback =
+                if (!showReadingFailure) feedbackLayout.alpha(0f).clearAndSetSemantics {}
+                else if (retryable)
+                    Modifier.clickable(role = Role.Button, onClickLabel = retry) {
+                            translation.enqueue(id, text, retry = true)
+                        }
+                        .then(feedbackLayout)
+                else feedbackLayout
+            Text(
+                if (retryable) "$unavailable $retry" else unavailable,
+                modifier = feedback,
+                style = MaterialTheme.typography.bodySmall,
+                color =
+                    if (retryable) MaterialTheme.colorScheme.primary
+                    else MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+        audio.failures[id]?.let {
+            Text(
+                it,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+        Box(Modifier.align(Alignment.End)) { metadata() }
+    }
+}

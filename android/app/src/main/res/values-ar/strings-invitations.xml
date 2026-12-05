@@ -1,8 +1,0 @@
-<resources>
-    <string name="invitation_sign_in">سجّل الدخول لفتح المحادثة مع صديقك</string>
-    <string name="invitation_empty_thread">ابدأ المحادثة</string>
-    <string name="invitation_unavailable">هذه الدعوة غير متاحة. اطلب من صديقك إرسال رابط جديد.</string>
-    <string name="invitation_try_again">تعذّر فتح الدعوة. تحقّق من اتصالك وحاول مرة أخرى.</string>
-    <string name="invitation_retry">حاول مرة أخرى</string>
-    <string name="invitation_share_failed">تعذّرت مشاركة الدعوة. حاول مرة أخرى.</string>
-</resources>

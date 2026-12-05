@@ -1,0 +1,591 @@
+package co.fallsoft.vipi.chat
+
+import android.content.Context
+import android.graphics.Bitmap
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.app.LaunchFeedback
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.backup.HistoryBackupCodec
+import co.fallsoft.vipi.backup.HistoryBackupStore
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.crypto.SecurityNumber
+import co.fallsoft.vipi.crypto.SignalKeys
+import co.fallsoft.vipi.debug.MessageAudioQualification
+import co.fallsoft.vipi.groups.GroupsSession
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ConversationTranslations
+import co.fallsoft.vipi.immersion.HoldEducation
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.transport.ChatTransport
+import co.fallsoft.vipi.transport.CiphertextTransport
+import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ServiceClient
+import co.fallsoft.vipi.transport.ServiceFailure
+import java.io.Closeable
+import java.io.File
+import java.lang.ref.WeakReference
+import java.security.MessageDigest
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
+import org.json.JSONObject
+
+/*
+ * ChatSession — root account-scoped messaging session and Compose state owner.
+ *
+ * Ownership: Opens and closes the encrypted MessageVault, MessagingCore, GroupsSession,
+ * ConversationTranslations, and activity events for one authenticated user account.
+ * Threading/persistence: Coordinates state transitions on Dispatchers.Main.immediate and
+ * serializes backup I/O against inbox sync so SQLite/vault state stays linearizable.
+ * Security/failure invariants: Revoked devices or auth expiry immediately drop readiness and
+ * clear posted notifications; durable journal commits always precede remote receipts.
+ */
+internal class ChatSession(
+    internal val appContext: Context,
+    internal val sessionApi: ChatTransport,
+    val userID: String,
+    internal val sessionMediaTransport: CiphertextTransport? =
+        (sessionApi as? ServiceClient)?.media,
+) : Closeable {
+    constructor(
+        context: Context,
+        authentication: Authentication,
+        userID: String,
+    ) : this(context, ServiceClient(authentication, userID), userID)
+
+    internal val sessionRecords = PrivateRecords(appContext)
+    internal var sessionVault: MessageVault? = null
+    val streakVault
+        get() = sessionVault
+
+    internal val sessionMediaScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    internal var registeredMediaDevice: UUID? = null
+    internal var registeringMedia = false
+    internal var keysProvisionedDevice: UUID? = null
+    internal var chatFeatureDevice: UUID? = null
+    internal var nextChatFeatureRefresh = 0L
+
+    var voiceDrafts: VoiceDrafts? = null
+        internal set
+
+    var holdEducation: HoldEducation? = null
+        internal set
+
+    var feedback: LaunchFeedback? = null
+        internal set
+
+    var visitedConversation = false
+    internal var checkedSurveySession: String? = null
+
+    internal var sessionCore: MessagingCore? = null
+    internal var sessionHistory: ConversationHistory? = null
+    internal var sessionActivity: ChatActivityEvents? = null
+
+    internal val sessionTranslations =
+        ConversationTranslations(
+            appContext,
+            vault = { sessionVault },
+            isClosed = { isSessionClosed },
+            conversations = ::conversationRefs,
+            savedMessages = ::savedMessagesSequence,
+        )
+    val translations
+        get() = sessionTranslations.current
+
+    private val newMessageObservers = mutableMapOf<Any, Pair<UUID, (String, String) -> Unit>>()
+
+    var notificationPreviews by mutableStateOf(false)
+        internal set
+
+    data class NotificationDelivery(
+        val id: String,
+        val pending: Boolean,
+        val preview: String?,
+        internal val originalForImmersion: String? = null,
+    )
+
+    var groups by mutableStateOf<GroupsSession?>(null)
+        internal set
+
+    var profile by mutableStateOf<ChatProfile?>(null)
+        internal set
+
+    var needsProfile by mutableStateOf(false)
+        internal set
+
+    var busy by mutableStateOf(false)
+        internal set
+
+    var syncing by mutableStateOf(false)
+        internal set
+
+    var ready by mutableStateOf(false)
+        internal set
+
+    var threads by mutableStateOf<List<ChatThread>>(emptyList())
+        private set
+
+    var contacts by mutableStateOf<Map<UUID, ChatProfile>>(emptyMap())
+        internal set
+
+    var blockedPeers by mutableStateOf<Set<UUID>>(emptySet())
+        internal set
+
+    var peersNeedingRecovery by mutableStateOf<Set<UUID>>(emptySet())
+        internal set
+
+    var revision by mutableStateOf(0)
+        private set
+
+    var notice by mutableStateOf<String?>(null)
+    var lastProfileErrorCode by mutableStateOf<String?>(null)
+        internal set
+
+    var needsReauthentication by mutableStateOf(false)
+        internal set
+
+    var needsDeviceRecovery by mutableStateOf(false)
+        internal set
+
+    var recoveryNeedsSignIn by mutableStateOf(false)
+        internal set
+
+    internal var syncAgain = false
+    var lastSyncComplete = false
+        internal set
+
+    internal var syncDone: CompletableDeferred<Unit>? = null
+    @Volatile internal var isSessionClosed = false
+    internal var historyBusy = false
+    internal var historyDone: CompletableDeferred<Unit>? = null
+    internal var groupProtocolChecked = false
+    private var importedNames = emptyMap<UUID, String>()
+    internal val blockVersions = mutableMapOf<UUID, Int>()
+    internal val changingBlocks = mutableSetOf<UUID>()
+
+    internal val profileCacheKey
+        get() =
+            "profile-" +
+                MessageDigest.getInstance("SHA-256")
+                    .digest(userID.toByteArray(Charsets.UTF_8))
+                    .joinToString("") { "%02x".format(it) }
+
+    init {
+        sessionRecords.read(profileCacheKey)?.let { openAccountVault(ChatProfile.parse(it)) }
+    }
+
+    fun avatar(peer: UUID): ProfileAvatar? = sessionVault?.let {
+        it.transaction { it.avatar(peer) }
+    }
+
+    fun setOwnAvatar(jpeg: ByteArray?) {
+        val store = requireNotNull(sessionVault)
+        store.transaction {
+            val previous = store.avatar(store.account)?.revision ?: 0
+            store.storeAvatar(
+                store.account,
+                ProfileAvatar(maxOf(previous + 1, System.currentTimeMillis()), jpeg),
+            )
+        }
+        revision++
+    }
+
+    fun takeFeedbackReturn(): Boolean = visitedConversation.also { visitedConversation = false }
+
+    suspend fun fundingSurveyAvailable(session: String): Boolean =
+        checkFundingSurveyAvailable(session)
+
+    suspend fun retryFundingChoice() = retryPendingFundingChoice()
+
+    fun isPeerTyping(peer: UUID) = sessionActivity?.isTyping(peer) == true
+
+    fun composerActivity(peer: UUID, active: Boolean) {
+        sessionActivity?.composer(peer, active)
+    }
+
+    fun visibleMessages(peer: UUID, incoming: List<UUID>, outgoing: List<UUID>) {
+        sessionActivity?.visible(peer, incoming, outgoing)
+    }
+
+    internal fun peerTypingEvent(peer: UUID, active: Boolean) {
+        sessionActivity?.remoteTyping(peer, active)
+    }
+
+    internal fun receiptEvent(peer: UUID) {
+        sessionActivity?.receiptsChanged(peer)
+    }
+
+    internal fun eventConnected() {
+        sessionActivity?.reconnected()
+    }
+
+    internal fun observeNewMessages(owner: Any, peer: UUID, action: (String, String) -> Unit) {
+        newMessageObservers[owner] = peer to action
+        MessageAudioQualification.emit(
+            "observer_attached",
+            fields = arrayOf("observers" to newMessageObservers.size),
+        )
+    }
+
+    internal fun removeNewMessageObserver(owner: Any) {
+        newMessageObservers.remove(owner)
+        MessageAudioQualification.emit(
+            "observer_detached",
+            fields = arrayOf("observers" to newMessageObservers.size),
+        )
+    }
+
+    internal fun notifyNewMessage(peer: UUID, id: String, text: String) {
+        val matches = newMessageObservers.values.toList().filter { it.first == peer }
+        MessageAudioQualification.emit("durable_message", id, "observer_matches" to matches.size)
+        matches.forEach {
+            runCatching { it.second(id, text) }
+                .onFailure {
+                    MessageAudioQualification.emit(
+                        "observer_failure",
+                        id,
+                        "failure" to it.javaClass.name,
+                    )
+                }
+        }
+    }
+
+    fun changeNotificationPreviews(enabled: Boolean) = updateNotificationPreviews(enabled)
+
+    fun notificationDelivery(
+        peer: UUID,
+        protectedStorageAvailable: Boolean,
+    ): NotificationDelivery? = buildNotificationDelivery(peer, protectedStorageAvailable)
+
+    fun notificationPosted(deliveries: Map<UUID, String>) {
+        sessionHistory?.notificationPosted(deliveries)
+    }
+
+    internal suspend fun checkInboxProtocol() = checkRemoteInboxProtocol()
+
+    internal fun reloadSession() {
+        threads = sessionHistory?.threads() ?: emptyList()
+        importedNames =
+            sessionVault?.let { store ->
+                store.transaction {
+                    store
+                        .ids("imported-peer")
+                        .mapNotNull { id ->
+                            val row =
+                                JSONObject(
+                                    requireNotNull(store.get("imported-peer", id))
+                                        .toString(Charsets.UTF_8)
+                                )
+                            if (row.isNull("display_name")) null
+                            else UUID.fromString(id) to row.getString("display_name")
+                        }
+                        .toMap()
+                }
+            } ?: emptyMap()
+        revision++
+    }
+
+    suspend fun exportHistory(file: File, password: String) = runHistoryOperation { store, check ->
+        store.export(file, password, check)
+    }
+
+    suspend fun inspectHistory(file: File, password: String) = runHistoryOperation { store, check ->
+        store.validate(file, password, check)
+    }
+
+    suspend fun importHistory(
+        file: File,
+        password: String,
+        confirmed: HistoryBackupCodec.Inspection,
+    ): HistoryBackupStore.Imported {
+        val imported = runHistoryOperation { store, check ->
+            store.merge(file, password, confirmed, check)
+        }
+        sessionTranslations.historyImported()
+        return imported
+    }
+
+    suspend fun start() = startSession()
+
+    internal fun clearProfileNotice() {
+        notice = null
+        lastProfileErrorCode = null
+    }
+
+    suspend fun createProfile(username: String, name: String) = createProfileAccount(username, name)
+
+    suspend fun confirmDeviceReplacement() {
+        // Run on session-lived sessionMediaScope so removing DeviceRecoveryCard from composition
+        // when needsDeviceRecovery clears never cancels prekey publication mid-flight.
+        sessionMediaScope.launch { runDeviceReplacement() }.join()
+    }
+
+    suspend fun find(input: String): ChatProfile = lookupPerson(input)
+
+    suspend fun mintInvitation(): String = mintFriendInvitation()
+
+    suspend fun activateInvitation(token: String, ownerSecret: String) =
+        activateFriendInvitation(token, ownerSecret)
+
+    suspend fun claimInvitation(token: String): ChatProfile? = claimFriendInvitation(token)
+
+    fun saveInvitedFriend(friend: ChatProfile) = persistInvitedFriend(friend)
+
+    fun savedFriends(): List<SavedFriend> = listSavedFriends()
+
+    fun name(peer: UUID) =
+        contacts[peer]?.displayName
+            ?: importedNames[peer]
+            ?: appContext.getString(R.string.nav_new_chat)
+
+    suspend fun refreshBlock(peer: UUID) = refreshPeerBlock(peer)
+
+    suspend fun setBlocked(blocked: Boolean, peer: UUID) = updatePeerBlock(blocked, peer)
+
+    internal fun targetLanguage(ref: ConversationRef) = sessionTranslations.targetLanguage(ref)
+
+    internal fun usesDefaultLanguage(ref: ConversationRef) =
+        sessionTranslations.usesDefaultLanguage(ref)
+
+    internal fun defaultTargetLanguage() = sessionTranslations.defaultTargetLanguage()
+
+    internal fun setConversationLanguage(ref: ConversationRef, target: String) =
+        sessionTranslations.setConversationLanguage(ref, target)
+
+    internal fun useDefaultConversationLanguage(ref: ConversationRef) =
+        sessionTranslations.useDefaultConversationLanguage(ref)
+
+    internal fun translationFor(ref: ConversationRef) = sessionTranslations.translationFor(ref)
+
+    internal fun activateConversation(ref: ConversationRef) =
+        sessionTranslations.activateConversation(ref)
+
+    internal fun configureTranslations(
+        source: String,
+        target: String,
+        factory: (() -> LanguageTranslation)? = null,
+        mode: ImmersionMode = sessionTranslations.mode,
+    ) = sessionTranslations.configure(source, target, factory, mode)
+
+    internal fun messageOriginal(id: String): String? = lookupMessageOriginal(id)
+
+    internal fun enqueueDurableTranslation(ref: ConversationRef, id: String) {
+        val owner = WeakReference(this)
+        translationFor(ref)?.enqueueStored(id) { owner.get()?.messageOriginal(id) }
+    }
+
+    fun messages(peer: UUID, before: String? = null) =
+        sessionHistory?.messages(peer, before) ?: emptyList()
+
+    private fun conversationRefs(): List<ConversationRef> =
+        threads.map { ConversationRef.Direct(it.peer) } +
+            groups?.groups.orEmpty().map { ConversationRef.Group(it.id) }
+
+    fun securityNumber(peer: UUID): SecurityNumber? =
+        (sessionCore ?: throw ServiceFailure(0, "device_not_ready")).securityNumber(peer)
+
+    fun setIdentityVerified(verified: Boolean, peer: UUID, compared: SecurityNumber) {
+        (sessionCore ?: throw ServiceFailure(0, "device_not_ready")).setIdentityVerified(
+            verified,
+            peer,
+            compared,
+        )
+        revision++
+    }
+
+    suspend fun previewPeerRecovery(peer: UUID): SignalKeys.RecoveryPreview =
+        fetchPeerRecoveryPreview(peer)
+
+    suspend fun confirmPeerRecovery(compared: SignalKeys.RecoveryPreview) =
+        commitPeerRecovery(compared)
+
+    fun markRead(peer: UUID) {
+        if (threads.any { it.peer == peer && it.unread > 0 }) {
+            sessionHistory?.markRead(peer)
+            PushDelivery.clearPeer(appContext, userID, peer)
+            reloadSession()
+        }
+    }
+
+    fun compose(peer: UUID) = sessionHistory?.composeDraft(peer) ?: ""
+
+    fun saveCompose(text: String, peer: UUID) {
+        sessionHistory?.saveComposeDraft(text, peer)
+    }
+
+    fun reportReason(item: ChatItem): String? = savedReportReason(item)
+
+    suspend fun report(item: ChatItem, reason: String) = submitMessageReport(item, reason)
+
+    suspend fun react(peer: UUID, target: UUID, sender: UUID, emoji: String?): UUID =
+        queuePeerReaction(peer, target, sender, emoji)
+
+    fun quoteTarget(peer: UUID, id: UUID, sender: UUID): ChatItem? =
+        sessionHistory?.find(peer, id)?.takeIf {
+            (if (it.outgoing) profile?.id else peer) == sender
+        }
+
+    fun sendWithFeatures(text: String, peer: UUID, features: ChatFeatures): UUID {
+        require(features.reaction == null)
+        return enqueueOutgoingMessage(text, peer, emptyList(), features = features)
+    }
+
+    fun send(text: String, peer: UUID) {
+        enqueueOutgoingMessage(text, peer, emptyList())
+    }
+
+    /**
+     * Prepared originals are already private durable ciphertext. Persist their manifests before any
+     * network operation; lifecycle sync owns all retries.
+     */
+    fun sendAttachments(
+        text: String,
+        peer: UUID,
+        attachments: List<AttachmentManifest>,
+        onCommitted: () -> Unit = {},
+    ): UUID {
+        require(attachments.isNotEmpty())
+        if (sessionMediaTransport == null) throw ServiceFailure(0, "media_not_enabled")
+        return enqueueOutgoingMessage(text, peer, attachments, onCommitted)
+    }
+
+    fun sendMediaWithFeatures(
+        text: String,
+        peer: UUID,
+        manifest: AttachmentManifest,
+        features: ChatFeatures,
+        onCommitted: () -> Unit,
+    ): UUID {
+        require(sessionMediaTransport != null && features.reaction == null)
+        return enqueueOutgoingMessage(
+            text,
+            peer,
+            listOf(manifest),
+            onCommitted,
+            consumeVoiceDraft = manifest.kind == AttachmentKind.VOICE,
+            features = features,
+        )
+    }
+
+    fun sendVoiceDraft(
+        text: String,
+        peer: UUID,
+        manifest: AttachmentManifest,
+        onCommitted: () -> Unit,
+    ): UUID {
+        require(manifest.kind == AttachmentKind.VOICE)
+        if (sessionMediaTransport == null) throw ServiceFailure(0, "media_not_enabled")
+        return enqueueOutgoingMessage(
+            text,
+            peer,
+            listOf(manifest),
+            onCommitted,
+            consumeVoiceDraft = true,
+        )
+    }
+
+    suspend fun requirePeerMedia(peer: UUID) = verifyPeerMediaCapability(peer)
+
+    suspend fun openMedia(
+        peer: UUID,
+        attachment: AttachmentManifest,
+        repository: AttachmentRepository,
+    ): File = openPeerMedia(peer, attachment, repository)
+
+    suspend fun viewPhoto(
+        peer: UUID,
+        manifest: AttachmentManifest,
+        repository: AttachmentRepository,
+    ): Bitmap = openPeerPhoto(peer, manifest, repository)
+
+    suspend fun synchronize() = runSynchronize()
+
+    suspend fun registerPush(token: String) = registerDevicePushToken(token)
+
+    internal fun eventDevice(): DeviceCredential? =
+        if (ready && !isSessionClosed && !needsReauthentication) sessionCore?.device else null
+
+    internal fun markPeerRecoveryNeeded(peer: UUID) {
+        sessionVault?.transaction {
+            sessionVault?.put("peer-recovery-needed", peer.toString(), byteArrayOf(1))
+        }
+        PushDelivery.clearPeer(appContext, userID, peer)
+        peersNeedingRecovery = peersNeedingRecovery + peer
+    }
+
+    internal fun noteDeviceRevoked() {
+        if (isSessionClosed) return
+        PushDelivery.clearPosted(appContext)
+        ready = false
+        keysProvisionedDevice = null
+        needsDeviceRecovery = true
+        needsReauthentication = false
+        notice = appContext.getString(R.string.device_moved_elsewhere_notice)
+    }
+
+    override fun close() {
+        sessionMediaScope.cancel()
+        keysProvisionedDevice = null
+        sessionActivity?.close()
+        sessionActivity = null
+        newMessageObservers.clear()
+        sessionTranslations.close()
+        isSessionClosed = true
+        ready = false
+        needsProfile = false
+        syncAgain = false
+        syncDone?.cancel()
+        syncDone = null
+        historyDone?.cancel()
+        historyDone = null
+        groups?.close()
+        groups = null
+        feedback = null
+        holdEducation = null
+        visitedConversation = false
+        voiceDrafts?.finishPending()
+        voiceDrafts = null
+        sessionVault?.close()
+        sessionVault = null
+        sessionCore = null
+        sessionHistory = null
+        profile = null
+        threads = emptyList()
+        contacts = emptyMap()
+        blockedPeers = emptySet()
+        peersNeedingRecovery = emptySet()
+    }
+
+    internal fun ensureSessionOpen() {
+        if (isSessionClosed) throw CancellationException("Chat session closed")
+    }
+
+    internal suspend fun sessionRequest(
+        method: String,
+        path: String,
+        body: JSONObject? = null,
+        device: DeviceCredential? = null,
+        query: Map<String, String> = emptyMap(),
+    ): JSONObject = performSessionRequest(method, path, body, device, query)
+
+    companion object {
+        fun explanation(context: Context, error: Exception): String =
+            explainChatFailure(context, error)
+    }
+}

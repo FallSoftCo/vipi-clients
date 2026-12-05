@@ -1,0 +1,292 @@
+package co.fallsoft.vipi.chat
+
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnitType
+import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import java.util.UUID
+import kotlin.math.ceil
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.isActive
+
+/**
+ * Match Compose1.9.3's Android paragraph resolver: enlarged text preserves line-height/font-size
+ * proportions instead of independently scaling larger sp. Round outward in physical pixels before
+ * adding unchanged Material padding.
+ */
+internal fun Density.resolvedComposeLineHeight(style: TextStyle): Dp {
+    require(
+        style.fontSize.type == TextUnitType.Sp &&
+            style.lineHeight.type == TextUnitType.Sp &&
+            style.fontSize.value > 0
+    )
+    val fontPx = style.fontSize.toPx()
+    val linePx =
+        if (fontScale > 1.05f) style.lineHeight.value / fontPx.toSp().value * fontPx
+        else style.lineHeight.toPx()
+    return ceil(linePx).toDp()
+}
+
+internal val EmbeddedMessageVerticalPadding = 12.dp
+
+/**
+ * Keeps a bottom-following LazyColumn anchored through viewport height changes when no custom
+ * tail-positioning loop owns the list (for example in Group conversations).
+ */
+@Composable
+internal fun BottomAnchoredTimeline(
+    list: LazyListState,
+    followingLatest: Boolean,
+    hasMessages: Boolean,
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    val latestFollowing by rememberUpdatedState(followingLatest)
+    val latestHasMessages by rememberUpdatedState(hasMessages)
+    LaunchedEffect(list) {
+        var previousHeight = 0
+        snapshotFlow { list.layoutInfo.viewportSize.height }
+            .collect { nextHeight ->
+                if (
+                    previousHeight > 0 &&
+                        nextHeight > 0 &&
+                        previousHeight != nextHeight &&
+                        latestFollowing &&
+                        latestHasMessages &&
+                        !list.isScrollInProgress
+                ) {
+                    val lastIndex = (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                    list.scrollToItem(lastIndex)
+                }
+                if (nextHeight > 0) previousHeight = nextHeight
+            }
+    }
+    Box(modifier = modifier) { content() }
+}
+
+/**
+ * Keep opposing messages together on wide screens without narrowing the scrolling/gesture surface
+ * or changing the available width on phones.
+ */
+@Composable
+internal fun ConversationTranscriptItem(content: @Composable () -> Unit) {
+    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+        Box(Modifier.widthIn(max = 644.dp).fillMaxWidth()) { content() }
+    }
+}
+
+internal suspend fun revealNewestTimelineMessage(
+    list: LazyListState,
+    messages: () -> List<ChatItem>,
+    isFollowingLatest: () -> Boolean,
+    messageTextInset: Int,
+    onPositioningChanged: (Boolean) -> Unit,
+) {
+    val newest = messages().lastOrNull() ?: return
+    if (!isFollowingLatest() || list.isScrollInProgress) return
+    fun showLeadingEdgeIfOversized(): Boolean {
+        val layout = list.layoutInfo
+        val row = layout.visibleItemsInfo.firstOrNull { it.key == newest.id } ?: return false
+        // The footer spacer/gap and both list paddings also consume the
+        // physical viewport. A row can fit its raw height while its first
+        // text line is pushed under the toolbar by bottom-follow scrolling.
+        val trailingEnd =
+            layout.visibleItemsInfo
+                .filter { it.index > row.index }
+                .maxOfOrNull { it.offset + it.size } ?: (row.offset + row.size)
+        val trailingExtent = (trailingEnd - row.offset - row.size).coerceAtLeast(0)
+        val usableHeight =
+            (layout.viewportSize.height -
+                    layout.beforeContentPadding -
+                    layout.afterContentPadding -
+                    trailingExtent)
+                .coerceAtLeast(0)
+        if (layout.viewportSize.height <= 0 || row.size <= usableHeight) return false
+        // A long row cannot fit together with its metadata/audio. Show its
+        // leading text instead of its decorative top padding or trailing controls
+        // visible. This non-scrolling remeasure preserves follow intent;
+        // an actual reader drag still opts out through the observer below.
+        list.requestScrollToItem(row.index, layout.beforeContentPadding + messageTextInset)
+        return true
+    }
+    onPositioningChanged(true)
+    try {
+        // Reuse a measured oversized row directly on IME/paragraph resize;
+        // do not bounce it to the bottom on every layout observation.
+        if (showLeadingEdgeIfOversized()) {
+            withFrameNanos {}
+            return
+        }
+        list.scrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+        withFrameNanos {}
+        if (
+            isFollowingLatest() &&
+                !list.isScrollInProgress &&
+                messages().lastOrNull()?.id == newest.id
+        ) {
+            showLeadingEdgeIfOversized()
+        }
+    } finally {
+        onPositioningChanged(false)
+    }
+}
+
+@Composable
+internal fun DirectTimelineScrollObservers(
+    list: LazyListState,
+    peer: UUID,
+    messages: List<ChatItem>,
+    followingLatest: Boolean,
+    positioningLatest: Boolean,
+    onFollowingLatestChange: (Boolean) -> Unit,
+    onRevealNewest: suspend () -> Unit,
+) {
+    val latestMessages by rememberUpdatedState(messages)
+    val latestFollowing by rememberUpdatedState(followingLatest)
+    val latestPositioning by rememberUpdatedState(positioningLatest)
+    val latestReveal by rememberUpdatedState(onRevealNewest)
+    LaunchedEffect(list, peer) {
+        snapshotFlow {
+            val layout = list.layoutInfo
+            val last = layout.visibleItemsInfo.lastOrNull()
+            val nearBottom =
+                last != null && layout.viewportSize.height > 0 && !list.canScrollForward
+            // scrollToItem updates requested state before the next measure.
+            // An old bottom layout must not undo an explicit jump to history.
+            Triple(
+                list.isScrollInProgress && !latestPositioning,
+                nearBottom,
+                layout.visibleItemsInfo.firstOrNull()?.index == list.firstVisibleItemIndex,
+            )
+        }
+            .collect { (scrolling, nearBottom, measuredPosition) ->
+                // Content insertion alone must not revoke the reader's choice to
+                // follow latest. Only scrolling can move that choice away.
+                if (measuredPosition && (scrolling || nearBottom))
+                    onFollowingLatestChange(nearBottom)
+            }
+    }
+    LaunchedEffect(list, peer) {
+        data class Row(val key: Any, val index: Int, val offset: Int, val size: Int)
+        data class Viewport(
+            val height: Int,
+            val start: Int,
+            val end: Int,
+            val rows: List<Row>,
+            val firstIndex: Int,
+            val firstScrollOffset: Int,
+        )
+        var previous: Viewport? = null
+        fun measuredViewport(): Viewport {
+            val layout = list.layoutInfo
+            return Viewport(
+                layout.viewportSize.height,
+                layout.viewportStartOffset,
+                layout.viewportEndOffset,
+                layout.visibleItemsInfo.map { Row(it.key, it.index, it.offset, it.size) },
+                list.firstVisibleItemIndex,
+                list.firstVisibleItemScrollOffset,
+            )
+        }
+        // Finish an admitted correction before observing the next conflated
+        // layout; another prepared row must not cancel and lose its anchor.
+        snapshotFlow { measuredViewport() }
+            .collect { current ->
+                val before = previous
+                previous = current
+                if (before == null) return@collect
+                // New keys alone represent scrolling/paging, not a row reflow.
+                val sharedSizeChanged =
+                    current.rows.any { row ->
+                        before.rows
+                            .firstOrNull { it.key == row.key }
+                            ?.let { it.size != row.size } == true
+                    }
+                val resized =
+                    before.height > 0 &&
+                        before.rows.isNotEmpty() &&
+                        (before.height != current.height || sharedSizeChanged)
+                if (
+                    resized &&
+                        latestFollowing &&
+                        !list.isScrollInProgress &&
+                        latestMessages.isNotEmpty()
+                ) {
+                    withFrameNanos {}
+                    if (latestFollowing && !list.isScrollInProgress && latestMessages.isNotEmpty())
+                        latestReveal()
+                } else if (
+                    sharedSizeChanged &&
+                        before.height == current.height &&
+                        !latestFollowing &&
+                        !list.isScrollInProgress
+                ) {
+                    // Keeping a clipped first row's top fixed still moves the
+                    // readable row below it when that clipped row gains word slots.
+                    // Preserve the prior first fully visible MESSAGE row instead.
+                    val anchor =
+                        before.rows.firstOrNull {
+                            it.key is UUID &&
+                                it.offset >= before.start &&
+                                it.offset + it.size <= before.end
+                        }
+                    val moved = anchor?.let { saved ->
+                        current.rows.firstOrNull { it.key == saved.key }
+                    }
+                    if (anchor != null && moved != null && moved.offset != anchor.offset) {
+                        withFrameNanos {}
+                        // An intervening reader gesture or jump always wins.
+                        if (
+                            !latestFollowing &&
+                                !list.isScrollInProgress &&
+                                list.firstVisibleItemIndex == current.firstIndex &&
+                                list.firstVisibleItemScrollOffset == current.firstScrollOffset
+                        ) {
+                            try {
+                                list.scrollToItem(moved.index, -anchor.offset)
+                            } catch (cancelled: CancellationException) {
+                                // User input may interrupt this default-priority
+                                // scroll without ending future resize observation.
+                                if (!currentCoroutineContext().isActive) throw cancelled
+                            }
+                            // Do not interpret our own correction as fresh drift.
+                            previous = measuredViewport()
+                        }
+                    }
+                }
+            }
+    }
+}
+
+@Composable
+internal fun deliveryLabel(state: String, outgoing: Boolean = true) =
+    stringResource(
+        when (state) {
+            "read" -> if (outgoing) R.string.delivery_read else R.string.delivery_received
+            "delivered" -> if (outgoing) R.string.delivery_delivered else R.string.delivery_received
+            "accepted" -> R.string.delivery_sent
+            "expired" -> R.string.delivery_expired
+            "failed" -> R.string.delivery_failed
+            "cancelled" -> R.string.delivery_stopped
+            "imported" -> R.string.delivery_imported
+            "queued",
+            "pending" -> R.string.delivery_waiting
+            else -> R.string.delivery_unknown
+        }
+    )

@@ -1,5 +1,8 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.speech.PcmNormalization
+import co.fallsoft.vipi.speech.PcmWave
+import co.fallsoft.vipi.speech.practiceVoiceLanguage
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNotEquals

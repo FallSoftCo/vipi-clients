@@ -1,0 +1,405 @@
+package co.fallsoft.vipi.groups
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextDirection
+import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ActionComposer
+import co.fallsoft.vipi.chat.ActionFooter
+import co.fallsoft.vipi.chat.AppliedReactionsBadge
+import co.fallsoft.vipi.chat.BubbleFooterColumn
+import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.MessageActionDraft
+import co.fallsoft.vipi.chat.MessageQuote
+import co.fallsoft.vipi.chat.QuoteStrip
+import co.fallsoft.vipi.chat.SnapshotCard
+import co.fallsoft.vipi.chat.autoLinks
+import co.fallsoft.vipi.chat.bubbleHighlight
+import co.fallsoft.vipi.chat.messageSwipes
+import co.fallsoft.vipi.chat.resolvedComposeLineHeight
+import co.fallsoft.vipi.chat.topOuterReactionBadge
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.FullMessageBubble
+import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.SpeechPreparationHelp
+import co.fallsoft.vipi.immersion.registerBubblePlayback
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
+import java.time.Instant
+import java.time.ZoneId
+import java.time.format.DateTimeFormatter
+import java.time.format.FormatStyle
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun GroupMessageRow(
+    session: GroupsSession,
+    groupID: UUID,
+    group: GroupSnapshot?,
+    message: GroupMessage,
+    messages: List<GroupMessage>,
+    people: List<ChatProfile>,
+    revision: Int,
+    ref: ConversationRef.Group,
+    translation: ConversationTranslation,
+    gestures: FullMessageGestures,
+    audio: ConversationAutoplay,
+    draftActions: MessageActionDraft,
+    inputFocus: FocusRequester,
+    list: LazyListState,
+    highlight: UUID?,
+    onHighlight: (UUID?) -> Unit,
+    author: (UUID) -> String,
+    onCopyDraft: (String) -> Unit,
+    onInfo: () -> Unit,
+    onActionError: (Boolean) -> Unit,
+    scope: CoroutineScope,
+) {
+    val name =
+        if (message.sender == session.account) "You"
+        else
+            group?.members?.firstOrNull { it.id == message.sender }?.name
+                ?: people.firstOrNull { it.id == message.sender }?.displayName
+                ?: session.savedSenderName(groupID, message.sender)
+                ?: "Group member"
+    val status = groupDelivery(message)
+    var menu by remember(message.id) { mutableStateOf(false) }
+    val outgoing = message.sender == session.account
+    val reactions =
+        remember(revision, message.id) {
+            ConversationReactions(session.store.vault).visible(ref, message.id, message.sender)
+        }
+    LaunchedEffect(list.isScrollInProgress) {
+        if (list.isScrollInProgress) {
+            gestures.actions.overlay = null
+            menu = false
+        }
+    }
+    val quote = {
+        draftActions.quote(
+            MessageQuote(message.id, message.sender, "text", ChatFeatures.snippet(message.text))
+        )
+        runCatching { inputFocus.requestFocus() }
+        Unit
+    }
+    val gesturesModifier =
+        if (message.delivery == GroupDelivery.WITHHELD) Modifier
+        else
+            Modifier.messageSwipes(gestures, message.id.toString(), outgoing = outgoing, quote) {
+                menu = true
+            }
+    Box(Modifier.fillMaxWidth().then(gesturesModifier).padding(top = 4.dp)) {
+        Column(
+            Modifier.fillMaxWidth()
+                .registerBubblePlayback(gestures, message.renderID)
+                .background(
+                    if (outgoing) MaterialTheme.colorScheme.primaryContainer
+                    else MaterialTheme.colorScheme.surfaceContainer,
+                    RoundedCornerShape(18.dp),
+                )
+                .bubbleHighlight(highlight == message.id, RoundedCornerShape(18.dp)),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
+        ) {
+            Text(
+                name,
+                style = MaterialTheme.typography.titleMedium,
+                modifier =
+                    Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp).semantics {
+                        heading()
+                    },
+            )
+            if (message.delivery == GroupDelivery.WITHHELD) {
+                if (message.withheldReason == "changed") {
+                    Text(
+                        "The people in this group changed before this message arrived. Ask $name to send it again.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                    TextButton(
+                        onClick = {
+                            onCopyDraft("$name, could you send your last message again?")
+                        },
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    ) {
+                        Text("Ask sender to resend")
+                    }
+                } else {
+                    Text(
+                        "An admin needs to confirm who’s in this group before this message can open. It is saved securely on this device.",
+                        style = MaterialTheme.typography.bodyLarge,
+                        modifier = Modifier.padding(horizontal = 12.dp),
+                    )
+                    TextButton(onClick = onInfo, modifier = Modifier.padding(horizontal = 12.dp)) {
+                        Text("Review group approval")
+                    }
+                }
+            } else {
+                BubbleFooterColumn(
+                    quote =
+                        message.features.reply?.let { q ->
+                            {
+                                val original = messages.find {
+                                    it.id == q.message &&
+                                        it.sender == q.sender &&
+                                        it.delivery != GroupDelivery.WITHHELD
+                                }
+                                val display =
+                                    original?.let {
+                                        translation.state(it.renderID, it.text)?.value?.practiceText
+                                            ?: it.text
+                                    } ?: q.excerpt
+                                val quoteJump: (() -> Unit)? = original?.let { row ->
+                                    {
+                                        onHighlight(row.id)
+                                        scope.launch {
+                                            list.scrollToItem(
+                                                session.heldMessages(groupID).size +
+                                                    messages.indexOf(row)
+                                            )
+                                        }
+                                    }
+                                }
+                                QuoteStrip(
+                                    author(q.sender),
+                                    display,
+                                    onBounds = {
+                                        gestures.registerQuote(message.renderID, it, quoteJump)
+                                    },
+                                    jump = quoteJump,
+                                )
+                            }
+                        },
+                    body = {
+                        message.features.preview?.let { SnapshotCard(it) }
+                        FullMessageBubble(
+                            message.text,
+                            message.renderID,
+                            translation,
+                            gestures,
+                            audio,
+                            "$name. $status",
+                            horizontalPadding = 12.dp,
+                            topPadding = if (message.features.reply != null) 6.dp else 8.dp,
+                            bottomPadding = 2.dp,
+                        ) {}
+                    },
+                    footer = {
+                        Box(
+                            Modifier.padding(start = 12.dp, end = 10.dp, top = 1.dp, bottom = 6.dp)
+                        ) {
+                            ActionFooter(
+                                id = message.id.toString(),
+                                outgoing = outgoing,
+                                open = menu,
+                                openChange = { menu = it },
+                                actions = gestures.actions,
+                                reactions = reactions,
+                                me = session.account,
+                                author = author,
+                                copyText = message.text,
+                                reply = quote,
+                                react = { emoji ->
+                                    scope.launch {
+                                        try {
+                                            session.react(
+                                                requireNotNull(group),
+                                                message.id,
+                                                message.sender,
+                                                emoji,
+                                            )
+                                            onActionError(false)
+                                        } catch (cancel: CancellationException) {
+                                            throw cancel
+                                        } catch (_: Exception) {
+                                            onActionError(true)
+                                        }
+                                    }
+                                },
+                            ) {
+                                Text(status, style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
+                    },
+                )
+            }
+            if (outgoing && message.delivery in setOf(GroupDelivery.QUEUED, GroupDelivery.FAILED))
+                TextButton(
+                    onClick = { scope.launch { session.retry(message) } },
+                    enabled = !session.busy,
+                ) {
+                    Text("Retry sending to everyone")
+                }
+            if (
+                message.delivery in
+                    setOf(GroupDelivery.MEMBERSHIP_CHANGED, GroupDelivery.IDENTITY_CHANGED)
+            ) {
+                Text(
+                    "This message wasn’t sent. Review Group info, then copy it into a new message when you’re ready.",
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+                TextButton(onClick = { onCopyDraft(message.text) }) { Text("Copy to draft") }
+            }
+        }
+        if (reactions.isNotEmpty()) {
+            Box(
+                Modifier.align(if (outgoing) Alignment.TopStart else Alignment.TopEnd)
+                    .topOuterReactionBadge(outgoing)
+            ) {
+                AppliedReactionsBadge(
+                    reactions = reactions,
+                    author = author,
+                    onOpenBar = { menu = true },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun GroupConversationComposer(
+    session: GroupsSession,
+    groupID: UUID,
+    group: GroupSnapshot?,
+    messages: List<GroupMessage>,
+    translation: ConversationTranslation,
+    draftActions: MessageActionDraft,
+    text: String,
+    onTextChange: (String) -> Unit,
+    onClearText: () -> Unit,
+    inputFocus: FocusRequester,
+    onFocusChange: (Boolean) -> Unit,
+    speech: SpeechPlayback,
+    voiceHelp: Boolean,
+    warmups: Map<String, String>,
+    actionError: Boolean,
+    author: (UUID) -> String,
+    scope: CoroutineScope,
+) {
+    if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
+        SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
+    if (actionError)
+        Text(
+            stringResource(R.string.message_react_unavailable),
+            color = MaterialTheme.colorScheme.error,
+        )
+    if (session.isActive(groupID)) {
+        val q = draftActions.features.reply
+        val original = q?.let { quote ->
+            messages.find {
+                it.id == quote.message &&
+                    it.sender == quote.sender &&
+                    it.delivery != GroupDelivery.WITHHELD
+            }
+        }
+        val shown = original?.let {
+            translation.state(it.renderID, it.text)?.value?.practiceText ?: it.text
+        }
+        ActionComposer(draftActions, text, session.store.vault.autoLinks(), author, shown)
+    }
+    if (session.isActive(groupID) && group?.role(session.account) != null) {
+        val groupDensity = LocalDensity.current
+        val groupComposerPadding = OutlinedTextFieldDefaults.contentPadding()
+        val minimumGroupComposerHeight =
+            maxOf(
+                OutlinedTextFieldDefaults.MinHeight,
+                with(groupDensity) {
+                    resolvedComposeLineHeight(MaterialTheme.typography.bodyLarge)
+                } +
+                    groupComposerPadding.calculateTopPadding() +
+                    groupComposerPadding.calculateBottomPadding(),
+            )
+        Row(
+            Modifier.fillMaxWidth().padding(12.dp),
+            verticalAlignment = Alignment.Bottom,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            OutlinedTextField(
+                text,
+                onTextChange,
+                textStyle =
+                    MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
+                placeholder = { Text(stringResource(R.string.group_field_message)) },
+                maxLines = 6,
+                modifier =
+                    Modifier.weight(1f)
+                        .heightIn(min = minimumGroupComposerHeight)
+                        .focusRequester(inputFocus)
+                        .onFocusChanged { onFocusChange(it.isFocused) },
+            )
+            Button(
+                onClick = {
+                    val draft = text
+                    scope.launch {
+                        if (
+                            session.send(group, draft, draftActions.forSend(draft)) && text == draft
+                        ) {
+                            onClearText()
+                            draftActions.clear()
+                        }
+                    }
+                },
+                enabled = !session.busy && text.isNotBlank(),
+                modifier = Modifier.heightIn(min = 48.dp),
+            ) {
+                Text(stringResource(R.string.media_send))
+            }
+        }
+    } else
+        Text(
+            "You’re no longer in this group. Saved messages remain on this device.",
+            style = MaterialTheme.typography.bodyLarge,
+            modifier = Modifier.padding(18.dp),
+        )
+}
+
+internal fun groupDelivery(message: GroupMessage) =
+    when (message.delivery) {
+        GroupDelivery.QUEUED -> "Saved on this device · Waiting to send"
+        GroupDelivery.ACCEPTED -> "Sent to the group"
+        GroupDelivery.FAILED -> "Couldn’t send to everyone"
+        GroupDelivery.EXPIRED -> "Not sent · Message expired"
+        GroupDelivery.MEMBERSHIP_CHANGED -> "Not sent · Group changed"
+        GroupDelivery.IDENTITY_CHANGED -> "Not sent · Encryption review needed"
+        GroupDelivery.WITHHELD -> "Held · Membership confirmation needed"
+        GroupDelivery.RECEIVED ->
+            DateTimeFormatter.ofLocalizedTime(FormatStyle.SHORT)
+                .withZone(ZoneId.systemDefault())
+                .format(Instant.ofEpochMilli(message.createdAt))
+    }

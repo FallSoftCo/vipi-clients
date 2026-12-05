@@ -1,5 +1,12 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.crypto.VipiTrustRoot
+import co.fallsoft.vipi.groups.GroupApprovedPerson
+import co.fallsoft.vipi.groups.GroupApprovedRoster
+import co.fallsoft.vipi.groups.GroupControlAction
+import co.fallsoft.vipi.groups.GroupRole
+import co.fallsoft.vipi.groups.GroupRosterTransition
+import co.fallsoft.vipi.groups.GroupTitleCrypto
 import java.util.Base64
 import java.util.UUID
 import org.junit.Assert.assertEquals
