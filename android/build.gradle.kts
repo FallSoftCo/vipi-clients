@@ -36,7 +36,7 @@ for (taskName in listOf("formatKotlin", "checkKotlinFormat")) {
         maxHeapSize = "1400m"
         jvmArgs("-XX:ActiveProcessorCount=3")
         inputs.files(kotlinSources)
-        args("--kotlinlang-style", "--do-not-remove-unused-imports")
+        args("--kotlinlang-style")
         if (checkOnly) args("--dry-run", "--set-exit-if-changed")
         args(kotlinSources.files.sortedBy { it.path })
     }

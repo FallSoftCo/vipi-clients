@@ -4,7 +4,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.readings.ChineseReadings
 import co.fallsoft.vipi.readings.FullMessageReadings
 import co.fallsoft.vipi.readings.FullReadingLimits
-import java.io.File
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*

@@ -9,8 +9,6 @@ import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.immersion.installedPracticeCode
 import co.fallsoft.vipi.immersion.translationCode
 import java.io.File
-import java.nio.ByteBuffer
-import java.nio.ByteOrder
 import java.security.MessageDigest
 import java.util.Collections
 import java.util.Locale

@@ -47,7 +47,6 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import java.io.File
 import java.util.UUID
-import kotlin.math.abs
 import kotlin.math.log10
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers

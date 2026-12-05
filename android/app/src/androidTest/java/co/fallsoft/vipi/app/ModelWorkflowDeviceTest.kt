@@ -25,7 +25,6 @@ import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.File
 import java.security.KeyStore
-import java.time.Duration
 import java.util.UUID
 import kotlinx.coroutines.*
 import org.json.JSONArray

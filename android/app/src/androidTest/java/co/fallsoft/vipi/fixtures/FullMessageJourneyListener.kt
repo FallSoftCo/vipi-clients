@@ -1,6 +1,5 @@
 package co.fallsoft.vipi
 
-import android.content.Context
 import android.os.Debug
 import android.os.Process
 import android.os.SystemClock

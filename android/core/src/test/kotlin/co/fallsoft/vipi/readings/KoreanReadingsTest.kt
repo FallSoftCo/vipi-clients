@@ -1,8 +1,5 @@
 package co.fallsoft.vipi.readings
 
-import co.fallsoft.vipi.readings.FullReadingLimits
-import co.fallsoft.vipi.readings.KoreanLetterRules
-import co.fallsoft.vipi.readings.KoreanReadings
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue

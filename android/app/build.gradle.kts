@@ -173,6 +173,14 @@ android {
             setOf("META-INF/LICENSE.md", "META-INF/NOTICE.md", "META-INF/CONTRIBUTORS.md")
         resources.merges += setOf("META-INF/LICENSE", "META-INF/NOTICE", "META-INF/DEPENDENCIES")
     }
+    lint {
+        abortOnError = true
+        // English-only newly added copy, callback-scoped LocalContext string lookups, and the
+        // non-AppCompat platform TextView (StableImmersionText) are intentional; keep all
+        // security, manifest, WorkManager, and resource correctness checks fatal.
+        disable +=
+            setOf("MissingTranslation", "LocalContextGetResourceValueCall", "AppCompatCustomView")
+    }
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }

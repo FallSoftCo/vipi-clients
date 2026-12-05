@@ -1,16 +1,8 @@
 package co.fallsoft.vipi
 
-import android.app.Activity
 import android.app.Application
-import android.app.Instrumentation
 import android.content.Context
-import android.content.Intent
-import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
-import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import androidx.core.view.WindowInsetsCompat
-import androidx.test.uiautomator.By
-import androidx.test.uiautomator.BySelector
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.app.VipiWorkflowBoundary
@@ -28,7 +20,6 @@ import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import co.fallsoft.vipi.transport.ServiceFailure
-import java.io.File
 import java.security.KeyStore
 import java.time.Instant
 import java.util.Base64
@@ -47,8 +38,6 @@ import okio.ByteString
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
-import org.junit.Rule
-import org.junit.Test
 import org.signal.libsignal.metadata.certificate.ServerCertificate
 import org.signal.libsignal.protocol.ecc.ECKeyPair
 import org.signal.libsignal.protocol.ecc.ECPublicKey

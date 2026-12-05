@@ -20,7 +20,6 @@ import co.fallsoft.vipi.groups.objects
 import co.fallsoft.vipi.groups.uuid
 import java.security.KeyStore
 import java.util.UUID
-import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test

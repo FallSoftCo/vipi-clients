@@ -16,7 +16,6 @@ import java.time.Instant
 import java.util.Base64
 import java.util.Optional
 import java.util.UUID
-import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*
 import org.junit.Test

@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.auth
 
-import co.fallsoft.vipi.auth.FriendInvitationLink
 import org.junit.Assert.*
 import org.junit.Test
 

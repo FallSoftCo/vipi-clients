@@ -1,7 +1,5 @@
 package co.fallsoft.vipi.speech
 
-import co.fallsoft.vipi.speech.PcmNormalization
-import co.fallsoft.vipi.speech.PcmWave
 import kotlin.math.*
 import org.junit.Assert.*
 import org.junit.Test
