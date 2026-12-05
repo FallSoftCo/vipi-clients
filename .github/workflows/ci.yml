@@ -32,6 +32,9 @@ jobs:
         with:
           enable-cache: false
 
+      - name: Install zsh for shell syntax checks
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq zsh
+
       - name: Install JS formatting tools
         run: npm ci --ignore-scripts
 
