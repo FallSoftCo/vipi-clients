@@ -1,9 +1,16 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.groups
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.crypto.PeerIdentityChanged
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import org.json.JSONObject

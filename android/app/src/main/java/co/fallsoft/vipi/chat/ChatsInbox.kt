@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import android.text.format.DateUtils
 import androidx.compose.foundation.BorderStroke
@@ -32,6 +32,25 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.HomeTranslationPreview
+import co.fallsoft.vipi.InboxMessagePreview
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.VipiMark
+import co.fallsoft.vipi.app.FeedbackInvitation
+import co.fallsoft.vipi.app.MamboAccountSheet
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.auth.DeviceRecoveryCard
+import co.fallsoft.vipi.auth.ReauthenticationCard
+import co.fallsoft.vipi.groups.GroupMessage
+import co.fallsoft.vipi.groups.GroupSnapshot
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.LanguageChoiceMenu
+import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
+import co.fallsoft.vipi.immersion.rememberPracticeOptions
+import co.fallsoft.vipi.ui.ConversationWaterScene
+import co.fallsoft.vipi.ui.WaterClock
+import co.fallsoft.vipi.ui.prefersIncreasedContrast
 import java.text.NumberFormat
 import java.time.Instant
 import java.time.LocalDate

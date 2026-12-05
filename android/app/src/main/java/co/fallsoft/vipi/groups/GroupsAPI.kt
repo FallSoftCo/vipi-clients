@@ -1,5 +1,7 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.transport.ChatTransport
+import co.fallsoft.vipi.transport.DeviceCredential
 import java.util.UUID
 import org.json.JSONObject
 

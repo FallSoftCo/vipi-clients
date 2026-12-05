@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -22,6 +22,8 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.crypto.MessageVault
 import java.text.NumberFormat
 import java.util.UUID
 import kotlinx.coroutines.CancellationException

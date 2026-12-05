@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.*
@@ -17,6 +17,7 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
 
 @Composable
 internal fun NewChatFab(onClick: () -> Unit) {

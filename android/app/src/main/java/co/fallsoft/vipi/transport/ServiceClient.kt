@@ -1,5 +1,8 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.transport
 
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.crypto.MessageVault
 import java.io.IOException
 import java.security.SecureRandom
 import java.util.Base64

@@ -1,6 +1,7 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.auth
 
 import android.content.Context
+import co.fallsoft.vipi.chat.ChatProfile
 import com.android.installreferrer.api.InstallReferrerClient
 import com.android.installreferrer.api.InstallReferrerStateListener
 import kotlin.coroutines.resume

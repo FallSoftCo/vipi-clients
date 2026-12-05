@@ -3,7 +3,11 @@ package co.fallsoft.vipi
 import android.content.ContextWrapper
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.speech.PrivateSpeechCache
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.*

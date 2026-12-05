@@ -1,5 +1,9 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.auth
 
+import co.fallsoft.vipi.chat.DraftChat
+import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.transport.DeviceCredential
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID

@@ -4,6 +4,16 @@ import android.content.ContextWrapper
 import android.graphics.Bitmap
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.transport.ChatTransport
+import co.fallsoft.vipi.transport.CiphertextTransport
+import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.File
 import java.io.IOException
 import java.security.KeyStore

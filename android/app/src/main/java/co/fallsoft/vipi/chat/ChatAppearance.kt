@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import android.animation.ValueAnimator
 import androidx.compose.animation.core.animateFloatAsState
@@ -34,6 +34,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.ui.LocalVipiPalette
+import co.fallsoft.vipi.ui.onOutgoing
+import co.fallsoft.vipi.ui.vipiPalette
 import java.text.DateFormat
 import java.util.Date
 import java.util.Locale

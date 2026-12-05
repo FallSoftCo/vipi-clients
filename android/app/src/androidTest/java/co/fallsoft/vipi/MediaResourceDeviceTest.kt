@@ -4,6 +4,7 @@ import android.os.StatFs
 import android.system.Os
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.media.MediaCryptography
 import java.io.File
 import java.io.RandomAccessFile
 import java.util.UUID

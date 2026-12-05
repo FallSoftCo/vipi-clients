@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.app
 
 import android.app.Activity
 import android.content.Context
@@ -16,6 +16,9 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatSession
 import com.google.android.play.core.review.ReviewManager
 import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.CancellationException

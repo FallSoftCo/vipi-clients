@@ -2,6 +2,7 @@ package co.fallsoft.vipi
 
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.readings.JapaneseReadings
 import java.io.File
 import java.security.MessageDigest
 import org.json.JSONArray

@@ -1,6 +1,19 @@
 package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.FullMessageTranslationStore
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.immersion.MessageTranslationLanguage
+import co.fallsoft.vipi.readings.ChineseReadings
+import co.fallsoft.vipi.readings.FullMessageReading
+import co.fallsoft.vipi.readings.FullMessageReadingFailure
+import co.fallsoft.vipi.readings.FullMessageReadingStatus
+import co.fallsoft.vipi.readings.FullMessageReadings
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID

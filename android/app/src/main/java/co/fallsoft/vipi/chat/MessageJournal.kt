@@ -1,5 +1,13 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
+import co.fallsoft.vipi.app.LaunchFeedback
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.groups.GroupsStore
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.media.MessageAttachments
+import co.fallsoft.vipi.media.VoiceDrafts
 import java.security.MessageDigest
 import java.util.Base64
 import java.util.UUID

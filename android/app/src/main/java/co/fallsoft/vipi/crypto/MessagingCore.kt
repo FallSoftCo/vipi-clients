@@ -1,5 +1,12 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.crypto
 
+import co.fallsoft.vipi.chat.ChatEnvelope
+import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.groups.GroupIncoming
+import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.transport.DeviceCredential
 import java.time.Instant
 import java.util.Base64
 import java.util.Optional

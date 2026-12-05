@@ -3,6 +3,14 @@ package co.fallsoft.vipi
 import android.content.ContextWrapper
 import android.net.Uri
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.IdentityAuthority
+import co.fallsoft.vipi.auth.IdentityLinkIntent
+import co.fallsoft.vipi.auth.IdentityLinkJournal
+import co.fallsoft.vipi.auth.SignInProvider
+import co.fallsoft.vipi.auth.signInAuthorizationURL
+import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.transport.DeviceCredential
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.Dispatchers

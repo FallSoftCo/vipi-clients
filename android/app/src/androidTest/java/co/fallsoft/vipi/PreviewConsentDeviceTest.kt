@@ -5,6 +5,11 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
+import co.fallsoft.vipi.chat.ActionComposer
+import co.fallsoft.vipi.chat.LinkSnapshot
+import co.fallsoft.vipi.chat.MessageActionDraft
+import co.fallsoft.vipi.chat.SnapshotCard
+import co.fallsoft.vipi.immersion.ConversationRef
 import java.util.UUID
 import java.util.concurrent.atomic.AtomicInteger
 import kotlinx.coroutines.awaitCancellation

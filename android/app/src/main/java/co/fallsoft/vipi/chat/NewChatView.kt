@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
@@ -18,6 +18,13 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.TopBar
+import co.fallsoft.vipi.app.InviteFriendButton
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.auth.PhoneContactInvitations
+import co.fallsoft.vipi.ui.ScreenSpot
+import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch

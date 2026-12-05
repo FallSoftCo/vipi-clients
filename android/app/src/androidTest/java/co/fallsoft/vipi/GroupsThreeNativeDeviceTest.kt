@@ -7,6 +7,17 @@ import co.fallsoft.vipi.GroupSignalTestFixture.admitted
 import co.fallsoft.vipi.GroupSignalTestFixture.establish
 import co.fallsoft.vipi.GroupSignalTestFixture.incoming
 import co.fallsoft.vipi.GroupSignalTestFixture.person
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.groups.GroupApprovedPerson
+import co.fallsoft.vipi.groups.GroupControlAction
+import co.fallsoft.vipi.groups.GroupDelivery
+import co.fallsoft.vipi.groups.GroupMessage
+import co.fallsoft.vipi.groups.GroupRole
+import co.fallsoft.vipi.groups.GroupRosterTransition
+import co.fallsoft.vipi.groups.GroupSnapshot
+import co.fallsoft.vipi.groups.GroupsUpgrade
+import co.fallsoft.vipi.groups.objects
+import co.fallsoft.vipi.groups.uuid
 import java.security.KeyStore
 import java.util.UUID
 import org.json.JSONArray

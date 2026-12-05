@@ -1,5 +1,7 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.immersion.MessageSegmentation
+import co.fallsoft.vipi.immersion.ScriptRunKind
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue

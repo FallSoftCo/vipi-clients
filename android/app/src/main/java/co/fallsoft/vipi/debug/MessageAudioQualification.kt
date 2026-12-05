@@ -1,6 +1,7 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.debug
 
 import android.os.SystemClock
+import co.fallsoft.vipi.BuildConfig
 import org.json.JSONObject
 
 /**

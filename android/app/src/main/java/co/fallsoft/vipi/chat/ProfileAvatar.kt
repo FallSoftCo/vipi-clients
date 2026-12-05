@@ -1,10 +1,11 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
+import co.fallsoft.vipi.crypto.MessageVault
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.UUID

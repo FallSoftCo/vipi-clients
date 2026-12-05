@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.media
 
 import android.content.Context
 import android.graphics.Bitmap
@@ -6,6 +6,10 @@ import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
 import android.provider.OpenableColumns
+import co.fallsoft.vipi.transport.ChatTransport
+import co.fallsoft.vipi.transport.CiphertextTransport
+import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File

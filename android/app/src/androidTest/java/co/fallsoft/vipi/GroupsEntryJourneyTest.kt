@@ -2,6 +2,18 @@ package co.fallsoft.vipi
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.groups.GroupCreationDraft
+import co.fallsoft.vipi.groups.GroupMember
+import co.fallsoft.vipi.groups.GroupPendingInvitation
+import co.fallsoft.vipi.groups.GroupRole
+import co.fallsoft.vipi.groups.GroupSnapshot
+import co.fallsoft.vipi.groups.GroupsStore
+import co.fallsoft.vipi.groups.uuid
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ImmersionMode
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject

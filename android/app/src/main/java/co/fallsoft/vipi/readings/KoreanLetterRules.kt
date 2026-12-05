@@ -1,5 +1,5 @@
 // Generated from the pinned Unicode CLDR data. See adjacent LICENSE/upstream.json.
-package co.fallsoft.vipi
+package co.fallsoft.vipi.readings
 internal object KoreanLetterRules {
     const val policy = "cldr-f692579-orthographic-1"
     private val letters =

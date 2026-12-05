@@ -1,5 +1,12 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.app.LaunchFeedback
+import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.crypto.PeerIdentityChanged
+import co.fallsoft.vipi.crypto.RoutedMessage
 import java.time.Instant
 import java.util.Base64
 import java.util.UUID

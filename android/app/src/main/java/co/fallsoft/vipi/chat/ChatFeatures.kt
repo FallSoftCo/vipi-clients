@@ -1,9 +1,10 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import android.graphics.BitmapFactory
 import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import android.icu.text.BreakIterator
+import co.fallsoft.vipi.groups.uuid
 import java.util.Base64
 import java.util.UUID
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull

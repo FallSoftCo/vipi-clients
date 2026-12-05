@@ -1,7 +1,8 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import android.os.SystemClock
 import androidx.compose.runtime.mutableStateMapOf
+import co.fallsoft.vipi.crypto.MessageVault
 import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel

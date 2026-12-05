@@ -10,6 +10,17 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.auth.InviteAddress
+import co.fallsoft.vipi.auth.addressedInvitation
+import co.fallsoft.vipi.auth.friendInviteText
+import co.fallsoft.vipi.chat.ChatEnvelope
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatThread
+import co.fallsoft.vipi.chat.ConversationHistory
+import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.crypto.MessageVault
 import java.util.UUID
 import org.junit.Assert.*
 import org.junit.Rule

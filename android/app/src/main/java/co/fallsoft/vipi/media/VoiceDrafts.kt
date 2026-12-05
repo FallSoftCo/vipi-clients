@@ -1,7 +1,8 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.media
 
 import android.net.Uri
 import android.os.ParcelFileDescriptor
+import co.fallsoft.vipi.crypto.MessageVault
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope

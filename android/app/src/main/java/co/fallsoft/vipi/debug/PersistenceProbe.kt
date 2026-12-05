@@ -1,7 +1,9 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.debug
 
 import android.content.Context
 import android.util.AtomicFile
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.crypto.MessageVault
 import java.io.File
 import java.io.FileOutputStream
 import java.util.UUID

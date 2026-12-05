@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.notifications
 
 import android.Manifest
 import android.content.Context
@@ -14,6 +14,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
 
 /**
  * Device-local education, claimed only after a new user Send commits locally. This uses the model's

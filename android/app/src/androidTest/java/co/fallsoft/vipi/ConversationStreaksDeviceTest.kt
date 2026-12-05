@@ -1,6 +1,22 @@
 package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.auth.DeviceRecovery
+import co.fallsoft.vipi.backup.HistoryBackupCodec
+import co.fallsoft.vipi.backup.HistoryBackupStore
+import co.fallsoft.vipi.chat.ChatEnvelope
+import co.fallsoft.vipi.chat.ConversationStreaks
+import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.groups.GroupDelivery
+import co.fallsoft.vipi.groups.GroupMessage
+import co.fallsoft.vipi.groups.GroupsStore
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.media.MediaPart
+import co.fallsoft.vipi.media.MessageAttachments
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking

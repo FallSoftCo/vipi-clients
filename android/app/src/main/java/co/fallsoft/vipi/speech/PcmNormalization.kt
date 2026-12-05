@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.speech
 
 import java.util.concurrent.ConcurrentHashMap
 import kotlin.math.*

@@ -10,7 +10,7 @@
         <intent><action android:name="android.intent.action.TTS_SERVICE" /></intent>
         <package android:name="com.android.vending" />
     </queries>
-    <application android:name=".VipiApplication" android:allowBackup="false" android:fullBackupContent="false" android:label="Vipi" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/Theme.Vipi" android:usesCleartextTraffic="false" android:supportsRtl="true">
+    <application android:name=".app.VipiApplication" android:allowBackup="false" android:fullBackupContent="false" android:label="Vipi" android:icon="@mipmap/ic_launcher" android:roundIcon="@mipmap/ic_launcher" android:theme="@style/Theme.Vipi" android:usesCleartextTraffic="false" android:supportsRtl="true">
         <meta-data android:name="firebase_messaging_auto_init_enabled" android:value="false" />
         <!-- The deployed FCM HTTP v1 contract addresses registration tokens. -->
         <meta-data android:name="firebase_messaging_installation_id_enabled" android:value="false" />
@@ -18,7 +18,7 @@
         <provider android:name="androidx.core.content.FileProvider" android:authorities="${applicationId}.captures" android:exported="false" android:grantUriPermissions="true">
             <meta-data android:name="android.support.FILE_PROVIDER_PATHS" android:resource="@xml/media_capture_paths" />
         </provider>
-        <service android:name=".VipiMessagingService" android:exported="false">
+        <service android:name=".notifications.VipiMessagingService" android:exported="false">
             <intent-filter><action android:name="com.google.firebase.MESSAGING_EVENT" /></intent-filter>
         </service>
         <activity android:name=".MainActivity" android:exported="true" android:launchMode="singleTask" android:windowSoftInputMode="adjustResize">

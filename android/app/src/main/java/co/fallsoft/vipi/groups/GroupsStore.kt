@@ -1,5 +1,9 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.ConversationStreaks
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.immersion.ConversationRef
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject

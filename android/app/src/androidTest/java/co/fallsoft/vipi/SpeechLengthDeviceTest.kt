@@ -4,6 +4,7 @@ import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.speech.LocalSpeechPair
 import java.io.File
 import kotlinx.coroutines.*
 import org.json.JSONArray

@@ -1,5 +1,9 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import java.util.UUID
 import org.json.JSONObject
 import org.signal.libsignal.protocol.SessionCipher

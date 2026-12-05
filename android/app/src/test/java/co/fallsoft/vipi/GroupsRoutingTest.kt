@@ -1,5 +1,6 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.groups.GroupIncoming
 import java.util.Base64
 import java.util.UUID
 import org.json.JSONObject

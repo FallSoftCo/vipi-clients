@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.ui
 
 import android.app.UiModeManager
 import android.os.Build

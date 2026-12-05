@@ -2,6 +2,9 @@ package co.fallsoft.vipi
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.immersion.LocalTranslation
+import co.fallsoft.vipi.speech.LocalVoice
+import co.fallsoft.vipi.speech.OfflineVoiceUnavailable
 import java.io.File
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray

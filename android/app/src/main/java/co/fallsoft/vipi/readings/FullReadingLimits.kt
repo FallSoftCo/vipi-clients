@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.readings
 
 /**
  * Candidate resource envelope, not a claim of complete linguistic coverage. Native adoption

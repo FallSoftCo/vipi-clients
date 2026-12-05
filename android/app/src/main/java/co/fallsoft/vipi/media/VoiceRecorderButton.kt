@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.media
 
 import android.Manifest
 import android.content.Context
@@ -44,6 +44,7 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import co.fallsoft.vipi.R
 import java.io.File
 import java.util.UUID
 import kotlin.math.abs

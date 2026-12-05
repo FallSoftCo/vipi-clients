@@ -2,6 +2,9 @@ package co.fallsoft.vipi
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.crypto.PrivateRecords
 import java.io.File
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking

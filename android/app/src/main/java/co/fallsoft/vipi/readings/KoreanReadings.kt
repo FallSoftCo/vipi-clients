@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.readings
 
 /** Spelling-based display metadata; never modifies source or audio. */
 internal object KoreanReadings {

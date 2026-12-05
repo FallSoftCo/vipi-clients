@@ -2,7 +2,14 @@ package co.fallsoft.vipi
 
 import android.net.ConnectivityManager
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.app.initialLanguages
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.readings.JapaneseSpeechReading
+import co.fallsoft.vipi.readings.NativeJapaneseTokenizer
+import co.fallsoft.vipi.speech.LocalSpeechPair
+import co.fallsoft.vipi.speech.OfflineVoiceUnavailable
+import co.fallsoft.vipi.speech.PcmWave
+import co.fallsoft.vipi.speech.SwahiliSpeech
 import java.io.File
 import java.security.MessageDigest
 import java.time.Instant

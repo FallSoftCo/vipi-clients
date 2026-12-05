@@ -1,6 +1,13 @@
 package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.FullMessageTranslationStore
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.immersion.MessageTranslationLanguage
+import co.fallsoft.vipi.readings.FullMessageReading
 import java.security.KeyStore
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap

@@ -9,6 +9,13 @@ import android.media.MediaMetadataRetriever
 import android.net.Uri
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.crypto.RoutedMessage
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.transport.CiphertextTransport
 import java.io.File
 import java.security.MessageDigest
 import java.util.UUID

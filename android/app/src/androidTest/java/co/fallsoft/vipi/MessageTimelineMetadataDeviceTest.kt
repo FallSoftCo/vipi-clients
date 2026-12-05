@@ -1,5 +1,7 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.chat.MessageTimelineMetadata
+import co.fallsoft.vipi.immersion.FullMessageTextView
 import java.time.Instant
 import java.util.Locale
 import org.junit.Assert.*

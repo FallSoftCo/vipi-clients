@@ -4,6 +4,10 @@ import android.os.Debug
 import android.os.Process
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.readings.ChineseReadings
+import co.fallsoft.vipi.readings.FullMessageReadings
+import co.fallsoft.vipi.readings.JapaneseReadings
+import co.fallsoft.vipi.readings.KoreanReadings
 import java.io.File
 import java.io.FileOutputStream
 import java.nio.file.Files

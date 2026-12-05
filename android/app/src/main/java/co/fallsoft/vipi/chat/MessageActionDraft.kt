@@ -1,8 +1,11 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.groups.GroupsStore
+import co.fallsoft.vipi.immersion.ConversationRef
 import org.json.JSONObject
 
 /** Per-account composer metadata. Preview eligibility always follows the current text. */

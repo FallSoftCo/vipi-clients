@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -66,6 +66,8 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.immersion.FullMessageGestures
 import java.util.Base64
 import java.util.UUID
 import kotlin.math.abs

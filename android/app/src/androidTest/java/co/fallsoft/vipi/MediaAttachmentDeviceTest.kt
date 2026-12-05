@@ -3,6 +3,17 @@ package co.fallsoft.vipi
 import android.graphics.Bitmap
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.chat.ProfileAvatar
+import co.fallsoft.vipi.chat.attachOwnAvatar
+import co.fallsoft.vipi.chat.avatar
+import co.fallsoft.vipi.chat.avatarStatus
+import co.fallsoft.vipi.chat.storeAvatar
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.media.MediaCryptography
+import co.fallsoft.vipi.media.checkPhotoDimensions
 import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File

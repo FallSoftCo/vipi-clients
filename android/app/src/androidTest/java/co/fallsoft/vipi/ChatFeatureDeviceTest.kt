@@ -1,6 +1,18 @@
 package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.chat.ChatEnvelope
+import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.ConversationHistory
+import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.LinkSnapshot
+import co.fallsoft.vipi.chat.MessageActionDraft
+import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.chat.MessageQuote
+import co.fallsoft.vipi.chat.MessageReaction
+import co.fallsoft.vipi.chat.SenderLinkPreview
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.immersion.ConversationRef
 import java.net.InetAddress
 import java.util.UUID
 import kotlinx.coroutines.runBlocking

@@ -7,6 +7,15 @@ import androidx.compose.runtime.snapshots.Snapshot
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.immersion.MessageTranslationLanguage
+import co.fallsoft.vipi.readings.FullMessageReading
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.speech.ConversationSpeech
+import co.fallsoft.vipi.speech.SpeechState
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.CompletableDeferred

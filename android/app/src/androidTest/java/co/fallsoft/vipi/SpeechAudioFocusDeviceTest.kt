@@ -4,6 +4,10 @@ import android.os.ParcelFileDescriptor
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Assume.assumeTrue

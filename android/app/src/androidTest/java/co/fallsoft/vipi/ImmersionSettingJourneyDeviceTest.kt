@@ -2,6 +2,9 @@ package co.fallsoft.vipi
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.immersion.ImmersionMode
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test

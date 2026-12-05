@@ -3,6 +3,8 @@ package co.fallsoft.vipi
 import android.os.SystemClock
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.app.VipiModel
 import org.junit.Rule
 import org.junit.Test
 

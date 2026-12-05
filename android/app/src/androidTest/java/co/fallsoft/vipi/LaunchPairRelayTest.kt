@@ -1,6 +1,22 @@
 package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.IdentityAuthority
+import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.MessageQuote
+import co.fallsoft.vipi.chat.SenderLinkPreview
+import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.crypto.VipiTrustRoot
+import co.fallsoft.vipi.groups.GroupDelivery
+import co.fallsoft.vipi.groups.GroupsSession
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.speech.PcmWave
+import co.fallsoft.vipi.transport.ServiceClient
 import java.io.File
 import java.net.URI
 import java.nio.ByteBuffer

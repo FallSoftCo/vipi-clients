@@ -1,5 +1,7 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.readings.ChineseReadings
+import co.fallsoft.vipi.readings.FullReadingLimits
 import java.io.File
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

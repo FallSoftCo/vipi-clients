@@ -2,6 +2,10 @@ package co.fallsoft.vipi
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.media.MediaCryptography
+import co.fallsoft.vipi.media.MediaPart
+import co.fallsoft.vipi.transport.CiphertextTransport
+import co.fallsoft.vipi.transport.DeviceCredential
 import java.io.Closeable
 import java.io.File
 import java.net.InetAddress

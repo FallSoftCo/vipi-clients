@@ -4,6 +4,7 @@ import android.net.ConnectivityManager
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.immersion.LocalTranslation
 import java.io.File
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking

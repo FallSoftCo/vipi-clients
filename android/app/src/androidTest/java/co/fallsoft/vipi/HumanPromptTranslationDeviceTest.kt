@@ -2,6 +2,7 @@ package co.fallsoft.vipi
 
 import android.net.ConnectivityManager
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.immersion.LocalTranslation
 import java.io.File
 import java.security.MessageDigest
 import kotlinx.coroutines.delay

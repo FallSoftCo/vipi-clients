@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import android.content.Intent
@@ -14,6 +14,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.speech.SpeechState
 
 /**
  * Authored onboarding UI inputs, selected by the language the user speaks. These are not practice

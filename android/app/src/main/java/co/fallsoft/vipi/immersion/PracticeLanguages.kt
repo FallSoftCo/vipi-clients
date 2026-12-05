@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import android.icu.util.ULocale
@@ -11,6 +11,12 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.app.VipiLanguage
+import co.fallsoft.vipi.app.initialLanguages
+import co.fallsoft.vipi.readings.FullMessageReadings
+import co.fallsoft.vipi.speech.BundledVoiceData
+import co.fallsoft.vipi.speech.practiceVoiceLanguage
 import com.google.mlkit.nl.translate.TranslateLanguage
 import java.util.Locale
 import kotlinx.coroutines.CancellationException

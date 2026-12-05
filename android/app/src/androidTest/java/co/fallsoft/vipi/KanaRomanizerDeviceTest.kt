@@ -3,6 +3,8 @@ package co.fallsoft.vipi
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.readings.JapaneseReadings
+import co.fallsoft.vipi.readings.KanaRomanizer
 import java.io.File
 import java.security.MessageDigest
 import org.json.JSONArray

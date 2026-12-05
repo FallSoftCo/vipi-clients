@@ -1,8 +1,11 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.speech
 
 import android.content.Context
 import android.icu.text.BreakIterator
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.WordReplacement
+import co.fallsoft.vipi.readings.FullMessageReadings
 import java.util.Locale
 
 /** Coordinates are UTF-16 offsets into the two actual faces of a message. */

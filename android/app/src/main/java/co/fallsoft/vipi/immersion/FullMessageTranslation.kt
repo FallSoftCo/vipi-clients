@@ -1,10 +1,15 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.readings.FullMessageReading
+import co.fallsoft.vipi.readings.FullMessageReadingFailure
+import co.fallsoft.vipi.readings.FullMessageReadingStatus
+import co.fallsoft.vipi.readings.FullMessageReadings
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
 import com.google.mlkit.nl.translate.TranslateLanguage

@@ -4,6 +4,7 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.compose.ui.text.AnnotatedString
+import co.fallsoft.vipi.app.Screen
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Rule

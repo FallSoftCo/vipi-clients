@@ -4,7 +4,10 @@ import android.net.ConnectivityManager
 import android.os.SystemClock
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.app.initialLanguages
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.speech.LocalSpeechPair
+import co.fallsoft.vipi.speech.PcmWave
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder

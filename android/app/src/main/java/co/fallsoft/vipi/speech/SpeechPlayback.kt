@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.speech
 
 import android.content.BroadcastReceiver
 import android.content.Context
@@ -13,7 +13,12 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.app.languageName
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.debug.MessageAudioQualification
+import co.fallsoft.vipi.immersion.FullMessageTranslation
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers

@@ -1,5 +1,11 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.groups.GroupDelivery
+import co.fallsoft.vipi.groups.GroupMessage
+import co.fallsoft.vipi.groups.GroupsStore
+import co.fallsoft.vipi.groups.uuid
+import co.fallsoft.vipi.immersion.ConversationRef
 import java.util.UUID
 import org.json.JSONObject
 

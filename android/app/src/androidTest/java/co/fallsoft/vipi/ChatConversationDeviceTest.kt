@@ -7,6 +7,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
+import co.fallsoft.vipi.chat.normalizeLookupUsername
 import java.io.File
 import java.util.regex.Pattern
 import org.junit.Assert.*

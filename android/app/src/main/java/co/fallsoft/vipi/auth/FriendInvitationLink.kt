@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.auth
 
 import java.net.URI
 import java.util.Locale

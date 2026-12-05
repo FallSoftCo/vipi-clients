@@ -1,5 +1,6 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.chat.ChatFeatures
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject

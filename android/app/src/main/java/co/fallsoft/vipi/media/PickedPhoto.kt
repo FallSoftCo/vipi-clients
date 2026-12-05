@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.media
 
 import android.content.Context
 import android.graphics.Bitmap

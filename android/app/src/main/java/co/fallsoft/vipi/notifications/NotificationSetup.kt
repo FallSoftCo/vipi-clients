@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.notifications
 
 import android.Manifest
 import android.content.Intent
@@ -16,6 +16,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.app.SettingsAction
 
 @Composable
 internal fun NotificationSetup() {

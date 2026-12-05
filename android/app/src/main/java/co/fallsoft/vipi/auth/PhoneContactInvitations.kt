@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.auth
 
 import android.Manifest
 import android.content.Context
@@ -28,6 +28,9 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.app.PrivacyPromise
+import co.fallsoft.vipi.app.VipiModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch

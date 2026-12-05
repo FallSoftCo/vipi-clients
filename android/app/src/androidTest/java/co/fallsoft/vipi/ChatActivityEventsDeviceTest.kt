@@ -3,6 +3,11 @@ package co.fallsoft.vipi
 import android.content.ContextWrapper
 import android.os.SystemClock
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.chat.ChatActivityEvents
+import co.fallsoft.vipi.chat.ChatEnvelope
+import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.crypto.MessageVault
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID

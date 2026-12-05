@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.speech
 
 import android.content.Context
 import java.io.File

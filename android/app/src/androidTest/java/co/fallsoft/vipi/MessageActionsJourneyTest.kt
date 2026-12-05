@@ -3,6 +3,20 @@ package co.fallsoft.vipi
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.BySelector
 import androidx.test.uiautomator.Until
+import co.fallsoft.vipi.chat.ChatEnvelope
+import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ConversationHistory
+import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.LinkSnapshot
+import co.fallsoft.vipi.chat.MessageQuote
+import co.fallsoft.vipi.chat.MessageReaction
+import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.HoldEducation
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.LanguageTranslation
 import java.util.UUID
 import org.junit.Test
 

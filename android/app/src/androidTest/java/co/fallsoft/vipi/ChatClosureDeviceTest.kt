@@ -2,6 +2,11 @@ package co.fallsoft.vipi
 
 import android.content.ContextWrapper
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.transport.ChatTransport
+import co.fallsoft.vipi.transport.DeviceCredential
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID

@@ -6,6 +6,13 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import co.fallsoft.vipi.app.Appearance
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.FriendConversationScreen
+import co.fallsoft.vipi.transport.ChatTransport
+import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID

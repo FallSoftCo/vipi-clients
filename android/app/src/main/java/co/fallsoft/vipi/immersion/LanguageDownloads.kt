@@ -1,10 +1,11 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import android.net.ConnectivityManager
 import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.compose.runtime.*
+import co.fallsoft.vipi.R
 import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification

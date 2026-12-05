@@ -1,5 +1,9 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.groups.GroupDelivery
+import co.fallsoft.vipi.groups.GroupMessage
+import co.fallsoft.vipi.groups.uuid
 import java.security.GeneralSecurityException
 import java.util.UUID
 import kotlinx.coroutines.currentCoroutineContext

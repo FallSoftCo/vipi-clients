@@ -2,6 +2,10 @@ package co.fallsoft.vipi
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.chat.ChatEnvelope
+import co.fallsoft.vipi.chat.ConversationHistory
+import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.crypto.MessageVault
 import java.util.UUID
 import org.json.JSONObject
 import org.junit.Assert.*

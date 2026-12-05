@@ -4,6 +4,14 @@ import android.graphics.Bitmap
 import androidx.compose.ui.graphics.asAndroidBitmap
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.groups.GroupDelivery
+import co.fallsoft.vipi.groups.GroupMember
+import co.fallsoft.vipi.groups.GroupMessage
+import co.fallsoft.vipi.groups.GroupRole
+import co.fallsoft.vipi.groups.GroupSnapshot
+import co.fallsoft.vipi.groups.GroupsStore
 import java.io.File
 import java.util.UUID
 import org.json.JSONArray

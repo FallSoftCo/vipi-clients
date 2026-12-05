@@ -2,6 +2,15 @@ package co.fallsoft.vipi
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.immersion.DownloadFailure
+import co.fallsoft.vipi.immersion.DownloadPair
+import co.fallsoft.vipi.immersion.LanguageDownloadStore
+import co.fallsoft.vipi.immersion.LanguageDownloads
+import co.fallsoft.vipi.immersion.NativeLanguageDownloadStore
+import co.fallsoft.vipi.immersion.OnboardingDownloads
+import co.fallsoft.vipi.immersion.PackNetwork
 import kotlinx.coroutines.*
 import org.junit.Assert.*
 import org.junit.Test

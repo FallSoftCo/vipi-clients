@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import androidx.compose.foundation.layout.*
@@ -19,6 +19,12 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.app.languageName
+import co.fallsoft.vipi.chat.ConversationMessageRow
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.vipiPalette
 import org.json.JSONObject
 
 /** Exact authored slots belong only to this lesson. Personal messages use ML Kit. */

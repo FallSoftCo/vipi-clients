@@ -2,6 +2,12 @@ package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.debug.MessageAudioQualification
+import co.fallsoft.vipi.speech.LocalSpeechPair
+import co.fallsoft.vipi.speech.PcmWave
+import co.fallsoft.vipi.speech.SpeechChunks
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.CopyOnWriteArrayList

@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.immersion
 
 import androidx.compose.foundation.border
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -29,6 +29,12 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.currentStateAsState
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatBubbleFrame
+import co.fallsoft.vipi.readings.FullMessageReadings
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
 import kotlinx.coroutines.delay
 
 /**

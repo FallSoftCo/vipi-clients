@@ -3,6 +3,10 @@ package co.fallsoft.vipi
 import android.content.ContextWrapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.backup.HistoryBackupCodec
+import co.fallsoft.vipi.backup.HistoryBackupStore
+import co.fallsoft.vipi.chat.ConversationHistory
+import co.fallsoft.vipi.crypto.MessageVault
 import java.io.File
 import java.util.UUID
 import org.json.JSONObject

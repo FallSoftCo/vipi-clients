@@ -1,5 +1,7 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.transport
 
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.auth.Authentication
 import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import kotlinx.coroutines.*

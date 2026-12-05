@@ -1,62 +1,43 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.notifications
 
 import android.Manifest
-import android.app.Application
-import android.app.NotificationChannel
+import android.app.Notification
 import android.app.NotificationManager
 import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
 import android.os.Build
+import android.os.UserManager
 import androidx.compose.runtime.snapshotFlow
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.ProcessLifecycleOwner
-import androidx.work.*
-import com.google.firebase.FirebaseApp
-import com.google.firebase.FirebaseOptions
-import com.google.firebase.messaging.FirebaseMessaging
-import com.google.firebase.messaging.FirebaseMessagingService
-import com.google.firebase.messaging.RemoteMessage
+import androidx.work.BackoffPolicy
+import androidx.work.Constraints
+import androidx.work.ExistingWorkPolicy
+import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkManager
+import androidx.work.workDataOf
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.MainActivity
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.MessageTranslationPhase
 import java.util.UUID
 import java.util.concurrent.TimeUnit
-import kotlinx.coroutines.*
 import kotlinx.coroutines.flow.first
-import kotlinx.coroutines.tasks.await
-import org.json.JSONObject
+import kotlinx.coroutines.withTimeoutOrNull
 
-class VipiApplication : Application() {
-    override fun onCreate() {
-        super.onCreate()
-        if (BuildConfig.FIREBASE_CONFIGURED && FirebaseApp.getApps(this).isEmpty()) {
-            FirebaseApp.initializeApp(
-                this,
-                FirebaseOptions.Builder()
-                    .setApplicationId(BuildConfig.FIREBASE_APP_ID)
-                    .setProjectId(BuildConfig.FIREBASE_PROJECT_ID)
-                    .setGcmSenderId(BuildConfig.FIREBASE_SENDER_ID)
-                    .setApiKey(BuildConfig.FIREBASE_API_KEY)
-                    .build(),
-            )
-        }
-        getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(
-                NotificationChannel(
-                        PushDelivery.CHANNEL,
-                        getString(R.string.notification_channel_messages),
-                        NotificationManager.IMPORTANCE_DEFAULT,
-                    )
-                    .apply {
-                        description = getString(R.string.notification_channel_description)
-                        lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
-                    }
-            )
-    }
-}
-
+/**
+ * Coordinates WorkManager inbox-sync scheduling and privacy-preserving Android notifications. Never
+ * displays plaintext on a locked screen or while the app process is in the foreground.
+ */
 internal object PushDelivery {
     const val CHANNEL = "vipi_messages"
     const val ACTION = "co.fallsoft.vipi.OPEN_INBOX"
@@ -110,7 +91,7 @@ internal object PushDelivery {
 
     internal data class Alert(
         val tag: String?,
-        val notification: android.app.Notification,
+        val notification: Notification,
         val deliveries: Map<UUID, String>,
     )
 
@@ -154,10 +135,10 @@ internal object PushDelivery {
                     .lifecycle
                     .currentState
                     .isAtLeast(Lifecycle.State.STARTED) ||
-                !context.getSystemService(android.os.UserManager::class.java).isUserUnlocked
+                !context.getSystemService(UserManager::class.java).isUserUnlocked
         )
             return
-        kotlinx.coroutines.withTimeoutOrNull(1500) {
+        withTimeoutOrNull(1500) {
             for (thread in chat.threads.asSequence().filter { it.unread > 0 }.take(4)) {
                 if (chat.contacts[thread.peer] == null) continue
                 val delivery =
@@ -192,7 +173,7 @@ internal object PushDelivery {
         )
             return
         val protectedStorageAvailable =
-            context.getSystemService(android.os.UserManager::class.java).isUserUnlocked
+            context.getSystemService(UserManager::class.java).isUserUnlocked
         val alerts = buildNotifications(context, chat, protectedStorageAvailable)
         val manager = NotificationManagerCompat.from(context)
         val current = alerts.map { it.tag }.toSet()
@@ -227,7 +208,7 @@ internal object PushDelivery {
             peer: UUID?,
             sender: String? = null,
             body: String? = null,
-        ): android.app.Notification {
+        ): Notification {
             val intent =
                 Intent(context, MainActivity::class.java)
                     .setAction(ACTION)
@@ -287,75 +268,4 @@ internal object PushDelivery {
             alerts += Alert(null, build(hidden.singleOrNull()), hiddenDeliveries)
         return alerts
     }
-}
-
-class VipiMessagingService : FirebaseMessagingService() {
-    override fun onNewToken(token: String) {
-        PushDelivery.request(this, registration = true)
-    }
-
-    override fun onMessageReceived(message: RemoteMessage) {
-        if (message.data == mapOf("kind" to "inbox_changed")) PushDelivery.request(this)
-    }
-
-    override fun onDeletedMessages() {
-        PushDelivery.request(this)
-    }
-}
-
-class InboxWorker(context: Context, parameters: WorkerParameters) :
-    CoroutineWorker(context, parameters) {
-    override suspend fun doWork(): Result =
-        withContext(Dispatchers.Main.immediate) {
-            if (!BuildConfig.FIREBASE_CONFIGURED) return@withContext Result.success()
-            val auth = Authentication(applicationContext)
-            val user = auth.userID ?: return@withContext Result.success()
-            if (
-                runCatching { PrivateDeletionStore(applicationContext).load() }
-                    .getOrElse {
-                        return@withContext Result.failure()
-                    } != null
-            )
-                return@withContext Result.success()
-            var chat: ChatSession? = null
-            try {
-                withTimeout(90_000) {
-                    chat = DeliverySessions.acquire(applicationContext, auth, user)
-                    val active = requireNotNull(chat)
-                    // Push must never register a replacement phone or create a profile.
-                    if (!active.ready) return@withTimeout
-                    if (inputData.getBoolean("registration", false)) {
-                        val messaging = FirebaseMessaging.getInstance()
-                        messaging.isAutoInitEnabled = true
-                        val token = messaging.token.await()
-                        active.registerPush(token)
-                    } else {
-                        active.checkInboxProtocol()
-                        active.synchronize()
-                        if (
-                            auth.isCurrentAccount(user) &&
-                                PrivateDeletionStore(applicationContext).load() == null
-                        ) {
-                            PushDelivery.awaitNotificationImmersion(applicationContext, active)
-                            if (
-                                auth.isCurrentAccount(user) &&
-                                    PrivateDeletionStore(applicationContext).load() == null
-                            )
-                                PushDelivery.notify(applicationContext, active)
-                        }
-                        if (!active.lastSyncComplete)
-                            throw java.io.IOException("Delivery incomplete")
-                    }
-                }
-                Result.success()
-            } catch (_: TimeoutCancellationException) {
-                if (runAttemptCount < 3) Result.retry() else Result.failure()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                if (runAttemptCount < 3) Result.retry() else Result.failure()
-            } finally {
-                chat?.let(DeliverySessions::release)
-            }
-        }
 }

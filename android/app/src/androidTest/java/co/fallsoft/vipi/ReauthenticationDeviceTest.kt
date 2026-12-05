@@ -3,6 +3,9 @@ package co.fallsoft.vipi
 import android.content.Intent
 import androidx.lifecycle.ViewModelProvider
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.transport.ServiceClient
 import java.io.File
 import java.util.Base64
 import kotlinx.coroutines.runBlocking

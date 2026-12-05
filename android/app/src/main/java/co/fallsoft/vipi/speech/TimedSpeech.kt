@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.speech
 
 import co.fallsoft.vipi.core.SpeechSpan
 import java.util.ArrayDeque

@@ -1,5 +1,7 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.groups.GroupOperationResolution
+import co.fallsoft.vipi.groups.PreparedGroupOperation
 import java.util.UUID
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

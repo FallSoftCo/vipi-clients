@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.crypto
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec

@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.immersion
 
 import android.icu.text.BreakIterator
 import java.text.Normalizer

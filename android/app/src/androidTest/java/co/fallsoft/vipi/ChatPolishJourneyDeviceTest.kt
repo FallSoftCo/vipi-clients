@@ -10,6 +10,13 @@ import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.Until
+import co.fallsoft.vipi.app.Appearance
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.immersion.MessageTranslationPhase
+import co.fallsoft.vipi.notifications.PushDelivery
 import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit

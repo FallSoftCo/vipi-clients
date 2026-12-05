@@ -2,6 +2,11 @@ package co.fallsoft.vipi
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.debug.MessageAudioQualification
+import co.fallsoft.vipi.immersion.CoffeeLesson
+import co.fallsoft.vipi.immersion.ImmersionMode
 import java.io.File
 import java.util.concurrent.CopyOnWriteArrayList
 import java.util.concurrent.CountDownLatch

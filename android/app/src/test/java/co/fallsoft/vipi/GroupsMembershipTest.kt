@@ -1,5 +1,12 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.groups.GroupApprovedPerson
+import co.fallsoft.vipi.groups.GroupApprovedRoster
+import co.fallsoft.vipi.groups.GroupRosterTransition
+import co.fallsoft.vipi.groups.GroupSelection
+import co.fallsoft.vipi.groups.objects
+import co.fallsoft.vipi.groups.strictInt
+import co.fallsoft.vipi.groups.uuid
 import java.util.UUID
 import org.json.JSONObject
 import org.junit.Assert.assertEquals

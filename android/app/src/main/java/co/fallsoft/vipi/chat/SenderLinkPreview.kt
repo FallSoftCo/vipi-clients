@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory

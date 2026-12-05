@@ -12,6 +12,15 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import co.fallsoft.vipi.app.Appearance
+import co.fallsoft.vipi.auth.DeviceRecoveryCard
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.crypto.SecurityNumberSheet
+import co.fallsoft.vipi.transport.ChatTransport
+import co.fallsoft.vipi.transport.DeviceCredential
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID

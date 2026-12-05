@@ -1,5 +1,6 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.crypto
 
+import co.fallsoft.vipi.BuildConfig
 import java.util.Base64
 import org.signal.libsignal.protocol.ecc.ECPublicKey
 

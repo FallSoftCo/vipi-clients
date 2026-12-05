@@ -3,6 +3,10 @@ package co.fallsoft.vipi
 import android.content.ContextWrapper
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.auth.AccountDeletion
+import co.fallsoft.vipi.auth.DeletionRecord
+import co.fallsoft.vipi.auth.DeletionTransport
+import co.fallsoft.vipi.auth.PrivateDeletionStore
 import java.io.File
 import java.util.UUID
 import org.json.JSONObject

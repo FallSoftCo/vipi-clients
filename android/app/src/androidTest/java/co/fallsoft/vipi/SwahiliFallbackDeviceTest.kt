@@ -3,6 +3,9 @@ package co.fallsoft.vipi
 import android.net.ConnectivityManager
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.speech.LocalSpeechPair
+import co.fallsoft.vipi.speech.PcmWave
+import co.fallsoft.vipi.speech.SwahiliSpeech
 import java.io.File
 import kotlinx.coroutines.*
 import org.json.JSONObject

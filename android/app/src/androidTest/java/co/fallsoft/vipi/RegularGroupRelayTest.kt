@@ -1,6 +1,11 @@
 package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.IdentityAuthority
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.transport.ServiceClient
 import java.io.File
 import java.net.URI
 import kotlinx.coroutines.Dispatchers

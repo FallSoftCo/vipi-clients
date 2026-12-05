@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.ui
 
 import androidx.annotation.DrawableRes
 import androidx.compose.foundation.Image

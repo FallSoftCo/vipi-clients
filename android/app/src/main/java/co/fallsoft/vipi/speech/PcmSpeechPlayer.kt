@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.speech
 
 import android.media.AudioAttributes
 import android.media.AudioFormat

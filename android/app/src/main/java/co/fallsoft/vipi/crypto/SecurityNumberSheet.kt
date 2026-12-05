@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.crypto
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -25,6 +25,8 @@ import androidx.compose.ui.text.style.TextDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.DialogWindowProvider
 import androidx.core.view.WindowCompat
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatSession
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
 

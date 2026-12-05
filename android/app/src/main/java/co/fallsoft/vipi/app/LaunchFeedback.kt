@@ -1,5 +1,7 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.app
 
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.groups.GroupDelivery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive

@@ -3,6 +3,14 @@ package co.fallsoft.vipi
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.core.view.WindowInsetsCompat
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.auth.DeletionRecord
+import co.fallsoft.vipi.auth.DeletionTransport
+import co.fallsoft.vipi.auth.PrivateDeletionStore
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.File
 import java.io.IOException
 import java.security.KeyStore

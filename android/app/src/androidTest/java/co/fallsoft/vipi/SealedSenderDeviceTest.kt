@@ -2,6 +2,16 @@ package co.fallsoft.vipi
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.groups.GroupApprovedPerson
+import co.fallsoft.vipi.groups.GroupControlAction
+import co.fallsoft.vipi.groups.GroupFanout
+import co.fallsoft.vipi.groups.GroupInviteTitlePackage
+import co.fallsoft.vipi.groups.GroupRole
+import co.fallsoft.vipi.groups.GroupRosterTransition
+import co.fallsoft.vipi.groups.GroupTitleCrypto
+import co.fallsoft.vipi.groups.PreparedGroupOperation
 import java.time.Instant
 import java.util.Base64
 import java.util.Optional

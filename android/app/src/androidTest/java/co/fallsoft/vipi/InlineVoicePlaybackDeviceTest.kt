@@ -6,6 +6,8 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.media.InlineVoicePlayer
+import co.fallsoft.vipi.media.stopInlineVoicePlayback
 import java.io.File
 import java.io.FileNotFoundException
 import java.nio.ByteBuffer

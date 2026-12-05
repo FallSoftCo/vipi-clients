@@ -1,8 +1,9 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.speech
 
 import android.content.Context
 import android.util.AtomicFile
 import androidx.annotation.Keep
+import co.fallsoft.vipi.readings.JapaneseSpeechReading
 import java.io.File
 import java.security.MessageDigest
 import java.util.concurrent.atomic.AtomicBoolean
@@ -54,8 +55,9 @@ internal object SwahiliSpeech {
             cancelled.set(true)
         }
 
-        fun isCancelled() = cancelled.get()
+        @Keep fun isCancelled() = cancelled.get()
 
+        @Keep
         fun onFrames(count: Int) {
             frames.addAndGet(count)
         }

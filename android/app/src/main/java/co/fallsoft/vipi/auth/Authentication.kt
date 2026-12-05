@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.auth
 
 import android.content.Context
 import android.net.Uri
@@ -6,6 +6,13 @@ import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.speech.PrivateSpeechCache
+import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ServiceFailure
 import com.workos.android.helpers.PublicClient
 import java.io.IOException
 import java.security.MessageDigest

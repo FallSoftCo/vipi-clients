@@ -1,5 +1,7 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import java.util.UUID
 import kotlinx.coroutines.*
 import okhttp3.*

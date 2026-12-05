@@ -21,6 +21,9 @@ import androidx.lifecycle.ViewModelProvider
 import androidx.test.core.app.ActivityScenario
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.immersion.FullMessageTextView
+import co.fallsoft.vipi.immersion.LanguageTranslation
 import java.io.File
 import java.util.UUID
 import org.json.JSONArray

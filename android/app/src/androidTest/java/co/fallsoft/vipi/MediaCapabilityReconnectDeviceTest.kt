@@ -1,5 +1,8 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ServiceClient
+import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.IOException
 import java.net.InetAddress
 import java.net.ServerSocket

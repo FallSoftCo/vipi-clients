@@ -1,5 +1,8 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.transport
 
+import co.fallsoft.vipi.BuildConfig
+import co.fallsoft.vipi.media.MediaCryptography
+import co.fallsoft.vipi.media.MediaPart
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException

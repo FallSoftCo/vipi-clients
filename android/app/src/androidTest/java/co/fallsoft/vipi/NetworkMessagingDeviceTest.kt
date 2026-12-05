@@ -2,6 +2,16 @@ package co.fallsoft.vipi
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.FriendInvitationLink
+import co.fallsoft.vipi.auth.IdentityAuthority
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.crypto.RoutedMessage
+import co.fallsoft.vipi.transport.ChatTransport
+import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.ServiceClient
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking

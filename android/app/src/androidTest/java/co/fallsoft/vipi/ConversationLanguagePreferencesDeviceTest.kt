@@ -2,6 +2,9 @@ package co.fallsoft.vipi
 
 import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.immersion.ConversationLanguageStore
+import co.fallsoft.vipi.immersion.ConversationRef
 import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertNull

@@ -1,5 +1,7 @@
 package co.fallsoft.vipi
 
+import co.fallsoft.vipi.chat.normalizeLookupUsername
+import co.fallsoft.vipi.transport.ServiceFailure
 import org.junit.Assert.assertEquals
 import org.junit.Assert.fail
 import org.junit.Test

@@ -2,6 +2,16 @@ package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.speech.DeepSpeechTiming
+import co.fallsoft.vipi.speech.LocalSpeechPair
+import co.fallsoft.vipi.speech.LocalVoice
+import co.fallsoft.vipi.speech.MessageSpeech
+import co.fallsoft.vipi.speech.PcmWave
+import co.fallsoft.vipi.speech.SpeechProjection
+import co.fallsoft.vipi.speech.TimedPcm
+import co.fallsoft.vipi.speech.TimedSpeech
 import java.io.ByteArrayOutputStream
 import java.io.File
 import kotlin.math.abs

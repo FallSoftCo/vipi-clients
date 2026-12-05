@@ -1,4 +1,8 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.readings
+
+import co.fallsoft.vipi.speech.OfflineVoiceUnavailable
+import co.fallsoft.vipi.speech.PlayingWord
+import co.fallsoft.vipi.speech.SpeechProjection
 
 /** The bundled Japanese voice accepts kana, not kanji. Never change the displayed text. */
 internal object JapaneseSpeechReading {

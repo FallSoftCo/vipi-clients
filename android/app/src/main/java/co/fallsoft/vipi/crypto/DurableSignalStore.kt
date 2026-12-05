@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.crypto
 
 import java.security.MessageDigest
 import java.security.SecureRandom

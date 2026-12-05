@@ -1,6 +1,8 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.transport
 
 import android.content.Context
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.chat.ChatSession
 
 /** Main-thread leases keep UI and background delivery on one protocol coordinator. */
 internal object DeliverySessions {

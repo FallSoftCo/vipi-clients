@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.immersion
 
 /**
  * Authored source-language UI inputs; never model outputs or lookup translations. Generated from

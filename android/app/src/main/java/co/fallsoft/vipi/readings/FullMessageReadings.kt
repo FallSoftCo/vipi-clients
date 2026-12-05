@@ -1,7 +1,9 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.readings
 
 import android.content.Context
 import android.icu.text.Transliterator
+import co.fallsoft.vipi.speech.MessageSpeech
+import co.fallsoft.vipi.speech.PlayingWord
 import kotlinx.coroutines.CancellationException
 
 internal enum class FullMessageReadingStatus {

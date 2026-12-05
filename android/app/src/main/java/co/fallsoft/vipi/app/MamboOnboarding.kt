@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.app
 
 import android.content.Intent
 import android.net.Uri
@@ -28,6 +28,19 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.PrimaryButton
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.VipiMark
+import co.fallsoft.vipi.immersion.BundledImmersionExample
+import co.fallsoft.vipi.immersion.DownloadFailure
+import co.fallsoft.vipi.immersion.DownloadPair
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.LanguageChoiceMenu
+import co.fallsoft.vipi.immersion.rememberPracticeOptions
+import co.fallsoft.vipi.immersion.translationLanguages
+import co.fallsoft.vipi.ui.ConversationWaterScene
+import co.fallsoft.vipi.ui.prefersIncreasedContrast
+import co.fallsoft.vipi.ui.rememberWaterClock
 import kotlinx.coroutines.launch
 
 internal const val VIPI_HOME_URL = "https://mambovipi.app"

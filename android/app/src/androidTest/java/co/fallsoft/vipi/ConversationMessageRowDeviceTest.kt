@@ -14,6 +14,9 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.test.onNodeWithTag
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.app.Appearance
+import co.fallsoft.vipi.chat.ChatMessageMetadata
+import co.fallsoft.vipi.chat.ConversationMessageRow
 import java.util.Locale
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertTrue

@@ -1,6 +1,7 @@
 package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.readings.KoreanReadings
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.*

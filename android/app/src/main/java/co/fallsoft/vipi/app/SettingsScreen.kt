@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.app
 
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -44,6 +44,12 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ContactAvatar
+import co.fallsoft.vipi.chat.ProfileAvatarEditor
+import co.fallsoft.vipi.chat.autoLinks
+import co.fallsoft.vipi.notifications.NotificationSetup
+import co.fallsoft.vipi.ui.ScreenSpot
 import kotlinx.coroutines.launch
 
 @Composable

@@ -1,5 +1,10 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.backup
 
+import co.fallsoft.vipi.chat.ChatItem
+import co.fallsoft.vipi.chat.ConversationHistory
+import co.fallsoft.vipi.chat.ConversationStreaks
+import co.fallsoft.vipi.chat.StoredChat
+import co.fallsoft.vipi.crypto.MessageVault
 import java.io.File
 import java.util.UUID
 import org.json.JSONObject

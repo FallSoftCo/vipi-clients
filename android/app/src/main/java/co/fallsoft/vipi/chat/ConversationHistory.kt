@@ -1,5 +1,10 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.chat
 
+import co.fallsoft.vipi.backup.HistoryBackupStore
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.groups.GroupsStore
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
 import java.util.Locale
 import java.util.UUID
 import org.json.JSONObject

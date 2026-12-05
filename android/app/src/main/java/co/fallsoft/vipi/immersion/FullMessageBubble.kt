@@ -1,4 +1,4 @@
-package co.fallsoft.vipi
+package co.fallsoft.vipi.immersion
 
 import android.content.ClipData
 import android.content.ClipboardManager
@@ -49,7 +49,18 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.core.view.ViewCompat
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.EmbeddedMessageVerticalPadding
+import co.fallsoft.vipi.chat.TranscriptActions
+import co.fallsoft.vipi.chat.transcriptSwipes
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.readings.FullMessageReadingFailure
+import co.fallsoft.vipi.readings.FullMessageReadingStatus
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.speech.MessageSpeech
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.vipiPalette
 import kotlin.math.ceil
 
 /**
