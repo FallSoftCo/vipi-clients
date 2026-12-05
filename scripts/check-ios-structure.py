@@ -64,6 +64,15 @@ def check_debug_qualification_guards(errors: list[str]) -> int:
     return len(dq_files)
 
 
+GENERATED_OR_FETCHED_YML_PATHS = frozenset(
+    {
+        "../vendor/libsignal/source/swift",
+        "Vipi/Info.plist",
+        "VipiNotificationService/Info.plist",
+    }
+)
+
+
 def check_project_yml_paths(errors: list[str]) -> int:
     project_yml = IOS_DIR / "project.yml"
     checked = 0
@@ -74,6 +83,8 @@ def check_project_yml_paths(errors: list[str]) -> int:
         if not match:
             continue
         raw = match.group(1).strip("'\"")
+        if raw in GENERATED_OR_FETCHED_YML_PATHS:
+            continue
         resolved = (IOS_DIR / raw).resolve()
         checked += 1
         if not resolved.exists():
