@@ -1,0 +1,505 @@
+import StoreKit
+import SwiftUI
+import VipiCore
+
+private enum HomeDestination: Hashable { case friend(UUID), group(UUID) }
+private enum InboxConversation: Identifiable {
+    case friend(ChatThread)
+    case group(GroupSnapshot, GroupInboxSummary?)
+    var id: HomeDestination {
+        switch self {
+        case .friend(let thread): .friend(thread.id)
+        case .group(let group, _): .group(group.id)
+        }
+    }
+    var accessibilityID: String {
+        switch self {
+        case .friend(let thread): "chat-thread-" + thread.id.uuidString.lowercased()
+        case .group(let group, _): "group-thread-" + group.id.uuidString.lowercased()
+        }
+    }
+    var timestamp: Int64? {
+        switch self {
+        case .friend(let thread): thread.latest?.createdAt
+        case .group(_, let summary): summary?.latest?.timestamp
+        }
+    }
+    static func order(_ lhs: Self, _ rhs: Self) -> Bool {
+        if lhs.timestamp != rhs.timestamp { return (lhs.timestamp ?? .min) > (rhs.timestamp ?? .min) }
+        switch (lhs, rhs) {
+        case (.group(let a, _), .group(let b, _)):
+            if a.title != b.title { return a.title.localizedStandardCompare(b.title) == .orderedAscending }
+            return a.id.uuidString < b.id.uuidString
+        case (.friend(let a), .friend(let b)): return a.peer.uuidString < b.peer.uuidString
+        case (.friend, .group): return true
+        case (.group, .friend): return false
+        }
+    }
+}
+
+struct HomeView: View {
+    var chat: ChatSession? = nil
+    var reauthenticate: (() -> Void)? = nil
+    var authenticationBusy = false
+    var authenticationError: String? = nil
+    @Environment(AppState.self) private var state
+    @Environment(\.requestReview) private var requestReview
+    @State private var breakAfterConversation = UUID()
+    @State private var returnedToChats = false
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var choosingLanguage = false
+    @State private var downloadCoordinator = LanguageSwitchDownloadCoordinator()
+    @Environment(AuthenticationManager.self) private var authentication
+    @State private var invitationAttempt = 0
+    @State private var showingSettings = false
+    @State private var showingInvite = false
+    @State private var showingAccount = false
+    @State private var composeLabelWidth: CGFloat = 44
+    @State private var path: [HomeDestination] = []
+    @State private var inboxWidth: CGFloat = 0
+    @State private var languageLabelWidth: CGFloat = 0
+    @Environment(\.colorSchemeContrast) private var contrast
+
+    private var languageName: String {
+        let language = VipiLanguage.initial.first { $0.id == state.targetLanguage }
+        let locale = Bundle.main.preferredLocalizations.first.map { Locale(identifier: $0) } ?? .current
+        return language?.localizedName ?? locale.localizedString(forLanguageCode: state.targetLanguage)
+            ?? state.targetLanguage
+    }
+    private var groupSession: GroupsSession? { chat?.groupComposeSession }
+    private var inbox: [InboxConversation] {
+        let direct = chat?.threads.map(InboxConversation.friend) ?? []
+        guard let groups = groupSession else { return direct }
+        let joined = groups.groups.filter { $0.role(for: groups.account) != nil }
+        return (direct + joined.map { .group($0, groups.inboxSummaries[$0.id]) }).sorted(by: InboxConversation.order)
+    }
+    private var narrowPadToolbar: Bool { VipiDesign.hasNarrowPadToolbar(inboxWidth) }
+    private var toolbarWidth: CGFloat { max(0, inboxWidth - (narrowPadToolbar ? 88 : 32)) }
+    private var languageFitsToolbar: Bool {
+        guard !typeSize.isAccessibilitySize else { return false }
+        if narrowPadToolbar {
+            // The wordmark and two actions share this row with native window controls.
+            return languageLabelWidth <= toolbarWidth - 48 - composeLabelWidth - 44 - 16
+        }
+        // Balance both sides of the center against the widest set of actions.
+        let flank: CGFloat = 64 + composeLabelWidth
+        return inboxWidth == 0 || languageLabelWidth <= inboxWidth - 2 * flank
+    }
+    private var languageLabel: some View {
+        HStack(spacing: 7) {
+            Text(verbatim: languageName).font(.headline.weight(.bold))
+                .multilineTextAlignment(.center).fixedSize(horizontal: false, vertical: true)
+            Image(systemName: "chevron.down").font(.caption.weight(.bold))
+                .dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityHidden(true)
+        }
+        .foregroundStyle(VipiDesign.highlight)
+        .padding(.horizontal, 16).padding(.vertical, 7)
+        .background {
+            Capsule().fill(VipiDesign.surface)
+            Capsule().fill(VipiDesign.highlight.opacity(0.16))
+        }
+        .overlay {
+            Capsule().strokeBorder(VipiDesign.highlight.opacity(contrast == .increased ? 1 : 0.45), lineWidth: 1)
+        }
+    }
+    private var languageButton: some View {
+        Button {
+            choosingLanguage = true
+        } label: {
+            ViewThatFits(in: .horizontal) {
+                languageLabel.fixedSize()
+                languageLabel
+            }
+            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text("I’m learning"))
+        .accessibilityValue(Text(verbatim: languageName))
+        .accessibilityIdentifier("inbox-practice-language")
+    }
+    var body: some View {
+        NavigationStack(path: $path) {
+            ZStack {
+                ConversationWaterScene(
+                    mode: state.immersionMode, motionEnabled: state.animateConversationBackground, listSurface: true
+                )
+                .ignoresSafeArea()
+                ScrollView {
+                    VStack(alignment: .leading, spacing: 24) {
+                        if let chat, chat.needsReauthentication, let reauthenticate {
+                            ReauthenticationNotice(
+                                busy: authenticationBusy || chat.busy, error: authenticationError,
+                                signIn: reauthenticate)
+                        }
+                        if let notice = state.invitations.notice {
+                            VStack(alignment: .leading, spacing: 8) {
+                                Text(notice)
+                                if state.invitations.pending != nil {
+                                    Button("Try again") { invitationAttempt += 1 }
+                                    Button("Dismiss invitation") { state.invitations.cancel() }
+                                } else {
+                                    Button("Dismiss") { state.invitations.notice = nil }
+                                }
+                            }
+                        }
+                        if let notice = chat?.notice { Text(notice).font(.body).foregroundStyle(VipiDesign.secondary) }
+                        if let chat, chat.showingFundingSurvey, chat.feedbackVault != nil {
+                            FundingSurveyCard(choose: chat.chooseFundingResponse)
+                        }
+                        let conversations = inbox
+                        if let chat, !conversations.isEmpty {
+                            LazyVStack(spacing: 0) {
+                                ForEach(conversations) { conversation in
+                                    NavigationLink(value: conversation.id) {
+                                        switch conversation {
+                                        case .friend(let thread):
+                                            let ref = ConversationRef.direct(thread.peer)
+                                            HomeConversationRow(
+                                                vault: chat.feedbackVault, revision: chat.revision,
+                                                jpeg: chat.avatar(thread.peer), name: chat.name(thread.peer),
+                                                thread: thread, owner: chat.translationFor(ref),
+                                                expectedPair: .init(
+                                                    source: state.knownLanguage, target: chat.targetLanguage(ref)))
+                                        case .group(let group, let summary):
+                                            if let groups = groupSession {
+                                                HomeGroupInboxRow(group: group, summary: summary, groups: groups)
+                                            }
+                                        }
+                                    }.buttonStyle(.plain).accessibilityIdentifier(conversation.accessibilityID)
+                                }
+                            }
+                        } else if chat == nil && state.guestMode {
+                            VStack(alignment: .center, spacing: 20) {
+                                Image(systemName: "lock.shield").font(.system(size: 40)).foregroundStyle(
+                                    VipiDesign.highlight
+                                ).accessibilityHidden(true)
+                                VStack(alignment: .center, spacing: 10) {
+                                    Group {
+                                        if let username = state.invitationUsername {
+                                            PendingFriendInvitation(username: username)
+                                        } else if state.invitations.pending != nil {
+                                            Text("Sign in to open your invitation.")
+                                        } else {
+                                            Text("Sign in to start chatting with friends.")
+                                        }
+                                    }.font(.title2.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
+                                    Text("Friend and group chats are end-to-end encrypted with Signal Protocol.").font(
+                                        .body
+                                    ).foregroundStyle(VipiDesign.secondary).fixedSize(horizontal: false, vertical: true)
+                                }
+                                Button("Sign in") { showingAccount = true }.buttonStyle(.borderedProminent)
+                                    .foregroundStyle(VipiDesign.onHighlight).frame(minHeight: 48)
+                                    .accessibilityIdentifier("guest-sign-in")
+                            }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 60)
+                        } else {
+                            VStack(alignment: .center, spacing: 20) {
+                                Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 40))
+                                    .foregroundStyle(VipiDesign.secondary).accessibilityHidden(true)
+                                VStack(alignment: .center, spacing: 8) {
+                                    Text("Find a friend by username or send them an invite.").font(
+                                        .title2.weight(.semibold)
+                                    ).fixedSize(horizontal: false, vertical: true)
+                                    Text("Your friend can write in their own language—Vipi translates on your phone.")
+                                        .font(.body).foregroundStyle(VipiDesign.secondary)
+                                        .fixedSize(horizontal: false, vertical: true)
+                                }
+                            }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 60)
+                        }
+
+                    }.padding(.horizontal, 20).padding(.vertical, 20).frame(maxWidth: 680).frame(maxWidth: .infinity)
+                }.clipped()
+            }
+            .onGeometryChange(for: CGFloat.self) {
+                $0.size.width
+            } action: {
+                inboxWidth = $0
+            }
+            .background {
+                languageLabel.fixedSize().hidden().accessibilityHidden(true).allowsHitTesting(false)
+                    .onGeometryChange(for: CGFloat.self) {
+                        $0.size.width
+                    } action: {
+                        languageLabelWidth = $0
+                    }
+            }
+            .safeAreaInset(edge: .top, spacing: 0) {
+                VStack(spacing: 2) {
+                    if !languageFitsToolbar {
+                        languageButton.padding(.horizontal, 16).padding(.bottom, 4).frame(maxWidth: .infinity)
+                    }
+                    LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
+                }
+            }
+            .onChange(of: state.targetLanguage) { _, selected in
+                downloadCoordinator.onCompleted = { Task { await chat?.translationOwner?.refreshAvailability() } }
+                downloadCoordinator.request(
+                    languages: [state.knownLanguage, selected], source: state.knownLanguage, target: selected)
+            }
+            .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
+            .toolbar {
+                ToolbarItem(placement: narrowPadToolbar ? .topBarTrailing : .principal) {
+                    ZStack {
+                        HStack(spacing: 0) {
+                            VipiMark(size: 48, accessibleName: "Vipi")
+                                .accessibilityValue(Text("Chats")).accessibilityAddTraits(.isHeader)
+                                .accessibilityIdentifier("inbox-wordmark")
+                            if narrowPadToolbar, languageFitsToolbar {
+                                Spacer(minLength: 8)
+                                languageButton
+                                Spacer(minLength: 8)
+                            } else {
+                                Spacer(minLength: 0)
+                            }
+                            Button {
+                                if chat == nil { showingAccount = true } else { showingInvite = true }
+                            } label: {
+                                Text("New").font(.headline).dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+                                    .fixedSize().padding(.horizontal, 5)
+                                    .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                            }
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.size.width
+                            } action: {
+                                composeLabelWidth = $0
+                            }
+                            .accessibilityIdentifier("home-compose")
+                            Button {
+                                showingSettings = true
+                            } label: {
+                                Image(systemName: "person.crop.circle").frame(width: 44, height: 44)
+                            }.accessibilityLabel("Your profile and settings")
+                        }.font(.title3).foregroundStyle(VipiDesign.highlight)
+                        if languageFitsToolbar, !narrowPadToolbar { languageButton }
+                    }
+                    .frame(width: toolbarWidth, height: 44)
+                    .buttonStyle(.plain)
+                }
+            }
+            .navigationDestination(isPresented: $showingSettings) {
+                SettingsView(chat: chat)
+            }
+            .sheet(isPresented: $choosingLanguage) {
+                NavigationStack {
+                    PracticeLanguagePicker()
+                        .toolbar {
+                            ToolbarItem(placement: .cancellationAction) {
+                                Button("Cancel") { choosingLanguage = false }
+                            }
+                        }
+                }
+            }
+            .sheet(
+                isPresented: Binding(
+                    get: { showingInvite },
+                    set: { presented in
+                        // Native Cancel or swipe dismisses this invitation. A session interruption leaves it pending.
+                        if !presented, chat?.ready == true, chat?.needsReauthentication == false {
+                            state.invitationUsername = nil
+                        }
+                        showingInvite = presented
+                    })
+            ) {
+                NewChatView(chat: chat, invitationUsername: state.invitationUsername, groupCreated: openCreatedGroup) {
+                    peer in
+                    if let username = state.invitationUsername, chat?.contacts[peer]?.username == username {
+                        state.invitationUsername = nil
+                    }
+                    showingInvite = false
+                    path.append(.friend(peer))
+                }
+            }
+            .sheet(isPresented: $showingAccount) { OnboardingAccountSheet() }
+            .onChange(of: groupSession?.account) { _, _ in
+                if let index = path.firstIndex(where: { if case .group = $0 { true } else { false } }) {
+                    path.removeSubrange(index...)
+                }
+            }
+            .onChange(of: state.invitationUsername, initial: true) { _, _ in presentInvitationIfReady() }
+            .onChange(of: chat?.ready == true && chat?.needsReauthentication == false) { _, ready in
+                if ready {
+                    if PushNotifications.shared.inboxPresentation != nil {
+                        presentInboxIfReady()
+                    } else {
+                        presentInvitationIfReady()
+                    }
+                }
+            }
+            .onChange(of: PushNotifications.shared.inboxPresentation, initial: true) { _, _ in presentInboxIfReady() }
+            .navigationDestination(for: HomeDestination.self) { destination in
+                switch destination {
+                case .friend(let peer): if let chat { FriendConversationView(chat: chat, peer: peer) }
+                case .group(let id):
+                    if let chat, let groups = groupSession {
+                        GroupConversationView(groups: groups, groupID: id, people: chat.groupCandidates, chat: chat) {
+                            peer in
+                            path.append(.friend(peer))
+                        }
+                    }
+                }
+            }
+            .task(id: "\(groupSession?.account.uuidString ?? "")/\(groupSession?.revision ?? 0)") {
+                await groupSession?.refreshInboxSummaries()
+            }
+            .task(id: groupSession?.account) {
+                if let groups = groupSession, !groups.loaded { await groups.refresh() }
+            }
+            .refreshable {
+                await chat?.synchronize()
+                await groupSession?.refresh()
+            }
+            .task(id: state.targetLanguage) {
+                await LocalVoice.warmDefault(language: state.targetLanguage)
+            }
+        }
+        .overlay(alignment: .top) {
+            if scenePhase == .active, let chat, let preview = chat.incomingPreview,
+                chat.ready, !chat.needsReauthentication, !chat.changedIdentities.contains(preview.peer),
+                !chat.blockedPeers.contains(preview.peer), path.last != .friend(preview.peer)
+            {
+                Button {
+                    chat.clearPreview()
+                    choosingLanguage = false
+                    showingSettings = false
+                    showingInvite = false
+                    path = [.friend(preview.peer)]
+                } label: {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(chat.name(preview.peer)).font(.headline)
+                        Text(verbatim: chat.previewText(preview)).font(.body).lineLimit(2)
+                    }.frame(maxWidth: .infinity, alignment: .leading).padding(14)
+                }.buttonStyle(.plain)
+                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
+                    .padding(.horizontal, 12).privacySensitive()
+                    .accessibilityIdentifier("foreground-message-preview")
+            }
+        }
+        .onChange(of: path) { old, new in
+            if !new.isEmpty { chat?.dismissFundingCard() }
+            returnedToChats = !old.isEmpty && new.isEmpty
+            if returnedToChats { presentInvitationIfReady() }
+            breakAfterConversation = UUID()
+        }
+        .onChange(of: showingInvite || showingSettings || choosingLanguage) { _, covering in
+            if covering { chat?.dismissFundingCard() }
+        }
+        .task(id: breakAfterConversation) {
+            guard returnedToChats, let chat else { return }
+            try? await Task.sleep(for: .milliseconds(700))
+            guard !Task.isCancelled, idleInChats else { return }
+            await chat.reconcileFeedbackHistory()
+            let intervention = await chat.considerChatIntervention { idleInChats }
+            if intervention == .review { requestReview() }
+            await chat.retryFundingResponse()
+        }
+        .task(id: claimKey) { await openPendingInvitation() }
+        .task(id: chat?.ready) {
+            await chat?.reconcileFeedbackHistory()
+            await chat?.retryFundingResponse()
+        }
+        .onChange(of: scenePhase) { _, phase in
+            if phase != .active { chat?.clearPreview() }
+            if phase == .background {
+                returnedToChats = false
+                breakAfterConversation = UUID()
+                chat?.leftForeground()
+            }
+            if phase == .active { Task { await chat?.retryFundingResponse() } }
+        }
+        .task(id: chat?.incomingPreview?.id) {
+            guard let chat, let preview = chat.incomingPreview else { return }
+            if path.last == .friend(preview.peer) {
+                chat.clearPreview()
+                return
+            }
+            try? await Task.sleep(for: .seconds(5))
+            if !Task.isCancelled, chat.incomingPreview?.id == preview.id { chat.clearPreview() }
+        }
+    }
+    private struct ClaimKey: Equatable {
+        let invite: UUID?
+        let account: String?
+        let ready: Bool
+        let attempt: Int
+    }
+    private var claimKey: ClaimKey {
+        ClaimKey(
+            invite: state.invitations.pending?.id, account: chat?.userID,
+            ready: scenePhase == .active && chat?.ready == true && chat?.needsReauthentication == false,
+            attempt: invitationAttempt)
+    }
+    private func openPendingInvitation() async {
+        guard claimKey.ready, let chat,
+            authentication.session?.userID == chat.userID
+        else { return }
+        do {
+            try await state.invitations.activateDrafts(using: chat) {
+                !Task.isCancelled && authentication.session?.userID == chat.userID
+            }
+        } catch {
+            // A later foreground entry retries the saved activation.
+        }
+        guard let pending = state.invitations.pending, !Task.isCancelled else { return }
+        do {
+            guard let invite = try state.invitations.bind(to: chat.userID) else { return }
+            let current = {
+                !Task.isCancelled && state.invitations.pending == invite
+                    && authentication.session?.userID == chat.userID
+            }
+            let peer = try await awaitInviter(invite, chat: chat, isCurrent: current)
+            guard current() else { return }
+            try state.invitations.discard(invite)
+            showingInvite = false
+            showingSettings = false
+            choosingLanguage = false
+            showingAccount = false
+            path = [.friend(peer)]
+        } catch is CancellationError {
+            return
+        } catch {
+            guard !Task.isCancelled else { return }
+            state.invitations.claimFailed(error, id: pending.id)
+        }
+    }
+    private func awaitInviter(
+        _ invite: InvitationContinuation, chat: ChatSession, isCurrent: () -> Bool
+    ) async throws -> UUID {
+        for _ in 0..<8 {
+            do {
+                return try await chat.claimInvitation(invite, isCurrent: isCurrent)
+            } catch let failure as ServiceFailure where failure.code == "awaiting_inviter" {
+                guard isCurrent() else { throw CancellationError() }
+                state.invitations.claimFailed(failure, id: invite.id)
+                try await Task.sleep(for: .seconds(15))
+            }
+        }
+        throw ServiceFailure(status: 202, code: "awaiting_inviter")
+    }
+    private var idleInChats: Bool {
+        returnedToChats && path.isEmpty && scenePhase == .active && !showingSettings && !showingInvite
+            && !choosingLanguage
+            && !authenticationBusy && chat?.busy == false && chat?.notice == nil
+            && chat?.incomingPreview == nil
+            && state.invitationUsername == nil && state.invitations.pending == nil
+            && PushNotifications.shared.inboxPresentation == nil
+    }
+    private func openCreatedGroup(_ id: UUID) {
+        showingInvite = false
+        path.append(.group(id))
+    }
+    private func presentInvitationIfReady() {
+        guard state.invitationUsername != nil, chat?.ready == true, chat?.needsReauthentication == false else { return }
+        choosingLanguage = false
+        showingSettings = false
+        path.removeAll()
+        showingInvite = true
+    }
+    private func presentInboxIfReady() {
+        guard chat?.ready == true, let request = PushNotifications.shared.inboxPresentation else { return }
+        showingInvite = false
+        choosingLanguage = false
+        showingSettings = false
+        path = chat.flatMap { PushNotifications.shared.peerDestination(for: $0) }.map { [.friend($0)] } ?? []
+        PushNotifications.shared.consumeInboxPresentation(request)
+    }
+}

@@ -1,0 +1,190 @@
+import SwiftUI
+import VipiCore
+
+private struct InboxTimestamp: View {
+    let milliseconds: Int64
+    let unread: Int
+    private var date: Date { Date(timeIntervalSince1970: Double(milliseconds) / 1000) }
+    private var dateText: String {
+        if Calendar.current.isDateInToday(date) { return date.formatted(date: .omitted, time: .shortened) }
+        if let days = Calendar.current.dateComponents(
+            [.day], from: Calendar.current.startOfDay(for: date), to: Calendar.current.startOfDay(for: Date())
+        ).day, (1...6).contains(days) {
+            return date.formatted(.dateTime.weekday(.abbreviated))
+        }
+        if Calendar.current.component(.year, from: date) != Calendar.current.component(.year, from: Date()) {
+            return date.formatted(.dateTime.year().month(.abbreviated).day())
+        }
+        return date.formatted(.dateTime.month(.abbreviated).day())
+    }
+    var body: some View {
+        Text(dateText).font(.caption).foregroundStyle(unread > 0 ? VipiDesign.highlight : VipiDesign.secondary)
+            .lineLimit(1).accessibilityLabel(date.formatted(date: .complete, time: .shortened))
+    }
+}
+
+struct HomeGroupInboxRow: View {
+    let group: GroupSnapshot
+    let summary: GroupInboxSummary?
+    let groups: GroupsSession
+    @Environment(\.dynamicTypeSize) private var textSize
+    private var unread: Int { summary?.unread ?? 0 }
+    var body: some View {
+        HStack(spacing: 14) {
+            ContactAvatar(peer: group.id, name: group.title, size: 46, isGroup: true)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(group.title).font(.body.weight(unread > 0 ? .semibold : .medium))
+                        .foregroundStyle(VipiDesign.ink).lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                        .layoutPriority(1)
+                    ConversationStreakBadge(
+                        vault: groups.store.vault, scope: .group, id: group.id, revision: groups.revision)
+                    Spacer(minLength: 0)
+                    if !textSize.isAccessibilitySize, let latest = summary?.latest {
+                        InboxTimestamp(milliseconds: latest.timestamp, unread: unread).fixedSize()
+                    }
+                }
+                if textSize.isAccessibilitySize, let latest = summary?.latest {
+                    InboxTimestamp(milliseconds: latest.timestamp, unread: unread)
+                }
+                HStack(alignment: .top) {
+                    Group {
+                        if let line = summary?.latest?.line, !line.isEmpty {
+                            Text(verbatim: line)
+                        } else {
+                            Text("\(group.members.count) people")
+                        }
+                    }
+                    .font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                    .lineLimit(textSize.isAccessibilitySize ? 3 : 2)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    if unread > 0 {
+                        Text(unread.formatted()).font(.caption.weight(.semibold)).monospacedDigit()
+                            .foregroundStyle(VipiDesign.onHighlight).padding(.horizontal, 7).frame(
+                                minWidth: 24, minHeight: 24
+                            )
+                            .background(VipiDesign.highlight, in: Capsule())
+                            .accessibilityLabel(String(localized: "\(unread) unread messages"))
+                    }
+                }
+            }
+        }.padding(.vertical, 14).contentShape(Rectangle()).accessibilityElement(children: .combine)
+    }
+}
+
+struct HomeConversationRow: View {
+    var vault: MessageVault? = nil
+    var revision = 0
+    var jpeg: Data? = nil
+    let name: String
+    let thread: ChatThread
+    let owner: ConversationImmersion?
+    let expectedPair: TranslationPair
+    @Environment(\.dynamicTypeSize) private var textSize
+    @ViewBuilder private var timestamp: some View {
+        if let latest = thread.latest { InboxTimestamp(milliseconds: latest.createdAt, unread: thread.unread) }
+    }
+    var body: some View {
+        HStack(alignment: .center, spacing: 14) {
+            ContactAvatar(peer: thread.peer, name: name, size: 46, jpeg: jpeg)
+            VStack(alignment: .leading, spacing: 5) {
+                HStack(alignment: .firstTextBaseline, spacing: 8) {
+                    Text(name).font(.body.weight(thread.unread > 0 ? .semibold : .medium))
+                        .foregroundStyle(VipiDesign.ink).lineLimit(textSize.isAccessibilitySize ? 2 : 1)
+                        .layoutPriority(1)
+                    ConversationStreakBadge(vault: vault, scope: .direct, id: thread.peer, revision: revision)
+                    Spacer(minLength: 0)
+                    if !textSize.isAccessibilitySize { timestamp.fixedSize(horizontal: true, vertical: false) }
+                }
+                if textSize.isAccessibilitySize { timestamp }
+                HStack(alignment: .top, spacing: 6) {
+                    if let latest = thread.latest {
+                        if latest.outgoing { MessageDeliveryMark(state: latest.state) }
+                        HomeMessagePreview(
+                            owner: owner, message: latest, expectedPair: expectedPair, unread: thread.unread > 0
+                        )
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                    } else {
+                        Text("Start a conversation").font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                    }
+                    if thread.unread > 0 {
+                        Text(thread.unread.formatted()).font(.caption.weight(.semibold)).monospacedDigit()
+                            .foregroundStyle(VipiDesign.onHighlight).padding(.horizontal, 7).frame(
+                                minWidth: 24, minHeight: 24
+                            )
+                            .background(VipiDesign.highlight, in: Capsule())
+                            .accessibilityLabel(String(localized: "\(thread.unread) unread messages"))
+                    }
+                }
+            }
+        }.padding(.vertical, 14).contentShape(Rectangle())
+            .accessibilityElement(children: .combine)
+    }
+}
+
+/// A list row displays the same account-owned completed message as its chat.
+/// Scroll visibility, rather than non-lazy VStack appearance, owns resident pins.
+struct HomeMessagePreview: View {
+    let owner: ConversationImmersion?
+    let message: ChatItem
+    let expectedPair: TranslationPair
+    var unread = false
+    var body: some View {
+        Group {
+            if let owner, owner.pair == expectedPair {
+                let identity = owner.identity(messageID: message.id.uuidString, text: message.text)
+                VisibleHomeMessagePreview(owner: owner, identity: identity).id(identity)
+            } else {
+                Text(message.text)
+            }
+        }.lineLimit(2).font(.subheadline.weight(unread ? .medium : .regular))
+            .foregroundStyle(unread ? VipiDesign.ink : VipiDesign.secondary)
+            .accessibilityIdentifier("chat-preview-" + message.id.uuidString.lowercased())
+    }
+}
+
+private struct VisibleHomeMessagePreview: View {
+    let owner: ConversationImmersion
+    let identity: ImmersionRequestIdentity
+    @State private var visible = false
+    @State private var pinned = false
+    private var displayed: String {
+        guard let value = owner.translation(for: identity) else { return identity.text }
+        if let guide = owner.reading(for: value) { return guide }
+        return value.readingState?.status == .notNeeded ? value.practiceText : identity.text
+    }
+    private func releasePin() {
+        if pinned {
+            owner.releaseVisible(identity)
+            pinned = false
+        }
+    }
+    var body: some View {
+        Text(displayed)
+            .onScrollVisibilityChange(threshold: 0.01) { onScreen in
+                visible = onScreen
+                if onScreen, !pinned {
+                    owner.retainVisible(identity)
+                    pinned = true
+                } else if !onScreen {
+                    releasePin()
+                }
+            }
+            .task(id: visible ? identity : nil) {
+                guard visible else { return }
+                _ = await owner.translatedMessage(for: identity)
+            }
+            .onDisappear {
+                visible = false
+                releasePin()
+            }
+    }
+}
+
+extension ChatSession {
+    var groupComposeSession: GroupsSession? {
+        guard ready, !needsReauthentication, translationOwner != nil else { return nil }
+        return groups
+    }
+    var groupCandidates: [ChatProfile] { contacts.values.filter { !blockedPeers.contains($0.id) } }
+}

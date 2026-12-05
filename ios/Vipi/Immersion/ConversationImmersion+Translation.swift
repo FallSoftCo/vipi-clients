@@ -1,0 +1,549 @@
+import Foundation
+import NaturalLanguage
+import VipiCore
+
+extension ConversationImmersion {
+    func reading(for value: FullMessageTranslation) -> String? {
+        _ = readingRevision
+        return value.readingState?.status == .available ? value.practiceReading : nil
+    }
+    func hasCurrentReadingState(_ value: FullMessageTranslation) -> Bool {
+        let reading = value.practiceReading.map { FullReading(text: $0, provenance: .localTransliteration) }
+        let failure: FullReading.Failure? =
+            value.readingState?.failure == .outputLimit
+            ? .outputLimit : value.readingState?.failure == .unresolved ? .unresolved : nil
+        let expected = FullSentenceReadings.state(
+            text: value.practiceText, language: value.practiceLanguage, reading: reading, failure: failure)
+        return value.readingState == expected && (expected.status == .available || value.practiceReading == nil)
+    }
+    func refreshReading(_ value: FullMessageTranslation, for identity: ImmersionRequestIdentity) async
+        -> FullMessageTranslation
+    {
+        let preliminary = FullSentenceReadings.state(
+            text: value.practiceText, language: value.practiceLanguage, reading: nil)
+        let reading: FullReading?, failure: FullReading.Failure?
+        if preliminary.canRetry {
+            let resolved = await readings.resolveDetailed(text: value.practiceText, language: value.practiceLanguage)
+            reading = resolved.value
+            failure = resolved.failure
+        } else {
+            reading = nil
+            failure = nil
+        }
+        let state = FullSentenceReadings.state(
+            text: value.practiceText, language: value.practiceLanguage, reading: reading, failure: failure)
+        let updated = value.withReading(state.status == .available ? reading?.text : nil, state: state)
+        // A guide that fits its own cap can still overflow the complete encrypted
+        // derivative. Drop only the guide, preserving translation/audio readiness.
+        if state.status == .available, encodedTranslation(updated, identity: identity) == nil {
+            return value.withReading(
+                nil, state: .init(status: .unavailable, failure: .outputLimit, policy: FullSentenceReadings.statePolicy)
+            )
+        }
+        return updated
+    }
+    func readingRetryPending(for identity: ImmersionRequestIdentity) -> Bool { readingTasks[identity] != nil }
+    @discardableResult func retryReading(_ identity: ImmersionRequestIdentity) -> Task<Void, Never>? {
+        guard !closed, identity == self.identity(messageID: identity.messageID, text: identity.text),
+            let value = translations[identity], value.readingState?.canRetry == true, readingTasks[identity] == nil
+        else { return nil }
+        let token = UUID()
+        readings.removeResolved(text: value.practiceText, language: value.practiceLanguage)
+        let task = Task { @MainActor [weak self] in
+            guard let self else { return }
+            defer {
+                if readingTasks[identity]?.0 == token {
+                    readingTasks.removeValue(forKey: identity)
+                    readingRevision += 1
+                }
+            }
+            let updated = await refreshReading(value, for: identity)
+            guard !closed, !Task.isCancelled,
+                identity == self.identity(messageID: identity.messageID, text: identity.text),
+                readingTasks[identity]?.0 == token
+            else { return }
+            saveTranslation(updated, identity: identity)
+            remember(updated, for: identity)
+            readingRevision += 1
+        }
+        readingTasks[identity] = (token, task)
+        readingRevision += 1
+        return task
+    }
+    func translatedMessage(for identity: ImmersionRequestIdentity) async -> FullMessageTranslation? {
+        guard !closed, identity == self.identity(messageID: identity.messageID, text: identity.text), !Task.isCancelled
+        else { return nil }
+        if let saved = translations[identity] {
+            lastOutcome = .init(localTranslationCalls: 0, cacheHit: true)
+            return saved
+        }
+        let stored = savedTranslation(identity)
+        if stored == nil {
+            if phases[identity] == nil, let saved = savedFailure(identity) {
+                phases[identity] = saved
+                touchResident(identity)
+                return nil
+            }
+            // Visibility, foreground and history replay are not retry intents.
+            // Keep an unresolved or failed message actionable until the user
+            // explicitly retries it or model availability changes.
+            if inFlight[identity] == nil, let phase = phases[identity],
+                phase == .failed || phase == .timedOut || phase == .unsupported || phase == .needsDownload
+            {
+                return nil
+            }
+        }
+        let entry: (UUID, Task<FullMessageTranslation?, Never>)
+        if let pending = inFlight[identity] {
+            entry = pending
+        } else {
+            let token = UUID()
+            // Cache-hit reading refresh has the same message-scoped lifetime as
+            // model work: forget must cancel it before any derivative can commit.
+            let previous = progressionTail
+            let task = Task<FullMessageTranslation?, Never> { @MainActor [weak self] in
+                await previous?.value
+                guard let self, !Task.isCancelled else { return nil }
+                if let stored { return await restoreCachedTranslation(stored, for: identity) }
+                return await translateMessage(identity)
+            }
+            entry = (token, task)
+            inFlight[identity] = entry
+            progressionTail = Task { _ = await task.value }
+        }
+        // Request lifetime belongs to the conversation, not a disappearing lazy row.
+        // A cancelled waiter must not cancel another visible row or autoplay.
+        let value = await entry.1.value
+        if inFlight[identity]?.0 == entry.0 {
+            inFlight.removeValue(forKey: identity)
+            trimMemoryCache()
+        }
+        guard !Task.isCancelled, !closed, identity == self.identity(messageID: identity.messageID, text: identity.text)
+        else { return nil }
+        return value
+    }
+    func restoreCachedTranslation(_ stored: FullMessageTranslation, for identity: ImmersionRequestIdentity)
+        async -> FullMessageTranslation?
+    {
+        guard !closed, !Task.isCancelled, identity == self.identity(messageID: identity.messageID, text: identity.text)
+        else { return nil }
+        let needsRefresh = stored.words == nil && !hasCurrentReadingState(stored)
+        let saved = needsRefresh ? await refreshReading(stored, for: identity) : stored
+        guard !closed, !Task.isCancelled, identity == self.identity(messageID: identity.messageID, text: identity.text)
+        else { return nil }
+        if needsRefresh { saveTranslation(saved, identity: identity) }
+        remember(saved, for: identity)
+        readingRevision += 1
+        lastOutcome = .init(localTranslationCalls: 0, cacheHit: true)
+        return saved
+    }
+    /// A history file contains original messages only. Reading one may repeat a
+    /// known word, but restoring the archive must not count as new exposure.
+    func restoredFromHistory(_ identity: ImmersionRequestIdentity) throws -> Bool {
+        guard let vault = cacheVault, let id = UUID(uuidString: identity.messageID) else { return false }
+        return try vault.transaction {
+            guard let data = try vault.get("imported", id.uuidString.lowercased()) else { return false }
+            let message = try JSONDecoder().decode(HistoryBackupMessage.self, from: data)
+            guard message.id == id, message.text.utf8.elementsEqual(identity.text.utf8) else {
+                throw MessageVault.Failure.invalidRecord
+            }
+            return true
+        }
+    }
+    struct ClassifiedGroup {
+        let range: Range<String.Index>
+        let text: String
+        let language: String
+    }
+
+    func classifiedGroups(in text: String, forcedInput: String?) async -> [ClassifiedGroup] {
+        if let forced = forcedInput {
+            return [ClassifiedGroup(range: text.startIndex..<text.endIndex, text: text, language: forced)]
+        }
+        let spans = MessageLanguage.sentenceSpans(in: text)
+        let detector = MessageLanguage()
+        let custom: ((String) async throws -> String?)? = customIdentify ? identify : nil
+        if spans.count <= 1 {
+            let lang = await detector.classifySegment(
+                text, source: pair.source, target: pair.target, customIdentify: custom)
+            return [ClassifiedGroup(range: text.startIndex..<text.endIndex, text: text, language: lang)]
+        }
+        var groups: [ClassifiedGroup] = []
+        for span in spans {
+            let lang = await detector.classifySegment(
+                span.text, source: pair.source, target: pair.target, customIdentify: custom)
+            if let last = groups.last, last.language == lang {
+                let merged = last.range.lowerBound..<span.range.upperBound
+                groups[groups.count - 1] = ClassifiedGroup(
+                    range: merged, text: String(text[merged]), language: lang)
+            } else {
+                groups.append(ClassifiedGroup(range: span.range, text: span.text, language: lang))
+            }
+        }
+        if groups.count == 1, let only = groups.first {
+            return [ClassifiedGroup(range: text.startIndex..<text.endIndex, text: text, language: only.language)]
+        }
+        return groups
+    }
+
+    func resolveReverseMeaning(
+        _ targetText: String, active: UUID, timeout: Duration, priority: Bool, valid: () -> Bool
+    ) async -> String {
+        let reversePair = TranslationPair(source: pair.target, target: pair.source)
+        guard reversePair.valid else { return targetText }
+        let status = await modelStatus(reversePair)
+        guard valid(), status == .installed else { return targetText }
+        do {
+            let translated = try await enqueue(
+                targetText, pair: reversePair, epoch: active, timeout: timeout, priority: priority
+            ).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard valid(), !translated.isEmpty, translated.utf8.count <= FullMessageBudget.recordBytes else {
+                return targetText
+            }
+            return translated
+        } catch {
+            return targetText
+        }
+    }
+
+    func targetTranslation(
+        for identity: ImmersionRequestIdentity, active: UUID, timeout: Duration, priority: Bool = false
+    ) async -> FullMessageTranslation {
+        let meaning = await resolveReverseMeaning(
+            identity.text, active: active, timeout: timeout, priority: priority
+        ) {
+            !closed && active == epoch && !Task.isCancelled
+                && identity == self.identity(messageID: identity.messageID, text: identity.text)
+        }
+        let base = FullMessageTranslation(
+            original: identity.text, practiceText: identity.text, meaningText: meaning,
+            inputLanguage: pair.target, practiceLanguage: pair.target, meaningLanguage: pair.source)
+        return await refreshReading(base, for: identity)
+    }
+
+    func translateFullMessage(_ identity: ImmersionRequestIdentity) async -> FullMessageTranslation? {
+        let active = epoch
+        func valid() -> Bool {
+            !closed && active == epoch && !Task.isCancelled
+                && identity == self.identity(messageID: identity.messageID, text: identity.text)
+        }
+        func fail(_ phase: Phase, calls: Int) -> FullMessageTranslation? {
+            guard valid() else { return nil }
+            phases[identity] = phase
+            // A provider failure remains an explicit retry across eviction and
+            // restart. Cancellation/timeout/model availability never becomes durable.
+            if calls > 0 && phase == .failed { saveFailure(phase, identity: identity) }
+            touchResident(identity)
+            lastOutcome = .init(localTranslationCalls: calls)
+            return nil
+        }
+        guard valid(), pair.valid else { return nil }
+        phases[identity] = .translating
+        touchResident(identity)
+        lastOutcome = nil
+        guard !identity.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            identity.text.utf8.count <= FullMessageBudget.sourceBytes
+        else { return fail(.failed, calls: 0) }
+        let groups = await classifiedGroups(in: identity.text, forcedInput: identity.inputLanguage)
+        guard valid() else { return nil }
+        if groups.count == 1, let single = groups.first {
+            let input =
+                LocalLanguageCatalog.codes.contains(single.language) ? single.language : pair.source
+            if input == pair.target {
+                let value = await targetTranslation(
+                    for: identity, active: active, timeout: fullTranslationTimeout,
+                    priority: visibleTranslations[identity] != nil)
+                guard valid(), encodedTranslation(value, identity: identity) != nil else { return nil }
+                saveTranslation(value, identity: identity)
+                remember(value, for: identity)
+                readingRevision += 1
+                lastOutcome = .init(localTranslationCalls: 0)
+                return value
+            }
+            let requestedPair = TranslationPair(source: input, target: pair.target)
+            requiredPairs[identity] = requestedPair
+            let observed = await modelStatus(requestedPair)
+            guard valid() else { return nil }
+            availability = observed
+            guard observed == .installed else {
+                if observed == .downloadable, !missingPairs.contains(requestedPair) {
+                    missingPairs.append(requestedPair)
+                }
+                return fail(observed == .unsupported ? .unsupported : .needsDownload, calls: 0)
+            }
+            var providerCalls = 0
+            do {
+                providerCalls += 1
+                let actual = try await enqueue(
+                    identity.text, pair: requestedPair, epoch: active, timeout: fullTranslationTimeout,
+                    priority: visibleTranslations[identity] != nil)
+                guard valid() else { return nil }
+                guard !actual.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    actual.utf8.count <= FullMessageBudget.recordBytes
+                else { return fail(.failed, calls: 1) }
+                let base = FullMessageTranslation(
+                    original: identity.text, practiceText: actual, meaningText: identity.text, inputLanguage: input,
+                    practiceLanguage: pair.target, meaningLanguage: pair.source)
+                let value = await refreshReading(base, for: identity)
+                guard valid() else { return nil }
+                guard encodedTranslation(value, identity: identity) != nil else {
+                    return fail(.failed, calls: providerCalls)
+                }
+                readingRevision += 1
+                saveTranslation(value, identity: identity)
+                remember(value, for: identity)
+                lastOutcome = .init(localTranslationCalls: providerCalls)
+                return value
+            } catch is CancellationError { return nil } catch ProviderError.cancelled { return nil } catch ProviderError
+                .modelNotReady
+            { return fail(.needsDownload, calls: 0) } catch ProviderError.unsupported {
+                return fail(.unsupported, calls: 0)
+            } catch ProviderError.preparation {
+                return fail(.failed, calls: 0)
+            } catch ProviderError.timedOut {
+                return fail(.timedOut, calls: providerCalls)
+            } catch { return fail(.failed, calls: providerCalls) }
+        }
+
+        // Mixed multi-sentence message: verify required forward directions up front,
+        // keep pure-target sentences verbatim on the practice face, and reverse-translate them on hold.
+        var checkedPairs = Set<TranslationPair>()
+        for group in groups {
+            let groupLang = LocalLanguageCatalog.codes.contains(group.language) ? group.language : pair.source
+            guard groupLang != pair.target else { continue }
+            let direction = TranslationPair(source: groupLang, target: pair.target)
+            guard checkedPairs.insert(direction).inserted else { continue }
+            requiredPairs[identity] = direction
+            let observed = await modelStatus(direction)
+            guard valid() else { return nil }
+            availability = observed
+            guard observed == .installed else {
+                if observed == .downloadable, !missingPairs.contains(direction) {
+                    missingPairs.append(direction)
+                }
+                return fail(observed == .unsupported ? .unsupported : .needsDownload, calls: 0)
+            }
+        }
+        var providerCalls = 0
+        var practice = ""
+        var meaning = ""
+        var cursor = identity.text.startIndex
+        do {
+            for group in groups {
+                let gap = String(identity.text[cursor..<group.range.lowerBound])
+                practice += gap
+                meaning += gap
+                let groupLang = LocalLanguageCatalog.codes.contains(group.language) ? group.language : pair.source
+                if groupLang == pair.target {
+                    practice += group.text
+                    let reversed = await resolveReverseMeaning(
+                        group.text, active: active, timeout: fullTranslationTimeout,
+                        priority: visibleTranslations[identity] != nil, valid: valid)
+                    guard valid() else { return nil }
+                    meaning += reversed
+                } else {
+                    providerCalls += 1
+                    let actual = try await enqueue(
+                        group.text, pair: TranslationPair(source: groupLang, target: pair.target), epoch: active,
+                        timeout: fullTranslationTimeout, priority: visibleTranslations[identity] != nil
+                    ).trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard valid() else { return nil }
+                    guard !actual.isEmpty else {
+                        return fail(.failed, calls: providerCalls)
+                    }
+                    practice += actual
+                    meaning += group.text
+                }
+                cursor = group.range.upperBound
+            }
+            let tail = String(identity.text[cursor...])
+            practice += tail
+            meaning += tail
+            guard !practice.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                practice.utf8.count <= FullMessageBudget.recordBytes,
+                meaning.utf8.count <= FullMessageBudget.recordBytes
+            else { return fail(.failed, calls: providerCalls) }
+            let base = FullMessageTranslation(
+                original: identity.text, practiceText: practice, meaningText: meaning, inputLanguage: pair.source,
+                practiceLanguage: pair.target, meaningLanguage: pair.source)
+            let value = await refreshReading(base, for: identity)
+            guard valid() else { return nil }
+            guard encodedTranslation(value, identity: identity) != nil else {
+                return fail(.failed, calls: providerCalls)
+            }
+            readingRevision += 1
+            saveTranslation(value, identity: identity)
+            remember(value, for: identity)
+            lastOutcome = .init(localTranslationCalls: providerCalls)
+            return value
+        } catch is CancellationError { return nil } catch ProviderError.cancelled { return nil } catch ProviderError
+            .modelNotReady
+        { return fail(.needsDownload, calls: 0) } catch ProviderError.unsupported {
+            return fail(.unsupported, calls: 0)
+        } catch ProviderError.preparation {
+            return fail(.failed, calls: 0)
+        } catch ProviderError.timedOut {
+            return fail(.timedOut, calls: providerCalls)
+        } catch { return fail(.failed, calls: providerCalls) }
+    }
+    func translateMessage(_ identity: ImmersionRequestIdentity) async -> FullMessageTranslation? {
+        if mode == .fullMessages { return await translateFullMessage(identity) }
+        let active = epoch
+        func valid() -> Bool {
+            !closed && active == epoch && !Task.isCancelled
+                && identity == self.identity(messageID: identity.messageID, text: identity.text)
+        }
+        guard valid(), pair.valid, !identity.text.isEmpty, identity.text.utf8.count <= FullMessageBudget.sourceBytes
+        else { return nil }
+        phases[identity] = .translating
+        touchResident(identity)
+        var providerCalls = 0
+        let deadline = ContinuousClock.now.advanced(by: fullTranslationTimeout)
+        do {
+            if let plan = try savedPlan(identity) {
+                let value = try await rebuild(plan, identity: identity)
+                guard valid() else { return nil }
+                try commit(value, plan: plan, introduced: nil, identity: identity)
+                remember(value, for: identity)
+                readingRevision += 1
+                lastOutcome = .init(localTranslationCalls: 0, cacheHit: true)
+                return value
+            }
+            let groups = await classifiedGroups(in: identity.text, forcedInput: identity.inputLanguage)
+            guard valid() else { return nil }
+            let input: String = {
+                if groups.allSatisfy({ $0.language == pair.target }) { return pair.target }
+                if groups.count == 1, let single = groups.first {
+                    return LocalLanguageCatalog.codes.contains(single.language) ? single.language : pair.source
+                }
+                return pair.source
+            }()
+            if input == pair.target {
+                let value = await targetTranslation(
+                    for: identity, active: active, timeout: fullTranslationTimeout,
+                    priority: visibleTranslations[identity] != nil)
+                guard valid() else { return nil }
+                try commit(
+                    value, plan: MessagePlan(originalSHA256: originalHash(identity), input: input, spans: []),
+                    introduced: nil, identity: identity)
+                remember(value, for: identity)
+                return value
+            }
+            let blockedTargetRanges: [NSRange] =
+                groups.count > 1
+                ? groups.filter { $0.language == pair.target }.map { NSRange($0.range, in: identity.text) }
+                : []
+            let distinctScripts = ScriptKind.hasDistinctScripts(source: input, target: pair.target)
+            let tokens = IncrementalWords.tokens(identity.text, language: input).filter { token in
+                !blockedTargetRanges.contains(where: { NSIntersectionRange($0, token.range).length > 0 })
+                    && (!distinctScripts || !ScriptKind.containsLetters(token.text, matching: pair.target))
+            }
+            var known: [String: IntroducedWord] = [:]
+            for token in tokens where known[token.key] == nil {
+                if let word = try introducedWords.word(source: input, target: pair.target, key: token.key) {
+                    known[token.key] = word
+                }
+            }
+            let detector = MessageLanguage()
+            let unknown =
+                try restoredFromHistory(identity)
+                ? []
+                : tokens.filter { token in
+                    guard known[token.key] == nil else { return false }
+                    if !distinctScripts && !customIdentify
+                        && detector.matchesShortTarget(token.text, target: pair.target, source: input)
+                    {
+                        return false
+                    }
+                    return true
+                }
+            let candidates = IncrementalWords.candidates(unknown, messageID: identity.messageID)
+            var introduced: IntroducedWord?
+            for candidate in candidates {
+                let direction = TranslationPair(source: input, target: pair.target)
+                requiredPairs[identity] = direction
+                let available = await modelStatus(direction)
+                guard valid() else { return nil }
+                availability = available
+                guard available == .installed else {
+                    if available == .downloadable, !missingPairs.contains(direction) {
+                        missingPairs.append(direction)
+                    }
+                    phases[identity] = available == .unsupported ? .unsupported : .needsDownload
+                    return nil
+                }
+                providerCalls += 1
+                let remaining = ContinuousClock.now.duration(to: deadline)
+                guard remaining > .zero else { throw ProviderError.timedOut }
+                let target = try await enqueue(
+                    candidate.text, pair: direction, epoch: active, timeout: remaining,
+                    priority: visibleTranslations[identity] != nil
+                )
+                .trimmingCharacters(in: .whitespacesAndNewlines)
+                guard valid() else { return nil }
+                guard !target.isEmpty, target.utf8.count <= FullMessageBudget.recordBytes else {
+                    throw ProviderError.unavailable
+                }
+                if target.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(
+                    candidate.text.precomposedStringWithCanonicalMapping) != .orderedSame
+                {
+                    let resolved = await readings.resolveDetailed(text: target, language: pair.target)
+                    guard valid() else { return nil }
+                    let state = FullSentenceReadings.state(
+                        text: target, language: pair.target, reading: resolved.value, failure: resolved.failure)
+                    // A mandatory guide must actually exist before introducing
+                    // the word. A retry keeps the same original message intact.
+                    guard state.status != .unavailable else { throw ProviderError.unavailable }
+                    let word = IntroducedWord(
+                        source: input, target: pair.target, key: candidate.key,
+                        translation: target, reading: state.status == .available ? resolved.value?.text : nil)
+                    known[candidate.key] = word
+                    introduced = word
+                    break
+                }
+            }
+            let words: [WordReplacement] = tokens.compactMap { token in
+                guard let word = known[token.key] else { return nil }
+                return .init(
+                    start: token.range.location, length: token.range.length, source: token.text,
+                    target: word.translation, reading: word.reading)
+            }
+            let value = compose(words, input: input, identity: identity)
+            let plan = MessagePlan(
+                originalSHA256: originalHash(identity), input: input,
+                spans: tokens.filter { known[$0.key] != nil }.map {
+                    .init(start: $0.range.location, length: $0.range.length, key: $0.key)
+                })
+            guard valid() else { return nil }
+            try commit(value, plan: plan, introduced: introduced, identity: identity)
+            guard valid() else { return nil }
+            remember(value, for: identity)
+            readingRevision += 1
+            lastOutcome = .init(localTranslationCalls: providerCalls)
+            return value
+        } catch is CancellationError { return nil } catch ProviderError.cancelled { return nil } catch {
+            guard valid() else { return nil }
+            let phase: Phase = (error as? ProviderError) == .timedOut ? .timedOut : .failed
+            phases[identity] = phase
+            touchResident(identity)
+            // A failed first translation commits nothing. A completed plan is
+            // never reselected, including when a damaged cache/plan is retried.
+            saveFailure(phase, identity: identity)
+            return nil
+        }
+    }
+    /// Newly loaded/sent/received messages translate even when their rows are
+    /// outside the lazy viewport. One bounded feeder avoids model queue floods.
+    @discardableResult func warm(_ messages: [(id: String, text: String)]) -> Task<Void, Never>? {
+        guard !closed else { return nil }
+        // Only the bounded, currently loaded viewport supplies raw text here.
+        let unseen = messages.reversed().filter {
+            let key = identity(messageID: $0.id, text: $0.text)
+            return translations[key] == nil && phases[key] == nil && warmKnown.insert($0.id).inserted
+        }
+        .map { message in WarmWork(id: message.id, load: { message.text }) }
+        warmQueue.insert(contentsOf: unseen, at: 0)
+        startWarming()
+        return warmTask
+    }
+}

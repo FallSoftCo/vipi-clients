@@ -89,4 +89,4 @@ for field, name in [
         + "\n"
     )
 s += "}\n"
-(root / "ios/Vipi/VipiPalette.swift").write_text(s)
+(root / "ios/Vipi/UI/VipiPalette.swift").write_text(s)

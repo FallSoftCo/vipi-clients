@@ -129,8 +129,8 @@ sentence request with controlled local SDK responses. To evaluate the frozen
 AfriWOZ corpus on an owned physical iPad, place the output of
 `qa/immersion/prepare_afriwoz_probe.py` in the test host's Documents directory
 as `afriwoz-probe-001.json`. Prepare the ten local language pairs first.
-`scripts/test-ipad-swahili.sh NNN` explicitly enables ML Kit model downloads.
-`scripts/test-ipad-swahili-coverage.sh NNN` enables the corpus test, which uses
+`scripts/test-ios.sh --scheme Vipi --destination "platform=iOS,id=<UDID>" --swahili-download --only-testing VipiCryptoTests/SwahiliTranslationTests --only-testing VipiCryptoTests/SwahiliSpeechTests` explicitly enables ML Kit model downloads.
+`scripts/test-ios.sh --scheme Vipi --destination "platform=iOS,id=<UDID>" --swahili-corpus --only-testing VipiCryptoTests/SwahiliConversationCoverageTests` enables the corpus test, which uses
 the app's installed provider and records the actual practice and authored text
 for both modes. Archive the existing receipt before reusing the same container.
 

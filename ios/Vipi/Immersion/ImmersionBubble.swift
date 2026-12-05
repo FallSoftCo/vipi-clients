@@ -1,0 +1,276 @@
+import SwiftUI
+import UIKit
+import VipiCore
+
+/// Actual full-message renderer. All available faces share one measured native
+/// TextKit box, so hold/release/script changes do not move rows or scroll anchors.
+struct ImmersionBubble: View {
+    let result: ImmersionPresentation
+    var speech: SpeechPlayback?
+    var sourceLanguage = "en"
+    var targetLanguage = "es"
+    var messageID = "onboarding-example"
+    var interactionPaused = false
+    var fullReading: String? = nil
+    var readingUnavailable = false
+    var readingCanRetry = false
+    var readingRetryPending = false
+    var onReadingRetry: (() -> Void)? = nil
+    var embedded = false
+    var metadata: AnyView? = nil
+    var accessibilityMessageContext: String? = nil
+    var onVoiceHelp: (() -> Void)? = nil
+    var originalMessage: String? = nil
+    var inputLanguage: String? = nil
+    var meaningText: String? = nil
+    var onToggleLanguage: (() -> Void)? = nil
+    var onReport: (() -> Void)? = nil
+    var reading: ChatReadingState? = nil
+    var identity: ImmersionRequestIdentity? = nil
+    var incremental = false
+    var transitionFace: ImmersionTextFace?
+    @State private var localReading = ChatReadingState()
+    @State private var frame = CGRect.zero
+    @State private var visibleInScroll = false
+    @State private var playbackAlignment: [FullSentenceReadings.Alignment] = []
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.vipiOutgoingMessage) private var outgoingMessage
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.accessibilityVoiceOverEnabled) private var voiceOver
+    private var controls: ChatReadingState { reading ?? localReading }
+    private var binding: ImmersionRequestIdentity {
+        identity
+            ?? .init(
+                messageID: messageID, text: originalMessage ?? result.original, source: sourceLanguage,
+                target: targetLanguage, inputLanguage: inputLanguage,
+                generation: UUID(uuidString: "00000000-0000-0000-0000-000000000000")!)
+    }
+    private var practice: String { result.translation ?? result.original }
+    private var meaning: String { meaningText ?? result.original }
+    private var faces: [String] {
+        (meaning == result.original ? [result.original, practice] : [result.original, meaning, practice])
+            + (fullReading.map { [$0] } ?? [])
+    }
+    private var displayed: String {
+        if controls.showingMeaning { return meaning }
+        return controls.nativeScript ? practice : (fullReading ?? practice)
+    }
+    private func play(start: Bool) -> Bool {
+        guard scenePhase == .active, let speech else { return false }
+        let span = playbackSpans
+        guard !span.isEmpty else { return true }
+        if speech.state == .unavailable {
+            onVoiceHelp?()
+            return true
+        }
+        guard speech.state != .preparing else { return false }
+        if start {
+            speech.start(message: messageID, spans: span, pauseBetweenSpans: incremental, face: transitionFace)
+        } else {
+            speech.toggle(message: messageID, spans: span, pauseBetweenSpans: incremental, face: transitionFace)
+        }
+        return true
+    }
+    private var playbackSpans: [(text: String, language: String)] {
+        if !incremental { return [(practice, targetLanguage)] }
+        // Preserve natural adjacent target phrases; pause only across source
+        // words omitted from practice speech.
+        var spans: [(text: String, language: String)] = [], end: Int?
+        let source = result.original as NSString
+        for word in result.spans {
+            let gap = end.map { NSRange(location: $0, length: max(0, word.range.location - $0)) }
+            if let gap, NSMaxRange(gap) <= source.length,
+                source.substring(with: gap).allSatisfy({ $0.isWhitespace || $0.isPunctuation }), !spans.isEmpty
+            {
+                spans[spans.count - 1].text += source.substring(with: gap) + word.translated
+            } else {
+                spans.append((word.translated, targetLanguage))
+            }
+            end = NSMaxRange(word.range)
+        }
+        if spans.isEmpty,
+            SpeechChunks.wordRanges(result.original, language: targetLanguage).count == 1
+        {
+            return [(result.original, targetLanguage)]
+        }
+        return spans
+    }
+    private var playing: SpeechPlayback.ActiveWord? {
+        guard !controls.showingMeaning, speech?.activeMessage == messageID,
+            speech?.matchesDisplayedFace(transitionFace) == true
+        else { return nil }
+        return speech?.activeWord
+    }
+    private var hasAlternateScript: Bool { fullReading.map { !$0.isEmpty && $0 != practice } ?? false }
+    private func register() {
+        let spans = playbackSpans
+        controls.register(
+            .init(
+                identity: binding, frame: frame, activate: play, hasAlternateScript: hasAlternateScript,
+                onToggleLanguage: hasAlternateScript ? nil : onToggleLanguage,
+                audio: .init(face: transitionFace, spans: spans, incremental: incremental),
+                visibleTranslation: visibleInScroll
+                    && (incremental
+                        ? result.spans.contains { $0.original != $0.translated }
+                        : (practice != result.original || meaning != result.original))
+            ))
+        if visibleInScroll, scenePhase == .active,
+            result.translation != nil || incremental, !spans.isEmpty
+        {
+            speech?.prewarm(message: messageID, spans: spans, pauseBetweenSpans: incremental)
+        }
+    }
+    private var native: StableImmersionText {
+        let revealed = controls.showingMeaning ? Set(result.spans.map(\.id)) : Set<Int>()
+        var view = StableImmersionText(
+            result: incremental ? result : .sourceOnly(original: displayed, target: targetLanguage),
+            revealed: revealed, script: incremental ? controls.nativeScript : true,
+            onWord: { id in
+                guard UIAccessibility.isVoiceOverRunning, let word = result.spans.first(where: { $0.id == id }) else {
+                    return
+                }
+                let audio = DisplayedPracticeAudio(
+                    face: transitionFace, spans: [(word.translated, targetLanguage)], incremental: true, wordID: id)
+                controls.activateWord(binding, audio: audio) {
+                    speech?.toggle(message: messageID, spans: audio.spans, face: transitionFace, wordID: id)
+                }
+            })
+        view.transitionFace = transitionFace
+        view.fitsContentWidth = embedded
+        view.reservedSentences = incremental ? [] : faces
+        view.sentenceIdentity = String(describing: binding) + "|" + faces.joined(separator: "\u{0}")
+        view.incremental = incremental
+        if let word = playing {
+            if incremental {
+                // Map the PCM marker through the exact practice speech spans
+                // and the immutable replacement. Highlight the whole native word.
+                let selected = speech?.activePracticeWordID
+                let words = result.spans.filter { selected == nil || selected == $0.id }
+                let spoken =
+                    (selected == nil ? playbackSpans.map(\.text) : words.map(\.translated)).joined() as NSString
+                var cursor = 0
+                for span in words {
+                    let found = spoken.range(
+                        of: span.translated, options: .literal,
+                        range: NSRange(location: cursor, length: spoken.length - cursor))
+                    guard found.location != NSNotFound else { break }
+                    cursor = NSMaxRange(found)
+                    guard NSIntersectionRange(found, word.range).length > 0 else { continue }
+                    let native = NSIntersectionRange(found, word.range)
+                    let local = NSRange(location: native.location - found.location, length: native.length)
+                    let face = controls.nativeScript ? span.translated : span.displayedTarget
+                    view.playingWordRange = FullSentenceReadings.displayedRange(
+                        local, text: span.translated, reading: face,
+                        alignment: FullSentenceReadings.alignment(
+                            text: span.translated, reading: face, language: targetLanguage))
+                    if view.playingWordRange != nil { view.playingWordID = span.id }
+                    break
+                }
+            } else {
+                view.playingRange = FullSentenceReadings.displayedRange(
+                    word.range, text: practice, reading: displayed, alignment: playbackAlignment)
+            }
+        }
+        view.onPlayMessage = { controls.activate(binding) }
+        view.onMeaning = { controls.toggleMeaning() }
+        view.showingMeaning = controls.showingMeaning
+        if hasAlternateScript {
+            view.onScript = { controls.toggleScript() }
+        } else if let onToggleLanguage {
+            view.onToggleLanguage = onToggleLanguage
+        }
+        view.showingNativeScript = controls.nativeScript
+        view.accessibilityMessageContext = accessibilityMessageContext
+        view.originalForCopy = originalMessage ?? result.original
+        view.onReport = onReport
+        return view
+    }
+    @ViewBuilder private var bodyContent: some View {
+        VStack(alignment: .leading, spacing: 4) {
+            native
+            if readingUnavailable {
+                let retryable = readingCanRetry && onReadingRetry != nil
+                let notice =
+                    String(localized: "Reading guide unavailable.")
+                    + (retryable ? " " + String(localized: "Try again") : "")
+                InertTextReservation(text: notice, minimumHeight: retryable ? 44 : 0)
+                    .overlay(alignment: .topLeading) {
+                        if !controls.showingMeaning && !controls.nativeScript {
+                            Group {
+                                if retryable, let onReadingRetry {
+                                    Button(action: onReadingRetry) {
+                                        (Text("Reading guide unavailable.") + Text(" ") + Text("Try again"))
+                                            .frame(minHeight: 44, alignment: .leading).contentShape(Rectangle())
+                                    }.buttonStyle(.plain).disabled(readingRetryPending)
+                                } else {
+                                    Text("Reading guide unavailable.")
+                                }
+                            }
+                            .font(.subheadline).foregroundStyle(VipiDesign.messageSecondary(outgoingMessage))
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(maxWidth: .infinity, alignment: .leading)
+                            .accessibilityIdentifier("message-reading-unavailable")
+                        }
+                    }
+            }
+        }
+    }
+
+    @ViewBuilder private var columnContainer: some View {
+        if let metadata {
+            BubbleFooterColumnLayout(outgoing: outgoingMessage, spacing: 4) {
+                bodyContent
+                metadata
+            }
+        } else {
+            bodyContent
+        }
+    }
+
+    var body: some View {
+        columnContainer
+            .fixedSize(horizontal: false, vertical: true)
+            .padding(.horizontal, embedded ? 12 : 15)
+            .padding(.top, embedded ? 9 : 12)
+            .padding(.bottom, metadata == nil ? 2 : 10)
+            .background(embedded ? Color.clear : VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18))
+            .animation(reduceMotion || voiceOver ? nil : .easeOut(duration: 0.22), value: transitionFace)
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: {
+                frame = $0
+                register()
+            }
+            .onScrollVisibilityChange(threshold: 0.1) { visible in
+                visibleInScroll = visible
+                register()
+            }
+            .onAppear { register() }
+            .task(id: practice + "\u{0}" + displayed + "\u{0}" + targetLanguage) {
+                let text = practice, face = displayed, language = targetLanguage
+                let value = await Task.detached {
+                    FullSentenceReadings.alignment(text: text, reading: face, language: language)
+                }.value
+                guard !Task.isCancelled else { return }
+                playbackAlignment = value
+            }
+            .onChange(of: controls.showingMeaning) { _, meaning in if meaning { speech?.stop() } }
+            .onChange(of: binding) { old, _ in
+                controls.remove(old)
+                register()
+            }
+            .onChange(of: transitionFace) { register() }
+            .onChange(of: result) { register() }
+            .onChange(of: fullReading) { register() }
+            .onChange(of: speech?.state) { register() }
+            .onChange(of: interactionPaused) { if !$0 { register() } }
+            .onDisappear { controls.remove(binding) }
+            .onChange(of: scenePhase) { _, phase in
+                if phase != .active {
+                    controls.cancelInteractions()
+                    if speech?.activeMessage == messageID && speech?.autoplayOwned != true { speech?.stop() }
+                }
+            }
+            .background { if reading == nil { ChatReadingGestureSurface(reading: localReading) } }
+    }
+}

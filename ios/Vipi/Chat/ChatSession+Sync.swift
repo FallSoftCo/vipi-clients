@@ -1,0 +1,281 @@
+import Foundation
+
+extension ChatSession {
+    func replenish() async throws {
+        guard let core, let vault else { return }
+        let inventory: Inventory = try await request("GET", "/v1/keys", device: core.device)
+        let hasPending = try vault.transaction { try vault.get("key-directory", "pending") != nil }
+        if hasPending || inventory.remaining < 10 {
+            let publication = try core.keys.publication(now: now)
+            let response: Inventory = try await request(
+                "PUT", "/v1/keys", body: JSONEncoder().encode(publication), device: core.device)
+            try core.keys.published(revision: response.revision)
+        }
+    }
+    func ensureSenderCertificate(_ core: MessagingCore) async throws {
+        if try core.keys.cachedSenderCertificate(now: now) != nil { return }
+        let response: CertificateResult = try await request("GET", "/v1/sender-certificate", device: core.device)
+        guard let data = Data(base64Encoded: response.certificate) else {
+            throw ServiceFailure(status: 0, code: "invalid_sender_certificate")
+        }
+        try core.keys.saveSenderCertificate(data, expiresMs: response.expires_ms)
+    }
+
+    func establish(_ peer: UUID) async throws {
+        guard let core, let vault else { return }
+        if try core.hasSession(peer: peer) { return }
+        let key = peer.uuidString.lowercased()
+        let requestID: UUID = try vault.transaction {
+            if let data = try vault.get("pending-claim", key),
+                let value = UUID(uuidString: String(decoding: data, as: UTF8.self))
+            {
+                return value
+            }
+            let value = UUID()
+            try vault.put("pending-claim", key, Data(value.uuidString.lowercased().utf8))
+            return value
+        }
+        do {
+            let response: ClaimedKeys = try await request(
+                "POST", "/v1/people/\(key)/keys", body: body(["request_id": requestID.uuidString.lowercased()]),
+                device: core.device)
+            _ = try core.keys.establish(peer: peer, requestID: requestID, response: response)
+            try vault.transaction { try vault.remove("pending-claim", key) }
+        } catch let error as ServiceFailure where error.status == 410 {
+            try vault.transaction { try vault.remove("pending-claim", key) }
+            throw error
+        } catch DurableSignalStore.Failure.identityChanged {
+            try recordIdentityChange(peer)
+            throw ServiceFailure(status: 0, code: "peer_identity_review_required")
+        }
+    }
+    func synchronize() async {
+        guard ready, !needsReauthentication, !closed, let core else { return }
+        if historyBusy {
+            syncAgain = true
+            return
+        }
+        if syncing {
+            syncAgain = true
+            return
+        }
+        syncing = true
+        defer { syncing = false }
+        repeat {
+            syncAgain = false
+            var passHadNotice = false
+            do {
+                var cursor: String? = nil
+                var seenCursors = Set<String>()
+                // The server bounds a recipient's queue at 10,000. Start from
+                // the beginning on each sync so failed items can recover.
+                for _ in 0..<100 {
+                    let inbox: Inbox = try await request(
+                        "GET", "/v1/messages/pending", device: core.device, query: cursor.map { ["after": $0] } ?? [:])
+                    for item in inbox.messages {
+                        if item.hasGroupContext {
+                            // Incomplete/unknown metadata can never fall through to direct chat.
+                            guard let groups else { continue }
+                            guard let senderID = item.sender_id, let senderDeviceID = item.sender_device_id else {
+                                continue
+                            }
+                            do {
+                                let incoming = try item.groupIncoming()
+                                guard let vault else { throw CancellationError() }
+                                let changedRoute = try vault.transaction {
+                                    let savedDevice = try vault.get("peer-device", senderID.uuidString.lowercased())
+                                    return try vault.get("identity", senderID.uuidString.lowercased() + "/1") != nil
+                                        && savedDevice != nil
+                                        && savedDevice != Data(senderDeviceID.uuidString.lowercased().utf8)
+                                }
+                                if changedRoute { try recordIdentityChange(senderID) }
+                                if incoming.group_kind == "control" {
+                                    try groups.receivedControl(incoming)
+                                } else {
+                                    _ = try groups.received(incoming)
+                                }
+                            } catch DurableSignalStore.Failure.identityChanged {
+                                try recordIdentityChange(senderID)
+                                groups.notice = GroupsSession.explanation(GroupsFailure.identityChanged)
+                            } catch { groups.notice = GroupsSession.explanation(error) }
+                            continue
+                        }
+                        if let senderID = item.sender_id, blockedPeers.contains(senderID) { continue }
+                        do {
+                            var inserted = false
+                            let outcome = try core.receiveIncoming(
+                                item, account: profile!.id, now: now,
+                                validate: { senderUUID in
+                                    if self.blockedPeers.contains(senderUUID) {
+                                        throw DurableSignalStore.Failure.identityChanged
+                                    }
+                                },
+                                onNew: { inserted = true })
+                            let notificationArrival =
+                                try vault?.transaction {
+                                    let id = item.id.uuidString.lowercased()
+                                    guard try vault?.get("notification-sync", id) != nil else { return false }
+                                    try vault?.remove("notification-sync", id)
+                                    return true
+                                } ?? false
+                            if !outcome.isReceipt, let received = outcome.chat,
+                                received.features?.reaction == nil && (inserted || notificationArrival)
+                            {
+                                activity?.event(.typing(outcome.sender, false))
+                                messageCommitted(
+                                    .init(id: item.id.uuidString, text: received.text, peer: outcome.sender))
+                                offerPreview(id: item.id, peer: outcome.sender, text: received.text)
+                            }
+                        } catch DurableSignalStore.Failure.retiredDevice { continue } catch DurableSignalStore.Failure
+                            .identityChanged
+                        {
+                            if let senderID = core.peekSenderUUID(item) {
+                                try recordIdentityChange(senderID)
+                            }
+                            passHadNotice = true
+                            notice = String(
+                                localized:
+                                    "A friend’s encryption keys changed. Review their encryption details before continuing."
+                            )
+                        } catch {
+                            passHadNotice = true
+                            notice = String(
+                                localized:
+                                    "A message couldn’t be opened securely. Your existing conversations are saved.")
+                        }
+                    }
+                    guard let next = inbox.next_cursor else { break }
+                    guard seenCursors.insert(next).inserted else {
+                        throw ServiceFailure(status: 0, code: "invalid_inbox_cursor")
+                    }
+                    cursor = next
+                }
+                for id in try core.journal.pendingReceipts() {
+                    do {
+                        let status: Status = try await request(
+                            "POST", "/v1/messages/\(id.uuidString.lowercased())/receipt", device: core.device)
+                        if ["delivered", "expired", "unavailable", "identity_changed"].contains(status.state) {
+                            try core.journal.receiptAccepted(id)
+                        }
+                    } catch let error as ServiceFailure where error.status == 404 && error.code == "message_not_found" {
+                        // The plaintext was committed before this receipt was
+                        // queued. Server metadata can expire while we're away.
+                        try core.journal.receiptAccepted(id)
+                    } catch let error as ServiceFailure where error.status == 429 { break }
+                }
+                let pendingSealedReceipts = try core.journal.pendingSealedDeliveryReceipts()
+                if !pendingSealedReceipts.isEmpty {
+                    do {
+                        try await ensureSenderCertificate(core)
+                        for (peer, ids) in pendingSealedReceipts {
+                            if blockedPeers.contains(peer) || changedIdentities.contains(peer) {
+                                try core.journal.removeSealedDeliveryReceipts(ids)
+                                continue
+                            }
+                            do {
+                                if let routed = try core.queueSealedReceipt(
+                                    ids: ids, kind: "delivery", peer: peer, now: now)
+                                {
+                                    let _: Status = try await request(
+                                        "POST", "/v1/messages", body: routed.sendData(), device: core.device)
+                                    try core.journal.removeSealedDeliveryReceipts(ids)
+                                }
+                            } catch let error as ServiceFailure where error.status == 429 { break } catch {}
+                        }
+                    } catch {}
+                }
+                let pendingDraftList = try core.journal.pendingDrafts(now: now).sorted(by: {
+                    $0.createdAt < $1.createdAt
+                })
+                for draft in pendingDraftList {
+                    do {
+                        if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
+                            continue
+                        }
+                        try await uploadAttachments(draft.attachments ?? [], core: core)
+                        if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
+                            continue
+                        }
+                        try await establish(draft.recipient)
+                        try await ensureSenderCertificate(core)
+                        if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
+                            continue
+                        }
+                        _ = try core.queue(
+                            id: draft.id, peer: draft.recipient, text: draft.text, createdAt: draft.createdAt, now: now,
+                            attachments: draft.attachments ?? [], features: draft.features,
+                            senderName: profile?.display_name)
+                    } catch is CancellationError { throw CancellationError() } catch {
+                        passHadNotice = true
+                        notice = Self.explanation(error)
+                    }
+                }
+                for envelope in try core.journal.pending(now: now) {
+                    if blockedPeers.contains(envelope.recipient) { continue }
+                    guard let saved = try core.journal.outgoing(envelope.id) else { continue }
+                    do {
+                        if saved.state == "queued" { try await uploadAttachments(saved.attachments ?? [], core: core) }
+                        if blockedPeers.contains(envelope.recipient) || changedIdentities.contains(envelope.recipient) {
+                            continue
+                        }
+                        let routed = try core.queue(
+                            id: envelope.id, peer: envelope.recipient, text: saved.text, createdAt: envelope.createdAt,
+                            now: now, attachments: saved.attachments ?? [], features: saved.features,
+                            senderName: profile?.display_name)
+                        let status: Status = try await request(
+                            "POST", "/v1/messages", body: routed.sendData(), device: core.device)
+                        if status.state == "identity_changed" { try recordIdentityChange(envelope.recipient) }
+                        let state = ["unavailable", "identity_changed"].contains(status.state) ? "failed" : status.state
+                        try core.journal.applyStatus(envelope.id, state: state)
+                        if saved.features?.reaction == nil, !["accepted", "delivered", "read"].contains(saved.state),
+                            ["accepted", "delivered"].contains(state)
+                        {
+                            activity?.outgoingAccepted(envelope.id, peer: envelope.recipient)
+                        }
+                    } catch let error as ServiceFailure {
+                        if error.code == "recipient_identity_changed" { try recordIdentityChange(envelope.recipient) }
+                        if saved.features?.reaction != nil
+                            && ["chat_features_unavailable", "chat_features_backlog_full"].contains(error.code)
+                        {
+                            passHadNotice = true
+                            notice = Self.explanation(error)
+                        }
+                        if let state = Self.terminalSendState(error) {
+                            try core.journal.applyStatus(envelope.id, state: state)
+                        } else if !["recipient_queue_full", "chat_features_backlog_full"].contains(error.code) {
+                            throw error
+                        }
+                        passHadNotice = true
+                        notice = Self.explanation(error)
+                    }
+                }
+                if let groups {
+                    await groups.synchronize()
+                    for id in try groups.pendingReceipts() {
+                        do {
+                            let status: Status = try await request(
+                                "POST", "/v1/messages/\(id.uuidString.lowercased())/receipt", device: core.device)
+                            if ["delivered", "expired", "unavailable", "identity_changed"].contains(status.state) {
+                                try groups.receiptAccepted(id)
+                            }
+                        } catch let failure as ServiceFailure
+                            where failure.status == 404 && failure.code == "message_not_found"
+                        { try groups.receiptAccepted(id) } catch let failure as ServiceFailure
+                            where failure.status == 429
+                        { break }
+                    }
+                }
+                if !passHadNotice && changedIdentities.isEmpty { notice = nil }
+            } catch is CancellationError { break } catch {
+                notice = Self.explanation(error)
+                break
+            }
+        } while syncAgain && !Task.isCancelled
+        do {
+            try reload()
+            try await resolveUnknownNames()
+        } catch is CancellationError {} catch {
+            notice = String(localized: "Your saved conversations couldn’t be opened. Please try again.")
+        }
+    }
+}

@@ -1,0 +1,319 @@
+import Observation
+import UIKit
+
+struct ChatProfile: Codable, Identifiable, Hashable {
+    let id: UUID
+    let username: String
+    let display_name: String
+}
+
+/// Only an authenticated self-profile response can negotiate the groups protocol.
+struct AuthenticatedChatProfile: Decodable {
+    let profile: ChatProfile
+    let supportsGroups: Bool
+    private enum CodingKeys: String, CodingKey { case group_protocol_version }
+    init(from decoder: Decoder) throws {
+        profile = try ChatProfile(from: decoder)
+        let fields = try decoder.container(keyedBy: CodingKeys.self)
+        supportsGroups =
+            (try? fields.decode(Int.self, forKey: .group_protocol_version)) == GroupsUpgrade.protocolVersion
+    }
+}
+
+/// Ownership: Primary signed-in account coordinator owning `MessageVault`,
+/// `MessagingCore`, `GroupsSession`, contact/block state, foreground sync, and
+/// per-conversation translation lifecycles.
+/// Threading: `@MainActor @Observable`; serializes network sync (`syncing`/`syncAgain`),
+/// runs backup I/O off-actor (`historyWork`), and cancels in-flight tasks on `close()`.
+/// Security: Commits local drafts and Signal ciphertexts transactionally before network
+/// delivery, enforces peer identity-change review, and never leaks secrets into notices.
+@MainActor @Observable final class ChatSession {
+    struct Inventory: Decodable {
+        let revision: UInt32
+        let remaining: Int
+    }
+    struct Status: Decodable { let state: String }
+    struct CertificateResult: Decodable {
+        let certificate: String
+        let expires_ms: UInt64
+    }
+    struct DeviceResult: Decodable {
+        let id: UUID
+        let active: Bool
+    }
+    struct Inbox: Decodable {
+        let messages: [RoutedMessage.Received]
+        let next_cursor: String?
+    }
+    struct BlockStatus: Decodable { let blocked: Bool }
+    let userID: String
+    let api: any ChatTransport
+    var advertisedMediaDevice: UUID?
+    var advertisedChatDevice: UUID?
+    var lastChatAdvertisement = Date.distantPast
+    var registeringChatFeatures: Task<Bool, Never>?
+    var mediaRegistration: Task<Bool, Never>?
+    var mediaOverride: CiphertextTransport?
+    var mediaTransport: CiphertextTransport? { mediaOverride ?? (api as? ServiceClient)?.media }
+    var vault: MessageVault?
+    var core: MessagingCore?
+    var history: ConversationHistory?
+    struct IncomingPreview: Identifiable {
+        let id: UUID
+        let peer: UUID
+        let text: String
+        let originalForImmersion: String?
+    }
+    var previewsWhileOpen = false
+    var previewsOutsideApp = false
+    var incomingPreview: IncomingPreview?
+    var groups: GroupsSession? {
+        didSet { (api as? ServiceClient)?.acceptsGroupEnvelopes = groups != nil }
+    }
+    var profile: ChatProfile?
+    var needsProfile = false
+    var busy = false
+    var syncing = false
+    var ready = false
+    var needsDeviceReplacement = false
+    var needsRecentSignIn = false
+    var authenticationRecovery = ChatAuthenticationRecovery()
+    var needsReauthentication: Bool { authenticationRecovery.required }
+    var hasPendingDeviceReplacement = false
+    var changedIdentities = Set<UUID>()
+    var threads: [ChatThread] = []
+    var contacts: [UUID: ChatProfile] = [:]
+    var importedPeers: [UUID: HistoryBackupPeer] = [:]
+    var historyBusy = false
+    var cancelHistoryWork: (() -> Void)?
+    var blockedPeers = Set<UUID>()
+    var revision = 0
+    var notice: String?
+    var lastProfileErrorCode: String?
+    var syncAgain = false
+    var events: ForegroundEvents?
+    var activity: ChatActivityEvents?
+    var closed = false
+    var feedbackSession = UUID()
+    var surveyUnavailable = false
+    var uploadingFundingChoice = false
+    var showingFundingSurvey = false
+    var translationOwner: ConversationImmersion?
+    var translationReplay: Task<Void, Never>?
+    var translationOwners: [TranslationPair: ConversationImmersion] = [:]
+    var translationOwnerTasks: [TranslationPair: Task<Void, Never>] = [:]
+    var translationServices: MessageTranslationServices?
+    var translationSource = "en"
+    var translationDefaultTarget = "es"
+    var translationMode = ImmersionMode.incremental
+    var activeConversation: ConversationRef?
+    var conversationLanguages: [String: String] = [:]
+    var translationGeneration = 0
+    @ObservationIgnored var messageObservers: [UUID: (ChatMessageArrival) -> Void] = [:]
+    var blockVersions: [UUID: Int] = [:]
+    var changingBlocks = Set<UUID>()
+    var nameLookupAfter: [UUID: Date] = [:]
+    var cacheKey: String { "profile-" + userID }
+    convenience init(authentication: AuthenticationManager, userID: String) throws {
+        try self.init(api: ServiceClient(authentication: authentication, userID: userID), userID: userID)
+    }
+    init(api: any ChatTransport, userID: String, media: CiphertextTransport? = nil) throws {
+        self.userID = userID
+        self.api = api
+        mediaOverride = media
+        if let data = try KeychainStore.read(account: cacheKey) {
+            let value = try JSONDecoder().decode(ChatProfile.self, from: data)
+            try open(value)
+        }
+    }
+    #if DEBUG
+    /// Isolated transport qualification: no account/keychain/vault is opened.
+    init(
+        qualificationAPI: any ChatTransport, userID: String, ready: Bool = false, profile: ChatProfile? = nil,
+        vault: MessageVault? = nil
+    ) {
+        self.userID = userID
+        self.api = qualificationAPI
+        self.ready = ready
+        self.profile = profile
+        self.vault = vault
+    }
+    #endif
+    final class GroupTransport: ChatTransport {
+        weak var owner: ChatSession?
+        init(_ owner: ChatSession) { self.owner = owner }
+        func request<T: Decodable>(
+            _ method: String, _ path: String, body: Data?, device: DeviceCredential?, query: [String: String],
+            as type: T.Type
+        ) async throws -> T {
+            guard let owner, owner.groups != nil, !owner.needsReauthentication else { throw CancellationError() }
+            do { return try await owner.request(method, path, body: body, device: device, query: query) } catch let
+                error as ServiceFailure
+            {
+                if error.status == 404
+                    && (error.code == "groups_not_available" || (method == "GET" && path == "/v1/groups"))
+                {
+                    owner.closeGroups()
+                }
+                throw error
+            }
+        }
+    }
+    struct MediaCapability: Decodable {
+        let version: Int
+        let device_id: UUID?
+    }
+    struct PushResult: Decodable {}
+    func body(_ values: [String: Any]) throws -> Data { try JSONSerialization.data(withJSONObject: values) }
+    var now: Int64 { Int64(Date().timeIntervalSince1970 * 1000) }
+    func ensureOpen() throws {
+        guard !closed else { throw CancellationError() }
+        try Task.checkCancellation()
+    }
+    func request<T: Decodable>(
+        _ method: String, _ path: String, body: Data? = nil,
+        device: DeviceCredential? = nil, query: [String: String] = [:]
+    ) async throws -> T {
+        try ensureOpen()
+        do {
+            let value: T = try await api.request(method, path, body: body, device: device, query: query)
+            try ensureOpen()
+            return value
+        } catch {
+            try ensureOpen()
+            authenticationRecovery.failed(error, deviceRecovery: needsDeviceReplacement || hasPendingDeviceReplacement)
+            if needsReauthentication {
+                closeGroups()
+                PushNotifications.shared.clearOutsidePreviews()
+                events?.stop()
+                events = nil
+            }
+            if let failure = error as? ServiceFailure,
+                ["device_revoked", "device_registration_conflict", "device_replacement_confirmation_required"].contains(
+                    failure.code)
+            {
+                authenticationRecovery.authenticated()
+                PushNotifications.shared.clearOutsidePreviews()
+                closeGroups()
+                ready = false
+                needsDeviceReplacement = true
+                hasPendingDeviceReplacement = false
+                needsRecentSignIn = false
+                events?.stop()
+                events = nil
+                if let vault { try vault.transaction { try vault.remove("local", "replacement-consent") } }
+            }
+            if let failure = error as? ServiceFailure,
+                ["recent_sign_in_required", "sign_in_required"].contains(failure.code),
+                needsDeviceReplacement || hasPendingDeviceReplacement
+            {
+                needsRecentSignIn = true
+            }
+            throw error
+        }
+    }
+    static func explanation(_ error: Error) -> String {
+        if let failure = error as? ServiceFailure {
+            switch failure.code {
+            case "username_unavailable", "username_taken":
+                return String(localized: "That username isn’t available. Try another.")
+            case "person_not_found":
+                return String(localized: "No one was found with that username. Check the spelling with your friend.")
+            case "invalid_username":
+                return String(localized: "Use 3–24 letters, numbers or underscores, starting with a letter.")
+            case "invalid_display_name", "display_name_too_long":
+                return String(localized: "Enter a valid name (up to 80 characters).")
+            case "own_username":
+                return String(localized: "That’s your username. Enter your friend’s username to start a conversation.")
+            case "service_not_available":
+                return String(localized: "Vipi is being prepared for launch. This account isn’t in the preview yet.")
+            case "device_replacement_confirmation_required":
+                return String(
+                    localized:
+                        "This account is already active on another device. Moving your account needs a separate confirmation."
+                )
+            case "recent_sign_in_required", "sign_in_required", "device_revoked":
+                return String(
+                    localized:
+                        "Please sign in again to reconnect your account. Your saved conversations are still on this device."
+                )
+            case "chat_features_backlog_full": return String(localized: "Reactions are busy. Try again shortly.")
+            case "chat_features_unavailable", "recipient_chat_features_unsupported":
+                return String(localized: "Reactions require an updated app on both devices.")
+            case "recipient_media_unsupported", "peer_media_unavailable":
+                return String(localized: "Attachments aren’t available for this chat right now.")
+            case "recipient_keys_unavailable":
+                return String(
+                    localized:
+                        "Your friend needs to open Vipi before this first message can be sent. Your message is saved.")
+            case "peer_identity_review_required":
+                return String(localized: "Review this friend’s changed encryption keys before sending another message.")
+            case "device_not_ready": return String(localized: "Connect once to finish setting up this device.")
+            case "contact_blocked": return String(localized: "Unblock this person to send a new message.")
+            case "message_expired":
+                return String(localized: "This message expired before delivery. You can send it again.")
+            case "recipient_unavailable", "recipient_identity_changed", "message_id_conflict", "invalid_ciphertext",
+                "invalid_ciphertext_size", "invalid_cipher_type":
+                return String(localized: "A message couldn’t be delivered. Your other conversations can continue.")
+            default:
+                if failure.status == 429 {
+                    return String(localized: "Please wait a moment before trying again. Your messages are saved.")
+                }
+            }
+        }
+        return String(localized: "Can’t connect. Messages are saved here.")
+    }
+    static func terminalSendState(_ failure: ServiceFailure) -> String? {
+        if failure.status == 410 && failure.code == "message_expired" { return "expired" }
+        if failure.status == 404 && failure.code == "recipient_unavailable" { return "failed" }
+        if failure.status == 409
+            && [
+                "recipient_identity_changed", "message_id_conflict", "recipient_media_unsupported",
+                "recipient_chat_features_unsupported", "chat_features_unsupported", "chat_features_unavailable"
+            ].contains(failure.code)
+        {
+            return "failed"
+        }
+        if failure.status == 400
+            && ["invalid_ciphertext", "invalid_ciphertext_size", "invalid_cipher_type"].contains(failure.code)
+        {
+            return "failed"
+        }
+        return nil
+    }
+}
+
+/// Ordinary expired authentication never changes device ownership or local storage.
+struct ChatAuthenticationRecovery {
+    private(set) var required = false
+    mutating func authenticated() { required = false }
+    mutating func failed(_ error: Error, deviceRecovery: Bool) {
+        guard !deviceRecovery else {
+            required = false
+            return
+        }
+        if let failure = error as? ServiceFailure,
+            ["sign_in_required", "recent_sign_in_required"].contains(failure.code)
+        {
+            required = true
+        }
+        if let failure = error as? AuthenticationManager.SessionFailure,
+            case .signInRequired = failure
+        {
+            required = true
+        }
+    }
+}
+
+/// Accept the optional @ shown in invitations only for friend lookup.
+enum FriendLookupUsername {
+    static func normalize(_ input: String) -> String? {
+        var value = input.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        if value.hasPrefix("@") { value.removeFirst() }
+        guard value.range(of: "^[a-z][a-z0-9_]{2,23}$", options: .regularExpression) != nil else { return nil }
+        return value
+    }
+}
+
+/// Account-scoped optional education, stored with the encrypted local account.
+/// Call only after a genuinely new message has committed locally; queue retries,

@@ -1,0 +1,196 @@
+import UIKit
+
+extension ChatSession {
+    func previewText(_ preview: IncomingPreview) -> String {
+        guard let original = preview.originalForImmersion, let owner = translationFor(.direct(preview.peer)),
+            owner.mode == translationMode, owner.pair == pair(for: .direct(preview.peer))
+        else { return preview.text }
+        _ = owner.revision
+        let key = owner.identity(messageID: preview.id.uuidString, text: original)
+        guard let face = owner.translation(for: key) else { return preview.text }
+        return NotificationAccess.line(face.practiceReading ?? face.practiceText)
+    }
+    func notificationDestination(account: UUID?, peer: UUID?, message: UUID?) -> UUID? {
+        guard ready, !needsReauthentication, !closed, let account, profile?.id == account, let peer, let message,
+            !blockedPeers.contains(peer), !changedIdentities.contains(peer), let vault
+        else { return nil }
+        return try? vault.transaction {
+            guard try vault.get("blocked", peer.uuidString.lowercased()) == nil,
+                try vault.get("identity-change", peer.uuidString.lowercased()) == nil,
+                let row = try vault.get("incoming", message.uuidString.lowercased())
+            else { return nil }
+            let saved = try JSONDecoder().decode(StoredChat.self, from: row)
+            return saved.envelope.recipient == account && saved.envelope.sender == peer ? peer : nil
+        }
+    }
+    func setOutsidePreviews(_ enabled: Bool) throws {
+        guard let vault, ready, !closed, !needsReauthentication else { throw MessageVault.Failure.missingKey }
+        let consent = enabled ? NotificationConsent() : nil
+        try vault.transaction {
+            let data = try consent.map { try JSONEncoder().encode($0) } ?? Data([0])
+            try vault.put("local", "outside-previews", data)
+        }
+        previewsOutsideApp = enabled
+        if enabled {
+            try reconcileOutsidePreviews(allowed: PushNotifications.shared.canShowAlerts)
+        } else {
+            PushNotifications.shared.clearOutsidePreviews()
+        }
+    }
+    func reconcileOutsidePreviews(allowed: Bool) throws {
+        guard allowed, ready, !closed, !needsReauthentication, let vault,
+            let consent = try vault.transaction({ try vault.notificationConsent() })
+        else {
+            PushNotifications.shared.clearOutsidePreviews()
+            return
+        }
+        try vault.authorizeNotifications(consent)
+    }
+    func setPreviewsWhileOpen(_ enabled: Bool) throws {
+        guard let vault else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        try vault.transaction {
+            if enabled {
+                try vault.put("local", "foreground-previews", Data([1]))
+            } else {
+                try vault.remove("local", "foreground-previews")
+            }
+        }
+        previewsWhileOpen = enabled
+        if !enabled { incomingPreview = nil }
+    }
+    func clearPreview() { incomingPreview = nil }
+    func offerPreview(id: UUID, peer: UUID, text: String) {
+        guard previewsWhileOpen, ready, !closed, !needsReauthentication,
+            !blockedPeers.contains(peer), !changedIdentities.contains(peer),
+            UIApplication.shared.applicationState == .active,
+            UIApplication.shared.isProtectedDataAvailable
+        else { return }
+        let line = NotificationAccess.line(text)
+        guard !line.isEmpty else { return }
+        incomingPreview = IncomingPreview(
+            id: id, peer: peer, text: line, originalForImmersion: text.utf8.count <= 512 ? text : nil)
+    }
+    var groupDraftStore: GroupsStore? {
+        guard ready, !needsReauthentication, !closed, let vault else { return nil }
+        return GroupsStore(vault: vault)
+    }
+    func isPeerTyping(_ peer: UUID) -> Bool { activity?.isTyping(peer) == true }
+    func composerActivity(_ peer: UUID, active: Bool) { activity?.composer(peer, active: active) }
+    func visibleMessages(_ peer: UUID, incoming: [UUID], outgoing: [UUID]) {
+        activity?.visible(peer, incoming: incoming, outgoing: outgoing)
+    }
+    func peerActivityEvent(_ event: ChatForegroundEvent) { activity?.event(event) }
+    func configureActivity(_ vault: MessageVault) {
+        activity = ChatActivityEvents(
+            vault: vault,
+            eligible: { [weak self] peer in
+                guard let self else { return false }
+                return ready && !closed && !needsReauthentication && !blockedPeers.contains(peer)
+                    && !changedIdentities.contains(peer)
+            },
+            sendTyping: { [weak self] peer, active in
+                guard let self, let device = core?.device else { return }
+                let _: PushResult = try await request(
+                    "POST", "/v1/conversations/\(peer.uuidString.lowercased())/typing", body: body(["active": active]),
+                    device: device)
+            },
+            receipts: { [weak self] peer, seen, check in
+                guard let self, let core else { throw CancellationError() }
+                if !seen.isEmpty {
+                    do {
+                        try await ensureSenderCertificate(core)
+                        if let routed = try core.queueSealedReceipt(ids: seen, kind: "read", peer: peer, now: now) {
+                            let _: Status = try await request(
+                                "POST", "/v1/messages", body: routed.sendData(), device: core.device)
+                        }
+                    } catch {}
+                }
+                return try await request(
+                    "POST", "/v1/conversations/\(peer.uuidString.lowercased())/receipts",
+                    body: body([
+                        "seen": seen.map { $0.uuidString.lowercased() },
+                        "check": check.map { $0.uuidString.lowercased() }
+                    ]), device: core.device)
+            }, changed: { [weak self] in try? self?.reload() })
+    }
+    func dismissFundingCard() { showingFundingSurvey = false }
+    func leftForeground() {
+        feedbackSession = UUID()
+        surveyUnavailable = false
+        showingFundingSurvey = false
+    }
+    var feedbackVault: MessageVault? {
+        guard ready, !closed, !needsReauthentication, !needsDeviceReplacement, !needsProfile,
+            profile?.id == vault?.account
+        else { return nil }
+        return vault
+    }
+    func considerChatIntervention(whileIdle: () -> Bool) async -> ChatIntervention? {
+        guard let vault = feedbackVault, whileIdle(), !showingFundingSurvey,
+            let usage = try? vault.transaction({ try ChatFeedback.load(vault) })
+        else { return nil }
+        let session = feedbackSession
+        func claim(_ kind: ChatIntervention) -> Bool {
+            guard !Task.isCancelled, feedbackVault === vault, session == feedbackSession, whileIdle() else {
+                return false
+            }
+            return
+                (try? vault.transaction {
+                    var current = try ChatFeedback.load(vault)
+                    guard current.claim(kind, now: Date(), session: session) else { return false }
+                    try current.save(vault)
+                    return true
+                }) == true
+        }
+        if !surveyUnavailable, usage.eligible(.survey, now: Date(), session: session) {
+            struct Availability: Decodable { let available: Bool }
+            let result: Availability? = try? await api.request("GET", ChatFeedback.route)
+            if session == feedbackSession, result?.available == false { surveyUnavailable = true }
+            if result?.available == true, claim(.survey) {
+                showingFundingSurvey = true
+                return .survey
+            }
+        }
+        if usage.eligible(.review, now: Date(), session: session), claim(.review) { return .review }
+        return nil
+    }
+    func chooseFundingResponse(_ choice: FundingChoice) {
+        guard showingFundingSurvey, let vault = feedbackVault else { return }
+        do {
+            try vault.transaction {
+                var record = try ChatFeedback.load(vault)
+                record.choose(choice)
+                try record.save(vault)
+            }
+            showingFundingSurvey = false
+            Task { await retryFundingResponse() }
+        } catch { return }
+    }
+    func reconcileFeedbackHistory() async {
+        guard let vault = feedbackVault else { return }
+        for _ in 0..<4 {
+            guard !Task.isCancelled, feedbackVault === vault, (try? ChatFeedback.backfillPage(vault)) == true else {
+                return
+            }
+            await Task.yield()
+        }
+    }
+    func retryFundingResponse() async {
+        guard !uploadingFundingChoice, let vault = feedbackVault,
+            let choice = try? vault.transaction({ try ChatFeedback.load(vault).pending })
+        else { return }
+        uploadingFundingChoice = true
+        defer { uploadingFundingChoice = false }
+        do {
+            let _: NoContentResponse = try await api.request(
+                "PUT", ChatFeedback.route, body: JSONEncoder().encode(["choice": choice.rawValue]))
+            guard feedbackVault === vault else { return }
+            try vault.transaction {
+                var record = try ChatFeedback.load(vault)
+                guard record.pending == choice else { return }
+                record.acknowledged()
+                try record.save(vault)
+            }
+        } catch { /* A later foreground or return to Chats retries the same account's explicit choice. */  }
+    }
+}

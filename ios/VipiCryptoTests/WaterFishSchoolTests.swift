@@ -1,3 +1,4 @@
+import VipiCore
 import XCTest
 @testable import Vipi
 

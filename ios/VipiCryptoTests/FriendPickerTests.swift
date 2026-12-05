@@ -1,4 +1,5 @@
 import Contacts
+import VipiCore
 import XCTest
 @testable import Vipi
 
@@ -121,7 +122,8 @@ import XCTest
         ] {
             transport.creationFailure = failure
             do {
-                _ = try await session.createInvitation(); XCTFail("Unexpected fallback for \(failure.status)")
+                _ = try await session.createInvitation()
+                XCTFail("Unexpected fallback for \(failure.status)")
             } catch let caught as ServiceFailure { XCTAssertEqual(caught.code, failure.code) }
         }
     }
@@ -270,7 +272,10 @@ import XCTest
     var paths: [String] = []
     var creationFailure: ServiceFailure?
     var beforeClaimReply: (() -> Void)?
-    init(peer: UUID, token: String) { self.peer = peer; self.token = token }
+    init(peer: UUID, token: String) {
+        self.peer = peer
+        self.token = token
+    }
     func request<T: Decodable>(
         _ method: String, _ path: String, body: Data?, device: DeviceCredential?,
         query: [String: String], as type: T.Type
@@ -288,7 +293,9 @@ import XCTest
             beforeClaimReply?()
             XCTAssertEqual(try JSONDecoder().decode([String: String].self, from: XCTUnwrap(body)), ["token": token])
             json = ["inviter": ["id": peer.uuidString, "username": "inviter", "display_name": "Inviter"]]
-        default: XCTFail("Unexpected transport method"); throw CancellationError()
+        default:
+            XCTFail("Unexpected transport method")
+            throw CancellationError()
         }
         return try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: json))
     }

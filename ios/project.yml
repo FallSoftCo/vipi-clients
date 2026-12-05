@@ -18,6 +18,8 @@ settings:
       OTHER_LDFLAGS: '-lsqlite3 -lc++'
   base:
     SWIFT_VERSION: '6.0'
+    SWIFT_STRICT_CONCURRENCY: complete
+    ENABLE_STRICT_OBJC_MSGSEND: YES
     DEVELOPMENT_TEAM: 3TNL2455JT
     MARKETING_VERSION: '1.0'
     CURRENT_PROJECT_VERSION: '20'
@@ -137,7 +139,6 @@ targets:
         INFOPLIST_KEY_UISupportedInterfaceOrientations_iPad: UIInterfaceOrientationPortrait UIInterfaceOrientationPortraitUpsideDown UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight
         TARGETED_DEVICE_FAMILY: '1,2'
         SUPPORTS_MACCATALYST: NO
-        SWIFT_STRICT_CONCURRENCY: complete
         'LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios-sim/release
         'LIBRARY_SEARCH_PATHS[sdk=iphoneos*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios/release
       configs:
@@ -155,7 +156,7 @@ targets:
     platform: iOS
     sources:
       - path: InvitationShared
-      - path: Vipi/VipiPalette.swift
+      - path: Vipi/UI/VipiPalette.swift
       - path: VipiClip
         excludes: [Info.plist, VipiClip.entitlements]
     info:
@@ -196,26 +197,26 @@ targets:
     sources:
       - path: VipiNotificationService
         excludes: [Info.plist, VipiNotificationService.entitlements]
-      - path: Vipi/NotificationAccess.swift
-      - path: Vipi/NotificationEnvelope.swift
-      - path: Vipi/NotificationImmersion.swift
-      - path: Vipi/IncrementalWords.swift
-      - path: Vipi/ConversationLanguages.swift
-      - path: Vipi/MessageVault.swift
-      - path: Vipi/MessageJournal.swift
-      - path: Vipi/ChatFeatures.swift
-      - path: Vipi/MessageReactions.swift
-      - path: Vipi/PrivateProfileAvatar.swift
-      - path: Vipi/MediaCryptography.swift
-      - path: Vipi/MessagingCore.swift
-      - path: Vipi/SignalKeys.swift
-      - path: Vipi/VipiTrustRoot.swift
-      - path: Vipi/DurableSignalStore.swift
-      - path: Vipi/DeviceCredential.swift
-      - path: Vipi/SecurityNumber.swift
-      - path: Vipi/ConversationHistory.swift
-      - path: Vipi/ConversationStreak.swift
-      - path: Vipi/HistoryBackupCodec.swift
+      - path: Vipi/Notifications/NotificationAccess.swift
+      - path: Vipi/Notifications/NotificationEnvelope.swift
+      - path: Vipi/Notifications/NotificationImmersion.swift
+      - path: Vipi/Immersion/IncrementalWords.swift
+      - path: Vipi/Immersion/ConversationLanguages.swift
+      - path: Vipi/Chat/MessageVault.swift
+      - path: Vipi/Chat/MessageJournal.swift
+      - path: Vipi/Chat/ChatFeatures.swift
+      - path: Vipi/Chat/MessageReactions.swift
+      - path: Vipi/Media/PrivateProfileAvatar.swift
+      - path: Vipi/Crypto/MediaCryptography.swift
+      - path: Vipi/Chat/MessagingCore.swift
+      - path: Vipi/Crypto/SignalKeys.swift
+      - path: Vipi/Crypto/VipiTrustRoot.swift
+      - path: Vipi/Crypto/DurableSignalStore.swift
+      - path: Vipi/Auth/DeviceCredential.swift
+      - path: Vipi/Crypto/SecurityNumber.swift
+      - path: Vipi/Chat/ConversationHistory.swift
+      - path: Vipi/Chat/ConversationStreak.swift
+      - path: Vipi/Backup/HistoryBackupCodec.swift
     dependencies:
       - package: VipiCore
       - package: LibSignalClient
@@ -244,6 +245,9 @@ targets:
     platform: iOS
     sources:
       - path: VipiCryptoTests
+        excludes: [Resources]
+      - path: VipiCryptoTests/Resources/groups-membership-cases.json
+        buildPhase: resources
       - path: ../qa/backup/ascii.vipihistory
         buildPhase: resources
       - path: ../qa/backup/unicode.vipihistory

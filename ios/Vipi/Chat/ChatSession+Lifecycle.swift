@@ -1,0 +1,375 @@
+import Foundation
+
+extension ChatSession {
+    func openGroups(_ vault: MessageVault, core: MessagingCore) throws {
+        guard groups == nil else { return }
+        let store = GroupsStore(vault: vault)
+        groups = try GroupsSession(
+            account: vault.account, api: GroupsAPI(transport: GroupTransport(self), device: core.device), store: store,
+            crypto: GroupsCrypto(vault: vault, core: core, store: store),
+            preparePeer: { [weak self] peer in
+                guard let self, self.ready, !self.closed, !self.blockedPeers.contains(peer),
+                    !self.changedIdentities.contains(peer), let core = self.core
+                else { throw GroupsFailure.identityChanged }
+                try await self.establish(peer)
+                try await self.ensureSenderCertificate(core)
+            }, identityReview: { [weak self] peer in self?.changedIdentities.contains(peer) ?? true },
+            committed: { [weak self] message in
+                guard let self, !self.closed else { return }
+                self.translationFor(.group(message.groupID))?.warmStored(id: message.renderID) { [weak self] in
+                    self?.groups?.messageOriginal(message.id, group: message.groupID)
+                }
+            })
+    }
+    func open(_ value: ChatProfile) throws {
+        try ensureOpen()
+        if let profile, profile.id != value.id { throw AuthenticationManager.SessionFailure.accountChanged }
+        if vault == nil {
+            let store = try MessageVault(account: value.id)
+            vault = store
+            core = try MessagingCore(vault: store)
+            history = try ConversationHistory(vault: store)
+            configureActivity(store)
+            previewsOutsideApp = try store.transaction { try store.notificationConsent() != nil }
+            previewsWhileOpen = try store.transaction { try store.get("local", "foreground-previews") == Data([1]) }
+            ready = try store.transaction {
+                try store.get("local", "registered-device") == Data(core!.device.id.uuidString.lowercased().utf8)
+            }
+            hasPendingDeviceReplacement = try store.transaction {
+                try store.get("local", "replacement-consent") == Data(core!.device.id.uuidString.lowercased().utf8)
+            }
+            contacts = try store.transaction {
+                var result: [UUID: ChatProfile] = [:]
+                for key in try store.ids("contact") {
+                    guard let data = try store.get("contact", key) else { continue }
+                    let contact = try JSONDecoder().decode(ChatProfile.self, from: data)
+                    result[contact.id] = contact
+                }
+                return result
+            }
+            importedPeers = try store.transaction {
+                var result: [UUID: HistoryBackupPeer] = [:]
+                for key in try store.ids("imported-peer") {
+                    guard let bytes = try store.get("imported-peer", key) else { continue }
+                    let value = try JSONDecoder().decode(HistoryBackupPeer.self, from: bytes)
+                    result[value.id] = value
+                }
+                return result
+            }
+            changedIdentities = try store.transaction {
+                Set(try store.ids("identity-change").compactMap(UUID.init(uuidString:)))
+            }
+            blockedPeers = try store.transaction { Set(try store.ids("blocked").compactMap(UUID.init(uuidString:))) }
+        }
+        if let vault {
+            try? saveNotificationLanguage(in: vault)
+            translationOwner?.attachCache(vault)
+            for owner in translationOwners.values { owner.attachCache(vault) }
+            conversationLanguages = (try? ConversationLanguageStore(vault: vault).all()) ?? [:]
+        }
+        profile = value
+        needsProfile = false
+        try KeychainStore.save(JSONEncoder().encode(value), account: cacheKey)
+        try reload()
+        replayTranslations()
+    }
+    func openAuthenticatedProfile(_ response: AuthenticatedChatProfile) throws {
+        try open(response.profile)
+        if response.supportsGroups, let vault, let core {
+            try openGroups(vault, core: core)
+        } else {
+            closeGroups()
+        }
+    }
+    func closeGroups() {
+        groups?.close()
+        groups = nil
+    }
+    func reload() throws {
+        threads = try history?.threads() ?? []
+        revision += 1
+    }
+    func start() async {
+        guard !busy, !closed else { return }
+        busy = true
+        notice = nil
+        do {
+            let value: AuthenticatedChatProfile = try await request("GET", "/v1/me")
+            try openAuthenticatedProfile(value)
+            authenticationRecovery.authenticated()
+            try await provision()
+        } catch let error as ServiceFailure where error.code == "profile_required" {
+            closeGroups()
+            needsProfile = true
+        } catch is CancellationError {} catch { notice = Self.explanation(error) }
+        busy = false
+        if ready { await synchronize() }
+    }
+    func clearProfileNotice() {
+        notice = nil
+        lastProfileErrorCode = nil
+    }
+
+    func createProfile(username: String, name: String) async {
+        guard !busy, !closed else { return }
+        busy = true
+        notice = nil
+        lastProfileErrorCode = nil
+        var profileSaved = false
+        do {
+            let value: AuthenticatedChatProfile = try await request(
+                "PUT", "/v1/me",
+                body: body([
+                    "username": username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+                    "display_name": name
+                ]))
+            profileSaved = true
+            try openAuthenticatedProfile(value)
+            try await provision()
+        } catch is CancellationError {} catch {
+            let normalizedFailure: Error
+            if !profileSaved, let failure = error as? ServiceFailure {
+                if failure.code == "username_taken" || (failure.status == 409 && failure.code == "service_unavailable")
+                {
+                    normalizedFailure = ServiceFailure(status: failure.status, code: "username_unavailable")
+                } else if failure.status == 422 && failure.code == "service_unavailable" {
+                    normalizedFailure = ServiceFailure(status: failure.status, code: "invalid_username")
+                } else {
+                    normalizedFailure = error
+                }
+            } else {
+                normalizedFailure = error
+            }
+            lastProfileErrorCode = (normalizedFailure as? ServiceFailure)?.code
+            notice = Self.explanation(normalizedFailure)
+        }
+        busy = false
+        if ready { await synchronize() }
+    }
+    func provision() async throws {
+        guard let core, let vault else { return }
+        if !ready {
+            let replacement = try vault.transaction {
+                try vault.get("local", "replacement-consent") == Data(core.device.id.uuidString.lowercased().utf8)
+            }
+            if needsDeviceReplacement && !replacement {
+                throw ServiceFailure(status: 409, code: "device_replacement_confirmation_required")
+            }
+            let value: DeviceResult = try await request(
+                "POST", "/v1/devices",
+                body: body([
+                    "device_id": core.device.id.uuidString.lowercased(), "secret": core.device.secret,
+                    "replace_active": replacement
+                ]))
+            guard value.active, value.id == core.device.id else { throw MessageJournal.Failure.invalidMessage }
+            try vault.transaction {
+                try vault.put("local", "registered-device", Data(core.device.id.uuidString.lowercased().utf8))
+                try vault.remove("local", "replacement-consent")
+            }
+            ready = true
+            needsDeviceReplacement = false
+            needsRecentSignIn = false
+            hasPendingDeviceReplacement = false
+        }
+        if (advertisedChatDevice != core.device.id || Date().timeIntervalSince(lastChatAdvertisement) > 86400),
+            registeringChatFeatures == nil
+        {
+            registeringChatFeatures = Task { [weak self] in
+                guard let self else { return false }
+                defer { self.registeringChatFeatures = nil }
+                do {
+                    let value: MediaCapability = try await self.request(
+                        "PUT", "/v1/devices/chat-features", body: self.body(["version": 1]), device: core.device)
+                    guard self.core === core, value.version == 1 else { return false }
+                    self.advertisedChatDevice = core.device.id
+                    self.lastChatAdvertisement = Date()
+                    return true
+                } catch { return false }
+            }
+        }
+        if mediaTransport != nil, advertisedMediaDevice != core.device.id, mediaRegistration == nil {
+            mediaRegistration = Task { [weak self] in
+                guard let self else { return false }
+                defer { self.mediaRegistration = nil }
+                do {
+                    let result: MediaCapability = try await self.request(
+                        "PUT", "/v1/media/capability", body: self.body(["version": 1]), device: core.device)
+                    guard self.core === core, result.version == 1 else { return false }
+                    self.advertisedMediaDevice = core.device.id
+                    return true
+                } catch { return false }
+            }
+        }
+        try await replenish()
+    }
+    func deviceReplacementCandidate() throws -> OwnDeviceReplacement {
+        guard needsDeviceReplacement, !busy, !syncing, !historyBusy, let core else {
+            throw ServiceFailure(status: 0, code: "device_not_ready")
+        }
+        return try core.replacementCandidate()
+    }
+    func confirmDeviceReplacement(_ candidate: OwnDeviceReplacement) async throws {
+        guard needsDeviceReplacement, !busy, !syncing, !historyBusy, let core, let vault else {
+            throw ServiceFailure(status: 0, code: "device_not_ready")
+        }
+        busy = true
+        defer { busy = false }
+        events?.stop()
+        events = nil
+        try core.confirmDeviceReplacement(candidate)
+        self.core = try MessagingCore(vault: vault)
+        ready = false
+        needsDeviceReplacement = false
+        hasPendingDeviceReplacement = true
+        try reload()
+        do {
+            try await provision()
+            notice = nil
+        } catch {
+            notice = Self.explanation(error)
+            throw error
+        }
+    }
+    /// A lost response or reauthentication resumes the exact persisted candidate;
+    /// it must never create another identity or silently retry a displaced device.
+    func resumeDeviceReplacement() async throws {
+        guard hasPendingDeviceReplacement, !needsDeviceReplacement, !busy, !syncing, !historyBusy else {
+            throw ServiceFailure(status: 0, code: "device_not_ready")
+        }
+        busy = true
+        defer { busy = false }
+        do {
+            try await provision()
+            notice = nil
+        } catch {
+            notice = Self.explanation(error)
+            throw error
+        }
+    }
+    func identityLinkTarget(expectedUser: String) throws -> (accountID: UUID, device: DeviceCredential) {
+        guard userID == expectedUser, !closed, ready, !needsReauthentication, let profile, let core else {
+            throw AuthenticationManager.SessionFailure.signInRequired
+        }
+        return (profile.id, core.device)
+    }
+    func setForeground(_ active: Bool) {
+        guard active, ready, !needsReauthentication, !closed, let core, let api = api as? ServiceClient else {
+            events?.stop()
+            return
+        }
+        if events == nil {
+            let device = core.device
+            events = ForegroundEvents(
+                connect: { try await api.openEvents(device: device) },
+                hint: { [weak self] in await self?.synchronize() },
+                activity: { [weak self] in self?.peerActivityEvent($0) },
+                authorizationEnded: { [weak self] in
+                    Task { @MainActor [weak self] in
+                        guard let self, !self.closed, self.ready, self.core === core else { return }
+                        do { let _: Inventory = try await self.request("GET", "/v1/keys", device: device) } catch {
+                            if !self.closed {
+                                if !self.needsReauthentication { self.ready = false }
+                                self.notice = Self.explanation(error)
+                            }
+                        }
+                    }
+                })
+        }
+        events?.start()
+    }
+    func registerPush(token: String, environment: String) async throws {
+        guard ready, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        let _: PushResult = try await request(
+            "PUT", "/v1/devices/push",
+            body: body(["provider": "apns", "token": token, "environment": environment]), device: core.device)
+    }
+    func removePushRegistration() async throws {
+        guard ready, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        let _: PushResult = try await request("DELETE", "/v1/devices/push", device: core.device)
+    }
+
+    func close() throws {
+        registeringChatFeatures?.cancel()
+        registeringChatFeatures = nil
+        advertisedChatDevice = nil
+        mediaRegistration?.cancel()
+        mediaRegistration = nil
+        advertisedMediaDevice = nil
+        closeTranslationOwners()
+        activity?.close()
+        activity = nil
+        clearPreview()
+        previewsWhileOpen = false
+        previewsOutsideApp = false
+        messageObservers.removeAll()
+        events?.stop()
+        events = nil
+        cancelHistoryWork?()
+        cancelHistoryWork = nil
+        closed = true
+        ready = false
+        needsProfile = false
+        syncAgain = false
+        groups?.close()
+        groups = nil
+        try vault?.close()
+        vault = nil
+        core = nil
+        history = nil
+        profile = nil
+        threads = []
+        contacts = [:]
+        importedPeers = [:]
+        blockedPeers = []
+    }
+
+    func historyWork<T: Sendable>(_ operation: @escaping @Sendable (MessageVault) throws -> T) async throws -> T {
+        try ensureOpen()
+        guard !historyBusy, !syncing, !busy, let vault else { throw ServiceFailure(status: 0, code: "history_busy") }
+        historyBusy = true
+        let task = Task.detached(priority: .userInitiated) { try operation(vault) }
+        cancelHistoryWork = { task.cancel() }
+        defer {
+            historyBusy = false
+            cancelHistoryWork = nil
+            if syncAgain && !closed { Task { @MainActor [weak self] in await self?.synchronize() } }
+        }
+        let result = try await withTaskCancellationHandler(
+            operation: { try await task.value }, onCancel: { task.cancel() })
+        try ensureOpen()
+        return result
+    }
+    func exportHistory(password: String, to url: URL) async throws {
+        try await historyWork { try HistoryBackupStore.export(vault: $0, password: password, to: url) }
+    }
+    func inspectHistory(selected: URL, password: String, staged: URL) async throws -> HistoryBackupCodec.Summary {
+        try await historyWork { vault in
+            _ = try HistoryBackupStore.stage(selected, to: staged)
+            do { return try HistoryBackupCodec.inspect(url: staged, password: password, account: vault.account) } catch
+            {
+                try? FileManager.default.removeItem(at: staged)
+                throw error
+            }
+        }
+    }
+    func importHistory(staged: URL, password: String, verified: HistoryBackupCodec.Summary) async throws
+        -> HistoryBackupStore.ImportResult
+    {
+        let value = try await historyWork {
+            try HistoryBackupStore.merge(vault: $0, staged: staged, password: password, verified: verified)
+        }
+        guard let vault else { throw CancellationError() }
+        importedPeers = try vault.transaction {
+            var result: [UUID: HistoryBackupPeer] = [:]
+            for key in try vault.ids("imported-peer") {
+                guard let bytes = try vault.get("imported-peer", key) else { continue }
+                let peer = try JSONDecoder().decode(HistoryBackupPeer.self, from: bytes)
+                result[peer.id] = peer
+            }
+            return result
+        }
+        try reload()
+        replayTranslations()
+        return value
+    }
+}

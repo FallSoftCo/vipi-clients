@@ -1,0 +1,135 @@
+import Foundation
+import LibSignalClient
+
+struct NotificationEnvelope: Decodable {
+    let id: UUID
+    let peer: UUID?
+    let display_name: String?
+    let accepted_at: Double
+    let messages: [RoutedMessage.Received]
+
+    func preview(
+        grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
+        trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws -> (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?) {
+        let full = try previewWithPeer(
+            grant: grant, vault: vault, device: device, trustRoots: trustRoots, checkGrant: checkGrant)
+        return (full.sender, full.body, full.repeated, full.immersion)
+    }
+
+    func previewWithPeer(
+        grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
+        trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws -> (sender: String, body: String, repeated: Bool, immersion: NotificationImmersion?, peer: UUID) {
+        guard grant.account == vault.account, peer != grant.account,
+            messages.count <= 8, messages.allSatisfy({ !$0.hasGroupContext })
+        else { throw MessageVault.Failure.invalidRecord }
+        let idKey = id.uuidString.lowercased()
+        func checkBase() throws {
+            try self.check(grant, vault: vault, device: device, peer: peer, checkGrant: checkGrant)
+        }
+        try vault.transaction { try checkBase() }
+        let core = try MessagingCore(vault: vault, trustRoots: trustRoots)
+        guard core.device.id == device.id else { throw MessageVault.Failure.invalidRecord }
+        var resolvedPeer = peer
+        for message in messages {
+            guard message.recipient_device_id == device.id else {
+                throw MessageVault.Failure.invalidRecord
+            }
+            if let peer, let senderID = message.sender_id, senderID != peer {
+                throw MessageVault.Failure.invalidRecord
+            }
+            let outcome = try core.receiveIncoming(
+                message, account: grant.account, now: Int64(Date().timeIntervalSince1970 * 1000),
+                validate: { senderUUID in
+                    try self.check(grant, vault: vault, device: device, peer: senderUUID, checkGrant: checkGrant)
+                },
+                commitMetadata: {
+                    try vault.put("notification-sync", message.id.uuidString.lowercased(), Data([1]))
+                })
+            if message.id == id {
+                if outcome.isReceipt { throw MessageVault.Failure.invalidRecord }
+                resolvedPeer = outcome.sender
+            }
+        }
+        guard let targetPeer = resolvedPeer, targetPeer != grant.account else {
+            throw MessageVault.Failure.invalidRecord
+        }
+        let peerKey = targetPeer.uuidString.lowercased()
+        return try vault.transaction {
+            try self.check(grant, vault: vault, device: device, peer: targetPeer, checkGrant: checkGrant)
+            guard try ConversationHistory.isLatestUnread(vault, peer: targetPeer, message: id),
+                let data = try vault.get("incoming", idKey)
+            else { throw MessageVault.Failure.invalidRecord }
+            let saved = try JSONDecoder().decode(StoredChat.self, from: data)
+            guard saved.envelope.id == id, saved.envelope.sender == targetPeer,
+                saved.envelope.recipient == grant.account
+            else {
+                throw MessageVault.Failure.invalidRecord
+            }
+            struct ContactName: Decodable { let display_name: String }
+            let storedContact = try vault.get("contact", peerKey).flatMap {
+                try? JSONDecoder().decode(ContactName.self, from: $0).display_name
+            }
+            let fallbackName = try vault.get("sealed-sender-name", peerKey).map {
+                String(decoding: $0, as: UTF8.self)
+            }
+            let rawName = storedContact ?? fallbackName ?? display_name ?? String(localized: "New conversation")
+            let name = NotificationAccess.line(rawName, limit: 80)
+            let displaySender = name.isEmpty ? String(localized: "New conversation") : name
+            let text = NotificationAccess.line(saved.text)
+            guard !text.isEmpty else { throw MessageVault.Failure.invalidRecord }
+            // One bounded marker per conversation. Older messages fail the latest-unread check.
+            let fingerprint = Data(idKey.utf8)
+            let repeated = try vault.get("notification-shown", peerKey) == fingerprint
+            if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
+            let immersion = try? NotificationImmersion.plan(
+                vault: vault, peer: targetPeer, id: id, original: saved.text)
+            return (displaySender, text, repeated, immersion, targetPeer)
+        }
+    }
+
+    private func check(
+        _ grant: NotificationGrant, vault: MessageVault, device: DeviceCredential, peer: UUID?,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws {
+        guard try checkGrant() == grant, let consent = try vault.notificationConsent(),
+            consent.epoch == grant.epoch, accepted_at >= consent.since,
+            try vault.get("local", "registered-device") == Data(device.id.uuidString.lowercased().utf8),
+            try vault.get("local", "replacement-consent") == nil,
+            try vault.get("local", "initialized") != nil
+        else { throw MessageVault.Failure.invalidRecord }
+        if let peer {
+            let peerKey = peer.uuidString.lowercased()
+            guard try vault.get("blocked", peerKey) == nil,
+                try vault.get("identity-change", peerKey) == nil
+            else { throw MessageVault.Failure.invalidRecord }
+        }
+    }
+
+    func currentLanguage(
+        grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
+        checkGrant: () throws -> NotificationGrant?
+    ) throws -> NotificationLanguage? {
+        try vault.transaction {
+            let targetPeer: UUID?
+            if let peer {
+                targetPeer = peer
+            } else if let data = try vault.get("incoming", id.uuidString.lowercased()),
+                let saved = try? JSONDecoder().decode(StoredChat.self, from: data)
+            {
+                targetPeer = saved.envelope.sender
+            } else {
+                targetPeer = nil
+            }
+            guard let targetPeer else { throw MessageVault.Failure.invalidRecord }
+            try check(grant, vault: vault, device: device, peer: targetPeer, checkGrant: checkGrant)
+            guard try ConversationHistory.isLatestUnread(vault, peer: targetPeer, message: id) else {
+                throw MessageVault.Failure.invalidRecord
+            }
+            return try NotificationLanguage.current(vault: vault, peer: targetPeer)
+        }
+    }
+}

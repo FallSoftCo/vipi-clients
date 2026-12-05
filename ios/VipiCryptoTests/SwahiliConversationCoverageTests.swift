@@ -51,7 +51,8 @@ import XCTest
     func testFrozenTurnsThroughInstalledProvidersInBothModes() async throws {
         try XCTSkipUnless(
             ProcessInfo.processInfo.environment["VIPI_SWAHILI_CORPUS"] == "1",
-            "Run test-ipad-swahili-coverage.sh with the frozen AfriWOZ corpus and installed models")
+            "Run scripts/test-ios.sh --scheme Vipi --swahili-corpus with the frozen AfriWOZ corpus and installed models"
+        )
         let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
         let bytes = try Data(contentsOf: documents.appendingPathComponent("afriwoz-probe-001.json"))
         let output = documents.appendingPathComponent("swahili-conversation-modes-001.json")

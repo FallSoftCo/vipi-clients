@@ -1,0 +1,286 @@
+import Foundation
+import Observation
+@preconcurrency import Translation
+import VipiCore
+
+struct ChatMessageArrival {
+    let id: String
+    let peer: UUID?
+    let load: @MainActor () -> String?
+    init(id: String, peer: UUID? = nil, load: @escaping @MainActor () -> String?) {
+        self.id = id
+        self.peer = peer
+        self.load = load
+    }
+    /// Bounded visible/test demand. Durable production arrivals use weak-vault
+    /// loaders, so a queued account backlog never retains message bodies.
+    init(id: String, text: String, peer: UUID? = nil) { self.init(id: id, peer: peer, load: { text }) }
+}
+
+/// Internal SDK boundary shared by onboarding and conversations. Qualification
+/// may supply controlled SDK responses; the Release app constructs native defaults.
+@MainActor final class MessageTranslationServices {
+    let status: (TranslationPair) async -> LocalLanguageAvailability
+    let translate: ((String, TranslationPair) async throws -> String)?
+    let prepare: (@MainActor (TranslationPair) async throws -> Void)?
+    init(
+        status: @escaping (TranslationPair) async -> LocalLanguageAvailability = {
+            await LanguagePreparation.nativeStatus($0)
+        },
+        translate: ((String, TranslationPair) async throws -> String)? = nil,
+        prepare: (@MainActor (TranslationPair) async throws -> Void)? = nil
+    ) {
+        self.status = status
+        self.translate = translate
+        self.prepare = prepare
+    }
+    func makeOwner() -> ConversationImmersion {
+        ConversationImmersion(modelStatus: status, nativeTranslation: translate)
+    }
+    func makePreparation() -> LanguagePreparation {
+        LanguagePreparation(status: { pair in await self.status(pair) }, nativePrepare: prepare)
+    }
+}
+
+/// Ownership: Per-conversation on-device immersion coordinator owning translation
+/// requests, encrypted vault caching, resident memory budgets, and reading guides.
+/// Threading: `@MainActor @Observable`; serializes incremental vocabulary progression
+/// via `progressionTail`, bounds in-flight translation tasks by `epoch`, and offloads
+/// reading generation to `FullReadingCache`.
+/// Security: Treats translations as derivative display state only; never mutates
+/// authoritative encrypted chat records and evicts/forgets cached keys on deletion.
+@MainActor @Observable final class ConversationImmersion {
+    struct Request: Identifiable {
+        let id: UUID
+        let text: String
+        let pair: TranslationPair
+        let epoch: UUID
+        var priority: Bool = false
+    }
+    struct TranslationOutcome: Sendable, Equatable {
+        let localTranslationCalls: Int
+        let cacheHit: Bool
+        init(localTranslationCalls: Int, cacheHit: Bool = false) {
+            self.localTranslationCalls = localTranslationCalls
+            self.cacheHit = cacheHit
+        }
+    }
+    enum Phase: Equatable { case translating, ready, needsDownload, unsupported, failed, timedOut }
+    enum ProviderError: Error, Equatable {
+        case unavailable, timedOut, cancelled, modelNotReady, unsupported, preparation
+    }
+    var request: Request?
+    var availability = LocalLanguageAvailability.checking
+    var revision = 0
+    var pair = TranslationPair(source: "en", target: "es")
+    var mode = ImmersionMode.incremental
+    var lastOutcome: TranslationOutcome?
+    var epoch = UUID()
+    var otherModeGeneration: UUID?
+    var displayGeneration = UUID()
+    var closed = false
+    #if DEBUG
+    // Read-only identity/task capture for the explicitly owned root fixture.
+    // Retain the real Tasks before close clears its registry; never create work here.
+    var pendingPairQualificationClosed: Bool { closed }
+    var pendingPairQualificationTasks: [(ImmersionRequestIdentity, Task<FullMessageTranslation?, Never>)] {
+        inFlight.map { ($0.key, $0.value.1) }
+    }
+    #endif
+    var inputLanguages: [String: String] = [:]
+    var loadedInputLanguageKeys = Set<String>()
+    var translations: [ImmersionRequestIdentity: FullMessageTranslation] = [:]
+    weak var cacheVault: MessageVault?
+    let introducedWords = IntroducedWords()
+    var progressionTail: Task<Void, Never>?
+    typealias MessagePlan = MessageTranslationCache.MessagePlan
+    var transientPlans: [String: MessagePlan] = [:]
+    var residentOrder: [ImmersionRequestIdentity] = []
+    var residentCosts: [ImmersionRequestIdentity: Int] = [:]
+    let memoryCacheLimit: Int
+    let memoryCacheByteLimit: Int
+    var visibleTranslations: [ImmersionRequestIdentity: Int] = [:]
+    var phases: [ImmersionRequestIdentity: Phase] = [:]
+    var missingPairs: [TranslationPair] = []
+    var requiredPairs: [ImmersionRequestIdentity: TranslationPair] = [:]
+    var inFlight: [ImmersionRequestIdentity: (UUID, Task<FullMessageTranslation?, Never>)] = [:]
+    var pending: [Request] = []
+    var replies: [UUID: CheckedContinuation<String?, Never>] = [:]
+    var deadlines: [UUID: Task<Void, Never>] = [:]
+    var requestTimeouts: [UUID: Duration] = [:]
+    struct WarmWork {
+        let id: String
+        let load: @MainActor () -> String?
+    }
+    var warmQueue: [WarmWork] = []
+    var warmKnown = Set<String>()
+    var warmTask: Task<Void, Never>?
+    var timedOutRequests = Set<UUID>()
+    var providerFailures: [UUID: ProviderError] = [:]
+    let identify: (String) async throws -> String?
+    let customIdentify: Bool
+    let nativeTranslation: ((String, TranslationPair) async throws -> String)?
+    let modelStatus: (TranslationPair) async -> LocalLanguageAvailability
+    let fullTranslationTimeout: Duration
+    let readings: FullReadingCache
+    var readingRevision = 0
+    var readingTasks: [ImmersionRequestIdentity: (UUID, Task<Void, Never>)] = [:]
+    var swahili: [String: SwahiliTranslation] = [:]
+    var foregroundRetryExhausted: Set<ImmersionRequestIdentity> = []
+
+    init(
+        modelStatus: @escaping (TranslationPair) async -> LocalLanguageAvailability = {
+            await LanguagePreparation.nativeStatus($0)
+        },
+        fullTranslationTimeout: Duration = .seconds(30),
+        memoryCacheLimit: Int = 128,
+        memoryCacheByteLimit: Int = FullMessageBudget.residentBytes,
+        identify: ((String) async throws -> String?)? = nil,
+        nativeTranslation: ((String, TranslationPair) async throws -> String)? = nil,
+        fullReadingProducer: @escaping FullReadingCache.Producer = {
+            FullSentenceReadings.resolveDetailed($0, language: $1)
+        }
+    ) {
+        precondition(fullTranslationTimeout > .zero && fullTranslationTimeout <= .seconds(30))
+        precondition(memoryCacheLimit > 0 && memoryCacheByteLimit > 0)
+        self.memoryCacheLimit = memoryCacheLimit
+        self.memoryCacheByteLimit = memoryCacheByteLimit
+        self.modelStatus = modelStatus
+        self.fullTranslationTimeout = fullTranslationTimeout
+        self.customIdentify = identify != nil
+        self.identify = identify ?? { try await MessageLanguage().identify($0) }
+        self.nativeTranslation = nativeTranslation
+        readings = FullReadingCache(policy: FullSentenceReadings.policy, producer: fullReadingProducer)
+    }
+    func identity(messageID: String, text: String) -> ImmersionRequestIdentity {
+        .init(
+            messageID: messageID, text: text, source: pair.source, target: pair.target,
+            inputLanguage: resolvedInputLanguageOverride(for: messageID), generation: epoch)
+    }
+    func selectInputLanguage(_ language: String?, for id: String) {
+        guard !closed, language == nil || [pair.source, pair.target].contains(language!),
+            resolvedInputLanguageOverride(for: id) != language
+        else { return }
+        inputLanguages[id] = language
+        saveInputLanguageOverride(language, for: id)
+        invalidateMessage(id)
+        revision += 1
+    }
+    func toggleInputLanguage(for identity: ImmersionRequestIdentity) {
+        guard !closed else { return }
+        let current =
+            translations[identity]?.inputLanguage ?? resolvedInputLanguageOverride(for: identity.messageID)
+            ?? identity.inputLanguage ?? pair.source
+        let next = current == pair.source ? pair.target : pair.source
+        selectInputLanguage(next, for: identity.messageID)
+    }
+    func invalidateMessage(_ id: String) {
+        for key in inFlight.keys where key.messageID == id {
+            inFlight.removeValue(forKey: key)?.1.cancel()
+        }
+        for key in readingTasks.keys where key.messageID == id {
+            readingTasks.removeValue(forKey: key)?.1.cancel()
+        }
+        for key in phases.keys where key.messageID == id {
+            phases.removeValue(forKey: key)
+            requiredPairs.removeValue(forKey: key)
+        }
+        warmQueue.removeAll { $0.id == id }
+        warmKnown.remove(id)
+    }
+    func translation(for identity: ImmersionRequestIdentity) -> FullMessageTranslation? {
+        guard !closed, identity == self.identity(messageID: identity.messageID, text: identity.text) else { return nil }
+        return translations[identity]
+    }
+    func withGeneration(_ key: ImmersionRequestIdentity, _ generation: UUID) -> ImmersionRequestIdentity {
+        .init(
+            messageID: key.messageID, text: key.text, source: key.source, target: key.target,
+            inputLanguage: key.inputLanguage, generation: generation)
+    }
+    func previousModeTranslation(for key: ImmersionRequestIdentity) -> FullMessageTranslation? {
+        guard key.generation == epoch, let otherModeGeneration else { return nil }
+        return translations[withGeneration(key, otherModeGeneration)]
+    }
+    func phase(for identity: ImmersionRequestIdentity) -> Phase { phases[identity] ?? .translating }
+    func requiredPair(for identity: ImmersionRequestIdentity) -> TranslationPair { requiredPairs[identity] ?? pair }
+    func cached(_ text: String, messageID: String? = nil) -> ImmersionPresentation? {
+        translation(for: identity(messageID: messageID ?? "anonymous", text: text))?.presentation
+    }
+    func configure(pair: TranslationPair, mode: ImmersionMode = .incremental) async {
+        if !closed, self.pair == pair {
+            guard self.mode != mode else { return }
+            // Cancel stale provider/audio consumers, retaining the vocabulary and
+            // immutable message plans. Full-message display never advances them.
+            invalidateOutstanding(switchingMode: true)
+            progressionTail = nil
+        } else {
+            close()
+            closed = false
+            self.pair = pair
+        }
+        self.mode = mode
+        availability = .checking
+        revision += 1
+    }
+    func retryTransientTimeouts() {
+        guard !closed else { return }
+        var cleared = false
+        for (identity, phase) in phases where phase == .timedOut {
+            guard !foregroundRetryExhausted.contains(identity) else { continue }
+            foregroundRetryExhausted.insert(identity)
+            phases.removeValue(forKey: identity)
+            cleared = true
+        }
+        if cleared { revision += 1 }
+    }
+
+    func refreshAvailability() async {
+        let active = epoch, value = await modelStatus(pair)
+        guard !closed, active == epoch, !Task.isCancelled else { return }
+        availability = value
+        if value == .installed {
+            missingPairs.removeAll { $0 == pair }
+        }
+        var refreshedMissing: [TranslationPair] = []
+        for missing in missingPairs where await modelStatus(missing) != .installed {
+            refreshedMissing.append(missing)
+        }
+        guard !closed, active == epoch, !Task.isCancelled else { return }
+        missingPairs = refreshedMissing
+        for (identity, phase) in phases where phase == .needsDownload || phase == .unsupported || phase == .timedOut {
+            if phase == .timedOut {
+                foregroundRetryExhausted.remove(identity)
+                phases.removeValue(forKey: identity)
+                continue
+            }
+            let needed = requiredPairs[identity] ?? pair
+            if !refreshedMissing.contains(needed) {
+                phases.removeValue(forKey: identity)
+            }
+        }
+        revision += 1
+    }
+    func retry(_ identity: ImmersionRequestIdentity) {
+        guard !closed, identity == self.identity(messageID: identity.messageID, text: identity.text) else { return }
+        foregroundRetryExhausted.remove(identity)
+        inFlight.removeValue(forKey: identity)?.1.cancel()
+        phases.removeValue(forKey: identity)
+        if let vault = cacheVault {
+            try? vault.transaction { try vault.remove("full-message-translation-failure", durableKey(identity)) }
+        }
+        revision += 1
+    }
+    func close() {
+        introducedWords.close()
+        transientPlans.removeAll()
+        progressionTail = nil
+        cacheVault = nil
+        closed = true
+        invalidateOutstanding()
+        inputLanguages.removeAll()
+        loadedInputLanguageKeys.removeAll()
+        swahili.removeAll()
+        lastOutcome = nil
+        revision += 1
+    }
+}

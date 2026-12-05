@@ -1,0 +1,246 @@
+import Foundation
+import VipiCore
+
+extension ChatSession {
+    func recordIdentityChange(_ peer: UUID) throws {
+        guard let vault else { return }
+        try vault.transaction { try vault.put("identity-change", peer.uuidString.lowercased(), Data([1])) }
+        changedIdentities.insert(peer)
+    }
+    func reviewPeerIdentity(_ peer: UUID) async throws -> PeerIdentityChange {
+        guard ready, !historyBusy, let core, let vault, !blockedPeers.contains(peer) else {
+            throw ServiceFailure(status: 0, code: "device_not_ready")
+        }
+        let key = peer.uuidString.lowercased()
+        let id: UUID = try vault.transaction {
+            if let bytes = try vault.get("pending-review-claim", key),
+                let id = UUID(uuidString: String(decoding: bytes, as: UTF8.self))
+            {
+                return id
+            }
+            let id = UUID()
+            try vault.put("pending-review-claim", key, Data(id.uuidString.lowercased().utf8))
+            return id
+        }
+        do {
+            let value: ClaimedKeys = try await request(
+                "POST", "/v1/people/\(key)/keys", body: body(["request_id": id.uuidString.lowercased()]),
+                device: core.device)
+            return try core.keys.reviewReplacement(peer: peer, requestID: id, response: value)
+        } catch let error as ServiceFailure where error.status == 410 || error.code == "recipient_identity_changed" {
+            try vault.transaction { try vault.remove("pending-review-claim", key) }
+            throw error
+        }
+    }
+    func acceptPeerIdentity(_ candidate: PeerIdentityChange) async throws {
+        guard ready, !historyBusy, let core, let vault, !blockedPeers.contains(candidate.response.user_id) else {
+            throw ServiceFailure(status: 0, code: "device_not_ready")
+        }
+        let response = candidate.response, key = response.user_id.uuidString.lowercased()
+        // Server rechecks the currently active recipient before replaying this
+        // exact claim. An expired or displaced preview is never auto-retried.
+        let current: ClaimedKeys
+        do {
+            current = try await request(
+                "POST", "/v1/people/\(key)/keys",
+                body: body(["request_id": response.request_id.uuidString.lowercased()]), device: core.device)
+        } catch let error as ServiceFailure where error.status == 410 || error.code == "recipient_identity_changed" {
+            try vault.transaction { try vault.remove("pending-review-claim", key) }
+            throw error
+        }
+        guard ready, !historyBusy, self.core === core, current == response else {
+            throw DurableSignalStore.Failure.identityChanged
+        }
+        _ = try core.keys.establish(
+            peer: response.user_id, requestID: response.request_id, response: current, replacing: candidate)
+        changedIdentities.remove(response.user_id)
+        notice = nil
+        try reload()
+        await synchronize()
+    }
+    func savedFriends(matching query: String) -> [ChatProfile] {
+        guard !closed, !needsReauthentication, let account = profile?.id else { return [] }
+        var search = query.trimmingCharacters(in: .whitespacesAndNewlines)
+        let handleOnly = search.hasPrefix("@")
+        if handleOnly { search.removeFirst() }
+        return contacts.values.filter { person in
+            person.id != account && !blockedPeers.contains(person.id)
+                && (search.isEmpty || person.username.localizedStandardContains(search)
+                    || (!handleOnly && person.display_name.localizedStandardContains(search)))
+        }.sorted {
+            let order = $0.display_name.localizedStandardCompare($1.display_name)
+            return order == .orderedSame ? $0.username < $1.username : order == .orderedAscending
+        }
+    }
+
+    func savedFriend(_ peer: UUID, account: UUID) -> ChatProfile? {
+        guard !closed, !needsReauthentication, account == profile?.id, account != peer,
+            !blockedPeers.contains(peer)
+        else { return nil }
+        return contacts[peer]
+    }
+
+    func find(_ input: String) async throws -> ChatProfile {
+        guard ready, !needsReauthentication, let account = profile?.id, let core, let vault else {
+            throw ServiceFailure(status: 0, code: "device_not_ready")
+        }
+        guard let username = FriendLookupUsername.normalize(input) else {
+            throw ServiceFailure(status: 0, code: "invalid_username")
+        }
+        let value: ChatProfile = try await request("GET", "/v1/people/" + username, device: core.device)
+        guard profile?.id == account, self.vault === vault, !needsReauthentication else { throw CancellationError() }
+        guard value.id != account else { throw ServiceFailure(status: 0, code: "own_username") }
+        guard !blockedPeers.contains(value.id) else { throw ServiceFailure(status: 0, code: "contact_blocked") }
+        try vault.transaction {
+            try vault.put("contact", value.id.uuidString.lowercased(), JSONEncoder().encode(value))
+        }
+        contacts[value.id] = value
+        return value
+    }
+    func createInvitation() async throws -> URL {
+        struct Created: Decodable {
+            let url: URL
+            let expires_at: String
+        }
+        guard let account = profile?.id, ready, !needsReauthentication else { throw CancellationError() }
+        do {
+            let response: Created = try await request("POST", "/v1/invitations")
+            guard profile?.id == account, InvitationContinuation.token(in: response.url) != nil else {
+                throw ServiceFailure(status: 0, code: "invalid_response")
+            }
+            return response.url
+        } catch let failure as ServiceFailure {
+            // Historical FastAPI has no matching route and returns its default 404.
+            let missing = failure.status == 404 && ["service_unavailable", "not_found"].contains(failure.code)
+            let disabled = failure.status == 503 && failure.code == "invitations_unavailable"
+            guard missing || disabled, let profile, profile.id == account, ready, !needsReauthentication
+            else { throw failure }
+            let url = URL(string: "https://api.mambovipi.app/invite")!.appendingPathComponent(profile.username)
+            guard FriendInvitationLink.username(in: url) == profile.username else { throw failure }
+            return url
+        }
+    }
+
+    func activateInvitation(_ draft: OutgoingInvitation) async throws {
+        struct Activated: Decodable { let activated: Bool }
+        guard draft.account == userID, ready, !needsReauthentication,
+            let token = InvitationContinuation.token(in: draft.url)
+        else { throw CancellationError() }
+        let result: Activated = try await request(
+            "POST", "/v1/invitations/activate", body: body(["token": token, "owner_secret": draft.owner_secret]))
+        guard result.activated else { throw ServiceFailure(status: 0, code: "invalid_response") }
+    }
+
+    func claimInvitation(_ invite: InvitationContinuation, isCurrent: () -> Bool) async throws -> UUID {
+        struct Claimed: Decodable {
+            let inviter: ChatProfile?
+            let status: String?
+        }
+        guard invite.owner == userID, let account = profile?.id, ready, !needsReauthentication, let vault,
+            isCurrent()
+        else { throw CancellationError() }
+        let response: Claimed = try await request("POST", "/v1/invitations/claim", body: body(["token": invite.token]))
+        guard let peer = response.inviter else {
+            throw ServiceFailure(
+                status: 202, code: response.status == "awaiting_inviter" ? "awaiting_inviter" : "invalid_response")
+        }
+        guard profile?.id == account, self.vault === vault, ready, !needsReauthentication, isCurrent()
+        else { throw CancellationError() }
+        guard peer.id != account else { throw ServiceFailure(status: 0, code: "own_username") }
+        guard !blockedPeers.contains(peer.id) else { throw ServiceFailure(status: 0, code: "contact_blocked") }
+        try vault.transaction {
+            try vault.put("contact", peer.id.uuidString.lowercased(), JSONEncoder().encode(peer))
+            try ConversationHistory.ensureThread(vault, peer: peer.id)
+        }
+        contacts[peer.id] = peer
+        try reload()
+        return peer.id
+    }
+
+    func name(_ peer: UUID) -> String {
+        contacts[peer]?.display_name ?? importedPeers[peer]?.displayName ?? String(localized: "New conversation")
+    }
+    /// Display metadata is not a Signal identity assertion. One bounded pass
+    /// follows a completed inbox sync; offline and deleted peers retain history.
+    func resolveUnknownNames() async throws {
+        guard let core, let vault else { return }
+        let knownGroupPeers = groups?.groups.flatMap { $0.members.map(\.id) } ?? []
+        let candidates = Array(Set(threads.map(\.peer) + knownGroupPeers)).filter {
+            $0 != profile?.id && contacts[$0] == nil && !blockedPeers.contains($0)
+                && (nameLookupAfter[$0] ?? .distantPast) <= Date()
+        }.prefix(20)
+        for peer in candidates {
+            nameLookupAfter[peer] = Date().addingTimeInterval(300)
+            do {
+                let value: ChatProfile = try await request(
+                    "GET", "/v1/people/by-id/" + peer.uuidString.lowercased(), device: core.device)
+                guard value.id == peer, value.id != profile?.id,
+                    value.username.range(of: "^[a-z][a-z0-9_]{2,23}$", options: .regularExpression) != nil,
+                    !value.display_name.isEmpty, value.display_name.unicodeScalars.count <= 80,
+                    !value.display_name.unicodeScalars.contains(where: { CharacterSet.controlCharacters.contains($0) })
+                else { continue }
+                try vault.transaction {
+                    try vault.put("contact", peer.uuidString.lowercased(), JSONEncoder().encode(value))
+                }
+                contacts[peer] = value
+            } catch is CancellationError { throw CancellationError() } catch let error as ServiceFailure
+                where error.status == 404
+            { nameLookupAfter[peer] = Date().addingTimeInterval(3600) } catch { break }
+        }
+    }
+    func report(peer: UUID, message: ChatItem?, reason: HumanReportReason) async throws {
+        guard ready, let core, let vault else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        let report = try HumanReportStore.prepare(vault: vault, peer: peer, message: message, reason: reason)
+        if report.reported { return }
+        let reply: HumanReportReply = try await request(
+            "POST", "/v1/reports", body: JSONEncoder().encode(report.body), device: core.device)
+        guard reply.reported, reply.report_id == report.body.report_id else {
+            throw ServiceFailure(status: 0, code: "invalid_report_response")
+        }
+        try HumanReportStore.complete(vault: vault, report: report)
+    }
+    func refreshBlock(_ peer: UUID) async throws {
+        guard let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        guard !changingBlocks.contains(peer) else { return }
+        let version = blockVersions[peer, default: 0]
+        let value: BlockStatus = try await request(
+            "GET", "/v1/blocks/" + peer.uuidString.lowercased(), device: core.device)
+        guard version == blockVersions[peer, default: 0], !changingBlocks.contains(peer) else { return }
+        try recordBlock(value.blocked, peer: peer)
+    }
+    func setBlocked(_ blocked: Bool, peer: UUID) async throws {
+        guard ready, let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        guard changingBlocks.insert(peer).inserted else { throw ServiceFailure(status: 0, code: "block_in_progress") }
+        blockVersions[peer, default: 0] += 1
+        defer { changingBlocks.remove(peer) }
+        let value: BlockStatus = try await request(
+            "PUT", "/v1/blocks/" + peer.uuidString.lowercased(), body: body(["blocked": blocked]), device: core.device)
+        guard value.blocked == blocked else { throw ServiceFailure(status: 0, code: "invalid_block_response") }
+        try recordBlock(blocked, peer: peer)
+    }
+    func recordBlock(_ blocked: Bool, peer: UUID) throws {
+        guard let core else { return }
+        try core.journal.setBlocked(blocked, peer: peer)
+        if blocked { blockedPeers.insert(peer) } else { blockedPeers.remove(peer) }
+        try reload()
+    }
+    func securityNumber(_ peer: UUID) throws -> SecurityNumber? {
+        guard let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        return try core.securityNumber(peer: peer)
+    }
+    func setIdentityVerified(_ verified: Bool, peer: UUID, compared: SecurityNumber) throws {
+        guard let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        try core.setIdentityVerified(verified, peer: peer, compared: compared)
+        revision += 1
+    }
+    func claimReplyNotificationInvitation() -> Bool {
+        guard !closed, let vault, profile != nil else { return false }
+        return
+            (try? vault.transaction {
+                let key = "reply-notification-invitation-v1"
+                guard try vault.get("local", key) == nil else { return false }
+                try vault.put("local", key, Data([1]))
+                return true
+            }) ?? false
+    }
+}
