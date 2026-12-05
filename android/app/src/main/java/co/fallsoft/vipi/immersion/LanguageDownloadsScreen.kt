@@ -25,9 +25,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.app.VipiLanguage
 import co.fallsoft.vipi.app.VipiModel
-import co.fallsoft.vipi.app.languageName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch

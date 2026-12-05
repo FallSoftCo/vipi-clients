@@ -18,7 +18,6 @@ import androidx.core.graphics.ColorUtils
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.chat.ChatBubbleFrame
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.immersion.ConversationTranslation
@@ -33,8 +32,10 @@ import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.ConversationSpeech
 import co.fallsoft.vipi.speech.PlayingWord
 import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.Appearance
 import co.fallsoft.vipi.ui.VipiPalette
 import co.fallsoft.vipi.ui.VipiPalettes
+import co.fallsoft.vipi.ui.VipiTheme
 import co.fallsoft.vipi.ui.onOutgoing
 import co.fallsoft.vipi.ui.vipiPalette
 import java.io.File

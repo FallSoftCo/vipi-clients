@@ -1,59 +1,51 @@
 package co.fallsoft.vipi.immersion
 
-import android.content.ClipData
-import android.content.ClipboardManager
-import android.content.Context
-import android.os.Bundle
-import android.text.Layout
-import android.text.Spannable
-import android.text.SpannableString
-import android.text.StaticLayout
-import android.text.style.BackgroundColorSpan
-import android.view.MotionEvent
-import android.view.View
-import android.view.accessibility.AccessibilityNodeInfo
-import android.widget.TextView
+import android.animation.ValueAnimator
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.toArgb
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.customActions
-import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
-import androidx.core.view.ViewCompat
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.EmbeddedMessageVerticalPadding
-import co.fallsoft.vipi.chat.TranscriptActions
-import co.fallsoft.vipi.chat.transcriptSwipes
-import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.readings.FullMessageReadingFailure
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import co.fallsoft.vipi.speech.ConversationAutoplay
@@ -61,512 +53,7 @@ import co.fallsoft.vipi.speech.MessageSpeech
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.vipiPalette
-import kotlin.math.ceil
-
-/**
- * One state for the whole conversation content. Native inputs/navigation sit outside this gesture
- * surface; moving/scrolling cancels the held reveal.
- */
-internal class FullMessageGestures {
-    val actions = TranscriptActions()
-    var mode by mutableStateOf(ImmersionMode.NEW_WORD)
-    var reveals by mutableIntStateOf(0)
-        private set
-
-    fun showOriginal(byTouch: Boolean) {
-        if (!meaning && hasVisibleTranslation) reveals++
-        if (byTouch) held = true else accessibilityMeaning = true
-    }
-
-    var held by mutableStateOf(false)
-    var accessibilityMeaning by mutableStateOf(false)
-    var nativeScript by mutableStateOf(false)
-    val meaning: Boolean
-        get() = held || accessibilityMeaning
-
-    private val translated = mutableStateMapOf<String, Boolean>()
-    private val onscreen = mutableStateMapOf<String, Boolean>()
-    val hasVisibleTranslation
-        get() = translated.keys.any { onscreen[it] == true }
-
-    fun translated(id: String, available: Boolean) {
-        if (available) translated[id] = true else translated.remove(id)
-    }
-
-    fun visible(id: String, available: Boolean) {
-        if (available) onscreen[id] = true else onscreen.remove(id)
-    }
-
-    private data class Hit(val bounds: Rect, val play: () -> Unit)
-
-    private data class QuoteHit(val bounds: Rect, val jump: (() -> Unit)?)
-
-    private val messages = mutableMapOf<String, Hit>()
-    private val bubbleBounds = mutableMapOf<String, Rect>()
-    private val quotes = mutableMapOf<String, QuoteHit>()
-    private val alternateReadings = mutableStateMapOf<String, Boolean>()
-    private val languageToggles = mutableStateMapOf<String, () -> Unit>()
-    val canSwitchScript: Boolean
-        get() = alternateReadings.values.any { it }
-
-    val canToggleLanguage: Boolean
-        get() = languageToggles.isNotEmpty()
-
-    fun register(id: String, bounds: Rect, play: () -> Unit) {
-        messages[id] = Hit(bounds, play)
-    }
-
-    fun registerBubble(id: String, bounds: Rect) {
-        bubbleBounds[id] = bounds
-    }
-
-    fun removeBubble(id: String) {
-        bubbleBounds.remove(id)
-        quotes.remove(id)
-    }
-
-    fun registerQuote(id: String, bounds: Rect, jump: (() -> Unit)? = null) {
-        quotes[id] = QuoteHit(bounds, jump)
-    }
-
-    fun readingAvailable(id: String, available: Boolean) {
-        if (alternateReadings[id] != available) alternateReadings[id] = available
-    }
-
-    fun languageToggle(id: String, toggle: (() -> Unit)?) {
-        if (toggle == null) {
-            languageToggles.remove(id)
-        } else {
-            languageToggles[id] = toggle
-        }
-    }
-
-    fun remove(id: String) {
-        messages.remove(id)
-        alternateReadings.remove(id)
-        languageToggles.remove(id)
-        translated.remove(id)
-        onscreen.remove(id)
-    }
-
-    fun tap(position: Offset) {
-        val quote = quotes.values.lastOrNull { it.bounds.contains(position) }
-        if (quote != null) {
-            quote.jump?.invoke()
-            return
-        }
-        messages.entries
-            .lastOrNull { (id, hit) -> (bubbleBounds[id] ?: hit.bounds).contains(position) }
-            ?.value
-            ?.play
-            ?.invoke()
-    }
-
-    fun doubleTap(position: Offset) {
-        val id =
-            messages.entries
-                .lastOrNull { (entryID, hit) ->
-                    (bubbleBounds[entryID] ?: hit.bounds).contains(position)
-                }
-                ?.key ?: bubbleBounds.entries.lastOrNull { it.value.contains(position) }?.key
-        if (id != null) {
-            if (alternateReadings[id] == true) {
-                toggleScript()
-                return
-            }
-            languageToggles[id]?.let {
-                it()
-                return
-            }
-        }
-        if (canSwitchScript) toggleScript()
-    }
-
-    fun toggleScript() {
-        if (canSwitchScript) {
-            nativeScript = !nativeScript
-        }
-    }
-}
-
-@Composable
-internal fun Modifier.registerBubblePlayback(gestures: FullMessageGestures, id: String): Modifier {
-    DisposableEffect(gestures, id) { onDispose { gestures.removeBubble(id) } }
-    return onGloballyPositioned { gestures.registerBubble(id, it.boundsInWindow()) }
-}
-
-@Composable
-internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier {
-    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val haptic = LocalHapticFeedback.current
-    val reveal = stringResource(R.string.full_translation_meaning)
-    val practice =
-        stringResource(
-            if (state.mode == ImmersionMode.FULL_MESSAGES) R.string.full_message_show_translation
-            else R.string.full_translation_practice
-        )
-    val script = stringResource(R.string.full_translation_script)
-    val reading = stringResource(R.string.full_translation_reading)
-    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val density = LocalDensity.current
-    DisposableEffect(state) { onDispose { state.held = false } }
-    return transcriptSwipes(state.actions)
-        .onGloballyPositioned { coordinates = it }
-        .semantics {
-            customActions = buildList {
-                add(
-                    CustomAccessibilityAction(reveal) {
-                        state.showOriginal(byTouch = false)
-                        true
-                    }
-                )
-                add(
-                    CustomAccessibilityAction(practice) {
-                        state.accessibilityMeaning = false
-                        state.held = false
-                        true
-                    }
-                )
-                if (state.canSwitchScript)
-                    add(
-                        CustomAccessibilityAction(if (state.nativeScript) reading else script) {
-                            state.toggleScript()
-                            true
-                        }
-                    )
-            }
-        }
-        .pointerInput(state, rtl, state.canSwitchScript, state.canToggleLanguage) {
-            val doubleTapEnabled = state.canSwitchScript || state.canToggleLanguage
-            detectTapGestures(
-                onPress = {
-                    try {
-                        tryAwaitRelease()
-                    } finally {
-                        state.held = false
-                    }
-                },
-                onLongPress = { point ->
-                    state.showOriginal(byTouch = true)
-                    coordinates
-                        ?.takeIf { it.isAttached }
-                        ?.let { coords ->
-                            val windowPoint = coords.localToWindow(point)
-                            val hit = state.actions.hitReactionCornerAt(windowPoint, rtl, density)
-                            if (hit != null) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                                hit.actions()
-                            } else if (state.actions.overlay != null) {
-                                state.actions.overlay = null
-                            }
-                        }
-                },
-                onDoubleTap =
-                    if (doubleTapEnabled) {
-                        { point ->
-                            val windowPoint =
-                                coordinates?.takeIf { it.isAttached }?.localToWindow(point)
-                            if (windowPoint != null) state.doubleTap(windowPoint)
-                            else if (state.canSwitchScript) state.toggleScript()
-                        }
-                    } else null,
-                // detectTapGestures delays this until the double-tap window only
-                // when double-tap script or language switching is active.
-                onTap = { point ->
-                    if (state.actions.overlay != null) {
-                        state.actions.overlay = null
-                    }
-                    coordinates
-                        ?.takeIf { it.isAttached }
-                        ?.let { state.tap(it.localToWindow(point)) }
-                },
-            )
-        }
-}
-
-/**
- * One native paragraph with inline practice ranges. Reserve the largest real source/script/reading
- * layout so gestures do not move rows.
- */
-internal class FullMessageTextView(context: Context) : TextView(context) {
-    private var faces = emptyList<String>()
-    private var rawOriginal = ""
-    private var paintedRanges = emptyList<IntRange>()
-    private var paintedColor = 0
-    private var paintedInk = 0
-    private var activePaint: BackgroundColorSpan? = null
-    private var activeInk: android.text.style.ForegroundColorSpan? = null
-    var highlightedWord: IntRange? = null
-        private set
-
-    private var activeColors: Pair<Int, Int>? = null
-    var play: (() -> Unit)? = null
-    val originalMessage: String
-        get() = rawOriginal
-
-    var playing = false
-    var fullMode = false
-    var showingNativeScript = false
-    var readingUnavailable = false
-        set(value) {
-            if (field != value) {
-                field = value
-                ViewCompat.setStateDescription(
-                    this,
-                    if (value) context.getString(R.string.lookup_reading_unavailable) else null,
-                )
-            }
-        }
-
-    var reveal: (() -> Unit)? = null
-    var practice: (() -> Unit)? = null
-    var script: (() -> Unit)? = null
-    var switchLanguage: (() -> Unit)? = null
-
-    init {
-        setTextSize(android.util.TypedValue.COMPLEX_UNIT_SP, 18f)
-        includeFontPadding = false
-        setLineSpacing(5 * resources.displayMetrics.density, 1f)
-        setPadding(0, 0, 0, 0)
-        textDirection = View.TEXT_DIRECTION_FIRST_STRONG
-        setTextIsSelectable(false)
-        isClickable = false
-        isLongClickable = false
-        importantForAccessibility = View.IMPORTANT_FOR_ACCESSIBILITY_YES
-        layoutParams =
-            android.view.ViewGroup.LayoutParams(
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-                android.view.ViewGroup.LayoutParams.WRAP_CONTENT,
-            )
-    }
-
-    fun bind(
-        displayed: String,
-        original: String,
-        variants: List<String>,
-        color: Int,
-        accessibilityContext: String? = null,
-        highlights: List<IntRange> = emptyList(),
-        highlightColor: Int = 0,
-        spoken: IntRange? = null,
-        spokenColor: Int = 0,
-        spokenInk: Int = color,
-        highlightInk: Int = color,
-    ) {
-        rawOriginal = original
-        val next = variants.distinct()
-        if (faces != next) {
-            faces = next
-            requestLayout()
-        }
-        setTextColor(color)
-        if (
-            text.toString() != displayed ||
-                paintedRanges != highlights ||
-                paintedColor != highlightColor ||
-                paintedInk != highlightInk
-        ) {
-            paintedRanges = highlights
-            paintedColor = highlightColor
-            paintedInk = highlightInk
-            activePaint = null
-            activeInk = null
-            highlightedWord = null
-            setText(
-                SpannableString(displayed).apply {
-                    highlights.forEach { range ->
-                        require(range.first >= 0 && range.last < length)
-                        setSpan(
-                            BackgroundColorSpan(highlightColor),
-                            range.first,
-                            range.last + 1,
-                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                        )
-                        setSpan(
-                            android.text.style.ForegroundColorSpan(highlightInk),
-                            range.first,
-                            range.last + 1,
-                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                        )
-                    }
-                },
-                BufferType.SPANNABLE,
-            )
-            requestLayout()
-        }
-        val visible = spoken?.takeIf {
-            !it.isEmpty() && it.first >= 0 && it.last < displayed.length
-        }
-        if (visible != highlightedWord || activeColors != (spokenColor to spokenInk)) {
-            val styled = text as? Spannable
-            activePaint?.let { styled?.removeSpan(it) }
-            activeInk?.let { styled?.removeSpan(it) }
-            highlightedWord = visible
-            activeColors = spokenColor to spokenInk
-            if (visible != null && styled != null) {
-                activePaint =
-                    BackgroundColorSpan(spokenColor).also {
-                        styled.setSpan(
-                            it,
-                            visible.first,
-                            visible.last + 1,
-                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                        )
-                    }
-                activeInk =
-                    android.text.style.ForegroundColorSpan(spokenInk).also {
-                        styled.setSpan(
-                            it,
-                            visible.first,
-                            visible.last + 1,
-                            Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
-                        )
-                    }
-            }
-            invalidate()
-        }
-        contentDescription =
-            listOfNotNull(displayed, accessibilityContext?.takeIf { it.isNotBlank() })
-                .joinToString(". ")
-    }
-
-    // The enclosing Compose surface owns all pointer arbitration, including
-    // blank background. Native accessibility actions remain available.
-    override fun onTouchEvent(event: MotionEvent): Boolean = false
-
-    override fun onMeasure(widthMeasureSpec: Int, heightMeasureSpec: Int) {
-        val available =
-            (View.MeasureSpec.getSize(widthMeasureSpec) - totalPaddingLeft - totalPaddingRight)
-                .coerceAtLeast(1)
-        val desired =
-            ceil(faces.maxOfOrNull { Layout.getDesiredWidth(it, paint).toDouble() } ?: 1.0)
-                .toInt()
-                .coerceAtLeast(1)
-        val width =
-            if (View.MeasureSpec.getMode(widthMeasureSpec) == View.MeasureSpec.EXACTLY) available
-            else minOf(available, desired)
-        super.onMeasure(
-            View.MeasureSpec.makeMeasureSpec(
-                width + totalPaddingLeft + totalPaddingRight,
-                View.MeasureSpec.EXACTLY,
-            ),
-            heightMeasureSpec,
-        )
-        val contentWidth = (measuredWidth - totalPaddingLeft - totalPaddingRight).coerceAtLeast(1)
-        val maximum =
-            faces.maxOfOrNull { value ->
-                StaticLayout.Builder.obtain(value, 0, value.length, paint, contentWidth)
-                    .setIncludePad(false)
-                    .setLineSpacing(lineSpacingExtra, lineSpacingMultiplier)
-                    .setUseLineSpacingFromFallbacks(isFallbackLineSpacing)
-                    .setBreakStrategy(breakStrategy)
-                    .setHyphenationFrequency(hyphenationFrequency)
-                    .build()
-                    .height
-            } ?: measuredHeight
-        setMeasuredDimension(
-            measuredWidth,
-            maxOf(measuredHeight, maximum + totalPaddingTop + totalPaddingBottom),
-        )
-    }
-
-    override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
-        super.onInitializeAccessibilityNodeInfo(info)
-        if (info.contentDescription == null) info.contentDescription = contentDescription
-        info.isClickable = play != null
-        if (play != null)
-            info.addAction(
-                AccessibilityNodeInfo.AccessibilityAction(
-                    AccessibilityNodeInfo.ACTION_CLICK,
-                    context.getString(
-                        if (playing) R.string.action_stop
-                        else if (fullMode) R.string.lookup_play_message
-                        else R.string.full_translation_play
-                    ),
-                )
-            )
-        info.addAction(
-            AccessibilityNodeInfo.AccessibilityAction(
-                REVEAL,
-                context.getString(R.string.full_translation_meaning),
-            )
-        )
-        info.addAction(
-            AccessibilityNodeInfo.AccessibilityAction(
-                PRACTICE,
-                context.getString(
-                    if (fullMode) R.string.full_message_show_translation
-                    else R.string.full_translation_practice
-                ),
-            )
-        )
-        if (script != null)
-            info.addAction(
-                AccessibilityNodeInfo.AccessibilityAction(
-                    SCRIPT,
-                    context.getString(
-                        if (showingNativeScript) R.string.full_translation_reading
-                        else R.string.full_translation_script
-                    ),
-                )
-            )
-        else if (switchLanguage != null)
-            info.addAction(
-                AccessibilityNodeInfo.AccessibilityAction(
-                    LANGUAGE,
-                    context.getString(R.string.full_translation_switch_language),
-                )
-            )
-        info.addAction(
-            AccessibilityNodeInfo.AccessibilityAction(
-                AccessibilityNodeInfo.ACTION_COPY,
-                context.getString(R.string.full_translation_copy_original),
-            )
-        )
-    }
-
-    override fun performAccessibilityAction(action: Int, arguments: Bundle?): Boolean {
-        when (action) {
-            AccessibilityNodeInfo.ACTION_CLICK -> {
-                val callback = play ?: return false
-                callback()
-                return true
-            }
-            REVEAL -> {
-                reveal?.invoke()
-                return true
-            }
-            PRACTICE -> {
-                practice?.invoke()
-                return true
-            }
-            SCRIPT -> {
-                val callback = script ?: return false
-                callback()
-                return true
-            }
-            LANGUAGE -> {
-                val callback = switchLanguage ?: return false
-                callback()
-                return true
-            }
-            AccessibilityNodeInfo.ACTION_COPY -> {
-                context
-                    .getSystemService(ClipboardManager::class.java)
-                    .setPrimaryClip(ClipData.newPlainText("", rawOriginal))
-                return true
-            }
-        }
-        return super.performAccessibilityAction(action, arguments)
-    }
-
-    companion object {
-        private const val REVEAL = 0x02010001
-        private const val PRACTICE = 0x02010002
-        private const val SCRIPT = 0x02010003
-        private const val LANGUAGE = 0x02010004
-    }
-}
+import kotlin.math.abs
 
 @Composable
 internal fun FullMessageBubble(
@@ -578,12 +65,12 @@ internal fun FullMessageBubble(
     accessibilityContext: String? = null,
     previewOriginal: Boolean = false,
     lesson: FullMessageTranslation? = null,
-    horizontalPadding: androidx.compose.ui.unit.Dp = 15.dp,
-    topPadding: androidx.compose.ui.unit.Dp = EmbeddedMessageVerticalPadding,
-    bottomPadding: androidx.compose.ui.unit.Dp = EmbeddedMessageVerticalPadding,
+    horizontalPadding: Dp = 15.dp,
+    topPadding: Dp = EmbeddedMessageVerticalPadding,
+    bottomPadding: Dp = EmbeddedMessageVerticalPadding,
     metadata: @Composable () -> Unit,
 ) {
-    val visibleTextPx = with(androidx.compose.ui.platform.LocalDensity.current) { 12.dp.toPx() }
+    val visibleTextPx = with(LocalDensity.current) { 12.dp.toPx() }
     val speech = audio.speech
     val state = translation.state(id, text)
     val value = lesson ?: state?.value
@@ -644,7 +131,7 @@ internal fun FullMessageBubble(
         value?.takeIf { it.mode == ImmersionMode.FULL_MESSAGES }
             ?: prepared[ImmersionMode.FULL_MESSAGES]
     val paired = shallow != null && deep != null
-    val animateMode = paired && android.animation.ValueAnimator.areAnimatorsEnabled()
+    val animateMode = paired && ValueAnimator.areAnimatorsEnabled()
     val targetDepth = if (targetMode == ImmersionMode.FULL_MESSAGES) 1f else 0f
     val depth =
         animateFloatAsState(
@@ -710,14 +197,10 @@ internal fun FullMessageBubble(
         translation.retain(id, text)
         onDispose { translation.release(id, text) }
     }
-    DisposableEffect(gestures, id) {
-        onDispose { gestures.remove(id) }
-    }
+    DisposableEffect(gestures, id) { onDispose { gestures.remove(id) } }
     Column(
         Modifier.widthIn(max = 520.dp)
-            .onGloballyPositioned {
-                gestures.register(id, it.boundsInWindow()) { play() }
-            }
+            .onGloballyPositioned { gestures.register(id, it.boundsInWindow()) { play() } }
             .drawWithContent {
                 drawContent()
                 if (speech.activeMessage == id || audio.manualMessage == id)
@@ -773,7 +256,7 @@ internal fun FullMessageBubble(
                     .graphicsLayer {
                         alpha =
                             if (animateMode && !showingMeaning)
-                                .72f + .28f * kotlin.math.abs(2f * depth.value - 1f)
+                                .72f + .28f * abs(2f * depth.value - 1f)
                             else 1f
                     },
             update = { view ->
@@ -873,6 +356,6 @@ internal fun FullMessageBubble(
                 color = MaterialTheme.colorScheme.error,
             )
         }
-        Box(Modifier.align(androidx.compose.ui.Alignment.End)) { metadata() }
+        Box(Modifier.align(Alignment.End)) { metadata() }
     }
 }

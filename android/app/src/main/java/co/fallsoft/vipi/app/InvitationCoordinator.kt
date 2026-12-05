@@ -1,0 +1,220 @@
+package co.fallsoft.vipi.app
+
+import android.content.Context
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.auth.FriendInvitationLink
+import co.fallsoft.vipi.auth.PendingInvitation
+import co.fallsoft.vipi.auth.friendInviteText
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.transport.ServiceClient
+import co.fallsoft.vipi.transport.ServiceFailure
+import java.time.Instant
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Coordinates incoming friend invitation links, Play Install Referrer tokens, pre-signup outgoing
+ * invitation drafts, and post-sign-in activation against the active [ChatSession].
+ */
+internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
+    val token = FriendInvitationLink.token(url)
+    val username = FriendInvitationLink.username(url)
+    if (token == null && username == null) return false
+    if (deletion.active) return true
+    notificationPeer = null
+    notificationRequested = false
+    persistPendingInvitation(token?.let { PendingInvitation(it, authentication.userID) })
+    invitationError = null
+    invitationUsername = username
+    prefs
+        .edit()
+        .putBoolean("inviteReferrerRead", true)
+        .putString("invitationUsername", username)
+        .commit()
+    when {
+        token != null ->
+            navigateToScreen(
+                if (chat?.needsProfile == true && chat?.userID == authentication.userID)
+                    Screen.PROFILE
+                else Screen.HOME
+            )
+        authentication.userID == null -> navigateToScreen(Screen.HOME)
+        chat?.ready == true && chat?.userID == authentication.userID ->
+            navigateToScreen(Screen.NEW_CHAT)
+    }
+    return true
+}
+
+internal suspend fun VipiModel.consumeInstallReferrerInvitation(read: suspend () -> String?) {
+    if (prefs.getBoolean("inviteReferrerRead", false) || deletion.active) return
+    val raw =
+        try {
+            read()
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            return
+        } ?: return
+    // A direct link can arrive while the Play Store connection is pending.
+    if (prefs.getBoolean("inviteReferrerRead", false) || deletion.active) return
+    val token = FriendInvitationLink.referrerToken(raw)
+    if (token != null && pendingInvitation == null && invitationUsername == null)
+        acceptFriendInvitationUrl("https://api.mambovipi.app/invite/join/$token")
+    else prefs.edit().putBoolean("inviteReferrerRead", true).apply()
+}
+
+internal fun VipiModel.persistPendingInvitation(next: PendingInvitation?) {
+    if (next == pendingInvitation) return
+    if (next == null) {
+        waitingForInviter = false
+        inviteRecords.remove("pending-invitation")
+    } else inviteRecords.write("pending-invitation", next.json())
+    pendingInvitation = next
+}
+
+internal suspend fun VipiModel.drivePendingInvitation() {
+    val account = authentication.userID ?: return
+    if (deletion.active) return
+    chat
+        ?.takeIf { it.userID == account && it.ready && !it.needsReauthentication }
+        ?.let { activateOutgoingInvitationDrafts(it) }
+    val pending = pendingInvitation ?: return
+    if (pending.owner != null && pending.owner != account) {
+        persistPendingInvitation(null)
+        invitationError = null
+        return
+    }
+    if (pending.owner == null) persistPendingInvitation(pending.copy(owner = account))
+    val active = chat ?: return
+    if (
+        active.userID != account ||
+            !active.ready ||
+            active.needsReauthentication ||
+            active.needsDeviceRecovery ||
+            active.needsProfile ||
+            active.busy ||
+            active.profile == null ||
+            screen != Screen.HOME ||
+            claimingInvitation ||
+            invitationError != null
+    )
+        return
+
+    fun current() =
+        !deletion.active &&
+            authentication.userID == account &&
+            chat === active &&
+            pendingInvitation?.token == pending.token &&
+            pendingInvitation?.owner == account
+
+    claimingInvitation = true
+    try {
+        val inviter = pending.inviter ?: pollForInviter(active, pending.token, ::current) ?: return
+        if (!current()) return
+        persistPendingInvitation(PendingInvitation(pending.token, account, inviter))
+        active.saveInvitedFriend(inviter)
+        openDirectConversation(inviter.id)
+        persistPendingInvitation(null)
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        if (!current()) return
+        when {
+            failure is ServiceFailure &&
+                failure.status == 404 &&
+                failure.code == "invite_unavailable" -> {
+                persistPendingInvitation(null)
+                invitationError = R.string.invitation_unavailable
+            }
+            active.needsReauthentication || active.needsDeviceRecovery -> Unit
+            else -> invitationError = R.string.invitation_try_again
+        }
+    } finally {
+        claimingInvitation = false
+    }
+}
+
+private suspend fun VipiModel.pollForInviter(
+    active: ChatSession,
+    token: String,
+    current: () -> Boolean,
+): ChatProfile? {
+    repeat(8) {
+        if (!current()) return null
+        active.claimInvitation(token)?.let {
+            return it
+        }
+        waitingForInviter = true
+        delay(15_000)
+    }
+    return null
+}
+
+private fun VipiModel.readOutgoingInvitations(): List<JSONObject> {
+    val items =
+        inviteRecords.read("outgoing-invitations")?.optJSONArray("items") ?: return emptyList()
+    val now = Instant.now()
+    return (0 until items.length()).map(items::getJSONObject).filter {
+        runCatching { Instant.parse(it.getString("expires_at")).isAfter(now) }.getOrDefault(false)
+    }
+}
+
+private fun VipiModel.writeOutgoingInvitations(items: List<JSONObject>) {
+    inviteRecords.write("outgoing-invitations", JSONObject().put("items", JSONArray(items)))
+}
+
+internal suspend fun VipiModel.mintOnboardingInvitationText(context: Context): String {
+    if (chat?.ready == true && chat?.profile != null && chat?.userID == authentication.userID)
+        return mintPersonalInvitationText(context)
+    check(readOutgoingInvitations().size < 4)
+    val draft =
+        try {
+            ServiceClient(authentication, "").draftInvitation()
+        } catch (failure: ServiceFailure) {
+            if (failure.code in setOf("invitation_endpoint_missing", "invitations_unavailable"))
+                return mamboShareMessage(context)
+            throw failure
+        }
+    val url = draft.getString("url")
+    require(FriendInvitationLink.token(url) != null)
+    require(Instant.parse(draft.getString("expires_at")).isAfter(Instant.now()))
+    writeOutgoingInvitations(readOutgoingInvitations() + draft)
+    return context.getString(R.string.onboarding_personal_invite, url)
+}
+
+internal suspend fun VipiModel.activateOutgoingInvitationDrafts(active: ChatSession) {
+    val account = active.userID
+    fun current() = !deletion.active && authentication.userID == account && chat === active
+    val drafts = readOutgoingInvitations()
+    if (drafts.isEmpty() || !current()) return
+    drafts.filterNot { it.has("account") }.forEach { it.put("account", account) }
+    writeOutgoingInvitations(drafts)
+    for (draft in drafts.filter { it.optString("account") == account }) {
+        if (!current()) return
+        val url = draft.getString("url")
+        val token = FriendInvitationLink.token(url) ?: continue
+        try {
+            active.activateInvitation(token, draft.getString("owner_secret"))
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (failure !is ServiceFailure || failure.code != "invite_unavailable") return
+        }
+        if (!current()) return
+        writeOutgoingInvitations(readOutgoingInvitations().filter { it.getString("url") != url })
+    }
+}
+
+internal suspend fun VipiModel.mintPersonalInvitationText(context: Context): String {
+    val active = requireNotNull(chat)
+    val owner = requireNotNull(active.profile)
+    check(active.userID == authentication.userID)
+    val url = active.mintInvitation()
+    check(
+        active === chat && active.userID == authentication.userID && active.profile?.id == owner.id
+    )
+    return friendInviteText(context, owner.username, url)
+}

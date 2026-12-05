@@ -8,9 +8,14 @@ import org.signal.libsignal.protocol.ecc.ECPublicKey
 import org.signal.libsignal.protocol.groups.state.SenderKeyRecord
 import org.signal.libsignal.protocol.state.*
 
-/**
- * Every callback requires the caller's MessageVault transaction. No mutable cache survives
- * rollback. Identity changes fail closed in both directions.
+/*
+ * DurableSignalStore — libsignal SignalProtocolStore backed directly by MessageVault.
+ *
+ * Ownership: Stores local identity key pair, registration ID, sessions, prekeys, signed prekeys,
+ * Kyber prekeys, and sender keys inside the caller's active vault transaction.
+ * Threading/persistence: Zero in-memory mutable cache survives SQLite rollback.
+ * Security/failure invariants: Peer identity key changes fail closed in both send and receive
+ * directions until explicit user verification/recovery commits the new identity.
  */
 internal class DurableSignalStore(val vault: MessageVault) : SignalProtocolStore {
     init {

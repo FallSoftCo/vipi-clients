@@ -16,9 +16,15 @@ import org.signal.libsignal.protocol.kem.KEMKeyType
 import org.signal.libsignal.protocol.kem.KEMPublicKey
 import org.signal.libsignal.protocol.state.*
 
-/**
- * Private keys and an exact upload retry are committed before any HTTP request. No networking
- * occurs inside the vault transaction.
+/*
+ * SignalKeys — prekey publication, X3DH/PQXDH session establishment, and peer key recovery.
+ *
+ * Ownership: Generates Curve25519/Kyber prekey bundles, caches sender certificates, establishes
+ * pairwise sessions, and computes/commits recovery safety previews against DurableSignalStore.
+ * Threading/persistence: Private keys and exact upload retry payloads are durably committed to
+ * MessageVault before any HTTP publication; no networking occurs inside vault transactions.
+ * Security/failure invariants: Strict base64/length validation on all remote key bundles; identity
+ * replacement requires an explicit confirmed RecoveryPreview bound to a pending request ID.
  */
 internal class SignalKeys(private val store: DurableSignalStore) {
     private val vault

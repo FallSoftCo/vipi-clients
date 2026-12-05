@@ -24,9 +24,15 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
-/**
- * Private durable ciphertext and explicitly requested verified playback files. Callers commit a
- * prepared manifest into the encrypted draft before networking.
+/*
+ * AttachmentRepository — account-scoped encrypted media staging, upload, download, and playback cache.
+ *
+ * Ownership: Prepares photo/video/voice attachments into AES-GCM encrypted blobs under app-private
+ * storage, uploads/downloads ciphertext via CiphertextTransport, and verifies digests before open.
+ * Threading/persistence: Performs file/crypto/network I/O on Dispatchers.IO; callers commit
+ * prepared manifests into the encrypted draft journal before any network upload begins.
+ * Security/failure invariants: Plaintext media is never written to shared storage; downloaded
+ * blobs verify authenticated ciphertext and SHA-256 digests before producing short-lived playback files.
  */
 internal class AttachmentRepository(
     private val context: Context,

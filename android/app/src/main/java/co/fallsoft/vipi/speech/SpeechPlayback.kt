@@ -15,10 +15,10 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.app.languageName
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.debug.MessageAudioQualification
 import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.languageName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -31,6 +31,16 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
+/*
+ * SpeechPlayback — conversation audio focus, utterance queue, and word-highlight playback controller.
+ *
+ * Ownership: Coordinates LocalSpeech / SwahiliSpeech rendering with PcmSpeechPlayer, AudioFocus,
+ * noisy-audio disconnect receivers, and Compose playback/highlighting state.
+ * Threading/persistence: Exposes main-thread Compose state while prefetching/rendering off-main;
+ * holds no persistent disk state beyond PrivateSpeechCache.
+ * Security/failure invariants: Always releases AudioFocus and tears down BroadcastReceivers and
+ * active AudioTrack playback on stop()/close() or background transition.
+ */
 enum class SpeechState {
     PREPARING,
     READY,

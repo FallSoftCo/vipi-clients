@@ -24,9 +24,17 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
+/*
+ * LocalSpeech — offline Android TextToSpeech synthesis engine and WAV/PCM rendering pipeline.
+ *
+ * Ownership: Manages TTS engine initialization, offline voice selection, utterance synthesis to
+ * private temporary audio files, and chunked speech timing marks.
+ * Threading/persistence: Serializes TTS synthesis behind a coroutine Mutex on IO/background
+ * threads; deletes transient rendered audio files on error/close.
+ * Security/failure invariants: Rejects network-only TTS voices (OfflineVoiceUnavailable) so
+ * decrypted message text never leaves the device for cloud speech synthesis.
+ */
 class OfflineVoiceUnavailable(val language: String) : Exception("Offline voice unavailable")
-
-data class SpeechMark(val start: Int, val end: Int, val frame: Int)
 
 data class RenderedSpeech(
     val file: File,
@@ -581,87 +589,5 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
     override fun close() {
         memoryCache.evictAll()
         cache.close()
-    }
-}
-
-internal data class PcmWave(
-    val sampleRate: Int,
-    val channels: Int,
-    val samples: ByteArray,
-    val marks: List<SpeechMark> = emptyList(),
-) {
-    val durationMs
-        get() = samples.size * 1000.0 / (sampleRate * channels * 2)
-
-    fun write(file: File) {
-        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
-        // An optional private RIFF chunk stores offsets only, atomically with its PCM.
-        val cues =
-            ByteBuffer.allocate(if (marks.isEmpty()) 0 else 8 + marks.size * 12)
-                .order(ByteOrder.LITTLE_ENDIAN)
-        if (marks.isNotEmpty()) {
-            cues.put("vwr1".toByteArray()).putInt(marks.size * 12)
-            marks.forEach { cues.putInt(it.start).putInt(it.end).putInt(it.frame) }
-        }
-        header
-            .put("RIFF".toByteArray())
-            .putInt(36 + samples.size + cues.capacity())
-            .put("WAVEfmt ".toByteArray())
-            .putInt(16)
-            .putShort(1)
-            .putShort(channels.toShort())
-            .putInt(sampleRate)
-            .putInt(sampleRate * channels * 2)
-            .putShort((channels * 2).toShort())
-            .putShort(16)
-            .put("data".toByteArray())
-            .putInt(samples.size)
-        file.outputStream().use {
-            it.write(header.array())
-            it.write(samples)
-            it.write(cues.array())
-        }
-    }
-
-    companion object {
-        fun read(file: File): PcmWave {
-            require(file.length() in 44..33_554_432)
-            val bytes = file.readBytes()
-            val b = ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN)
-            require(String(bytes, 0, 4) == "RIFF" && String(bytes, 8, 4) == "WAVE")
-            val marks = mutableListOf<SpeechMark>()
-            var offset = 12
-            var rate = 0
-            var channels = 0
-            var data: ByteArray? = null
-            while (offset + 8 <= bytes.size) {
-                val kind = String(bytes, offset, 4)
-                val size = b.getInt(offset + 4)
-                require(size >= 0 && size <= bytes.size - offset - 8)
-                if (kind == "fmt ") {
-                    require(
-                        size >= 16 &&
-                            b.getShort(offset + 8).toInt() == 1 &&
-                            b.getShort(offset + 22).toInt() == 16
-                    )
-                    channels = b.getShort(offset + 10).toInt()
-                    rate = b.getInt(offset + 12)
-                    require(channels in 1..2 && rate in 8_000..96_000)
-                } else if (kind == "data") data = bytes.copyOfRange(offset + 8, offset + 8 + size)
-                else if (kind == "vwr1" && size % 12 == 0 && size <= 12 * 65_536) {
-                    for (at in offset + 8 until offset + 8 + size step 12) marks +=
-                        SpeechMark(b.getInt(at), b.getInt(at + 4), b.getInt(at + 8))
-                }
-                offset += 8 + size + size % 2
-            }
-            require(
-                rate > 0 &&
-                    channels > 0 &&
-                    data != null &&
-                    data.isNotEmpty() &&
-                    data.size % (channels * 2) == 0
-            )
-            return PcmWave(rate, channels, data, marks)
-        }
     }
 }

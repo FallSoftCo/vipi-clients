@@ -13,6 +13,15 @@ import java.util.Base64
 import java.util.UUID
 import org.json.JSONObject
 
+/*
+ * MessageJournal — durable direct-message outbox, inbox, draft, and receipt ledger.
+ *
+ * Ownership: Tracks outgoing drafts, encrypted envelopes, delivered incoming records, thread
+ * unread counters, and pending server/sealed receipts inside MessageVault.
+ * Threading/persistence: Every state transition executes inside an atomic MessageVault transaction.
+ * Security/failure invariants: Durable inbox commit and receipt enqueue happen atomically before
+ * any remote acknowledgement; duplicate envelope IDs are rejected or idempotently deduplicated.
+ */
 internal data class ChatEnvelope(
     val id: UUID,
     val sender: UUID,

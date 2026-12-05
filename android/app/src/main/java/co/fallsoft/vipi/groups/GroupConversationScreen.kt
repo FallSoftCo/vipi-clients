@@ -1,0 +1,483 @@
+package co.fallsoft.vipi.groups
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.consumeWindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.BottomAnchoredTimeline
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ConversationHeader
+import co.fallsoft.vipi.chat.MessageActionDraft
+import co.fallsoft.vipi.chat.MessageReactionOverlayHost
+import co.fallsoft.vipi.chat.streakCounts
+import co.fallsoft.vipi.immersion.ChatGesturesFloatingBanner
+import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
+import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.FullMessageGestureCue
+import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.HoldEducation
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.fullMessageGestures
+import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
+import java.util.UUID
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.distinctUntilChanged
+
+@Composable
+internal fun GroupConversationScreen(
+    session: GroupsSession,
+    groupID: UUID,
+    people: List<ChatProfile>,
+    translation: ConversationTranslation,
+    source: String,
+    target: String,
+    defaultTarget: String,
+    targetUsesDefault: Boolean,
+    changeMode: (ImmersionMode) -> Unit,
+    onLanguage: (String) -> Unit,
+    onUseDefaultLanguage: () -> Unit,
+    onInfo: () -> Unit,
+    onBack: () -> Unit,
+    downloadsEnabled: Boolean = true,
+) {
+    val revision = session.revision
+    val group = session.group(groupID)
+    val messages = session.messages(groupID)
+    var text by
+        remember(session.account, groupID) { mutableStateOf(session.preferences(groupID).draft) }
+    val ref = remember(groupID) { ConversationRef.Group(groupID) }
+    val draftActions = remember(session, ref) { MessageActionDraft(session.store.vault, ref) }
+    val inputFocus = remember(groupID) { FocusRequester() }
+    val self = stringResource(R.string.message_self)
+    val unknown = stringResource(R.string.message_unknown_author)
+    var actionError by remember(groupID) { mutableStateOf(false) }
+    var highlight by remember(groupID) { mutableStateOf<UUID?>(null) }
+    LaunchedEffect(highlight) {
+        if (highlight != null) {
+            delay(900)
+            highlight = null
+        }
+    }
+    fun author(id: UUID) =
+        if (id == session.account) self
+        else
+            group?.members?.find { it.id == id }?.name
+                ?: session.savedSenderName(groupID, id)
+                ?: unknown
+    val scope = rememberCoroutineScope()
+    val list = rememberLazyListState()
+    var followingLatest by remember(groupID) { mutableStateOf(true) }
+    var composerFocused by remember(groupID) { mutableStateOf(false) }
+    var showGesturesGuide by remember { mutableStateOf(false) }
+    var gesturesGuideDismissed by
+        remember(session) {
+            mutableStateOf(ChatGesturesGuideStore.isDismissed(session.store.vault))
+        }
+    var revealCueVisible by remember { mutableStateOf(false) }
+    val holdEducation = remember(session) { HoldEducation(session.store.vault) }
+    val context = LocalContext.current
+    val speech =
+        remember(session, groupID, source, target) { SpeechPlayback(context, target, scope) }
+    var voiceHelp by remember(speech) { mutableStateOf(false) }
+    val audio =
+        remember(translation, speech) {
+            ConversationAutoplay(translation, speech, scope) { voiceHelp = true }
+        }
+    val gestures =
+        remember(session, groupID, translation.mode) {
+            FullMessageGestures().also { it.mode = translation.mode }
+        }
+    val switcher = rememberPracticeLanguageSwitcher(source, downloadsEnabled, translation)
+    var autoRequestedModels by remember(source, target) { mutableStateOf(emptySet<String>()) }
+    val missingInputs = translation.missingInputLanguages
+    LaunchedEffect(missingInputs, translation.preparationFailed, source, target) {
+        val needed = buildSet {
+            addAll(missingInputs)
+            if (translation.preparationFailed) {
+                add(source)
+                add(target)
+            }
+        }
+        val fresh = needed - autoRequestedModels
+        if (fresh.isNotEmpty()) {
+            autoRequestedModels = autoRequestedModels + fresh
+            switcher.requestModels(needed + setOf(source, target))
+        }
+    }
+    val warmups = remember(source, target) { mapOf(source to "1", target to "1") }
+    LaunchedEffect(speech) { speech.prepare(warmups) }
+    LaunchedEffect(speech.state) { if (speech.state == SpeechState.READY) voiceHelp = false }
+    DisposableEffect(audio) { onDispose { audio.close() } }
+    DisposableEffect(speech) { onDispose { speech.close() } }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var foreground by remember {
+        mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+    }
+    DisposableEffect(lifecycle, audio, session, groupID) {
+        val owner = Any()
+        session.observe(owner) { message ->
+            if (message.group == groupID && foreground) {
+                val id = message.id
+                audio.offerStored(message.renderID) { session.messageOriginal(groupID, id) }
+            }
+        }
+        val observer = LifecycleEventObserver { _, event ->
+            foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
+            if (event == Lifecycle.Event.ON_STOP) {
+                audio.background()
+                speech.stop()
+                gestures.held = false
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose {
+            session.removeObserver(owner)
+            lifecycle.removeObserver(observer)
+            audio.setAutoplayEnabled(false)
+        }
+    }
+    LaunchedEffect(groupID) { session.refresh() }
+    LaunchedEffect(list, groupID) {
+        snapshotFlow {
+            val layout = list.layoutInfo
+            val last = layout.visibleItemsInfo.lastOrNull()
+            val nearBottom =
+                last != null && layout.viewportSize.height > 0 && !list.canScrollForward
+            Triple(
+                list.isScrollInProgress,
+                nearBottom,
+                layout.visibleItemsInfo.firstOrNull()?.index == list.firstVisibleItemIndex,
+            )
+        }
+            .collect { (scrolling, nearBottom, measuredPosition) ->
+                if (measuredPosition && (scrolling || nearBottom)) followingLatest = nearBottom
+            }
+    }
+    LaunchedEffect(messages.lastOrNull()?.id) {
+        if (followingLatest && messages.isNotEmpty()) {
+            withFrameNanos {}
+            if (followingLatest && !list.isScrollInProgress && messages.isNotEmpty())
+                list.scrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+        }
+    }
+    Box(
+        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentAlignment = Alignment.TopCenter,
+    ) {
+        Scaffold(
+            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+            topBar = {
+                ConversationHeader(
+                    group?.title ?: "Group",
+                    groupID,
+                    audio.enabled,
+                    true,
+                    streak =
+                        streakCounts(session.store.vault, true, listOf(groupID), session.revision)[
+                            groupID] ?: 0,
+                    groupStreak = true,
+                    onAutoplay = { audio.setAutoplayEnabled(!audio.enabled) },
+                    mode = translation.mode,
+                    onMode = {
+                        audio.stopPlayback()
+                        changeMode(
+                            if (translation.mode == ImmersionMode.FULL_MESSAGES)
+                                ImmersionMode.NEW_WORD
+                            else ImmersionMode.FULL_MESSAGES
+                        )
+                    },
+                    minHeight = 56.dp,
+                    modifier = Modifier.fillMaxWidth().statusBarsPadding(),
+                    languageSource = source,
+                    languageTarget = target,
+                    languageDefaultTarget = defaultTarget,
+                    languageUsesDefault = targetUsesDefault,
+                    onLanguage = { selected ->
+                        switcher.switchLanguage(selected, messages.map { it.text }) {
+                            onLanguage(selected)
+                        }
+                    },
+                    onUseDefaultLanguage = {
+                        switcher.switchLanguage(
+                            defaultTarget,
+                            messages.map { it.text },
+                            onUseDefaultLanguage,
+                        )
+                    },
+                    back = {
+                        IconButton(onClick = onBack) {
+                            Icon(
+                                Icons.AutoMirrored.Outlined.ArrowBack,
+                                stringResource(R.string.nav_back),
+                            )
+                        }
+                    },
+                    overflow = {
+                        Row {
+                            IconButton(onClick = { showGesturesGuide = true }) {
+                                Icon(Icons.Outlined.TouchApp, "Message gestures")
+                            }
+                            IconButton(onClick = onInfo) {
+                                Icon(
+                                    Icons.Outlined.Groups,
+                                    stringResource(R.string.group_field_info),
+                                )
+                            }
+                        }
+                    },
+                )
+            },
+        ) { padding ->
+            Column(
+                Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
+            ) {
+                GroupNotice(session)
+                switcher.downloadingNames?.let { names ->
+                    Row(
+                        Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Text(
+                            stringResource(R.string.downloading_named_languages, names),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+                switcher.errorNotice?.let { notice ->
+                    TextButton(
+                        onClick = {
+                            switcher.requestModels(
+                                setOf(source, target) + translation.missingInputLanguages
+                            )
+                        }
+                    ) {
+                        Text(notice, color = MaterialTheme.colorScheme.error)
+                    }
+                }
+                if (
+                    translation.preparationFailed &&
+                        switcher.downloadingNames == null &&
+                        switcher.errorNotice == null
+                )
+                    TextButton(
+                        onClick = {
+                            switcher.requestModels(
+                                setOf(source, target) + translation.missingInputLanguages
+                            )
+                        }
+                    ) {
+                        Text(stringResource(R.string.lookup_download))
+                    }
+                Box(Modifier.weight(1f).fillMaxWidth()) {
+                    BottomAnchoredTimeline(
+                        list = list,
+                        followingLatest = followingLatest,
+                        hasMessages = messages.isNotEmpty(),
+                        modifier = Modifier.fillMaxSize(),
+                    ) {
+                        LazyColumn(
+                            Modifier.fillMaxSize().fullMessageGestures(gestures),
+                            state = list,
+                            contentPadding =
+                                PaddingValues(
+                                    start = 18.dp,
+                                    end = 18.dp,
+                                    top = 44.dp,
+                                    bottom = 18.dp,
+                                ),
+                            verticalArrangement = Arrangement.spacedBy(18.dp),
+                        ) {
+                            if (messages.isEmpty())
+                                item {
+                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                        Text(
+                                            "Your group starts here",
+                                            style = MaterialTheme.typography.headlineSmall,
+                                        )
+                                        Text(
+                                            "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you.",
+                                            style = MaterialTheme.typography.bodyLarge,
+                                        )
+                                        Text(
+                                            "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                    }
+                                }
+                            items(
+                                session.heldMessages(groupID),
+                                key = { "held:${it.routed.envelope.id}" },
+                            ) {
+                                Column(
+                                    Modifier.fillMaxWidth().padding(16.dp),
+                                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                                ) {
+                                    Text(
+                                        "Message waiting for encryption review",
+                                        style = MaterialTheme.typography.titleMedium,
+                                    )
+                                    Text(
+                                        "Confirm this sender’s encryption details to open their saved message. It is kept securely on this device.",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    TextButton(onClick = onInfo) {
+                                        Text("Review sender in Group info")
+                                    }
+                                    TextButton(onClick = { session.retryHeld(groupID) }) {
+                                        Text("Try opening saved message")
+                                    }
+                                }
+                            }
+                            items(messages, key = { it.id }) { message ->
+                                GroupMessageRow(
+                                    session = session,
+                                    groupID = groupID,
+                                    group = group,
+                                    message = message,
+                                    messages = messages,
+                                    people = people,
+                                    revision = revision,
+                                    ref = ref,
+                                    translation = translation,
+                                    gestures = gestures,
+                                    audio = audio,
+                                    draftActions = draftActions,
+                                    inputFocus = inputFocus,
+                                    list = list,
+                                    highlight = highlight,
+                                    onHighlight = { highlight = it },
+                                    author = ::author,
+                                    onCopyDraft = { draft ->
+                                        text = draft
+                                        session.draft(groupID, draft)
+                                    },
+                                    onInfo = onInfo,
+                                    onActionError = { actionError = it },
+                                    scope = scope,
+                                )
+                            }
+                        }
+                    }
+                    ChatGesturesFloatingBanner(
+                        dismissed = gesturesGuideDismissed,
+                        composing = composerFocused,
+                        deferred = revealCueVisible || !foreground,
+                        onOpenGuide = { showGesturesGuide = true },
+                        onDismiss = {
+                            gesturesGuideDismissed = true
+                            ChatGesturesGuideStore.dismiss(session.store.vault)
+                        },
+                        modifier = Modifier.align(Alignment.TopCenter),
+                    )
+                }
+                val readable =
+                    messages
+                        .filter {
+                            it.delivery == GroupDelivery.RECEIVED && it.sender != session.account
+                        }
+                        .map { it.id }
+                        .toSet()
+                LaunchedEffect(groupID, foreground, list, readable) {
+                    snapshotFlow {
+                        list.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? UUID }.toSet()
+                    }
+                        .distinctUntilChanged()
+                        .collect { visible ->
+                            if (foreground && visible.isNotEmpty())
+                                session.markRead(groupID, visible)
+                        }
+                }
+                FullMessageGestureCue(
+                    gestures,
+                    holdEducation,
+                    composerFocused,
+                    deferred = list.isScrollInProgress,
+                    foreground = foreground,
+                    onVisibilityChanged = { revealCueVisible = it },
+                )
+                GroupConversationComposer(
+                    session = session,
+                    groupID = groupID,
+                    group = group,
+                    messages = messages,
+                    translation = translation,
+                    draftActions = draftActions,
+                    text = text,
+                    onTextChange = {
+                        text = it
+                        session.draft(groupID, it)
+                    },
+                    onClearText = { text = "" },
+                    inputFocus = inputFocus,
+                    onFocusChange = { composerFocused = it },
+                    speech = speech,
+                    voiceHelp = voiceHelp,
+                    warmups = warmups,
+                    actionError = actionError,
+                    author = ::author,
+                    scope = scope,
+                )
+            }
+        }
+        MessageReactionOverlayHost(gestures)
+        if (showGesturesGuide)
+            ChatGesturesGuideDialog {
+                gesturesGuideDismissed = true
+                ChatGesturesGuideStore.dismiss(session.store.vault)
+                showGesturesGuide = false
+            }
+    }
+}

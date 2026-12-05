@@ -2,8 +2,8 @@ package co.fallsoft.vipi
 
 import android.net.ConnectivityManager
 import androidx.test.platform.app.InstrumentationRegistry
-import co.fallsoft.vipi.app.initialLanguages
 import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.immersion.initialLanguages
 import co.fallsoft.vipi.readings.JapaneseSpeechReading
 import co.fallsoft.vipi.readings.NativeJapaneseTokenizer
 import co.fallsoft.vipi.speech.LocalSpeechPair

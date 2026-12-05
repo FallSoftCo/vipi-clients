@@ -3,7 +3,7 @@ package co.fallsoft.vipi
 import android.net.ConnectivityManager
 import android.speech.tts.TextToSpeech
 import androidx.test.platform.app.InstrumentationRegistry
-import co.fallsoft.vipi.app.initialLanguages
+import co.fallsoft.vipi.immersion.initialLanguages
 import co.fallsoft.vipi.speech.LocalVoice
 import co.fallsoft.vipi.speech.PcmWave
 import java.io.File

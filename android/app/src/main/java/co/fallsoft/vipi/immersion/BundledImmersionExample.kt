@@ -20,7 +20,6 @@ import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LifecycleEventEffect
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.app.languageName
 import co.fallsoft.vipi.chat.ConversationMessageRow
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState

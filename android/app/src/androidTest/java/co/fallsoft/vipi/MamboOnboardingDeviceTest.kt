@@ -9,7 +9,6 @@ import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.app.VIPI_HOME_URL
 import co.fallsoft.vipi.app.VipiModel
-import co.fallsoft.vipi.app.languageName
 import co.fallsoft.vipi.app.mamboShareMessage
 import co.fallsoft.vipi.immersion.CoffeeLesson
 import co.fallsoft.vipi.immersion.DownloadPair
@@ -17,6 +16,7 @@ import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageDownloadStore
 import co.fallsoft.vipi.immersion.LocalTranslation
 import co.fallsoft.vipi.immersion.NativeLanguageDownloadStore
+import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.immersion.translationCodes
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse

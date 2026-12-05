@@ -12,12 +12,13 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
-import co.fallsoft.vipi.app.Appearance
-import co.fallsoft.vipi.app.languageName
 import co.fallsoft.vipi.immersion.DownloadPair
 import co.fallsoft.vipi.immersion.LanguageDownloadStore
 import co.fallsoft.vipi.immersion.LanguageDownloads
 import co.fallsoft.vipi.immersion.LanguageDownloadsContent
+import co.fallsoft.vipi.immersion.languageName
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
 import java.io.File
 import org.junit.Assert.*
 import org.junit.Rule

@@ -2,6 +2,7 @@ package co.fallsoft.vipi.app
 
 import android.app.Application
 import android.content.Context
+import android.net.ConnectivityManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
@@ -11,11 +12,8 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.AccountDeletion
 import co.fallsoft.vipi.auth.AccountDeletionService
 import co.fallsoft.vipi.auth.Authentication
-import co.fallsoft.vipi.auth.DeletionTransport
 import co.fallsoft.vipi.auth.FriendInvitationLink
 import co.fallsoft.vipi.auth.PendingInvitation
-import co.fallsoft.vipi.auth.friendInviteText
-import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -30,86 +28,24 @@ import co.fallsoft.vipi.immersion.packNetworks
 import co.fallsoft.vipi.immersion.restoredLanguagePair
 import co.fallsoft.vipi.immersion.savedImmersionMode
 import co.fallsoft.vipi.immersion.translationCode
-import co.fallsoft.vipi.immersion.translationCodes
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
-import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeliverySessions
 import co.fallsoft.vipi.transport.ForegroundInboxEvents
-import co.fallsoft.vipi.transport.ServiceClient
-import co.fallsoft.vipi.transport.ServiceFailure
+import co.fallsoft.vipi.ui.Appearance
+import java.io.IOException
+import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
-import org.json.JSONObject
 
 private const val ONBOARDING_VERSION = 3
 
-data class VipiLanguage(val code: String, val name: String, val localName: String)
-
-val initialLanguages =
-    listOf(
-        VipiLanguage("en", "English", "English"),
-        VipiLanguage("es", "Spanish", "Español"),
-        VipiLanguage("fr", "French", "Français"),
-        VipiLanguage("de", "German", "Deutsch"),
-        VipiLanguage("it", "Italian", "Italiano"),
-        VipiLanguage("pt", "Portuguese", "Português"),
-        VipiLanguage("ja", "Japanese", "日本語"),
-        VipiLanguage("ko", "Korean", "한국어"),
-        VipiLanguage("zh", "Chinese", "中文"),
-        VipiLanguage("ar", "Arabic", "العربية"),
-        VipiLanguage("sw", "Swahili", "Kiswahili"),
-    )
-
-fun languageName(code: String): String =
-    if (code in translationCodes)
-        java.util.Locale.forLanguageTag(code).getDisplayLanguage(java.util.Locale.getDefault())
-    else code
-
-enum class Appearance {
-    SYSTEM,
-    LIGHT,
-    DARK,
-}
-
-enum class Screen {
-    WELCOME,
-    LANGUAGE,
-    TUTORIAL,
-    ACCOUNT,
-    HOME,
-    SETTINGS,
-    NEW_CHAT,
-    GROUPS,
-    LANGUAGE_DOWNLOAD,
-    CONVERSATION,
-    PROFILE,
-    DELETE_ACCOUNT,
-    BACKUP,
-    LICENSES,
-    HELP,
-}
-
-/** Constructor-only external boundaries for native workflow qualification. */
-internal interface VipiWorkflowBoundary {
-    fun transport(authentication: Authentication, userID: String): ChatTransport
-
-    fun requestPush(context: Context, registration: Boolean)
-
-    fun cancelPush(context: Context)
-
-    fun foregroundEvents(
-        scope: CoroutineScope,
-        authentication: Authentication,
-        chat: ChatSession,
-    ): ForegroundInboxEvents
-
-    fun deletionTransport(authentication: Authentication): DeletionTransport? = null
-
-    fun translationClient(): LanguageTranslation = LocalTranslation()
-}
-
+/**
+ * Process-scoped AndroidViewModel owning authentication, preferences, active [ChatSession] handle,
+ * navigation state, and onboarding downloads. Navigation transitions live in [AppNavigation.kt] and
+ * invitation persistence/claim workflows live in [InvitationCoordinator.kt].
+ */
 class VipiModel
 internal constructor(
     application: Application,
@@ -130,18 +66,13 @@ internal constructor(
             authentication,
             workflow?.deletionTransport(authentication) ?: AccountDeletionService(authentication),
         )
-    private val prefs = application.getSharedPreferences("preferences", 0)
-    private val inviteRecords = PrivateRecords(application)
+    internal val prefs = application.getSharedPreferences("preferences", 0)
+    internal val inviteRecords = PrivateRecords(application)
     internal var pendingInvitation by
         mutableStateOf(inviteRecords.read("pending-invitation")?.let(PendingInvitation::from))
-        private set
 
     internal var invitationError by mutableStateOf<Int?>(null)
-        private set
-
     internal var waitingForInviter by mutableStateOf(false)
-        private set
-
     internal var invitationAttempt by mutableStateOf(0)
         private set
 
@@ -149,7 +80,7 @@ internal constructor(
         invitationAttempt++
     }
 
-    private var claiming = false
+    internal var claimingInvitation = false
 
     internal var invitationUsername by
         mutableStateOf(
@@ -157,7 +88,6 @@ internal constructor(
                 FriendInvitationLink.username("https://api.mambovipi.app/invite/$it")
             }
         )
-        private set
 
     private val storedScreen = runCatching {
         Screen.valueOf(prefs.getString("onboardingStep", "WELCOME")!!)
@@ -177,9 +107,9 @@ internal constructor(
                 else -> storedScreen
             }
         )
-        private set
+        internal set
 
-    private var guideReturnScreen: Screen? = null
+    internal var guideReturnScreen: Screen? = null
     internal val replayingGuide: Boolean
         get() = guideReturnScreen != null
 
@@ -187,7 +117,7 @@ internal constructor(
         restoredLanguagePair(
             prefs.getString("knownLanguage", null),
             prefs.getString("targetLanguage", null),
-            java.util.Locale.getDefault().toLanguageTag(),
+            Locale.getDefault().toLanguageTag(),
         )
     var knownLanguage by mutableStateOf(firstLanguagePair.first)
         private set
@@ -244,52 +174,20 @@ internal constructor(
         prefs.edit().putBoolean("animateConversationBackground", value).apply()
     }
 
-    private var groupPickerState: Pair<ChatSession, String>? = null
+    internal var groupPickerState: Pair<ChatSession, String>? = null
 
     internal fun initialFriendQuery(session: ChatSession?): String =
         groupPickerState?.takeIf { it.first === session }?.second ?: invitationUsername.orEmpty()
 
     internal var createGroupOnEntry = false
-        private set
-
     internal var inboxGroup: UUID? = null
-        private set
 
-    internal fun openInboxGroup(id: UUID) {
-        val active = chat ?: return
-        val groups = active.groups ?: return
-        if (
-            screen != Screen.HOME ||
-                !active.ready ||
-                active.needsReauthentication ||
-                active.userID != authentication.userID ||
-                !groups.isActive(id) ||
-                groups.group(id)?.role(groups.account) == null
-        )
-            return
-        inboxGroup = id
-        createGroupOnEntry = false
-        navigate(Screen.GROUPS)
-    }
+    internal fun openInboxGroup(id: UUID) = openGroupFromInbox(id)
 
-    internal fun openGroups(create: Boolean, query: String) {
-        val active = chat ?: return
-        if (
-            active.groups == null ||
-                !active.ready ||
-                active.needsReauthentication ||
-                active.userID != authentication.userID
-        )
-            return
-        if (screen != Screen.NEW_CHAT || (!create && active.groups?.remoteAvailable != true)) return
-        inboxGroup = null
-        groupPickerState = active to query
-        createGroupOnEntry = create
-        navigate(Screen.GROUPS)
-    }
+    internal fun openGroups(create: Boolean, query: String) = openGroupsFlow(create, query)
 
-    private var languageReturnScreen = Screen.SETTINGS
-    private var tutorialReturnScreen = Screen.ACCOUNT
+    internal var languageReturnScreen = Screen.SETTINGS
+    internal var tutorialReturnScreen = Screen.ACCOUNT
 
     fun openTutorial() {
         if (screen == Screen.LANGUAGE) confirmTourLanguages()
@@ -313,11 +211,11 @@ internal constructor(
         private set
 
     var selectedPeer by mutableStateOf<UUID?>(null)
-        private set
+        internal set
 
-    private var notificationPeer: UUID? = null
-    private var notificationRequested = false
-    private var notificationAccount: String? = null
+    internal var notificationPeer: UUID? = null
+    internal var notificationRequested = false
+    internal var notificationAccount: String? = null
 
     internal suspend fun activateChats() {
         if (deletion.active) {
@@ -353,7 +251,7 @@ internal constructor(
             if (chat?.ready == true) {
                 requestPush(registration = true)
                 if (invitationUsername != null) navigate(Screen.NEW_CHAT)
-                else if (pendingInvitation == null) openPendingNotification()
+                else if (pendingInvitation == null) openQueuedNotification()
             }
         } catch (error: CancellationException) {
             throw error
@@ -362,259 +260,33 @@ internal constructor(
         }
     }
 
-    internal fun acceptInvitation(url: String): Boolean {
-        val token = FriendInvitationLink.token(url)
-        val username = FriendInvitationLink.username(url)
-        if (token == null && username == null) return false
-        if (deletion.active) return true
-        notificationPeer = null
-        notificationRequested = false
-        updateInvitation(token?.let { PendingInvitation(it, authentication.userID) })
-        invitationError = null
-        invitationUsername = username
-        prefs
-            .edit()
-            .putBoolean("inviteReferrerRead", true)
-            .putString("invitationUsername", username)
-            .commit()
-        when {
-            token != null ->
-                navigate(
-                    if (chat?.needsProfile == true && chat?.userID == authentication.userID)
-                        Screen.PROFILE
-                    else Screen.HOME
-                )
-            authentication.userID == null -> navigate(Screen.HOME)
-            chat?.ready == true && chat?.userID == authentication.userID ->
-                navigate(Screen.NEW_CHAT)
-        }
-        return true
-    }
+    internal fun acceptInvitation(url: String): Boolean = acceptFriendInvitationUrl(url)
 
-    internal suspend fun readInstallInvitation(read: suspend () -> String?) {
-        if (prefs.getBoolean("inviteReferrerRead", false) || deletion.active) return
-        val raw =
-            try {
-                read()
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                return
-            } ?: return
-        // A direct link can arrive while the Play Store connection is pending.
-        if (prefs.getBoolean("inviteReferrerRead", false) || deletion.active) return
-        val token = FriendInvitationLink.referrerToken(raw)
-        if (token != null && pendingInvitation == null && invitationUsername == null)
-            acceptInvitation("https://api.mambovipi.app/invite/join/$token")
-        else prefs.edit().putBoolean("inviteReferrerRead", true).apply()
-    }
+    internal suspend fun readInstallInvitation(read: suspend () -> String?) =
+        consumeInstallReferrerInvitation(read)
 
-    private fun updateInvitation(next: PendingInvitation?) {
-        if (next == pendingInvitation) return
-        if (next == null) {
-            waitingForInviter = false
-            inviteRecords.remove("pending-invitation")
-        } else inviteRecords.write("pending-invitation", next.json())
-        pendingInvitation = next
-    }
+    internal suspend fun continueInvitation() = drivePendingInvitation()
 
-    internal suspend fun continueInvitation() {
-        val account = authentication.userID ?: return
-        if (deletion.active) return
-        chat
-            ?.takeIf { it.userID == account && it.ready && !it.needsReauthentication }
-            ?.let {
-                activateInvitationDrafts(it)
-            }
-        val pending = pendingInvitation ?: return
-        if (pending.owner != null && pending.owner != account) {
-            updateInvitation(null)
-            invitationError = null
-            return
-        }
-        if (pending.owner == null) updateInvitation(pending.copy(owner = account))
-        val active = chat ?: return
-        if (
-            active.userID != account ||
-                !active.ready ||
-                active.needsReauthentication ||
-                active.needsDeviceRecovery ||
-                active.needsProfile ||
-                active.busy ||
-                active.profile == null ||
-                screen != Screen.HOME ||
-                claiming ||
-                invitationError != null
-        )
-            return
-
-        fun current() =
-            !deletion.active &&
-                authentication.userID == account &&
-                chat === active &&
-                pendingInvitation?.token == pending.token &&
-                pendingInvitation?.owner == account
-
-        claiming = true
-        try {
-            val inviter =
-                pending.inviter ?: waitForInviter(active, pending.token, ::current) ?: return
-            if (!current()) return
-            updateInvitation(PendingInvitation(pending.token, account, inviter))
-            active.saveInvitedFriend(inviter)
-            openConversation(inviter.id)
-            updateInvitation(null)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (failure: Exception) {
-            if (!current()) return
-            when {
-                failure is ServiceFailure &&
-                    failure.status == 404 &&
-                    failure.code == "invite_unavailable" -> {
-                    updateInvitation(null)
-                    invitationError = R.string.invitation_unavailable
-                }
-                active.needsReauthentication || active.needsDeviceRecovery -> Unit
-                else -> invitationError = R.string.invitation_try_again
-            }
-        } finally {
-            claiming = false
-        }
-    }
-
-    private suspend fun waitForInviter(
-        active: ChatSession,
-        token: String,
-        current: () -> Boolean,
-    ): ChatProfile? {
-        repeat(8) {
-            if (!current()) return null
-            active.claimInvitation(token)?.let {
-                return it
-            }
-            waitingForInviter = true
-            kotlinx.coroutines.delay(15_000)
-        }
-        return null
-    }
-
-    private fun outgoingInvitations(): List<JSONObject> {
-        val items =
-            inviteRecords.read("outgoing-invitations")?.optJSONArray("items") ?: return emptyList()
-        val now = java.time.Instant.now()
-        return (0 until items.length()).map(items::getJSONObject).filter {
-            runCatching { java.time.Instant.parse(it.getString("expires_at")).isAfter(now) }
-                .getOrDefault(false)
-        }
-    }
-
-    private fun saveOutgoingInvitations(items: List<JSONObject>) {
-        inviteRecords.write(
-            "outgoing-invitations",
-            JSONObject().put("items", org.json.JSONArray(items)),
-        )
-    }
-
-    internal suspend fun onboardingInvitationText(context: Context): String {
-        if (chat?.ready == true && chat?.profile != null && chat?.userID == authentication.userID)
-            return personalInvitationText(context)
-        check(outgoingInvitations().size < 4)
-        val draft =
-            try {
-                ServiceClient(authentication, "").draftInvitation()
-            } catch (failure: ServiceFailure) {
-                if (failure.code in setOf("invitation_endpoint_missing", "invitations_unavailable"))
-                    return mamboShareMessage(context)
-                throw failure
-            }
-        val url = draft.getString("url")
-        require(FriendInvitationLink.token(url) != null)
-        require(
-            java.time.Instant.parse(draft.getString("expires_at")).isAfter(java.time.Instant.now())
-        )
-        saveOutgoingInvitations(outgoingInvitations() + draft)
-        return context.getString(R.string.onboarding_personal_invite, url)
-    }
-
-    private suspend fun activateInvitationDrafts(active: ChatSession) {
-        val account = active.userID
-        fun current() = !deletion.active && authentication.userID == account && chat === active
-        val drafts = outgoingInvitations()
-        if (drafts.isEmpty() || !current()) return
-        drafts.filterNot { it.has("account") }.forEach { it.put("account", account) }
-        saveOutgoingInvitations(drafts)
-        for (draft in drafts.filter { it.optString("account") == account }) {
-            if (!current()) return
-            val url = draft.getString("url")
-            val token = FriendInvitationLink.token(url) ?: continue
-            try {
-                active.activateInvitation(token, draft.getString("owner_secret"))
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (failure: Exception) {
-                if (failure !is ServiceFailure || failure.code != "invite_unavailable") return
-            }
-            if (!current()) return
-            saveOutgoingInvitations(outgoingInvitations().filter { it.getString("url") != url })
-        }
-    }
+    internal suspend fun onboardingInvitationText(context: Context): String =
+        mintOnboardingInvitationText(context)
 
     internal fun dismissInvitationError(discard: Boolean) {
-        if (discard) updateInvitation(null)
+        if (discard) persistPendingInvitation(null)
         invitationError = null
     }
 
-    internal suspend fun personalInvitationText(context: Context): String {
-        val active = requireNotNull(chat)
-        val owner = requireNotNull(active.profile)
-        check(active.userID == authentication.userID)
-        val url = active.mintInvitation()
-        check(
-            active === chat &&
-                active.userID == authentication.userID &&
-                active.profile?.id == owner.id
-        )
-        return friendInviteText(context, owner.username, url)
-    }
+    internal suspend fun personalInvitationText(context: Context): String =
+        mintPersonalInvitationText(context)
 
-    private fun clearInvitation() {
+    internal fun clearInvitationUsername() {
         invitationUsername = null
         prefs.edit().remove("invitationUsername").apply()
     }
 
-    internal fun openConversation(peer: UUID) {
-        clearInvitation()
-        selectedPeer = peer
-        chat?.activateConversation(ConversationRef.Direct(peer))
-        navigate(Screen.CONVERSATION)
-    }
+    internal fun openConversation(peer: UUID) = openDirectConversation(peer)
 
-    internal fun openNotification(peer: String?, account: String? = null) {
-        if (deletion.active || (account != null && account != authentication.userID)) return
-        notificationRequested = true
-        notificationAccount = account
-        notificationPeer = peer?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-        clearInvitation()
-        if (chat?.ready == true) openPendingNotification()
-    }
-
-    private fun openPendingNotification() {
-        if (!notificationRequested) return
-        notificationRequested = false
-        val peer = notificationPeer
-        notificationPeer = null
-        val session = chat ?: return
-        if (notificationAccount != null && notificationAccount != session.userID) return
-        if (
-            peer != null &&
-                peer !in session.blockedPeers &&
-                peer !in session.peersNeedingRecovery &&
-                session.threads.any { it.peer == peer }
-        )
-            openConversation(peer)
-        else navigate(Screen.HOME)
-    }
+    internal fun openNotification(peer: String?, account: String? = null) =
+        queueNotificationNavigation(peer, account)
 
     private fun requestPush(registration: Boolean) {
         if (workflow == null) PushDelivery.request(getApplication(), registration)
@@ -633,7 +305,7 @@ internal constructor(
                 {
                     current.synchronize()
                     if (!current.lastSyncComplete)
-                        throw java.io.IOException("Inbox synchronization incomplete")
+                        throw IOException("Inbox synchronization incomplete")
                 },
                 onDeviceRevoked = current::noteDeviceRevoked,
                 onTyping = current::peerTypingEvent,
@@ -648,8 +320,8 @@ internal constructor(
         deletion.begin(account, current.userID) {
             if (workflow == null) PushDelivery.cancel(getApplication())
             else workflow.cancelPush(getApplication())
-            clearInvitation()
-            updateInvitation(null)
+            clearInvitationUsername()
+            persistPendingInvitation(null)
             invitationError = null
             DeliverySessions.delete(current)
             chat = null
@@ -657,37 +329,14 @@ internal constructor(
         }
     }
 
-    internal var feedbackSession = java.util.UUID.randomUUID().toString()
+    internal var feedbackSession = UUID.randomUUID().toString()
         private set
 
     internal fun newForegroundSession() {
-        feedbackSession = java.util.UUID.randomUUID().toString()
+        feedbackSession = UUID.randomUUID().toString()
     }
 
-    fun navigate(requested: Screen) {
-        val value =
-            if (
-                requested == Screen.HOME &&
-                    screen in setOf(Screen.PROFILE, Screen.ACCOUNT) &&
-                    chat?.ready == true &&
-                    invitationUsername != null
-            )
-                Screen.NEW_CHAT
-            else requested
-        if (value != Screen.GROUPS) inboxGroup = null
-        if (value != Screen.WELCOME) guideReturnScreen = null
-        if (value != Screen.GROUPS && !(screen == Screen.GROUPS && value == Screen.NEW_CHAT))
-            groupPickerState = null
-        if (value == Screen.LANGUAGE_DOWNLOAD && screen != value) {
-            languageReturnScreen = if (screen == Screen.CONVERSATION) screen else Screen.SETTINGS
-        }
-        screen = value
-        if (
-            value in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.ACCOUNT) ||
-                (value == Screen.TUTORIAL && tutorialReturnScreen == Screen.ACCOUNT)
-        )
-            prefs.edit().putString("onboardingStep", value.name).apply()
-    }
+    fun navigate(requested: Screen) = navigateToScreen(requested)
 
     fun continueWithoutAccount() {
         guideReturnScreen = null
@@ -751,8 +400,7 @@ internal constructor(
             viewModelScope,
             packNetworks(
                 requireNotNull(
-                    getApplication<Application>()
-                        .getSystemService(android.net.ConnectivityManager::class.java)
+                    getApplication<Application>().getSystemService(ConnectivityManager::class.java)
                 )
             ),
         )
@@ -769,28 +417,9 @@ internal constructor(
         prefs.edit().putString("appearance", value.name).apply()
     }
 
-    fun back() {
-        if (screen == Screen.NEW_CHAT) clearInvitation()
-        navigate(
-            when (screen) {
-                Screen.LANGUAGE -> Screen.WELCOME
-                Screen.ACCOUNT -> Screen.TUTORIAL
-                Screen.TUTORIAL ->
-                    if (tutorialReturnScreen == Screen.ACCOUNT) Screen.LANGUAGE
-                    else tutorialReturnScreen
-                Screen.LANGUAGE_DOWNLOAD -> languageReturnScreen
-                Screen.DELETE_ACCOUNT ->
-                    if (chat?.needsProfile == true) Screen.PROFILE else Screen.SETTINGS
-                Screen.GROUPS -> if (inboxGroup != null) Screen.HOME else Screen.NEW_CHAT
-                Screen.BACKUP,
-                Screen.LICENSES,
-                Screen.HELP -> Screen.SETTINGS
-                else -> Screen.HOME
-            }
-        )
-    }
+    fun back() = navigateBack()
 
-    internal fun beginFallsoftLink(context: android.content.Context) {
+    internal fun beginFallsoftLink(context: Context) {
         val current = chat ?: return
         val account = current.profile?.id ?: return
         val device = current.eventDevice() ?: return

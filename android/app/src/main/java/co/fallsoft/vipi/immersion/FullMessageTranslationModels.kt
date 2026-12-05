@@ -1,0 +1,289 @@
+package co.fallsoft.vipi.immersion
+
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.readings.FullMessageReadingFailure
+import co.fallsoft.vipi.readings.FullMessageReadingStatus
+import com.google.mlkit.nl.languageid.LanguageIdentification
+import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
+import java.security.MessageDigest
+import java.util.UUID
+import kotlinx.coroutines.tasks.await
+import org.json.JSONArray
+import org.json.JSONObject
+
+/**
+ * Immutable mixed-message snapshot. Raw original is never rewritten by the display or persisted in
+ * place of the authenticated message. Word snapshots record only complete native equivalents at
+ * exact source ranges.
+ */
+enum class ImmersionMode {
+    NEW_WORD,
+    FULL_MESSAGES,
+}
+
+internal data class FullMessageTranslation(
+    val original: String,
+    val practiceText: String,
+    val meaningText: String,
+    val inputLanguage: String,
+    val practiceLanguage: String,
+    val meaningLanguage: String,
+    val practiceReading: String? = null,
+    val readingPolicy: String? = null,
+    val readingStatus: FullMessageReadingStatus? = null,
+    val readingFailure: FullMessageReadingFailure? = null,
+    val words: List<WordReplacement>? = null,
+    val mode: ImmersionMode = ImmersionMode.NEW_WORD,
+) {
+    fun json() =
+        JSONObject()
+            .put("original", original)
+            .put("practice", practiceText)
+            .put("meaning", meaningText)
+            .put("input_language", inputLanguage)
+            .put("practice_language", practiceLanguage)
+            .put("meaning_language", meaningLanguage)
+            .put("reading", practiceReading ?: JSONObject.NULL)
+            .put("reading_policy", readingPolicy ?: JSONObject.NULL)
+            .put(
+                "words",
+                words?.let { list -> JSONArray().apply { list.forEach { put(it.json()) } } }
+                    ?: JSONObject.NULL,
+            )
+            .put("reading_status", readingStatus?.name ?: JSONObject.NULL)
+            .put("reading_failure", readingFailure?.name ?: JSONObject.NULL)
+            .put("mode", mode.name)
+            .put("policy", if (mode == ImmersionMode.FULL_MESSAGES) FULL_POLICY else POLICY)
+
+    companion object {
+        const val POLICY = "incremental-word-growth-1"
+        const val FULL_POLICY = "full-message-original-hold-1"
+
+        fun parse(value: JSONObject): FullMessageTranslation {
+            val mode = ImmersionMode.valueOf(value.optString("mode", ImmersionMode.NEW_WORD.name))
+            require(
+                value.getString("policy") ==
+                    if (mode == ImmersionMode.FULL_MESSAGES) FULL_POLICY else POLICY
+            )
+            val guide = value.opt("reading") as? String
+            val failure =
+                FullMessageReadingFailure.entries.firstOrNull {
+                    it.name == value.optString("reading_failure")
+                }
+            val status =
+                FullMessageReadingStatus.entries
+                    .firstOrNull { it.name == value.optString("reading_status") }
+                    ?.takeIf {
+                        when (it) {
+                            FullMessageReadingStatus.NOT_NEEDED -> guide == null && failure == null
+                            FullMessageReadingStatus.AVAILABLE ->
+                                !guide.isNullOrBlank() &&
+                                    guide != value.getString("practice") &&
+                                    failure == null
+                            FullMessageReadingStatus.UNAVAILABLE -> guide == null && failure != null
+                        }
+                    }
+            // Unknown/invalid reading metadata needs a reading-only migration;
+            // it must not invalidate an otherwise complete model translation.
+            return FullMessageTranslation(
+                    value.getString("original"),
+                    value.getString("practice"),
+                    value.getString("meaning"),
+                    value.getString("input_language"),
+                    value.getString("practice_language"),
+                    value.getString("meaning_language"),
+                    guide,
+                    value.opt("reading_policy") as? String,
+                    status,
+                    failure.takeIf { status != null },
+                    (value.opt("words") as? JSONArray)?.let { WordReplacement.parse(it) },
+                    mode,
+                )
+                .also {
+                    require(it.practiceText.isNotBlank() && it.meaningText.isNotBlank())
+                    require(it.mode != ImmersionMode.FULL_MESSAGES || it.words == null)
+                    if (it.words != null)
+                        require(
+                            WordReplacement.compose(it.original, it.words, reading = false) ==
+                                it.practiceText
+                        )
+                    else
+                        require(
+                            it.mode == ImmersionMode.FULL_MESSAGES ||
+                                (it.inputLanguage == it.practiceLanguage &&
+                                    it.practiceText == it.original)
+                        )
+                }
+        }
+
+        fun key(
+            id: String,
+            original: String,
+            source: String,
+            target: String,
+            mode: ImmersionMode = ImmersionMode.NEW_WORD,
+            inputLanguage: String? = null,
+        ): String =
+            MessageDigest.getInstance("SHA-256")
+                .digest(
+                    buildList {
+                            add(if (mode == ImmersionMode.FULL_MESSAGES) FULL_POLICY else POLICY)
+                            add(id)
+                            add(original)
+                            add(source)
+                            add(target)
+                            if (inputLanguage != null) add(inputLanguage)
+                        }
+                        .joinToString("\u0000")
+                        .toByteArray(Charsets.UTF_8)
+                )
+                .joinToString("") { "%02x".format(it) }
+
+        fun overrideKey(
+            id: String,
+            original: String,
+            source: String,
+            target: String,
+        ): String =
+            MessageDigest.getInstance("SHA-256")
+                .digest(
+                    listOf(id, original, source, target)
+                        .joinToString("\u0000")
+                        .toByteArray(Charsets.UTF_8)
+                )
+                .joinToString("") { "%02x".format(it) }
+    }
+}
+
+/**
+ * Derived text uses the same encrypted, account-owned store as its message. No source text or model
+ * output is placed in preferences/public caches.
+ */
+internal class FullMessageTranslationStore(private val vault: MessageVault) {
+    fun vocabulary() = IntroducedWords(vault)
+
+    /**
+     * History backups carry originals, not vocabulary/index keys. Imported history can reuse words
+     * already learned here but never manufacture new progress. A collision/corrupt import must fail
+     * before model selection.
+     */
+    fun mayIntroduce(id: String, text: String): Boolean {
+        val uuid = runCatching { UUID.fromString(id) }.getOrNull() ?: return true
+        require(uuid.toString() == id)
+        return vault.transaction {
+            val bytes = vault.get("imported", id) ?: return@transaction true
+            val row = JSONObject(bytes.toString(Charsets.UTF_8))
+            require(row.getString("id") == id && row.getString("text") == text) {
+                "Imported history identity conflicts with message"
+            }
+            false
+        }
+    }
+
+    fun plan(key: String): WordMessagePlan? = vault.transaction {
+        vault.get("word-message-plan", key)?.let {
+            WordMessagePlan.parse(JSONObject(it.toString(Charsets.UTF_8)))
+        }
+    }
+
+    fun commit(
+        key: String,
+        planKey: String,
+        value: FullMessageTranslation,
+        marker: WordMessagePlan,
+        addition: IntroducedWord?,
+        words: IntroducedWords,
+    ) = vault.transaction {
+        check(vault.get("word-message-plan", planKey) == null) {
+            "Immutable progression plan already committed"
+        }
+        if (addition != null) words.commit(addition)
+        vault.put(
+            "word-message-plan",
+            planKey,
+            marker.json().toString().toByteArray(Charsets.UTF_8),
+        )
+        vault.put("incremental-message", key, value.json().toString().toByteArray(Charsets.UTF_8))
+    }
+
+    fun read(key: String, mode: ImmersionMode = ImmersionMode.NEW_WORD): FullMessageTranslation? =
+        vault.transaction {
+            vault
+                .get(
+                    if (mode == ImmersionMode.FULL_MESSAGES) "full-message-review"
+                    else "incremental-message",
+                    key,
+                )
+                ?.let { FullMessageTranslation.parse(JSONObject(it.toString(Charsets.UTF_8))) }
+        }
+
+    fun write(key: String, value: FullMessageTranslation) = vault.transaction {
+        vault.put(
+            if (value.mode == ImmersionMode.FULL_MESSAGES) "full-message-review"
+            else "incremental-message",
+            key,
+            value.json().toString().toByteArray(Charsets.UTF_8),
+        )
+    }
+
+    fun inputLanguage(key: String): String? = vault.transaction {
+        vault.get("message-input-language", key)?.toString(Charsets.UTF_8)
+    }
+
+    fun saveInputLanguage(key: String, language: String?) = vault.transaction {
+        if (language == null) vault.remove("message-input-language", key)
+        else vault.put("message-input-language", key, language.toByteArray(Charsets.UTF_8))
+    }
+}
+
+internal enum class MessageTranslationPhase {
+    PREPARING,
+    TRANSLATING,
+    READY,
+    FAILED,
+}
+
+internal data class MessageTranslationState(
+    val phase: MessageTranslationPhase,
+    val value: FullMessageTranslation? = null,
+    val failure: String? = null,
+)
+
+/**
+ * Identity/direction are advisory; every message reaches the translator even when language
+ * identification is uncertain, short, or unsupported.
+ */
+internal interface MessageTranslationLanguage : AutoCloseable {
+    suspend fun identify(text: String): String?
+
+    suspend fun identifyPossible(text: String): List<Pair<String, Float>> =
+        listOfNotNull(identify(text)?.let { it to 1.0f })
+}
+
+internal class NativeMessageTranslationLanguage : MessageTranslationLanguage {
+    private val client =
+        LanguageIdentification.getClient(
+            LanguageIdentificationOptions.Builder().setConfidenceThreshold(0.01f).build()
+        )
+
+    override suspend fun identify(text: String): String? {
+        val code = client.identifyPossibleLanguages(text).await().firstOrNull() ?: return null
+        return if (code.confidence >= 0.8f) translationCode(code.languageTag) else null
+    }
+
+    override suspend fun identifyPossible(text: String): List<Pair<String, Float>> {
+        return client
+            .identifyPossibleLanguages(text)
+            .await()
+            .mapNotNull { candidate ->
+                translationCode(candidate.languageTag)?.let { it to candidate.confidence }
+            }
+            .groupBy({ it.first }, { it.second })
+            .mapValues { (_, scores) -> scores.max() }
+            .entries
+            .sortedByDescending { it.value }
+            .map { it.key to it.value }
+    }
+
+    override fun close() = client.close()
+}

@@ -19,8 +19,8 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.TopBar
 import co.fallsoft.vipi.app.InviteFriendButton
+import co.fallsoft.vipi.app.TopBar
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.auth.PhoneContactInvitations
 import co.fallsoft.vipi.ui.ScreenSpot

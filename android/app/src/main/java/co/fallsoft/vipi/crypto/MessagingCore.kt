@@ -23,6 +23,15 @@ import org.signal.libsignal.protocol.ecc.ECPublicKey
 import org.signal.libsignal.protocol.message.PreKeySignalMessage
 import org.signal.libsignal.protocol.message.SignalMessage
 
+/*
+ * MessagingCore — direct E2EE Signal + Sealed Sender encryption and decryption engine.
+ *
+ * Ownership: Wraps DurableSignalStore, SignalKeys, and MessageJournal to seal outgoing messages/
+ * receipts and open incoming direct or sealed-sender packets in one atomic vault transaction.
+ * Threading/persistence: Purely synchronous within MessageVault transactions; no network I/O.
+ * Security/failure invariants: Validates sender certificates against VipiTrustRoot, fails closed
+ * on peer identity mismatch (PeerIdentityChanged) or retired peer devices (RetiredPeerMessage).
+ */
 internal class PeerIdentityChanged(val peer: UUID) : Exception("Peer encryption identity changed")
 
 internal class RetiredPeerMessage : Exception("Message belongs to a retired peer device")

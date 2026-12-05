@@ -18,7 +18,6 @@ import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.test.platform.app.InstrumentationRegistry
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.chat.ChatEnvelope
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
@@ -33,6 +32,8 @@ import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.CiphertextTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.ServiceFailure
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
 import java.io.File
 import java.nio.ByteBuffer
 import java.nio.ByteOrder

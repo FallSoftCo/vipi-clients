@@ -1,10 +1,10 @@
 package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
-import co.fallsoft.vipi.app.initialLanguages
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageTranslation
 import co.fallsoft.vipi.immersion.OnboardingPreviewSource
+import co.fallsoft.vipi.immersion.initialLanguages
 import java.util.concurrent.CopyOnWriteArrayList
 import kotlinx.coroutines.runBlocking
 import org.junit.Assert.*

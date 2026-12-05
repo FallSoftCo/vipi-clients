@@ -2,7 +2,6 @@ package co.fallsoft.vipi
 
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.chat.ChatEnvelope
 import co.fallsoft.vipi.chat.ChatProfile
@@ -18,6 +17,7 @@ import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsStore
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageTranslation
+import co.fallsoft.vipi.ui.Appearance
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject

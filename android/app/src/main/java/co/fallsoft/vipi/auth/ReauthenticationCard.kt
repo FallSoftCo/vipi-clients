@@ -6,9 +6,9 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
-import co.fallsoft.vipi.PrimaryButton
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.ui.PrimaryButton
 
 @Composable
 internal fun ReauthenticationCard(

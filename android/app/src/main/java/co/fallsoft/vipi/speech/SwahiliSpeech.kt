@@ -15,6 +15,16 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import org.json.JSONObject
 
+/*
+ * SwahiliSpeech — bundled offline eSpeak-NG + Sonic JNI speech synthesizer.
+ *
+ * Ownership: Extracts versioned voice assets, drives libvipi_speech.so JNI synthesis calls
+ * (prepareNative / renderNative), and enforces cancellation/frame callbacks via Job.
+ * Threading/persistence: Single-flight Mutex protects native global eSpeak-NG state; asset
+ * extraction uses AtomicFile into app-private storage.
+ * Security/failure invariants: All synthesis runs 100% offline in-process; SwahiliSpeech.Job
+ * callbacks are @Keep-annotated and ProGuard-preserved for R8 JNI ABI safety.
+ */
 /** Reading the picker inventory does not initialize the native synthesizer. */
 internal object BundledVoiceData {
     const val ASSETS = "speech/espeak-ng-699e7969"

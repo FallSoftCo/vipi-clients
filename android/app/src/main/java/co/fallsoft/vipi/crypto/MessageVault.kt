@@ -14,10 +14,15 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
-/**
- * One native transaction owns protocol state and its inbox/outbox records. Values are
- * authenticated/encrypted; record types and opaque IDs remain SQLite metadata. Never suspend or
- * perform network work inside transaction().
+/*
+ * MessageVault — per-account AES-GCM encrypted SQLite key-value store.
+ *
+ * Ownership: Sole persistence layer for Signal protocol state, message journals, group state,
+ * and local metadata under noBackupFilesDir/messages/<account>/messages.sqlite.
+ * Threading/persistence: Single-transaction SQLite atomicity; callers MUST NEVER suspend or
+ * perform network I/O inside transaction().
+ * Security/failure invariants: AndroidKeyStore alias "co.fallsoft.vipi.messages.<account>" is
+ * bound to record type+id AAD; missing keystore key with an existing DB fails closed for recovery.
  */
 internal class MessageVault(context: Context, val account: UUID) : Closeable {
     val file = File(context.noBackupFilesDir, "messages/$account/messages.sqlite")

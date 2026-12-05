@@ -14,7 +14,6 @@ import androidx.core.view.accessibility.AccessibilityNodeInfoCompat
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.immersion.ConversationTranslation
@@ -36,6 +35,8 @@ import co.fallsoft.vipi.readings.FullMessageReadings
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.ConversationSpeech
 import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
 import java.security.KeyStore
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList

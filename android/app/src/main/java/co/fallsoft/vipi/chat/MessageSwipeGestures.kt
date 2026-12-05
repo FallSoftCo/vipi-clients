@@ -1,0 +1,299 @@
+package co.fallsoft.vipi.chat
+
+import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
+import androidx.compose.foundation.gestures.awaitEachGesture
+import androidx.compose.foundation.gestures.awaitFirstDown
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.composed
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
+import androidx.compose.ui.semantics.customActions
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.immersion.FullMessageGestures
+import java.util.UUID
+import kotlin.math.abs
+
+internal data class MessageOverlayRequest(
+    val id: String,
+    val bounds: Rect,
+    val outgoing: Boolean,
+    val reactions: Map<UUID, String>,
+    val me: UUID,
+    val copyText: String?,
+    val reply: () -> Unit,
+    val react: (String?) -> Unit,
+    val openEmojiPicker: () -> Unit,
+    val report: (() -> Unit)? = null,
+    val dismiss: () -> Unit,
+)
+
+internal class TranscriptActions {
+    data class Hit(
+        val id: String,
+        val bounds: Rect,
+        val outgoing: Boolean,
+        val reply: () -> Unit,
+        val actions: () -> Unit,
+    )
+
+    val hits = mutableMapOf<String, Hit>()
+    var active by mutableStateOf<String?>(null)
+    var travel by mutableFloatStateOf(0f)
+    var armed by mutableStateOf(false)
+    var overlay by mutableStateOf<MessageOverlayRequest?>(null)
+
+    fun hitReactionCornerAt(windowPoint: Offset, rtl: Boolean, density: Density): Hit? {
+        val maxW = with(density) { 76.dp.toPx() }
+        val minW = with(density) { 40.dp.toPx() }
+        val maxH = with(density) { 56.dp.toPx() }
+        val minH = with(density) { 44.dp.toPx() }
+        return hits.values.lastOrNull { hit ->
+            val b = hit.bounds
+            if (!b.contains(windowPoint)) return@lastOrNull false
+            val cornerWidth = minOf(maxW, maxOf(minW, b.width * 0.42f))
+            val cornerHeight = minOf(maxH, maxOf(minH, b.height * 0.55f)).coerceAtMost(b.height)
+            val outerOnRight = if (rtl) hit.outgoing else !hit.outgoing
+            val minX = if (outerOnRight) b.right - cornerWidth else b.left
+            val maxX = if (outerOnRight) b.right else b.left + cornerWidth
+            windowPoint.x in minX..maxX && windowPoint.y in b.top..(b.top + cornerHeight)
+        }
+    }
+}
+
+private fun dampedReplyTravelPx(
+    rawLogicalDx: Float,
+    outgoing: Boolean,
+    resistanceStartPx: Float,
+    maxTravelPx: Float,
+): Float {
+    val valid = if (outgoing) minOf(0f, rawLogicalDx) else maxOf(0f, rawLogicalDx)
+    val mag = abs(valid)
+    if (mag <= 0f) return 0f
+    val damped =
+        if (mag <= resistanceStartPx) mag else resistanceStartPx + (mag - resistanceStartPx) * 0.35f
+    val clamped = minOf(maxTravelPx, damped)
+    return if (outgoing) -clamped else clamped
+}
+
+internal fun Modifier.messageSwipes(
+    state: FullMessageGestures,
+    id: String,
+    outgoing: Boolean,
+    reply: () -> Unit,
+    actions: () -> Unit,
+): Modifier = composed {
+    val onReply by rememberUpdatedState(reply)
+    val onActions by rememberUpdatedState(actions)
+    val targets = state.actions
+    DisposableEffect(targets, id) { onDispose { targets.hits.remove(id) } }
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val replyLabel = stringResource(R.string.message_reply_action)
+    val reactLabel = stringResource(R.string.message_react_action)
+    val density = LocalDensity.current
+    val thresholdPx = with(density) { 56.dp.toPx() }
+    val activeHere = targets.active == id
+    val armedHere = activeHere && targets.armed
+    val visualTravelPx by
+        animateFloatAsState(
+            targetValue = if (activeHere) targets.travel else 0f,
+            animationSpec =
+                if (activeHere) snap()
+                else spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+            label = "message-swipe-offset",
+        )
+    val armedBackground = MaterialTheme.colorScheme.primary
+    val armedInk = MaterialTheme.colorScheme.onPrimary
+    val idleBackground = MaterialTheme.colorScheme.surfaceVariant
+    val idleInk = MaterialTheme.colorScheme.onSurfaceVariant
+    this.onGloballyPositioned {
+            targets.hits[id] =
+                TranscriptActions.Hit(
+                    id = id,
+                    bounds = it.boundsInWindow(),
+                    outgoing = outgoing,
+                    reply = { onReply() },
+                    actions = { onActions() },
+                )
+        }
+        .drawBehind {
+            val physicalOffset = if (rtl) -visualTravelPx else visualTravelPx
+            val magnitude = abs(visualTravelPx)
+            if (magnitude > 4f) {
+                val progress = (magnitude / thresholdPx).coerceIn(0f, 1f)
+                val scale = maxOf(0.55f, progress) * (if (armedHere) 1.12f else 1f)
+                val baseRadius = 17.dp.toPx()
+                val r = baseRadius * scale
+                val cx = if (physicalOffset > 0f) 18.dp.toPx() else size.width - 18.dp.toPx()
+                val cy = size.height / 2f
+                val bg =
+                    (if (armedHere) armedBackground else idleBackground).copy(
+                        alpha = (progress * 1.35f).coerceIn(0f, 1f)
+                    )
+                val fg =
+                    (if (armedHere) armedInk else idleInk).copy(
+                        alpha = (progress * 1.35f).coerceIn(0f, 1f)
+                    )
+                drawCircle(color = bg, radius = r, center = Offset(cx, cy))
+                val arrowRadius = r * 0.45f
+                val stroke = 2.dp.toPx()
+                drawLine(
+                    color = fg,
+                    start = Offset(cx + arrowRadius, cy),
+                    end = Offset(cx - arrowRadius, cy),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = fg,
+                    start = Offset(cx - arrowRadius, cy),
+                    end = Offset(cx - arrowRadius * 0.1f, cy - arrowRadius * 0.75f),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round,
+                )
+                drawLine(
+                    color = fg,
+                    start = Offset(cx - arrowRadius, cy),
+                    end = Offset(cx - arrowRadius * 0.1f, cy + arrowRadius * 0.75f),
+                    strokeWidth = stroke,
+                    cap = StrokeCap.Round,
+                )
+            }
+        }
+        .graphicsLayer { translationX = if (rtl) -visualTravelPx else visualTravelPx }
+        .semantics {
+            customActions =
+                listOf(
+                    CustomAccessibilityAction(replyLabel) {
+                        onReply()
+                        true
+                    },
+                    CustomAccessibilityAction(reactLabel) {
+                        onActions()
+                        true
+                    },
+                )
+        }
+}
+
+/**
+ * Observe inward horizontal swipe-to-reply on the transcript (right for other user's messages, left
+ * for outgoing messages) while leaving edge back swipes and vertical scrolling uncontested.
+ */
+internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = composed {
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val haptic = LocalHapticFeedback.current
+    val rootView = LocalView.current.rootView
+    var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
+    this.onGloballyPositioned { coordinates = it }
+        .pointerInput(targets, rtl) {
+            val edgeMarginPx = 28.dp.toPx()
+            val resistanceStartPx = 44.dp.toPx()
+            val maxTravelPx = 76.dp.toPx()
+            val thresholdPx = 56.dp.toPx()
+            val releaseMinPx = 44.dp.toPx()
+            awaitEachGesture {
+                val down =
+                    awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
+                val position =
+                    coordinates?.takeIf { it.isAttached }?.localToWindow(down.position)
+                        ?: return@awaitEachGesture
+                val windowWidth = rootView.width.toFloat()
+                if (
+                    position.x <= edgeMarginPx ||
+                        (windowWidth > 0f && position.x >= windowWidth - edgeMarginPx)
+                )
+                    return@awaitEachGesture
+                val hit =
+                    targets.hits.values.firstOrNull { it.bounds.contains(position) }
+                        ?: return@awaitEachGesture
+                var armed = false
+                var horizontal = false
+                try {
+                    while (true) {
+                        val e = awaitPointerEvent(PointerEventPass.Initial)
+                        val p = e.changes.singleOrNull() ?: break
+                        val dx = (p.position.x - down.position.x) * if (rtl) -1f else 1f
+                        val dy = abs(p.position.y - down.position.y)
+                        val validDirection = if (hit.outgoing) dx < 0f else dx > 0f
+                        if (
+                            !horizontal &&
+                                ((dy > viewConfiguration.touchSlop && dy >= abs(dx)) ||
+                                    (abs(dx) > viewConfiguration.touchSlop && !validDirection) ||
+                                    p.uptimeMillis - down.uptimeMillis >=
+                                        viewConfiguration.longPressTimeoutMillis)
+                        )
+                            break
+                        if (
+                            !horizontal &&
+                                validDirection &&
+                                abs(dx) >= viewConfiguration.touchSlop * 2 &&
+                                abs(dx) > dy * 1.6f
+                        )
+                            horizontal = true
+                        if (horizontal && p.pressed) {
+                            val clampedDx =
+                                dampedReplyTravelPx(
+                                    rawLogicalDx = dx,
+                                    outgoing = hit.outgoing,
+                                    resistanceStartPx = resistanceStartPx,
+                                    maxTravelPx = maxTravelPx,
+                                )
+                            val nowCrossed = abs(clampedDx) >= thresholdPx
+                            if (nowCrossed && !armed) {
+                                armed = true
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                            } else if (!nowCrossed && armed && abs(dx) < releaseMinPx) {
+                                armed = false
+                            }
+                            targets.active = hit.id
+                            targets.travel = clampedDx
+                            targets.armed = armed
+                            p.consume()
+                        }
+                        if (!p.pressed) {
+                            if (horizontal) p.consume()
+                            val validRelease = if (hit.outgoing) dx < 0f else dx > 0f
+                            if (armed && validRelease && abs(dx) >= releaseMinPx) {
+                                if (targets.hits.containsKey(hit.id)) hit.reply()
+                            }
+                            break
+                        }
+                    }
+                } finally {
+                    targets.active = null
+                    targets.travel = 0f
+                    targets.armed = false
+                }
+            }
+        }
+}

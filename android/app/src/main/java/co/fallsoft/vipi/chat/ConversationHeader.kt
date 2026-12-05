@@ -35,9 +35,9 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.app.languageName
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageChoiceItem
+import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.immersion.rememberPracticeOptions
 import java.util.UUID
 

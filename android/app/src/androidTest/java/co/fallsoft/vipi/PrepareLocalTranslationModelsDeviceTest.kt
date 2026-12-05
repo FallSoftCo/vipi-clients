@@ -1,9 +1,9 @@
 package co.fallsoft.vipi
 
 import androidx.test.platform.app.InstrumentationRegistry
-import co.fallsoft.vipi.app.initialLanguages
 import co.fallsoft.vipi.immersion.DownloadPair
 import co.fallsoft.vipi.immersion.NativeLanguageDownloadStore
+import co.fallsoft.vipi.immersion.initialLanguages
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import java.io.File

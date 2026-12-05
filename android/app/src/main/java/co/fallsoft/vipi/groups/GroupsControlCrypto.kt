@@ -11,6 +11,16 @@ import org.signal.libsignal.protocol.SignalProtocolAddress
 import org.signal.libsignal.protocol.message.PreKeySignalMessage
 import org.signal.libsignal.protocol.message.SignalMessage
 
+/*
+ * GroupsControlCrypto — authenticated group roster-transition control messages.
+ *
+ * Ownership: Encrypts and decrypts pairwise group control packets carrying GroupRosterTransition
+ * authorizations and stages pending control transitions bound to the sender's pinned identity.
+ * Threading/persistence: Executes atomically inside MessageVault transactions alongside Signal
+ * session updates; never performs network I/O under transaction locks.
+ * Security/failure invariants: Binds every control transition to the sender's verified pairwise
+ * Signal identity key so the relay cannot forge or reorder membership authorizations.
+ */
 internal data class GroupPendingControl(
     val id: UUID,
     val group: UUID,

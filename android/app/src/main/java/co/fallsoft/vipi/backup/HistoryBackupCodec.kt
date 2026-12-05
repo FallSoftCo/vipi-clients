@@ -15,7 +15,15 @@ import javax.crypto.spec.PBEKeySpec
 import javax.crypto.spec.SecretKeySpec
 import org.json.JSONObject
 
-/** Portable history only. No authentication, device identity, Signal state or pending sends. */
+/*
+ * HistoryBackupCodec — password-encrypted portable conversation history archive codec (VIPIHST1).
+ *
+ * Ownership: Streams authenticated AES-GCM encrypted, PBKDF2-HMAC-SHA256 (600k iterations)
+ * password-derived backup archives for HistoryBackupStore export, inspection, and merge.
+ * Threading/persistence: Pure streaming I/O codec with strict size/record caps (1 GiB / 200k).
+ * Security/failure invariants: Exports portable message history only—never authentication tokens,
+ * device credentials, Signal ratchets, or pending sends; rejects cross-account imports closed.
+ */
 internal object HistoryBackupCodec {
     const val MAX_FILE_BYTES = 1_073_741_824L
     private const val MAX_CLEAR = 262_144

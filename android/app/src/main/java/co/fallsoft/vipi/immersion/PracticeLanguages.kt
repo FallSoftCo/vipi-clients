@@ -12,8 +12,6 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import co.fallsoft.vipi.BuildConfig
-import co.fallsoft.vipi.app.VipiLanguage
-import co.fallsoft.vipi.app.initialLanguages
 import co.fallsoft.vipi.readings.FullMessageReadings
 import co.fallsoft.vipi.speech.BundledVoiceData
 import co.fallsoft.vipi.speech.practiceVoiceLanguage
@@ -22,6 +20,28 @@ import java.util.Locale
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.withTimeoutOrNull
+
+data class VipiLanguage(val code: String, val name: String, val localName: String)
+
+val initialLanguages =
+    listOf(
+        VipiLanguage("en", "English", "English"),
+        VipiLanguage("es", "Spanish", "Español"),
+        VipiLanguage("fr", "French", "Français"),
+        VipiLanguage("de", "German", "Deutsch"),
+        VipiLanguage("it", "Italian", "Italiano"),
+        VipiLanguage("pt", "Portuguese", "Português"),
+        VipiLanguage("ja", "Japanese", "日本語"),
+        VipiLanguage("ko", "Korean", "한국어"),
+        VipiLanguage("zh", "Chinese", "中文"),
+        VipiLanguage("ar", "Arabic", "العربية"),
+        VipiLanguage("sw", "Swahili", "Kiswahili"),
+    )
+
+fun languageName(code: String): String =
+    if (code in translationCodes)
+        Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
+    else code
 
 internal val translationLanguages: List<VipiLanguage> =
     initialLanguages +
@@ -39,17 +59,8 @@ internal val translationLanguages: List<VipiLanguage> =
 
 internal val translationCodes = translationLanguages.mapTo(mutableSetOf()) { it.code }
 
-internal fun translationCode(tag: String): String? {
-    val locale = Locale.forLanguageTag(tag)
-    return when (locale.language) {
-        "cmn" -> "zh"
-        "nb" -> "no"
-        "fil" -> "tl"
-        "iw" -> "he"
-        "in" -> "id"
-        else -> locale.language
-    }.takeIf { it in translationCodes }
-}
+internal fun translationCode(tag: String): String? =
+    canonicalLanguageTag(tag).takeIf { it in translationCodes }
 
 internal fun savedImmersionMode(preferences: android.content.SharedPreferences): ImmersionMode =
     preferences.getString("immersionMode", null)?.let { name ->

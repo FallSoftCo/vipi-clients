@@ -18,7 +18,6 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.v2.createAndroidComposeRule
 import androidx.compose.ui.unit.*
 import androidx.test.platform.app.InstrumentationRegistry
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.chat.ChatEnvelope
 import co.fallsoft.vipi.chat.ChatStreakBadge
 import co.fallsoft.vipi.chat.ConversationHeader
@@ -28,6 +27,8 @@ import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.chat.streakCounts
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
 import java.util.Locale
 import java.util.UUID
 import org.junit.Assert.*

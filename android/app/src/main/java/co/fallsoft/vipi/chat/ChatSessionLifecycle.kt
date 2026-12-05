@@ -1,0 +1,377 @@
+package co.fallsoft.vipi.chat
+
+import co.fallsoft.vipi.app.LaunchFeedback
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.backup.HistoryBackupStore
+import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.groups.GroupsAPI
+import co.fallsoft.vipi.groups.GroupsCrypto
+import co.fallsoft.vipi.groups.GroupsSession
+import co.fallsoft.vipi.groups.GroupsStore
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.HoldEducation
+import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.transport.ChatTransport
+import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.GroupInboxProtocol
+import co.fallsoft.vipi.transport.ServiceFailure
+import java.io.IOException
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
+import org.json.JSONObject
+
+internal fun ChatSession.openAccountVault(value: ChatProfile) {
+    ensureSessionOpen()
+    check(profile == null || profile!!.id == value.id) { "Account changed" }
+    if (sessionVault == null) {
+        val store = MessageVault(appContext, value.id)
+        sessionVault = store
+        voiceDrafts = VoiceDrafts(store, AttachmentRepository(appContext, value.id))
+        feedback = LaunchFeedback(store)
+        holdEducation = HoldEducation(store)
+        val newCore = MessagingCore(store)
+        sessionCore = newCore
+        sessionHistory = ConversationHistory(store)
+        groups = createGroupSession(value.id, store, newCore)
+        notificationPreviews = store.transaction {
+            store.get("local", "notification-previews") != null
+        }
+        sessionTranslations.restoreOverrides(store)
+        sessionActivity = createActivityEvents(store, newCore)
+        ready = store.transaction {
+            store.get("local", "registered-device")?.toString(Charsets.UTF_8) ==
+                newCore.device.id.toString()
+        }
+        contacts = store.transaction {
+            store.ids("contact").associate { key ->
+                val contact =
+                    ChatProfile.parse(
+                        JSONObject(
+                            requireNotNull(store.get("contact", key)).toString(Charsets.UTF_8)
+                        )
+                    )
+                contact.id to contact
+            }
+        }
+        blockedPeers = store.transaction { store.ids("blocked").map(UUID::fromString).toSet() }
+        peersNeedingRecovery = store.transaction {
+            store.ids("peer-recovery-needed").map(UUID::fromString).toSet()
+        }
+    }
+    profile = value
+    needsProfile = false
+    sessionRecords.write(profileCacheKey, value.json())
+    reloadSession()
+    sessionTranslations.refresh()
+}
+
+private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: MessagingCore) =
+    ChatActivityEvents(
+        store,
+        initialCore.journal,
+        { peer ->
+            ready &&
+                !isSessionClosed &&
+                !needsReauthentication &&
+                peer !in blockedPeers &&
+                peer !in peersNeedingRecovery
+        },
+        { peer, action, payload ->
+            if (action == "receipts") {
+                val seenArray = payload.optJSONArray("seen")
+                if (seenArray != null && seenArray.length() > 0) {
+                    val seenIds =
+                        (0 until seenArray.length()).map {
+                            UUID.fromString(seenArray.getString(it))
+                        }
+                    try {
+                        val activeCore = sessionCore
+                        if (activeCore != null) {
+                            ensureSenderCertificateFor(activeCore)
+                            activeCore
+                                .queueSealedReceipt(
+                                    seenIds,
+                                    "read",
+                                    peer,
+                                    System.currentTimeMillis(),
+                                )
+                                ?.let {
+                                    sessionRequest(
+                                        "POST",
+                                        "/v1/messages",
+                                        it.sendJSON(),
+                                        activeCore.device,
+                                    )
+                                }
+                        }
+                    } catch (error: CancellationException) {
+                        throw error
+                    } catch (_: Exception) {}
+                }
+            }
+            sessionRequest(
+                "POST",
+                "/v1/conversations/$peer/$action",
+                payload,
+                requireNotNull(sessionCore).device,
+            )
+        },
+        ::reloadSession,
+    )
+
+internal fun ChatSession.applyServerProfile(response: JSONObject) {
+    val account = ChatProfile.parse(response)
+    openAccountVault(account)
+    groupProtocolChecked = true
+    // A cached contact/profile or a lenient JSON string conversion cannot negotiate the wire
+    // protocol.
+    val protocol = response.opt("group_protocol_version")
+    requireNotNull(groups).remoteAvailable = protocol == 1 || protocol == 1L
+}
+
+internal fun ChatSession.createGroupSession(
+    account: UUID,
+    store: MessageVault,
+    currentCore: MessagingCore,
+): GroupsSession {
+    val local = GroupsStore(store)
+    val transport =
+        object : ChatTransport {
+            override suspend fun request(
+                method: String,
+                path: String,
+                body: JSONObject?,
+                device: DeviceCredential?,
+                query: Map<String, String>,
+            ): JSONObject {
+                check(groups?.remoteAvailable == true)
+                return sessionRequest(method, path, body, device, query)
+            }
+        }
+    return GroupsSession(
+        account,
+        GroupsAPI(transport, currentCore.device),
+        local,
+        GroupsCrypto(store, currentCore, local),
+        preparePeer = { peer ->
+            ensureSessionOpen()
+            check(ready && peer !in blockedPeers && peer !in peersNeedingRecovery)
+            establishPeerSession(peer)
+            ensureSenderCertificateFor(currentCore)
+        },
+        needsIdentityReview = { it in peersNeedingRecovery },
+        committed = { message ->
+            enqueueDurableTranslation(ConversationRef.Group(message.group), message.renderID)
+        },
+    )
+}
+
+internal suspend fun ChatSession.checkRemoteInboxProtocol() {
+    if (groupProtocolChecked || !ready || isSessionClosed) return
+    try {
+        applyServerProfile(sessionRequest("GET", "/v1/me"))
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (error: IOException) {
+        if (needsReauthentication || needsDeviceRecovery) throw error
+        // An unavailable capability read still permits a direct-only inbox fetch.
+    }
+}
+
+internal suspend fun <T> ChatSession.runHistoryOperation(
+    block: (HistoryBackupStore, () -> Unit) -> T
+): T =
+    withContext(Dispatchers.Main.immediate) {
+        ensureSessionOpen()
+        check(!historyBusy && !busy) {
+            "Please wait for message delivery to finish and try again"
+        }
+        val store = requireNotNull(sessionVault)
+        historyBusy = true
+        historyDone = CompletableDeferred()
+        val job = currentCoroutineContext()[Job]
+        try {
+            // Returning from the system file picker also resumes foreground inbox sync.
+            // Reserve this operation, then await that sync before opening the history.
+            syncDone?.await()
+            ensureSessionOpen()
+            withContext(Dispatchers.IO) {
+                block(HistoryBackupStore(store)) {
+                    job?.ensureActive()
+                    check(!isSessionClosed)
+                }
+            }
+        } finally {
+            historyBusy = false
+            historyDone?.complete(Unit)
+            historyDone = null
+            if (!isSessionClosed) reloadSession()
+        }
+    }
+
+internal suspend fun ChatSession.startSession() {
+    if (busy || isSessionClosed) return
+    busy = true
+    notice = null
+    recoveryNeedsSignIn = false
+    try {
+        val currentProfile = sessionRequest("GET", "/v1/me")
+        needsReauthentication = false
+        applyServerProfile(currentProfile)
+        provisionDeviceAndKeys()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: ServiceFailure) {
+        if (error.code == "profile_required") needsProfile = true
+        else notice = ChatSession.explanation(appContext, error)
+    } catch (error: Exception) {
+        notice = ChatSession.explanation(appContext, error)
+    } finally {
+        busy = false
+    }
+    if (ready) synchronize()
+}
+
+internal suspend fun ChatSession.createProfileAccount(username: String, name: String) {
+    if (busy || isSessionClosed) return
+    busy = true
+    notice = null
+    lastProfileErrorCode = null
+    var profileSaved = false
+    try {
+        applyServerProfile(
+            sessionRequest(
+                "PUT",
+                "/v1/me",
+                JSONObject().put("username", username.trim().lowercase()).put("display_name", name),
+            )
+        )
+        profileSaved = true
+        provisionDeviceAndKeys()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        val normalizedFailure =
+            if (!profileSaved && error is ServiceFailure) {
+                when {
+                    error.code == "username_taken" ||
+                        (error.status == 409 && error.code == "service_unavailable") ->
+                        ServiceFailure(error.status, "username_unavailable")
+                    error.status == 422 && error.code == "service_unavailable" ->
+                        ServiceFailure(error.status, "invalid_username")
+                    else -> error
+                }
+            } else error
+        lastProfileErrorCode = (normalizedFailure as? ServiceFailure)?.code
+        notice = ChatSession.explanation(appContext, normalizedFailure)
+    } finally {
+        busy = false
+    }
+    if (ready) synchronize()
+}
+
+internal fun ChatSession.lookupMessageOriginal(id: String): String? {
+    if (isSessionClosed) return null
+    val store = sessionVault ?: return null
+    if (id.startsWith("group:")) {
+        val parts = id.split(':')
+        if (parts.size != 3) return null
+        return runCatching {
+            groups?.messageOriginal(UUID.fromString(parts[1]), UUID.fromString(parts[2]))
+        }
+            .getOrNull()
+    }
+    return store.transaction {
+        store.get("incoming", id)?.let {
+            StoredChat.parse(it).takeIf { value -> value.features.reaction == null }?.text
+        }
+            ?: store.get("outgoing", id)?.let {
+                StoredChat.parse(it).takeIf { value -> value.features.reaction == null }?.text
+            }
+            ?: store.get("draft", id)?.let {
+                DraftChat.parse(it).takeIf { value -> value.features.reaction == null }?.text
+            }
+    }
+}
+
+internal fun ChatSession.savedMessagesSequence(
+    refs: List<ConversationRef>
+): Sequence<ConversationTranslation.SavedMessage> = sequence {
+    val index = sessionHistory ?: return@sequence
+    val direct = refs.filterIsInstance<ConversationRef.Direct>().map { it.peer }
+    // Newest page of each selected thread first; only 16 decrypted records
+    // are retained per page, and only one old model call runs at a time.
+    val cursors = direct.associateWith { null as String? }.toMutableMap()
+    while (cursors.isNotEmpty()) {
+        for (peer in direct) {
+            if (peer !in cursors) continue
+            val page = index.messages(peer, cursors[peer], limit = 16)
+            if (page.size < 16) cursors.remove(peer) else cursors[peer] = page.last().cursor
+            for (message in page) yield(
+                ConversationTranslation.SavedMessage(message.id.toString(), message.text)
+            )
+        }
+    }
+    refs.filterIsInstance<ConversationRef.Group>().forEach { ref ->
+        groups?.messages(ref.groupID).orEmpty().forEach { message ->
+            yield(ConversationTranslation.SavedMessage(message.renderID, message.text))
+        }
+    }
+}
+
+internal suspend fun ChatSession.performSessionRequest(
+    method: String,
+    path: String,
+    body: JSONObject? = null,
+    device: DeviceCredential? = null,
+    query: Map<String, String> = emptyMap(),
+): JSONObject {
+    ensureSessionOpen()
+    currentCoroutineContext().ensureActive()
+    return try {
+        val result =
+            if (
+                groups?.remoteAvailable == true &&
+                    device != null &&
+                    GroupInboxProtocol.supports(method, path)
+            ) {
+                sessionApi.groupInboxRequest(method, path, body, device, query)
+            } else sessionApi.request(method, path, body, device, query)
+        if (method == "POST" && path == "/v1/messages") notice = null
+        ensureSessionOpen()
+        currentCoroutineContext().ensureActive()
+        result
+    } catch (error: Exception) {
+        if (
+            error is ServiceFailure &&
+                error.code in setOf("device_revoked", "device_replacement_confirmation_required")
+        ) {
+            PushDelivery.clearPosted(appContext)
+            needsDeviceRecovery = true
+            needsReauthentication = false
+            ready = false
+        }
+        if (
+            error is Authentication.SignInRequired ||
+                error is ServiceFailure &&
+                    error.code in setOf("sign_in_required", "recent_sign_in_required")
+        ) {
+            PushDelivery.clearPosted(appContext)
+            groupProtocolChecked = false
+            groups?.remoteAvailable = false
+            if (needsDeviceRecovery) recoveryNeedsSignIn = true else needsReauthentication = true
+        }
+        ensureSessionOpen()
+        throw error
+    }
+}

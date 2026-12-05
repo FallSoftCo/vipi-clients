@@ -8,10 +8,10 @@ import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import androidx.core.content.res.ResourcesCompat
 import androidx.test.runner.lifecycle.ActivityLifecycleMonitorRegistry
 import androidx.test.runner.lifecycle.Stage
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.immersion.LocalTranslation
 import co.fallsoft.vipi.immersion.OnboardingPreviewSource
+import co.fallsoft.vipi.ui.Appearance
 import java.io.File
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit

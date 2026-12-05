@@ -1,0 +1,402 @@
+package co.fallsoft.vipi.chat
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Check
+import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.app.Screen
+import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.ui.vipiTextFieldColors
+import kotlinx.coroutines.launch
+
+private const val PROFILE_NAME_MAX_LENGTH = 80
+private const val PROFILE_USERNAME_MIN_LENGTH = 3
+private const val PROFILE_USERNAME_MAX_LENGTH = 24
+private val PROFILE_USERNAME_REGEX = Regex("[a-zA-Z][a-zA-Z0-9_]{2,23}")
+
+private data class ProfileFieldFeedback(
+    val message: String? = null,
+    val isError: Boolean = false,
+    val isValid: Boolean = false,
+    val isServerError: Boolean = false,
+)
+
+private fun isAsciiLetter(ch: Char): Boolean = ch in 'a'..'z' || ch in 'A'..'Z'
+
+private fun isAllowedUsernameChar(ch: Char): Boolean =
+    isAsciiLetter(ch) || ch in '0'..'9' || ch == '_'
+
+@Composable
+private fun rememberProfileNameError(
+    name: String,
+    blurred: Boolean,
+    serverCode: String?,
+    serverNotice: String?,
+): String? =
+    when {
+        name.length > PROFILE_NAME_MAX_LENGTH ->
+            stringResource(
+                R.string.profile_name_too_long_error,
+                name.length,
+                PROFILE_NAME_MAX_LENGTH,
+            )
+        blurred && name.isBlank() -> stringResource(R.string.profile_name_empty_error)
+        serverCode in setOf("invalid_display_name", "display_name_too_long") &&
+            serverNotice != null -> serverNotice
+        else -> null
+    }
+
+@Composable
+private fun rememberProfileUsernameFeedback(
+    username: String,
+    blurred: Boolean,
+    serverErrorForSubmitted: Pair<String?, String?>,
+): ProfileFieldFeedback {
+    val (serverCode, serverNotice) = serverErrorForSubmitted
+    val isUsernameServerError =
+        serverCode in setOf("username_unavailable", "username_taken", "invalid_username") &&
+            serverNotice != null
+    return when {
+        username.startsWith("@") ->
+            ProfileFieldFeedback(
+                message = stringResource(R.string.profile_username_has_at_error),
+                isError = true,
+            )
+        username.any { it.isWhitespace() } ->
+            ProfileFieldFeedback(
+                message = stringResource(R.string.profile_username_whitespace_error),
+                isError = true,
+            )
+        username.any { !isAllowedUsernameChar(it) } ->
+            ProfileFieldFeedback(
+                message = stringResource(R.string.profile_username_chars_error),
+                isError = true,
+            )
+        username.isNotEmpty() && !isAsciiLetter(username.first()) ->
+            ProfileFieldFeedback(
+                message = stringResource(R.string.profile_username_start_letter_error),
+                isError = true,
+            )
+        username.length > PROFILE_USERNAME_MAX_LENGTH ->
+            ProfileFieldFeedback(
+                message =
+                    stringResource(
+                        R.string.profile_username_too_long_error,
+                        username.length,
+                        PROFILE_USERNAME_MAX_LENGTH,
+                    ),
+                isError = true,
+            )
+        isUsernameServerError ->
+            ProfileFieldFeedback(
+                message = serverNotice,
+                isError = true,
+                isServerError = true,
+            )
+        blurred && username.isEmpty() ->
+            ProfileFieldFeedback(
+                message = stringResource(R.string.profile_username_empty_error),
+                isError = true,
+            )
+        username.length in 1 until PROFILE_USERNAME_MIN_LENGTH && blurred ->
+            ProfileFieldFeedback(
+                message =
+                    stringResource(
+                        R.string.profile_username_too_short_error,
+                        PROFILE_USERNAME_MIN_LENGTH,
+                        username.length,
+                        PROFILE_USERNAME_MAX_LENGTH,
+                    ),
+                isError = true,
+            )
+        username.length in 1 until PROFILE_USERNAME_MIN_LENGTH ->
+            ProfileFieldFeedback(
+                message =
+                    stringResource(
+                        R.string.profile_username_short_hint,
+                        PROFILE_USERNAME_MIN_LENGTH,
+                        username.length,
+                        PROFILE_USERNAME_MAX_LENGTH,
+                    )
+            )
+        PROFILE_USERNAME_REGEX.matches(username) ->
+            ProfileFieldFeedback(
+                message =
+                    stringResource(
+                        R.string.profile_username_valid,
+                        username.length,
+                        PROFILE_USERNAME_MAX_LENGTH,
+                    ),
+                isValid = true,
+            )
+        else -> ProfileFieldFeedback()
+    }
+}
+
+@Composable
+internal fun ProfileSetupScreen(model: VipiModel) {
+    val chat = model.chat ?: return
+    var name by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf("") }
+    var nameFocusedOnce by remember { mutableStateOf(false) }
+    var nameBlurred by rememberSaveable { mutableStateOf(false) }
+    var usernameFocusedOnce by remember { mutableStateOf(false) }
+    var usernameBlurred by rememberSaveable { mutableStateOf(false) }
+    var submittedUsername by rememberSaveable { mutableStateOf<String?>(null) }
+    val scope = rememberCoroutineScope()
+    val serverCode = chat.lastProfileErrorCode
+    val serverNotice = chat.notice
+    val serverAppliesToCurrentUsername =
+        submittedUsername == null || username.trim().lowercase() == submittedUsername
+    val nameError =
+        rememberProfileNameError(
+            name = name,
+            blurred = nameBlurred,
+            serverCode = serverCode,
+            serverNotice = serverNotice,
+        )
+    val usernameFeedback =
+        rememberProfileUsernameFeedback(
+            username = username,
+            blurred = usernameBlurred,
+            serverErrorForSubmitted =
+                if (serverAppliesToCurrentUsername) serverCode to serverNotice else null to null,
+        )
+    val serverErrorBanner =
+        if (
+            serverNotice != null &&
+                (serverAppliesToCurrentUsername ||
+                    serverCode !in
+                        setOf("username_unavailable", "username_taken", "invalid_username"))
+        ) {
+            serverNotice
+        } else {
+            null
+        }
+    val formValid =
+        name.isNotBlank() &&
+            name.length <= PROFILE_NAME_MAX_LENGTH &&
+            PROFILE_USERNAME_REGEX.matches(username)
+
+    Text(stringResource(R.string.profile_setup_heading), fontSize = 34.sp, lineHeight = 40.sp)
+    Text(
+        stringResource(R.string.profile_setup_subtitle),
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    OutlinedTextField(
+        name,
+        {
+            name = it
+            if (serverCode in setOf("invalid_display_name", "display_name_too_long")) {
+                chat.clearProfileNotice()
+            }
+        },
+        colors = vipiTextFieldColors(),
+        label = { Text(stringResource(R.string.profile_name_label)) },
+        isError = nameError != null,
+        supportingText = {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    if (nameError != null) {
+                        Text(
+                            nameError,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("profile-name-error"),
+                        )
+                    }
+                }
+                if (name.isNotEmpty() || nameError != null) {
+                    Text(
+                        stringResource(
+                            R.string.profile_char_count,
+                            name.length,
+                            PROFILE_NAME_MAX_LENGTH,
+                        ),
+                        color =
+                            if (name.length > PROFILE_NAME_MAX_LENGTH)
+                                MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+        },
+        singleLine = true,
+        modifier =
+            Modifier.fillMaxWidth()
+                .onFocusChanged { focus ->
+                    if (focus.isFocused) nameFocusedOnce = true
+                    else if (nameFocusedOnce) nameBlurred = true
+                }
+                .testTag("profile-name"),
+        shape = RoundedCornerShape(16.dp),
+    )
+    OutlinedTextField(
+        username,
+        {
+            username = it
+            if (serverCode in setOf("username_unavailable", "username_taken", "invalid_username")) {
+                chat.clearProfileNotice()
+            }
+        },
+        colors = vipiTextFieldColors(),
+        label = { Text(stringResource(R.string.profile_username_label)) },
+        prefix = { Text("@") },
+        isError = usernameFeedback.isError,
+        trailingIcon = {
+            when {
+                usernameFeedback.isError ->
+                    Icon(
+                        Icons.Outlined.ErrorOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.error,
+                    )
+                usernameFeedback.isValid ->
+                    Icon(
+                        Icons.Outlined.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+            }
+        },
+        supportingText = {
+            Row(
+                Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.weight(1f)) {
+                    usernameFeedback.message?.let { message ->
+                        Text(
+                            message,
+                            color =
+                                when {
+                                    usernameFeedback.isError -> MaterialTheme.colorScheme.error
+                                    usernameFeedback.isValid -> MaterialTheme.colorScheme.primary
+                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                },
+                            modifier = Modifier.testTag("profile-username-error"),
+                        )
+                    }
+                }
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(
+                        R.string.profile_char_count,
+                        username.length,
+                        PROFILE_USERNAME_MAX_LENGTH,
+                    ),
+                    color =
+                        if (username.length > PROFILE_USERNAME_MAX_LENGTH)
+                            MaterialTheme.colorScheme.error
+                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+        },
+        singleLine = true,
+        keyboardOptions =
+            KeyboardOptions(
+                capitalization = KeyboardCapitalization.None,
+                autoCorrectEnabled = false,
+            ),
+        modifier =
+            Modifier.fillMaxWidth()
+                .onFocusChanged { focus ->
+                    if (focus.isFocused) usernameFocusedOnce = true
+                    else if (usernameFocusedOnce) usernameBlurred = true
+                }
+                .testTag("profile-username"),
+        shape = RoundedCornerShape(16.dp),
+    )
+    Text(
+        stringResource(R.string.profile_username_guidance),
+        style = MaterialTheme.typography.bodyMedium,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+    )
+    serverErrorBanner?.let { message ->
+        Surface(
+            color = MaterialTheme.colorScheme.errorContainer,
+            shape = RoundedCornerShape(14.dp),
+            modifier = Modifier.fillMaxWidth(),
+        ) {
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Icon(
+                    Icons.Outlined.ErrorOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onErrorContainer,
+                )
+                Text(
+                    message,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onErrorContainer,
+                    modifier = Modifier.testTag("profile-error"),
+                )
+            }
+        }
+    }
+    Button(
+        onClick = {
+            nameBlurred = true
+            usernameBlurred = true
+            submittedUsername = username.trim().lowercase()
+            scope.launch {
+                chat.createProfile(username, name)
+                if (chat.ready) {
+                    model.navigate(Screen.HOME)
+                }
+            }
+        },
+        enabled = !chat.busy && formValid,
+        shape = RoundedCornerShape(18.dp),
+        modifier = Modifier.fillMaxWidth().testTag("profile-submit"),
+        contentPadding = PaddingValues(20.dp),
+    ) {
+        if (chat.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+        else Text(stringResource(R.string.continue_action), fontWeight = FontWeight.SemiBold)
+    }
+    TextButton(onClick = { model.navigate(Screen.DELETE_ACCOUNT) }, enabled = !chat.busy) {
+        Text(stringResource(R.string.deletion_action), color = MaterialTheme.colorScheme.error)
+    }
+}

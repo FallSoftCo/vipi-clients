@@ -14,7 +14,8 @@ import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
-import co.fallsoft.vipi.app.Appearance
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
 import co.fallsoft.vipi.ui.vipiPalette
 import java.io.File
 import org.json.JSONObject

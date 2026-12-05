@@ -9,8 +9,6 @@ import androidx.compose.ui.semantics.SemanticsProperties
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createEmptyComposeRule
 import co.fallsoft.vipi.app.Screen
-import co.fallsoft.vipi.app.initialLanguages
-import co.fallsoft.vipi.app.languageName
 import co.fallsoft.vipi.backup.HistoryBackupCodec
 import co.fallsoft.vipi.backup.HistoryBackupStore
 import co.fallsoft.vipi.chat.ConversationHistory
@@ -23,6 +21,8 @@ import co.fallsoft.vipi.immersion.FullMessageTranslationStore
 import co.fallsoft.vipi.immersion.LanguageTranslation
 import co.fallsoft.vipi.immersion.LocalTranslation
 import co.fallsoft.vipi.immersion.MessageTranslationPhase
+import co.fallsoft.vipi.immersion.initialLanguages
+import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.translate.TranslateRemoteModel

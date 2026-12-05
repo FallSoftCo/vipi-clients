@@ -14,7 +14,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
 import androidx.test.uiautomator.UiDevice
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.auth.AccountDeletion
 import co.fallsoft.vipi.auth.AccountDeletionProgress
 import co.fallsoft.vipi.auth.Authentication
@@ -23,6 +22,8 @@ import co.fallsoft.vipi.auth.DeletionRecord
 import co.fallsoft.vipi.auth.DeletionStore
 import co.fallsoft.vipi.auth.DeletionTransport
 import co.fallsoft.vipi.transport.ServiceFailure
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
 import java.io.File
 import java.io.IOException
 import java.util.UUID

@@ -10,10 +10,11 @@ import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.compose.ui.unit.Density
 import androidx.test.platform.app.InstrumentationRegistry
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.notifications.NotificationPrompt
 import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
 import org.junit.Assert.*
 import org.junit.Rule
 import org.junit.Test

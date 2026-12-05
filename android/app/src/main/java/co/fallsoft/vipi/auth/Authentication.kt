@@ -1,7 +1,10 @@
 package co.fallsoft.vipi.auth
 
+import android.app.Activity
 import android.content.Context
+import android.content.Intent
 import android.net.Uri
+import android.util.Log
 import androidx.browser.customtabs.CustomTabsIntent
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -12,10 +15,8 @@ import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.DeviceCredential
-import co.fallsoft.vipi.transport.ServiceFailure
 import com.workos.android.helpers.PublicClient
 import java.io.IOException
-import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
@@ -83,83 +84,6 @@ internal enum class IdentityAuthority(val recordID: String, val clientID: String
     }
 }
 
-internal data class IdentityLinkIntent(
-    val accountID: String,
-    val requestID: String,
-    val oldUserID: String,
-    val deviceID: String,
-    val deviceSecret: String,
-    val expectedSharedUser: String? = null,
-) {
-    fun json() =
-        JSONObject()
-            .put("accountID", accountID)
-            .put("requestID", requestID)
-            .put("oldUserID", oldUserID)
-            .put("deviceID", deviceID)
-            .put("deviceSecret", deviceSecret)
-            .put("expectedSharedUser", expectedSharedUser)
-
-    companion object {
-        fun parse(value: JSONObject): IdentityLinkIntent {
-            fun uuid(key: String) =
-                value.getString(key).also { require(UUID.fromString(it).toString() == it) }
-            return IdentityLinkIntent(
-                uuid("accountID"),
-                uuid("requestID"),
-                value.getString("oldUserID").also {
-                    require(it.startsWith("user_") && it.length <= 128)
-                },
-                uuid("deviceID"),
-                value.getString("deviceSecret").also {
-                    require(it.matches(Regex("[A-Za-z0-9_-]{43}")))
-                },
-                value
-                    .optString("expectedSharedUser", "")
-                    .takeIf { it.isNotEmpty() }
-                    ?.also { require(it.startsWith("user_") && it.length <= 128) },
-            )
-        }
-    }
-}
-
-internal data class IdentityLinkJournal(
-    val intent: IdentityLinkIntent,
-    val candidate: JSONObject,
-    val verifiedProfile: JSONObject? = null,
-) {
-    fun json() =
-        JSONObject()
-            .put("linkFormatVersion", 1)
-            .put("intent", intent.json())
-            .put("candidate", candidate)
-            .put("verifiedProfile", verifiedProfile)
-
-    companion object {
-        fun parse(value: JSONObject): IdentityLinkJournal {
-            require(value.get("linkFormatVersion") == 1)
-            val intent = IdentityLinkIntent.parse(value.getJSONObject("intent"))
-            val candidate = value.getJSONObject("candidate")
-            require(IdentityAuthority.read(candidate) == IdentityAuthority.FALLSOFT_VIPI_PRODUCTION)
-            require(
-                candidate.getString("userID").startsWith("user_") &&
-                    candidate.getString("userID").length <= 128
-            )
-            require(
-                candidate.getString("accessToken").length in 1..32_768 &&
-                    candidate.getString("refreshToken").length in 1..16_384
-            )
-            require(
-                intent.expectedSharedUser == null ||
-                    intent.expectedSharedUser == candidate.getString("userID")
-            )
-            val profile = value.optJSONObject("verifiedProfile")
-            if (profile != null) require(profile.getString("id") == intent.accountID)
-            return IdentityLinkJournal(intent, candidate, profile)
-        }
-    }
-}
-
 internal fun signInAuthorizationURL(
     start: String,
     provider: SignInProvider,
@@ -186,21 +110,26 @@ internal fun signInAuthorizationURL(
     return builder.build()
 }
 
+/**
+ * Owns WorkOS public PKCE sign-in, Keystore-encrypted session tokens, serialized token refresh, and
+ * account-binding guards. Threading: mutable UI state and refresh serialization run on
+ * `Dispatchers.Main.immediate`; network exchanges run on `Dispatchers.IO`. Failure guarantee:
+ * consumes pending PKCE verifiers before suspension and fails closed on authority/subject mismatch.
+ */
 class Authentication(context: Context) {
-    private val appContext = context.applicationContext
+    internal val appContext = context.applicationContext
     private val application = context.applicationContext
 
     class SignInRequired : Exception("Sign-in required")
 
-    private val records = PrivateRecords(context)
+    internal val records = PrivateRecords(context)
     private val callback = "co.fallsoft.vipi://auth/callback"
     private val refreshLock = Mutex()
-    private var generation = UUID.randomUUID()
+    internal var generation = UUID.randomUUID()
 
-    private class ExchangeFailure(val status: Int) :
-        java.io.IOException("Sign-in service unavailable")
+    private class ExchangeFailure(val status: Int) : IOException("Sign-in service unavailable")
 
-    private val publicHTTP =
+    internal val publicHTTP =
         OkHttpClient.Builder()
             .followRedirects(false)
             .followSslRedirects(false)
@@ -217,16 +146,22 @@ class Authentication(context: Context) {
             }
                 .getOrNull()
         )
-        private set
+        internal set
 
     var busy by mutableStateOf(false)
-        private set
+        internal set
 
     var error by mutableStateOf<String?>(null)
-        private set
+        internal set
 
     var signInRevision by mutableStateOf(0)
-        private set
+        internal set
+
+    internal fun activateLinkedSubject(nextUser: String) {
+        generation = UUID.randomUUID()
+        userID = nextUser
+        signInRevision++
+    }
 
     internal val canLinkFallsoft: Boolean
         get() {
@@ -247,7 +182,7 @@ class Authentication(context: Context) {
             field = value
         }
 
-    private fun launchSignIn(
+    internal fun launchSignIn(
         context: Context,
         authority: IdentityAuthority,
         expectedUser: String?,
@@ -279,8 +214,7 @@ class Authentication(context: Context) {
             return
         }
         val tab = CustomTabsIntent.Builder().setShowTitle(true).build()
-        if (context !is android.app.Activity)
-            tab.intent.addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK)
+        if (context !is Activity) tab.intent.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
         tab.launchUrl(context, url)
     }
 
@@ -309,45 +243,8 @@ class Authentication(context: Context) {
     }
 
     /** Explicit migration only; ordinary sign-in never links or replaces accounts. */
-    internal fun beginFallsoftLink(context: Context, accountID: UUID, device: DeviceCredential) {
-        if (busy) return
-        error = null
-        try {
-            val current = requireNotNull(records.read("session"))
-            require(
-                IdentityAuthority.read(current) == IdentityAuthority.VIPI_PRODUCTION &&
-                    current.getString("userID") == userID
-            )
-            val previous = records.read("pending-identity-link")?.let(IdentityLinkJournal::parse)
-            val intent =
-                previous?.intent?.copy(expectedSharedUser = previous.candidate.getString("userID"))
-                    ?: IdentityLinkIntent(
-                        accountID.toString(),
-                        UUID.randomUUID().toString(),
-                        current.getString("userID"),
-                        device.id.toString(),
-                        device.secret,
-                    )
-            require(
-                intent.accountID == accountID.toString() &&
-                    intent.deviceID == device.id.toString() &&
-                    intent.deviceSecret == device.secret &&
-                    intent.oldUserID == userID
-            )
-            // Refresh cannot satisfy the backend's recent legacy auth_time.
-            // The explicit action obtains both fresh proofs in order.
-            launchSignIn(
-                context,
-                IdentityAuthority.VIPI_PRODUCTION,
-                intent.oldUserID,
-                SignInProvider.EMAIL,
-                sourceLink = intent,
-            )
-        } catch (_: Exception) {
-            records.remove("pending-sign-in")
-            error = appContext.getString(R.string.auth_open_browser_failed)
-        }
-    }
+    internal fun beginFallsoftLink(context: Context, accountID: UUID, device: DeviceCredential) =
+        startFallsoftLinkFlow(context, accountID, device)
 
     suspend fun complete(uri: Uri) {
         val intent = consumeSignIn(uri) ?: return
@@ -471,7 +368,7 @@ class Authentication(context: Context) {
             // Debug qualification gets a bounded category, never exception text,
             // callback URLs, authorization codes, tokens or provider payloads.
             if (BuildConfig.DEBUG)
-                android.util.Log.w(
+                Log.w(
                     "VipiAuth",
                     "Sign-in failed at $stage (${failure.javaClass.simpleName}, HTTP ${(failure as? ExchangeFailure)?.status ?: 0})",
                 )
@@ -482,107 +379,7 @@ class Authentication(context: Context) {
         return null
     }
 
-    internal suspend fun resumeFallsoftLink() {
-        if (busy) return
-        busy = true
-        error = null
-        try {
-            finishFallsoftLink(
-                IdentityLinkJournal.parse(requireNotNull(records.read("pending-identity-link"))),
-                generation,
-            )
-        } catch (failure: CancellationException) {
-            throw failure
-        } catch (_: Exception) {
-            error = appContext.getString(R.string.auth_verify_failed)
-        } finally {
-            busy = false
-        }
-    }
-
-    private suspend fun finishFallsoftLink(journal: IdentityLinkJournal, started: UUID) {
-        val current = requireNotNull(records.read("session"))
-        val nextUser = journal.candidate.getString("userID")
-        // Recovery after an uncertain local activation never replays OAuth.
-        if (
-            journal.verifiedProfile != null &&
-                IdentityAuthority.read(current) == IdentityAuthority.FALLSOFT_VIPI_PRODUCTION &&
-                current.getString("userID") == nextUser
-        ) {
-            require(records.read(profileKey(nextUser))?.getString("id") == journal.intent.accountID)
-            if (started != generation) throw SignInRequired()
-            if (userID != nextUser) {
-                generation = UUID.randomUUID()
-                userID = nextUser
-                signInRevision++
-            }
-            removeObsoleteLegacyProfile(journal)
-            records.remove("pending-identity-link")
-            return
-        }
-        require(
-            IdentityAuthority.read(current) == IdentityAuthority.VIPI_PRODUCTION &&
-                current.getString("userID") == journal.intent.oldUserID &&
-                userID == journal.intent.oldUserID
-        )
-        val device =
-            DeviceCredential(UUID.fromString(journal.intent.deviceID), journal.intent.deviceSecret)
-        var oldToken = accessToken(journal.intent.oldUserID)
-        val body =
-            JSONObject()
-                .put("request_id", journal.intent.requestID)
-                .put("expected_account_id", journal.intent.accountID)
-                .put("fallsoft_access_token", journal.candidate.getString("accessToken"))
-        val receipt =
-            try {
-                linkRequest("POST", "/v1/identity-links/fallsoft", body, oldToken, device)
-            } catch (failure: ServiceFailure) {
-                if (failure.status != 401 || failure.code != "sign_in_required") throw failure
-                oldToken = accessToken(journal.intent.oldUserID, oldToken)
-                linkRequest("POST", "/v1/identity-links/fallsoft", body, oldToken, device)
-            }
-        require(
-            receipt.getString("request_id") == journal.intent.requestID &&
-                receipt.getString("account_id") == journal.intent.accountID &&
-                receipt.getString("authority_id") ==
-                    IdentityAuthority.FALLSOFT_VIPI_PRODUCTION.recordID &&
-                receipt.getString("authentication_subject") == nextUser &&
-                receipt.getInt("binding_revision") == 1
-        )
-        val profile =
-            linkRequest("GET", "/v1/me", null, journal.candidate.getString("accessToken"), device)
-        require(profile.getString("id") == journal.intent.accountID)
-        if (started != generation || userID != journal.intent.oldUserID) throw SignInRequired()
-        // Journal the successful UUID readback before any session activation.
-        records.write("pending-identity-link", journal.copy(verifiedProfile = profile).json())
-        records.write(profileKey(nextUser), profile)
-        records.write("session", journal.candidate)
-        val saved = requireNotNull(records.read("session"))
-        require(
-            IdentityAuthority.read(saved) == IdentityAuthority.FALLSOFT_VIPI_PRODUCTION &&
-                saved.getString("userID") == nextUser &&
-                saved.getString("accessToken") == journal.candidate.getString("accessToken") &&
-                saved.getString("refreshToken") == journal.candidate.getString("refreshToken")
-        )
-        generation = UUID.randomUUID()
-        userID = nextUser
-        signInRevision++
-        removeObsoleteLegacyProfile(journal)
-        records.remove("pending-identity-link")
-    }
-
-    private fun removeObsoleteLegacyProfile(journal: IdentityLinkJournal) {
-        // Stable UUID vault/storage is unchanged; only the obsolete subject
-        // cache can be discarded after durable shared activation.
-        if (journal.intent.oldUserID != journal.candidate.getString("userID"))
-            records.remove(profileKey(journal.intent.oldUserID))
-    }
-
-    private fun profileKey(subject: String) =
-        "profile-" +
-            MessageDigest.getInstance("SHA-256")
-                .digest(subject.toByteArray(Charsets.UTF_8))
-                .joinToString("") { "%02x".format(it) }
+    internal suspend fun resumeFallsoftLink() = resumePendingFallsoftLink()
 
     internal var qualificationLinkRequest:
         (suspend (String, String, JSONObject?, String, DeviceCredential) -> JSONObject)? =
@@ -590,45 +387,6 @@ class Authentication(context: Context) {
         set(value) {
             check(BuildConfig.DEBUG)
             field = value
-        }
-
-    private suspend fun linkRequest(
-        method: String,
-        path: String,
-        fields: JSONObject?,
-        token: String,
-        device: DeviceCredential,
-    ): JSONObject =
-        withContext(Dispatchers.IO) {
-            qualificationLinkRequest?.let {
-                check(BuildConfig.DEBUG)
-                return@withContext it(method, path, fields, token, device)
-            }
-            require(path in setOf("/v1/identity-links/fallsoft", "/v1/me"))
-            val body = fields?.toString()?.toRequestBody("application/json".toMediaType())
-            publicHTTP
-                .newCall(
-                    Request.Builder()
-                        .url("https://api.mambovipi.app$path")
-                        .method(method, body)
-                        .header("Authorization", "Bearer $token")
-                        .header("X-Vipi-Device-ID", device.id.toString())
-                        .header("X-Vipi-Device-Secret", device.secret)
-                        .build()
-                )
-                .execute()
-                .use { response ->
-                    val source = requireNotNull(response.body).source()
-                    source.request(65_537)
-                    require(source.buffer.size <= 65_536)
-                    val result = JSONObject(source.readUtf8())
-                    if (!response.isSuccessful)
-                        throw ServiceFailure(
-                            response.code,
-                            result.optString("error", "service_unavailable"),
-                        )
-                    result
-                }
         }
 
     suspend fun accessToken(expectedUser: String, rejected: String? = null): String =

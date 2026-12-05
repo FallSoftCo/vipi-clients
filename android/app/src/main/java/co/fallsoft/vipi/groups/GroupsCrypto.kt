@@ -17,6 +17,16 @@ import org.signal.libsignal.protocol.SignalProtocolAddress
 import org.signal.libsignal.protocol.message.PreKeySignalMessage
 import org.signal.libsignal.protocol.message.SignalMessage
 
+/*
+ * GroupsCrypto — pairwise-encrypted group message fanout and incoming decryption.
+ *
+ * Ownership: Encrypts group text/reactions per approved member device using MessagingCore
+ * pairwise sessions and decrypts incoming group fanout payloads into GroupsStore.
+ * Threading/persistence: All crypto state updates and durable message writes share one atomic
+ * MessageVault transaction; no network I/O occurs inside transactions.
+ * Security/failure invariants: Only locally approved roster members at the bound epoch may send
+ * or receive fanout; unpinned or changed peer identities fail closed with PeerIdentityChanged.
+ */
 internal data class GroupFanout(
     val group: UUID,
     val message: UUID,

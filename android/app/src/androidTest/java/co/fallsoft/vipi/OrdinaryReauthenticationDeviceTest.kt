@@ -6,7 +6,6 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.ui.test.*
 import androidx.compose.ui.test.junit4.createComposeRule
 import androidx.test.platform.app.InstrumentationRegistry
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.ReauthenticationCard
 import co.fallsoft.vipi.chat.ChatProfile
@@ -16,6 +15,8 @@ import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.ServiceFailure
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
 import java.io.File
 import java.security.KeyStore
 import java.util.UUID

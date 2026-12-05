@@ -20,7 +20,6 @@ import androidx.compose.ui.test.performTextClearance
 import androidx.compose.ui.test.performTextInput
 import androidx.compose.ui.unit.dp
 import androidx.test.platform.app.InstrumentationRegistry
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.chat.ChatProfile
@@ -29,6 +28,8 @@ import co.fallsoft.vipi.chat.ProfileSetupScreen
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.ServiceFailure
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
 import java.io.File
 import java.util.UUID
 import kotlinx.coroutines.runBlocking

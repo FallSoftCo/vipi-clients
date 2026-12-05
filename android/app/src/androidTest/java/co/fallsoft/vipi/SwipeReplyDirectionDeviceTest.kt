@@ -29,7 +29,6 @@ import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
 import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
-import co.fallsoft.vipi.app.Appearance
 import co.fallsoft.vipi.chat.ActionFooter
 import co.fallsoft.vipi.chat.BubbleFooterColumn
 import co.fallsoft.vipi.chat.ConversationMessageRow
@@ -40,6 +39,8 @@ import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.immersion.registerBubblePlayback
+import co.fallsoft.vipi.ui.Appearance
+import co.fallsoft.vipi.ui.VipiTheme
 import java.util.UUID
 import org.junit.Assert.assertEquals
 import org.junit.Rule

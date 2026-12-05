@@ -5,9 +5,14 @@ import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
 
-/**
- * A relay roster is only a proposal. These revisions are authorized by pinned pairwise Signal
- * identities; server epochs alone never authorize members.
+/*
+ * GroupsMembership — locally verified group roster state machine and transition validator.
+ *
+ * Ownership: Represents approved group rosters, revision history, and member role transitions
+ * authorized by pinned pairwise Signal identities.
+ * Threading/persistence: Pure value types and deterministic validation; persisted via GroupsStore.
+ * Security/failure invariants: A relay roster is treated strictly as an untrusted proposal;
+ * server epochs alone never authorize members or escalate roles without cryptographic provenance.
  */
 internal data class GroupApprovedPerson(val id: UUID, val role: GroupRole) {
     fun json() = JSONObject().put("user_id", id).put("role", role.wire)
