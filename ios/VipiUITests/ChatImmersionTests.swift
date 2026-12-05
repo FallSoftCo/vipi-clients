@@ -68,7 +68,8 @@ final class ChatImmersionTests: XCTestCase {
         let normal = metadata.firstMatch.frame.height
         XCTAssertGreaterThan(normal, 0)
         app.terminate()
-        app.launchArguments = base + ["-UIPreferredContentSizeCategoryName", "UICTContentSizeCategoryAccessibilityXXXL"]
+        let maxSize = "UICTContentSizeCategoryAccessibilityXXXL"
+        app.launchArguments = base + ["-UIPreferredContentSizeCategoryName", maxSize]
         app.launch()
         XCTAssertTrue(metadata.firstMatch.waitForExistence(timeout: 20))
         let timeline = app.scrollViews["conversation-timeline"].firstMatch

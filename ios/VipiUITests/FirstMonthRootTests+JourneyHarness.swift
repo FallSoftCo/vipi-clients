@@ -1948,7 +1948,8 @@ extension FirstMonthRootTests {
                         ("accessibility-medium", .accessibilityMedium), ("accessibility-large", .accessibilityLarge),
                         ("accessibility-extra-large", .accessibilityExtraLarge),
                         ("accessibility-extra-extra-large", .accessibilityExtraExtraLarge),
-                        ("accessibility-extra-extra-extra-large", .accessibilityExtraExtraExtraLarge), ("large", .large)
+                        ("accessibility-extra-extra-extra-large", .accessibilityExtraExtraExtraLarge),
+                        ("large", .large)
                     ]
                     for (index, pair) in categories.enumerated() {
                         let (requested, category) = pair

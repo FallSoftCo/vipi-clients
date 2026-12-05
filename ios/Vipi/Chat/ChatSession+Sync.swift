@@ -225,7 +225,8 @@ extension ChatSession {
                         let status: Status = try await request(
                             "POST", "/v1/messages", body: routed.sendData(), device: core.device)
                         if status.state == "identity_changed" { try recordIdentityChange(envelope.recipient) }
-                        let state = ["unavailable", "identity_changed"].contains(status.state) ? "failed" : status.state
+                        let failed = ["unavailable", "identity_changed"].contains(status.state)
+                        let state = failed ? "failed" : status.state
                         try core.journal.applyStatus(envelope.id, state: state)
                         if saved.features?.reaction == nil, !["accepted", "delivered", "read"].contains(saved.state),
                             ["accepted", "delivered"].contains(state)

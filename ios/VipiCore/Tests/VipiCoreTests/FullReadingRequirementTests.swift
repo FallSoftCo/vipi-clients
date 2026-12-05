@@ -19,8 +19,11 @@ final class FullReadingRequirementTests: XCTestCase {
         XCTAssertNil(FullReadingRequirement.transformingReadableText("Привет") { _ in nil })
     }
     func testActualScriptAndProtectedContentDetermineReadingNeed() {
-        for text in ["café", "cafe\u{301}", "42 👩🏽‍💻", "`生日`", "```\n日本語\n```", "https://example.com/中文", "ok@example.com"]
-        {
+        let samples = [
+            "café", "cafe\u{301}", "42 👩🏽‍💻", "`生日`",
+            "```\n日本語\n```", "https://example.com/中文", "ok@example.com"
+        ]
+        for text in samples {
             XCTAssertFalse(FullReadingRequirement.needsReading(text), text)
         }
         for text in ["生日", "明日", "안녕하세요", "مرحبا", "café 中文", "`生日` 明日", "https://example.com/中文 明日", "👩🏽‍💻 مرحبا"] {

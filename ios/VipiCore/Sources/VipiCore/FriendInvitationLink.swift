@@ -16,9 +16,12 @@ public enum FriendInvitationLink {
         }
         guard parts.percentEncodedPath.hasPrefix(prefix) else { return nil }
         let name = String(parts.percentEncodedPath.dropFirst(prefix.count)).lowercased()
+        let reserved: Set<String> = [
+            "vipi", "vbot", "bot", "admin", "administrator",
+            "support", "security", "fallsoft", "mambovipi", "system"
+        ]
         guard name.range(of: "^[a-z][a-z0-9_]{2,23}$", options: .regularExpression) != nil,
-            !["vipi", "vbot", "bot", "admin", "administrator", "support", "security", "fallsoft", "mambovipi", "system"]
-                .contains(name)
+            !reserved.contains(name)
         else { return nil }
         return name
     }

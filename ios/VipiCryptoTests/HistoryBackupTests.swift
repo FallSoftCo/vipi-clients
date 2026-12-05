@@ -153,8 +153,10 @@ final class HistoryBackupTests: XCTestCase {
             String(valid.dropLast()) + ",\"unknown\":null}"
         ]
         func big(_ value: UInt32) -> Data {
-            Data([UInt8((value >> 24) & 255), UInt8((value >> 16) & 255), UInt8((value >> 8) & 255), UInt8(value & 255)]
-            )
+            Data([
+                UInt8((value >> 24) & 255), UInt8((value >> 16) & 255),
+                UInt8((value >> 8) & 255), UInt8(value & 255)
+            ])
         }
         for (index, metadata) in malformed.enumerated() {
             var file = header

@@ -118,7 +118,8 @@ import XCTest
         for failure in [
             ServiceFailure(status: 0, code: "network"), ServiceFailure(status: 429, code: "limited"),
             ServiceFailure(status: 500, code: "service_unavailable"), ServiceFailure(status: 503, code: "other"),
-            ServiceFailure(status: 404, code: "profile_required"), ServiceFailure(status: 401, code: "sign_in_required")
+            ServiceFailure(status: 404, code: "profile_required"),
+            ServiceFailure(status: 401, code: "sign_in_required")
         ] {
             transport.creationFailure = failure
             do {

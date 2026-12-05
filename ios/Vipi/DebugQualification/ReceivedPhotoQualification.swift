@@ -38,7 +38,8 @@ struct ReceivedPhotoQualification: View {
             case "/v1/messages/pending": value = ["messages": [], "next_cursor": NSNull()]
             case let route where route.hasPrefix("/v1/blocks/"): value = ["blocked": false]
             case let route where route.hasSuffix("/receipt"): value = ["state": "delivered"]
-            case let route where route.hasSuffix("/receipts"): value = ["acknowledged": input["seen"] ?? [], "read": []]
+            case let route where route.hasSuffix("/receipts"):
+                value = ["acknowledged": input["seen"] ?? [], "read": []]
             default: throw ServiceFailure(status: 404, code: "unused_fixture_route")
             }
             return try JSONDecoder().decode(type, from: JSONSerialization.data(withJSONObject: value))

@@ -279,7 +279,9 @@ struct ProfileSetupView: View {
     private static let minimumUsernameLength = 3
     private static let maximumUsernameLength = 24
     private static let usernamePattern = "^[a-zA-Z][a-zA-Z0-9_]{2,23}$"
-    private static let usernameServerCodes: Set<String> = ["username_unavailable", "username_taken", "invalid_username"]
+    private static let usernameServerCodes: Set<String> = [
+        "username_unavailable", "username_taken", "invalid_username"
+    ]
     private static let nameServerCodes: Set<String> = ["invalid_display_name", "display_name_too_long"]
 
     let chat: ChatSession

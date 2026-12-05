@@ -24,8 +24,12 @@ import XCTest
                 "characters": spans.reduce(0) { $0 + $1.text.utf16.count }, "segments": spans.count,
                 "render_ms": Date().timeIntervalSince(start) * 1000, "audio_ms": result.milliseconds
             ])
+            let report: [String: Any] = [
+                "evidence": "prepared_pair_paragraph_render_timing_not_player_latency",
+                "cases": rows
+            ]
             try JSONSerialization.data(
-                withJSONObject: ["evidence": "prepared_pair_paragraph_render_timing_not_player_latency", "cases": rows],
+                withJSONObject: report,
                 options: [.prettyPrinted, .sortedKeys]
             )
             .write(to: directory.appendingPathComponent("lengths-001.json"), options: .atomic)
