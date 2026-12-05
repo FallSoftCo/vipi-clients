@@ -1,8 +1,11 @@
 import Foundation
 
-/// The relay roster is a proposal. Only this locally authenticated chain can
-/// authorize plaintext fanout or a sender's membership. Server epochs are fences,
-/// not membership proof. Revisions advance only through authenticated controls.
+/// Ownership: Locally authenticated group membership chain (`GroupsMembership`)
+/// authorizing plaintext fanout and validating every inbound group sender.
+/// Threading: All revision reads and chain transitions execute inside `MessageVault`
+/// transactions; revisions advance monotonically through verified controls only.
+/// Security: Treats server rosters and epochs as untrusted proposals/fences; any
+/// relay member or role divergence fails closed (`unapprovedMembership`).
 struct GroupApprovedPerson: Codable, Equatable, Hashable {
     let user_id: UUID
     let role: GroupRole
@@ -84,7 +87,8 @@ struct GroupRosterTransition: Codable, Equatable {
             "members"
         ]
         action = try values.decode(GroupControlAction.self, forKey: Key(stringValue: "action"))
-        let expected = required
+        let expected =
+            required
             .union(action == .role ? ["role"] : [])
             .union(keys.contains("title_key") ? ["title_key"] : [])
         guard keys == expected || keys == expected.union(base) else { throw GroupsFailure.invalidResponse }

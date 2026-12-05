@@ -1,6 +1,12 @@
 import Foundation
 import LibSignalClient
 
+/// Ownership: Group message fanout and receive cryptography engine built over
+/// pairwise Signal sessions (`MessagingCore`) and approved group rosters.
+/// Threading: Runs inside `MessageVault` transactions for durable pending fanouts,
+/// held-envelope queues (`GroupsHoldBudget`), and authorized release transitions.
+/// Security: Authorizes fanout and decryption exclusively against locally verified
+/// `GroupsMembership` rosters, never unauthenticated relay snapshots.
 struct GroupFanout: Codable {
     struct Acceptance: Decodable {
         struct Delivery: Decodable {

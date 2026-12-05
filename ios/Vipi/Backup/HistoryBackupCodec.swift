@@ -3,6 +3,12 @@ import CryptoKit
 import CommonCrypto
 import Security
 
+/// Ownership: Portable encrypted `.vipihistory` archive codec shared by iOS and
+/// Android backup export, inspection, and import pipelines.
+/// Threading: Pure `Sendable` streaming encoder/decoder executing off the main actor
+/// (`ChatSession.historyWork`) with bounded chunk framing and strict EOF verification.
+/// Security: Derives archive keys from user passphrases via PBKDF2/KDF, authenticates
+/// every chunk with AEAD, and rejects truncated, reordered, or tampered backups.
 struct HistoryBackupPeer: Codable, Equatable, Sendable {
     let id: UUID
     let username: String?

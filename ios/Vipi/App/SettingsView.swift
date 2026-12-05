@@ -1,0 +1,199 @@
+import SwiftUI
+import VipiCore
+
+struct SettingsView: View {
+    @State private var inviteDraft: InviteDraft?
+    @State private var inviteCreation: Task<Void, Never>?
+    @State private var inviteFailed = false
+    @State private var showingPrivacy = false
+    var chat: ChatSession? = nil
+    @Environment(AppState.self) private var state
+    @Environment(AuthenticationManager.self) private var authentication
+    var body: some View {
+        @Bindable var state = state
+        Form {
+            if let profile = chat?.profile {
+                Section {
+                    HStack(spacing: 14) {
+                        ContactAvatar(
+                            peer: profile.id, name: profile.display_name, size: 52, jpeg: chat?.avatar(profile.id))
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(profile.display_name).font(.headline)
+                            Text("@" + profile.username).font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                                .textSelection(.enabled)
+                        }
+                    }.padding(.vertical, 5)
+                        .modifier(ScreenSpot(asset: "SpotSettings"))
+                    if let chat { AvatarEditor(chat: chat, account: profile.id) }
+                    Button {
+                        guard inviteCreation == nil, let chat else { return }
+                        inviteFailed = false
+                        inviteCreation = Task {
+                            defer { inviteCreation = nil }
+                            do {
+                                let url = try await chat.createInvitation()
+                                guard !Task.isCancelled, chat.userID == authentication.session?.userID else { return }
+                                inviteDraft = .make(
+                                    channel: .share,
+                                    body: FriendInvitation.message(username: profile.username, url: url))
+                            } catch {
+                                if !Task.isCancelled { inviteFailed = true }
+                            }
+                        }
+                    } label: {
+                        HStack(alignment: .firstTextBaseline, spacing: 12) {
+                            Image(systemName: "square.and.arrow.up").accessibilityHidden(true)
+                            Text("Invite a friend").fixedSize(horizontal: false, vertical: true)
+                        }
+                        .font(.body).multilineTextAlignment(.leading)
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                    }.accessibilityIdentifier("settings-invite-friend")
+                        .disabled(inviteCreation != nil)
+                        .popover(item: $inviteDraft) {
+                            SystemInviteComposer(draft: $0).presentationCompactAdaptation(.sheet)
+                        }
+                        .onDisappear { inviteCreation?.cancel() }
+                    if inviteCreation != nil { ProgressView("Creating invitation") }
+                    if inviteFailed { Text("Couldn’t create an invitation. Try again.") }
+                }
+            }
+            Section {
+                NavigationLink {
+                    LanguageDownloadView()
+                } label: {
+                    LabeledContent("Languages") {
+                        Text(VipiLanguage.named(state.targetLanguage).localizedName).foregroundStyle(
+                            VipiDesign.secondary)
+                    }
+                }.accessibilityIdentifier("language-settings-link")
+                NavigationLink {
+                    NativeHelpView()
+                } label: {
+                    Text("help_title", tableName: "NativeHelp")
+                }.accessibilityIdentifier("settings-help")
+                Picker("Immersion", selection: $state.immersionMode) {
+                    ForEach(ImmersionMode.allCases) { Text($0.title).tag($0) }
+                }.accessibilityIdentifier("settings-immersion-picker")
+                if let chat { NavigationLink("Chat backup") { HistoryBackupView(chat: chat) } }
+            } header: {
+                if chat?.profile == nil {
+                    Text("Your chats").modifier(ScreenSpot(asset: "SpotSettings"))
+                } else {
+                    Text("Your chats")
+                }
+            }
+            Section {
+                Picker("Theme", selection: $state.appearance) {
+                    ForEach(AppAppearance.allCases) { Text(LocalizedStringKey($0.title)).tag($0) }
+                }
+                Toggle("Animate conversation background", isOn: $state.animateConversationBackground)
+                    .accessibilityIdentifier("settings-conversation-motion")
+            } header: {
+                Text("Appearance")
+            }
+            if let chat {
+                Section {
+                    NavigationLink("Notifications") { NotificationSettingsView(chat: chat) }
+                }
+            }
+            Section("Privacy") {
+                Button {
+                    showingPrivacy = true
+                } label: {
+                    VStack(spacing: 8) {
+                        PrivacyPromiseMark(maxWidth: 304).accessibilityHidden(true)
+                        HStack(spacing: 6) {
+                            Text("FallSoft’s privacy promise").font(.headline)
+                                .multilineTextAlignment(.center)
+                            Image(systemName: "chevron.forward").font(.caption.bold())
+                                .dynamicTypeSize(...DynamicTypeSize.xxxLarge).accessibilityHidden(true)
+                        }
+                    }
+                    .padding(.vertical, 10).frame(maxWidth: .infinity)
+                    .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
+                .accessibilityValue("Certified Zucker Free, FallSoft’s privacy mark")
+                .accessibilityIdentifier("settings-privacy-promise")
+            }
+            Section {
+                Link("Terms of Service", destination: URL(string: "https://mambovipi.app/terms.html")!)
+                NavigationLink("Licenses and notices") { NoticesView() }
+                LabeledContent("Made by") {
+                    Text(verbatim: "FallSoft.Co").foregroundStyle(VipiDesign.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                        .accessibilityIdentifier("settings-maker-value")
+                }
+            } header: {
+                Text("About Vipi").foregroundStyle(VipiDesign.secondary)
+            }
+            if let chat {
+                Section {
+                    if authentication.canLinkFallsoft {
+                        VStack(alignment: .leading, spacing: 8) {
+                            Button("Use your Fallsoft login") {
+                                do {
+                                    guard let userID = authentication.session?.userID else {
+                                        throw AuthenticationManager.SessionFailure.signInRequired
+                                    }
+                                    let target = try chat.identityLinkTarget(expectedUser: userID)
+                                    authentication.beginFallsoftLink(accountID: target.accountID, device: target.device)
+                                } catch { authentication.errorMessage = String(localized: "Sign in to reconnect") }
+                            }.disabled(
+                                authentication.busy || !chat.ready || chat.needsReauthentication
+                                    || chat.userID != authentication.session?.userID
+                            )
+                            .accessibilityIdentifier("fallsoft-link-start")
+                            Text(
+                                "Sign in to Vipi again, then connect your Fallsoft login. Your chats and profile stay with you."
+                            )
+                            .font(.footnote).foregroundStyle(VipiDesign.secondary)
+                            if let error = authentication.errorMessage {
+                                Text(error).font(.body).foregroundStyle(VipiDesign.secondary)
+                            }
+                        }
+                    }
+                    NavigationLink("Delete Vipi account") { DeleteAccountView(chat: chat) }
+                        .foregroundStyle(VipiDesign.destructive)
+                } header: {
+                    Text("Account").foregroundStyle(VipiDesign.secondary)
+                }
+            }
+        }.scrollContentBackground(.hidden).background(VipiDesign.canvas).navigationTitle("Settings")
+            .navigationDestination(isPresented: $showingPrivacy) { PrivacyPromiseView(vault: chat?.feedbackVault) }
+            .toolbarBackground(VipiDesign.canvas, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
+            .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+struct ReauthenticationNotice: View {
+    let busy: Bool
+    let error: String?
+    let signIn: () -> Void
+    var body: some View {
+        VStack(alignment: .leading, spacing: 8) {
+            Text("Sign in to reconnect").font(.headline)
+            Text("Your saved conversations are still on this device.").font(.body)
+            if let error { Text(error).font(.body) }
+            Button("Sign in again", action: signIn)
+                .disabled(busy).accessibilityIdentifier("chat-reauthenticate")
+        }.padding(16).frame(maxWidth: .infinity, alignment: .leading)
+            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+    }
+}
+
+enum FriendInvitation {
+    static func message(username: String, url: URL) -> String {
+        if let legacy = FriendInvitationLink.username(in: url) {
+            return String(
+                localized:
+                    "Chat with me on Vipi and learn words as we talk. My username is @\(legacy). After signing in, choose New chat and find my username.\n\(url.absoluteString)"
+            )
+        }
+        return String(
+            localized:
+                "Chat with me on Vipi—just text in your own language. I’m @\(username).\n\(url.absoluteString)"
+        )
+    }
+}

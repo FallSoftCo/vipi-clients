@@ -1,6 +1,12 @@
 import Foundation
 import CryptoKit
 
+/// Ownership: Durable direct-message journal owning local drafts, immutable
+/// encrypted outbox envelopes, incoming records, and 7-day send TTL expiry.
+/// Threading: Synchronous value operations executing inside `MessageVault`
+/// transactions so envelope encryption and timeline insertion commit atomically.
+/// Security: Binds every envelope via SHA-256 `fingerprint()` across metadata and
+/// ciphertext; retries resend exact stored ciphertext without silent re-encryption.
 struct ChatEnvelope: Codable {
     let id: UUID
     let sender: UUID
@@ -206,7 +212,9 @@ final class MessageJournal {
                 }
             }
             let (type, ciphertext) = try encrypt(clear)
-            guard [2, 3, 4].contains(type), (32...65536).contains(ciphertext.count) else { throw Failure.invalidMessage }
+            guard [2, 3, 4].contains(type), (32...65536).contains(ciphertext.count) else {
+                throw Failure.invalidMessage
+            }
             let envelope = ChatEnvelope(
                 id: id, sender: vault.account, recipient: recipient, createdAt: createdAt, type: type,
                 ciphertext: ciphertext)

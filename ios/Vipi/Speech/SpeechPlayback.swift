@@ -5,7 +5,12 @@ import VipiCore
 
 enum SpeechState { case preparing, ready, rendering, playing, unavailable }
 
-/// One owner per open chat, retaining its practice voice and one audio player.
+/// Ownership: Per-conversation audio playback controller owning one `AVAudioEngine`,
+/// one `AVAudioPlayerNode`, shared `AVAudioSession` handoff, and word-highlight tracking.
+/// Threading: `@MainActor @Observable`; increments `epoch` on every stop/switch so late
+/// synthesis or `dataPlayedBack` callbacks from prior messages are safely ignored.
+/// Security: Never persists raw plaintext outside the erasable speech cache directory
+/// and stops immediately on backgrounding, audio interruptions, or voice unavailability.
 @MainActor @Observable final class SpeechPlayback: NSObject {
     private var pair: (any PreparedSpeechPair)?
     private let pairFactory: (String, String, URL) throws -> any PreparedSpeechPair

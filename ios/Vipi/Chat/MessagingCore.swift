@@ -1,6 +1,12 @@
 import Foundation
 import LibSignalClient
 
+/// Ownership: End-to-end Signal Protocol session engine orchestrating direct
+/// message encryption, decryption, sealed-sender receipts, and opaque sealed payloads.
+/// Threading: Single-vault synchronous protocol transitions enclosed in `MessageVault`
+/// transactions so ratchet advancement and journal state never diverge on crash.
+/// Security: Enforces pinned `VipiTrustRoot` sender certificates, validates device
+/// identity bindings, and rejects tampered or cross-account envelopes.
 struct RoutedMessage {
     let envelope: ChatEnvelope
     let senderDevice: UUID

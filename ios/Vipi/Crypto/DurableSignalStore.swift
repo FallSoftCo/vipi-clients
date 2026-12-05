@@ -2,8 +2,12 @@ import Foundation
 import CryptoKit
 import LibSignalClient
 
-/// Caller must enclose protocol operations and message persistence in one vault
-/// transaction. Deserialize on every read so rollback cannot leave a mutated cache.
+/// Ownership: Persistent `LibSignalClient` store adapter binding identity, pre-key,
+/// Kyber pre-key, session, and sender-key records directly to `MessageVault`.
+/// Threading: Must run inside the caller's single `MessageVault` transaction; decodes
+/// state on every read so SQLite rollback can never leave mutated in-memory caches.
+/// Security: Rejects unexpected peer identity key changes (`identityChanged`) and
+/// retired devices before decrypting or encrypting protocol traffic.
 final class DurableSignalStore: IdentityKeyStore, PreKeyStore, SignedPreKeyStore, KyberPreKeyStore, SessionStore,
     SenderKeyStore
 {

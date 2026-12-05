@@ -2,6 +2,12 @@ import Foundation
 import CryptoKit
 import LibSignalClient
 
+/// Ownership: Signal Protocol key lifecycle manager owning signed pre-keys,
+/// post-quantum Kyber pre-keys, one-time pre-keys, and sender-certificate caching.
+/// Threading: Executes inside `MessageVault` transactions; tracks publication
+/// revisions idempotently across network retries and app restarts.
+/// Security: Generates keys on-device via `LibSignalClient`, verifies signed bundles
+/// before session establishment, and never exports private key material.
 struct SignedPublicKey: Codable, Equatable {
     let id: UInt32
     let key: Data

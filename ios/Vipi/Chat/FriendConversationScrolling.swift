@@ -1,0 +1,270 @@
+import SwiftUI
+
+struct ConversationViewport: Equatable {
+    // Point scroll commands use native contentOffset; visibleRect has a
+    // different origin after content/safe-area/keyboard insets are applied.
+    let offset: CGFloat
+    let visibleOffset: CGFloat
+    let height: CGFloat
+    let containerHeight: CGFloat
+    let content: CGFloat
+    let bottomInset: CGFloat
+    let topInset: CGFloat
+    let leadingInset: CGFloat
+    // ScrollGeometry's visible height includes safe-area/keyboard insets on
+    // this native path; containerHeight is the already clipped field.
+    // Substituting that clipped height counts those insets twice.
+    var latestScrollY: CGFloat { max(-topInset, content + bottomInset - height) }
+    var nearBottom: Bool { content + bottomInset - offset - height <= 44 }
+}
+
+extension FriendConversationView {
+    var visibleTimeline: CGRect {
+        ChatMessageVisibility.viewport(
+            frame: timelineFrame, containerHeight: viewportContainerHeight,
+            topInset: viewportTopInset, bottomInset: viewportBottomInset, composer: composerFrame)
+    }
+    func reportVisibleMessages() {
+        LiveImmersionQualification.recordTimelineViewportAndRows(viewport: visibleTimeline, rows: messageFrames)
+        var incoming = Set<UUID>(), outgoing = Set<UUID>()
+        if canReportVisible {
+            let viewport = visibleTimeline
+            for item in messages where item.state != "imported" {
+                guard let frame = messageFrames[item.id], frame.height > 0 else { continue }
+                guard ChatMessageVisibility.containsReadableMessage(frame, in: viewport) else { continue }
+                if item.outgoing { outgoing.insert(item.id) } else { incoming.insert(item.id) }
+            }
+        }
+        guard incoming != reportedIncoming || outgoing != reportedOutgoing else { return }
+        reportedIncoming = incoming
+        reportedOutgoing = outgoing
+        chat.visibleMessages(
+            peer, incoming: incoming.sorted { $0.uuidString < $1.uuidString },
+            outgoing: outgoing.sorted { $0.uuidString < $1.uuidString })
+        LiveImmersionQualification.recordVisibleGeometry(
+            viewport: visibleTimeline, incoming: incoming, outgoing: outgoing, foreground: canReportVisible)
+    }
+    func captureModeAnchor(for mode: ImmersionMode) {
+        modeAnchorTask?.cancel()
+        modeAnchorTask = nil
+        modeAnchor = nil
+        LiveImmersionQualification.recordModeSwitch(
+            next: mode.rawValue, followingLatest: followingLatest, composing: composing, count: messages.count,
+            offset: scrollOffset, bottomInset: viewportBottomInset)
+        if followingLatest {
+            viewportRestore?.cancel()
+            viewportRestore = nil
+            // Keep the existing visual position while the new face measures.
+            // The size-change anchor and an explicit scroll cannot both own
+            // this resize without applying the keyboard inset twice.
+            return
+        }
+        guard !scrolling, pageRestore == nil, textSizeRestore == nil else { return }
+        let viewport = visibleTimeline
+        let visible = messageFrames.filter { $0.value.intersects(viewport) }
+        guard let first = visible.min(by: { $0.value.minY < $1.value.minY }) else { return }
+        modeAnchor = .init(
+            message: first.key, top: first.value.minY - viewport.minY,
+            mode: mode, visibleIDs: Set(visible.keys))
+    }
+    func settleModeAnchor() {
+        guard modeAnchor != nil, modeAnchorTask == nil else { return }
+        modeAnchorTask = Task { @MainActor in
+            // Read all updated lazy-row frames from the same layout pass.
+            do { try await Task.sleep(for: .milliseconds(16)) } catch { return }
+            modeAnchorTask = nil
+            guard let anchor = modeAnchor, !followingLatest, !userScrolling, !copyOriginal.holdingLayout,
+                immersion.mode == anchor.mode, let row = messageFrames[anchor.message]
+            else { return }
+            let delta = row.minY - visibleTimeline.minY - anchor.top
+            if abs(delta) > 0.5 {
+                scrollVertically(to: scrollOffset + delta)
+            } else if messages.lazy.filter({ anchor.visibleIDs.contains($0.id) }).allSatisfy({
+                immersion.phase(for: immersion.identity(messageID: $0.id.uuidString, text: $0.text)) != .translating
+            }) {
+                modeAnchor = nil
+            }
+        }
+    }
+    func visibleReadingAnchors() -> [ReadingPositionAnchor] {
+        let viewport = visibleTimeline
+        guard viewport.height > 0 else { return [] }
+        let intersecting = messageFrames.filter { $0.value.intersects(viewport) }.sorted {
+            $0.value.minY < $1.value.minY
+        }
+        let inView = intersecting.filter { $0.value.minY >= viewport.minY + 4 }
+        let aboveTop = intersecting.filter { $0.value.minY < viewport.minY + 4 }.reversed()
+        return (inView + aboveTop).map { ReadingPositionAnchor(message: $0.key, top: $0.value.minY - viewport.minY) }
+    }
+    func recordReadingAnchorsIfAvailable() {
+        let anchors = visibleReadingAnchors()
+        if !anchors.isEmpty { readingStableAnchors = anchors }
+    }
+    @MainActor
+    func restoreReadingPosition(anchors: [ReadingPositionAnchor], fallbackID: UUID) async {
+        // Keep reading across multi-frame keyboard and LazyVStack estimate shifts
+        // using any surviving visible row before falling back to a single ID scroll.
+        var settled = 0
+        var didIDFallback = false
+        for step in 0..<14 {
+            await Task.yield()
+            guard !Task.isCancelled else { return }
+            guard !followingLatest, !userScrolling, !copyOriginal.holdingLayout,
+                messages.contains(where: { $0.id == fallbackID })
+            else {
+                readingRestore = nil
+                return
+            }
+            if let match = anchors.first(where: { messageFrames[$0.message] != nil }),
+                let row = messageFrames[match.message]
+            {
+                didIDFallback = false
+                let delta = row.minY - visibleTimeline.minY - match.top
+                if abs(delta) > max(viewportHeight, 900) {
+                    settled = 0
+                } else if abs(delta) > 0.5 {
+                    let target = min(latestScrollY, max(-viewportTopInset, scrollOffset + delta))
+                    if abs(target - scrollOffset) > 0.5 {
+                        settled = 0
+                        scrollVertically(to: target)
+                    } else {
+                        settled += 1
+                        if settled >= 2 { break }
+                    }
+                } else {
+                    settled += 1
+                    if settled >= 2 { break }
+                }
+            } else {
+                settled = 0
+                if step >= 2 && !didIDFallback {
+                    didIDFallback = true
+                    position.scrollTo(id: fallbackID, anchor: .top)
+                }
+            }
+            do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
+        }
+        guard !Task.isCancelled else { return }
+        readingRestore = nil
+        if !followingLatest && !userScrolling { recordReadingAnchorsIfAvailable() }
+    }
+    func cancelPageRestoration() {
+        modeAnchorTask?.cancel()
+        modeAnchorTask = nil
+        modeAnchor = nil
+        pageRestore?.cancel()
+        pageRestore = nil
+        pageAnchorID = nil
+        readingRestore?.cancel()
+        readingRestore = nil
+        readingStableAnchors = []
+    }
+    func scrollVertically(to y: CGFloat) {
+        // Keyboard resizing can make the y-only overload choose x = 0 even
+        // while the measured scroll content still has a horizontal inset.
+        // Preserve that inset explicitly when restoring a vertical position.
+        // ScrollPosition points start at content origin, while UIKit geometry
+        // reports contentOffset with the top inset subtracted. Convert once.
+        position.scrollTo(x: -viewportLeadingInset, y: y + viewportTopInset)
+    }
+    func settleMeasuredLatest() {
+        guard followingLatest, !scrolling, !copyOriginal.holdingLayout, textSizeRestore == nil else { return }
+        viewportRestore?.cancel()
+        viewportRestore = Task { @MainActor in
+            do { try await Task.sleep(for: .milliseconds(80)) } catch { return }
+            guard followingLatest, !scrolling, !copyOriginal.holdingLayout else { return }
+            scrollToLatest("measured_latest_row")
+            viewportRestore = nil
+        }
+    }
+    var measuredLatestScrollY: CGFloat {
+        guard let last = messages.last, let frame = messageFrames[last.id], frame.height > 0, visibleTimeline.height > 0
+        else { return latestScrollY }
+        let bottom =
+            chat.isPeerTyping(peer) && peerTypingFrame.height > 0 ? max(frame.maxY, peerTypingFrame.maxY) : frame.maxY
+        // Match real clipped global coordinates, after lazy row measurement.
+        // A short conversation stays at its natural top rather than overscrolling.
+        // Lazy rows can briefly report a global frame outside the current
+        // content extent. Never command an impossible offset from that estimate.
+        let desired = scrollOffset + bottom - (visibleTimeline.maxY - 18)
+        return min(latestScrollY, max(-viewportTopInset, desired))
+    }
+    func scrollToLatest(_ reason: String) {
+        guard !copyOriginal.holdingLayout else { return }
+        let target = measuredLatestScrollY
+        guard abs(scrollOffset - target) > 0.5 else { return }
+        LiveImmersionQualification.recordLatestScrollCommand(
+            reason: reason, target: target, topInset: viewportTopInset, fallback: latestScrollY,
+            leadingInset: viewportLeadingInset, offset: scrollOffset, viewportHeight: viewportHeight,
+            bottomInset: viewportBottomInset, followingLatest: followingLatest, scrolling: scrolling)
+        if let last = messages.last, messageFrames[last.id] != nil {
+            scrollVertically(to: target)
+        } else {
+            position.scrollTo(id: Self.bottomScrollID, anchor: .bottom)
+        }
+    }
+    func refresh() {
+        do {
+            let previousIDs = Set(messages.map(\.id))
+            let current = try chat.messages(peer), ids = Set(current.map(\.id))
+            if loaded && !followingLatest {
+                unseenIncoming.formUnion(
+                    current.filter { !$0.outgoing && $0.state != "imported" && !previousIDs.contains($0.id) }.map(\.id))
+            }
+            messages = (current + messages.filter { !ids.contains($0.id) }).sorted { a, b in a.cursor < b.cursor }
+            if !loaded {
+                text = try chat.compose(peer)
+                actionDraft.restore(
+                    MessageComposerContext.saved(
+                        chat.feedbackVault, conversation: ConversationRef.direct(peer).storageKey))
+                earlierAvailable = current.count == 50
+                loaded = true
+            }
+            if followingLatest && scenePhase == .active { try chat.markRead(peer) }
+            reportVisibleMessages()
+        } catch { self.error = String(localized: "Your saved messages couldn’t be opened. Please try again.") }
+    }
+    func earlier() {
+        do {
+            let anchorID = messages.first?.id
+            let frame = firstMessageFrame
+            let relativeY = frame.minY / max(1, viewportHeight - frame.height)
+            pageRestore?.cancel()
+            readingRestore?.cancel()
+            readingRestore = nil
+            pageAnchorID = anchorID
+            pageAnchorFrame = frame
+            let page = try chat.messages(peer, before: messages.first?.cursor)
+            let ids = Set(messages.map(\.id))
+            messages = page.reversed().filter { !ids.contains($0.id) } + messages
+            earlierAvailable = page.count == 50
+            if let anchorID {
+                followingLatest = false
+                pageRestore = Task { @MainActor in
+                    do { try await Task.sleep(for: .milliseconds(25)) } catch { return }
+                    guard !Task.isCancelled else { return }
+                    position.scrollTo(id: anchorID, anchor: UnitPoint(x: 0.5, y: relativeY))
+                    // Lazy row estimates can make ID restoration inaccurate on
+                    // iPadOS 18. Preserve the measured row position as the new
+                    // page lays out. A fresh touch cancels this bounded settling.
+                    var settled = 0
+                    for _ in 0..<16 {
+                        do { try await Task.sleep(for: .milliseconds(40)) } catch { return }
+                        guard pageAnchorID == anchorID else { return }
+                        let delta = pageAnchorFrame.minY - frame.minY
+                        if abs(delta) > 0.5 {
+                            settled = 0
+                            scrollVertically(to: scrollOffset + delta)
+                        } else {
+                            settled += 1
+                            if settled >= 2 { break }
+                        }
+                    }
+                    pageAnchorID = nil
+                    pageRestore = nil
+                    recordReadingAnchorsIfAvailable()
+                }
+            }
+        } catch { self.error = String(localized: "Earlier messages couldn’t be opened. Please try again.") }
+    }
+}

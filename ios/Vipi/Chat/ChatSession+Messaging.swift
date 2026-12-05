@@ -1,0 +1,211 @@
+import CoreGraphics
+import Foundation
+
+extension ChatSession {
+    func observeNewMessages(_ callback: @escaping (ChatMessageArrival) -> Void) -> UUID {
+        let id = UUID()
+        if !closed { messageObservers[id] = callback }
+        return id
+    }
+    func removeMessageObserver(_ id: UUID) { messageObservers.removeValue(forKey: id) }
+    func messageCommitted(_ value: ChatMessageArrival) {
+        guard let vault, let id = UUID(uuidString: value.id), let peer = value.peer else { return }
+        let arrival = ChatMessageArrival(id: value.id, peer: peer) { [weak vault] in
+            guard let vault else { return nil }
+            return try? vault.transaction {
+                let key = id.uuidString.lowercased()
+                if let bytes = try vault.get("draft", key) {
+                    let draft = try JSONDecoder().decode(DraftChat.self, from: bytes)
+                    guard draft.id == id, draft.recipient == peer else { return nil }
+                    return draft.text
+                }
+                for kind in ["outgoing", "incoming"] {
+                    if let bytes = try vault.get(kind, key) {
+                        let stored = try JSONDecoder().decode(StoredChat.self, from: bytes)
+                        guard stored.envelope.id == id,
+                            (kind == "incoming" ? stored.envelope.sender : stored.envelope.recipient) == peer
+                        else { return nil }
+                        return stored.text
+                    }
+                }
+                return nil
+            }
+        }
+        translationFor(.direct(peer))?.warmStored(id: arrival.id, load: arrival.load)
+        for observer in Array(messageObservers.values) { observer(arrival) }
+    }
+    func messages(_ peer: UUID, before: String? = nil) throws -> [ChatItem] {
+        try history?.messages(peer: peer, before: before) ?? []
+    }
+    func markRead(_ peer: UUID) throws {
+        guard threads.contains(where: { $0.peer == peer && $0.unread > 0 }) else { return }
+        try history?.markRead(peer)
+        try reload()
+    }
+    func compose(_ peer: UUID) throws -> String { try history?.composeDraft(peer) ?? "" }
+    func saveCompose(_ text: String, peer: UUID) throws { try history?.saveComposeDraft(text, peer: peer) }
+    /// Returns only after the user's text and timeline row have committed locally.
+    @discardableResult func send(_ text: String, peer: UUID, features: ChatFeatures? = nil) throws -> UUID {
+        try enqueue(text, peer: peer, attachments: [], features: features)
+    }
+    /// Commit authenticated manifests before the lifecycle outbox uploads or
+    /// encrypts an envelope. A retry never prepares a new key or blob ID.
+    func sendAttachments(_ text: String, peer: UUID, attachments: [AttachmentManifest]) throws -> UUID {
+        guard !attachments.isEmpty, mediaTransport != nil else {
+            throw ServiceFailure(status: 0, code: "media_not_enabled")
+        }
+        return try enqueue(text, peer: peer, attachments: attachments)
+    }
+    func confirmMediaCapability(_ peer: UUID) async throws {
+        guard canViewPhoto(peer: peer), let core, mediaTransport != nil else {
+            throw ServiceFailure(status: 0, code: "device_not_ready")
+        }
+        if let mediaRegistration { _ = await mediaRegistration.value }
+        let value: MediaCapability = try await request(
+            "GET", "/v1/media/capability/" + peer.uuidString.lowercased(), device: core.device)
+        guard canViewPhoto(peer: peer), self.core === core, value.version == 1, value.device_id != nil else {
+            throw ServiceFailure(status: 0, code: "peer_media_unavailable")
+        }
+    }
+    func reactionSupport(_ peer: UUID) async -> Bool {
+        guard let core, let vault, ready, !closed, !blockedPeers.contains(peer), !changedIdentities.contains(peer)
+        else { return false }
+        if let registeringChatFeatures { _ = await registeringChatFeatures.value }
+        guard
+            let remote: MediaCapability = try? await request(
+                "GET", "/v1/people/" + peer.uuidString.lowercased() + "/chat-features", device: core.device),
+            self.core === core, advertisedChatDevice == core.device.id, remote.version == 1,
+            let device = remote.device_id
+        else { return false }
+        return
+            (try? vault.transaction {
+                try vault.get("peer-device", peer.uuidString.lowercased()) == Data(device.uuidString.lowercased().utf8)
+            }) == true
+    }
+    func sendReaction(peer: UUID, target: UUID, author: UUID, emoji: String?) async throws -> UUID {
+        guard let core, let vault, await reactionSupport(peer), self.core === core,
+            let source = try history?.original(target, peer: peer, author: author),
+            ["accepted", "delivered", "read"].contains(source.state)
+        else {
+            throw ServiceFailure(status: 0, code: "chat_features_unavailable")
+        }
+        let sequence = try MessageReactions.next(
+            vault, scope: .direct, conversation: peer, target: target, author: author, device: core.device.id)
+        return try send(
+            "Reaction", peer: peer,
+            features: .init(
+                reaction: .init(message_id: target, target_sender_id: author, sequence: sequence, emoji: emoji)))
+    }
+    func quotedOriginal(_ target: UUID, peer: UUID, author: UUID) -> ChatItem? {
+        try? history?.original(target, peer: peer, author: author)
+    }
+    func avatar(_ peer: UUID) -> Data? {
+        _ = revision
+        return try? core?.journal.avatar(peer)?.jpeg
+    }
+    func setAvatar(_ jpeg: Data?) throws {
+        try ensureOpen()
+        guard let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        try core.journal.setOwnAvatar(jpeg, now: now)
+        revision += 1
+    }
+    func openMedia(_ manifest: AttachmentManifest, peer: UUID) async throws -> URL {
+        guard canViewPhoto(peer: peer), let account = profile?.id, let device = core?.device, let bytes = mediaTransport
+        else { throw CancellationError() }
+        let url = try await AttachmentRepository(account: account).open(
+            manifest, thumbnail: false, bytes: bytes, device: device)
+        guard !Task.isCancelled, canViewPhoto(peer: peer), profile?.id == account, core?.device.id == device.id else {
+            try? FileManager.default.removeItem(at: url)
+            throw CancellationError()
+        }
+        return url
+    }
+    func voiceDraft(peer: UUID) throws -> AttachmentManifest? {
+        guard let vault else { return nil }
+        return try vault.transaction {
+            try vault.get("voice-compose", peer.uuidString.lowercased()).map {
+                try JSONDecoder().decode(AttachmentManifest.self, from: $0)
+            }
+        }
+    }
+    func saveVoiceDraft(_ manifest: AttachmentManifest, peer: UUID) throws {
+        try ensureOpen()
+        guard let vault, manifest.kind == .voice else { throw MessageJournal.Failure.invalidMessage }
+        try manifest.validate()
+        let key = peer.uuidString.lowercased()
+        try vault.transaction {
+            if let existing = try vault.get("voice-compose", key) {
+                guard try JSONDecoder().decode(AttachmentManifest.self, from: existing).id == manifest.id else {
+                    throw MessageJournal.Failure.conflict
+                }
+            }
+            try vault.put("voice-compose", key, JSONEncoder().encode(manifest))
+        }
+    }
+    func discardVoiceDraft(_ manifest: AttachmentManifest, peer: UUID) throws {
+        try ensureOpen()
+        guard let vault else { return }
+        let key = peer.uuidString.lowercased()
+        let removed = try vault.transaction {
+            guard let data = try vault.get("voice-compose", key),
+                try JSONDecoder().decode(AttachmentManifest.self, from: data).id == manifest.id
+            else { return false }
+            try vault.remove("voice-compose", key)
+            return true
+        }
+        if removed { try AttachmentRepository(account: vault.account).discardPrepared(manifest) }
+    }
+    func sendVoiceDraft(_ manifest: AttachmentManifest, peer: UUID) throws {
+        _ = try enqueue(
+            String(localized: "Voice message"), peer: peer, attachments: [manifest], consumeVoice: manifest.id)
+    }
+    func canViewPhoto(peer: UUID) -> Bool {
+        ready && !closed && !needsReauthentication && !needsDeviceReplacement && !blockedPeers.contains(peer)
+            && !changedIdentities.contains(peer)
+    }
+    func viewPhoto(_ manifest: AttachmentManifest, peer: UUID) async throws -> CGImage {
+        guard canViewPhoto(peer: peer), let account = profile?.id, let device = core?.device,
+            let bytes = mediaTransport
+        else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        let repository = try AttachmentRepository(account: account)
+        let image = try await repository.viewPhoto(manifest, bytes: bytes, device: device)
+        try Task.checkCancellation()
+        guard canViewPhoto(peer: peer), profile?.id == account, core?.device.id == device.id else {
+            throw CancellationError()
+        }
+        return image
+    }
+    func enqueue(
+        _ text: String, peer: UUID, attachments: [AttachmentManifest], consumeVoice: String? = nil,
+        features: ChatFeatures? = nil
+    ) throws -> UUID {
+        try ensureOpen()
+        guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
+        guard let core, ready else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        guard !blockedPeers.contains(peer) else { throw ServiceFailure(status: 0, code: "contact_blocked") }
+        guard !changedIdentities.contains(peer) else {
+            throw ServiceFailure(status: 0, code: "peer_identity_review_required")
+        }
+        let id = UUID()
+        try core.journal.saveDraft(
+            id: id, recipient: peer, text: text, createdAt: now, now: now,
+            consumeCompose: features?.reaction == nil && attachments.isEmpty, consumeVoice: consumeVoice,
+            attachments: attachments, features: features)
+        if features?.reaction == nil { messageCommitted(.init(id: id.uuidString, text: text, peer: peer)) }
+        try reload()
+        return id
+    }
+    func uploadAttachments(_ attachments: [AttachmentManifest], core: MessagingCore) async throws {
+        if attachments.isEmpty { return }
+        try ensureOpen()
+        guard let bytes = mediaTransport, let profile else {
+            throw ServiceFailure(status: 0, code: "media_not_enabled")
+        }
+        let repository = try AttachmentRepository(account: profile.id)
+        for manifest in attachments {
+            try await repository.ensureUploaded(manifest, api: api, bytes: bytes, device: core.device)
+            try ensureOpen()
+            guard self.core === core else { throw CancellationError() }
+        }
+    }
+}

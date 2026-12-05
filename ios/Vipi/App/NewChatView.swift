@@ -1,0 +1,253 @@
+import SwiftUI
+
+private enum NewChatDestination: Hashable { case groupForm, directory }
+
+struct NewChatView: View {
+    var chat: ChatSession? = nil
+    var invitationUsername: String? = nil
+    var groupCreated: (UUID) -> Void
+    var selected: (UUID) -> Void = { _ in }
+    @Environment(\.dismiss) private var dismiss
+    @State private var username = ""
+    @State private var error: String?
+    @State private var busy = false
+    @State private var lookup: Task<Void, Never>?
+    @State private var showingInvitation = false
+    @State private var path: [NewChatDestination] = []
+    @State private var savedDraft = false
+    @FocusState private var editingName: Bool
+
+    var body: some View {
+        NavigationStack(path: $path) {
+            Form {
+                if chat?.groupDraftStore != nil {
+                    Section {
+                        Button {
+                            savedDraft = false
+                            path.append(.groupForm)
+                        } label: {
+                            HStack(spacing: 12) {
+                                Image(decorative: "SpotNewGroup").resizable().scaledToFit().frame(width: 44, height: 30)
+                                Text("New group").font(.headline)
+                            }.frame(minHeight: 44)
+                        }.accessibilityIdentifier("new-chat-new-group")
+                    } footer: {
+                        if savedDraft {
+                            Text("Draft saved on this phone.").accessibilityIdentifier("group-draft-saved")
+                        }
+                        if chat?.groupComposeSession != nil {
+                            Button {
+                                path.append(.directory)
+                            } label: {
+                                HStack(spacing: 5) {
+                                    Text("Groups and invitations")
+                                    Image(systemName: "chevron.forward").font(.caption.bold()).accessibilityHidden(true)
+                                }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
+                            }.buttonStyle(.plain).foregroundStyle(VipiDesign.accent).accessibilityIdentifier(
+                                "open-groups")
+                        }
+                    }
+                }
+                Section {
+                    VStack(alignment: .leading, spacing: 6) {
+                        TextField("Name or @username", text: $username)
+                            .accessibilityIdentifier("Friend’s username")
+                            .textInputAutocapitalization(.never).autocorrectionDisabled()
+                            .onSubmit { findFriend() }
+                            .focused($editingName)
+                        if let error {
+                            Text(error).font(.subheadline).foregroundStyle(VipiDesign.destructive)
+                                .accessibilityIdentifier("friend-lookup-error")
+                                .fixedSize(horizontal: false, vertical: true)
+                        }
+                    }
+                    Button(action: findFriend) {
+                        if busy { ProgressView("Finding your friend") } else { Text("Find friend") }
+                    }.disabled(FriendLookupUsername.normalize(username) == nil || busy)
+                } header: {
+                    Text("Find friend looks up an exact Vipi username.")
+                        .font(.footnote).textCase(nil).fixedSize(horizontal: false, vertical: true)
+                        .modifier(ScreenSpot(asset: "SpotNewChat", editing: editingName))
+                }
+                if let chat, !chat.needsReauthentication, let account = chat.profile?.id {
+                    let friends = chat.savedFriends(matching: username)
+                    if !friends.isEmpty {
+                        Section("Saved Vipi friends") {
+                            ForEach(friends) { friend in
+                                Button {
+                                    guard let valid = chat.savedFriend(friend.id, account: account) else { return }
+                                    selected(valid.id)
+                                    dismiss()
+                                } label: {
+                                    HStack {
+                                        ContactAvatar(
+                                            peer: friend.id, name: friend.display_name, size: 38,
+                                            jpeg: chat.avatar(friend.id))
+                                        VStack(alignment: .leading) {
+                                            Text(verbatim: friend.display_name).font(.headline)
+                                            Text(verbatim: "@" + friend.username).font(.subheadline).foregroundStyle(
+                                                .secondary)
+                                        }
+                                    }.frame(maxWidth: .infinity, minHeight: 44, alignment: .leading).contentShape(
+                                        Rectangle())
+                                }.accessibilityIdentifier("saved-vipi-friend-" + friend.id.uuidString.lowercased())
+                            }
+                        }
+                    }
+                    Section {
+                        Button {
+                            showingInvitation = true
+                        } label: {
+                            Label("Invite a friend", systemImage: "person.badge.plus")
+                        }
+                        .accessibilityIdentifier("new-chat-invite-friend")
+                    }
+                }
+            }
+            .scrollContentBackground(.hidden).background(VipiDesign.canvas)
+            .navigationTitle("New chat")
+            .navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } } }
+            .onChange(of: invitationUsername, initial: true) { _, value in
+                if let value {
+                    path.removeAll()
+                    showingInvitation = false
+                    username = value
+                    error = nil
+                }
+            }
+            .onChange(of: chat?.groupComposeSession?.account) { _, current in
+                if current == nil, path.contains(.directory) { path.removeAll() }
+            }
+            .onChange(of: username) { _, _ in
+                lookup?.cancel()
+                busy = false
+                error = nil
+            }
+            .onChange(of: chat?.profile?.id) { _, _ in
+                lookup?.cancel()
+                showingInvitation = false
+                dismiss()
+            }
+            .onChange(of: chat?.needsReauthentication) { _, expired in
+                if expired == true {
+                    lookup?.cancel()
+                    showingInvitation = false
+                    dismiss()
+                }
+            }
+            .onDisappear { lookup?.cancel() }
+            .navigationDestination(for: NewChatDestination.self) { destination in
+                switch destination {
+                case .groupForm:
+                    if let chat, let drafts = chat.groupDraftStore {
+                        GroupCreateView(
+                            groups: chat.groupComposeSession, drafts: drafts, people: chat.groupCandidates,
+                            onSaved: { savedDraft = true }, onCreated: groupCreated
+                        )
+                        .navigationBarBackButtonHidden()
+                    }
+                case .directory:
+                    if let chat, let groups = chat.groupComposeSession {
+                        GroupsHomeView(
+                            groups: groups, people: chat.groupCandidates, chat: chat, openCreatedGroup: groupCreated
+                        ) { peer in
+                            selected(peer)
+                            dismiss()
+                        }
+                    }
+                }
+            }
+            .sheet(isPresented: $showingInvitation) {
+                if let chat, let profile = chat.profile {
+                    FriendInviteView(chat: chat, username: profile.username).id(profile.id)
+                }
+            }
+        }
+    }
+    private func findFriend() {
+        guard !busy else { return }
+        guard let chat, let account = chat.profile?.id else {
+            error = String(localized: "Sign in to find your friends.")
+            return
+        }
+        guard let normalized = FriendLookupUsername.normalize(username) else { return }
+        if let saved = chat.savedFriends(matching: "@" + normalized).first(where: { $0.username == normalized }) {
+            selected(saved.id)
+            dismiss()
+            return
+        }
+        busy = true
+        error = nil
+        lookup = Task {
+            defer { if !Task.isCancelled { busy = false } }
+            do {
+                let person = try await chat.find(normalized)
+                guard !Task.isCancelled, chat.savedFriend(person.id, account: account) != nil else { return }
+                selected(person.id)
+                dismiss()
+            } catch { if !Task.isCancelled { self.error = ChatSession.explanation(error) } }
+        }
+    }
+}
+
+struct PrivacyPromiseMark: View {
+    let maxWidth: CGFloat
+    var body: some View {
+        Image("PrivacyMarkFull")
+            .resizable().scaledToFit()
+            .frame(maxWidth: maxWidth)
+            .accessibilityLabel("Certified Zucker Free, FallSoft’s privacy mark")
+            .frame(maxWidth: .infinity)
+    }
+}
+
+struct PrivacyPromiseView: View {
+    let vault: MessageVault?
+    @State private var automatic = false
+    static let policy = URL(string: "https://mambovipi.app/privacy.html")!
+    var body: some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 22) {
+                VStack(spacing: 6) {
+                    PrivacyPromiseMark(maxWidth: 392)
+                    Text("FallSoft’s privacy promise").font(.subheadline.weight(.semibold))
+                        .foregroundStyle(VipiDesign.secondary).multilineTextAlignment(.center)
+                }
+                Text("We don’t sell your chat content.")
+                    .font(.title2.bold()).accessibilityAddTraits(.isHeader)
+                Text("Phone contacts stay on this device. Vipi saves your Vipi friends separately.")
+                if let vault {
+                    Toggle(
+                        "Automatically add link previews",
+                        isOn: Binding(
+                            get: { automatic },
+                            set: { value in
+                                do {
+                                    try vault.transaction {
+                                        try vault.put("privacy", "automatic-link-previews", Data([value ? 1 : 0]))
+                                    }
+                                    automatic = value
+                                } catch { automatic = false }
+                            }))
+                    Text(
+                        "When you add a preview, your device contacts the website. People who receive it see the copy you sent."
+                    ).font(.footnote)
+                }
+                Link("Privacy Policy", destination: Self.policy).frame(minHeight: 44)
+            }
+            .frame(maxWidth: 560, alignment: .leading).padding(24)
+            .frame(maxWidth: .infinity)
+        }
+        .background(VipiDesign.canvas).foregroundStyle(VipiDesign.ink)
+        .navigationTitle("Privacy").navigationBarTitleDisplayMode(.inline)
+        .task(id: vault?.account) {
+            guard let vault else {
+                automatic = false
+                return
+            }
+            automatic =
+                (try? vault.transaction { try vault.get("privacy", "automatic-link-previews") == Data([1]) }) == true
+        }
+    }
+}

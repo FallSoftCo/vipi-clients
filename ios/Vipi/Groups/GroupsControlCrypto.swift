@@ -1,6 +1,12 @@
 import Foundation
 import LibSignalClient
 
+/// Ownership: Authenticated group control-plane cryptography encoding, signing,
+/// holding, and reconciling roster-transition controls across group members.
+/// Threading: All pending controls, conflict flags, and roster advances commit
+/// atomically inside `MessageVault` transactions with bounded hold budgets.
+/// Security: Pins sender identity keys on bootstrap controls and blocks unverified
+/// or conflicting roster transitions without erasing existing local history.
 struct GroupPendingControl: Codable, Identifiable {
     let id: UUID
     let group: UUID

@@ -1,0 +1,175 @@
+import SwiftUI
+
+struct GroupCreateView: View {
+    let groups: GroupsSession?
+    let drafts: GroupsStore
+    let people: [ChatProfile]
+    var onSaved: () -> Void = {}
+    let onCreated: (UUID) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var title = ""
+    @FocusState private var editingName: Bool
+    @State private var selected = Set<UUID>()
+    @State private var created: UUID?
+    @State private var selectionNotice: String?
+    @State private var submitting = false
+    @State private var loaded = false
+    private var candidates: Set<UUID> { Set(people.map(\.id)).subtracting([drafts.vault.account]) }
+    private var canCreate: Bool {
+        loaded && !submitting && groups?.busy != true && (try? GroupSelection.name(title)) != nil
+            && (groups == nil || !selected.isEmpty)
+    }
+    private var actionTitle: LocalizedStringKey {
+        if groups == nil { return "Save draft" }
+        if selected.isEmpty { return "Create group" }
+        if created != nil { return "Retry remaining invitations" }
+        return "Create group and invite \(selected.count)"
+    }
+    var body: some View {
+        List {
+            Section {
+                TextField("For example, Weekend friends", text: $title)
+                    .font(.body).disabled(created != nil).accessibilityIdentifier("group-name")
+                    .focused($editingName)
+            } header: {
+                Text("Group name").modifier(ScreenSpot(asset: "SpotNewGroup", editing: editingName))
+            }
+            Section {
+                if groups == nil { Text("Group chats are coming soon. You can save a draft on this phone.") }
+                Text("Maximum 16 people").font(.body)
+                Text("\(selected.count + 1) of 16 people selected, including you").font(.headline)
+                    .accessibilityIdentifier("group-selection-count")
+            } footer: {
+                if groups != nil {
+                    Text("Message text is end-to-end encrypted. Vipi can see the group name, people and invitations.")
+                }
+            }
+            GroupPeoplePicker(
+                people: people, account: drafts.vault.account, selected: $selected, notice: $selectionNotice)
+            if let notice = selectionNotice ?? groups?.notice {
+                Section { Text(notice).font(.body).foregroundStyle(VipiDesign.destructive) }
+            }
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            Button {
+                Task { await submit() }
+            } label: {
+                Text(actionTitle).font(.headline).fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, minHeight: 30)
+            }
+            .buttonStyle(.borderedProminent).controlSize(.large)
+            .disabled(!canCreate).accessibilityIdentifier("group-create")
+            .padding(.horizontal, 20).padding(.vertical, 8)
+            .background(.bar)
+        }
+        .navigationTitle("New group")
+        .task(id: drafts.vault.account) {
+            do {
+                if let draft = try drafts.creationDraft() {
+                    title = draft.title
+                    selected = draft.selected.intersection(candidates)
+                    created = draft.groupID
+                } else if let pending = groups?.pendingCreateTitle() {
+                    title = pending
+                }
+                loaded = true
+            } catch { selectionNotice = GroupsSession.explanation(error) }
+        }
+        .onChange(of: candidates) { _, allowed in selected.formIntersection(allowed) }
+        .toolbar {
+            ToolbarItem(placement: .cancellationAction) {
+                Button("Cancel") { dismiss() }.disabled(submitting || groups?.busy == true)
+            }
+        }
+    }
+    private func submit() async {
+        guard canCreate else { return }
+        submitting = true
+        defer { submitting = false }
+        do {
+            let name = try GroupSelection.name(title)
+            let invitees = selected.intersection(candidates)
+            guard let groups else {
+                try drafts.saveCreationDraft(.init(title: name, selected: invitees, groupID: created))
+                dismiss()
+                onSaved()
+                return
+            }
+            guard !invitees.isEmpty else { return }
+            var group = created.flatMap { groups.snapshot($0) }
+            if group == nil { group = await groups.create(title: name, invitees: invitees, expected: created) }
+            guard var current = group else {
+                created = try drafts.creationDraft()?.groupID
+                return
+            }
+            created = current.id
+            var remaining = invitees
+            for id in invitees.sorted(by: { $0.uuidString < $1.uuidString }) {
+                if !current.members.contains(where: { $0.id == id })
+                    && !current.invitations.contains(where: { $0.user_id == id })
+                {
+                    guard await groups.invite(current, person: id) else {
+                        selected = remaining
+                        return
+                    }
+                    current = groups.snapshot(current.id) ?? current
+                }
+                remaining.remove(id)
+            }
+            try drafts.clearCreationDraft(for: current.id)
+            dismiss()
+            onCreated(current.id)
+        } catch { selectionNotice = GroupsSession.explanation(error) }
+    }
+}
+
+struct GroupPeoplePicker: View {
+    let people: [ChatProfile]
+    let account: UUID
+    var occupied = Set<UUID>()
+    @Binding var selected: Set<UUID>
+    @Binding var notice: String?
+    @State private var search = ""
+    private var matches: [ChatProfile] {
+        people.filter {
+            $0.id != account && !occupied.contains($0.id)
+                && (search.isEmpty || $0.display_name.localizedCaseInsensitiveContains(search)
+                    || $0.username.localizedCaseInsensitiveContains(search))
+        }
+        .sorted { $0.display_name.localizedCaseInsensitiveCompare($1.display_name) == .orderedAscending }
+    }
+    var body: some View {
+        Section("People") {
+            TextField("Search names or usernames", text: $search).textInputAutocapitalization(.never)
+                .autocorrectionDisabled().font(.body)
+            if matches.isEmpty {
+                Text(
+                    people.isEmpty
+                        ? "Add a friend before creating a group." : "No matching people. Try another name or username."
+                ).font(.body)
+            }
+            ForEach(matches) { person in
+                Button {
+                    do {
+                        selected = try GroupSelection.toggled(
+                            person.id, in: selected, account: account, occupied: occupied)
+                        notice = nil
+                    } catch { notice = GroupsSession.explanation(error) }
+                } label: {
+                    HStack(alignment: .center, spacing: 12) {
+                        VStack(alignment: .leading, spacing: 4) {
+                            Text(person.display_name).font(.headline)
+                            Text("@" + person.username).font(.body).foregroundStyle(VipiDesign.secondary)
+                        }
+                        Spacer()
+                        Image(systemName: selected.contains(person.id) ? "checkmark.circle.fill" : "circle").font(
+                            .title2)
+                    }.padding(.vertical, 6).frame(minHeight: 48)
+                }.accessibilityLabel("\(person.display_name), @\(person.username)").accessibilityValue(
+                    selected.contains(person.id) ? "Selected" : "Not selected"
+                )
+                .accessibilityAddTraits(selected.contains(person.id) ? .isSelected : [])
+            }
+        }
+    }
+}

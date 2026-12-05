@@ -3,8 +3,12 @@ import CryptoKit
 import NaturalLanguage
 import VipiCore
 
-/// Segmentation selects one source word, never an invented alignment with a
-/// full translation. There is deliberately no phrase dictionary or word quota.
+/// Ownership: Deterministic per-message token selector for incremental immersion,
+/// picking at most one new source word per message using `NLTokenizer` and SHA-256.
+/// Threading: Pure, stateless value helpers safe to call from any actor; paired
+/// with `IntroducedWords` for durable per-account familiarity tracking.
+/// Security: Operates strictly on local text without network calls or invented
+/// phrase dictionaries; identical message IDs yield stable selection across retries.
 enum IncrementalWords {
     struct Token {
         let range: NSRange

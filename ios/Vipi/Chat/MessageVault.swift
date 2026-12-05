@@ -2,8 +2,12 @@ import Foundation
 import CryptoKit
 import SQLite3
 
-/// Native, synchronous transactions encompass the ratchet and its message records.
-/// Values are encrypted; record kinds and opaque IDs remain private SQLite metadata.
+/// Ownership: Per-account encrypted SQLite key-value store backing Signal ratchet
+/// state, message journals, group rosters, and cached derivative records.
+/// Threading: Synchronized via `NSRecursiveLock` (`@unchecked Sendable`); all reads
+/// and writes require an active `transaction { ... }` and reject nested transactions.
+/// Security: Encrypts every value with AES-GCM under a Keychain-resident account key
+/// and blinds low-entropy lookup keys via `HMAC-SHA256` (`opaqueID`).
 final class MessageVault: @unchecked Sendable {
     enum Failure: Error {
         case database(Int32), missingKey, incompatible, transactionRequired, nestedTransaction, invalidRecord

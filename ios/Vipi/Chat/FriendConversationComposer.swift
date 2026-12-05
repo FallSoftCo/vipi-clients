@@ -1,0 +1,217 @@
+import AVFoundation
+import SwiftUI
+
+extension FriendConversationView {
+    var messageTooLong: Bool { text.utf8.count > 32768 }
+    var editableDraft: Binding<String> {
+        Binding(
+            get: { text },
+            set: { value in
+                guard loaded else { return }
+                guard value.utf8.count <= ConversationHistory.maximumDraftBytes else {
+                    rejectedDraftEdit = true
+                    return
+                }
+                guard value != text else { return }
+                rejectedDraftEdit = false
+                text = value
+                chat.composerActivity(
+                    peer,
+                    active: composing && scenePhase == .active
+                        && !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
+            })
+    }
+    var canSend: Bool {
+        loaded && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.utf8.count <= 32768
+    }
+    func send() {
+        do {
+            cancelPageRestoration()
+            try chat.send(text, peer: peer, features: actionDraft.composed(text))
+            text = ""
+            actionDraft.reset()
+            error = nil
+            chat.composerActivity(peer, active: false)
+            viewportRestore?.cancel()
+            viewportRestore = nil
+            textSizeRestore?.cancel()
+            textSizeRestore = nil
+            textSizeAnchorID = nil
+            followingLatest = true
+            unseenIncoming.removeAll()
+            jumpRevision += 1
+            refresh()
+            offerReplyNotificationsAfterSend()
+            Task { await chat.synchronize() }
+        } catch { self.error = ChatSession.explanation(error) }
+    }
+    @ViewBuilder var recordingHint: some View {
+        Text("Hold to record. Release to send.").font(.footnote).foregroundStyle(VipiDesign.secondary)
+        Button("Record hands-free") {
+            composing = false
+            speech.stop()
+            voice.begin(lock: true)
+        }.font(.footnote.weight(.semibold)).frame(minHeight: 44).accessibilityIdentifier("voice-hands-free")
+    }
+    var composer: some View {
+        VStack(spacing: 9) {
+            if !blocked && !voice.active, actionDraft.hasContext(for: text) {
+                MessageComposerContext(
+                    draft: actionDraft, text: text, name: authorName, vault: chat.feedbackVault,
+                    conversation: ConversationRef.direct(peer).storageKey)
+            }
+            if !blocked && chat.changedIdentities.contains(peer) {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Review this friend’s changed encryption keys before sending another message.")
+                        .font(.subheadline)
+                        .foregroundStyle(VipiDesign.ink)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Button {
+                        showSecurityNumber = true
+                    } label: {
+                        Label("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark")
+                            .frame(minHeight: 44)
+                    }
+                    .buttonStyle(.borderedProminent)
+                    .foregroundStyle(VipiDesign.onHighlight)
+                    .accessibilityIdentifier("composer-peer-identity-review")
+                }
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .padding(12)
+                .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                .padding(.horizontal, 14)
+            } else if !blocked, let error, !error.isEmpty {
+                Text(error)
+                    .font(.subheadline)
+                    .foregroundStyle(VipiDesign.destructive)
+                    .fixedSize(horizontal: false, vertical: true)
+                    .frame(maxWidth: .infinity, alignment: .leading)
+                    .padding(.horizontal, 14)
+                    .accessibilityIdentifier("composer-send-error")
+            }
+            // A large optional card must not consume the transcript while
+            // an accessibility-size keyboard is open. Keep the invitation
+            // pending in this conversation and show it after focus leaves.
+            if notificationInvitation && !(typeSize.isAccessibilitySize && composing) {
+                ReplyNotificationInvitation(
+                    previews: chat.previewsOutsideApp, denied: PushNotifications.shared.authorization == .denied,
+                    busy: PushNotifications.shared.busy,
+                    notify: enableReplyNotifications, dismiss: { notificationInvitation = false })
+            }
+            if rejectedDraftEdit || messageTooLong {
+                Text(
+                    LocalizedStringKey(
+                        rejectedDraftEdit
+                            ? "That text is too long. Your previous draft is still here."
+                            : "This message is too long. Send a shorter message.")
+                )
+                .font(.subheadline).foregroundStyle(VipiDesign.destructive).fixedSize(horizontal: false, vertical: true)
+                .padding(.horizontal, 14).accessibilityIdentifier("message-length-notice")
+            }
+            if let notice = autoplay.voiceNotice {
+                HStack(alignment: .top) {
+                    Text(notice).font(.subheadline).foregroundStyle(VipiDesign.secondary).fixedSize(
+                        horizontal: false, vertical: true)
+                    Button("Retry voices") { prepareVoices() }.frame(minHeight: 44)
+                }.padding(.horizontal, 14).accessibilityIdentifier("chat-voice-recovery")
+            }
+            if blocked {
+                HStack {
+                    Text("You blocked this person.").font(.subheadline)
+                    Button("Unblock") { confirmBlock = true }.disabled(blockBusy)
+                }.padding(16).accessibilityIdentifier("conversation-blocked")
+            } else {
+                if voice.showHandsFree {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 10) { recordingHint }
+                        VStack(alignment: .leading, spacing: 2) { recordingHint }
+                    }.padding(.horizontal, 14)
+                }
+                if let notice = voice.notice {
+                    HStack {
+                        Text(notice).font(.footnote).foregroundStyle(VipiDesign.secondary)
+                        if voice.denied {
+                            Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
+                        }
+                    }.padding(.horizontal, 14)
+                }
+                HStack(alignment: .bottom, spacing: 6) {
+                    if voice.active {
+                        InlineVoiceStatus(voice: voice)
+                    } else {
+                        AttachmentComposeButton(chat: chat, peer: peer) {
+                            composing = false
+                            speech.stop()
+                        } onCommitted: {
+                            followingLatest = true
+                            refresh()
+                            Task { await chat.synchronize() }
+                        }
+                        MessageEditor(
+                            text: editableDraft, placeholder: String(localized: "Message"), focus: $composing,
+                            maximumBytes: ConversationHistory.maximumDraftBytes, rejected: { rejectedDraftEdit = true }
+                        )
+                        .disabled(!loaded)
+                        .id(typeSize)
+                        .padding(.horizontal, 14).padding(.vertical, 12)
+                        .frame(minHeight: 46)
+                        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 23))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 23).strokeBorder(
+                                composing ? VipiDesign.focus : VipiDesign.outline, lineWidth: composing ? 1.5 : 1)
+                        )
+                        .accessibilityIdentifier("message-input")
+                        Button(action: send) {
+                            Image(systemName: "arrow.up").font(.body.weight(.semibold))
+                                .frame(width: 46, height: 46)
+                                .foregroundStyle(canSend ? VipiDesign.onHighlight : VipiDesign.secondary)
+                                .background(
+                                    canSend ? VipiDesign.highlight : VipiDesign.secondary.opacity(0.16),
+                                    in: Circle())
+                        }
+                        .buttonStyle(.plain).accessibilityLabel("Send message")
+                        .accessibilityIdentifier("message-send").disabled(!canSend)
+                    }
+                    InlineMicButton(voice: voice, enabled: loaded && chat.canViewPhoto(peer: peer)) {
+                        composing = false
+                        speech.stop()
+                    }
+                }.padding(.horizontal, 14).padding(.bottom, 10)
+            }
+        }.padding(.top, 9).frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
+            .background(VipiDesign.canvas)
+            .modifier(
+                MessageComposerDraftObserver(
+                    draft: actionDraft, text: text, vault: chat.feedbackVault,
+                    conversation: ConversationRef.direct(peer).storageKey)
+            )
+            .onAppear {
+                voice.bind(chat, peer: peer) {
+                    followingLatest = true
+                    refresh()
+                    Task { await chat.synchronize() }
+                }
+            }
+            .onChange(of: chat.canViewPhoto(peer: peer)) { _, allowed in
+                if !allowed { voice.interruption() }
+            }
+            .onChange(of: voice.recorder.phase) { _, _ in voice.recorderChanged() }
+            .onDisappear { voice.interruption(leaving: true) }
+            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
+                if (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                    == AVAudioSession.InterruptionType.began.rawValue
+                {
+                    voice.interruption()
+                }
+            }
+            .onChange(of: scenePhase) { _, value in if value == .background { voice.interruption() } }
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: { value in
+                composerFrame = value
+                reportVisibleMessages()
+                LiveImmersionQualification.recordComposerGeometry(value)
+            }
+    }
+}

@@ -5,8 +5,12 @@ import CoreGraphics
 import UniformTypeIdentifiers
 @preconcurrency import AVFoundation
 
-/// Private files are addressed only by authenticated UUIDs, never a filename
-/// supplied by a message. Prepared manifests must commit into the draft first.
+/// Ownership: Per-account encrypted media attachment store managing local
+/// ciphertext staging, authenticated verification, and cache cleanup.
+/// Threading: Immutable `Sendable` repository addressing files strictly by UUID
+/// under account-scoped Application Support and Caches directories.
+/// Security: Encrypts/verifies every attachment through `MediaCryptography` before
+/// exposing plaintext, never trusts message-supplied filenames, and erases on delete.
 final class AttachmentRepository: Sendable {
     let account: UUID
     private let root: URL

@@ -1,0 +1,303 @@
+import SwiftUI
+
+struct GroupInfoView: View {
+    let groups: GroupsSession
+    let groupID: UUID
+    let people: [ChatProfile]
+    let reviewIdentity: (UUID) -> Void
+    @Environment(\.dismiss) private var dismiss
+    @State private var name = ""
+    @State private var adding = false
+    @State private var showGesturesGuide = false
+    @State private var confirmation: GroupConfirmation?
+    @State private var bootstrap: GroupPendingControl?
+    private var group: GroupSnapshot? { groups.snapshot(groupID) }
+    var body: some View {
+        List {
+            if let group {
+                if !groups.isActive(groupID) {
+                    Text(
+                        "You’re no longer in this group. These people and roles describe the last saved roster. Your messages remain available here."
+                    ).font(.body)
+                }
+                if groups.hasMembershipConflict(groupID) {
+                    Text(
+                        "Conflicting encrypted group approvals were received. New messages are held. Ask an admin to resolve the group history or create a new group with confirmed identities."
+                    ).font(.body)
+                }
+                if groups.hasRejectedApproval(groupID) {
+                    Section("An invalid group approval was blocked") {
+                        Text(
+                            "That approval couldn’t change who’s in this group. Your existing messages are still saved. Review the people and their encryption details before continuing."
+                        ).font(.body)
+                        Button("Dismiss this notice") { groups.dismissRejectedApproval(groupID) }
+                    }
+                }
+                if groups.pendingChanges(groupID) > 0 {
+                    Section("Saved group change") {
+                        ForEach(groups.pendingDescriptions(groupID, people: people), id: \.self) {
+                            Text($0).font(.headline)
+                        }
+                        Text(
+                            "This change is waiting to be confirmed. Continue it before making another change or sending messages."
+                        ).font(.body)
+                        Button("Resume saved group change") { Task { await groups.resumePending(groupID) } }.disabled(
+                            groups.busy)
+                    }
+                }
+                Section("Group name") {
+                    if groups.isActive(groupID) && group.canManage(groups.account) {
+                        TextField("Group name", text: $name).font(.body)
+                        Button("Save name") { Task { _ = await groups.rename(group, title: name) } }.disabled(
+                            groups.busy || name == group.title || (try? GroupSelection.name(name)) == nil)
+                    } else {
+                        Text(group.title).font(.title2.bold())
+                    }
+                }
+                Section {
+                    if GroupsUpgrade.muteDeliveryQualified {
+                        Toggle(
+                            "Mute this group",
+                            isOn: Binding(
+                                get: { groups.preferences(groupID).muted }, set: { groups.setMuted(groupID, $0) })
+                        ).font(.body)
+                        Text(
+                            "Muted groups keep unread counts. Your device won’t alert you about new messages from this group."
+                        ).font(.body)
+                    }
+                    Text(
+                        "Your language practice settings apply to you alone. Other people can practise different languages in the same conversation."
+                    ).font(.body)
+                    Button("Message gestures", systemImage: "hand.tap") { showGesturesGuide = true }
+                        .accessibilityIdentifier("conversation-gestures-guide")
+                }
+                ForEach(groups.heldControls(groupID), id: \.id) { item in
+                    Section("Group approval waiting for encryption review") {
+                        Text(
+                            "Confirm the inviter’s existing encryption details, then try opening the saved group approval."
+                        ).font(.body)
+                        Button("Review inviter’s encryption details") { reviewIdentity(item.sender_id) }
+                        Button("Try opening group approval") { groups.retryHeld(groupID) }
+                    }
+                }
+                ForEach(groups.pendingApprovals(groupID)) { control in
+                    Section("Confirm group membership") {
+                        Text(
+                            "This approval came through an existing encrypted conversation. Review the inviter’s encryption details and everyone listed below before you confirm."
+                        ).font(.body)
+                        Button("Review inviter’s encryption details") { reviewIdentity(control.sender) }
+                        ForEach(control.transition.members, id: \.user_id) { person in
+                            let member = group.members.first { $0.id == person.user_id }
+                            VStack(alignment: .leading, spacing: 6) {
+                                Text(member?.display_name ?? "Group member").font(.headline)
+                                Text(
+                                    (member.map { "@" + $0.username } ?? person.user_id.uuidString.lowercased()) + " · "
+                                        + person.role.rawValue.capitalized
+                                ).font(.body)
+                            }
+                        }
+                        if groups.canBootstrap(control) {
+                            Button("Confirm these people") { bootstrap = control }.disabled(groups.busy)
+                        } else {
+                            Text(
+                                "An earlier group approval is missing. If its original sender is still in this group, ask them to resend it. If they’ve left or changed devices, start a new group after confirming everyone’s encryption details. These messages stay saved here."
+                            ).font(.body)
+                        }
+                    }
+                }
+                Section("People · \(group.members.count) of 16") {
+                    ForEach(group.members) { member in
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(member.display_name + (member.id == groups.account ? " (you)" : "")).font(.headline)
+                            Text("@\(member.username) · \(member.role.rawValue.capitalized)").font(.body)
+                            if member.id != groups.account {
+                                Button("Encryption details") { reviewIdentity(member.id) }.font(.body)
+                            }
+                            if !groups.approved(groupID, person: member.id) && groups.isActive(groupID)
+                                && group.canManage(groups.account) && member.id != groups.account
+                            {
+                                Text(
+                                    "This person joined, and an existing admin still needs to approve their membership securely."
+                                ).font(.body)
+                                Button("Approve this person") {
+                                    confirmation = .init(
+                                        title: "Approve \(member.display_name) for this group?",
+                                        detail:
+                                            "Confirm their encryption details first. Your approval will let everyone send them future group messages.",
+                                        action: "Approve membership",
+                                        suffix: "/approve/\(member.id.uuidString.lowercased())", method: "POST",
+                                        fields: [:])
+                                }
+                            }
+                            if groups.isActive(groupID) && group.role(for: groups.account) == .owner
+                                && member.id != groups.account
+                            {
+                                Button(member.role == .admin ? "Remove admin role" : "Make admin") {
+                                    confirmation = .init(
+                                        title: member.role == .admin
+                                            ? "Remove admin role?" : "Make \(member.display_name) an admin?",
+                                        detail: "Admins can invite people, rename the group and remove members.",
+                                        action: "Confirm role change",
+                                        suffix: "/members/\(member.id.uuidString.lowercased())", method: "PATCH",
+                                        fields: ["role": member.role == .admin ? "member" : "admin"])
+                                }
+                                Button("Transfer ownership") {
+                                    confirmation = .init(
+                                        title: "Make \(member.display_name) the owner?",
+                                        detail: "They’ll manage admin roles and ownership. You’ll become an admin.",
+                                        action: "Transfer ownership",
+                                        suffix: "/members/\(member.id.uuidString.lowercased())", method: "PATCH",
+                                        fields: ["role": "owner"])
+                                }
+                            }
+                            if groups.isActive(groupID) && group.canRemove(groups.account, member.id) {
+                                Button("Remove from group", role: .destructive) {
+                                    confirmation = .init(
+                                        title: "Remove \(member.display_name)?",
+                                        detail:
+                                            "They won’t receive future messages. Messages already delivered stay on their device.",
+                                        action: "Remove person",
+                                        suffix: "/members/\(member.id.uuidString.lowercased())", method: "DELETE",
+                                        fields: [:])
+                                }
+                            }
+                        }.padding(.vertical, 8)
+                    }
+                    if groups.isActive(groupID) && group.canManage(groups.account) {
+                        Button("Invite people") { adding = true }.disabled(group.members.count >= 16)
+                    }
+                }
+                if !group.invitations.isEmpty {
+                    Section("Pending invitations") {
+                        ForEach(group.invitations) { invitation in
+                            VStack(alignment: .leading, spacing: 10) {
+                                Text(people.first { $0.id == invitation.user_id }?.display_name ?? "Invited person")
+                                    .font(.headline)
+                                Text("Waiting for them to accept").font(.body)
+                                if groups.isActive(groupID) && group.canManage(groups.account) {
+                                    Button("Cancel invitation", role: .destructive) {
+                                        confirmation = .init(
+                                            title: "Cancel this invitation?",
+                                            detail: "This person won’t be able to join using this invitation.",
+                                            action: "Cancel invitation",
+                                            suffix: "/invitations/\(invitation.id.uuidString.lowercased())",
+                                            method: "DELETE", fields: [:])
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+                Section {
+                    Text(
+                        "Message text is end-to-end encrypted between current devices. Vipi can see the group name, people, roles and invitations. New members don’t receive earlier messages."
+                    ).font(.body)
+                    Text(
+                        "Removing someone or leaving can’t erase copies already delivered. Blocking a person also leaves groups you share."
+                    ).font(.body)
+                    Button("Leave group", role: .destructive) {
+                        confirmation = .init(
+                            title: "Leave \(group.title)?",
+                            detail: group.role(for: groups.account) == .owner
+                                ? "Transfer ownership to another person first. After that, you can leave while keeping your saved messages on this device."
+                                : "You’ll stop receiving new messages. Your saved messages remain on this device.",
+                            action: "Leave group", suffix: "/leave", method: "POST", fields: [:])
+                    }.disabled(!groups.isActive(groupID))
+                }
+                if let notice = groups.notice {
+                    Section {
+                        Text(notice).font(.body)
+                        Button("Refresh group") { Task { await groups.refresh() } }
+                    }
+                }
+            } else {
+                Text("You’re no longer a member of this group.").font(.body)
+            }
+        }.navigationTitle("Group info").toolbar {
+            ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
+        }
+        .task { name = group?.title ?? "" }
+        .sheet(isPresented: $adding) {
+            if let group { NavigationStack { GroupInviteView(groups: groups, groupID: group.id, people: people) } }
+        }
+        .sheet(isPresented: $showGesturesGuide) {
+            ChatGesturesGuideSheet { showGesturesGuide = false }
+        }
+        .alert(item: $confirmation) { action in
+            Alert(
+                title: Text(action.title), message: Text(action.detail),
+                primaryButton: .destructive(Text(action.action)) {
+                    Task {
+                        guard let group else { return }
+                        if action.suffix == "/leave" {
+                            if await groups.leave(group) { dismiss() }
+                        } else if action.suffix.hasPrefix("/approve/"),
+                            let person = UUID(uuidString: String(action.suffix.dropFirst("/approve/".count)))
+                        {
+                            await groups.approveJoin(group, person: person)
+                        } else {
+                            _ = await groups.change(
+                                group, method: action.method, suffix: action.suffix, fields: action.fields)
+                        }
+                    }
+                }, secondaryButton: .cancel())
+        }
+        .confirmationDialog(
+            "Trust this inviter and confirm this exact group?",
+            isPresented: Binding(get: { bootstrap != nil }, set: { if !$0 { bootstrap = nil } }),
+            titleVisibility: .visible
+        ) {
+            Button("Confirm group membership") {
+                if let bootstrap { groups.confirmBootstrap(bootstrap) }
+                bootstrap = nil
+            }
+            Button("Cancel", role: .cancel) { bootstrap = nil }
+        } message: {
+            Text(
+                "Only confirm after reviewing the inviter’s existing encryption details and the complete list of people above."
+            )
+        }
+    }
+}
+private struct GroupConfirmation: Identifiable {
+    let id = UUID()
+    let title: String
+    let detail: String
+    let action: String
+    let suffix: String
+    let method: String
+    let fields: [String: String]
+}
+private struct GroupInviteView: View {
+    let groups: GroupsSession
+    let groupID: UUID
+    let people: [ChatProfile]
+    @Environment(\.dismiss) private var dismiss
+    @State private var selected = Set<UUID>()
+    @State private var notice: String?
+    var body: some View {
+        List {
+            Text("People choose whether to join. They’ll only receive messages sent after they accept.").font(.body)
+            if let group = groups.snapshot(groupID) {
+                GroupPeoplePicker(
+                    people: people, account: groups.account,
+                    occupied: Set(
+                        group.members.filter { $0.id != groups.account }.map(\.id) + group.invitations.map(\.user_id)),
+                    selected: $selected, notice: $notice)
+                if let message = notice ?? groups.notice { Text(message).font(.body) }
+                Button("Invite \(selected.count) people") {
+                    Task {
+                        for id in selected.sorted(by: { $0.uuidString < $1.uuidString }) {
+                            guard let current = groups.snapshot(groupID), await groups.invite(current, person: id)
+                            else { return }
+                            selected.remove(id)
+                        }
+                        dismiss()
+                    }
+                }.font(.headline).disabled(groups.busy || selected.isEmpty)
+            }
+        }.navigationTitle("Invite people").toolbar {
+            ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
+        }
+    }
+}
