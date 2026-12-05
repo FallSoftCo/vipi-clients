@@ -461,6 +461,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
 
     override fun onInitializeAccessibilityNodeInfo(info: AccessibilityNodeInfo) {
         super.onInitializeAccessibilityNodeInfo(info)
+        if (info.contentDescription == null) info.contentDescription = contentDescription
         info.isClickable = play != null
         if (play != null)
             info.addAction(

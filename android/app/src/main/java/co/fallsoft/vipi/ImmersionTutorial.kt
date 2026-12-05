@@ -231,7 +231,7 @@ internal fun ImmersionTutorialContent(
             }
             .fullMessageGestures(gestures)
     ) {
-        ChatBubbleFrame(false, Modifier.fillMaxWidth()) {
+        ChatBubbleFrame(false, Modifier.fillMaxWidth().registerBubblePlayback(gestures, id)) {
             FullMessageBubble(
                 text,
                 id,

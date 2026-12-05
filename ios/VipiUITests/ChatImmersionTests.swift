@@ -98,7 +98,7 @@ final class ChatImmersionTests: XCTestCase {
         let newest = try XCTUnwrap(metadata.allElementsBoundByIndex.last)
         XCTAssertTrue(newest.isHittable)
         XCTAssertGreaterThan(newest.frame.height, normal * 1.5)
-        let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
+        let input = app.textViews["message-input"].firstMatch
         XCTAssertTrue(input.isHittable)
         capture("ios-largest-text-latest-message")
     }
@@ -213,7 +213,7 @@ final class ChatImmersionTests: XCTestCase {
             NSPredicate(format: "identifier == 'immersionText' AND label CONTAINS 'música'")
         ).firstMatch
         XCTAssertTrue(spanish.waitForExistence(timeout: 20))
-        let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
+        let input = app.textViews["message-input"].firstMatch
         input.tap()
         input.typeText("Tomorrow works for me")
         // Backgrounding must stop playback/alternation and retain the draft.

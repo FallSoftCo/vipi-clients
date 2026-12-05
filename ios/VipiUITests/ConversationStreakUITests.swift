@@ -141,8 +141,8 @@ final class ConversationStreakUITests: XCTestCase {
         app.launchArguments = ["-vipi-timeline-qa", "-vipi-timeline-audit", "-vipi-streaks-qa"]
         app.launch()
         defer {
-            app.terminate()
             device.orientation = .portrait
+            app.terminate()
             app.launchArguments = ["-vipi-timeline-qa", "-vipi-timeline-cleanup"]
             app.launch()
             app.terminate()
@@ -156,7 +156,7 @@ final class ConversationStreakUITests: XCTestCase {
         let row = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH 'chat-thread-'")).firstMatch
         XCTAssertTrue(row.waitForExistence(timeout: 35))
         row.tap()
-        let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
+        let input = app.textViews["message-input"].firstMatch
         XCTAssertTrue(input.waitForExistence(timeout: 8))
         device.orientation = .landscapeLeft
         input.tap()

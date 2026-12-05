@@ -392,8 +392,16 @@ struct TimelineQualificationView: View {
                     }
                 }
             }
-        }.task { await prepareTimelineIfNeeded() }
-            .onDisappear { Task { await readingGate.release() } }
+        }
+        .background {
+            if ProcessInfo.processInfo.arguments.contains("-vipi-immersion-chat-qa"),
+                let owner = chat?.translationOwner
+            {
+                ConversationTranslationTask(immersion: owner)
+            }
+        }
+        .task { await prepareTimelineIfNeeded() }
+        .onDisappear { Task { await readingGate.release() } }
     }
     private func prepareTimelineIfNeeded() async {
         guard chat == nil && !finished else { return }

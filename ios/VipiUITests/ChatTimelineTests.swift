@@ -358,7 +358,7 @@ final class ChatTimelineTests: XCTestCase {
         XCTAssertTrue(jump.isHittable)
         XCTAssertEqual(app.staticTexts[label].frame.minY, y, accuracy: 3)
         capture("ios-reading-preserved-light")
-        let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
+        let input = app.textViews["message-input"].firstMatch
         input.tap()
         input.typeText("A draft while reading")
         capture("ios-reading-with-keyboard-light")
@@ -485,7 +485,7 @@ final class ChatTimelineTests: XCTestCase {
             "-vipi-timeline-qa", "-vipi-timeline-audit", "-vipi-message-actions-qa", "-vipi-appearance-light"
         ]
         app.launch()
-        let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
+        let input = app.textViews["message-input"].firstMatch
         let send = app.buttons["message-send"]
         let mic = app.buttons["voice-composer-action"]
         let attach = app.buttons["chat-attach"]
@@ -523,7 +523,7 @@ final class ChatTimelineTests: XCTestCase {
             .staticTexts["History message 70. We are making plans for tomorrow."]
             .firstMatch
         XCTAssertTrue(tail.waitForExistence(timeout: 20), app.debugDescription)
-        let input = app.descendants(matching: .any).matching(identifier: "message-input").firstMatch
+        let input = app.textViews["message-input"].firstMatch
         XCTAssertTrue(input.waitForExistence(timeout: 8))
         input.tap()
         XCTAssertTrue(app.keyboards.firstMatch.waitForExistence(timeout: 6))
