@@ -24,7 +24,7 @@ class ImmersionSettingJourneyDeviceTest {
                     .performClick()
                 screen(Screen.SETTINGS)
                 compose
-                    .onNodeWithText(f.base.getString(R.string.ui_e7cde359a05e))
+                    .onNodeWithText(f.base.getString(R.string.languages_downloads_title))
                     .performScrollTo()
                     .performClick()
                 screen(Screen.LANGUAGE_DOWNLOAD)

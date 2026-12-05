@@ -474,7 +474,7 @@ internal fun TopBar(model: VipiModel, trailing: (@Composable () -> Unit)? = null
                     Screen.NEW_CHAT -> R.string.nav_new_chat
                     Screen.SETTINGS -> R.string.settings_title
                     Screen.HELP -> R.string.nav_help
-                    else -> R.string.ui_2f7e29fbc47d
+                    else -> R.string.app_wordmark
                 }
             ),
             fontSize = 27.sp,
@@ -490,8 +490,9 @@ internal fun TopBar(model: VipiModel, trailing: (@Composable () -> Unit)? = null
             }
         if (model.screen in setOf(Screen.LANGUAGE, Screen.ACCOUNT)) {
             val fullStep =
-                if (model.screen == Screen.LANGUAGE) stringResource(R.string.ui_00e255330e43)
-                else stringResource(R.string.ui_de6e21a278c4)
+                if (model.screen == Screen.LANGUAGE)
+                    stringResource(R.string.onboarding_step_language)
+                else stringResource(R.string.onboarding_step_account)
             val shortStep = if (model.screen == Screen.LANGUAGE) "1 / 2" else "2 / 2"
             Text(
                 if (androidx.compose.ui.platform.LocalDensity.current.fontScale >= 1.5f) shortStep
@@ -581,7 +582,10 @@ private fun LanguageSelection(model: VipiModel) {
             ) {
                 Text(displayLanguage(model.knownLanguage))
                 Spacer(Modifier.weight(1f))
-                Icon(Icons.Outlined.ExpandMore, stringResource(R.string.ui_aae89a15c1be))
+                Icon(
+                    Icons.Outlined.ExpandMore,
+                    stringResource(R.string.onboarding_choose_known_language),
+                )
             }
             LanguageChoiceMenu(
                 knownMenu,
@@ -613,7 +617,10 @@ private fun LanguageSelection(model: VipiModel) {
             ) {
                 Text(displayLanguage(model.targetLanguage))
                 Spacer(Modifier.weight(1f))
-                Icon(Icons.Outlined.ExpandMore, stringResource(R.string.ui_0c574552109f))
+                Icon(
+                    Icons.Outlined.ExpandMore,
+                    stringResource(R.string.onboarding_choose_target_language),
+                )
             }
             if (targetMenu)
                 LanguageChoiceMenu(
@@ -683,7 +690,7 @@ private fun OnboardingAction(model: VipiModel, inScroll: Boolean = false) {
                 ) {
                     Checkbox(checked = accepted, onCheckedChange = null)
                     Text(
-                        stringResource(R.string.ui_9ed65d7add5f),
+                        stringResource(R.string.onboarding_terms_consent),
                         fontSize = 16.sp,
                         lineHeight = 24.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,

@@ -1,8 +1,0 @@
-<resources>
-    <string name="invitation_sign_in">Ingia ili kufungua gumzo na rafiki yako</string>
-    <string name="invitation_empty_thread">Anza mazungumzo</string>
-    <string name="invitation_unavailable">Mwaliko huu haupatikani. Mwombe rafiki yako akutumie kiungo kipya.</string>
-    <string name="invitation_try_again">Imeshindikana kufungua mwaliko. Angalia muunganisho wako kisha ujaribu tena.</string>
-    <string name="invitation_retry">Jaribu tena</string>
-    <string name="invitation_share_failed">Imeshindikana kushiriki mwaliko. Jaribu tena.</string>
-</resources>

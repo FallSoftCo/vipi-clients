@@ -468,7 +468,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
                 AccessibilityNodeInfo.AccessibilityAction(
                     AccessibilityNodeInfo.ACTION_CLICK,
                     context.getString(
-                        if (playing) R.string.ui_cae7d57bc067
+                        if (playing) R.string.action_stop
                         else if (fullMode) R.string.lookup_play_message
                         else R.string.full_translation_play
                     ),

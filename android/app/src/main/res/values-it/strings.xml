@@ -1,268 +1,531 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="nav_back">Indietro</string>
-    <string name="nav_settings">Il tuo profilo e le impostazioni</string>
-    <string name="nav_chats">Chat</string>
-    <string name="nav_new_chat">Nuova chat</string>
-    <string name="nav_plan">Il tuo piano</string>
-    <string name="nav_invite">Invita un amico</string>
-    <string name="nav_terms">Termini</string>
-    <string name="nav_privacy">Privacy</string>
-    <string name="settings_title">Impostazioni</string>
-    <string name="try_again">Riprova</string>
+    <!-- App & Navigation -->
+    <string name="action_done" formatted="false">Fine</string>
+    <string name="action_remove" formatted="false">Rimuovi</string>
+    <string name="action_stop" formatted="false">Interrompi</string>
+    <string name="app_brand_name" formatted="false">Vipi</string>
+    <string name="app_vault_open_failed" formatted="false">Impossibile aprire le conversazioni salvate. Chiudi e riapri Vipi per riprovare.</string>
+    <string name="app_wordmark" formatted="false">vipi</string>
     <string name="cancel_action">Annulla</string>
     <string name="continue_action">Continua</string>
-    <string name="send_message">Invia messaggio</string>
     <string name="message_hint">Messaggio</string>
-    <string name="choose_languages">Scegli le lingue</string>
+    <string name="nav_back">Indietro</string>
+    <string name="nav_chats">Chat</string>
+    <string name="nav_help">Aiuto</string>
+    <string name="nav_invite">Invita un amico</string>
+    <string name="nav_new_chat">Nuova chat</string>
+    <string name="nav_plan">Il tuo piano</string>
+    <string name="nav_privacy">Privacy</string>
+    <string name="nav_settings">Il tuo profilo e le impostazioni</string>
+    <string name="nav_terms">Termini</string>
+    <string name="send_message">Invia messaggio</string>
+    <string name="try_again">Riprova</string>
+
+    <!-- Onboarding & Mambo Tour -->
+    <string name="account_detail_concise">Accedi, scegli un nome utente e trova i tuoi amici.</string>
+    <string name="account_private_detail">Le chat con gli amici sono crittografate end-to-end. Gli amici vedono il tuo nome utente, mai la tua email.</string>
+    <string name="account_private_title">Chat private con gli amici</string>
+    <string name="account_title_concise">Accedi a Vipi</string>
+    <string name="account_trial_concise">Gratis. Nessun abbonamento.</string>
     <string name="already_speak">Parlo già</string>
-    <string name="want_learn">Voglio imparare</string>
+    <string name="choose_languages">Scegli le lingue</string>
     <string name="continue_signin">Continua per accedere</string>
-    <string name="terms_service">Termini di servizio</string>
+    <string name="fallsoft_link_detail">Accedi di nuovo a Vipi, poi collega il tuo account Fallsoft. Le chat, il profilo e il periodo di prova originale resteranno con te.</string>
+    <string name="fallsoft_link_title">Usa il tuo account Fallsoft</string>
+    <string name="languages_title_concise">Le tue lingue</string>
+    <string name="learn_concise">Sto imparando</string>
+    <string name="mambo_account_detail">I messaggi su Vipi sono gratuiti. Accedi o crea un account per invitare gli amici e chattare in sicurezza.</string>
+    <string name="mambo_account_title">Crea un account per chattare con gli amici.</string>
+    <string name="mambo_bundled_example">Esempio incluso · %1$s → %2$s</string>
+    <string name="mambo_closing">Inizia oggi a usare una nuova lingua. Hai domande? Scrivici quando vuoi.</string>
+    <string name="mambo_create_account">Crea account</string>
+    <string name="mambo_deep_detail">Mostra l’intero messaggio in %1$s.</string>
+    <string name="mambo_deep_heading">Immersione in profondità</string>
+    <string name="mambo_download_selection">Scegli una lingua da imparare per avviarne il download per le chat. Continua usa le lingue mostrate.</string>
+    <string name="mambo_downloading_wifi">In attesa del Wi-Fi…</string>
+    <string name="mambo_encryption">Tutte le chat sono protette dalla crittografia end-to-end del protocollo Signal. Non possiamo leggerle e non vendiamo i tuoi dati.</string>
+    <string name="mambo_i_speak">Parlo</string>
+    <string name="mambo_im_learning">Sto imparando</string>
+    <string name="mambo_invite_detail">Invita un amico e scrivetevi ogni giorno per iniziare una serie.</string>
+    <string name="mambo_invite_heading">Invita un amico</string>
+    <string name="mambo_languages_detail">Scegli la lingua che parli e quella che vuoi imparare.</string>
+    <string name="mambo_languages_heading">Le tue lingue</string>
+    <string name="mambo_listen_detail">Tocca il messaggio per ascoltarlo in %1$s.</string>
+    <string name="mambo_listen_heading">Ascolta il messaggio</string>
+    <string name="mambo_meaning">È un saluto in swahili che significa «Come va?». Da qui viene il nostro nome.</string>
+    <string name="mambo_not_now">Non ora</string>
+    <string name="mambo_pack_title">Lingue delle chat · %1$s → %2$s</string>
+    <string name="mambo_privacy_heading">Privacy per impostazione predefinita</string>
+    <string name="mambo_reentry">Scopri Vipi</string>
+    <string name="mambo_shallow_detail">Mostra una parola nuova per messaggio.</string>
+    <string name="mambo_shallow_heading">Immersione in superficie</string>
+    <string name="mambo_share">Condividi Vipi</string>
+    <string name="mambo_share_failed">Impossibile aprire le opzioni di condivisione. Riprova.</string>
+    <string name="mambo_share_text">Prova Vipi per imparare una lingua nelle tue conversazioni di tutti i giorni.\n%1$s</string>
+    <string name="mambo_start">Inizia a usare Vipi</string>
+    <string name="mambo_step">%1$d di %2$d</string>
+    <string name="mambo_terms_agree">Accetto i Termini di servizio e ho letto l’Informativa sulla privacy.</string>
+    <string name="mambo_waiting_network">In attesa di una connessione Internet…</string>
+    <string name="onboarding_choose_known_language" formatted="false">Scegli la lingua che conosci</string>
+    <string name="onboarding_choose_target_language" formatted="false">Scegli la lingua che vuoi imparare</string>
+    <string name="onboarding_step_account" formatted="false">Account · 2 di 2</string>
+    <string name="onboarding_step_language" formatted="false">Lingua · 1 di 2</string>
+    <string name="onboarding_terms_consent" formatted="false">Accetto i Termini di servizio e ho letto l’Informativa sulla privacy.</string>
+    <string name="privacy_claim_chat_sale">Non vendiamo il contenuto delle tue chat.</string>
     <string name="privacy_policy">Informativa sulla privacy</string>
-    <string name="ui_00e255330e43" formatted="false">Lingua · 1 di 2</string>
-    <string name="ui_03fdb0dfc1b8" formatted="false">Eliminare il tuo account Vipi?</string>
-    <string name="ui_048a626ab4bb" formatted="false">Rimuovere i download?</string>
-    <string name="ui_04c8049b72ff">Usa almeno 12 caratteri. Conserva questa password al sicuro. Vipi non può recuperarla.</string>
-    <string name="ui_04d7b4833927" formatted="false">Messaggi</string>
-    <string name="ui_0882ca640d5a" formatted="false">Vipi</string>
-    <string name="ui_0c574552109f" formatted="false">Scegli la lingua che vuoi imparare</string>
-    <string name="ui_0cb9c0cf3bb1" formatted="false">Accedi di nuovo per riconnetterti. Le conversazioni salvate restano su questo dispositivo.</string>
-    <string name="ui_0cd8734d2fcd" formatted="false">Le copie dei tuoi amici e i backup salvati altrove rimangono.</string>
-    <string name="ui_0fac2fda13a5" formatted="false">Questo account è già attivo su un altro dispositivo. Il trasferimento richiede una conferma separata.</string>
-    <string name="ui_115f6d951109" formatted="false">Consenti dati mobili</string>
-    <string name="ui_11a6767d5674" formatted="false">Fine</string>
-    <string name="ui_13dff14c70d6" formatted="false">Sblocca questa persona per inviare un nuovo messaggio.</string>
-    <string name="ui_18714cc5a562" formatted="false">Il tuo amico ha cambiato telefono?</string>
-    <string name="ui_1afc1c2532c4" formatted="false">Non è stato possibile verificare l’accesso. Ricomincia.</string>
-    <string name="ui_20b395d8ee06" formatted="false">Connettiti una volta per completare la configurazione di questo dispositivo.</string>
-    <string name="ui_211d0bb8cf4f" formatted="false">Blocca</string>
-    <string name="ui_24f13e3dc8e4" formatted="false">Backup delle chat</string>
-    <string name="ui_25cb0ec8237b" formatted="false">Potete scambiare di nuovo nuovi messaggi. I messaggi interrotti non verranno reinviati.</string>
-    <string name="ui_2a6b4d12ccfb" formatted="false">Licenze e avvisi</string>
-    <string name="ui_2b338821b42c" formatted="false">Questo disconnette qualsiasi altro dispositivo attivo. Le chat già presenti su questo dispositivo restano qui. I messaggi in attesa non possono essere trasferiti e verranno interrotti. Le tue chiavi di cifratura cambieranno; gli amici dovranno approvarle e confrontare di nuovo i numeri di sicurezza.</string>
-    <string name="ui_2c6b2e253c01" formatted="false">Il tuo nome</string>
-    <string name="ui_2e03fab81b5f" formatted="false">L’identità di cifratura del tuo amico è cambiata. Controlla le nuove chiavi prima di inviare un altro messaggio. La cronologia salvata resta qui.</string>
-    <string name="ui_2f7e29fbc47d" formatted="false">vipi</string>
-    <string name="ui_318655cea4bd" formatted="false">Lingue</string>
-    <string name="ui_33875a9b79e5" formatted="false">Usa da 3 a 24 lettere inglesi, numeri o trattini bassi. Inizia con una lettera. Il numero di telefono e i contatti restano privati.</string>
-    <string name="ui_339484dc1f78" formatted="false">Le tue chat</string>
-    <string name="ui_33a2ae335a6b" formatted="false">Eliminazione richiesta</string>
-    <string name="ui_3446735cfdee" formatted="false">Cancella verifica</string>
-    <string name="ui_380f81884c22" formatted="false">Creato da FallSoft.Co</string>
-    <string name="ui_38d5b00c27da" formatted="false">Controlla la cifratura cambiata</string>
-    <string name="ui_3907fa7f8072" formatted="false">Aspetto</string>
-    <string name="ui_3abeae7a3bed" formatted="false">Hai un nuovo messaggio.</string>
-    <string name="ui_3e39703b6e87" formatted="false">Password del backup</string>
-    <string name="ui_48e35bc10280" formatted="false">Saluta. I tuoi messaggi sono cifrati end-to-end.</string>
-    <string name="ui_4a144bcc83d9" formatted="false">Attendi un momento prima di riprovare. I messaggi sono salvati.</string>
-    <string name="ui_51fbe1dc8a73" formatted="false">Accedi di nuovo</string>
-    <string name="ui_52c236be01ef" formatted="false">Impara parole mentre chatti. La traduzione avviene su questo dispositivo, anche offline.</string>
-    <string name="ui_5394002806ab" formatted="false">Usa da 3 a 24 lettere, numeri o trattini bassi, iniziando con una lettera.</string>
-    <string name="ui_53b6cd2365c7" formatted="false">Verifica cifratura</string>
-    <string name="ui_54a04d4e9955" formatted="false">Il tuo account è stato trasferito su un altro dispositivo. Le conversazioni salvate sono ancora disponibili qui.</string>
-    <string name="ui_561a197a2807" formatted="false">Messaggi precedenti</string>
-    <string name="ui_56dd441b2ba6" formatted="false">Segnala questo messaggio</string>
-    <string name="ui_5cd3939d3b90" formatted="false">Questo nome utente non è disponibile. Provane un altro.</string>
-    <string name="ui_5d670c14e5b1" formatted="false">Account Vipi eliminato</string>
-    <string name="ui_5f0f1b251f45" formatted="false">Cifratura aggiornata. I messaggi precedenti in attesa sono stati interrotti. Confronta il nuovo numero di sicurezza con il tuo amico.</string>
-    <string name="ui_6151d69d167a" formatted="false">Se un gruppo è diverso, non contrassegnarlo come verificato. Un nuovo telefono o la reinstallazione dell’app possono modificare questi numeri.</string>
-    <string name="ui_6315acd44d88" formatted="false">Questo messaggio è scaduto prima della consegna. Puoi inviarlo di nuovo.</string>
-    <string name="ui_63568f0582af" formatted="false">Impostazioni notifiche</string>
-    <string name="ui_6416c5a47450" formatted="false">Verifica dell’eliminazione…</string>
-    <string name="ui_66201beae1d2" formatted="false">Verifica dei download</string>
-    <string name="ui_682be64ae780" formatted="false">Attiva notifiche</string>
-    <string name="ui_69cd3590300a" formatted="false">Controlla stato</string>
-    <string name="ui_6a6965bcf571" formatted="false">Salva backup cifrato</string>
-    <string name="ui_6a8b22232bef" formatted="false">Le voci non sono pronte.</string>
-    <string name="ui_70526d2742fe" formatted="false">Il tentativo mantiene la stessa segnalazione, quindi non viene inviata due volte.</string>
-    <string name="ui_712da63171e0" formatted="false">Sblocca</string>
-    <string name="ui_71c971aaf02d" formatted="false">Scopri quando gli amici rispondono. Le notifiche nascondono il testo dei messaggi.</string>
-    <string name="ui_73bee38b06e8" formatted="false">Come ti troveranno\ni tuoi amici?</string>
-    <string name="ui_77d4347c1125" formatted="false">Accedi di nuovo per riconnettere l’account. Le conversazioni salvate sono ancora su questo dispositivo.</string>
-    <string name="ui_79290727c58b" formatted="false">Impossibile aprire l’accesso sicuro. Riprova.</string>
-    <string name="ui_79a7ada4e1f1" formatted="false">Le tue lingue</string>
-    <string name="ui_7ab60595358e" formatted="false">Elimina il tuo account Vipi</string>
-    <string name="ui_817b085ae5a9" formatted="false">I messaggi tra voi verranno interrotti. La chat resta su questo dispositivo. Puoi sbloccare la persona in qualsiasi momento.</string>
-    <string name="ui_8201f9bbb22b" formatted="false">Non ancora confrontate</string>
-    <string name="ui_8218810809d6" formatted="false">Impossibile aprire le conversazioni salvate. Chiudi e riapri Vipi per riprovare.</string>
-    <string name="ui_84368a0f0b2d" formatted="false">Aggiornare la cifratura?</string>
-    <string name="ui_84b61960effd" formatted="false">Continuando userai queste chiavi senza contrassegnarle come verificate. Confronta tutti i 12 gruppi con il tuo amico di persona o tramite una chiamata affidabile prima di verificarle.</string>
-    <string name="ui_8767b4501794" formatted="false">Verifica della cifratura…</string>
-    <string name="ui_8a9877b04214" formatted="false">Usa queste chiavi</string>
-    <string name="ui_8b3f05442c1b" formatted="false">Impostazioni voce</string>
-    <string name="ui_8def6a81a73d" formatted="false">Il tuo profilo e i messaggi in attesa di consegna verranno rimossi da Vipi. Anche le chat salvate su questo dispositivo verranno cancellate.</string>
-    <string name="ui_8ec4723d54ba" formatted="false">Dovrai scaricare di nuovo queste lingue prima di tradurre offline. Le conversazioni restano su questo telefono.</string>
-    <string name="ui_8ffeaed375d8" formatted="false">Hai verificato queste chiavi</string>
-    <string name="ui_901dc3311d68" formatted="false">Questo è il tuo nome utente. Inserisci quello del tuo amico per iniziare una conversazione.</string>
-    <string name="ui_94455044f130" formatted="false">Accedi allo stesso account per continuare.</string>
-    <string name="ui_956d8b926f8d" formatted="false">Scegli un nome riconoscibile e un nome utente da condividere.</string>
-    <string name="ui_9648f84b6ea3" formatted="false">Notifiche private quando gli amici rispondono</string>
-    <string name="ui_965e47e6fb9e" formatted="false">Il tuo amico deve aprire Vipi prima che questo primo messaggio possa essere inviato. Il messaggio è salvato.</string>
-    <string name="ui_967b3ede020c" formatted="false">Il messaggio originale qui sotto, il mittente e il motivo verranno inviati a Fallible Software per la revisione. Il resto della conversazione rimane privato. Le segnalazioni sono conservate fino a 30 giorni.</string>
-    <string name="ui_9bbf916f3af5" formatted="false">Solo tra voi due</string>
-    <string name="ui_9d2dbb5de070" formatted="false">Accedi per confermare</string>
-    <string name="ui_9e36cb35d1a0" formatted="false">Impossibile consegnare un messaggio. Le altre conversazioni possono continuare.</string>
-    <string name="ui_9ed65d7add5f" formatted="false">Accetto i Termini di servizio e ho letto l’Informativa sulla privacy.</string>
-    <string name="ui_a2e20a335700" formatted="false">Elimina account Vipi</string>
-    <string name="ui_a44d35311325" formatted="false">Invia segnalazione</string>
-    <string name="ui_a67f154bcb16" formatted="false">Scegli un backup da ripristinare</string>
-    <string name="ui_aae89a15c1be" formatted="false">Scegli la lingua che conosci</string>
-    <string name="ui_ac6b07b85d0f" formatted="false">Le chiavi potrebbero essere cambiate o la tua scelta potrebbe non essere stata salvata. Confronta di nuovo i numeri attuali.</string>
-    <string name="ui_af8a897d2feb" formatted="false">Opzioni conversazione</string>
-    <string name="ui_b1fe736c0809" formatted="false">Hai bloccato questa persona.</string>
-    <string name="ui_b47e6d6e77c8" formatted="false">Impossibile aprire i dettagli della cifratura. La verifica non è cambiata.</string>
-    <string name="ui_b68710eee013" formatted="false">Connessione alle tue chat</string>
-    <string name="ui_b6ec9d55ae3b" formatted="false">Ho confrontato tutti i 12 gruppi</string>
-    <string name="ui_b8173b954090" formatted="false">Rimuovi download di traduzione</string>
-    <string name="ui_b8ed5279e897" formatted="false">Invio…</string>
-    <string name="ui_bb1fe2470e72" formatted="false">Le parole imparate, la tua identità di messaggistica e i messaggi non inviati rimangono su questo dispositivo.</string>
-    <string name="ui_beb6c51b9bf6" formatted="false">Ripristina cronologia</string>
-    <string name="ui_c011d6097bfb" formatted="false">Licenza</string>
-    <string name="ui_c26d4e55137b" formatted="false">Il tuo account Vipi e le chat su questo dispositivo verranno eliminati definitivamente. L’operazione non può essere annullata.</string>
-    <string name="ui_c3812fc4acb8" formatted="false">Rimuovi</string>
-    <string name="ui_c754691a97ca" formatted="false">Scambia prima un messaggio per creare il numero di sicurezza di questa conversazione.</string>
-    <string name="ui_cae7d57bc067" formatted="false">Interrompi</string>
-    <string name="ui_cc39ebccb529" formatted="false">Fai una domanda a vBot o racconta la tua giornata. vBot è un chatbot e può sbagliare; verifica i dettagli importanti.</string>
-    <string name="ui_cc9317e2ab2e" formatted="false">Il codice sorgente del client Vipi è distribuito con licenza AGPL-3.0-only, senza garanzia. Puoi copiarlo e modificarlo secondo i termini della licenza. Il software di terze parti mantiene le proprie licenze.</string>
-    <string name="ui_d42ff6022f50" formatted="false">Ripristinare la cronologia delle chat?</string>
-    <string name="ui_d55f942dbeea" formatted="false">Traduzione di Google. Le traduzioni possono essere imperfette.</string>
-    <string name="ui_d63cd658184e">Conferma la password del backup</string>
-    <string name="ui_d75c6cdd950a" formatted="false">Apri le impostazioni delle notifiche Vipi nelle impostazioni Android.</string>
-    <string name="ui_d8b8392e2c54" formatted="false">Riprova</string>
-    <string name="ui_dad92e0774f7" formatted="false">Apri le impostazioni del telefono e cerca la sintesi vocale.</string>
-    <string name="ui_db2b1ef64bbf" formatted="false">Usare Vipi su questo dispositivo?</string>
-    <string name="ui_de6e21a278c4" formatted="false">Account · 2 di 2</string>
-    <string name="ui_dfe40efe921f" formatted="false">Aggiornamento…</string>
-    <string name="ui_e1e68ee1cefa" formatted="false">Vipi si sta preparando al lancio. Questo account non fa ancora parte dell’anteprima.</string>
-    <string name="ui_e3b89e9d33f8" formatted="false">Nome utente</string>
-    <string name="ui_e48800c742a6" formatted="false">Usa questo dispositivo</string>
-    <string name="ui_e7cde359a05e" formatted="false">Lingue e download</string>
-    <string name="ui_ea1029db5e5d" formatted="false">Questo dispositivo è connesso. La cronologia salvata resta qui. I vecchi messaggi in attesa sono stati interrotti; gli amici vedranno nuove chiavi di cifratura.</string>
-    <string name="ui_eb55b8291994" formatted="false">Continua eliminazione</string>
-    <string name="ui_eb7c5193d2ac" formatted="false">Nessuno trovato con questo nome utente. Verifica la grafia con il tuo amico.</string>
-    <string name="ui_ed783fa140ed" formatted="false">Riprova le voci</string>
-    <string name="ui_ef32661fdda0" formatted="false">Vai ai messaggi più recenti</string>
-    <string name="ui_efd4b5d37081" formatted="false">Impossibile aprire le conversazioni salvate. Riprova.</string>
-    <string name="ui_f173182378d0" formatted="false">vBot</string>
-    <string name="ui_f897de52ea1a" formatted="false">Controlla i download</string>
-    <string name="ui_f9adde8b7f6a" formatted="false">Mantieni i download</string>
-    <string name="ui_fa3d530cf72d" formatted="false">Connetti questo dispositivo</string>
-    <string name="ui_fc3360ba8336" formatted="false">Impossibile connettersi. I messaggi sono salvati qui.</string>
-    <string name="ui_fd5e205fa654" formatted="false">Questo non cancellerà le copie degli amici o i backup salvati altrove.</string>
-    <string name="security_number_description">Numero di sicurezza, %1$s</string>
-    <string name="languages_downloading">Download delle lingue…</string>
-    <string name="languages_removing">Rimozione dei download…</string>
-    <string name="languages_check_failed">Impossibile verificare i download. Riprova.</string>
-    <string name="languages_download_failed">Impossibile completare il download. Controlla la connessione e riprova.</string>
-    <string name="languages_remove_failed">Impossibile rimuovere alcuni download. Riprova.</string>
-    <string name="languages_checking">Verifica del telefono…</string>
-    <string name="languages_ready">%1$s e %2$s sono pronti per la traduzione offline dei messaggi completi.</string>
-    <string name="languages_status_unavailable">Lo stato del download non è disponibile.</string>
-    <string name="languages_download_explanation">Scarica le tue lingue per tradurre parole e messaggi interi su questo dispositivo.</string>
-    <string name="voice_download_needed">Scarica una voce %1$s nelle impostazioni vocali del telefono, poi riprova.</string>
-    <string name="voices_not_ready">Impossibile preparare le voci. Riprova.</string>
-    <string name="audio_busy">L’audio è occupato. Riprova quando l’altro audio è terminato.</string>
-    <string name="audio_play_failed">Impossibile riprodurre questo messaggio. Riprova.</string>
-    <string name="chat_saved_open_failed">Impossibile aprire i messaggi salvati. Riprova.</string>
-    <string name="chat_earlier_open_failed">Impossibile aprire i messaggi precedenti. Riprova.</string>
-    <string name="chat_block_check_failed">Impossibile verificare lo stato del blocco. L’ultima scelta confermata è salvata.</string>
-    <string name="chat_draft_save_failed">Impossibile salvare questa bozza. Tieni aperta la conversazione e riprova.</string>
-    <string name="chat_report_received">Segnalazione ricevuta. Puoi anche bloccare questa persona dalle opzioni della conversazione.</string>
-    <string name="chat_report_unconfirmed">Non è stato possibile confermare la segnalazione. Puoi riprovare la stessa segnalazione.</string>
-    <string name="chat_change_unconfirmed">Impossibile confermare la modifica. Controlla la connessione e riprova.</string>
+    <string name="privacy_promise_fallsoft">L’impegno di FallSoft per la privacy</string>
+    <string name="speak_concise">Parlo</string>
+    <string name="terms_service">Termini di servizio</string>
+    <string name="tutorial_deep_description">Tutto il messaggio</string>
+    <string name="tutorial_hold">Tieni premuto per vedere l’originale</string>
+    <string name="tutorial_preparing_voice">Preparazione della voce…</string>
+    <string name="tutorial_reentry">Guida all’immersione</string>
+    <string name="tutorial_script">Tocca due volte per cambiare scrittura</string>
+    <string name="tutorial_shallow_description">Una parola nuova alla volta</string>
+    <string name="tutorial_tap">Tocca per ascoltare</string>
+    <string name="want_learn">Voglio imparare</string>
+
+    <!-- Authentication, Account Deletion & Device Recovery -->
+    <string name="auth_open_browser_failed" formatted="false">Impossibile aprire l’accesso sicuro. Riprova.</string>
+    <string name="auth_preview_not_enabled" formatted="false">Vipi si sta preparando al lancio. Questo account non fa ancora parte dell’anteprima.</string>
+    <string name="auth_reconnect_required" formatted="false">Accedi di nuovo per riconnettere l’account. Le conversazioni salvate sono ancora su questo dispositivo.</string>
+    <string name="auth_same_account_required" formatted="false">Accedi allo stesso account per continuare.</string>
+    <string name="auth_sign_in_again" formatted="false">Accedi di nuovo</string>
+    <string name="auth_verify_failed" formatted="false">Non è stato possibile verificare l’accesso. Ricomincia.</string>
+    <string name="deletion_accepted">Vipi ha accettato la richiesta. Stiamo completando l’eliminazione. Puoi chiudere l’app e ricontrollare più tardi.</string>
+    <string name="deletion_action" formatted="false">Elimina account Vipi</string>
+    <string name="deletion_check_failed">La richiesta è salvata. Non siamo riusciti a verificarne il completamento. Riprova.</string>
+    <string name="deletion_check_status_action" formatted="false">Controlla stato</string>
+    <string name="deletion_checking_status" formatted="false">Verifica dell’eliminazione…</string>
+    <string name="deletion_completed">Il tuo account Vipi e le chat su questo dispositivo sono stati rimossi.</string>
+    <string name="deletion_completed_copies_note" formatted="false">Le copie dei tuoi amici e i backup salvati altrove rimangono.</string>
+    <string name="deletion_completed_title" formatted="false">Account Vipi eliminato</string>
+    <string name="deletion_confirm_detail" formatted="false">Il tuo account Vipi e le chat su questo dispositivo verranno eliminati definitivamente. L’operazione non può essere annullata.</string>
+    <string name="deletion_confirm_title" formatted="false">Eliminare il tuo account Vipi?</string>
+    <string name="deletion_continue_action" formatted="false">Continua eliminazione</string>
+    <string name="deletion_fallsoft_retained">Il tuo accesso Fallsoft e i tuoi account nelle altre app Fallsoft verranno mantenuti.</string>
+    <string name="deletion_interrupted">La richiesta è stata interrotta. Controlla lo stato per continuare.</string>
+    <string name="deletion_other_copies_remain_note" formatted="false">Questo non cancellerà le copie degli amici o i backup salvati altrove.</string>
+    <string name="deletion_pending">Confermeremo la richiesta e rimuoveremo le chat salvate da questo dispositivo. Vipi salva i progressi se la connessione si interrompe.</string>
     <string name="deletion_prepare_failed">Impossibile preparare l’eliminazione. Chiudi e riapri Vipi per riprovare.</string>
-    <string name="licenses_open_failed">Impossibile aprire le licenze. Riprova.</string>
-    <string name="friends_sign_in_required">Accedi per trovare i tuoi amici.</string>
+    <string name="deletion_receipt_clear_failed">Impossibile cancellare la ricevuta di completamento. Riprova.</string>
+    <string name="deletion_receipt_open_failed">Impossibile aprire la ricevuta di eliminazione. Chiudi e riapri Vipi per riprovare.</string>
+    <string name="deletion_request_unconfirmed">Non siamo riusciti a confermare la richiesta. Controlla la connessione e riprova. Non dovrai ricominciare.</string>
+    <string name="deletion_requested_title" formatted="false">Eliminazione richiesta</string>
+    <string name="deletion_screen_summary" formatted="false">Il tuo profilo e i messaggi in attesa di consegna verranno rimossi da Vipi. Anche le chat salvate su questo dispositivo verranno cancellate.</string>
+    <string name="deletion_screen_title" formatted="false">Elimina il tuo account Vipi</string>
+    <string name="deletion_sign_in_again">Accedi ancora allo stesso account per confermare la tua identità, poi continua.</string>
+    <string name="deletion_sign_in_confirm_action" formatted="false">Accedi per confermare</string>
+    <string name="device_moved_elsewhere_notice" formatted="false">Il tuo account è stato trasferito su un altro dispositivo. Le conversazioni salvate sono ancora disponibili qui.</string>
+    <string name="device_recovery_active_elsewhere" formatted="false">Questo account è già attivo su un altro dispositivo. Il trasferimento richiede una conferma separata.</string>
+    <string name="device_recovery_confirm_detail" formatted="false">Questo disconnette qualsiasi altro dispositivo attivo. Le chat già presenti su questo dispositivo restano qui. I messaggi in attesa non possono essere trasferiti e verranno interrotti. Le tue chiavi di cifratura cambieranno; gli amici dovranno approvarle e confrontare di nuovo i numeri di sicurezza.</string>
+    <string name="device_recovery_confirm_title" formatted="false">Usare Vipi su questo dispositivo?</string>
+    <string name="device_recovery_connect_action" formatted="false">Connetti questo dispositivo</string>
+    <string name="device_recovery_connected_notice" formatted="false">Questo dispositivo è connesso. La cronologia salvata resta qui. I vecchi messaggi in attesa sono stati interrotti; gli amici vedranno nuove chiavi di cifratura.</string>
+    <string name="device_recovery_explanation">Il tuo account è attivo su un altro dispositivo. Le conversazioni salvate restano disponibili qui.</string>
+    <string name="device_recovery_use_this_action" formatted="false">Usa questo dispositivo</string>
+    <string name="reauth_reconnect_detail" formatted="false">Accedi di nuovo per riconnetterti. Le conversazioni salvate restano su questo dispositivo.</string>
+    <string name="sign_in_attempt_expired">Questo tentativo di accesso è scaduto. Ricomincia.</string>
+
+    <!-- Security & Encryption Verification -->
+    <string name="security_checking_encryption" formatted="false">Verifica della cifratura…</string>
+    <string name="security_clear_verification" formatted="false">Cancella verifica</string>
+    <string name="security_compare_caution" formatted="false">Se un gruppo è diverso, non contrassegnarlo come verificato. Un nuovo telefono o la reinstallazione dell’app possono modificare questi numeri.</string>
     <string name="security_compare_with_friend">Confronta tutti i 12 gruppi con %1$s di persona o tramite una chiamata affidabile per confermare che le chiavi di cifratura coincidano.</string>
+    <string name="security_confirmation_expired">Le chiavi sono cambiate di nuovo o la conferma è scaduta. Chiudi questa finestra e controlla ancora. Le chiavi precedenti restano invariate.</string>
+    <string name="security_details_open_failed" formatted="false">Impossibile aprire i dettagli della cifratura. La verifica non è cambiata.</string>
+    <string name="security_encryption_updated_notice" formatted="false">Cifratura aggiornata. I messaggi precedenti in attesa sono stati interrotti. Confronta il nuovo numero di sicurezza con il tuo amico.</string>
+    <string name="security_exchange_first_prompt" formatted="false">Scambia prima un messaggio per creare il numero di sicurezza di questa conversazione.</string>
+    <string name="security_friend_changed_phone" formatted="false">Il tuo amico ha cambiato telefono?</string>
     <string name="security_identity_changed">Il dispositivo o l’identità di cifratura di %1$s è cambiata. La cronologia salvata resta qui. I messaggi precedenti in attesa verranno interrotti e non saranno reinviati.</string>
     <string name="security_identity_check_failed">Impossibile confermare un cambiamento dell’identità di cifratura. Le chiavi attuali non sono cambiate. Chiedi al tuo amico di aprire Vipi e riprova.</string>
-    <string name="security_confirmation_expired">Le chiavi sono cambiate di nuovo o la conferma è scaduta. Chiudi questa finestra e controlla ancora. Le chiavi precedenti restano invariate.</string>
-    <string name="backup_contents">Questo backup contiene %1$s e %2$s. I messaggi corrispondenti vengono conservati una sola volta. Le conversazioni esistenti e la sicurezza della messaggistica rimangono invariate.</string>
-    <plurals name="backup_messages">
-        <item quantity="one">%1$s messaggio</item>
-        <item quantity="other">%1$s messaggi</item>
+    <string name="security_mark_verified_action" formatted="false">Ho confrontato tutti i 12 gruppi</string>
+    <string name="security_not_compared_status" formatted="false">Non ancora confrontate</string>
+    <string name="security_number_description">Numero di sicurezza, %1$s</string>
+    <string name="security_peer_identity_changed_notice" formatted="false">L’identità di cifratura del tuo amico è cambiata. Controlla le nuove chiavi prima di inviare un altro messaggio. La cronologia salvata resta qui.</string>
+    <string name="security_review_changed_action" formatted="false">Controlla la cifratura cambiata</string>
+    <string name="security_update_confirm_detail" formatted="false">Continuando userai queste chiavi senza contrassegnarle come verificate. Confronta tutti i 12 gruppi con il tuo amico di persona o tramite una chiamata affidabile prima di verificarle.</string>
+    <string name="security_update_confirm_title" formatted="false">Aggiornare la cifratura?</string>
+    <string name="security_updating_status" formatted="false">Aggiornamento…</string>
+    <string name="security_use_new_keys_action" formatted="false">Usa queste chiavi</string>
+    <string name="security_verification_save_failed" formatted="false">Le chiavi potrebbero essere cambiate o la tua scelta potrebbe non essere stata salvata. Confronta di nuovo i numeri attuali.</string>
+    <string name="security_verified_status" formatted="false">Hai verificato queste chiavi</string>
+    <string name="security_verify_title" formatted="false">Verifica cifratura</string>
+
+    <!-- Profile Setup & Avatars -->
+    <string name="avatar_change">Cambia foto del profilo</string>
+    <string name="avatar_choose">Imposta foto del profilo</string>
+    <string name="avatar_error">Impossibile usare questa foto. Scegline un’altra.</string>
+    <string name="avatar_preview">Anteprima foto del profilo</string>
+    <string name="avatar_private">I tuoi contatti riceveranno la nuova foto quando scriverai loro.</string>
+    <string name="avatar_remove">Rimuovi foto del profilo</string>
+    <string name="avatar_save">Usa questa foto</string>
+    <string name="profile_name_label" formatted="false">Il tuo nome</string>
+    <string name="profile_setup_heading" formatted="false">Come ti troveranno\ni tuoi amici?</string>
+    <string name="profile_setup_subtitle" formatted="false">Scegli un nome riconoscibile e un nome utente da condividere.</string>
+    <string name="profile_username_guidance" formatted="false">Usa da 3 a 24 lettere inglesi, numeri o trattini bassi. Inizia con una lettera. Il numero di telefono e i contatti restano privati.</string>
+    <string name="profile_username_invalid_short" formatted="false">Usa da 3 a 24 lettere, numeri o trattini bassi, iniziando con una lettera.</string>
+    <string name="profile_username_label" formatted="false">Nome utente</string>
+    <string name="profile_username_taken" formatted="false">Questo nome utente non è disponibile. Provane un altro.</string>
+
+    <!-- Inbox, Invitations & New Chat -->
+    <string name="chats_practice_language">Cambia la lingua di pratica</string>
+    <string name="compose_new_action">Nuovo</string>
+    <string name="conversations_local">Le conversazioni restano sul tuo dispositivo.</string>
+    <string name="friends_sign_in_required">Accedi per trovare i tuoi amici.</string>
+    <string name="inbox_account_detail">Le tue chat sono protette dalla crittografia end-to-end del protocollo Signal.</string>
+    <string name="inbox_account_required">Accedi per chattare con gli amici.</string>
+    <string name="inbox_connecting" formatted="false">Connessione alle tue chat</string>
+    <string name="inbox_find_or_invite">Cerca un amico per nome utente o inviagli un invito.</string>
+    <string name="inbox_invited_account">Accedi per chattare con @%1$s.</string>
+    <string name="inbox_sign_in">Accedi</string>
+    <string name="inbox_try_again" formatted="false">Riprova</string>
+    <plurals name="inbox_unread">
+        <item quantity="one">%1$s messaggio non letto</item>
+        <item quantity="other">%1$s messaggi non letti</item>
     </plurals>
+    <string name="invitation_empty_thread">Inizia la conversazione</string>
+    <string name="invitation_retry">Riprova</string>
+    <string name="invitation_share_failed">Impossibile condividere l’invito. Riprova.</string>
+    <string name="invitation_sign_in">Accedi per aprire la chat con il tuo amico</string>
+    <string name="invitation_try_again">Impossibile aprire l’invito. Controlla la connessione e riprova.</string>
+    <string name="invitation_unavailable">L’invito non è disponibile. Chiedi al tuo amico di inviarti un nuovo link.</string>
+    <string name="invite_share_text">Chatta con me su Vipi. Il mio nome utente è @%1$s. %2$s</string>
+    <string name="new_chat_empty">Cerca un nome utente o invita un amico.</string>
+    <string name="new_chat_lookup">Cerca @%1$s su Vipi</string>
+    <string name="new_chat_no_matches">Nessun amico salvato corrisponde. Prova il @nomeutente esatto o invia un invito.</string>
+    <string name="new_chat_phone_contacts">Usa i contatti</string>
+    <string name="new_chat_privacy">Invita con SMS o email. La rubrica resta su questo telefono.</string>
+    <string name="new_chat_saved">Amici su Vipi</string>
+    <string name="new_chat_search">Nome o @nomeutente</string>
+    <string name="new_chat_unavailable">Questa persona non è disponibile.</string>
+    <string name="phone_contacts_denied">Accesso ai contatti disattivato</string>
+    <string name="phone_contacts_denied_detail">Puoi aprire le chat o condividere un invito senza accedere ai contatti.</string>
+    <string name="phone_contacts_empty">Nessun contatto corrispondente con numero o email.</string>
+    <string name="phone_contacts_explain">Vipi non conserva né condivide la rubrica. Scegli chi invitare con SMS o email. Decidi tu se inviare.</string>
+    <string name="phone_contacts_read_error">Impossibile caricare i contatti.</string>
+    <string name="phone_contacts_search">Cerca nei contatti</string>
+    <string name="phone_contacts_title">Usare i contatti del telefono?</string>
+    <string name="phone_email_to">Email a %1$s</string>
+    <string name="phone_no_draft">Nessuna app ha aperto la bozza.</string>
+    <string name="phone_text_to">SMS a %1$s</string>
+
+    <!-- Conversations, Delivery & Actions -->
+    <string name="animate_conversation_background">Anima lo sfondo della chat</string>
+    <string name="block_person_question">Bloccare %1$s?</string>
+    <string name="bot_display_name" formatted="false">vBot</string>
+    <string name="bot_intro_disclaimer" formatted="false">Fai una domanda a vBot o racconta la tua giornata. vBot è un chatbot e può sbagliare; verifica i dettagli importanti.</string>
+    <string name="bot_message_too_long">Questo messaggio è troppo lungo. Inviane uno più breve.</string>
+    <string name="chat_block_action" formatted="false">Blocca</string>
+    <string name="chat_block_check_failed">Impossibile verificare lo stato del blocco. L’ultima scelta confermata è salvata.</string>
+    <string name="chat_block_detail" formatted="false">I messaggi tra voi verranno interrotti. La chat resta su questo dispositivo. Puoi sbloccare la persona in qualsiasi momento.</string>
+    <string name="chat_blocked_banner" formatted="false">Hai bloccato questa persona.</string>
+    <string name="chat_change_unconfirmed">Impossibile confermare la modifica. Controlla la connessione e riprova.</string>
+    <string name="chat_connect_finish_setup" formatted="false">Connettiti una volta per completare la configurazione di questo dispositivo.</string>
+    <string name="chat_conversations_open_failed" formatted="false">Impossibile aprire le conversazioni salvate. Riprova.</string>
+    <string name="chat_draft_save_failed">Impossibile salvare questa bozza. Tieni aperta la conversazione e riprova.</string>
+    <string name="chat_earlier_messages" formatted="false">Messaggi precedenti</string>
+    <string name="chat_earlier_open_failed">Impossibile aprire i messaggi precedenti. Riprova.</string>
+    <string name="chat_empty_encrypted_prompt" formatted="false">Saluta. I tuoi messaggi sono cifrati end-to-end.</string>
+    <string name="chat_empty_title" formatted="false">Solo tra voi due</string>
+    <string name="chat_friend_needs_open_vipi" formatted="false">Il tuo amico deve aprire Vipi prima che questo primo messaggio possa essere inviato. Il messaggio è salvato.</string>
+    <string name="chat_jump_to_latest" formatted="false">Vai ai messaggi più recenti</string>
+    <string name="chat_message_delivery_failed" formatted="false">Impossibile consegnare un messaggio. Le altre conversazioni possono continuare.</string>
+    <string name="chat_message_expired_notice" formatted="false">Questo messaggio è scaduto prima della consegna. Puoi inviarlo di nuovo.</string>
+    <string name="chat_new_messages">Nuovi messaggi</string>
+    <string name="chat_offline_saved_notice" formatted="false">Impossibile connettersi. I messaggi sono salvati qui.</string>
+    <string name="chat_options_content_desc" formatted="false">Opzioni conversazione</string>
+    <string name="chat_rate_limited_notice" formatted="false">Attendi un momento prima di riprovare. I messaggi sono salvati.</string>
+    <string name="chat_report_received">Segnalazione ricevuta. Puoi anche bloccare questa persona dalle opzioni della conversazione.</string>
+    <string name="chat_report_unconfirmed">Non è stato possibile confermare la segnalazione. Puoi riprovare la stessa segnalazione.</string>
+    <string name="chat_saved_open_failed">Impossibile aprire i messaggi salvati. Riprova.</string>
+    <string name="chat_self_username_error" formatted="false">Questo è il tuo nome utente. Inserisci quello del tuo amico per iniziare una conversazione.</string>
+    <string name="chat_sending_status" formatted="false">Invio…</string>
+    <string name="chat_switch_mode">Passa a %1$s</string>
+    <string name="chat_typing">%1$s sta scrivendo…</string>
+    <string name="chat_unblock_action" formatted="false">Sblocca</string>
+    <string name="chat_unblock_detail" formatted="false">Potete scambiare di nuovo nuovi messaggi. I messaggi interrotti non verranno reinviati.</string>
+    <string name="chat_unblock_to_send" formatted="false">Sblocca questa persona per inviare un nuovo messaggio.</string>
+    <string name="chat_username_not_found" formatted="false">Nessuno trovato con questo nome utente. Verifica la grafia con il tuo amico.</string>
+    <string name="delivery_delivered">Consegnato</string>
+    <string name="delivery_expired">Non consegnato · Sono trascorse 72 ore</string>
+    <string name="delivery_failed">Non consegnato</string>
+    <string name="delivery_imported">Importato</string>
+    <string name="delivery_read">Letto</string>
+    <string name="delivery_received">Ricevuto</string>
+    <string name="delivery_sent">Inviato</string>
+    <string name="delivery_stopped">Interrotto</string>
+    <string name="delivery_unknown">Stato sconosciuto</string>
+    <string name="delivery_waiting">In attesa di invio</string>
+    <string name="draft_edit_too_large">Quel testo è troppo lungo. La bozza precedente è ancora qui.</string>
+    <string name="message_actions">Azioni del messaggio</string>
+    <string name="message_add_preview">Aggiungi anteprima</string>
+    <string name="message_any_emoji">Inserisci un’emoji</string>
+    <string name="message_auto_links">Crea automaticamente l’anteprima dei link che scrivo</string>
+    <string name="message_link_consent">Per aggiungere un’anteprima, il dispositivo contatta il sito.</string>
+    <string name="message_more_emoji">Altre emoji</string>
+    <string name="message_preview_loading">Caricamento anteprima…</string>
+    <string name="message_preview_unavailable">Anteprima non disponibile. Puoi comunque inviare il link.</string>
+    <string name="message_react_action">Reagisci</string>
+    <string name="message_react_unavailable">Per le reazioni, tutti devono avere un dispositivo compatibile e connesso.</string>
+    <string name="message_reactions">Reazioni</string>
+    <string name="message_remove_preview">Rimuovi anteprima</string>
+    <string name="message_remove_quote">Rimuovi citazione</string>
+    <string name="message_reply_action">Rispondi</string>
+    <string name="message_secure_open_failed">Impossibile aprire un messaggio in modo sicuro. Le conversazioni esistenti sono salvate.</string>
+    <string name="message_self">Tu</string>
+    <string name="message_unknown_author">Partecipante alla chat</string>
+    <string name="report_dialog_explanation" formatted="false">Il messaggio originale qui sotto, il mittente e il motivo verranno inviati a Fallible Software per la revisione. Il resto della conversazione rimane privato. Le segnalazioni sono conservate fino a 30 giorni.</string>
+    <string name="report_dialog_title" formatted="false">Segnala questo messaggio</string>
+    <string name="report_harassment">Molestie</string>
+    <string name="report_harmful_content">Contenuti dannosi</string>
+    <string name="report_message">Segnala un messaggio</string>
+    <string name="report_other">Altro</string>
+    <string name="report_retry_dedupe_note" formatted="false">Il tentativo mantiene la stessa segnalazione, quindi non viene inviata due volte.</string>
+    <string name="report_send_action" formatted="false">Invia segnalazione</string>
+    <string name="report_spam">Spam</string>
+    <string name="streak_days">Giorni consecutivi: %1$s</string>
+    <string name="streak_direct_rule">Un giorno conta quando entrambi inviate un messaggio all’altra persona ed entrambi i messaggi vengono consegnati. Il giorno inizia a mezzanotte UTC.</string>
+    <string name="streak_group_rule">Un giorno conta quando almeno due persone diverse del gruppo inviano un messaggio. Il giorno inizia a mezzanotte UTC.</string>
+    <string name="unblock_person_question">Sbloccare %1$s?</string>
+
+    <!-- Groups -->
+    <string name="group_draft_offline">Le chat di gruppo saranno presto disponibili. Puoi salvare una bozza su questo telefono.</string>
+    <string name="group_draft_save">Salva bozza</string>
+    <string name="group_draft_saved">Bozza salvata su questo telefono.</string>
+    <string name="group_field_add_first">Aggiungi un amico prima di creare un gruppo.</string>
+    <string name="group_field_create">Crea gruppo</string>
+    <string name="group_field_decline">Rifiuta</string>
+    <string name="group_field_example">Ad esempio, Amici del weekend</string>
+    <string name="group_field_info">Info sul gruppo</string>
+    <string name="group_field_invite">Invita persone</string>
+    <string name="group_field_invite_count">Crea il gruppo e invita %1$d persone</string>
+    <string name="group_field_join">Entra nel gruppo</string>
+    <string name="group_field_limit">Massimo 16 persone</string>
+    <string name="group_field_message">Scrivi al gruppo</string>
+    <string name="group_field_name">Nome del gruppo</string>
+    <string name="group_field_no_match">Nessuna corrispondenza. Prova un altro nome o nome utente.</string>
+    <string name="group_field_privacy">Il testo dei messaggi è crittografato end-to-end. Vipi può vedere il nome del gruppo, i partecipanti e gli inviti.</string>
+    <string name="group_field_retry">Riprova gli inviti rimanenti</string>
+    <string name="group_field_search">Cerca un nome o un nome utente</string>
+    <string name="group_field_selected">%1$d persone selezionate su 16, te compreso</string>
+    <string name="groups_and_invitations">Gruppi e inviti</string>
+    <string name="groups_none_yet">Ancora nessun gruppo</string>
+    <string name="groups_title">Gruppi</string>
+    <string name="new_group_action">Nuovo gruppo</string>
+
+    <!-- Media, Photos & Voice Notes -->
+    <string name="media_attach">Allega un contenuto</string>
+    <string name="media_camera">Scatta una foto</string>
+    <string name="media_camera_error">Fotocamera non disponibile. Scegli una foto dalla raccolta.</string>
+    <string name="media_gallery">Foto e video</string>
+    <string name="media_invalid">Scegli un file supportato fino a 32 MiB. Video e messaggi vocali possono durare fino a tre minuti.</string>
+    <string name="media_open_error">Impossibile aprire l’allegato.</string>
+    <string name="media_open_video">Apri video</string>
+    <string name="media_open_voice">Ascolta messaggio vocale</string>
+    <string name="media_pause">Pausa</string>
+    <string name="media_peer_unavailable">L’app del tuo contatto non riceve ancora allegati. Puoi continuare a inviare messaggi di testo.</string>
+    <string name="media_permission">Consenti l’accesso al microfono per registrare.</string>
+    <string name="media_play">Riproduci</string>
+    <string name="media_recipient">Inviare a %1$s?</string>
+    <string name="media_record">Tieni premuto per registrare un messaggio vocale</string>
+    <string name="media_recorder_error">Microfono non disponibile. Riprova.</string>
+    <string name="media_recording">Registrazione…</string>
+    <string name="media_send">Invia</string>
+    <string name="media_stop">Termina registrazione</string>
+    <string name="media_video">Video</string>
+    <string name="media_voice">Messaggio vocale</string>
+    <string name="photo_close">Chiudi</string>
+    <string name="photo_message">Foto</string>
+    <string name="photo_open">Apri foto</string>
+    <string name="photo_open_error">Impossibile aprire la foto.</string>
+    <string name="photo_opening">Apertura foto…</string>
+    <string name="photo_preview">Foto selezionata</string>
+    <string name="photo_recipient">Foto per %1$s</string>
+    <string name="photo_retry">Riprova</string>
+    <string name="photo_send">Invia foto</string>
+    <string name="photo_sending">Invio…</string>
+    <string name="photo_too_large">Questa foto è troppo grande per essere aperta.</string>
+    <string name="photo_unavailable">Questa foto non è più disponibile.</string>
+    <string name="photo_viewed">Foto aperta</string>
+    <string name="voice_discard">Elimina registrazione</string>
+    <string name="voice_download_needed">Scarica una voce %1$s nelle impostazioni vocali del telefono, poi riprova.</string>
+    <string name="voice_gestures">Scorri per annullare · In alto per bloccare</string>
+    <string name="voice_handsfree">Registra a mani libere</string>
+    <string name="voice_locked">Registrazione a mani libere</string>
+    <string name="voice_send_recording">Invia messaggio vocale</string>
+    <string name="voice_tap_hint">Tieni premuto per registrare e rilascia per inviare, oppure tocca il lucchetto per registrare a mani libere.</string>
+
+    <!-- Immersion, Translation & Languages -->
+    <string name="conversation_language">Lingua da esercitare</string>
+    <string name="conversation_language_change">Cambia la lingua da esercitare in questa conversazione</string>
+    <string name="conversation_language_use_default">Usa la lingua dell’account (%1$s)</string>
+    <string name="full_message_failed">Traduzione non riuscita. Tocca per riprovare.</string>
+    <string name="full_message_show_translation">Mostra il testo nella lingua da imparare</string>
+    <string name="full_translation_copy_original">Copia il messaggio originale</string>
+    <string name="full_translation_failed">Impossibile aggiungere una parola da esercitare. Tocca per riprovare.</string>
+    <string name="full_translation_meaning">Mostra messaggio originale</string>
+    <string name="full_translation_play">Ascolta parole da esercitare</string>
+    <string name="full_translation_practice">Mostra parole da esercitare</string>
+    <string name="full_translation_reading">Mostra la traslitterazione</string>
+    <string name="full_translation_script">Mostra la scrittura originale</string>
+    <string name="hold_hint_dismiss">Nascondi suggerimento</string>
+    <string name="hold_original_hint">Tieni premuto per vedere l’originale</string>
+    <string name="immersion_mode_full">Profondità</string>
+    <string name="immersion_mode_title">Immersione</string>
+    <string name="immersion_mode_words_short">Superficie</string>
+    <string name="languages_allow_mobile_data" formatted="false">Consenti dati mobili</string>
+    <string name="languages_check_downloads_action" formatted="false">Controlla i download</string>
+    <string name="languages_check_failed">Impossibile verificare i download. Riprova.</string>
+    <string name="languages_checking">Verifica del telefono…</string>
+    <string name="languages_checking_downloads" formatted="false">Verifica dei download</string>
+    <string name="languages_download_explanation">Scarica le tue lingue per tradurre parole e messaggi interi su questo dispositivo.</string>
+    <string name="languages_download_failed">Impossibile completare il download. Controlla la connessione e riprova.</string>
+    <string name="languages_downloading">Download delle lingue…</string>
+    <string name="languages_downloads_title" formatted="false">Lingue e download</string>
+    <string name="languages_google_attribution" formatted="false">Traduzione di Google. Le traduzioni possono essere imperfette.</string>
+    <string name="languages_keep_downloads_action" formatted="false">Mantieni i download</string>
+    <string name="languages_label" formatted="false">Lingue</string>
+    <string name="languages_offline_intro" formatted="false">Impara parole mentre chatti. La traduzione avviene su questo dispositivo, anche offline.</string>
+    <string name="languages_ready">%1$s e %2$s sono pronti per la traduzione offline dei messaggi completi.</string>
+    <string name="languages_remove_confirm_detail" formatted="false">Dovrai scaricare di nuovo queste lingue prima di tradurre offline. Le conversazioni restano su questo telefono.</string>
+    <string name="languages_remove_confirm_title" formatted="false">Rimuovere i download?</string>
+    <string name="languages_remove_downloads_action" formatted="false">Rimuovi download di traduzione</string>
+    <string name="languages_remove_failed">Impossibile rimuovere alcuni download. Riprova.</string>
+    <string name="languages_removing">Rimozione dei download…</string>
+    <string name="languages_section_yours" formatted="false">Le tue lingue</string>
+    <string name="languages_status_unavailable">Lo stato del download non è disponibile.</string>
+    <string name="lookup_close">Chiudi</string>
+    <string name="lookup_download">Scarica le lingue</string>
+    <string name="lookup_play_message">Riproduci il messaggio</string>
+    <string name="lookup_reading_unavailable">Guida alla lettura non disponibile.</string>
+
+    <!-- Speech & Autoplay -->
+    <string name="audio_busy">L’audio è occupato. Riprova quando l’altro audio è terminato.</string>
+    <string name="audio_play_failed">Impossibile riprodurre questo messaggio. Riprova.</string>
+    <string name="autoplay_label">Lettura automatica</string>
+    <string name="autoplay_on_notice">Riproduzione automatica attiva. I nuovi messaggi vengono letti ad alta voce.</string>
+    <string name="autoplay_turn_off">Disattiva la riproduzione automatica</string>
+    <string name="autoplay_turn_on">Attiva la riproduzione automatica</string>
+    <string name="speech_open_tts_settings_hint" formatted="false">Apri le impostazioni del telefono e cerca la sintesi vocale.</string>
+    <string name="speech_retry_voices_action" formatted="false">Riprova le voci</string>
+    <string name="speech_settings_action" formatted="false">Impostazioni voce</string>
+    <string name="speech_voices_not_ready_short" formatted="false">Le voci non sono pronte.</string>
+    <string name="voices_not_ready">Impossibile preparare le voci. Riprova.</string>
+
+    <!-- Chat Backup & Restore -->
+    <string name="backup_choose_file_action" formatted="false">Scegli un backup da ripristinare</string>
+    <string name="backup_confirm_password_label">Conferma la password del backup</string>
+    <string name="backup_contents">Questo backup contiene %1$s e %2$s. I messaggi corrispondenti vengono conservati una sola volta. Le conversazioni esistenti e la sicurezza della messaggistica rimangono invariate.</string>
     <plurals name="backup_conversations">
         <item quantity="one">%1$s conversazione</item>
         <item quantity="other">%1$s conversazioni</item>
     </plurals>
-    <string name="deletion_completed">Il tuo account Vipi e le chat su questo dispositivo sono stati rimossi.</string>
-    <string name="deletion_accepted">Vipi ha accettato la richiesta. Stiamo completando l’eliminazione. Puoi chiudere l’app e ricontrollare più tardi.</string>
-    <string name="deletion_pending">Confermeremo la richiesta e rimuoveremo le chat salvate da questo dispositivo. Vipi salva i progressi se la connessione si interrompe.</string>
-    <string name="backup_wrong_account">Questo backup appartiene a un altro account Vipi. Accedi a quell’account per ripristinarlo.</string>
-    <string name="backup_open_failed">Impossibile aprire il backup. Controlla la password e il file, poi riprova.</string>
-    <string name="backup_saved">Il backup cifrato delle chat è salvato. Conserva la password in un luogo sicuro.</string>
-    <string name="backup_restore_result">Ripristinati %1$s. %2$s erano già salvati.</string>
-    <string name="bot_message_too_long">Questo messaggio è troppo lungo. Inviane uno più breve.</string>
-    <string name="settings_page_open_failed">Impossibile aprire questa pagina. Riprova.</string>
-    <string name="appearance_system">Sistema</string>
-    <string name="appearance_light">Chiaro</string>
-    <string name="appearance_dark">Scuro</string>
-    <string name="delivery_delivered">Consegnato</string>
-    <string name="delivery_sent">Inviato</string>
-    <string name="delivery_expired">Non consegnato · Sono trascorse 72 ore</string>
-    <string name="delivery_failed">Non consegnato</string>
-    <string name="delivery_stopped">Interrotto</string>
-    <string name="delivery_imported">Importato</string>
-    <string name="delivery_waiting">In attesa di invio</string>
-    <string name="conversations_local">Le conversazioni restano sul tuo dispositivo.</string>
-    <string name="invite_share_text">Chatta con me su Vipi. Il mio nome utente è @%1$s. %2$s</string>
-    <string name="deletion_receipt_open_failed">Impossibile aprire la ricevuta di eliminazione. Chiudi e riapri Vipi per riprovare.</string>
-    <string name="deletion_interrupted">La richiesta è stata interrotta. Controlla lo stato per continuare.</string>
-    <string name="deletion_sign_in_again">Accedi ancora allo stesso account per confermare la tua identità, poi continua.</string>
-    <string name="deletion_request_unconfirmed">Non siamo riusciti a confermare la richiesta. Controlla la connessione e riprova. Non dovrai ricominciare.</string>
-    <string name="deletion_check_failed">La richiesta è salvata. Non siamo riusciti a verificarne il completamento. Riprova.</string>
-    <string name="deletion_receipt_clear_failed">Impossibile cancellare la ricevuta di completamento. Riprova.</string>
-    <string name="nav_help">Aiuto</string>
-    <string name="report_spam">Spam</string>
-    <string name="report_harassment">Molestie</string>
-    <string name="report_harmful_content">Contenuti dannosi</string>
-    <string name="report_other">Altro</string>
-    <string name="block_person_question">Bloccare %1$s?</string>
-    <string name="unblock_person_question">Sbloccare %1$s?</string>
-    <string name="device_recovery_explanation">Il tuo account è attivo su un altro dispositivo. Le conversazioni salvate restano disponibili qui.</string>
-    <string name="message_secure_open_failed">Impossibile aprire un messaggio in modo sicuro. Le conversazioni esistenti sono salvate.</string>
-    <string name="backup_save_failed">Impossibile salvare il backup. Le tue conversazioni sono ancora qui. Riprova.</string>
-    <string name="languages_title_concise">Le tue lingue</string>
-    <string name="account_title_concise">Accedi a Vipi</string>
-    <string name="account_detail_concise">Accedi, scegli un nome utente e trova i tuoi amici.</string>
-    <string name="account_private_title">Chat private con gli amici</string>
-    <string name="account_private_detail">Le chat con gli amici sono crittografate end-to-end. Gli amici vedono il tuo nome utente, mai la tua email.</string>
-    <string name="account_trial_concise">Gratis. Nessun abbonamento.</string>
-    <string name="speak_concise">Parlo</string>
-    <string name="learn_concise">Sto imparando</string>
-    <string name="lookup_close">Chiudi</string>
-    <string name="lookup_reading_unavailable">Guida alla lettura non disponibile.</string>
-    <string name="lookup_download">Scarica le lingue</string>
-    <string name="lookup_play_message">Riproduci il messaggio</string>
-    <string name="deletion_fallsoft_retained">Il tuo accesso Fallsoft e i tuoi account nelle altre app Fallsoft verranno mantenuti.</string>
-    <string name="fallsoft_link_title">Usa il tuo account Fallsoft</string>
-    <string name="fallsoft_link_detail">Accedi di nuovo a Vipi, poi collega il tuo account Fallsoft. Le chat, il profilo e il periodo di prova originale resteranno con te.</string>
-    <string name="full_translation_failed">Impossibile aggiungere una parola da esercitare. Tocca per riprovare.</string>
-    <string name="full_translation_meaning">Mostra messaggio originale</string>
-    <string name="full_translation_practice">Mostra parole da esercitare</string>
-    <string name="full_translation_script">Mostra la scrittura originale</string>
-    <string name="full_translation_reading">Mostra la traslitterazione</string>
-    <string name="full_translation_play">Ascolta parole da esercitare</string>
-    <string name="full_translation_copy_original">Copia il messaggio originale</string>
-    <string name="autoplay_turn_on">Attiva la riproduzione automatica</string>
-    <string name="autoplay_turn_off">Disattiva la riproduzione automatica</string>
-    <string name="autoplay_on_notice">Riproduzione automatica attiva. I nuovi messaggi vengono letti ad alta voce.</string>
-    <string name="report_message">Segnala un messaggio</string>
-    <string name="draft_edit_too_large">Quel testo è troppo lungo. La bozza precedente è ancora qui.</string>
-    <string name="backup_password_too_short">Usa almeno 12 caratteri.</string>
-    <string name="backup_password_too_long">Questa password è troppo lunga.</string>
-    <string name="backup_password_mismatch">Le password non corrispondono.</string>
+    <string name="backup_intent">Salva una copia delle chat con gli amici in un file crittografato.</string>
+    <string name="backup_local_exclusions_note" formatted="false">Le parole imparate, la tua identità di messaggistica e i messaggi non inviati rimangono su questo dispositivo.</string>
+    <plurals name="backup_messages">
+        <item quantity="one">%1$s messaggio</item>
+        <item quantity="other">%1$s messaggi</item>
+    </plurals>
     <string name="backup_new_password">Nuova password del backup</string>
+    <string name="backup_open_failed">Impossibile aprire il backup. Controlla la password e il file, poi riprova.</string>
+    <string name="backup_password_guidance">Usa almeno 12 caratteri. Conserva questa password al sicuro. Vipi non può recuperarla.</string>
+    <string name="backup_password_label" formatted="false">Password del backup</string>
+    <string name="backup_password_mismatch">Le password non corrispondono.</string>
+    <string name="backup_password_too_long">Questa password è troppo lunga.</string>
+    <string name="backup_password_too_short">Usa almeno 12 caratteri.</string>
+    <string name="backup_restore_action" formatted="false">Ripristina cronologia</string>
+    <string name="backup_restore_confirm_title" formatted="false">Ripristinare la cronologia delle chat?</string>
+    <string name="backup_restore_result">Ripristinati %1$s. %2$s erano già salvati.</string>
+    <string name="backup_save_action" formatted="false">Salva backup cifrato</string>
+    <string name="backup_save_failed">Impossibile salvare il backup. Le tue conversazioni sono ancora qui. Riprova.</string>
+    <string name="backup_saved">Il backup cifrato delle chat è salvato. Conserva la password in un luogo sicuro.</string>
+    <string name="backup_title" formatted="false">Backup delle chat</string>
+    <string name="backup_wrong_account">Questo backup appartiene a un altro account Vipi. Accedi a quell’account per ripristinarlo.</string>
+
+    <!-- Notifications -->
+    <string name="notification_channel_description" formatted="false">Notifiche private quando gli amici rispondono</string>
+    <string name="notification_channel_messages" formatted="false">Messaggi</string>
+    <string name="notification_enable_button" formatted="false">Attiva notifiche</string>
+    <string name="notification_enable_detail" formatted="false">Scopri quando gli amici rispondono. Le notifiche nascondono il testo dei messaggi.</string>
+    <string name="notification_new_message_body" formatted="false">Hai un nuovo messaggio.</string>
+    <string name="notification_open_android_settings_hint" formatted="false">Apri le impostazioni delle notifiche Vipi nelle impostazioni Android.</string>
+    <string name="notification_reply_allow">Avvisami</string>
+    <string name="notification_reply_later">Non ora</string>
+    <string name="notification_reply_prompt">Mostrare la risposta di %1$s in una notifica?</string>
+    <string name="notification_reply_prompt_private">Avvisarmi quando %1$s risponde, senza mostrare il messaggio?</string>
+    <string name="notification_settings_button" formatted="false">Impostazioni notifiche</string>
+
+    <!-- Settings, Feedback & Legal -->
+    <string name="appearance_dark">Scuro</string>
+    <string name="appearance_light">Chiaro</string>
+    <string name="appearance_system">Sistema</string>
+    <string name="funding_context">Stiamo valutando come finanziare le chat private. Oggi Vipi è gratuito.</string>
+    <string name="funding_maybe">Non saprei</string>
+    <string name="funding_no">No</string>
+    <string name="funding_question">Pagheresti un dollaro statunitense al mese per Vipi?</string>
+    <string name="funding_skip">Salta</string>
+    <string name="funding_yes">Sì</string>
+    <string name="licenses_agpl_summary" formatted="false">Il codice sorgente del client Vipi è distribuito con licenza AGPL-3.0-only, senza garanzia. Puoi copiarlo e modificarlo secondo i termini della licenza. Il software di terze parti mantiene le proprie licenze.</string>
     <string name="licenses_client_source">Codice sorgente di Vipi</string>
-    <string name="immersion_mode_title">Immersione</string>
-    <string name="immersion_mode_full">Profondità</string>
-    <string name="full_message_failed">Traduzione non riuscita. Tocca per riprovare.</string>
-    <string name="full_message_show_translation">Mostra il testo nella lingua da imparare</string>
-    <string name="autoplay_label">Lettura automatica</string>
-    <string name="conversation_language">Lingua da esercitare</string>
-    <string name="conversation_language_change">Cambia la lingua da esercitare in questa conversazione</string>
-    <string name="conversation_language_use_default">Usa la lingua dell’account (%1$s)</string>
-    <string name="groups_title">Gruppi</string>
+    <string name="licenses_open_failed">Impossibile aprire le licenze. Riprova.</string>
+    <string name="licenses_section_license" formatted="false">Licenza</string>
+    <string name="licenses_title" formatted="false">Licenze e avvisi</string>
+    <string name="settings_about">Informazioni su Vipi</string>
+    <string name="settings_account">Account</string>
+    <string name="settings_appearance" formatted="false">Aspetto</string>
+    <string name="settings_delivery">Avvisi dei messaggi</string>
+    <string name="settings_example">Esempio di notifica</string>
+    <string name="settings_maker_credit" formatted="false">Creato da FallSoft.Co</string>
+    <string name="settings_message_previews">Mostra mittente e messaggio</string>
+    <string name="settings_notifications">Notifiche</string>
+    <string name="settings_off">Disattivati</string>
+    <string name="settings_on">Attivi</string>
+    <string name="settings_page_open_failed">Impossibile aprire questa pagina. Riprova.</string>
+    <string name="settings_preview_lockscreen">Android controlla cosa appare nella schermata di blocco.</string>
+    <string name="settings_sample_message">Un caffè alle sei?</string>
+    <string name="settings_sample_sender">Maya</string>
+    <string name="settings_save_failed">Impossibile salvare la modifica. Riprova.</string>
+    <string name="settings_section_chats" formatted="false">Le tue chat</string>
+    <string name="settings_theme">Tema</string>
+    <string name="settings_title">Impostazioni</string>
+
+    <!-- Help Guides -->
+    <string name="help_account_step1">Se Vipi chiede di accedere di nuovo, usa lo stesso account. Le chat salvate rimangono su questo dispositivo.</string>
+    <string name="help_account_step2">Usa questo dispositivo attiva il nuovo telefono e scollega il precedente. Le consegne in sospeso non vengono trasferite. Confronta il nuovo numero di sicurezza con i tuoi amici.</string>
+    <string name="help_account_title">Ricollegarsi o cambiare telefono</string>
+    <string name="help_backup_step1">In Impostazioni apri Backup delle chat. Crea un backup cifrato, conferma una nuova password e scegli dove salvare il file. Conserva la password separatamente.</string>
+    <string name="help_backup_step2">Per ripristinare, accedi allo stesso account, seleziona il file, inserisci la password e controlla il riepilogo. Il backup contiene le chat con gli amici. Non include i messaggi non inviati né le chiavi di messaggistica.</string>
+    <string name="help_backup_title">Salvare e ripristinare le chat</string>
+    <string name="help_email">Scrivi all’assistenza</string>
+    <string name="help_friends_step1">In Chat avvia una conversazione. Scegli un amico salvato o inserisci il suo nome utente Vipi esatto.</string>
+    <string name="help_friends_step2">Per invitare chi non usa ancora Vipi, scegli Invita un amico. Rileggi l’invito prima di inviarlo.</string>
+    <string name="help_friends_title">Trovare e invitare amici</string>
+    <string name="help_groups_step1">Scegli Nuova chat e poi Nuovo gruppo. Dai un nome al gruppo e seleziona gli amici da invitare.</string>
+    <string name="help_groups_step2">Controlla la selezione prima di invitare. In Gruppi e inviti trovi le richieste e puoi scegliere a quali gruppi unirti.</string>
+    <string name="help_groups_title">Creare un gruppo</string>
+    <string name="help_guide_intro">Prova le due modalità di immersione con un messaggio di esempio. Tieni premuto per leggere l’originale.</string>
+    <string name="help_guides">Altre guide</string>
+    <string name="help_languages_step1">Tocca la lingua in alto in Chat e scegli quella che vuoi esercitare.</string>
+    <string name="help_languages_step2">In Impostazioni apri Lingue per gestire i download. Tocca un messaggio per ascoltarlo quando è disponibile una voce.</string>
+    <string name="help_languages_title">Scegliere una lingua da praticare</string>
+    <string name="help_notifications_step1">In Impostazioni apri Notifiche e disattiva la visualizzazione del mittente e del messaggio.</string>
+    <string name="help_notifications_step2">Controlla l’esempio e le impostazioni della schermata di blocco.</string>
+    <string name="help_notifications_title">Proteggere le anteprime</string>
+    <string name="help_reading_step1">Tocca un messaggio per ascoltarlo. Toccalo due volte per passare dalla scrittura originale alla trascrizione quando entrambe sono disponibili.</string>
+    <string name="help_reading_step2">Attiva la riproduzione automatica nelle opzioni della chat per ascoltare i nuovi messaggi. Si interrompe quando esci. Se manca una voce o una lingua, segui le indicazioni per il download.</string>
+    <string name="help_reading_title">Ascoltare e cambiare scrittura</string>
+    <string name="help_safety_step1">Apri il numero di sicurezza nella chat con il tuo amico. Confrontate tutti i 12 gruppi di cifre di persona o durante una chiamata fidata.</string>
+    <string name="help_safety_step2">Contrassegna il numero come verificato solo se coincide ogni gruppo. Per bloccare o segnalare una persona, apri le opzioni della chat. Controlla cosa condividi prima di inviare la segnalazione.</string>
+    <string name="help_safety_title">Verificare con chi parli</string>
+    <string name="help_status_step1">Una spunta indica che Vipi ha accettato il messaggio. Due indicano che è arrivato al dispositivo del tuo amico. Cambiano colore quando la sua app ne conferma la visualizzazione.</string>
+    <string name="help_status_step2">Se manca un messaggio, riconnettiti e riapri la conversazione. I messaggi non consegnati scadono dopo 72 ore. Se serve, inviane uno nuovo.</string>
+    <string name="help_status_title">Capire le spunte di consegna</string>
+    <string name="help_voice_cancel">Scorri per annullare</string>
+    <string name="help_voice_hold">Tieni premuto per registrare</string>
+    <string name="help_voice_lock">Scorri in alto per bloccare</string>
+    <string name="help_voice_step1">Nella chat con un amico, tieni premuto il microfono per registrare. Rilascia per inviare. Senza alzare il dito, scorri verso Annulla per scartare o verso l’alto per bloccare la registrazione.</string>
+    <string name="help_voice_step2">Quando la registrazione è bloccata, tocca Invia per inviarla subito oppure Stop per ascoltarla prima. Tocca il cestino per scartarla. Nella chat, tocca un messaggio vocale per riprodurlo o metterlo in pausa.</string>
+    <string name="help_voice_title">Registrare e ascoltare messaggi vocali</string>
 </resources>

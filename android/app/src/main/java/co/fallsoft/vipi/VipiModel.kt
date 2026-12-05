@@ -327,7 +327,7 @@ internal constructor(
         } catch (error: CancellationException) {
             throw error
         } catch (_: Exception) {
-            chatError = getApplication<Application>().getString(R.string.ui_8218810809d6)
+            chatError = getApplication<Application>().getString(R.string.app_vault_open_failed)
         }
     }
 

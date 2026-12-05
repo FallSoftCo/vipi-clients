@@ -100,7 +100,9 @@ class PersistentFriendJourneyDeviceTest {
         compose.onNodeWithTag("profile-username").performScrollTo().performTouchInput { click() }
         compose.onNodeWithTag("profile-username").performTextInput("process_tester")
         compose.onNodeWithTag("profile-submit").performScrollTo().assertIsEnabled()
-        compose.onNodeWithText(f.base.getString(R.string.ui_33875a9b79e5)).assertIsDisplayed()
+        compose
+            .onNodeWithText(f.base.getString(R.string.profile_username_guidance))
+            .assertIsDisplayed()
         f.capture("00-actual-profile-readable-username-requirements")
         compose.onNodeWithTag("profile-submit").performTouchInput { click() }
         screen(f, Screen.HOME)

@@ -297,7 +297,7 @@ class Authentication(context: Context) {
             launchSignIn(context, authority, boundUser, provider)
         } catch (_: Exception) {
             records.remove("pending-sign-in")
-            error = appContext.getString(R.string.ui_79290727c58b)
+            error = appContext.getString(R.string.auth_open_browser_failed)
         }
     }
 
@@ -338,7 +338,7 @@ class Authentication(context: Context) {
             )
         } catch (_: Exception) {
             records.remove("pending-sign-in")
-            error = appContext.getString(R.string.ui_79290727c58b)
+            error = appContext.getString(R.string.auth_open_browser_failed)
         }
     }
 
@@ -360,7 +360,7 @@ class Authentication(context: Context) {
             )
         } catch (_: Exception) {
             records.remove("pending-sign-in")
-            error = appContext.getString(R.string.ui_79290727c58b)
+            error = appContext.getString(R.string.auth_open_browser_failed)
         }
     }
 
@@ -439,7 +439,7 @@ class Authentication(context: Context) {
                 return null
             }
             if (pending.has("expectedUser") && pending.getString("expectedUser") != resultUser) {
-                error = appContext.getString(R.string.ui_94455044f130)
+                error = appContext.getString(R.string.auth_same_account_required)
                 return null
             }
             val existing = records.read("session")
@@ -448,7 +448,7 @@ class Authentication(context: Context) {
                     (IdentityAuthority.read(existing) != authority ||
                         existing.getString("userID") != resultUser)
             ) {
-                error = appContext.getString(R.string.ui_94455044f130)
+                error = appContext.getString(R.string.auth_same_account_required)
                 return null
             }
             stage = "private-session-save"
@@ -468,7 +468,7 @@ class Authentication(context: Context) {
                     "VipiAuth",
                     "Sign-in failed at $stage (${failure.javaClass.simpleName}, HTTP ${(failure as? ExchangeFailure)?.status ?: 0})",
                 )
-            error = appContext.getString(R.string.ui_1afc1c2532c4)
+            error = appContext.getString(R.string.auth_verify_failed)
         } finally {
             busy = false
         }
@@ -487,7 +487,7 @@ class Authentication(context: Context) {
         } catch (failure: CancellationException) {
             throw failure
         } catch (_: Exception) {
-            error = appContext.getString(R.string.ui_1afc1c2532c4)
+            error = appContext.getString(R.string.auth_verify_failed)
         } finally {
             busy = false
         }

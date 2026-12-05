@@ -123,8 +123,10 @@ internal fun SpeechPreparationHelp(
     var settingsError by remember { mutableStateOf(false) }
     error?.let { Text(it, fontSize = 16.sp, color = MaterialTheme.colorScheme.onSurfaceVariant) }
     if (state == SpeechState.UNAVAILABLE) {
-        if (error == null) Text(stringResource(R.string.ui_6a8b22232bef), fontSize = 16.sp)
-        if (settingsError) Text(stringResource(R.string.ui_dad92e0774f7), fontSize = 16.sp)
+        if (error == null)
+            Text(stringResource(R.string.speech_voices_not_ready_short), fontSize = 16.sp)
+        if (settingsError)
+            Text(stringResource(R.string.speech_open_tts_settings_hint), fontSize = 16.sp)
         Row {
             TextButton(
                 onClick = {
@@ -136,7 +138,7 @@ internal fun SpeechPreparationHelp(
                                 .isSuccess)
                 }
             ) {
-                Text(stringResource(R.string.ui_8b3f05442c1b))
+                Text(stringResource(R.string.speech_settings_action))
             }
             TextButton(
                 onClick = {
@@ -144,7 +146,7 @@ internal fun SpeechPreparationHelp(
                     retry()
                 }
             ) {
-                Text(stringResource(R.string.ui_ed783fa140ed))
+                Text(stringResource(R.string.speech_retry_voices_action))
             }
         }
     }

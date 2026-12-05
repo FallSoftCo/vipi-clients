@@ -46,11 +46,11 @@ class VipiApplication : Application() {
             .createNotificationChannel(
                 NotificationChannel(
                         PushDelivery.CHANNEL,
-                        getString(R.string.ui_04d7b4833927),
+                        getString(R.string.notification_channel_messages),
                         NotificationManager.IMPORTANCE_DEFAULT,
                     )
                     .apply {
-                        description = getString(R.string.ui_9648f84b6ea3)
+                        description = getString(R.string.notification_channel_description)
                         lockscreenVisibility = android.app.Notification.VISIBILITY_PRIVATE
                     }
             )
@@ -248,8 +248,10 @@ internal object PushDelivery {
             val builder =
                 NotificationCompat.Builder(context, CHANNEL)
                     .setSmallIcon(R.drawable.vipi_notification)
-                    .setContentTitle(sender ?: context.getString(R.string.ui_0882ca640d5a))
-                    .setContentText(body ?: context.getString(R.string.ui_3abeae7a3bed))
+                    .setContentTitle(sender ?: context.getString(R.string.app_brand_name))
+                    .setContentText(
+                        body ?: context.getString(R.string.notification_new_message_body)
+                    )
                     .setContentIntent(pending)
                     .setAutoCancel(true)
                     .setOnlyAlertOnce(true)

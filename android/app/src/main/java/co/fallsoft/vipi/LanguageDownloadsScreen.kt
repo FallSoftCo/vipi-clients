@@ -78,7 +78,7 @@ internal fun LanguageDownloadsContent(
     val voices = rememberPracticeOptions()
     Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(24.dp)) {
         Text(
-            stringResource(R.string.ui_79a7ada4e1f1),
+            stringResource(R.string.languages_section_yours),
             style = MaterialTheme.typography.headlineMedium,
         )
         LanguageChoice(
@@ -105,10 +105,10 @@ internal fun LanguageDownloadsContent(
 private fun PairDownloadControls(
     pair: DownloadPair,
     downloads: LanguageDownloads,
-    title: String = stringResource(R.string.ui_e7cde359a05e),
+    title: String = stringResource(R.string.languages_downloads_title),
 ) {
-    val mobileDataDescription = stringResource(R.string.ui_115f6d951109)
-    val checkingDescription = stringResource(R.string.ui_66201beae1d2)
+    val mobileDataDescription = stringResource(R.string.languages_allow_mobile_data)
+    val checkingDescription = stringResource(R.string.languages_checking_downloads)
     val operationDescription = downloads.operation?.let { stringResource(it.label) }
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
@@ -188,7 +188,7 @@ private fun PairDownloadControls(
                                         contentDescription = mobileDataDescription
                                     },
                             )
-                            Text(stringResource(R.string.ui_115f6d951109))
+                            Text(stringResource(R.string.languages_allow_mobile_data))
                         }
                         Button(
                             onClick = { scope.launch { downloads.download(cellular) } },
@@ -198,7 +198,7 @@ private fun PairDownloadControls(
                         }
                     }
                     TextButton(onClick = { scope.launch { downloads.refresh(pair) } }) {
-                        Text(stringResource(R.string.ui_f897de52ea1a))
+                        Text(stringResource(R.string.languages_check_downloads_action))
                     }
                 }
                 downloads.message?.let {
@@ -210,7 +210,7 @@ private fun PairDownloadControls(
             }
         }
         Text(
-            stringResource(R.string.ui_52c236be01ef),
+            stringResource(R.string.languages_offline_intro),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -220,12 +220,12 @@ private fun PairDownloadControls(
                 enabled = !downloads.busy && !downloads.checking,
             ) {
                 Text(
-                    stringResource(R.string.ui_b8173b954090),
+                    stringResource(R.string.languages_remove_downloads_action),
                     color = MaterialTheme.colorScheme.error,
                 )
             }
         Text(
-            stringResource(R.string.ui_d55f942dbeea),
+            stringResource(R.string.languages_google_attribution),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -233,8 +233,8 @@ private fun PairDownloadControls(
     if (confirmRemoval)
         AlertDialog(
             onDismissRequest = { confirmRemoval = false },
-            title = { Text(stringResource(R.string.ui_048a626ab4bb)) },
-            text = { Text(stringResource(R.string.ui_8ec4723d54ba)) },
+            title = { Text(stringResource(R.string.languages_remove_confirm_title)) },
+            text = { Text(stringResource(R.string.languages_remove_confirm_detail)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -242,12 +242,12 @@ private fun PairDownloadControls(
                         scope.launch { downloads.remove() }
                     }
                 ) {
-                    Text(stringResource(R.string.ui_c3812fc4acb8))
+                    Text(stringResource(R.string.action_remove))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { confirmRemoval = false }) {
-                    Text(stringResource(R.string.ui_f9adde8b7f6a))
+                    Text(stringResource(R.string.languages_keep_downloads_action))
                 }
             },
         )

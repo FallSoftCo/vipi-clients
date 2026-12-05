@@ -56,7 +56,7 @@ class FreeFriendJourneyDeviceTest {
                     .performClick()
                 screen(Screen.HOME)
                 compose
-                    .onNodeWithText(f.base.getString(R.string.ui_f173182378d0))
+                    .onNodeWithText(f.base.getString(R.string.bot_display_name))
                     .assertDoesNotExist()
                 compose
                     .onNodeWithContentDescription(f.base.getString(R.string.nav_settings))

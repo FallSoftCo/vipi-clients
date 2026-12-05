@@ -158,12 +158,12 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
         }
     val passwordFeedback =
         when {
-            !invalidPassword -> R.string.ui_04c8049b72ff
+            !invalidPassword -> R.string.backup_password_guidance
             normalizedPassword.codePointCount(0, normalizedPassword.length) < 12 ->
                 R.string.backup_password_too_short
             normalizedPassword.toByteArray(Charsets.UTF_8).size > 1024 ->
                 R.string.backup_password_too_long
-            else -> R.string.ui_04c8049b72ff
+            else -> R.string.backup_password_guidance
         }
     fun validate(requireConfirmation: Boolean): Boolean {
         invalidPassword = !HistoryBackupCodec.validPassword(password)
@@ -301,7 +301,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.ui_24f13e3dc8e4)) },
+                title = { Text(stringResource(R.string.backup_title)) },
                 navigationIcon = {
                     IconButton(
                         onClick = {
@@ -328,8 +328,8 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
         ) {
             Text(stringResource(R.string.backup_intent), style = MaterialTheme.typography.bodyLarge)
             listOf(
-                    false to stringResource(R.string.ui_6a6965bcf571),
-                    true to stringResource(R.string.ui_beb6c51b9bf6),
+                    false to stringResource(R.string.backup_save_action),
+                    true to stringResource(R.string.backup_restore_action),
                 )
                 .forEach { (restore, label) ->
                     Row(
@@ -373,7 +373,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
                 label = {
                     Text(
                         stringResource(
-                            if (restoring) R.string.ui_3e39703b6e87
+                            if (restoring) R.string.backup_password_label
                             else R.string.backup_new_password
                         )
                     )
@@ -414,7 +414,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
                                 style = MaterialTheme.typography.bodyMedium,
                             )
                     },
-                    label = { Text(stringResource(R.string.ui_d63cd658184e)) },
+                    label = { Text(stringResource(R.string.backup_confirm_password_label)) },
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions =
                         KeyboardOptions(
@@ -456,7 +456,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().testTag("backup-create"),
                 ) {
-                    Text(stringResource(R.string.ui_6a6965bcf571))
+                    Text(stringResource(R.string.backup_save_action))
                 }
             if (restoring)
                 OutlinedButton(
@@ -469,13 +469,13 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
                     enabled = !busy,
                     modifier = Modifier.fillMaxWidth().testTag("backup-open"),
                 ) {
-                    Text(stringResource(R.string.ui_a67f154bcb16))
+                    Text(stringResource(R.string.backup_choose_file_action))
                 }
             if (busy) LinearProgressIndicator(Modifier.fillMaxWidth())
             message?.let { Text(it, style = MaterialTheme.typography.bodyMedium) }
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    stringResource(R.string.ui_bb1fe2470e72),
+                    stringResource(R.string.backup_local_exclusions_note),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             }
@@ -484,7 +484,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
     summary?.let { counts ->
         AlertDialog(
             onDismissRequest = { clearImport() },
-            title = { Text(stringResource(R.string.ui_d42ff6022f50)) },
+            title = { Text(stringResource(R.string.backup_restore_confirm_title)) },
             text = {
                 Text(
                     stringResource(
@@ -547,7 +547,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
                         }
                     }
                 ) {
-                    Text(stringResource(R.string.ui_beb6c51b9bf6))
+                    Text(stringResource(R.string.backup_restore_action))
                 }
             },
         )

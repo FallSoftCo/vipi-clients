@@ -116,11 +116,11 @@ internal fun SecurityNumberSheet(chat: ChatSession, peer: java.util.UUID, dismis
             ) {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
                     Text(
-                        stringResource(R.string.ui_53b6cd2365c7),
+                        stringResource(R.string.security_verify_title),
                         style = MaterialTheme.typography.titleLarge,
                         modifier = Modifier.weight(1f),
                     )
-                    TextButton(onClick = dismiss) { Text(stringResource(R.string.ui_11a6767d5674)) }
+                    TextButton(onClick = dismiss) { Text(stringResource(R.string.action_done)) }
                 }
                 Icon(Icons.Outlined.Lock, null, tint = MaterialTheme.colorScheme.primary)
                 Text(chat.name(peer), style = MaterialTheme.typography.titleMedium)
@@ -128,14 +128,14 @@ internal fun SecurityNumberSheet(chat: ChatSession, peer: java.util.UUID, dismis
                 when {
                     loading -> CircularProgressIndicator()
                     failed -> {
-                        Text(stringResource(R.string.ui_b47e6d6e77c8))
+                        Text(stringResource(R.string.security_details_open_failed))
                         TextButton(onClick = { load() }) {
                             Text(stringResource(R.string.try_again))
                         }
                     }
                     value == null ->
                         Text(
-                            stringResource(R.string.ui_c754691a97ca),
+                            stringResource(R.string.security_exchange_first_prompt),
                             modifier = Modifier.testTag("identity-not-established"),
                         )
                     else -> {
@@ -172,35 +172,35 @@ internal fun SecurityNumberSheet(chat: ChatSession, peer: java.util.UUID, dismis
                         }
                         if (value.verified) {
                             Text(
-                                stringResource(R.string.ui_8ffeaed375d8),
+                                stringResource(R.string.security_verified_status),
                                 modifier = Modifier.testTag("identity-verified"),
                             )
                             TextButton(
                                 onClick = { change(value) },
                                 modifier = Modifier.testTag("identity-clear"),
                             ) {
-                                Text(stringResource(R.string.ui_3446735cfdee))
+                                Text(stringResource(R.string.security_clear_verification))
                             }
                         } else {
                             Text(
-                                stringResource(R.string.ui_8201f9bbb22b),
+                                stringResource(R.string.security_not_compared_status),
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                             Button(
                                 onClick = { change(value) },
                                 modifier = Modifier.fillMaxWidth().testTag("identity-verify"),
                             ) {
-                                Text(stringResource(R.string.ui_b6ec9d55ae3b))
+                                Text(stringResource(R.string.security_mark_verified_action))
                             }
                         }
                         Text(
-                            stringResource(R.string.ui_6151d69d167a),
+                            stringResource(R.string.security_compare_caution),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                         if (changeFailed)
                             Text(
-                                stringResource(R.string.ui_ac6b07b85d0f),
+                                stringResource(R.string.security_verification_save_failed),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         TextButton(
@@ -208,8 +208,9 @@ internal fun SecurityNumberSheet(chat: ChatSession, peer: java.util.UUID, dismis
                             onClick = { requestPeerRecovery() },
                         ) {
                             Text(
-                                if (recoveryBusy) stringResource(R.string.ui_8767b4501794)
-                                else stringResource(R.string.ui_18714cc5a562)
+                                if (recoveryBusy)
+                                    stringResource(R.string.security_checking_encryption)
+                                else stringResource(R.string.security_friend_changed_phone)
                             )
                         }
                         recoveryError?.let { Text(it, style = MaterialTheme.typography.bodySmall) }
@@ -221,7 +222,7 @@ internal fun SecurityNumberSheet(chat: ChatSession, peer: java.util.UUID, dismis
     recovery?.let { candidate ->
         AlertDialog(
             onDismissRequest = { if (!recoveryBusy) recovery = null },
-            title = { Text(stringResource(R.string.ui_84368a0f0b2d)) },
+            title = { Text(stringResource(R.string.security_update_confirm_title)) },
             text = {
                 Column(
                     Modifier.verticalScroll(rememberScrollState()),
@@ -246,7 +247,7 @@ internal fun SecurityNumberSheet(chat: ChatSession, peer: java.util.UUID, dismis
                                 contentDescription = candidateDescription
                             },
                     )
-                    Text(stringResource(R.string.ui_84b61960effd))
+                    Text(stringResource(R.string.security_update_confirm_detail))
                     recoveryError?.let { Text(it) }
                 }
             },
@@ -273,8 +274,8 @@ internal fun SecurityNumberSheet(chat: ChatSession, peer: java.util.UUID, dismis
                     },
                 ) {
                     Text(
-                        if (recoveryBusy) stringResource(R.string.ui_dfe40efe921f)
-                        else stringResource(R.string.ui_8a9877b04214)
+                        if (recoveryBusy) stringResource(R.string.security_updating_status)
+                        else stringResource(R.string.security_use_new_keys_action)
                     )
                 }
             },

@@ -64,7 +64,7 @@ class HistoryBackupUiDeviceTest {
                     .onNodeWithContentDescription(f.base.getString(R.string.nav_settings))
                     .performTouchInput { click() }
                 compose
-                    .onNodeWithText(f.base.getString(R.string.ui_24f13e3dc8e4))
+                    .onNodeWithText(f.base.getString(R.string.backup_title))
                     .performScrollTo()
                     .performTouchInput { click() }
                 compose.onNodeWithTag("backup-create").performScrollTo().assertIsEnabled()
@@ -114,7 +114,7 @@ class HistoryBackupUiDeviceTest {
                 compose.onNodeWithTag("backup-create").assertIsEnabled()
                 f.device.pressBack()
                 compose
-                    .onNodeWithText(f.base.getString(R.string.ui_beb6c51b9bf6))
+                    .onNodeWithText(f.base.getString(R.string.backup_restore_action))
                     .performScrollTo()
                     .performTouchInput { click() }
                 compose.onNodeWithTag("backup-password").performTextReplacement("")

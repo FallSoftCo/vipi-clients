@@ -55,22 +55,28 @@ internal fun NotificationSetup() {
                 .onFailure { unavailable = true }
     }
     if (unavailable)
-        Text(stringResource(R.string.ui_d75c6cdd950a), style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(R.string.notification_open_android_settings_hint),
+            style = MaterialTheme.typography.bodySmall,
+        )
 }
 
 @Composable
 internal fun NotificationPrompt(asked: Boolean, unavailable: Boolean, onClick: () -> Unit) {
     Column {
-        Text(stringResource(R.string.ui_71c971aaf02d), style = MaterialTheme.typography.bodySmall)
+        Text(
+            stringResource(R.string.notification_enable_detail),
+            style = MaterialTheme.typography.bodySmall,
+        )
         TextButton(onClick = onClick) {
             Text(
-                if (asked) stringResource(R.string.ui_63568f0582af)
-                else stringResource(R.string.ui_682be64ae780)
+                if (asked) stringResource(R.string.notification_settings_button)
+                else stringResource(R.string.notification_enable_button)
             )
         }
         if (unavailable)
             Text(
-                stringResource(R.string.ui_d75c6cdd950a),
+                stringResource(R.string.notification_open_android_settings_hint),
                 style = MaterialTheme.typography.bodySmall,
             )
     }

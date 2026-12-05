@@ -72,7 +72,7 @@ internal fun ReplyNotificationCard(
     if (friend == null) {
         if (education.settingsUnavailable)
             Text(
-                stringResource(R.string.ui_d75c6cdd950a),
+                stringResource(R.string.notification_open_android_settings_hint),
                 style = MaterialTheme.typography.bodyLarge,
                 color = MaterialTheme.colorScheme.error,
             )
@@ -132,7 +132,7 @@ internal fun ReplyNotificationCard(
             }
             if (education.settingsUnavailable)
                 Text(
-                    stringResource(R.string.ui_d75c6cdd950a),
+                    stringResource(R.string.notification_open_android_settings_hint),
                     color = MaterialTheme.colorScheme.error,
                 )
         }

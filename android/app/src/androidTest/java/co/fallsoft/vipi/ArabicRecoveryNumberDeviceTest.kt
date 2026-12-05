@@ -147,12 +147,12 @@ class ArabicRecoveryNumberDeviceTest {
                 }
             }
             compose
-                .onNodeWithText(base.getString(R.string.ui_18714cc5a562))
+                .onNodeWithText(base.getString(R.string.security_friend_changed_phone))
                 .performScrollTo()
                 .performClick()
             compose.waitUntil(5000) {
                 compose
-                    .onAllNodesWithText(base.getString(R.string.ui_8a9877b04214))
+                    .onAllNodesWithText(base.getString(R.string.security_use_new_keys_action))
                     .fetchSemanticsNodes()
                     .isNotEmpty()
             }

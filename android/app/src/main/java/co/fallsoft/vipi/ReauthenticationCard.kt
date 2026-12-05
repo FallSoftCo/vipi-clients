@@ -15,8 +15,10 @@ internal fun ReauthenticationCard(
     signIn: (String) -> Unit,
 ) {
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text(stringResource(R.string.ui_0cb9c0cf3bb1))
-        PrimaryButton(stringResource(R.string.ui_51fbe1dc8a73), busy = busy) { signIn(chat.userID) }
+        Text(stringResource(R.string.reauth_reconnect_detail))
+        PrimaryButton(stringResource(R.string.auth_sign_in_again), busy = busy) {
+            signIn(chat.userID)
+        }
         error?.let { Text(it) }
     }
 }

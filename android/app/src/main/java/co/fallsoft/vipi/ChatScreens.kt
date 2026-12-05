@@ -298,9 +298,9 @@ internal fun ProfileSetupScreen(model: VipiModel) {
             name.length <= PROFILE_NAME_MAX_LENGTH &&
             PROFILE_USERNAME_REGEX.matches(username)
 
-    Text(stringResource(R.string.ui_73bee38b06e8), fontSize = 34.sp, lineHeight = 40.sp)
+    Text(stringResource(R.string.profile_setup_heading), fontSize = 34.sp, lineHeight = 40.sp)
     Text(
-        stringResource(R.string.ui_956d8b926f8d),
+        stringResource(R.string.profile_setup_subtitle),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     OutlinedTextField(
@@ -312,7 +312,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
             }
         },
         colors = vipiTextFieldColors(),
-        label = { Text(stringResource(R.string.ui_2c6b2e253c01)) },
+        label = { Text(stringResource(R.string.profile_name_label)) },
         isError = nameError != null,
         supportingText = {
             Row(
@@ -363,7 +363,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
             }
         },
         colors = vipiTextFieldColors(),
-        label = { Text(stringResource(R.string.ui_e3b89e9d33f8)) },
+        label = { Text(stringResource(R.string.profile_username_label)) },
         prefix = { Text("@") },
         isError = usernameFeedback.isError,
         trailingIcon = {
@@ -432,7 +432,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         shape = RoundedCornerShape(16.dp),
     )
     Text(
-        stringResource(R.string.ui_33875a9b79e5),
+        stringResource(R.string.profile_username_guidance),
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
@@ -482,7 +482,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         else Text(stringResource(R.string.continue_action), fontWeight = FontWeight.SemiBold)
     }
     TextButton(onClick = { model.navigate(Screen.DELETE_ACCOUNT) }, enabled = !chat.busy) {
-        Text(stringResource(R.string.ui_a2e20a335700), color = MaterialTheme.colorScheme.error)
+        Text(stringResource(R.string.deletion_action), color = MaterialTheme.colorScheme.error)
     }
 }
 
@@ -1135,7 +1135,7 @@ internal fun FriendConversationScreen(
                             else
                                 Icon(
                                     Icons.Outlined.MoreVert,
-                                    stringResource(R.string.ui_af8a897d2feb),
+                                    stringResource(R.string.chat_options_content_desc),
                                 )
                         }
                         DropdownMenu(options, onDismissRequest = { options = false }) {
@@ -1174,7 +1174,7 @@ internal fun FriendConversationScreen(
                                 },
                             )
                             DropdownMenuItem(
-                                text = { Text(stringResource(R.string.ui_53b6cd2365c7)) },
+                                text = { Text(stringResource(R.string.security_verify_title)) },
                                 onClick = {
                                     options = false
                                     showSecurityNumber = true
@@ -1183,8 +1183,8 @@ internal fun FriendConversationScreen(
                             DropdownMenuItem(
                                 text = {
                                     Text(
-                                        if (blocked) stringResource(R.string.ui_712da63171e0)
-                                        else stringResource(R.string.ui_211d0bb8cf4f)
+                                        if (blocked) stringResource(R.string.chat_unblock_action)
+                                        else stringResource(R.string.chat_block_action)
                                     )
                                 },
                                 onClick = {
@@ -1329,14 +1329,14 @@ internal fun FriendConversationScreen(
                                 onClick = back,
                                 modifier = Modifier.padding(horizontal = 8.dp),
                             ) {
-                                Text(stringResource(R.string.ui_fa3d530cf72d))
+                                Text(stringResource(R.string.device_recovery_connect_action))
                             }
                         if (peer in chat.peersNeedingRecovery)
                             TextButton(
                                 onClick = { showSecurityNumber = true },
                                 modifier = Modifier.padding(horizontal = 8.dp),
                             ) {
-                                Text(stringResource(R.string.ui_38d5b00c27da))
+                                Text(stringResource(R.string.security_review_changed_action))
                             }
                     }
                     if (blocked)
@@ -1345,9 +1345,9 @@ internal fun FriendConversationScreen(
                             horizontalArrangement = Arrangement.Center,
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Text(stringResource(R.string.ui_b1fe736c0809), fontSize = 14.sp)
+                            Text(stringResource(R.string.chat_blocked_banner), fontSize = 14.sp)
                             TextButton(onClick = { confirmBlock = true }, enabled = !blockBusy) {
-                                Text(stringResource(R.string.ui_712da63171e0))
+                                Text(stringResource(R.string.chat_unblock_action))
                             }
                         }
                     else {
@@ -1580,7 +1580,11 @@ internal fun FriendConversationScreen(
                                                                 MaterialTheme.colorScheme.background
                                                         ),
                                                 ) {
-                                                    Text(stringResource(R.string.ui_561a197a2807))
+                                                    Text(
+                                                        stringResource(
+                                                            R.string.chat_earlier_messages
+                                                        )
+                                                    )
                                                 }
                                             if (messages.isEmpty())
                                                 Column(
@@ -1597,11 +1601,13 @@ internal fun FriendConversationScreen(
                                                 ) {
                                                     Icon(Icons.Outlined.Lock, null)
                                                     Text(
-                                                        stringResource(R.string.ui_9bbf916f3af5),
+                                                        stringResource(R.string.chat_empty_title),
                                                         fontWeight = FontWeight.SemiBold,
                                                     )
                                                     Text(
-                                                        stringResource(R.string.ui_48e35bc10280),
+                                                        stringResource(
+                                                            R.string.chat_empty_encrypted_prompt
+                                                        ),
                                                         fontSize = 14.sp,
                                                         color =
                                                             MaterialTheme.colorScheme
@@ -2129,7 +2135,7 @@ internal fun FriendConversationScreen(
                                 ) {
                                     Icon(
                                         Icons.Outlined.ArrowDownward,
-                                        stringResource(R.string.ui_ef32661fdda0),
+                                        stringResource(R.string.chat_jump_to_latest),
                                         modifier = Modifier.size(20.dp),
                                     )
                                     if (newMessagesBelow > 0) {
@@ -2208,13 +2214,13 @@ internal fun FriendConversationScreen(
     reportedMessage?.let { selected ->
         AlertDialog(
             onDismissRequest = { if (!reporting) reportedMessage = null },
-            title = { Text(stringResource(R.string.ui_56dd441b2ba6)) },
+            title = { Text(stringResource(R.string.report_dialog_title)) },
             text = {
                 Column(
                     Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    Text(stringResource(R.string.ui_967b3ede020c))
+                    Text(stringResource(R.string.report_dialog_explanation))
                     Text(selected.text, style = MaterialTheme.typography.bodyMedium)
                     val savedReason = chat.reportReason(selected)
                     listOf(
@@ -2236,7 +2242,7 @@ internal fun FriendConversationScreen(
                         }
                     if (savedReason != null)
                         Text(
-                            stringResource(R.string.ui_70526d2742fe),
+                            stringResource(R.string.report_retry_dedupe_note),
                             style = MaterialTheme.typography.bodySmall,
                         )
                 }
@@ -2262,8 +2268,8 @@ internal fun FriendConversationScreen(
                     },
                 ) {
                     Text(
-                        if (reporting) stringResource(R.string.ui_b8ed5279e897)
-                        else stringResource(R.string.ui_a44d35311325)
+                        if (reporting) stringResource(R.string.chat_sending_status)
+                        else stringResource(R.string.report_send_action)
                     )
                 }
             },
@@ -2288,8 +2294,8 @@ internal fun FriendConversationScreen(
             },
             text = {
                 Text(
-                    if (blocked) stringResource(R.string.ui_25cb0ec8237b)
-                    else stringResource(R.string.ui_817b085ae5a9)
+                    if (blocked) stringResource(R.string.chat_unblock_detail)
+                    else stringResource(R.string.chat_block_detail)
                 )
             },
             dismissButton = {
@@ -2319,8 +2325,8 @@ internal fun FriendConversationScreen(
                     }
                 ) {
                     Text(
-                        if (blocked) stringResource(R.string.ui_712da63171e0)
-                        else stringResource(R.string.ui_211d0bb8cf4f)
+                        if (blocked) stringResource(R.string.chat_unblock_action)
+                        else stringResource(R.string.chat_block_action)
                     )
                 }
             },

@@ -163,7 +163,7 @@ class InboxJourneyDeviceTest {
                         .performScrollTo()
                         .assertIsOff()
                         .assertTextContains(f.base.getString(R.string.settings_message_previews))
-                    val generic = f.base.getString(R.string.ui_3abeae7a3bed)
+                    val generic = f.base.getString(R.string.notification_new_message_body)
                     fun notification(unlocked: Boolean) =
                         PushDelivery.buildNotifications(f.base, f.model.chat!!, unlocked)
                             .single()
@@ -1339,7 +1339,7 @@ class InboxJourneyDeviceTest {
                         .onNodeWithContentDescription(f.base.getString(R.string.nav_settings))
                         .performClick()
                     compose
-                        .onNodeWithText(f.base.getString(R.string.ui_e7cde359a05e))
+                        .onNodeWithText(f.base.getString(R.string.languages_downloads_title))
                         .performScrollTo()
                         .performClick()
                     compose
@@ -1507,7 +1507,7 @@ class InboxJourneyDeviceTest {
                     show(freshMaya)
                     show(otherText)
                     capture("02-two-friends")
-                    val generic = f.base.getString(R.string.ui_3abeae7a3bed)
+                    val generic = f.base.getString(R.string.notification_new_message_body)
                     f.instrumentation.runOnMainSync {
                         for (note in PushDelivery.buildNotifications(f.base, chat, true)) {
                             assertEquals(

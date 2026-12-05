@@ -122,8 +122,8 @@ internal fun LegalNoticesScreen(back: () -> Unit) {
             TopAppBar(
                 title = {
                     Text(
-                        if (selected == null) stringResource(R.string.ui_2a6b4d12ccfb)
-                        else stringResource(R.string.ui_c011d6097bfb)
+                        if (selected == null) stringResource(R.string.licenses_title)
+                        else stringResource(R.string.licenses_section_license)
                     )
                 },
                 navigationIcon = {
@@ -144,7 +144,7 @@ internal fun LegalNoticesScreen(back: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             if (selected == null) {
-                item { Text(stringResource(R.string.ui_cc9317e2ab2e)) }
+                item { Text(stringResource(R.string.licenses_agpl_summary)) }
                 error?.let { item { Text(it) } }
                 items(entries.orEmpty()) { entry ->
                     Text(

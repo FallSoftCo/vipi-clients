@@ -857,7 +857,7 @@ internal class ChatSession(
             checkInboxProtocol()
             provision()
             reload()
-            notice = context.getString(R.string.ui_ea1029db5e5d)
+            notice = context.getString(R.string.device_recovery_connected_notice)
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -1169,7 +1169,7 @@ internal class ChatSession(
         )
         core.keys.confirmRecovery(compared, response)
         peersNeedingRecovery = peersNeedingRecovery - compared.peer
-        notice = context.getString(R.string.ui_5f0f1b251f45)
+        notice = context.getString(R.string.security_encryption_updated_notice)
         reload()
         synchronize()
     }
@@ -1837,7 +1837,7 @@ internal class ChatSession(
                 reload()
             } catch (_: Exception) {
                 lastSyncComplete = false
-                notice = context.getString(R.string.ui_efd4b5d37081)
+                notice = context.getString(R.string.chat_conversations_open_failed)
             }
             syncDone?.complete(Unit)
             syncDone = null
@@ -1875,7 +1875,7 @@ internal class ChatSession(
         keysProvisionedDevice = null
         needsDeviceRecovery = true
         needsReauthentication = false
-        notice = context.getString(R.string.ui_54a04d4e9955)
+        notice = context.getString(R.string.device_moved_elsewhere_notice)
     }
 
     override fun close() {
@@ -2002,38 +2002,44 @@ internal class ChatSession(
                 return context.getString(R.string.media_peer_unavailable)
             if (error is MediaActionFailure) return context.getString(error.label)
             if (error is PhotoTooLarge) return context.getString(R.string.photo_too_large)
-            if (error is PeerIdentityChanged) return context.getString(R.string.ui_2e03fab81b5f)
+            if (error is PeerIdentityChanged)
+                return context.getString(R.string.security_peer_identity_changed_notice)
             if (error is ServiceFailure) {
                 when (error.code) {
                     "username_unavailable",
-                    "username_taken" -> return context.getString(R.string.ui_5cd3939d3b90)
-                    "person_not_found" -> return context.getString(R.string.ui_eb7c5193d2ac)
-                    "invalid_username" -> return context.getString(R.string.ui_5394002806ab)
+                    "username_taken" -> return context.getString(R.string.profile_username_taken)
+                    "person_not_found" -> return context.getString(R.string.chat_username_not_found)
+                    "invalid_username" ->
+                        return context.getString(R.string.profile_username_invalid_short)
                     "invalid_display_name",
                     "display_name_too_long" ->
                         return context.getString(R.string.profile_invalid_display_name)
-                    "own_username" -> return context.getString(R.string.ui_901dc3311d68)
-                    "service_not_available" -> return context.getString(R.string.ui_e1e68ee1cefa)
+                    "own_username" -> return context.getString(R.string.chat_self_username_error)
+                    "service_not_available" ->
+                        return context.getString(R.string.auth_preview_not_enabled)
                     "device_replacement_confirmation_required" ->
-                        return context.getString(R.string.ui_0fac2fda13a5)
+                        return context.getString(R.string.device_recovery_active_elsewhere)
                     "recent_sign_in_required",
                     "sign_in_required",
-                    "device_revoked" -> return context.getString(R.string.ui_77d4347c1125)
+                    "device_revoked" -> return context.getString(R.string.auth_reconnect_required)
                     "recipient_keys_unavailable" ->
-                        return context.getString(R.string.ui_965e47e6fb9e)
-                    "device_not_ready" -> return context.getString(R.string.ui_20b395d8ee06)
-                    "contact_blocked" -> return context.getString(R.string.ui_13dff14c70d6)
-                    "message_expired" -> return context.getString(R.string.ui_6315acd44d88)
+                        return context.getString(R.string.chat_friend_needs_open_vipi)
+                    "device_not_ready" ->
+                        return context.getString(R.string.chat_connect_finish_setup)
+                    "contact_blocked" -> return context.getString(R.string.chat_unblock_to_send)
+                    "message_expired" ->
+                        return context.getString(R.string.chat_message_expired_notice)
                     "recipient_unavailable",
                     "recipient_identity_changed",
                     "message_id_conflict",
                     "invalid_ciphertext",
                     "invalid_ciphertext_size",
-                    "invalid_cipher_type" -> return context.getString(R.string.ui_9e36cb35d1a0)
+                    "invalid_cipher_type" ->
+                        return context.getString(R.string.chat_message_delivery_failed)
                 }
-                if (error.status == 429) return context.getString(R.string.ui_4a144bcc83d9)
+                if (error.status == 429) return context.getString(R.string.chat_rate_limited_notice)
             }
-            return context.getString(R.string.ui_fc3360ba8336)
+            return context.getString(R.string.chat_offline_saved_notice)
         }
     }
 }

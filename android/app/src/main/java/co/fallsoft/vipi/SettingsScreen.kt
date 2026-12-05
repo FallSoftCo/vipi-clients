@@ -83,7 +83,7 @@ internal fun SettingsView(model: VipiModel) {
             InviteFriendButton(model, settings = true)
         }
     }
-    SettingsGroup(stringResource(R.string.ui_339484dc1f78)) {
+    SettingsGroup(stringResource(R.string.settings_section_chats)) {
         LanguageSettingsLink(languageName(model.targetLanguage)) {
             model.navigate(Screen.LANGUAGE_DOWNLOAD)
         }
@@ -97,11 +97,11 @@ internal fun SettingsView(model: VipiModel) {
             model.navigate(Screen.HELP)
         }
         if (profile != null)
-            SettingsAction(stringResource(R.string.ui_24f13e3dc8e4)) {
+            SettingsAction(stringResource(R.string.backup_title)) {
                 model.navigate(Screen.BACKUP)
             }
     }
-    SettingsGroup(stringResource(R.string.ui_3907fa7f8072)) {
+    SettingsGroup(stringResource(R.string.settings_appearance)) {
         SettingsAction(
             stringResource(R.string.settings_theme),
             value = stringResource(appearanceTitle),
@@ -181,13 +181,13 @@ internal fun SettingsView(model: VipiModel) {
                 )
                 Text(
                     if (chat.notificationPreviews) stringResource(R.string.settings_sample_sender)
-                    else stringResource(R.string.ui_0882ca640d5a),
+                    else stringResource(R.string.app_brand_name),
                     style = MaterialTheme.typography.titleMedium,
                 )
                 Text(
                     stringResource(
                         if (chat.notificationPreviews) R.string.settings_sample_message
-                        else R.string.ui_3abeae7a3bed
+                        else R.string.notification_new_message_body
                     ),
                     style = MaterialTheme.typography.bodyMedium,
                 )
@@ -227,9 +227,9 @@ internal fun SettingsView(model: VipiModel) {
             }
         }
         linkError?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-        SettingsAction(stringResource(R.string.ui_2a6b4d12ccfb)) { model.navigate(Screen.LICENSES) }
+        SettingsAction(stringResource(R.string.licenses_title)) { model.navigate(Screen.LICENSES) }
         Text(
-            stringResource(R.string.ui_380f81884c22),
+            stringResource(R.string.settings_maker_credit),
             style = MaterialTheme.typography.bodySmall,
             color = secondary,
         )
@@ -253,7 +253,7 @@ internal fun SettingsView(model: VipiModel) {
                     Text(it, color = MaterialTheme.colorScheme.error)
                 }
             }
-            SettingsAction(stringResource(R.string.ui_a2e20a335700), destructive = true) {
+            SettingsAction(stringResource(R.string.deletion_action), destructive = true) {
                 model.navigate(Screen.DELETE_ACCOUNT)
             }
         }
@@ -349,7 +349,11 @@ private fun SettingsSwitch(
 
 @Composable
 internal fun LanguageSettingsLink(language: String, onClick: () -> Unit) =
-    SettingsAction(stringResource(R.string.ui_e7cde359a05e), value = language, action = onClick)
+    SettingsAction(
+        stringResource(R.string.languages_downloads_title),
+        value = language,
+        action = onClick,
+    )
 
 @Composable
 internal fun InviteFriendButton(model: VipiModel, settings: Boolean = false) {

@@ -1,8 +1,0 @@
-<resources>
-    <string name="invitation_sign_in">ログインして友だちとのチャットを開く</string>
-    <string name="invitation_empty_thread">会話を始めましょう</string>
-    <string name="invitation_unavailable">この招待は利用できません。新しいリンクを友だちに送ってもらってください。</string>
-    <string name="invitation_try_again">招待を開けませんでした。接続を確認して、もう一度お試しください。</string>
-    <string name="invitation_retry">もう一度試す</string>
-    <string name="invitation_share_failed">招待を共有できませんでした。もう一度お試しください。</string>
-</resources>

@@ -22,25 +22,25 @@ internal fun DeleteAccountScreen(onDelete: () -> Unit) {
     var confirm by rememberSaveable { mutableStateOf(false) }
     var error by remember { mutableStateOf<String?>(null) }
     Text(
-        stringResource(R.string.ui_a2e20a335700),
+        stringResource(R.string.deletion_action),
         fontSize = 32.sp,
         modifier = Modifier.semantics { heading() },
     )
-    Text(stringResource(R.string.ui_8def6a81a73d))
+    Text(stringResource(R.string.deletion_screen_summary))
     Text(stringResource(R.string.deletion_fallsoft_retained))
-    Text(stringResource(R.string.ui_fd5e205fa654))
+    Text(stringResource(R.string.deletion_other_copies_remain_note))
     Button(
         onClick = { confirm = true },
         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
     ) {
-        Text(stringResource(R.string.ui_a2e20a335700))
+        Text(stringResource(R.string.deletion_action))
     }
     error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
     if (confirm)
         AlertDialog(
             onDismissRequest = { confirm = false },
-            title = { Text(stringResource(R.string.ui_03fdb0dfc1b8)) },
-            text = { Text(stringResource(R.string.ui_c26d4e55137b)) },
+            title = { Text(stringResource(R.string.deletion_confirm_title)) },
+            text = { Text(stringResource(R.string.deletion_confirm_detail)) },
             dismissButton = {
                 TextButton(onClick = { confirm = false }) {
                     Text(stringResource(R.string.cancel_action))
@@ -59,7 +59,7 @@ internal fun DeleteAccountScreen(onDelete: () -> Unit) {
                     },
                 ) {
                     Text(
-                        stringResource(R.string.ui_a2e20a335700),
+                        stringResource(R.string.deletion_action),
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
@@ -88,9 +88,9 @@ internal fun AccountDeletionProgress(
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
             Text(
-                if (finished) stringResource(R.string.ui_5d670c14e5b1)
-                else if (accepted) stringResource(R.string.ui_33a2ae335a6b)
-                else stringResource(R.string.ui_7ab60595358e),
+                if (finished) stringResource(R.string.deletion_completed_title)
+                else if (accepted) stringResource(R.string.deletion_requested_title)
+                else stringResource(R.string.deletion_screen_title),
                 fontSize = 32.sp,
                 modifier = Modifier.semantics { heading() },
             )
@@ -103,7 +103,7 @@ internal fun AccountDeletionProgress(
             if (deletion.needsSignIn) authentication.error?.let { Text(it) }
             if (deletion.busy) {
                 CircularProgressIndicator()
-                Text(stringResource(R.string.ui_6416c5a47450))
+                Text(stringResource(R.string.deletion_checking_status))
             } else if (finished)
                 Button(
                     onClick = {
@@ -111,7 +111,7 @@ internal fun AccountDeletionProgress(
                         if (!deletion.active) onFinished()
                     }
                 ) {
-                    Text(stringResource(R.string.ui_11a6767d5674))
+                    Text(stringResource(R.string.action_done))
                 }
             else if (!deletion.loadFailed) {
                 if (deletion.needsSignIn && record != null)
@@ -119,12 +119,12 @@ internal fun AccountDeletionProgress(
                         onClick = { authentication.signIn(context, expectedUser = record.userID) },
                         enabled = !authentication.busy,
                     ) {
-                        Text(stringResource(R.string.ui_9d2dbb5de070))
+                        Text(stringResource(R.string.deletion_sign_in_confirm_action))
                     }
                 OutlinedButton(onClick = { scope.launch { deletion.resume() } }) {
                     Text(
-                        if (accepted) stringResource(R.string.ui_69cd3590300a)
-                        else stringResource(R.string.ui_eb55b8291994)
+                        if (accepted) stringResource(R.string.deletion_check_status_action)
+                        else stringResource(R.string.deletion_continue_action)
                     )
                 }
             }
@@ -133,7 +133,7 @@ internal fun AccountDeletionProgress(
                 style = MaterialTheme.typography.bodySmall,
             )
             Text(
-                stringResource(R.string.ui_0cd8734d2fcd),
+                stringResource(R.string.deletion_completed_copies_note),
                 style = MaterialTheme.typography.bodySmall,
             )
         }

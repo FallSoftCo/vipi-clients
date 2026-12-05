@@ -2068,7 +2068,7 @@ class FullMessageJourneyDeviceTest {
                     val exactJournal = durableSources()
                     compose.onNodeWithTag("conversation-options").performTouchInput { click() }
                     compose
-                        .onNodeWithText(f.base.getString(R.string.ui_318655cea4bd))
+                        .onNodeWithText(f.base.getString(R.string.languages_label))
                         .performTouchInput { click() }
                     screen(f, Screen.LANGUAGE_DOWNLOAD)
                     compose

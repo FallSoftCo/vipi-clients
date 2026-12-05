@@ -314,7 +314,7 @@ internal fun TourDownloadNetwork(model: VipiModel) {
         horizontalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Switch(checked = setup.cellular, onCheckedChange = null)
-        Text(stringResource(R.string.ui_115f6d951109))
+        Text(stringResource(R.string.languages_allow_mobile_data))
     }
 }
 

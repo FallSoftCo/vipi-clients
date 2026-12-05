@@ -109,7 +109,7 @@ class RootDeletionJourneyDeviceTest {
                     .containsAlias("co.fallsoft.vipi.messages.$id")
             fun deleteButton() =
                 compose.onNode(
-                    hasText(f.base.getString(R.string.ui_a2e20a335700)) and hasClickAction()
+                    hasText(f.base.getString(R.string.deletion_action)) and hasClickAction()
                 )
             val ownedDirectory = File(f.isolated.noBackupFilesDir, "messages/${services.account}")
             try {
@@ -192,7 +192,7 @@ class RootDeletionJourneyDeviceTest {
                 f.capture("03-fresh-owner-recovers-persisted-deletion-only")
                 complete.set(true)
                 compose
-                    .onNodeWithText(f.base.getString(R.string.ui_eb55b8291994))
+                    .onNodeWithText(f.base.getString(R.string.deletion_continue_action))
                     .performScrollTo()
                     .performTouchInput { click() }
                 compose.waitUntil(10_000) {
@@ -224,7 +224,7 @@ class RootDeletionJourneyDeviceTest {
                 )
                 f.capture("04-confirmed-account-erased-other-account-preserved")
                 compose
-                    .onNodeWithText(f.base.getString(R.string.ui_11a6767d5674))
+                    .onNodeWithText(f.base.getString(R.string.action_done))
                     .performScrollTo()
                     .performTouchInput { click() }
                 screen(Screen.WELCOME)

@@ -183,7 +183,9 @@ internal fun exerciseShortLandscapeComposer(
         }
         val layout = currentLayout()
         if (inputTag == "bot-message-input")
-            compose.onNodeWithText(f.base.getString(R.string.ui_cc39ebccb529)).assertDoesNotExist()
+            compose
+                .onNodeWithText(f.base.getString(R.string.bot_intro_disclaimer))
+                .assertDoesNotExist()
         fun layoutEvidence(value: androidx.compose.ui.text.TextLayoutResult) =
             JSONObject()
                 .put("full_text_style", value.layoutInput.style.toString())

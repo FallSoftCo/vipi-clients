@@ -1,8 +1,0 @@
-<resources>
-    <string name="invitation_sign_in">로그인하여 친구와의 채팅을 여세요</string>
-    <string name="invitation_empty_thread">대화를 시작하세요</string>
-    <string name="invitation_unavailable">이 초대를 사용할 수 없습니다. 친구에게 새 링크를 요청하세요.</string>
-    <string name="invitation_try_again">초대를 열 수 없습니다. 연결을 확인하고 다시 시도하세요.</string>
-    <string name="invitation_retry">다시 시도</string>
-    <string name="invitation_share_failed">초대를 공유할 수 없습니다. 다시 시도하세요.</string>
-</resources>

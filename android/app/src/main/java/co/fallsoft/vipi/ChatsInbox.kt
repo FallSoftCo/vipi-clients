@@ -182,7 +182,7 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                 ) {
                                     if (chat?.busy == true)
                                         Text(
-                                            stringResource(R.string.ui_b68710eee013),
+                                            stringResource(R.string.inbox_connecting),
                                             style = MaterialTheme.typography.titleMedium,
                                         )
                                     Text(
@@ -197,7 +197,7 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                         TextButton(
                                             onClick = { scope.launch { model.activateChats() } }
                                         ) {
-                                            Text(stringResource(R.string.ui_d8b8392e2c54))
+                                            Text(stringResource(R.string.inbox_try_again))
                                         }
                                 }
                             }
@@ -211,7 +211,7 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                         )
                                         Row {
                                             TextButton(onClick = model::retryInvitation) {
-                                                Text(stringResource(R.string.ui_d8b8392e2c54))
+                                                Text(stringResource(R.string.inbox_try_again))
                                             }
                                             TextButton(
                                                 onClick = {
