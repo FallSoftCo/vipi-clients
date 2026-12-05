@@ -283,40 +283,41 @@ import Foundation
 import UIKit
 
 @MainActor struct QualificationGeometryTracker {
-    @inlinable mutating func recordParagraphGeometry(for textView: UITextView) {}
+    @inline(__always) mutating func recordParagraphGeometry(for textView: UITextView) {}
 }
 
 @MainActor enum LiveImmersionQualification {
-    @inlinable static func recordSpeech(_ message: String, spans: [(text: String, language: String)]) {}
-    @inlinable static func recordSpeechActiveWord(messageID: String, sampleTime: Int64, start: Int, length: Int) {}
-    @inlinable static func recordSpeechFileScheduled(
+    @inline(__always) static func recordSpeech(_ message: String, spans: [(text: String, language: String)]) {}
+    @inline(__always) static func recordSpeechActiveWord(messageID: String, sampleTime: Int64, start: Int, length: Int)
+    {}
+    @inline(__always) static func recordSpeechFileScheduled(
         messageID: String, fileName: String, frames: Int64, sampleRate: Double
     ) {}
-    @inlinable static func recordSpeechFilePlayedBack(
+    @inline(__always) static func recordSpeechFilePlayedBack(
         messageID: String, fileName: String, frames: Int64, sampleRate: Double,
         player: AVAudioPlayerNode?, engineRunning: Bool
     ) {}
-    @inlinable static func recordNativeFace(
+    @inline(__always) static func recordNativeFace(
         showingMeaning: Bool, showingNativeScript: Bool, original: String, displayed: String
     ) {}
-    @inlinable static func recordTimelineViewportAndRows(viewport: CGRect, rows: [UUID: CGRect]) {}
-    @inlinable static func recordVisibleGeometry(
+    @inline(__always) static func recordTimelineViewportAndRows(viewport: CGRect, rows: [UUID: CGRect]) {}
+    @inline(__always) static func recordVisibleGeometry(
         viewport: CGRect, incoming: Set<UUID>, outgoing: Set<UUID>, foreground: Bool
     ) {}
-    @inlinable static func recordComposerGeometry(_ frame: CGRect) {}
-    @inlinable static func recordModeSwitch(
+    @inline(__always) static func recordComposerGeometry(_ frame: CGRect) {}
+    @inline(__always) static func recordModeSwitch(
         next: String, followingLatest: Bool, composing: Bool, count: Int, offset: CGFloat, bottomInset: CGFloat
     ) {}
-    @inlinable static func recordLatestScrollCommand(
+    @inline(__always) static func recordLatestScrollCommand(
         reason: String, target: CGFloat, topInset: CGFloat, fallback: CGFloat, leadingInset: CGFloat,
         offset: CGFloat, viewportHeight: CGFloat, bottomInset: CGFloat, followingLatest: Bool, scrolling: Bool
     ) {}
-    @inlinable static func recordViewportChange(
+    @inline(__always) static func recordViewportChange(
         offset: CGFloat, visibleOffset: CGFloat, height: CGFloat, content: CGFloat,
         bottomInset: CGFloat, topInset: CGFloat, followingLatest: Bool, scrolling: Bool,
         userScrolling: Bool, composing: Bool, draftEmpty: Bool
     ) {}
-    @inlinable static func recordTextSizeAnchor(
+    @inline(__always) static func recordTextSizeAnchor(
         messageID: UUID, latest: Bool, actual: CGFloat, desired: CGFloat, delta: CGFloat
     ) {}
 }

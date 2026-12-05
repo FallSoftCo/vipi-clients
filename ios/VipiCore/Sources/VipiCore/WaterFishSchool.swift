@@ -1,15 +1,30 @@
 import Foundation
 
 /// The drawing faces right in its original 640 × 170 coordinate system.
-struct WaterFishPass: Equatable, Sendable {
-    let start, duration, widthFraction, lane, amplitude, arcPhase, tailPhase, tailRate: Double
-    let heading: Double
+public struct WaterFishPass: Equatable, Sendable {
+    public let start, duration, widthFraction, lane, amplitude, arcPhase, tailPhase, tailRate: Double
+    public let heading: Double
 
-    struct Pose {
-        let centerX, centerY, width, tilt, tailAngle: Double
+    public struct Pose: Equatable, Sendable {
+        public let centerX, centerY, width, tilt, tailAngle: Double
     }
 
-    func pose(at time: Double, width viewport: Double, height: Double) -> Pose? {
+    public init(
+        start: Double, duration: Double, widthFraction: Double, lane: Double,
+        amplitude: Double, arcPhase: Double, tailPhase: Double, tailRate: Double, heading: Double
+    ) {
+        self.start = start
+        self.duration = duration
+        self.widthFraction = widthFraction
+        self.lane = lane
+        self.amplitude = amplitude
+        self.arcPhase = arcPhase
+        self.tailPhase = tailPhase
+        self.tailRate = tailRate
+        self.heading = heading
+    }
+
+    public func pose(at time: Double, width viewport: Double, height: Double) -> Pose? {
         let progress = (time - start) / duration
         guard (0...1).contains(progress), viewport > 0, height > 0 else { return nil }
         let width = min(viewport * widthFraction, 350)
@@ -25,13 +40,15 @@ struct WaterFishPass: Equatable, Sendable {
     }
 }
 
-struct WaterFishSchool {
-    static let cycleLength = 92.0
-    let seed: UInt64
+public struct WaterFishSchool: Sendable {
+    public static let cycleLength = 92.0
+    public let seed: UInt64
+
+    public init(seed: UInt64) { self.seed = seed }
 
     /// Build once on entering a cycle. The two opening passes share a brief
     /// crossing, then singles and occasional pairs leave clear water between.
-    func passes(cycle: UInt64) -> [WaterFishPass] {
+    public func passes(cycle: UInt64) -> [WaterFishPass] {
         var state = seed &+ cycle &* 0xD1342543DE82EF95
         func sample() -> Double {
             state &+= 0x9E3779B97F4A7C15
@@ -66,8 +83,8 @@ struct WaterFishSchool {
 /// Both backgrounds follow the same foreground clock. Navigation can briefly
 /// mount both views, so the last visible consumer owns the pause.
 @MainActor
-final class ConversationWaterClock {
-    static let shared = ConversationWaterClock(seed: UInt64.random(in: .min ... .max))
+public final class ConversationWaterClock {
+    public static let shared = ConversationWaterClock(seed: UInt64.random(in: .min ... .max))
     private let school: WaterFishSchool
     private var consumers = 0
     private var runningSince: TimeInterval?
@@ -75,18 +92,18 @@ final class ConversationWaterClock {
     private var cachedCycle: UInt64?
     private var cachedPasses: [WaterFishPass] = []
 
-    init(seed: UInt64) { school = WaterFishSchool(seed: seed) }
+    public init(seed: UInt64) { school = WaterFishSchool(seed: seed) }
 
-    func time(at now: TimeInterval) -> TimeInterval {
+    public func time(at now: TimeInterval) -> TimeInterval {
         accumulated + (runningSince.map { max(0, now - $0) } ?? 0)
     }
 
-    func join(at now: TimeInterval) {
+    public func join(at now: TimeInterval) {
         if consumers == 0 { runningSince = now }
         consumers += 1
     }
 
-    func leave(at now: TimeInterval) {
+    public func leave(at now: TimeInterval) {
         guard consumers > 0 else { return }
         consumers -= 1
         if consumers == 0 {
@@ -95,7 +112,7 @@ final class ConversationWaterClock {
         }
     }
 
-    func frame(at elapsed: TimeInterval) -> (time: Double, passes: [WaterFishPass]) {
+    public func frame(at elapsed: TimeInterval) -> (time: Double, passes: [WaterFishPass]) {
         let cycle = UInt64(elapsed / WaterFishSchool.cycleLength)
         if cachedCycle != cycle {
             cachedPasses = school.passes(cycle: cycle)

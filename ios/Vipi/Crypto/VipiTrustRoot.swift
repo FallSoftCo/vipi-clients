@@ -16,7 +16,8 @@ enum VipiTrustRoot {
 
     static var defaultTrustRoots: [PublicKey] {
         #if DEBUG
-        if let extra = testExtraPublicKeyBase64 ?? ProcessInfo.processInfo.environment["VIPI_TEST_TRUST_ROOT_PUBLIC_KEY"],
+        if let extra = testExtraPublicKeyBase64
+            ?? ProcessInfo.processInfo.environment["VIPI_TEST_TRUST_ROOT_PUBLIC_KEY"],
             let raw = Data(base64Encoded: extra),
             let key = try? PublicKey(raw)
         {

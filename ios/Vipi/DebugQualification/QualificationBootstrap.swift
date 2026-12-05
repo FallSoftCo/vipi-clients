@@ -146,7 +146,7 @@ import SwiftUI
         return Bootstrap(state: state, authentication: authentication, deletion: deletion)
     }
 
-    @inlinable static var shouldIgnoreAuthSessionChange: Bool { false }
+    @inline(__always) static var shouldIgnoreAuthSessionChange: Bool { false }
 
     @ViewBuilder static func rootView(state: AppState) -> some View {
         if state.isAuthenticated {
@@ -160,6 +160,6 @@ import SwiftUI
 }
 
 extension View {
-    @inlinable func qualificationWindowModifiers() -> Self { self }
+    @inline(__always) func qualificationWindowModifiers() -> Self { self }
 }
 #endif

@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 extension ChatSession {
     func recordIdentityChange(_ peer: UUID) throws {

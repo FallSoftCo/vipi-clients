@@ -245,6 +245,9 @@ targets:
     platform: iOS
     sources:
       - path: VipiCryptoTests
+        excludes: [Resources]
+      - path: VipiCryptoTests/Resources/groups-membership-cases.json
+        buildPhase: resources
       - path: ../qa/backup/ascii.vipihistory
         buildPhase: resources
       - path: ../qa/backup/unicode.vipihistory

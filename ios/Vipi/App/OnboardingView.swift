@@ -63,7 +63,10 @@ struct OnboardingView: View {
             }
         }
         .onChange(of: state.invitations.pending?.id, initial: true) { _, invite in
-            if invite != nil { picker = nil; page = MamboPage.name.rawValue }
+            if invite != nil {
+                picker = nil
+                page = MamboPage.name.rawValue
+            }
         }
         .sheet(item: $picker, onDismiss: applyLanguageSelection) { kind in languageSheet(kind) }
         .sheet(isPresented: $accountSheet) {

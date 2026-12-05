@@ -46,8 +46,10 @@ extension View {
 import SwiftUI
 
 extension View {
-    @inlinable func qualificationRowGeometry(messageID: UUID, outgoing: Bool) -> Self { self }
-    @inlinable func qualificationScrollGeometry(composing: Bool) -> Self { self }
-    @inlinable func qualificationPendingPairBinding(autoplay: ChatAutoplay, speech: SpeechPlayback) -> Self { self }
+    @inline(__always) func qualificationRowGeometry(messageID: UUID, outgoing: Bool) -> Self { self }
+    @inline(__always) func qualificationScrollGeometry(composing: Bool) -> Self { self }
+    @inline(__always) func qualificationPendingPairBinding(autoplay: ChatAutoplay, speech: SpeechPlayback) -> Self {
+        self
+    }
 }
 #endif

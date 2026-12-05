@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import SwiftUI
+import VipiCore
 
 struct VipiLanguage: Identifiable, Hashable {
     let id: String

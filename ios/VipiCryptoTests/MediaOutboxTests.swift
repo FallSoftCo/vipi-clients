@@ -38,7 +38,7 @@ import XCTest
             case "/v1/keys": output = try JSONSerialization.data(withJSONObject: ["revision": 1, "remaining": 20])
             case "/v1/sender-certificate":
                 output = try JSONSerialization.data(withJSONObject: [
-                    "certificate": certificateBase64, "expires_ms": certificateExpiresMs,
+                    "certificate": certificateBase64, "expires_ms": certificateExpiresMs
                 ])
             case "/v1/messages/pending": output = Data("{\"messages\":[],\"next_cursor\":null}".utf8)
             case "/v1/media/capability":

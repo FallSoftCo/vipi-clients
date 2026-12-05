@@ -64,7 +64,8 @@ struct NotificationEnvelope: Decodable {
                 let data = try vault.get("incoming", idKey)
             else { throw MessageVault.Failure.invalidRecord }
             let saved = try JSONDecoder().decode(StoredChat.self, from: data)
-            guard saved.envelope.id == id, saved.envelope.sender == targetPeer, saved.envelope.recipient == grant.account
+            guard saved.envelope.id == id, saved.envelope.sender == targetPeer,
+                saved.envelope.recipient == grant.account
             else {
                 throw MessageVault.Failure.invalidRecord
             }
@@ -84,7 +85,8 @@ struct NotificationEnvelope: Decodable {
             let fingerprint = Data(idKey.utf8)
             let repeated = try vault.get("notification-shown", peerKey) == fingerprint
             if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
-            let immersion = try? NotificationImmersion.plan(vault: vault, peer: targetPeer, id: id, original: saved.text)
+            let immersion = try? NotificationImmersion.plan(
+                vault: vault, peer: targetPeer, id: id, original: saved.text)
             return (displaySender, text, repeated, immersion, targetPeer)
         }
     }

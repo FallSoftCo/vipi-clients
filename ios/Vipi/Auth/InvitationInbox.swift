@@ -86,7 +86,8 @@ struct OutgoingInvitation: Codable {
         for draft in stored where draft.account == chat.userID {
             guard isCurrent() else { return }
             do { try await chat.activateInvitation(draft) } catch let error as ServiceFailure
-                where error.status == 404 && error.code == "invite_unavailable" {
+                where error.status == 404 && error.code == "invite_unavailable"
+            {
                 // Expired or already consumed by a previous activation.
             }
             guard isCurrent() else { return }

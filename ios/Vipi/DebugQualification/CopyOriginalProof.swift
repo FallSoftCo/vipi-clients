@@ -60,9 +60,9 @@ extension View {
 import SwiftUI
 
 extension View {
-    @inlinable func copyOriginalProof(context: CopyOriginalContext, autoplay: ChatAutoplay, speech: SpeechPlayback)
-        -> Self
-    {
+    @inline(__always) func copyOriginalProof(
+        context: CopyOriginalContext, autoplay: ChatAutoplay, speech: SpeechPlayback
+    ) -> Self {
         self
     }
 }

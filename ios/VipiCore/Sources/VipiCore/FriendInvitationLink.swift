@@ -1,8 +1,8 @@
 import Foundation
 
 /// An invitation pre-fills a search. Opening it never sends or trusts a message.
-enum FriendInvitationLink {
-    static func username(in url: URL) -> String? {
+public enum FriendInvitationLink {
+    public static func username(in url: URL) -> String? {
         guard url.absoluteString.count <= 160,
             let parts = URLComponents(url: url, resolvingAgainstBaseURL: false),
             parts.user == nil, parts.password == nil, parts.port == nil,

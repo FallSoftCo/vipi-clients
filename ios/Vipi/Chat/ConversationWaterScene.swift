@@ -1,4 +1,5 @@
 import SwiftUI
+import VipiCore
 
 /// Original vector King mackerel, shared with the CSS study. This view is purely
 /// decorative: it never becomes a gesture surface or accessibility element.
