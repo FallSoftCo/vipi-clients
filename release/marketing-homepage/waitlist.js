@@ -1,11 +1,9 @@
 export function initializeWaitlist(i18n = {}) {
   const form = document.getElementById('waitlist-form');
-  if (!form) return;
   const status = document.getElementById('waitlist-status');
   const email = document.getElementById('waitlist-email');
   const consent = document.getElementById('waitlist-consent');
-  const submit = form.querySelector('button[type="submit"]');
-  if (!status || !email || !consent || !submit) return;
+  const submit = form ? form.querySelector('button[type="submit"]') : null;
 
   const copy = {
     savingBtn: 'Saving…',
@@ -133,14 +131,16 @@ export function initializeWaitlist(i18n = {}) {
 
   const campaign = currentCampaign();
   const visitor = visitorId();
-  for (const field of fields) {
-    const input = form.elements.namedItem(field);
-    if (input) input.value = campaign[field] || '';
+  const landingPath = form ? form.elements.namedItem('landing_path') : null;
+  const referrer = form ? form.elements.namedItem('referrer') : null;
+  if (form) {
+    for (const field of fields) {
+      const input = form.elements.namedItem(field);
+      if (input) input.value = campaign[field] || '';
+    }
+    if (landingPath) landingPath.value = campaign.landing_path || trackedPath();
+    if (referrer) referrer.value = campaign.referrer || document.referrer || '';
   }
-  const landingPath = form.elements.namedItem('landing_path');
-  const referrer = form.elements.namedItem('referrer');
-  if (landingPath) landingPath.value = campaign.landing_path || trackedPath();
-  if (referrer) referrer.value = campaign.referrer || document.referrer || '';
 
   function record(event) {
     const body = {
@@ -176,50 +176,52 @@ export function initializeWaitlist(i18n = {}) {
     if (link) record('waitlist_click');
   });
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    status.textContent = '';
-    status.removeAttribute('data-state');
-    if (!form.reportValidity()) return;
+  if (form && status && email && consent && submit) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      status.textContent = '';
+      status.removeAttribute('data-state');
+      if (!form.reportValidity()) return;
 
-    const payload = {};
-    for (const [name, value] of new FormData(form)) payload[name] = value;
-    payload.email = payload.email || email.value.trim();
-    payload.consent = consent.checked ? 'yes' : '';
-    payload.landing_path = campaign.landing_path || trackedPath();
-    payload.referrer = campaign.referrer || document.referrer || '';
-    for (const field of fields) payload[field] = campaign[field] || '';
+      const payload = {};
+      for (const [name, value] of new FormData(form)) payload[name] = value;
+      payload.email = payload.email || email.value.trim();
+      payload.consent = consent.checked ? 'yes' : '';
+      payload.landing_path = campaign.landing_path || trackedPath();
+      payload.referrer = campaign.referrer || document.referrer || '';
+      for (const field of fields) payload[field] = campaign[field] || '';
 
-    const originalLabel = submit.textContent;
-    submit.disabled = true;
-    submit.textContent = copy.savingBtn;
-    email.readOnly = true;
-    status.textContent = copy.savingStatus;
+      const originalLabel = submit.textContent;
+      submit.disabled = true;
+      submit.textContent = copy.savingBtn;
+      email.readOnly = true;
+      status.textContent = copy.savingStatus;
 
-    try {
-      const response = await fetch('/api/waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.ok) {
-        throw new SubmissionError(result.error || copy.errUnavailable);
+      try {
+        const response = await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.ok) {
+          throw new SubmissionError(result.error || copy.errUnavailable);
+        }
+        status.dataset.state = 'success';
+        status.textContent = copy.savedStatus;
+        submit.textContent = copy.savedBtn;
+        consent.disabled = true;
+        record('waitlist_submit_success');
+      } catch (error) {
+        status.dataset.state = 'error';
+        status.textContent = error instanceof SubmissionError ? error.message : copy.errNetwork;
+        submit.disabled = false;
+        submit.textContent = originalLabel;
+        email.readOnly = false;
+        record('waitlist_submit_error');
       }
-      status.dataset.state = 'success';
-      status.textContent = copy.savedStatus;
-      submit.textContent = copy.savedBtn;
-      consent.disabled = true;
-      record('waitlist_submit_success');
-    } catch (error) {
-      status.dataset.state = 'error';
-      status.textContent = error instanceof SubmissionError ? error.message : copy.errNetwork;
-      submit.disabled = false;
-      submit.textContent = originalLabel;
-      email.readOnly = false;
-      record('waitlist_submit_error');
-    }
-  });
+    });
+  }
 
   return { setI18n };
 }

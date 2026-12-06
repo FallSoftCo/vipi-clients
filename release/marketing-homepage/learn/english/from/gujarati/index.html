@@ -20,19 +20,25 @@
     /><meta property="og:url" content="https://mambovipi.app/learn/english/from/gujarati/" />
     <link rel="icon" href="/assets/icon.png?v=bf9e40e6c920" /><link
       rel="stylesheet"
-      href="/style.css?v=d5b057fa9374"
+      href="/style.css?v=d6814d59e374"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=ec33a5ff3e33"
+      href="/demo-conversation.js?v=6f5afe8faaa5"
     /><link
       rel="modulepreload"
-      href="/waitlist.js?v=82ed3a83d189"
-    /><script type="module" src="/app.js?v=33e0f42a70cb"></script>
+      href="/waitlist.js?v=68d52a89a019"
+    /><script type="module" src="/app.js?v=d3395d17b3c1"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
       <symbol id="i-arrow-right" viewBox="0 0 24 24">
         <path d="M4 12h16m-6-6 6 6-6 6"></path>
+      </symbol>
+      <symbol id="i-ios" viewBox="0 0 24 24">
+        <path fill="currentColor" d="M16.365 1.43c0 1.14-.493 2.27-1.177 3.08-.744.9-1.99 1.57-2.987 1.57-.12 0-.23-.02-.3-.03-.01-.06-.04-.22-.04-.39 0-1.15.572-2.27 1.206-2.98.804-.94 2.142-1.64 3.248-1.68.03.13.05.28.05.43zm4.565 15.71c-.03.07-.463 1.58-1.518 3.12-.945 1.34-1.94 2.71-3.43 2.71-1.517 0-1.9-.88-3.63-.88-1.698 0-2.302.91-3.67.91-1.377 0-2.332-1.26-3.428-2.8-1.287-1.82-2.323-4.63-2.323-7.28 0-4.28 2.797-6.55 5.552-6.55 1.448 0 2.675.95 3.6.95.865 0 2.222-1.01 3.902-1.01.613 0 2.886.06 4.374 2.19-.13.09-2.383 1.37-2.383 4.19 0 3.26 2.854 4.42 2.955 4.45z" />
+      </symbol>
+      <symbol id="i-android" viewBox="0 0 24 24">
+        <path fill="currentColor" fill-rule="evenodd" d="M6.95 6.45a.7.7 0 0 1 1.2-.7l1.7 2.95a9.2 9.2 0 0 1 4.3 0l1.7-2.95a.7.7 0 0 1 1.2.7l-1.7 2.93A9.2 9.2 0 0 1 21 18c0 .83-.67 1.5-1.5 1.5h-15C3.67 19.5 3 18.83 3 18a9.2 9.2 0 0 1 5.65-8.62L6.95 6.45zM8.5 14.5a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2zm7 0a1.1 1.1 0 1 0 0 2.2 1.1 1.1 0 0 0 0-2.2z" />
       </symbol>
       <symbol id="i-hand" viewBox="0 0 68 76">
         <g
@@ -166,8 +172,11 @@
               ></div> </section
           ></div>
         </figure>
-          <a class="cta hero-cta" href="#waitlist"
-            ><span data-i18n="cta">લોન્ચ સૂચિમાં જોડાઓ</span>
+          <a class="cta hero-cta" href="#download"
+            ><span class="cta-platforms" aria-hidden="true"
+              ><svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg
+              ><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span
+            ><span data-i18n="cta">ટૂંક સમયમાં</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
@@ -714,42 +723,31 @@
         </div>
       </section>
 
-      <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">
-        <div class="waitlist-intro">
-          <h2 id="waitlist-title" data-i18n="waitlistTitle">Vipi લોન્ચ થાય ત્યારે ઇમેઇલ મેળવો</h2>
-          <p data-i18n="waitlistIntro">iPhone અને Android સૂચિમાં જોડાઓ. મિત્રો સાથે મફતમાં અંગ્રેજી શીખો.</p>
+      <section class="download shell" id="download" aria-labelledby="download-title" data-available="false">
+        <div class="download-intro">
+          <h2 id="download-title" data-i18n="downloadTitle">iOS અને Android માટે ટૂંક સમયમાં આવી રહ્યું છે</h2>
+          <p data-i18n="downloadIntro">મિત્રો સાથે મફતમાં અંગ્રેજી શીખો.</p>
         </div>
-        <form class="waitlist-form" id="waitlist-form" action="/api/waitlist" method="post">
-          <label for="waitlist-email" data-i18n="emailLabel">ઇમેઇલ</label>
-          <input
-            id="waitlist-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            inputmode="email"
-            maxlength="254"
-            required
-          />
-          <label class="waitlist-consent"
-            ><input id="waitlist-consent" name="consent" type="checkbox" value="yes" required />
-            <span data-i18n="consent">મને લોન્ચ ઇમેઇલ અને પ્રારંભિક ઍક્સેસની વિગતો મોકલો. ગમે ત્યારે અનસબ્સ્ક્રાઇબ કરો.</span></label
-          >
-          <input type="hidden" name="landing_path" value="/" />
-          <input type="hidden" name="referrer" value="" />
-          <input type="hidden" name="utm_source" value="" />
-          <input type="hidden" name="utm_medium" value="" />
-          <input type="hidden" name="utm_campaign" value="" />
-          <input type="hidden" name="utm_content" value="" />
-          <input type="hidden" name="utm_term" value="" />
-          <div class="waitlist-hp" aria-hidden="true"
-            ><label
-              >Leave this field empty
-              <input name="website" type="text" tabindex="-1" autocomplete="off" /></label
-          ></div>
-          <button type="submit" data-i18n="submit">લોન્ચ પર જાણ કરો</button>
-          <p class="waitlist-privacy" data-i18n-html="waitlistPrivacy">તમારો ઇમેઇલ ફક્ત Vipi લોન્ચ અપડેટ્સ માટે જ છે. <a href="/website-privacy.html">વેબસાઇટ ગોપનીયતા</a>.</p>
-          <p class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></p>
-        </form>
+        <div class="platform-grid">
+          <div class="platform-card">
+          <span class="platform-icon" aria-hidden="true">
+            <svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg>
+          </span>
+          <div class="platform-copy">
+            <strong class="platform-name">iOS</strong>
+            <span class="platform-meta" data-i18n="iosMeta">App Store · ટૂંક સમયમાં</span>
+          </div>
+          </div>
+          <div class="platform-card">
+          <span class="platform-icon" aria-hidden="true">
+            <svg class="ui-icon" focusable="false"><use href="#i-android" /></svg>
+          </span>
+          <div class="platform-copy">
+            <strong class="platform-name">Android</strong>
+            <span class="platform-meta" data-i18n="androidMeta">Google Play · ટૂંક સમયમાં</span>
+          </div>
+          </div>
+        </div>
       </section>
     </main>
     <footer class="shell"

@@ -8,8 +8,8 @@ import {
   localeUrls,
   pathForPair,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=ec33a5ff3e33';
-import { initializeWaitlist } from './waitlist.js?v=82ed3a83d189';
+} from './demo-conversation.js?v=6f5afe8faaa5';
+import { initializeWaitlist } from './waitlist.js?v=68d52a89a019';
 
 function escapeHtml(text) {
   return String(text)
@@ -1088,7 +1088,7 @@ function computeCopy(pair, loc, isRoot) {
 
   let headline;
   let heroLead;
-  let waitlistIntro;
+  let downloadIntro;
   let shallowDesc;
   let deepDesc;
   let pageTitle;
@@ -1098,23 +1098,23 @@ function computeCopy(pair, loc, isRoot) {
       ? loc.headlineRoot || 'Fluency with friends.'
       : (loc.headlineTpl || 'Learn {target} as you chat.').replace('{target}', to.n);
     heroLead = isRoot ? loc.leadRoot : (loc.leadTpl || '').replaceAll('{target}', to.n);
-    waitlistIntro = isRoot
-      ? loc.waitlistIntroRoot
-      : (loc.waitlistIntroTpl || '').replace('{target}', to.n);
+    downloadIntro = isRoot
+      ? loc.downloadIntroRoot
+      : (loc.downloadIntroTpl || '').replace('{target}', to.n);
     shallowDesc = (loc.shallowDescTpl || '').replace('{target}', to.n);
     deepDesc = (loc.deepDescTpl || '').replaceAll('{target}', to.n);
     pageTitle = isRoot ? 'Vipi — Fluency with friends.' : `Vipi — ${headline}`;
   } else if (toIsEn) {
     headline = loc.headlineEn || `Learn English from ${from.n} as you chat.`;
     heroLead = loc.leadEn || '';
-    waitlistIntro = loc.waitlistIntroEn || '';
+    downloadIntro = loc.downloadIntroEn || '';
     shallowDesc = loc.shallowDescEn || '';
     deepDesc = loc.deepDescEn || '';
     pageTitle = loc.pageTitle || `Vipi — ${headline} (${from.nn} → English)`;
   } else {
     headline = loc.headlineAny || `Learn ${to.n} as you chat.`;
     heroLead = loc.leadAny || '';
-    waitlistIntro = loc.waitlistIntroAny || '';
+    downloadIntro = loc.downloadIntroAny || '';
     shallowDesc = loc.shallowDescAny || '';
     deepDesc = loc.deepDescAny || '';
     pageTitle = `Vipi — ${headline} (${from.nn} → ${to.n})`;
@@ -1142,7 +1142,7 @@ function computeCopy(pair, loc, isRoot) {
     ...loc,
     headline,
     heroLead,
-    waitlistIntro,
+    downloadIntro,
     shallowDesc,
     deepDesc,
     langHeading,

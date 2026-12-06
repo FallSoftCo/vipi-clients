@@ -785,7 +785,7 @@ h2 {
 .learning-copy p,
 .privacy p,
 .languages > p,
-.waitlist-intro p {
+.download-intro p {
   font-size: clamp(1.05rem, 1.52vw, 1.25rem);
   line-height: 1.53;
   color: var(--muted);
@@ -797,7 +797,7 @@ h2 {
   max-width: 100%;
   display: inline-flex;
   align-items: center;
-  gap: 1.25rem;
+  gap: 0.78rem;
   background: var(--cta-bg);
   border: 2px solid var(--cta-bg);
   color: var(--cta-ink);
@@ -807,8 +807,12 @@ h2 {
   font-weight: 700;
   text-decoration: none;
 }
-.cta:hover,
-.waitlist-form button:hover {
+.cta-platforms {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+}
+.cta:hover {
   background: var(--cta-hover);
   border-color: var(--cta-hover);
 }
@@ -885,7 +889,7 @@ h2 {
 .readings-copy p,
 .privacy-copy > p,
 .languages > p,
-.waitlist-intro p {
+.download-intro p {
   margin-top: 0.75rem;
 }
 .mode-grid {
@@ -1840,100 +1844,92 @@ mark {
   color: var(--berry);
   text-decoration: underline;
 }
-.waitlist {
+.download {
   background: var(--waitlist-bg);
   border: 1px solid var(--waitlist-border);
   border-radius: 0.75rem;
   display: grid;
-  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1fr);
-  align-items: start;
-  gap: clamp(1.5rem, 6vw, 5rem);
+  grid-template-columns: minmax(0, 0.85fr) minmax(0, 1.15fr);
+  align-items: center;
+  gap: clamp(1.5rem, 4.5vw, 3.5rem);
   padding: clamp(1.25rem, 4vw, 3.25rem);
   margin-bottom: 2.5rem;
 }
-.waitlist-form {
+.platform-grid {
   display: grid;
-  gap: 0.72rem;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 0.9rem;
+  align-items: stretch;
 }
-.waitlist-form > label:first-child {
-  font-weight: 700;
-}
-.waitlist-form input[type='email'] {
-  width: 100%;
-  min-height: 50px;
-  padding: 0.72rem 0.8rem;
-  border: 2px solid var(--surface-border);
-  border-radius: 0.5rem;
+.platform-card {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  height: 100%;
+  padding: 1rem 1.05rem;
+  border-radius: 0.75rem;
   background: var(--composer-bg);
+  border: 1px solid var(--waitlist-border);
   color: var(--ink);
-  font: inherit;
+  text-decoration: none;
 }
-.waitlist-form input[type='email']:focus-visible,
-.waitlist-form button:focus-visible,
-.waitlist-consent input:focus-visible {
+.platform-card--live {
+  background: var(--cta-bg);
+  border-color: var(--cta-bg);
+  color: var(--cta-ink);
+  transition:
+    background-color 0.15s ease,
+    border-color 0.15s ease;
+}
+.platform-card--live:hover {
+  background: var(--cta-hover);
+  border-color: var(--cta-hover);
+}
+.platform-card--live:focus-visible {
   outline: 3px solid var(--focus);
   outline-offset: 3px;
 }
-.waitlist-consent {
-  display: grid;
-  grid-template-columns: 1.15rem minmax(0, 1fr);
-  gap: 0.55rem;
-  align-items: start;
-  font-size: 0.92rem;
-  line-height: 1.4;
+.platform-icon {
+  flex: none;
+  width: 2.5rem;
+  height: 2.5rem;
+  border-radius: 0.65rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: var(--waitlist-bg);
+  color: var(--ink);
 }
-.waitlist-consent input {
-  width: 1.15rem;
-  height: 1.15rem;
-  margin: 0.15rem 0 0;
-  accent-color: var(--action);
-}
-.waitlist-form button {
-  min-height: 50px;
-  padding: 0.7rem 1rem;
-  border: 2px solid var(--cta-bg);
-  border-radius: 0.5rem;
-  background: var(--cta-bg);
+.platform-card--live .platform-icon {
+  background: rgb(255 255 255 / 0.14);
   color: var(--cta-ink);
-  font:
-    700 1rem / 1.2 Arial,
-    sans-serif;
-  cursor: pointer;
 }
-.waitlist-form button:disabled {
-  cursor: wait;
-  opacity: 0.7;
+.platform-icon .ui-icon {
+  width: 1.4rem;
+  height: 1.4rem;
 }
-.waitlist-privacy {
-  margin: 0;
+.platform-copy {
+  min-width: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.12rem;
+}
+.platform-name {
+  font-size: 1.05rem;
+  line-height: 1.2;
+}
+.platform-meta {
+  font-size: 0.83rem;
+  line-height: 1.3;
   color: var(--muted);
-  font-size: 0.8rem;
-  line-height: 1.42;
 }
-.waitlist-status {
-  min-height: 1.4em;
-  margin: 0;
-  font-size: 0.9rem;
-  font-weight: 700;
-  line-height: 1.35;
+.platform-card--live .platform-meta {
+  color: inherit;
+  opacity: 0.88;
 }
-.waitlist-status[data-state='success'] {
-  color: var(--status-ok);
-}
-.waitlist-status[data-state='error'] {
-  color: var(--status-err);
-}
-.waitlist-hp {
-  position: absolute;
-  inset-block-start: 0;
-  inset-inline-start: 0;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
-  opacity: 0;
-  pointer-events: none;
+.platform-arrow {
+  flex: none;
+  margin-inline-start: auto;
 }
 footer {
   display: flex;
@@ -2053,7 +2049,7 @@ footer nav a {
   .readings,
   .privacy,
   .inspiration,
-  .waitlist {
+  .download {
     grid-template-columns: minmax(0, 1fr);
   }
   .feature-grid {
@@ -2071,6 +2067,9 @@ footer nav a {
   }
 }
 @media (max-width: 38rem) {
+  .platform-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
   .lang-pair {
     display: grid;
     grid-template-columns: auto minmax(0, 1fr);
