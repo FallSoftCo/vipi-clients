@@ -75,7 +75,7 @@ internal object FullMessageReadings {
 
     fun policy(language: String): String =
         listOf(
-                "full-message-readings-4:status-1:full-text-65536:kana-65536:ja-native-span-16384:reading-720896",
+                "full-message-readings-5:indo-aryan-schwa-1:ar-harakat-1:status-1:full-text-65536:kana-65536:ja-native-span-16384:reading-720896",
                 language,
                 if (language == "zh") "${ChineseReadings.POLICY}:${ChineseReadings.DATA_SHA256}"
                 else "native-reader-1",
@@ -216,6 +216,20 @@ internal object FullMessageReadings {
         return output.toString()
     }
 
+    private fun indoAryan(text: String, language: String, protected: List<IntRange>): String {
+        val output = StringBuilder()
+        var offset = 0
+        for (range in protected) {
+            output.append(
+                IndoAryanReadings.resolve(text.substring(offset, range.first), language).reading
+            )
+            output.append(text, range.first, range.last + 1)
+            offset = range.last + 1
+        }
+        output.append(IndoAryanReadings.resolve(text.substring(offset), language).reading)
+        return output.toString()
+    }
+
     private fun complete(text: String?): FullMessageReading =
         when {
             text.isNullOrBlank() ->
@@ -281,6 +295,10 @@ internal object FullMessageReadings {
                     KoreanReadings.resolve(text).pieces.map {
                         (it.startUTF16 until it.endUTF16) to it.rendered
                     }
+                in IndoAryanReadings.supportedLanguages ->
+                    IndoAryanReadings.resolve(text, language).pieces.map {
+                        (it.startUTF16 until it.endUTF16) to it.rendered
+                    }
                 else -> platformAlignment(text, language)
             }
         val result = mutableListOf<PlayingWord>()
@@ -344,6 +362,12 @@ internal object FullMessageReadings {
                         chinese(context)?.resolve(text)?.reading
                             ?: platform(text, "Han-Latin", protected)
                     )
+                "ar" ->
+                    if (!ArabicReadingGuard.isArabicVocalized(text))
+                        FullMessageReading.unavailable(FullMessageReadingFailure.UNRESOLVED)
+                    else complete(platform(text, scriptTransforms.getValue(language), protected))
+                in IndoAryanReadings.supportedLanguages ->
+                    complete(indoAryan(text, language, protected))
                 else -> complete(platform(text, scriptTransforms.getValue(language), protected))
             }
         } catch (cancelled: CancellationException) {

@@ -24,9 +24,15 @@ Mandarin pronunciation data in Vipi’s compiled eSpeak NG dictionary incorporat
 Historical CC-CEDICT notice: https://cc-cedict.org/wiki/start?rev=1324464519
 License: https://creativecommons.org/licenses/by-sa/3.0/
 
-Swahili translation uses Google ML Kit's on-device iOS SDK, pinned by
-Podfile.lock (GoogleMLKit/Translate 8.0.0). Its vendor license and privacy
-manifests remain applicable; this notice does not relicense that SDK.
+Swahili translation and Romanized script identification use Google ML Kit's on-device iOS SDKs, pinned by
+Podfile.lock (GoogleMLKit/Translate 8.0.0 and GoogleMLKit/LanguageID 8.0.0). Their vendor license and privacy
+manifests remain applicable; this notice does not relicense those SDKs.
+
+Offline Romanized (-Latn) script normalization incorporates:
+- AI4Bharat IndicXlit v1.0 (https://github.com/AI4Bharat/IndicXlit), MIT License, Copyright (c) 2022 AI4Bharat,
+  quantized to INT8 CoreML weights alongside Indic word frequency dictionaries.
+- HermitDave FrequencyWords (https://github.com/hermitdave/FrequencyWords), MIT License, Copyright (c) 2016 Hermit Dave,
+  for Slavic, Greek, and Urdu native frequency lexicons.
 
 Complete dependency notice texts, including libsignal's Rust acknowledgments,
 are included in Vipi/ThirdPartyNotices and shown in Settings. CLIENT_SOURCE.md

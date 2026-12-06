@@ -25,7 +25,7 @@ final class SentenceReadingsTests: XCTestCase {
     func testLiveNonRomanFullTextReadingsDoNotNeedAuthoredSentenceMatches() throws {
         for (language, text) in [
             ("zh", "桌子旁边有三本新书。"), ("ja", "駅の近くで新しい本を読みます。"), ("ko", "오늘 새로운 책을 읽어요."),
-            ("ar", "أين محطة القطار الجديدة؟")
+            ("ar", "أَيْنَ مَحَطَّةُ الْقِطَارِ الْجَدِيدَةُ؟")
         ] {
             let result = try XCTUnwrap(FullSentenceReadings.resolve(text, language: language), language)
             XCTAssertFalse(result.text.isEmpty)
@@ -83,14 +83,25 @@ final class SentenceReadingsTests: XCTestCase {
     }
 
     func testActualArabicNativeGuideAcceptsPhoneticModifierLetters() throws {
-        let original = "عربي"
-        let actualNative = try XCTUnwrap(original.applyingTransform(.toLatin, reverse: false))
-        let guide = try XCTUnwrap(FullSentenceReadings.resolve(original, language: "ar"))
+        // Vocalized Arabic (with harakat) produces a valid phonetic reading.
+        let vocalized = "عَرَبِيّ"
+        let actualNative = try XCTUnwrap(vocalized.applyingTransform(.toLatin, reverse: false))
+        let guide = try XCTUnwrap(FullSentenceReadings.resolve(vocalized, language: "ar"))
         XCTAssertEqual(guide.text, actualNative)
         XCTAssertFalse(FullReadingRequirement.needsReading(guide.text))
-        let state = FullSentenceReadings.state(text: original, language: "ar", reading: guide)
+        let state = FullSentenceReadings.state(text: vocalized, language: "ar", reading: guide)
         XCTAssertEqual(state.status, .available)
         XCTAssertNil(state.failure)
+
+        // Unvocalized Arabic abstains cleanly rather than emitting consonant soup.
+        XCTAssertNil(FullSentenceReadings.resolve("عربي", language: "ar"))
+        XCTAssertNil(FullSentenceReadings.resolve("مرحبا كيف حالك", language: "ar"))
+        let unvocalizedDetailed = FullSentenceReadings.resolveDetailed("مرحبا كيف حالك", language: "ar")
+        XCTAssertEqual(unvocalizedDetailed?.failure, .unresolved)
+
+        // Indo-Aryan phonological schwa deletion removes ICU zombie schwas.
+        let hindi = try XCTUnwrap(FullSentenceReadings.resolve("आप कल आना", language: "hi"))
+        XCTAssertEqual(hindi.text, "āp kal ānā")
         let record = XCTAttachment(string: actualNative)
         record.name = "actual-native-Arabic-guide-with-phonetic-modifiers"
         record.lifetime = .keepAlways

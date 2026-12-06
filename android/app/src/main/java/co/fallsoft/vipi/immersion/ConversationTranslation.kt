@@ -48,6 +48,8 @@ internal class ConversationTranslation(
     },
     private val cacheByteLimit: Long = 8L * 1024 * 1024,
     val mode: ImmersionMode = ImmersionMode.NEW_WORD,
+    internal val romanizedNormalizer: RomanizedNormalizer? =
+        RomanizedNormalizer.shared(context.applicationContext),
 ) : AutoCloseable {
     internal val lock = Any()
     internal val readingPolicy = FullMessageReadings.policy(target)

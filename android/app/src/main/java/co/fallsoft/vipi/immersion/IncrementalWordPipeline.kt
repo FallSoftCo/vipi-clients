@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import co.fallsoft.vipi.readings.ArabicReadingGuard
 import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import kotlinx.coroutines.CancellationException
@@ -137,7 +138,8 @@ internal fun ConversationTranslation.markerFor(
                 vocabulary.reference(
                     value.inputLanguage,
                     target,
-                    IncrementalWords.normalized(word.source, value.inputLanguage),
+                    word.vocabularyKey
+                        ?: IncrementalWords.normalized(word.source, value.inputLanguage),
                 ),
             )
         },
@@ -158,14 +160,27 @@ internal fun ConversationTranslation.referencedWords(
         return null
     }
     var end = 0
+    val nonLatinInput = MessageSegmentation.primaryScript(plan.input) != ScriptFamily.LATIN
     val spans =
         plan.words.map { ref ->
             require(ref.start >= end && ref.length > 0 && ref.start + ref.length <= text.length)
             val original = text.substring(ref.start, ref.start + ref.length)
             val word = vocabulary.referenced(ref.wordID, plan.input, target)
-            require(word.key == IncrementalWords.normalized(original, plan.input))
+            val exactNativeMatch = word.key == IncrementalWords.normalized(original, plan.input)
+            val romanizedNativeMatch =
+                nonLatinInput &&
+                    !MessageSegmentation.containsNonLatinLetters(original) &&
+                    MessageSegmentation.containsLetters(word.key, plan.input)
+            require(exactNativeMatch || romanizedNativeMatch)
             end = ref.start + ref.length
-            WordReplacement(ref.start, ref.length, original, word.translation, word.reading)
+            WordReplacement(
+                ref.start,
+                ref.length,
+                original,
+                word.translation,
+                word.reading,
+                vocabularyKey = word.key.takeIf { !exactNativeMatch },
+            )
         }
     if (plan.introducedID != null) require(plan.words.any { it.wordID == plan.introducedID })
     return spans
@@ -178,12 +193,23 @@ internal suspend fun ConversationTranslation.restoreWordPlan(
     val spans =
         referencedWords(text, plan)
             ?: run {
+                val practice =
+                    if (
+                        plan.input == target &&
+                            MessageSegmentation.primaryScript(target) != ScriptFamily.LATIN &&
+                            !MessageSegmentation.containsNonLatinLetters(text)
+                    ) {
+                        RomanizedScriptShield.assess(text, emptyList(), source, target)
+                            ?.takeIf { it.language == target }
+                            ?.let { romanizedNormalizer?.normalize(text, it)?.normalizedText }
+                            ?: text
+                    } else text
                 val meaning =
-                    resolveReverseMeaning(text, meaningLanguage = source, fromLanguage = target)
-                val guide = safeReading(text)
+                    resolveReverseMeaning(practice, meaningLanguage = source, fromLanguage = target)
+                val guide = safeReading(practice)
                 return FullMessageTranslation(
                     text,
-                    text,
+                    practice,
                     meaning,
                     plan.input,
                     target,
@@ -216,6 +242,40 @@ internal suspend fun ConversationTranslation.incrementalMessage(
 ): Pair<FullMessageTranslation, IntroducedWord?> {
     val groups = classifyGroups(text, forcedInput)
     currentCoroutineContext().ensureActive()
+    if (groups.size == 1 && groups.first().inputScript == InputScript.ROMANIZED) {
+        return incrementalRomanizedMessage(id, text, key, mayIntroduce, groups.first())
+    }
+    if (groups.any { it.inputScript == InputScript.ROMANIZED }) {
+        // Mixed multi-sentence containing a Romanized segment: abstain cleanly on Romanized spans
+        // by blocking them from incremental word replacement.
+        val blockedRomanized =
+            groups.filter { it.inputScript == InputScript.ROMANIZED }.map { it.start until it.end }
+        if (groups.all { it.inputScript == InputScript.ROMANIZED }) {
+            return FullMessageTranslation(
+                text,
+                text,
+                text,
+                groups.first().language,
+                target,
+                source,
+                words = emptyList(),
+            ) to null
+        }
+        val input = source
+        val blockedTargetRanges =
+            groups
+                .filter { it.language == target || it.inputScript == InputScript.ROMANIZED }
+                .map { it.start until it.end }
+        return incrementalNativeTokens(
+            id,
+            text,
+            key,
+            mayIntroduce,
+            input,
+            blockedTargetRanges,
+            blockedRomanized,
+        )
+    }
     val input =
         when {
             groups.all { it.language == target } -> target
@@ -229,6 +289,189 @@ internal suspend fun ConversationTranslation.incrementalMessage(
     val blockedTargetRanges =
         if (groups.size > 1) groups.filter { it.language == target }.map { it.start until it.end }
         else emptyList()
+    return incrementalNativeTokens(
+        id,
+        text,
+        key,
+        mayIntroduce,
+        input,
+        blockedTargetRanges,
+        emptyList(),
+    )
+}
+
+private suspend fun ConversationTranslation.incrementalRomanizedMessage(
+    id: String,
+    text: String,
+    key: String,
+    mayIntroduce: Boolean,
+    group: ClassifiedSegmentGroup,
+): Pair<FullMessageTranslation, IntroducedWord?> {
+    val input = group.language
+    val assessment = group.romanizedAssessment
+    val normalized = assessment?.let { romanizedNormalizer?.normalize(text, it) }
+    currentCoroutineContext().ensureActive()
+    if (normalized == null) {
+        // Pedagogical Abstention: commit 0 words, preserve exact authored original.
+        return FullMessageTranslation(
+            text,
+            text,
+            text,
+            input,
+            target,
+            source,
+            words = emptyList(),
+        ) to null
+    }
+    if (input == target) {
+        val meaning =
+            resolveReverseMeaning(
+                normalized.normalizedText,
+                meaningLanguage = source,
+                fromLanguage = target,
+            )
+        return FullMessageTranslation(
+            text,
+            normalized.normalizedText,
+            meaning,
+            target,
+            target,
+            source,
+        ) to null
+    }
+
+    // Native-script vocabulary keys ONLY: never store raw -Latn tokens in IntroducedWords.
+    val nativeTokens =
+        normalized.tokens.filter { !it.isCodeMixLoanword && it.nativeForm.isNotBlank() }
+    val known = mutableMapOf<String, IntroducedWord>()
+    var targetCharacters = 0L
+    var guideCharacters = 0L
+    for (tok in nativeTokens) {
+        val nativeKey = IncrementalWords.normalized(tok.nativeForm, input)
+        if (nativeKey !in known) {
+            vocabulary.word(input, target, nativeKey)?.let {
+                targetCharacters += it.translation.length
+                guideCharacters += (it.reading ?: it.translation).length
+                check(targetCharacters <= 2_097_152L && guideCharacters <= 2_097_152L) {
+                    "Word snapshot exceeds message record capacity"
+                }
+                known[nativeKey] = it
+            }
+        }
+    }
+
+    var addition: IntroducedWord? = null
+    val candidates =
+        nativeTokens
+            .distinctBy { IncrementalWords.normalized(it.nativeForm, input) }
+            .filter { tok ->
+                val nativeKey = IncrementalWords.normalized(tok.nativeForm, input)
+                nativeKey !in known &&
+                    tok.confidenceMargin >= 0.25 &&
+                    romanizedNormalizer?.isPolysemous(input, tok.nativeForm) != true
+            }
+    if (mayIntroduce && candidates.isNotEmpty() && translator.isReady(input, target)) {
+        publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
+        val fullSentenceTarget = runCatching {
+            translateWithBoundedRetry(normalized.normalizedText, input, target).trim()
+        }
+            .getOrNull()
+        currentCoroutineContext().ensureActive()
+        if (
+            fullSentenceTarget != null &&
+                TranslationIntegrityGuard.isValidRomanizedTranslation(
+                    text,
+                    normalized.normalizedText,
+                    fullSentenceTarget,
+                    input,
+                    target,
+                )
+        ) {
+            val start = IncrementalWords.candidateStart(id, candidates.size)
+            for (offset in candidates.indices) {
+                val tok = candidates[(start + offset) % candidates.size]
+                val nativeKey = IncrementalWords.normalized(tok.nativeForm, input)
+                val translated = translateWithBoundedRetry(tok.nativeForm, input, target).trim()
+                currentCoroutineContext().ensureActive()
+                require(translated.toByteArray(Charsets.UTF_8).size <= 2_097_152) {
+                    "Word equivalent exceeds record capacity"
+                }
+                if (
+                    translated.isBlank() ||
+                        IncrementalWords.normalized(translated, input) == nativeKey
+                ) {
+                    continue
+                }
+                // Gate 3: Dual-Translation Context Attestation
+                if (
+                    !TranslationIntegrityGuard.isContextuallyAttested(
+                        translated,
+                        fullSentenceTarget,
+                        target,
+                    )
+                ) {
+                    continue
+                }
+                val guide = safeReading(translated)
+                val allowUnvocalizedArabic =
+                    target == "ar" && !ArabicReadingGuard.isArabicVocalized(translated)
+                if (
+                    guide.status == FullMessageReadingStatus.UNAVAILABLE && !allowUnvocalizedArabic
+                ) {
+                    continue
+                }
+                val word =
+                    IntroducedWord(
+                        input,
+                        target,
+                        nativeKey,
+                        translated,
+                        guide.text,
+                        readingPolicy,
+                    )
+                known[nativeKey] = word
+                addition = word
+                break
+            }
+        }
+    }
+
+    val spans = nativeTokens.mapNotNull { tok ->
+        val nativeKey = IncrementalWords.normalized(tok.nativeForm, input)
+        known[nativeKey]?.let { word ->
+            WordReplacement(
+                tok.start,
+                tok.end - tok.start,
+                tok.raw,
+                word.translation,
+                word.reading,
+                vocabularyKey = nativeKey,
+            )
+        }
+    }
+    var value =
+        FullMessageTranslation(
+            text,
+            WordReplacement.compose(text, spans, reading = false),
+            text,
+            input,
+            target,
+            source,
+            words = spans,
+        )
+    value = refreshWordReading(value)
+    return value to addition
+}
+
+private suspend fun ConversationTranslation.incrementalNativeTokens(
+    id: String,
+    text: String,
+    key: String,
+    mayIntroduce: Boolean,
+    input: String,
+    blockedTargetRanges: List<IntRange>,
+    @Suppress("UNUSED_PARAMETER") blockedRomanizedRanges: List<IntRange>,
+): Pair<FullMessageTranslation, IntroducedWord?> {
     val distinctScripts = MessageSegmentation.hasDistinctScripts(input, target)
     val tokens =
         IncrementalWords.tokens(text, input).filter { token ->
@@ -279,7 +522,9 @@ internal suspend fun ConversationTranslation.incrementalMessage(
         if (translated.isBlank() || IncrementalWords.normalized(translated, input) == token.key)
             continue
         val guide = safeReading(translated)
-        check(guide.status != FullMessageReadingStatus.UNAVAILABLE) {
+        val allowUnvocalizedArabic =
+            target == "ar" && !ArabicReadingGuard.isArabicVocalized(translated)
+        check(guide.status != FullMessageReadingStatus.UNAVAILABLE || allowUnvocalizedArabic) {
             "Required word reading unavailable"
         }
         val word = IntroducedWord(input, target, token.key, translated, guide.text, readingPolicy)
@@ -311,7 +556,15 @@ internal suspend fun ConversationTranslation.incrementalMessage(
     // Only inserted practice text is transliterated; source words and all
     // punctuation remain exactly authored. A policy refresh cannot add words.
     value = refreshWordReading(value)
-    check(value.readingStatus != FullMessageReadingStatus.UNAVAILABLE) {
+    val allUnavailableAreUnvocalizedArabic =
+        target == "ar" &&
+            value.words.orEmpty().all {
+                it.reading != null || !ArabicReadingGuard.isArabicVocalized(it.target)
+            }
+    check(
+        value.readingStatus != FullMessageReadingStatus.UNAVAILABLE ||
+            allUnavailableAreUnvocalizedArabic
+    ) {
         "Required word reading unavailable"
     }
     return value to addition

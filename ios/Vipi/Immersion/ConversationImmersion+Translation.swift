@@ -154,34 +154,92 @@ extension ConversationImmersion {
         let range: Range<String.Index>
         let text: String
         let language: String
+        let inputScript: InputScript
+        let romanizedAssessment: RomanizedAssessment?
+
+        init(
+            range: Range<String.Index>, text: String, language: String,
+            inputScript: InputScript = .native, romanizedAssessment: RomanizedAssessment? = nil
+        ) {
+            self.range = range
+            self.text = text
+            self.language = language
+            self.inputScript = inputScript
+            self.romanizedAssessment = romanizedAssessment
+        }
+    }
+
+    private func romanizedAssessmentForSegment(
+        _ segment: String, detector: MessageLanguage
+    ) async -> RomanizedAssessment? {
+        if customIdentify {
+            if let raw = try? await identify(segment), RomanizedScriptShield.parseExplicitLatnBase(raw) != nil {
+                return RomanizedScriptShield.assess(
+                    segment, rawHypotheses: [(raw, 0.95)], source: pair.source, target: pair.target)
+            }
+            return RomanizedScriptShield.assess(segment, source: pair.source, target: pair.target)
+        }
+        return await detector.assessRomanized(segment, source: pair.source, target: pair.target)
     }
 
     func classifiedGroups(in text: String, forcedInput: String?) async -> [ClassifiedGroup] {
+        let detector = MessageLanguage()
         if let forced = forcedInput {
+            if RomanizedScriptShield.tier(for: forced) != nil,
+                !ScriptKind.containsNonLatinLetters(text),
+                let assessment = RomanizedScriptShield.assess(text, source: pair.source, target: pair.target),
+                assessment.language == forced
+            {
+                return [
+                    ClassifiedGroup(
+                        range: text.startIndex..<text.endIndex, text: text, language: forced,
+                        inputScript: .romanized, romanizedAssessment: assessment)
+                ]
+            }
             return [ClassifiedGroup(range: text.startIndex..<text.endIndex, text: text, language: forced)]
         }
         let spans = MessageLanguage.sentenceSpans(in: text)
-        let detector = MessageLanguage()
         let custom: ((String) async throws -> String?)? = customIdentify ? identify : nil
         if spans.count <= 1 {
+            if let assessment = await romanizedAssessmentForSegment(text, detector: detector) {
+                return [
+                    ClassifiedGroup(
+                        range: text.startIndex..<text.endIndex, text: text, language: assessment.language,
+                        inputScript: .romanized, romanizedAssessment: assessment)
+                ]
+            }
             let lang = await detector.classifySegment(
                 text, source: pair.source, target: pair.target, customIdentify: custom)
             return [ClassifiedGroup(range: text.startIndex..<text.endIndex, text: text, language: lang)]
         }
         var groups: [ClassifiedGroup] = []
         for span in spans {
-            let lang = await detector.classifySegment(
-                span.text, source: pair.source, target: pair.target, customIdentify: custom)
-            if let last = groups.last, last.language == lang {
+            let group: ClassifiedGroup
+            if let assessment = await romanizedAssessmentForSegment(span.text, detector: detector) {
+                group = ClassifiedGroup(
+                    range: span.range, text: span.text, language: assessment.language,
+                    inputScript: .romanized, romanizedAssessment: assessment)
+            } else {
+                let lang = await detector.classifySegment(
+                    span.text, source: pair.source, target: pair.target, customIdentify: custom)
+                group = ClassifiedGroup(range: span.range, text: span.text, language: lang)
+            }
+            if let last = groups.last, last.language == group.language,
+                last.inputScript == .native && group.inputScript == .native
+            {
                 let merged = last.range.lowerBound..<span.range.upperBound
                 groups[groups.count - 1] = ClassifiedGroup(
-                    range: merged, text: String(text[merged]), language: lang)
+                    range: merged, text: String(text[merged]), language: group.language)
             } else {
-                groups.append(ClassifiedGroup(range: span.range, text: span.text, language: lang))
+                groups.append(group)
             }
         }
         if groups.count == 1, let only = groups.first {
-            return [ClassifiedGroup(range: text.startIndex..<text.endIndex, text: text, language: only.language)]
+            return [
+                ClassifiedGroup(
+                    range: text.startIndex..<text.endIndex, text: text, language: only.language,
+                    inputScript: only.inputScript, romanizedAssessment: only.romanizedAssessment)
+            ]
         }
         return groups
     }
@@ -247,6 +305,9 @@ extension ConversationImmersion {
         let groups = await classifiedGroups(in: identity.text, forcedInput: identity.inputLanguage)
         guard valid() else { return nil }
         if groups.count == 1, let single = groups.first {
+            if single.inputScript == .romanized {
+                return await translateRomanizedFullMessage(identity, group: single, active: active)
+            }
             let input =
                 LocalLanguageCatalog.codes.contains(single.language) ? single.language : pair.source
             if input == pair.target {
@@ -305,11 +366,23 @@ extension ConversationImmersion {
             } catch { return fail(.failed, calls: providerCalls) }
         }
 
-        // Mixed multi-sentence message: verify required forward directions up front,
-        // keep pure-target sentences verbatim on the practice face, and reverse-translate them on hold.
+        // Mixed multi-sentence message: normalize Tier 1 Romanized pieces locally, verify
+        // required forward directions up front, keep pure-target sentences verbatim, and abstain
+        // cleanly on Tier 2-4 or OOV Romanized pieces.
+        var normalizedByGroup: [Int: NormalizationResult] = [:]
         var checkedPairs = Set<TranslationPair>()
-        for group in groups {
+        for (idx, group) in groups.enumerated() {
             let groupLang = LocalLanguageCatalog.codes.contains(group.language) ? group.language : pair.source
+            if group.inputScript == .romanized {
+                if let assessment = group.romanizedAssessment,
+                    let norm = RomanizedNormalizer.shared.normalize(group.text, assessment: assessment)
+                {
+                    normalizedByGroup[idx] = norm
+                    guard groupLang != pair.target else { continue }
+                } else {
+                    continue
+                }
+            }
             guard groupLang != pair.target else { continue }
             let direction = TranslationPair(source: groupLang, target: pair.target)
             guard checkedPairs.insert(direction).inserted else { continue }
@@ -329,12 +402,44 @@ extension ConversationImmersion {
         var meaning = ""
         var cursor = identity.text.startIndex
         do {
-            for group in groups {
+            for (idx, group) in groups.enumerated() {
                 let gap = String(identity.text[cursor..<group.range.lowerBound])
                 practice += gap
                 meaning += gap
                 let groupLang = LocalLanguageCatalog.codes.contains(group.language) ? group.language : pair.source
-                if groupLang == pair.target {
+                if group.inputScript == .romanized {
+                    guard let norm = normalizedByGroup[idx] else {
+                        practice += group.text
+                        meaning += group.text
+                        cursor = group.range.upperBound
+                        continue
+                    }
+                    if groupLang == pair.target {
+                        practice += norm.normalizedText
+                        let reversed = await resolveReverseMeaning(
+                            norm.normalizedText, active: active, timeout: fullTranslationTimeout,
+                            priority: visibleTranslations[identity] != nil, valid: valid)
+                        guard valid() else { return nil }
+                        meaning += reversed
+                    } else {
+                        providerCalls += 1
+                        let actual = try await enqueue(
+                            norm.normalizedText, pair: TranslationPair(source: groupLang, target: pair.target),
+                            epoch: active, timeout: fullTranslationTimeout,
+                            priority: visibleTranslations[identity] != nil
+                        ).trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard valid() else { return nil }
+                        if TranslationIntegrityGuard.isValidRomanizedTranslation(
+                            rawOriginal: group.text, normalizedNative: norm.normalizedText, practiceText: actual,
+                            inputLanguage: groupLang, targetLanguage: pair.target)
+                        {
+                            practice += actual
+                        } else {
+                            practice += group.text
+                        }
+                        meaning += group.text
+                    }
+                } else if groupLang == pair.target {
                     practice += group.text
                     let reversed = await resolveReverseMeaning(
                         group.text, active: active, timeout: fullTranslationTimeout,
@@ -411,8 +516,25 @@ extension ConversationImmersion {
             }
             let groups = await classifiedGroups(in: identity.text, forcedInput: identity.inputLanguage)
             guard valid() else { return nil }
+            if groups.count == 1, let single = groups.first, single.inputScript == .romanized {
+                return try await translateRomanizedIncremental(
+                    identity, group: single, active: active, deadline: deadline)
+            }
+            if groups.allSatisfy({ $0.inputScript == .romanized }) {
+                let input =
+                    LocalLanguageCatalog.codes.contains(groups.first?.language ?? "")
+                    ? groups.first!.language : pair.source
+                let value = compose([], input: input, identity: identity)
+                let plan = MessagePlan(originalSHA256: originalHash(identity), input: input, spans: [])
+                try commit(value, plan: plan, introduced: nil, identity: identity)
+                guard valid() else { return nil }
+                remember(value, for: identity)
+                readingRevision += 1
+                lastOutcome = .init(localTranslationCalls: 0)
+                return value
+            }
             let input: String = {
-                if groups.allSatisfy({ $0.language == pair.target }) { return pair.target }
+                if groups.allSatisfy({ $0.language == pair.target && $0.inputScript == .native }) { return pair.target }
                 if groups.count == 1, let single = groups.first {
                     return LocalLanguageCatalog.codes.contains(single.language) ? single.language : pair.source
                 }
@@ -431,7 +553,8 @@ extension ConversationImmersion {
             }
             let blockedTargetRanges: [NSRange] =
                 groups.count > 1
-                ? groups.filter { $0.language == pair.target }.map { NSRange($0.range, in: identity.text) }
+                ? groups.filter { $0.language == pair.target || $0.inputScript == .romanized }
+                    .map { NSRange($0.range, in: identity.text) }
                 : []
             let distinctScripts = ScriptKind.hasDistinctScripts(source: input, target: pair.target)
             let tokens = IncrementalWords.tokens(identity.text, language: input).filter { token in
@@ -492,8 +615,12 @@ extension ConversationImmersion {
                     let state = FullSentenceReadings.state(
                         text: target, language: pair.target, reading: resolved.value, failure: resolved.failure)
                     // A mandatory guide must actually exist before introducing
-                    // the word. A retry keeps the same original message intact.
-                    guard state.status != .unavailable else { throw ProviderError.unavailable }
+                    // the word, except unvocalized Arabic where consonant soup is forbidden.
+                    let allowUnvocalizedArabic =
+                        pair.target == "ar" && !RomanizedScriptShield.isArabicVocalized(target)
+                    guard state.status != .unavailable || allowUnvocalizedArabic else {
+                        throw ProviderError.unavailable
+                    }
                     let word = IntroducedWord(
                         source: input, target: pair.target, key: candidate.key,
                         translation: target, reading: state.status == .available ? resolved.value?.text : nil)

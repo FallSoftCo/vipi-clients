@@ -16,6 +16,8 @@ internal data class ClassifiedSegmentGroup(
     val end: Int,
     val language: String,
     val mixedDistinctScripts: Boolean,
+    val inputScript: InputScript = InputScript.NATIVE,
+    val romanizedAssessment: RomanizedAssessment? = null,
 )
 
 internal suspend fun ConversationTranslation.possibleLanguages(
@@ -29,12 +31,47 @@ internal suspend fun ConversationTranslation.possibleLanguages(
         emptyList()
     }
 
+internal suspend fun ConversationTranslation.possibleRawLanguages(
+    text: String
+): List<Pair<String, Float>> =
+    try {
+        withTimeoutOrNull(2_000) { language.identifyPossibleRaw(text) }.orEmpty()
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        emptyList()
+    }
+
+private fun filterNonLatnHypotheses(raw: List<Pair<String, Float>>): List<Pair<String, Float>> =
+    raw.mapNotNull { (tag, score) ->
+        if (RomanizedScriptShield.parseExplicitLatnBase(tag) != null) null
+        else translationCode(tag)?.let { it to score }
+    }
+
 internal suspend fun ConversationTranslation.classifyGroups(
     text: String,
     forcedInput: String?,
 ): List<ClassifiedSegmentGroup> {
     val allowed = TranslateLanguage.getAllLanguages().toSet()
     if (forcedInput != null) {
+        if (
+            RomanizedScriptShield.tierFor(forcedInput) != null &&
+                !MessageSegmentation.containsNonLatinLetters(text)
+        ) {
+            val assessment = RomanizedScriptShield.assess(text, emptyList(), source, target)
+            if (assessment != null && assessment.language == forcedInput) {
+                return listOf(
+                    ClassifiedSegmentGroup(
+                        0,
+                        text.length,
+                        forcedInput,
+                        mixedDistinctScripts = false,
+                        inputScript = InputScript.ROMANIZED,
+                        romanizedAssessment = assessment,
+                    )
+                )
+            }
+        }
         val mixed =
             MessageSegmentation.hasDistinctScripts(forcedInput, target) &&
                 MessageSegmentation.containsLetters(text, forcedInput) &&
@@ -43,7 +80,21 @@ internal suspend fun ConversationTranslation.classifyGroups(
     }
     val ranges = MessageSegmentation.sentenceRanges(text)
     if (ranges.size <= 1) {
-        val hyps = possibleLanguages(text)
+        val rawHyps = possibleRawLanguages(text)
+        val assessment = RomanizedScriptShield.assess(text, rawHyps, source, target)
+        if (assessment != null) {
+            return listOf(
+                ClassifiedSegmentGroup(
+                    0,
+                    text.length,
+                    assessment.language,
+                    mixedDistinctScripts = false,
+                    inputScript = InputScript.ROMANIZED,
+                    romanizedAssessment = assessment,
+                )
+            )
+        }
+        val hyps = filterNonLatnHypotheses(rawHyps)
         val result =
             MessageSegmentation.classifySegment(
                 text,
@@ -59,41 +110,58 @@ internal suspend fun ConversationTranslation.classifyGroups(
     val groups = mutableListOf<ClassifiedSegmentGroup>()
     for (range in ranges) {
         val segment = text.substring(range.first, range.last + 1)
-        val hyps = possibleLanguages(segment)
-        val result =
-            MessageSegmentation.classifySegment(
-                segment,
-                source,
-                target,
-                hyps,
-                allowedLanguages = allowed,
-                tokenCountProvider = { s, lang -> IncrementalWords.tokens(s, lang).size },
-            )
-        val lang = result.language.takeIf { it in allowed } ?: source
-        val last = groups.lastOrNull()
-        if (last != null && last.language == lang) {
-            groups[groups.lastIndex] =
+        val rawHyps = possibleRawLanguages(segment)
+        val assessment = RomanizedScriptShield.assess(segment, rawHyps, source, target)
+        val group =
+            if (assessment != null) {
                 ClassifiedSegmentGroup(
-                    last.start,
+                    range.first,
                     range.last + 1,
-                    lang,
-                    last.mixedDistinctScripts || result.mixedDistinctScripts,
+                    assessment.language,
+                    mixedDistinctScripts = false,
+                    inputScript = InputScript.ROMANIZED,
+                    romanizedAssessment = assessment,
                 )
-        } else {
-            groups +=
+            } else {
+                val hyps = filterNonLatnHypotheses(rawHyps)
+                val result =
+                    MessageSegmentation.classifySegment(
+                        segment,
+                        source,
+                        target,
+                        hyps,
+                        allowedLanguages = allowed,
+                        tokenCountProvider = { s, lang -> IncrementalWords.tokens(s, lang).size },
+                    )
+                val lang = result.language.takeIf { it in allowed } ?: source
                 ClassifiedSegmentGroup(
                     range.first,
                     range.last + 1,
                     lang,
                     result.mixedDistinctScripts,
                 )
+            }
+        val last = groups.lastOrNull()
+        if (
+            last != null &&
+                last.language == group.language &&
+                last.inputScript == group.inputScript &&
+                last.inputScript == InputScript.NATIVE
+        ) {
+            groups[groups.lastIndex] =
+                ClassifiedSegmentGroup(
+                    last.start,
+                    group.end,
+                    group.language,
+                    last.mixedDistinctScripts || group.mixedDistinctScripts,
+                )
+        } else {
+            groups += group
         }
     }
     if (groups.size == 1) {
         val only = groups.first()
-        return listOf(
-            ClassifiedSegmentGroup(0, text.length, only.language, only.mixedDistinctScripts)
-        )
+        return listOf(only.copy(start = 0, end = text.length))
     }
     return groups
 }

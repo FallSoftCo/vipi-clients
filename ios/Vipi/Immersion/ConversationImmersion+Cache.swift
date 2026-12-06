@@ -74,6 +74,21 @@ extension ConversationImmersion {
     }
     func rebuild(_ plan: MessagePlan, identity: ImmersionRequestIdentity) async throws -> FullMessageTranslation {
         if plan.input == identity.target {
+            if RomanizedScriptShield.tier(for: identity.target) != nil,
+                !ScriptKind.containsNonLatinLetters(identity.text),
+                let assessment = RomanizedScriptShield.assess(
+                    identity.text, source: identity.source, target: identity.target),
+                assessment.language == identity.target,
+                let normalized = RomanizedNormalizer.shared.normalize(identity.text, assessment: assessment)
+            {
+                let meaning = await resolveReverseMeaning(
+                    normalized.normalizedText, active: epoch, timeout: fullTranslationTimeout, priority: false
+                ) { !closed && !Task.isCancelled }
+                let base = FullMessageTranslation(
+                    original: identity.text, practiceText: normalized.normalizedText, meaningText: meaning,
+                    inputLanguage: identity.target, practiceLanguage: identity.target, meaningLanguage: identity.source)
+                return await refreshReading(base, for: identity)
+            }
             return await targetTranslation(for: identity, active: epoch, timeout: fullTranslationTimeout)
         }
         var known: [String: IntroducedWord] = [:]
@@ -84,7 +99,9 @@ extension ConversationImmersion {
             let resolved = await readings.resolveDetailed(text: word.translation, language: identity.target)
             let state = FullSentenceReadings.state(
                 text: word.translation, language: identity.target, reading: resolved.value, failure: resolved.failure)
-            guard state.status != .unavailable else { throw ProviderError.unavailable }
+            let allowUnvocalizedArabic =
+                identity.target == "ar" && !RomanizedScriptShield.isArabicVocalized(word.translation)
+            guard state.status != .unavailable || allowUnvocalizedArabic else { throw ProviderError.unavailable }
             known[span.key] = IntroducedWord(
                 source: word.source, target: word.target, key: word.key,
                 translation: word.translation, reading: state.status == .available ? resolved.value?.text : nil)

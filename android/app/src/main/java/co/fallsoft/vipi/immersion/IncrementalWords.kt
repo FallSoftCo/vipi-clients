@@ -99,6 +99,7 @@ internal data class WordReplacement(
     val source: String,
     val target: String,
     val reading: String? = null,
+    val vocabularyKey: String? = null,
 ) {
     fun json() =
         JSONObject()
@@ -107,6 +108,7 @@ internal data class WordReplacement(
             .put("source", source)
             .put("target", target)
             .put("reading", reading ?: JSONObject.NULL)
+            .apply { if (vocabularyKey != null) put("vocabulary_key", vocabularyKey) }
 
     companion object {
         fun parse(value: JSONObject) =
@@ -116,6 +118,7 @@ internal data class WordReplacement(
                 value.getString("source"),
                 value.getString("target"),
                 value.opt("reading") as? String,
+                value.opt("vocabulary_key") as? String,
             )
 
         fun parse(values: JSONArray): List<WordReplacement> =

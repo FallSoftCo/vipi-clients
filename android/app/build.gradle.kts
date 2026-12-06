@@ -76,8 +76,8 @@ android {
         applicationId = "co.fallsoft.vipi"
         minSdk = 29
         targetSdk = 36
-        versionCode = 42
-        versionName = "1.0.41"
+        versionCode = 43
+        versionName = "1.0.42"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
         buildConfigField("boolean", "GROUPS_QUALIFICATION", "false")
@@ -199,6 +199,17 @@ val stageClientResources =
             include("chinese-ordinary.json")
             into("readings")
         }
+        from("../../data/scriptcore") {
+            include(
+                "indicxlit-encoder.int8.onnx",
+                "indicxlit-decoder.int8.onnx",
+                "indicxlit-vocab.json",
+                "indic-lexicon.tsv.gz",
+                "slavic-greek-lexicon.tsv.gz",
+                "scriptcore-rules.json",
+            )
+            into("scriptcore")
+        }
         from(rootProject.file("LICENSE")) { into("licenses/vipi") }
         from(rootProject.file("NOTICE")) { into("licenses/vipi") }
         into(clientResourceOutput)
@@ -273,6 +284,7 @@ dependencies {
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-play-services:1.10.2")
     implementation("com.google.mlkit:translate:17.0.3")
     implementation("com.google.mlkit:language-id:17.0.6")
+    implementation("com.microsoft.onnxruntime:onnxruntime-android:1.24.3")
     implementation("com.squareup.okhttp3:okhttp:4.12.0")
     implementation("com.workos:workos-android:0.4.0")
     implementation("androidx.browser:browser:1.9.0")

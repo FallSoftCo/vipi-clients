@@ -111,7 +111,14 @@ internal data class FullMessageTranslation(
                         require(
                             it.mode == ImmersionMode.FULL_MESSAGES ||
                                 (it.inputLanguage == it.practiceLanguage &&
-                                    it.practiceText == it.original)
+                                    (it.practiceText == it.original ||
+                                        (!MessageSegmentation.containsNonLatinLetters(
+                                            it.original
+                                        ) &&
+                                            MessageSegmentation.containsLetters(
+                                                it.practiceText,
+                                                it.practiceLanguage,
+                                            ))))
                         )
                 }
         }
@@ -258,6 +265,13 @@ internal interface MessageTranslationLanguage : AutoCloseable {
 
     suspend fun identifyPossible(text: String): List<Pair<String, Float>> =
         listOfNotNull(identify(text)?.let { it to 1.0f })
+
+    /**
+     * Preserves raw BCP-47 tags (including `-Latn` Romanized tags such as `hi-Latn`, `ru-Latn`,
+     * `ar-Latn`) BEFORE canonical base-code stripping so the Romanized script shield can act.
+     */
+    suspend fun identifyPossibleRaw(text: String): List<Pair<String, Float>> =
+        identifyPossible(text)
 }
 
 internal class NativeMessageTranslationLanguage : MessageTranslationLanguage {
@@ -268,7 +282,17 @@ internal class NativeMessageTranslationLanguage : MessageTranslationLanguage {
 
     override suspend fun identify(text: String): String? {
         val code = client.identifyPossibleLanguages(text).await().firstOrNull() ?: return null
+        if (RomanizedScriptShield.parseExplicitLatnBase(code.languageTag) != null) return null
         return if (code.confidence >= 0.8f) translationCode(code.languageTag) else null
+    }
+
+    override suspend fun identifyPossibleRaw(text: String): List<Pair<String, Float>> {
+        return client
+            .identifyPossibleLanguages(text)
+            .await()
+            .filter { it.languageTag != "und" }
+            .sortedByDescending { it.confidence }
+            .map { it.languageTag to it.confidence }
     }
 
     override suspend fun identifyPossible(text: String): List<Pair<String, Float>> {
@@ -276,6 +300,8 @@ internal class NativeMessageTranslationLanguage : MessageTranslationLanguage {
             .identifyPossibleLanguages(text)
             .await()
             .mapNotNull { candidate ->
+                if (RomanizedScriptShield.parseExplicitLatnBase(candidate.languageTag) != null)
+                    return@mapNotNull null
                 translationCode(candidate.languageTag)?.let { it to candidate.confidence }
             }
             .groupBy({ it.first }, { it.second })

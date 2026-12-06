@@ -25,12 +25,20 @@ enum MessageTranslationCache {
         let spans: [Span]
         func validate(original: String, target: String) throws {
             var end = 0
+            let nonLatinInput = RomanizedScriptShield.tier(for: input) != nil
             for span in spans {
                 guard span.start >= end, span.length > 0, span.start <= original.utf16.count,
                     span.length <= original.utf16.count - span.start,
-                    let range = Range(NSRange(location: span.start, length: span.length), in: original),
-                    IncrementalWords.normalized(String(original[range]), language: input) == span.key
+                    let range = Range(NSRange(location: span.start, length: span.length), in: original)
                 else { throw MessageVault.Failure.invalidRecord }
+                let slice = String(original[range])
+                let exactMatch = IncrementalWords.normalized(slice, language: input) == span.key
+                let romanizedNativeMatch =
+                    nonLatinInput
+                    && slice.unicodeScalars.allSatisfy { $0.isASCII }
+                    && !span.key.isEmpty
+                    && span.key.unicodeScalars.contains(where: { !$0.isASCII && CharacterSet.letters.contains($0) })
+                guard exactMatch || romanizedNativeMatch else { throw MessageVault.Failure.invalidRecord }
                 end = span.start + span.length
             }
             guard input != target || spans.isEmpty else { throw MessageVault.Failure.invalidRecord }
@@ -150,6 +158,11 @@ struct NotificationImmersion: Sendable {
             return .init(
                 language: language, original: original, input: plan.input, request: nil, replacements: replacements,
                 cached: nil)
+        }
+        // Never misroute Romanized (-Latn) messages as Indonesian/English inside the 24 MB
+        // notification extension; abstain cleanly so the exact authored original is displayed.
+        if RomanizedScriptShield.assess(original, source: language.source, target: language.target) != nil {
+            return nil
         }
         let tokens = IncrementalWords.tokens(original, language: language.source)
         let detected =

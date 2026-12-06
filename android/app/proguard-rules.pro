@@ -13,3 +13,5 @@
     public boolean isCancelled();
     public void onFrames(int);
 }
+# ONNX Runtime Android JNI looks up classes and native entrypoints reflectively.
+-keep class ai.onnxruntime.** { *; }

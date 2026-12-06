@@ -17,6 +17,16 @@ On-device language identification and full-message translation use Google ML Kit
 Its SDKs and platform-managed model preparation are governed by their respective
 terms; inference runs locally.
 
+Offline Romanized (-Latn) script normalization incorporates:
+- AI4Bharat IndicXlit v1.0 (https://github.com/AI4Bharat/IndicXlit), MIT License,
+  Copyright (c) 2022 AI4Bharat, quantized to INT8 ONNX weights alongside Indic
+  word frequency dictionaries.
+- HermitDave FrequencyWords (https://github.com/hermitdave/FrequencyWords),
+  MIT License, Copyright (c) 2016 Hermit Dave, for Slavic, Greek, and Urdu native
+  frequency lexicons.
+- Microsoft ONNX Runtime Android 1.24.3 (com.microsoft.onnxruntime:onnxruntime-android),
+  MIT License, Copyright (c) Microsoft Corporation.
+
 Offline speech fallback uses eSpeak NG core 699e79690f23e2558d990a3a78b0050745b96932
 (GPL-3.0-or-later), its included Unicode/BSD/Apache components, and Sonic
 9a8d05dc0baa9159fc322dd9905a04e23b161337 (Apache-2.0). Original source, licenses

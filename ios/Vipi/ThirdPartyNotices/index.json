@@ -1363,5 +1363,19 @@
     "file": "license-824f6069c5a59b0c1650d0fb9f8d091866c6019eb761c8e658dfc03f001eabd2.txt",
     "sha256": "824f6069c5a59b0c1650d0fb9f8d091866c6019eb761c8e658dfc03f001eabd2",
     "origin": "Pinned MIT upstream source/exporter retained in qa/immersion/chinese-reading-upstream-r01; exact data/readings/chinese-ordinary.json is bundled, with native port in ChineseFullReading.swift."
+  },
+  {
+    "id": "ai4bharat-indicxlit-v1.0",
+    "title": "AI4Bharat IndicXlit v1.0 (MIT License)",
+    "file": "license-763144522d0515acd475f496d0e0df4e44030688a432e7a21fe46e8a4501188b.txt",
+    "sha256": "763144522d0515acd475f496d0e0df4e44030688a432e7a21fe46e8a4501188b",
+    "origin": "https://raw.githubusercontent.com/AI4Bharat/IndicXlit/master/LICENSE"
+  },
+  {
+    "id": "hermitdave-frequencywords-2018",
+    "title": "HermitDave FrequencyWords 2018 (MIT License)",
+    "file": "license-e08d916cc953f85f7dfa0df530f6d7931f14ce804d053602662d8649b5fac829.txt",
+    "sha256": "e08d916cc953f85f7dfa0df530f6d7931f14ce804d053602662d8649b5fac829",
+    "origin": "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/LICENSE"
   }
 ]

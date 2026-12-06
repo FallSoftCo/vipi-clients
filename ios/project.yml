@@ -22,7 +22,7 @@ settings:
     ENABLE_STRICT_OBJC_MSGSEND: YES
     DEVELOPMENT_TEAM: 3TNL2455JT
     MARKETING_VERSION: '1.0'
-    CURRENT_PROJECT_VERSION: '20'
+    CURRENT_PROJECT_VERSION: '21'
     CODE_SIGN_STYLE: Automatic
     # CocoaPods copies its pinned SDK resource bundles using rsync staging files.
     # This affects build scripts only, not the installed application's sandbox.
@@ -52,6 +52,16 @@ targets:
       - path: ../data/readings/chinese-ordinary.json
         buildPhase: resources
       - path: ../data/tutorial/coffee-lesson.json
+        buildPhase: resources
+      - path: ../data/scriptcore/IndicXlitEncoder.mlpackage
+      - path: ../data/scriptcore/IndicXlitDecoder.mlpackage
+      - path: ../data/scriptcore/indicxlit-vocab.json
+        buildPhase: resources
+      - path: ../data/scriptcore/indic-lexicon.tsv.gz
+        buildPhase: resources
+      - path: ../data/scriptcore/slavic-greek-lexicon.tsv.gz
+        buildPhase: resources
+      - path: ../data/scriptcore/scriptcore-rules.json
         buildPhase: resources
     dependencies:
       - target: VipiClip
@@ -126,6 +136,7 @@ targets:
         UIBackgroundModes: [remote-notification]
     settings:
       base:
+        COREML_CODEGEN_LANGUAGE: None
         PRODUCT_BUNDLE_IDENTIFIER: co.fallsoft.vipi
         CODE_SIGN_ENTITLEMENTS: Vipi/Vipi.entitlements
         VIPI_PUSH_ENVIRONMENT: development
@@ -171,6 +182,7 @@ targets:
           NSAppClipRequestLocationConfirmation: false
     settings:
       base:
+        COREML_CODEGEN_LANGUAGE: None
         PRODUCT_BUNDLE_IDENTIFIER: co.fallsoft.vipi.Clip
         CODE_SIGN_ENTITLEMENTS: VipiClip/VipiClip.entitlements
         ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
@@ -232,6 +244,7 @@ targets:
           NSExtensionPrincipalClass: $(PRODUCT_MODULE_NAME).NotificationService
     settings:
       base:
+        COREML_CODEGEN_LANGUAGE: None
         PRODUCT_BUNDLE_IDENTIFIER: co.fallsoft.vipi.NotificationService
         CODE_SIGN_ENTITLEMENTS: VipiNotificationService/VipiNotificationService.entitlements
         APPLICATION_EXTENSION_API_ONLY: YES

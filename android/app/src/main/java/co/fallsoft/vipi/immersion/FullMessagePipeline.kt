@@ -66,6 +66,9 @@ internal suspend fun ConversationTranslation.fullMessage(
     if (groups.size == 1) {
         val single = groups.first()
         val input = single.language
+        if (single.inputScript == InputScript.ROMANIZED) {
+            return resolveRomanizedFullMessage(text, key, single)
+        }
         if (input == target) {
             val meaning =
                 resolveReverseMeaning(text, meaningLanguage = source, fromLanguage = target)
@@ -100,23 +103,76 @@ internal suspend fun ConversationTranslation.fullMessage(
         )
     }
 
-    // Mixed multi-sentence message: verify forward directions first, keep pure-target
-    // sentences verbatim on the practice face, and reverse-translate them on hold.
-    for (group in groups) {
-        if (group.language != target) ensureDirectionReady(group.language, target)
+    // Mixed multi-sentence message: normalize Tier 1 Romanized pieces locally, verify required
+    // forward directions first, keep pure-target sentences verbatim on the practice face, and
+    // abstain cleanly on Tier 2-4 / unattested Romanized pieces.
+    val normalizedByGroup = HashMap<Int, NormalizationResult?>()
+    for ((idx, group) in groups.withIndex()) {
+        if (group.inputScript == InputScript.ROMANIZED) {
+            val piece = text.substring(group.start, group.end)
+            val norm = group.romanizedAssessment?.let { romanizedNormalizer?.normalize(piece, it) }
+            normalizedByGroup[idx] = norm
+            if (norm != null && group.language != target) {
+                ensureDirectionReady(group.language, target)
+            }
+        } else if (group.language != target) {
+            ensureDirectionReady(group.language, target)
+        }
     }
     publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
     val practiceBuilder = StringBuilder(text.length)
     val meaningBuilder = StringBuilder(text.length)
     var cursor = 0
-    for (group in groups) {
+    for ((idx, group) in groups.withIndex()) {
         if (group.start > cursor) {
             val gap = text.substring(cursor, group.start)
             practiceBuilder.append(gap)
             meaningBuilder.append(gap)
         }
         val piece = text.substring(group.start, group.end)
-        if (group.language == target) {
+        if (group.inputScript == InputScript.ROMANIZED) {
+            val norm = normalizedByGroup[idx]
+            if (norm == null) {
+                // Pedagogical Abstention: preserve exact authored original.
+                practiceBuilder.append(piece)
+                meaningBuilder.append(piece)
+            } else if (group.language == target) {
+                practiceBuilder.append(norm.normalizedText)
+                meaningBuilder.append(
+                    resolveReverseMeaning(
+                        norm.normalizedText,
+                        meaningLanguage = source,
+                        fromLanguage = target,
+                    )
+                )
+            } else {
+                val translated =
+                    translateWithBoundedRetry(norm.normalizedText, group.language, target).trim()
+                if (
+                    TranslationIntegrityGuard.isValidRomanizedTranslation(
+                        piece,
+                        norm.normalizedText,
+                        translated,
+                        group.language,
+                        target,
+                    )
+                ) {
+                    practiceBuilder.append(translated)
+                    meaningBuilder.append(
+                        if (group.language != source && translator.isReady(group.language, source))
+                            resolveReverseMeaning(
+                                norm.normalizedText,
+                                meaningLanguage = source,
+                                fromLanguage = group.language,
+                            )
+                        else piece
+                    )
+                } else {
+                    practiceBuilder.append(piece)
+                    meaningBuilder.append(piece)
+                }
+            }
+        } else if (group.language == target) {
             practiceBuilder.append(piece)
             meaningBuilder.append(
                 resolveReverseMeaning(piece, meaningLanguage = source, fromLanguage = target)
@@ -153,6 +209,87 @@ internal suspend fun ConversationTranslation.fullMessage(
         practice,
         meaning,
         resolvedInput,
+        target,
+        source,
+        mode = ImmersionMode.FULL_MESSAGES,
+    )
+}
+
+private suspend fun ConversationTranslation.resolveRomanizedFullMessage(
+    text: String,
+    key: String,
+    group: ClassifiedSegmentGroup,
+): FullMessageTranslation {
+    val input = group.language
+    val assessment = group.romanizedAssessment
+    val normalized = assessment?.let { romanizedNormalizer?.normalize(text, it) }
+    currentCoroutineContext().ensureActive()
+    if (normalized == null) {
+        // Pedagogical Abstention: never guess or emit unverified translations for Tier 2-4 or OOV.
+        return FullMessageTranslation(
+            text,
+            text,
+            text,
+            input,
+            target,
+            source,
+            mode = ImmersionMode.FULL_MESSAGES,
+        )
+    }
+    if (input == target) {
+        val meaning =
+            resolveReverseMeaning(
+                normalized.normalizedText,
+                meaningLanguage = source,
+                fromLanguage = target,
+            )
+        currentCoroutineContext().ensureActive()
+        return FullMessageTranslation(
+            text,
+            normalized.normalizedText,
+            meaning,
+            target,
+            target,
+            source,
+            mode = ImmersionMode.FULL_MESSAGES,
+        )
+    }
+    ensureDirectionReady(input, target)
+    publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
+    val practice = translateWithBoundedRetry(normalized.normalizedText, input, target).trim()
+    currentCoroutineContext().ensureActive()
+    if (
+        !TranslationIntegrityGuard.isValidRomanizedTranslation(
+            text,
+            normalized.normalizedText,
+            practice,
+            input,
+            target,
+        )
+    ) {
+        return FullMessageTranslation(
+            text,
+            text,
+            text,
+            input,
+            target,
+            source,
+            mode = ImmersionMode.FULL_MESSAGES,
+        )
+    }
+    val meaning =
+        if (input != source && translator.isReady(input, source))
+            resolveReverseMeaning(
+                normalized.normalizedText,
+                meaningLanguage = source,
+                fromLanguage = input,
+            )
+        else text
+    return FullMessageTranslation(
+        text,
+        practice,
+        meaning,
+        input,
         target,
         source,
         mode = ImmersionMode.FULL_MESSAGES,

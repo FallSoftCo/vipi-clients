@@ -1,5 +1,9 @@
 import Foundation
 import NaturalLanguage
+import VipiCore
+#if !targetEnvironment(simulator) && !VIPI_NOTIFICATION_EXTENSION
+@preconcurrency import MLKitLanguageID
+#endif
 
 enum ScriptKind: Hashable {
     case latin, arabic, cyrillic, devanagari, bengali, gujarati, kannada, tamil, telugu, greek, hebrew, georgian,
@@ -106,9 +110,47 @@ struct SentenceSpan {
 /// Native classification is advisory: the caller falls back to the configured
 /// source whenever this device cannot identify short or ambiguous text.
 @MainActor final class MessageLanguage {
+    /// Returns raw BCP-47 language hypotheses (including `-Latn` Romanized tags such as `hi-Latn`,
+    /// `ru-Latn`, `ar-Latn`) from on-device ML Kit LanguageID before any base-code stripping.
+    func identifyRawHypotheses(_ text: String) async -> [(String, Double)] {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, trimmed.utf8.count <= 32_768 else { return [] }
+        #if !targetEnvironment(simulator) && !VIPI_NOTIFICATION_EXTENSION
+        let options = LanguageIdentificationOptions(confidenceThreshold: 0.01)
+        let client = LanguageIdentification.languageIdentification(options: options)
+        return await withCheckedContinuation { continuation in
+            client.identifyPossibleLanguages(for: trimmed) { identified, error in
+                guard error == nil, let identified else {
+                    continuation.resume(returning: [])
+                    return
+                }
+                let mapped: [(String, Double)] =
+                    identified
+                    .filter { $0.languageTag != "und" }
+                    .map { ($0.languageTag, Double($0.confidence)) }
+                    .sorted { $0.1 > $1.1 }
+                continuation.resume(returning: mapped)
+            }
+        }
+        #else
+        return []
+        #endif
+    }
+
+    /// Evaluates whether `text` is Romanized (`-Latn`) using both on-device ML Kit LanguageID
+    /// raw tags and the deterministic `RomanizedScriptShield`.
+    func assessRomanized(_ text: String, source: String, target: String) async -> RomanizedAssessment? {
+        let raw = await identifyRawHypotheses(text)
+        return RomanizedScriptShield.assess(text, rawHypotheses: raw, source: source, target: target)
+    }
+
     func identify(_ text: String, automatic: Bool = false) async throws -> String? {
         try Task.checkCancellation()
         guard !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty, text.utf8.count <= 32_768 else {
+            return nil
+        }
+        let raw = await identifyRawHypotheses(text)
+        if RomanizedScriptShield.assess(text, rawHypotheses: raw) != nil {
             return nil
         }
         let recognizer = NLLanguageRecognizer()

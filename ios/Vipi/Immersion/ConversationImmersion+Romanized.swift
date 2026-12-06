@@ -1,0 +1,292 @@
+import Foundation
+import VipiCore
+
+extension ConversationImmersion {
+    func translateRomanizedFullMessage(
+        _ identity: ImmersionRequestIdentity,
+        group: ClassifiedGroup,
+        active: UUID
+    ) async -> FullMessageTranslation? {
+        func valid() -> Bool {
+            !closed && active == epoch && !Task.isCancelled
+                && identity == self.identity(messageID: identity.messageID, text: identity.text)
+        }
+        func fail(_ phase: Phase, calls: Int) -> FullMessageTranslation? {
+            guard valid() else { return nil }
+            phases[identity] = phase
+            if calls > 0 && phase == .failed { saveFailure(phase, identity: identity) }
+            touchResident(identity)
+            lastOutcome = .init(localTranslationCalls: calls)
+            return nil
+        }
+
+        let input = LocalLanguageCatalog.codes.contains(group.language) ? group.language : pair.source
+        let normalized = group.romanizedAssessment.flatMap {
+            RomanizedNormalizer.shared.normalize(identity.text, assessment: $0)
+        }
+        guard valid() else { return nil }
+
+        // Pedagogical Abstention: Tier 2-4 veto-only or OOV/ambiguous Tier 1 preserves exact original.
+        guard let normalized else {
+            let abstained = FullMessageTranslation(
+                original: identity.text, practiceText: identity.text, meaningText: identity.text,
+                inputLanguage: input, practiceLanguage: pair.target, meaningLanguage: pair.source)
+            guard encodedTranslation(abstained, identity: identity) != nil else { return nil }
+            saveTranslation(abstained, identity: identity)
+            remember(abstained, for: identity)
+            readingRevision += 1
+            lastOutcome = .init(localTranslationCalls: 0)
+            return abstained
+        }
+
+        // Romanized utterance targeting its own language (e.g. hi-Latn in en -> hi):
+        // display authentic native script on the practice face with phonological schwa-deleted guide.
+        if input == pair.target {
+            let meaning = await resolveReverseMeaning(
+                normalized.normalizedText, active: active, timeout: fullTranslationTimeout,
+                priority: visibleTranslations[identity] != nil
+            ) { valid() }
+            guard valid() else { return nil }
+            let base = FullMessageTranslation(
+                original: identity.text, practiceText: normalized.normalizedText, meaningText: meaning,
+                inputLanguage: pair.target, practiceLanguage: pair.target, meaningLanguage: pair.source)
+            let value = await refreshReading(base, for: identity)
+            guard valid(), encodedTranslation(value, identity: identity) != nil else { return nil }
+            saveTranslation(value, identity: identity)
+            remember(value, for: identity)
+            readingRevision += 1
+            lastOutcome = .init(localTranslationCalls: 0)
+            return value
+        }
+
+        let requestedPair = TranslationPair(source: input, target: pair.target)
+        requiredPairs[identity] = requestedPair
+        let observed = await modelStatus(requestedPair)
+        guard valid() else { return nil }
+        availability = observed
+        guard observed == .installed else {
+            if observed == .downloadable, !missingPairs.contains(requestedPair) {
+                missingPairs.append(requestedPair)
+            }
+            return fail(observed == .unsupported ? .unsupported : .needsDownload, calls: 0)
+        }
+
+        var providerCalls = 0
+        do {
+            providerCalls += 1
+            let actual = try await enqueue(
+                normalized.normalizedText, pair: requestedPair, epoch: active, timeout: fullTranslationTimeout,
+                priority: visibleTranslations[identity] != nil
+            ).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard valid() else { return nil }
+
+            // Gate 4: reject empty output or silent copy-through, abstaining cleanly.
+            let accepted =
+                actual.utf8.count <= FullMessageBudget.recordBytes
+                && TranslationIntegrityGuard.isValidRomanizedTranslation(
+                    rawOriginal: identity.text,
+                    normalizedNative: normalized.normalizedText,
+                    practiceText: actual,
+                    inputLanguage: input,
+                    targetLanguage: pair.target)
+            let practice = accepted ? actual : identity.text
+            let base = FullMessageTranslation(
+                original: identity.text, practiceText: practice, meaningText: identity.text,
+                inputLanguage: input, practiceLanguage: pair.target, meaningLanguage: pair.source)
+            let value = await refreshReading(base, for: identity)
+            guard valid(), encodedTranslation(value, identity: identity) != nil else {
+                return fail(.failed, calls: providerCalls)
+            }
+            readingRevision += 1
+            saveTranslation(value, identity: identity)
+            remember(value, for: identity)
+            lastOutcome = .init(localTranslationCalls: providerCalls)
+            return value
+        } catch is CancellationError { return nil } catch ProviderError.cancelled { return nil } catch ProviderError
+            .modelNotReady
+        { return fail(.needsDownload, calls: 0) } catch ProviderError.unsupported {
+            return fail(.unsupported, calls: 0)
+        } catch ProviderError.preparation {
+            return fail(.failed, calls: 0)
+        } catch ProviderError.timedOut {
+            return fail(.timedOut, calls: providerCalls)
+        } catch { return fail(.failed, calls: providerCalls) }
+    }
+
+    func translateRomanizedIncremental(
+        _ identity: ImmersionRequestIdentity,
+        group: ClassifiedGroup,
+        active: UUID,
+        deadline: ContinuousClock.Instant
+    ) async throws -> FullMessageTranslation? {
+        func valid() -> Bool {
+            !closed && active == epoch && !Task.isCancelled
+                && identity == self.identity(messageID: identity.messageID, text: identity.text)
+        }
+
+        let input = LocalLanguageCatalog.codes.contains(group.language) ? group.language : pair.source
+        let normalized = group.romanizedAssessment.flatMap {
+            RomanizedNormalizer.shared.normalize(identity.text, assessment: $0)
+        }
+        guard valid() else { return nil }
+
+        // Pedagogical Abstention: commit 0 words and preserve exact authored original.
+        guard let normalized else {
+            let value = compose([], input: input, identity: identity)
+            let plan = MessagePlan(originalSHA256: originalHash(identity), input: input, spans: [])
+            try commit(value, plan: plan, introduced: nil, identity: identity)
+            guard valid() else { return nil }
+            remember(value, for: identity)
+            readingRevision += 1
+            lastOutcome = .init(localTranslationCalls: 0)
+            return value
+        }
+
+        if input == pair.target {
+            let meaning = await resolveReverseMeaning(
+                normalized.normalizedText, active: active, timeout: fullTranslationTimeout,
+                priority: visibleTranslations[identity] != nil
+            ) { valid() }
+            guard valid() else { return nil }
+            let base = FullMessageTranslation(
+                original: identity.text, practiceText: normalized.normalizedText, meaningText: meaning,
+                inputLanguage: pair.target, practiceLanguage: pair.target, meaningLanguage: pair.source)
+            let value = await refreshReading(base, for: identity)
+            guard valid() else { return nil }
+            try commit(
+                value, plan: MessagePlan(originalSHA256: originalHash(identity), input: input, spans: []),
+                introduced: nil, identity: identity)
+            remember(value, for: identity)
+            readingRevision += 1
+            lastOutcome = .init(localTranslationCalls: 0)
+            return value
+        }
+
+        // Native-script vocabulary keys ONLY: never store raw -Latn tokens in IntroducedWords.
+        let nativeTokens = normalized.tokens.filter { !$0.isCodeMixLoanword && !$0.nativeForm.isEmpty }
+        var known: [String: IntroducedWord] = [:]
+        for tok in nativeTokens {
+            let nativeKey = IncrementalWords.normalized(tok.nativeForm, language: input)
+            if known[nativeKey] == nil,
+                let word = try introducedWords.word(source: input, target: pair.target, key: nativeKey)
+            {
+                known[nativeKey] = word
+            }
+        }
+
+        let allowNew = try !restoredFromHistory(identity)
+        var seenCandidateKeys = Set<String>()
+        let eligible =
+            allowNew
+            ? nativeTokens.filter { tok in
+                let nativeKey = IncrementalWords.normalized(tok.nativeForm, language: input)
+                guard known[nativeKey] == nil,
+                    tok.confidenceMargin >= 0.25,
+                    !RomanizedNormalizer.shared.isPolysemous(language: input, nativeForm: tok.nativeForm),
+                    seenCandidateKeys.insert(nativeKey).inserted
+                else { return false }
+                return true
+            }
+            : []
+
+        var introduced: IntroducedWord?
+        var providerCalls = 0
+        if !eligible.isEmpty {
+            let direction = TranslationPair(source: input, target: pair.target)
+            requiredPairs[identity] = direction
+            let available = await modelStatus(direction)
+            guard valid() else { return nil }
+            availability = available
+            if available == .installed {
+                let remFull = ContinuousClock.now.duration(to: deadline)
+                guard remFull > .zero else { throw ProviderError.timedOut }
+                providerCalls += 1
+                let fullTarget = try? await enqueue(
+                    normalized.normalizedText, pair: direction, epoch: active, timeout: remFull,
+                    priority: visibleTranslations[identity] != nil
+                ).trimmingCharacters(in: .whitespacesAndNewlines)
+                guard valid() else { return nil }
+
+                if let fullTarget,
+                    TranslationIntegrityGuard.isValidRomanizedTranslation(
+                        rawOriginal: identity.text,
+                        normalizedNative: normalized.normalizedText,
+                        practiceText: fullTarget,
+                        inputLanguage: input,
+                        targetLanguage: pair.target)
+                {
+                    let ordered = IncrementalWords.candidates(
+                        eligible.map {
+                            IncrementalWords.Token(
+                                range: NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16),
+                                text: $0.nativeForm,
+                                key: IncrementalWords.normalized($0.nativeForm, language: input),
+                                preferred: true)
+                        },
+                        messageID: identity.messageID)
+                    for candidate in ordered {
+                        let remaining = ContinuousClock.now.duration(to: deadline)
+                        guard remaining > .zero else { throw ProviderError.timedOut }
+                        providerCalls += 1
+                        let translated = try await enqueue(
+                            candidate.text, pair: direction, epoch: active, timeout: remaining,
+                            priority: visibleTranslations[identity] != nil
+                        ).trimmingCharacters(in: .whitespacesAndNewlines)
+                        guard valid() else { return nil }
+                        guard !translated.isEmpty, translated.utf8.count <= FullMessageBudget.recordBytes else {
+                            continue
+                        }
+                        if translated.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(
+                            candidate.text.precomposedStringWithCanonicalMapping) == .orderedSame
+                        {
+                            continue
+                        }
+                        // Gate 3: Dual-Translation Context Attestation
+                        guard
+                            TranslationIntegrityGuard.isContextuallyAttested(
+                                isolatedWordTranslation: translated,
+                                fullSentenceTranslation: fullTarget,
+                                targetLanguage: pair.target)
+                        else { continue }
+
+                        let resolved = await readings.resolveDetailed(text: translated, language: pair.target)
+                        guard valid() else { return nil }
+                        let state = FullSentenceReadings.state(
+                            text: translated, language: pair.target, reading: resolved.value, failure: resolved.failure)
+                        let allowUnvocalizedArabic =
+                            pair.target == "ar" && !RomanizedScriptShield.isArabicVocalized(translated)
+                        guard state.status != .unavailable || allowUnvocalizedArabic else { continue }
+                        let word = IntroducedWord(
+                            source: input, target: pair.target, key: candidate.key,
+                            translation: translated, reading: state.status == .available ? resolved.value?.text : nil)
+                        known[candidate.key] = word
+                        introduced = word
+                        break
+                    }
+                }
+            }
+        }
+
+        let words: [WordReplacement] = nativeTokens.compactMap { tok in
+            let nativeKey = IncrementalWords.normalized(tok.nativeForm, language: input)
+            guard let word = known[nativeKey] else { return nil }
+            return .init(
+                start: tok.startUTF16, length: tok.endUTF16 - tok.startUTF16, source: tok.raw,
+                target: word.translation, reading: word.reading)
+        }
+        let spans: [MessagePlan.Span] = nativeTokens.compactMap { tok in
+            let nativeKey = IncrementalWords.normalized(tok.nativeForm, language: input)
+            guard known[nativeKey] != nil else { return nil }
+            return .init(start: tok.startUTF16, length: tok.endUTF16 - tok.startUTF16, key: nativeKey)
+        }
+        let value = compose(words, input: input, identity: identity)
+        let plan = MessagePlan(originalSHA256: originalHash(identity), input: input, spans: spans)
+        guard valid() else { return nil }
+        try commit(value, plan: plan, introduced: introduced, identity: identity)
+        guard valid() else { return nil }
+        remember(value, for: identity)
+        readingRevision += 1
+        lastOutcome = .init(localTranslationCalls: providerCalls)
+        return value
+    }
+}

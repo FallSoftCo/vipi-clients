@@ -1,0 +1,46 @@
+{
+  "schema": 1,
+  "license": "MIT (upstream models and frequency lexicons); AGPL-3.0-or-later (Vipi rules)",
+  "files": {
+    "indicxlit-encoder.int8.onnx": {
+      "bytes": 5008318,
+      "sha256": "41ff200fb15e3a323eb5fbf81e5844415aea10f0097dc076300a0b5da5ad98c8",
+      "source": "AI4Bharat/IndicXlit v1.0 (MIT License), dynamic INT8 quantized opset-17 ONNX encoder"
+    },
+    "indicxlit-decoder.int8.onnx": {
+      "bytes": 7123530,
+      "sha256": "a9d379e06b7607f67d1b2d33bd0f8503c616bee7138f197aef70997744f6294b",
+      "source": "AI4Bharat/IndicXlit v1.0 (MIT License), dynamic INT8 quantized opset-17 ONNX decoder"
+    },
+    "indicxlit-vocab.json": {
+      "bytes": 5449,
+      "sha256": "a9a3c134239b34d9f62586024fb7f866a33fa27a96410e6535510696156d77b9",
+      "source": "AI4Bharat/IndicXlit v1.0 (MIT License), character vocabulary and language token IDs"
+    },
+    "indic-lexicon.tsv.gz": {
+      "bytes": 1175757,
+      "sha256": "ef343e39a3266e97e345290e70ac50ca5f61e262a8a2cd612550501005a3efce",
+      "source": "AI4Bharat/IndicXlit v1.0 word_prob_dicts (MIT License) for hi/mr/bn/gu/ta/te/kn; hermitdave/FrequencyWords 2018 ur_full (MIT License) for ur"
+    },
+    "slavic-greek-lexicon.tsv.gz": {
+      "bytes": 511088,
+      "sha256": "e7115c997e373dd0589d0d31d2d7985385941ec31796bef53ababb5b1e107ae4",
+      "source": "hermitdave/FrequencyWords 2018 (MIT License) for ru/uk/bg/el/mk"
+    },
+    "scriptcore-rules.json": {
+      "bytes": 7370,
+      "sha256": "96421d9b2706e32a184d8f4bd390a74d5bb371fcd5fec02d3fb18ea234b02e76",
+      "source": "Vipi local pedagogical disambiguation, polysemy context-requirement, and code-mix rules"
+    },
+    "IndicXlitEncoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin": {
+      "bytes": 4845056,
+      "sha256": "b9fa421a62f5b283d215c77162b30013a8a3ab38da8fa1c251452b1c90a510b4",
+      "source": "AI4Bharat/IndicXlit v1.0 (MIT License), INT8 CoreML MLProgram encoder weights"
+    },
+    "IndicXlitDecoder.mlpackage/Data/com.apple.CoreML/weights/weight.bin": {
+      "bytes": 6862220,
+      "sha256": "0e91e4deca8a274d88ee6438d8203990108c51935741cc68ec8de6bb9346cfc6",
+      "source": "AI4Bharat/IndicXlit v1.0 (MIT License), INT8 CoreML MLProgram decoder weights"
+    }
+  }
+}

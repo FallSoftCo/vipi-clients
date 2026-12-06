@@ -63,6 +63,20 @@
       "asset": "legal/upstream/pinyin-pro-3.29.5-LICENSE.txt",
       "sha256": "824f6069c5a59b0c1650d0fb9f8d091866c6019eb761c8e658dfc03f001eabd2",
       "bytes": 1070
+    },
+    {
+      "coordinate": "ai4bharat:indicxlit:v1.0",
+      "url": "https://raw.githubusercontent.com/AI4Bharat/IndicXlit/master/LICENSE",
+      "asset": "legal/upstream/ai4bharat-indicxlit-v1.0-LICENSE.txt",
+      "sha256": "763144522d0515acd475f496d0e0df4e44030688a432e7a21fe46e8a4501188b",
+      "bytes": 1067
+    },
+    {
+      "coordinate": "hermitdave:FrequencyWords:2018",
+      "url": "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/LICENSE",
+      "asset": "legal/upstream/hermitdave-frequencywords-2018-LICENSE.txt",
+      "sha256": "e08d916cc953f85f7dfa0df530f6d7931f14ce804d053602662d8649b5fac829",
+      "bytes": 1068
     }
   ]
 }

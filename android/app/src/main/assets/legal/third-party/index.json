@@ -1130,6 +1130,13 @@
       ]
     },
     {
+      "coordinate": "com.android.installreferrer:installreferrer:2.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "7112e592c429949787c168c5ac62721144a73b649050684557fdbdba5dd3b66a",
+      "notices": []
+    },
+    {
       "coordinate": "com.atilika.kuromoji:kuromoji-core:0.9.0",
       "classifier": null,
       "type": "jar",
@@ -1308,6 +1315,58 @@
           "asset": "legal/third-party/texts/ce8b3284215b312d3aaeb2ca73228b1b52557ca5151bd8725b47e11a707ccf77.txt",
           "sha256": "ce8b3284215b312d3aaeb2ca73228b1b52557ca5151bd8725b47e11a707ccf77",
           "bytes": 331345
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.android.play:core-common:2.0.4",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "36400824014fc61d9379b13dd1ab13f6514847fb04347c0fdfe618bace78f3ed",
+      "notices": [
+        {
+          "original_path": "LICENSE",
+          "asset": "legal/third-party/texts/138a7af1814b6787d5f072db3e24df7903396b918f1815c8043d4806be14ea07.txt",
+          "sha256": "138a7af1814b6787d5f072db3e24df7903396b918f1815c8043d4806be14ea07",
+          "bytes": 733504
+        },
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/16894c7154c1a81d30f70a8737785897aa13ea784f588b09ed6f72f3730ba579.txt",
+          "sha256": "16894c7154c1a81d30f70a8737785897aa13ea784f588b09ed6f72f3730ba579",
+          "bytes": 3505
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/138a7af1814b6787d5f072db3e24df7903396b918f1815c8043d4806be14ea07.txt",
+          "sha256": "138a7af1814b6787d5f072db3e24df7903396b918f1815c8043d4806be14ea07",
+          "bytes": 733504
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.android.play:review:2.0.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "1602026678231dba0f7482d1244e45ff83d9ff22fc8b6d6be8961228ac7a32dd",
+      "notices": [
+        {
+          "original_path": "LICENSE",
+          "asset": "legal/third-party/texts/8f96a35e997b7568881b89d889711bfef9f81ef773c2790bfbf99fd5952eedfc.txt",
+          "sha256": "8f96a35e997b7568881b89d889711bfef9f81ef773c2790bfbf99fd5952eedfc",
+          "bytes": 751128
+        },
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/8f99b078b35096c40786dd9205f110d2b6680c3bc5c3acb626104b41c89eb6fd.txt",
+          "sha256": "8f99b078b35096c40786dd9205f110d2b6680c3bc5c3acb626104b41c89eb6fd",
+          "bytes": 3579
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/8f96a35e997b7568881b89d889711bfef9f81ef773c2790bfbf99fd5952eedfc.txt",
+          "sha256": "8f96a35e997b7568881b89d889711bfef9f81ef773c2790bfbf99fd5952eedfc",
+          "bytes": 751128
         }
       ]
     },
@@ -1563,6 +1622,13 @@
           "bytes": 1346560
         }
       ]
+    },
+    {
+      "coordinate": "com.microsoft.onnxruntime:onnxruntime-android:1.24.3",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "67397e4a970e75617f765d2015ceaf911917e1d822276cfb5792744e8085cbce",
+      "notices": []
     },
     {
       "coordinate": "com.nimbusds:nimbus-jose-jwt:10.9.1",
