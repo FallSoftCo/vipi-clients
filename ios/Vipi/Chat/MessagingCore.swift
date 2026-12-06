@@ -69,13 +69,13 @@ struct RoutedMessage {
     }
 }
 
-struct OwnDeviceReplacement {
+struct OwnDeviceReplacement: Identifiable {
+    var id: UUID { device.id }
     let previousDevice: UUID
     let previousIdentity: Data
     let device: DeviceCredential
     let identity: Data
     let registration: UInt32
-
 }
 
 final class MessagingCore {

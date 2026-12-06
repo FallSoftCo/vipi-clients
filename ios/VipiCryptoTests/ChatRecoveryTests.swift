@@ -242,6 +242,8 @@ import XCTest
         XCTAssertEqual(
             api.registrations.count, count, "A displaced device cannot retry takeover without a new confirmation")
         let next = try chat.deviceReplacementCandidate()
+        XCTAssertEqual(next.id, next.device.id)
+        XCTAssertNotEqual(next.id, candidate.id)
         XCTAssertNotEqual(next.device.id, candidate.device.id)
         try await chat.confirmDeviceReplacement(next)
         XCTAssertTrue(chat.ready)

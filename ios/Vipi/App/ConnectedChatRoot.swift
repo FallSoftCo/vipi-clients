@@ -23,7 +23,6 @@ struct ConnectedChatRoot: View {
     @State private var chat: ChatSession?
     @State private var error: String?
     @State private var replacement: OwnDeviceReplacement?
-    @State private var showReplacement = false
     @State private var openAttempt = 0
     @State private var confirmingSignOut = false
 
@@ -163,8 +162,7 @@ struct ConnectedChatRoot: View {
                                         Button("Review this device") {
                                             do {
                                                 replacement = try chat.deviceReplacementCandidate()
-                                                showReplacement = true
-                                            } catch { self.error = ChatSession.explanation(error) }
+                                            } catch { chat.notice = ChatSession.explanation(error) }
                                         }.accessibilityIdentifier("device-replacement-review")
                                     } else {
                                         Button("Try again") { Task { await chat.start() } }
@@ -210,8 +208,8 @@ struct ConnectedChatRoot: View {
                     services: state.translationServices)
             }
         }
-        .sheet(isPresented: $showReplacement) {
-            if let chat, let replacement { OwnDeviceReplacementView(chat: chat, candidate: replacement) }
+        .sheet(item: $replacement) { candidate in
+            if let chat { OwnDeviceReplacementView(chat: chat, candidate: candidate) }
         }
         .onChange(of: authentication.session?.accessToken) { _, _ in
             if let chat, !chat.ready || chat.needsReauthentication { Task { await chat.start() } }

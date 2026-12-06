@@ -216,11 +216,13 @@ internal constructor(
     internal var notificationPeer: UUID? = null
     internal var notificationRequested = false
     internal var notificationAccount: String? = null
+    private var pushRegisteredDevice: Pair<String, UUID>? = null
 
     internal suspend fun activateChats() {
         if (deletion.active) {
             chat?.let(DeliverySessions::delete)
             chat = null
+            pushRegisteredDevice = null
             return
         }
         val userID = authentication.userID ?: return
@@ -228,6 +230,7 @@ internal constructor(
             val openingAccount = chat?.userID != userID
             if (openingAccount) {
                 chat?.let(DeliverySessions::release)
+                pushRegisteredDevice = null
                 chat =
                     DeliverySessions.acquire(
                         getApplication(),
@@ -249,7 +252,7 @@ internal constructor(
             if (!deletion.active && chat?.needsProfile == true) navigate(Screen.PROFILE)
             else if (chat?.ready == true && screen == Screen.ACCOUNT) navigate(Screen.HOME)
             if (chat?.ready == true) {
-                requestPush(registration = true)
+                ensurePushRegistered()
                 if (invitationUsername != null) navigate(Screen.NEW_CHAT)
                 else if (pendingInvitation == null) openQueuedNotification()
             }
@@ -288,6 +291,17 @@ internal constructor(
     internal fun openNotification(peer: String?, account: String? = null) =
         queueNotificationNavigation(peer, account)
 
+    internal fun ensurePushRegistered() {
+        if (deletion.active) return
+        val current = chat ?: return
+        if (current.userID != authentication.userID) return
+        val device = current.eventDevice()?.id ?: return
+        val key = current.userID to device
+        if (pushRegisteredDevice == key) return
+        pushRegisteredDevice = key
+        requestPush(registration = true)
+    }
+
     private fun requestPush(registration: Boolean) {
         if (workflow == null) PushDelivery.request(getApplication(), registration)
         else workflow.requestPush(getApplication(), registration)
@@ -325,6 +339,7 @@ internal constructor(
             invitationError = null
             DeliverySessions.delete(current)
             chat = null
+            pushRegisteredDevice = null
             selectedPeer = null
         }
     }

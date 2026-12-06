@@ -83,6 +83,15 @@ internal fun VipiApp(model: VipiModel) {
     }
     val session = model.chat
     LaunchedEffect(
+        session,
+        session?.ready,
+        session?.needsReauthentication,
+        model.authentication.userID,
+        model.deletion.active,
+    ) {
+        model.ensurePushRegistered()
+    }
+    LaunchedEffect(
         model.pendingInvitation?.token,
         model.authentication.userID,
         model.screen,
