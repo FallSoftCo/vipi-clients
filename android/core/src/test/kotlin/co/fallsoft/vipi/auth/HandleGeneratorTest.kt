@@ -11,10 +11,10 @@ class HandleGeneratorTest {
     fun allAllowlistedCombinationsMatchBackendUsernameContract() {
         val maxAdj = HandleGenerator.adjectives.maxOf { it.length }
         val maxNoun = HandleGenerator.nouns.maxOf { it.length }
-        // "<adj>_<noun>_999" must always stay within the 24-character limit.
+        // "<adj>_<noun>_9999" must always stay within the 24-character limit.
         assertTrue(
-            "Max generated length ${maxAdj + 1 + maxNoun + 4} must be <= 24",
-            maxAdj + 1 + maxNoun + 4 <= 24,
+            "Max generated length ${maxAdj + 1 + maxNoun + 5} must be <= 24",
+            maxAdj + 1 + maxNoun + 5 <= 24,
         )
         assertEquals(HandleGenerator.adjectives.size, HandleGenerator.adjectives.toSet().size)
         assertEquals(HandleGenerator.nouns.size, HandleGenerator.nouns.toSet().size)
@@ -36,7 +36,7 @@ class HandleGeneratorTest {
             val parts = next.split('_')
             assertEquals(3, parts.size)
             assertNotEquals(parts[0], parts[1])
-            assertTrue(parts[2].toInt() in 100..999)
+            assertTrue(parts[2].toInt() in 1000..9999)
             generated += next
             previous = next
         }

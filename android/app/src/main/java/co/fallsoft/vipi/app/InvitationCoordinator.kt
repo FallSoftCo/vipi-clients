@@ -142,13 +142,21 @@ private suspend fun VipiModel.pollForInviter(
     token: String,
     current: () -> Boolean,
 ): ChatProfile? {
-    repeat(20) {
+    // Stepped 30-minute foreground polling: 10s for 2m, 30s for 8m, 60s for 20m.
+    // Reopening the app also re-triggers claiming for the full 3-day draft window.
+    for (attempt in 0 until 48) {
         if (!current()) return null
         active.claimInvitation(token)?.let {
             return it
         }
         waitingForInviter = true
-        delay(15_000)
+        val waitMs =
+            when {
+                attempt < 12 -> 10_000L
+                attempt < 28 -> 30_000L
+                else -> 60_000L
+            }
+        delay(waitMs)
     }
     return null
 }

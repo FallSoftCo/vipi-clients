@@ -341,11 +341,11 @@ object HandleGenerator {
             val adjective = adjectives[nextInt(adjectives.size)]
             val noun = nouns[nextInt(nouns.size)]
             if (adjective == noun) return@repeat
-            val number = 100 + nextInt(900)
+            val number = 1000 + nextInt(9000)
             val candidate = "${adjective}_${noun}_$number"
             if (isValid(candidate) && candidate != avoided) return candidate
         }
-        return "${adjectives[0]}_${nouns[0]}_${100 + nextInt(900)}"
+        return "${adjectives[0]}_${nouns[0]}_${1000 + nextInt(9000)}"
     }
 
     fun isValid(value: String): Boolean = pattern.matches(value) && value !in reserved

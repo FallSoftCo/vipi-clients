@@ -143,6 +143,13 @@ internal fun VipiApp(model: VipiModel) {
             if (event == Lifecycle.Event.ON_RESUME) {
                 NotificationManagerCompat.from(model.getApplication()).cancel(1)
                 syncScope.launch { model.chat?.synchronize() }
+                if (
+                    model.pendingInvitation != null &&
+                        !model.claimingInvitation &&
+                        model.invitationError == null
+                ) {
+                    model.retryInvitation()
+                }
             }
         }
         lifecycle.addObserver(observer)

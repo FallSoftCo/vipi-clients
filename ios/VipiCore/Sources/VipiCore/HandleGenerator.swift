@@ -64,11 +64,11 @@ public enum HandleGenerator: Sendable {
             let adjective = adjectives[Int.random(in: 0..<adjectives.count, using: &generator)]
             let noun = nouns[Int.random(in: 0..<nouns.count, using: &generator)]
             if adjective == noun { continue }
-            let number = Int.random(in: 100...999, using: &generator)
+            let number = Int.random(in: 1000...9999, using: &generator)
             let candidate = "\(adjective)_\(noun)_\(number)"
             if isValid(candidate), candidate != avoided { return candidate }
         }
-        return "\(adjectives[0])_\(nouns[0])_\(Int.random(in: 100...999, using: &generator))"
+        return "\(adjectives[0])_\(nouns[0])_\(Int.random(in: 1000...9999, using: &generator))"
     }
 
     public static func isValid(_ value: String) -> Bool {

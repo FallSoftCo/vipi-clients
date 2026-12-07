@@ -464,13 +464,16 @@ struct HomeView: View {
     private func awaitInviter(
         _ invite: InvitationContinuation, chat: ChatSession, isCurrent: () -> Bool
     ) async throws -> UUID {
-        for _ in 0..<20 {
+        // Stepped 30-minute foreground polling: 10s for 2m, 30s for 8m, 60s for 20m.
+        // Returning to foreground also restarts claim checks across the 3-day draft window.
+        for attempt in 0..<48 {
             do {
                 return try await chat.claimInvitation(invite, isCurrent: isCurrent)
             } catch let failure as ServiceFailure where failure.code == "awaiting_inviter" {
                 guard isCurrent() else { throw CancellationError() }
                 state.invitations.claimFailed(failure, id: invite.id)
-                try await Task.sleep(for: .seconds(15))
+                let seconds = attempt < 12 ? 10 : (attempt < 28 ? 30 : 60)
+                try await Task.sleep(for: .seconds(seconds))
             }
         }
         throw ServiceFailure(status: 202, code: "awaiting_inviter")
