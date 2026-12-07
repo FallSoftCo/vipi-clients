@@ -143,7 +143,7 @@ private suspend fun VipiModel.pollForInviter(
     current: () -> Boolean,
 ): ChatProfile? {
     // Stepped 30-minute foreground polling: 10s for 2m, 30s for 8m, 60s for 20m.
-    // Reopening the app also re-triggers claiming for the full 3-day draft window.
+    // Reopening the app also re-triggers claiming for the full 7-day draft window.
     for (attempt in 0 until 48) {
         if (!current()) return null
         active.claimInvitation(token)?.let {
