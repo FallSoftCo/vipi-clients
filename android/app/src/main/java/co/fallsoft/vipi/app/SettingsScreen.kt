@@ -45,6 +45,7 @@ import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChangeUsernameDialog
 import co.fallsoft.vipi.chat.ContactAvatar
 import co.fallsoft.vipi.chat.ProfileAvatarEditor
 import co.fallsoft.vipi.chat.autoLinks
@@ -69,6 +70,7 @@ internal fun SettingsView(model: VipiModel) {
             Appearance.DARK -> R.string.appearance_dark
         }
     var appearancePicker by rememberSaveable { mutableStateOf(false) }
+    var editingUsername by rememberSaveable { mutableStateOf(false) }
     if (profile != null) {
         Column {
             Row(
@@ -88,7 +90,17 @@ internal fun SettingsView(model: VipiModel) {
                 ScreenSpot(R.drawable.vipi_spot_settings)
             }
             ProfileAvatarEditor(chat, profile.id)
+            SettingsAction(
+                stringResource(R.string.settings_change_username),
+                Modifier.testTag("settings-change-username"),
+                value = "@" + profile.username,
+            ) {
+                editingUsername = true
+            }
             InviteFriendButton(model, settings = true)
+        }
+        if (editingUsername) {
+            ChangeUsernameDialog(chat) { editingUsername = false }
         }
     }
     SettingsGroup(stringResource(R.string.settings_section_chats)) {

@@ -43,7 +43,7 @@ final class ChatImmersionTests: XCTestCase {
         XCTAssertEqual(sourcePicker.value as? String, "Swahili")
         XCTAssertEqual(targetPicker.value as? String, "English")
         app.buttons["mambo-continue"].tap()
-        XCTAssertTrue(app.staticTexts["mambo-shallow-title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["mambo-preview-title"].waitForExistence(timeout: 10))
         capture("ios-onboarding-swahili-known-language-selection")
         // The former prepared full-target display button was removed. This
         // test now names the actual preview outcome, not full-text translation.

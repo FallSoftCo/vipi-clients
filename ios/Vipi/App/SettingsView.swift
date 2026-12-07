@@ -6,6 +6,7 @@ struct SettingsView: View {
     @State private var inviteCreation: Task<Void, Never>?
     @State private var inviteFailed = false
     @State private var showingPrivacy = false
+    @State private var editingUsername = false
     var chat: ChatSession? = nil
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
@@ -24,7 +25,21 @@ struct SettingsView: View {
                         }
                     }.padding(.vertical, 5)
                         .modifier(ScreenSpot(asset: "SpotSettings"))
-                    if let chat { AvatarEditor(chat: chat, account: profile.id) }
+                    if let chat {
+                        AvatarEditor(chat: chat, account: profile.id)
+                        Button {
+                            editingUsername = true
+                        } label: {
+                            LabeledContent("Change username") {
+                                Text("@" + profile.username).foregroundStyle(VipiDesign.secondary)
+                            }
+                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("settings-change-username")
+                        .sheet(isPresented: $editingUsername) { ChangeUsernameSheet(chat: chat) }
+                    }
                     Button {
                         guard inviteCreation == nil, let chat else { return }
                         inviteFailed = false

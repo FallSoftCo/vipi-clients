@@ -126,6 +126,9 @@ internal class ChatSession(
     var profile by mutableStateOf<ChatProfile?>(null)
         internal set
 
+    var nextUsernameChangeAt by mutableStateOf<java.time.Instant?>(null)
+        internal set
+
     var needsProfile by mutableStateOf(false)
         internal set
 
@@ -329,6 +332,8 @@ internal class ChatSession(
     }
 
     suspend fun createProfile(username: String, name: String) = createProfileAccount(username, name)
+
+    suspend fun changeUsername(username: String): Boolean = changeProfileUsername(username)
 
     suspend fun confirmDeviceReplacement() {
         // Run on session-lived sessionMediaScope so removing DeviceRecoveryCard from composition

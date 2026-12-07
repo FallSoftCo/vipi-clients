@@ -248,6 +248,8 @@ internal fun explainChatFailure(context: Context, error: Exception): String {
         when (error.code) {
             "username_unavailable",
             "username_taken" -> return context.getString(R.string.profile_username_taken)
+            "username_change_cooldown" ->
+                return context.getString(R.string.profile_username_cooldown)
             "person_not_found" -> return context.getString(R.string.chat_username_not_found)
             "invalid_username" -> return context.getString(R.string.profile_username_invalid_short)
             "invalid_display_name",

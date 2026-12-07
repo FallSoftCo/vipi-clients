@@ -1,7 +1,6 @@
 package co.fallsoft.vipi.app
 
 import android.content.Intent
-import android.net.Uri
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -11,8 +10,10 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
+import androidx.compose.material.icons.outlined.Anchor
 import androidx.compose.material.icons.outlined.ExpandMore
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
@@ -23,6 +24,7 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.selected
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
@@ -57,22 +59,20 @@ internal fun mamboShareMessage(context: android.content.Context): String =
 private enum class OnboardingPage {
     NAME,
     LANGUAGES,
-    SHALLOW,
-    DEEP,
-    LISTEN,
+    PREVIEW,
     INVITE,
-    PRIVACY,
 }
 
 @Composable
 internal fun MamboOnboarding(model: VipiModel) {
     var page by rememberSaveable { mutableIntStateOf(0) }
     var accountSheet by rememberSaveable { mutableStateOf(false) }
+    var previewMode by rememberSaveable { mutableStateOf(ImmersionMode.NEW_WORD) }
     val pages = OnboardingPage.entries
     val current = pages[page.coerceIn(pages.indices)]
     val waterClock = rememberWaterClock()
     val sceneMode =
-        if (current in setOf(OnboardingPage.DEEP, OnboardingPage.LISTEN))
+        if (current == OnboardingPage.PREVIEW && previewMode == ImmersionMode.FULL_MESSAGES)
             ImmersionMode.FULL_MESSAGES
         else ImmersionMode.NEW_WORD
     BackHandler(enabled = (page > 0 || model.replayingGuide) && !accountSheet) {
@@ -103,6 +103,7 @@ internal fun MamboOnboarding(model: VipiModel) {
                 when (current) {
                     OnboardingPage.NAME ->
                         MamboNamePage(
+                            model = model,
                             onContinue = { page++ },
                             onSignIn =
                                 if (model.authentication.userID == null) ({ accountSheet = true })
@@ -113,18 +114,21 @@ internal fun MamboOnboarding(model: VipiModel) {
                             model.confirmTourLanguages()
                             page++
                         }
-                    OnboardingPage.SHALLOW,
-                    OnboardingPage.DEEP,
-                    OnboardingPage.LISTEN ->
-                        MamboExamplePage(model, current, onContinue = { page++ })
-                    OnboardingPage.INVITE -> MamboInvite(model, onContinue = { page++ })
-                    OnboardingPage.PRIVACY ->
-                        MamboPrivacy(
-                            onContinue = {
+                    OnboardingPage.PREVIEW ->
+                        MamboPreviewPage(
+                            model = model,
+                            mode = previewMode,
+                            onModeChange = { previewMode = it },
+                            onContinue = { page++ },
+                        )
+                    OnboardingPage.INVITE ->
+                        MamboInvite(
+                            model = model,
+                            onFinish = {
                                 if (model.authentication.userID != null || model.replayingGuide)
                                     model.finishGuide()
                                 else accountSheet = true
-                            }
+                            },
                         )
                 }
             }
@@ -199,7 +203,9 @@ private fun OnboardingCopy(
 }
 
 @Composable
-private fun MamboNamePage(onContinue: () -> Unit, onSignIn: (() -> Unit)?) {
+private fun MamboNamePage(model: VipiModel, onContinue: () -> Unit, onSignIn: (() -> Unit)?) {
+    val invitedUsername = model.invitationUsername
+    val hasInvitation = invitedUsername != null || model.pendingInvitation != null
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -211,15 +217,68 @@ private fun MamboNamePage(onContinue: () -> Unit, onSignIn: (() -> Unit)?) {
                 titleSize = 46.sp,
                 titleTag = "mambo-name-title",
             )
-        }
-        PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
-        if (onSignIn != null)
-            TextButton(
-                onClick = onSignIn,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mambo-sign-in"),
-            ) {
-                Text(stringResource(R.string.inbox_sign_in))
+            if (hasInvitation) {
+                Spacer(Modifier.height(20.dp))
+                Surface(
+                    shape = RoundedCornerShape(16.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    modifier = Modifier.fillMaxWidth().testTag("mambo-invitation-banner"),
+                ) {
+                    Column(
+                        Modifier.padding(16.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        Text(
+                            if (invitedUsername != null)
+                                stringResource(R.string.mambo_invite_ready_user, invitedUsername)
+                            else stringResource(R.string.mambo_invite_ready),
+                            style = MaterialTheme.typography.bodyLarge,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        TextButton(
+                            onClick = {
+                                model.clearInvitationUsername()
+                                model.dismissInvitationError(discard = true)
+                            },
+                            modifier = Modifier.testTag("mambo-dismiss-invitation"),
+                        ) {
+                            Text(stringResource(R.string.mambo_dismiss_invitation))
+                        }
+                    }
+                }
             }
+        }
+        if (hasInvitation && onSignIn != null) {
+            Button(
+                onClick = onSignIn,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .testTag("mambo-invitation-sign-in"),
+                shape = RoundedCornerShape(18.dp),
+            ) {
+                Text(
+                    stringResource(R.string.inbox_sign_in),
+                    fontSize = 17.sp,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+            TextButton(
+                onClick = onContinue,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mambo-continue"),
+            ) {
+                Text(stringResource(R.string.mambo_see_how_it_works))
+            }
+        } else {
+            PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
+            if (onSignIn != null)
+                TextButton(
+                    onClick = onSignIn,
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mambo-sign-in"),
+                ) {
+                    Text(stringResource(R.string.inbox_sign_in))
+                }
+        }
         Spacer(Modifier.height(12.dp))
     }
 }
@@ -275,39 +334,69 @@ private fun MamboLanguagesPage(model: VipiModel, onContinue: () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun MamboExamplePage(model: VipiModel, page: OnboardingPage, onContinue: () -> Unit) {
+private fun MamboPreviewPage(
+    model: VipiModel,
+    mode: ImmersionMode,
+    onModeChange: (ImmersionMode) -> Unit,
+    onContinue: () -> Unit,
+) {
     LaunchedEffect(model, model.knownLanguage, model.targetLanguage) {
         model.confirmTourLanguages()
     }
-    val shallow = page == OnboardingPage.SHALLOW
     val target = languageName(model.targetLanguage)
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Spacer(Modifier.height(4.dp))
             OnboardingCopy(
-                stringResource(
-                    when (page) {
-                        OnboardingPage.SHALLOW -> R.string.mambo_shallow_heading
-                        OnboardingPage.DEEP -> R.string.mambo_deep_heading
-                        else -> R.string.mambo_listen_heading
+                stringResource(R.string.mambo_preview_heading),
+                stringResource(R.string.mambo_preview_detail, target),
+                titleTag = "mambo-preview-title",
+            )
+            FlowRow(
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                ImmersionMode.entries.forEach { choice ->
+                    val active = choice == mode
+                    val label =
+                        stringResource(
+                            if (choice == ImmersionMode.FULL_MESSAGES) R.string.immersion_mode_full
+                            else R.string.immersion_mode_words_short
+                        )
+                    val icon =
+                        if (choice == ImmersionMode.FULL_MESSAGES) Icons.Outlined.Anchor
+                        else Icons.Outlined.Waves
+                    val modifier =
+                        Modifier.testTag("tutorial-mode-${choice.name}").semantics {
+                            selected = active
+                        }
+                    if (active) {
+                        FilledTonalButton(onClick = {}, modifier = modifier) {
+                            Icon(icon, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(label)
+                        }
+                    } else {
+                        OutlinedButton(onClick = { onModeChange(choice) }, modifier = modifier) {
+                            Icon(icon, null, Modifier.size(18.dp))
+                            Spacer(Modifier.width(6.dp))
+                            Text(label)
+                        }
                     }
-                ),
-                when (page) {
-                    OnboardingPage.SHALLOW -> stringResource(R.string.mambo_shallow_detail)
-                    OnboardingPage.DEEP -> stringResource(R.string.mambo_deep_detail, target)
-                    else -> stringResource(R.string.mambo_listen_detail, target)
-                },
-                titleTag = "mambo-${page.name.lowercase()}-title",
+                }
+            }
+            Text(
+                if (mode == ImmersionMode.NEW_WORD) stringResource(R.string.mambo_shallow_detail)
+                else stringResource(R.string.mambo_deep_detail, target),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            BundledImmersionExample(
-                model.knownLanguage,
-                model.targetLanguage,
-                if (shallow) ImmersionMode.NEW_WORD else ImmersionMode.FULL_MESSAGES,
-            )
+            BundledImmersionExample(model.knownLanguage, model.targetLanguage, mode)
             TourDownloadStatus(model)
         }
         PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)
@@ -382,7 +471,7 @@ internal fun TourDownloadStatus(model: VipiModel) {
 }
 
 @Composable
-private fun MamboInvite(model: VipiModel, onContinue: () -> Unit) {
+private fun MamboInvite(model: VipiModel, onFinish: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var busy by remember { mutableStateOf(false) }
@@ -421,6 +510,12 @@ private fun MamboInvite(model: VipiModel, onContinue: () -> Unit) {
                 stringResource(R.string.mambo_invite_detail),
                 titleTag = "mambo-invite-title",
             )
+            Text(
+                stringResource(R.string.mambo_encryption),
+                fontSize = 16.sp,
+                lineHeight = 24.sp,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
             Spacer(Modifier.height(4.dp))
         }
         if (shareError)
@@ -444,12 +539,12 @@ private fun MamboInvite(model: VipiModel, onContinue: () -> Unit) {
             )
         }
         TextButton(
-            onClick = onContinue,
+            onClick = onFinish,
             modifier =
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-invite-continue"),
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-start"),
         ) {
             Text(
-                stringResource(R.string.continue_action),
+                stringResource(R.string.mambo_start),
                 fontSize = 16.sp,
                 fontWeight = FontWeight.Medium,
             )
@@ -457,32 +552,6 @@ private fun MamboInvite(model: VipiModel, onContinue: () -> Unit) {
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp))
         }
         Spacer(Modifier.height(10.dp))
-    }
-}
-
-@Composable
-private fun MamboPrivacy(onContinue: () -> Unit) {
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
-        ) {
-            Spacer(Modifier.height(8.dp))
-            OnboardingCopy(
-                stringResource(R.string.mambo_privacy_heading),
-                stringResource(R.string.mambo_encryption),
-                titleTag = "mambo-privacy-title",
-            )
-            Text(
-                stringResource(R.string.mambo_closing),
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(4.dp))
-        }
-        PrimaryButton(stringResource(R.string.mambo_start), onClick = onContinue)
-        Spacer(Modifier.height(12.dp))
     }
 }
 
@@ -529,108 +598,6 @@ private fun LanguageField(
             }
         }
     }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun MamboAccountSheet(
-    model: VipiModel,
-    signIn: Boolean,
-    onDismiss: () -> Unit,
-    onContinueWithoutAccount: () -> Unit,
-) {
-    val context = LocalContext.current
-    val sheetState =
-        rememberBottomSheetState(
-            initialValue = SheetValue.Hidden,
-            enabledValues = setOf(SheetValue.Hidden, SheetValue.Expanded),
-        )
-    var accepted by rememberSaveable { mutableStateOf(false) }
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            Modifier.fillMaxWidth()
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 24.dp)
-                .padding(bottom = 20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Text(
-                stringResource(
-                    if (signIn) R.string.inbox_sign_in else R.string.mambo_account_title
-                ),
-                fontSize = 27.sp,
-                lineHeight = 33.sp,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                modifier = Modifier.semantics { heading() },
-            )
-            Text(
-                stringResource(R.string.mambo_account_detail),
-                fontSize = 17.sp,
-                lineHeight = 25.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Row(
-                Modifier.fillMaxWidth()
-                    .heightIn(min = 48.dp)
-                    .toggleable(
-                        value = accepted,
-                        role = Role.Checkbox,
-                        onValueChange = { accepted = it },
-                    )
-                    .testTag("mambo-terms"),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Checkbox(checked = accepted, onCheckedChange = null)
-                Text(
-                    stringResource(R.string.mambo_terms_agree),
-                    fontSize = 16.sp,
-                    lineHeight = 24.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextButton(onClick = { openUrl(context, "https://mambovipi.app/terms.html") }) {
-                    Text(stringResource(R.string.terms_service))
-                }
-                TextButton(onClick = { openUrl(context, "https://mambovipi.app/privacy.html") }) {
-                    Text(stringResource(R.string.privacy_policy))
-                }
-            }
-            model.authentication.error?.let { Text(it, color = MaterialTheme.colorScheme.error) }
-            Button(
-                onClick = { model.authentication.signIn(context) },
-                enabled = accepted && !model.authentication.busy,
-                modifier =
-                    Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("mambo-create-account"),
-                shape = RoundedCornerShape(18.dp),
-            ) {
-                if (model.authentication.busy)
-                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else
-                    Text(
-                        stringResource(
-                            if (signIn) R.string.inbox_sign_in else R.string.mambo_create_account
-                        ),
-                        fontSize = 17.sp,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-            }
-            TextButton(
-                onClick = onContinueWithoutAccount,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mambo-not-now"),
-            ) {
-                Text(
-                    stringResource(R.string.mambo_not_now),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
-        }
-    }
-}
-
-private fun openUrl(context: android.content.Context, url: String) {
-    runCatching { context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url))) }
 }
 
 private fun languageLabel(code: String): String {

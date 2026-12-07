@@ -112,7 +112,7 @@ private fun PairDownloadControls(
     val operationDescription = downloads.operation?.let { stringResource(it.label) }
     val scope = rememberCoroutineScope()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
-    var cellular by rememberSaveable { mutableStateOf(false) }
+    var cellular by rememberSaveable { mutableStateOf(true) }
     var confirmRemoval by remember(pair) { mutableStateOf(false) }
     LaunchedEffect(pair, downloads) { downloads.refresh(pair) }
     DisposableEffect(lifecycle, pair, downloads) {

@@ -478,33 +478,21 @@ extension FirstMonthRootTests {
         reveal(proceed)
         XCTAssertTrue(proceed.isEnabled)
         proceed.tap()
-        XCTAssertTrue(app.staticTexts["mambo-shallow-title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["mambo-preview-title"].waitForExistence(timeout: 10))
         XCTAssertTrue(
             app.descendants(matching: .any).matching(identifier: "mambo-message-bubble").firstMatch.waitForExistence(
                 timeout: 20))
-        let shallowContinue = app.buttons["mambo-continue"]
-        reveal(shallowContinue)
-        shallowContinue.tap()
-        XCTAssertTrue(app.staticTexts["mambo-deep-title"].waitForExistence(timeout: 10))
-        let deepContinue = app.buttons["mambo-continue"]
-        reveal(deepContinue)
-        deepContinue.tap()
-        XCTAssertTrue(app.staticTexts["mambo-listen-title"].waitForExistence(timeout: 10))
-        let listenContinue = app.buttons["mambo-continue"]
-        reveal(listenContinue)
-        listenContinue.tap()
+        let previewContinue = app.buttons["mambo-continue"]
+        reveal(previewContinue)
+        previewContinue.tap()
         XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
-        let inviteContinue = app.buttons["mambo-invite-continue"]
-        reveal(inviteContinue)
-        inviteContinue.tap()
-        XCTAssertTrue(app.staticTexts["mambo-privacy-title"].waitForExistence(timeout: 10))
         let finish = app.buttons["mambo-start"]
         reveal(finish)
         finish.tap()
         XCTAssertTrue(app.staticTexts["Create an account to chat with friends."].waitForExistence(timeout: 10))
-        XCTAssertFalse(
-            app.switches.firstMatch.exists,
-            "The one required agreement belongs to first Vipi profile creation, not every sign-in")
+        let accountTerms = app.switches["mambo-terms"]
+        XCTAssertTrue(accountTerms.waitForExistence(timeout: 10))
+        XCTAssertEqual(accountTerms.value as? String, "0")
         // XCUI frame subtraction can represent an exact44pt target as
         // 43.99999999999994. One millionth of a point absorbs only numeric
         // noise, while still rejecting a shortfall of even one physical pixel.
@@ -515,7 +503,12 @@ extension FirstMonthRootTests {
             XCTAssertGreaterThanOrEqual(link.frame.width, minimumLegalTarget)
             XCTAssertGreaterThanOrEqual(link.frame.height, minimumLegalTarget)
         }
-        let signIn = app.buttons["mambo-create-account"]
+        let signIn = app.buttons["mambo-sign-in-apple"]
+        reveal(signIn)
+        XCTAssertFalse(signIn.isEnabled, "Sign in must stay disabled until Terms are accepted")
+        reveal(accountTerms, hit: CGVector(dx: 0.9, dy: 0.5))
+        accountTerms.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(accountTerms.value as? String, "1")
         reveal(signIn)
         XCTAssertTrue(signIn.isEnabled && signIn.isHittable)
         signIn.tap()
@@ -545,27 +538,16 @@ extension FirstMonthRootTests {
         XCTAssertEqual(name.value as? String, profileName)
         let username = app.textFields["profile-username"]
         reveal(username)
+        let initialHandle = (username.value as? String) ?? ""
+        XCTAssertFalse(initialHandle.isEmpty, "Profile setup must pre-fill a generated handle")
+        XCTAssertTrue(app.buttons["profile-username-shuffle"].exists)
         username.tap()
+        if !initialHandle.isEmpty {
+            username.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: initialHandle.count))
+        }
         username.typeText("firstmonth_qa")
         XCTAssertEqual(username.value as? String, "firstmonth_qa")
-        let profileTerms = app.switches["profile-accept-terms"]
         let create = app.buttons["profile-submit"]
-        XCTAssertEqual(profileTerms.value as? String, "0")
-        XCTAssertFalse(create.isEnabled, "Valid fields must not waive the explicit profile agreement")
-        _ = observe("valid-profile-held-until-explicit-agreement") {
-            $0["profiles"] as? Int == 0 && $0["registrations"] as? Int == 0
-        }
-        reveal(profileTerms, hit: CGVector(dx: 0.9, dy: 0.5))
-        profileTerms.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
-        XCTAssertEqual(profileTerms.value as? String, "1")
-        for title in ["Terms", "Privacy"] {
-            let link = app.buttons[title].firstMatch
-            XCTAssertGreaterThanOrEqual(link.frame.width, minimumLegalTarget)
-            XCTAssertGreaterThanOrEqual(link.frame.height, minimumLegalTarget)
-        }
-        _ = observe("native-profile-explicit-agreement-before-creation") {
-            $0["profiles"] as? Int == 0 && $0["registrations"] as? Int == 0
-        }
         reveal(create)
         XCTAssertTrue(create.isEnabled)
         create.tap()

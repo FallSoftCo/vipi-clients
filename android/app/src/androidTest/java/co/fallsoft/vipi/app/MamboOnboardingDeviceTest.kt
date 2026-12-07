@@ -62,7 +62,7 @@ class MamboOnboardingDeviceTest {
                 compose.onNodeWithText("Café tomorrow?").assertIsDisplayed()
                 compose.onNode(hasSetTextAction()).assertDoesNotExist()
                 capture("02-french-shallow")
-                compose.onNodeWithText(next).performClick()
+                compose.onNodeWithTag("tutorial-mode-FULL_MESSAGES").performClick()
                 compose.onNodeWithText("Café demain ?").assertIsDisplayed()
                 capture("03-french-deep")
                 val cutoff = android.os.SystemClock.elapsedRealtime() + 160_000L
@@ -163,7 +163,7 @@ class MamboOnboardingDeviceTest {
                 compose.onNodeWithText("Café tomorrow?").assertIsDisplayed()
                 compose.onNode(hasSetTextAction()).assertDoesNotExist()
                 capture("02-french-shallow")
-                compose.onNodeWithText(next).performClick()
+                compose.onNodeWithTag("tutorial-mode-FULL_MESSAGES").performClick()
                 compose.onNodeWithText("Café demain ?").assertIsDisplayed()
                 capture("03-french-deep")
                 val actions =
@@ -239,7 +239,7 @@ class MamboOnboardingDeviceTest {
                 val defaults = DownloadPair(f.model.knownLanguage, f.model.targetLanguage)
                 compose.onNodeWithText(next).performClick()
                 compose.waitUntil { calls.size == 1 }
-                assertEquals(listOf(defaults to false), calls.toList())
+                assertEquals(listOf(defaults to true), calls.toList())
                 compose.runOnIdle {
                     f.model.selectKnown("en")
                     f.model.selectTarget("fr")
@@ -258,7 +258,7 @@ class MamboOnboardingDeviceTest {
                 compose.waitUntil(12_000) { drawn() == "Café tomorrow?" }
                 compose.onNodeWithTag("tutorial-mode-FULL_MESSAGES").performClick()
                 compose.waitUntil(12_000) { drawn() == "Café demain ?" }
-                assertEquals(listOf(defaults to false), calls.toList())
+                assertEquals(listOf(defaults to true), calls.toList())
             }
     }
 
@@ -300,10 +300,12 @@ class MamboOnboardingDeviceTest {
             compose.onNodeWithText(heading).assertIsDisplayed()
             f.capture("01-invitation")
             compose.onNodeWithTag("inbox-sign-in").performClick()
-            val signIn = compose.onNodeWithTag("mambo-create-account")
+            val signIn = compose.onNodeWithTag("mambo-sign-in-google")
             signIn.assertIsNotEnabled()
+            compose.onNodeWithTag("mambo-create-account").assertIsNotEnabled()
             compose.onNodeWithTag("mambo-terms").performClick()
-            signIn.assertIsEnabled().assertTextContains(f.base.getString(R.string.inbox_sign_in))
+            signIn.assertIsEnabled()
+            compose.onNodeWithTag("mambo-create-account").assertIsEnabled()
             f.capture("02-sign-in-consent")
             // Capture only the handoff. The real action must create a PKCE transaction
             // without contacting an identity provider or asking for a person's credentials.

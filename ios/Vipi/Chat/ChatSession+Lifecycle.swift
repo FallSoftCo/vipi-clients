@@ -75,6 +75,7 @@ extension ChatSession {
     }
     func openAuthenticatedProfile(_ response: AuthenticatedChatProfile) throws {
         try open(response.profile)
+        nextUsernameChangeAt = response.nextUsernameChangeAt
         if response.supportsGroups, let vault, let core {
             try openGroups(vault, core: core)
         } else {
@@ -145,6 +146,33 @@ extension ChatSession {
         }
         busy = false
         if ready { await synchronize() }
+    }
+    func changeUsername(_ username: String) async -> Bool {
+        guard !busy, !closed else { return false }
+        busy = true
+        notice = nil
+        lastProfileErrorCode = nil
+        defer { busy = false }
+        do {
+            let value: AuthenticatedChatProfile = try await request(
+                "PATCH", "/v1/me/username",
+                body: body([
+                    "username": username.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                ]))
+            try openAuthenticatedProfile(value)
+            return true
+        } catch is CancellationError {
+            return false
+        } catch {
+            if let failure = error as? ServiceFailure, failure.code == "username_change_cooldown",
+                let raw = failure.nextChangeAt
+            {
+                nextUsernameChangeAt = AuthenticatedChatProfile.parseISO8601(raw)
+            }
+            lastProfileErrorCode = (error as? ServiceFailure)?.code
+            notice = Self.explanation(error)
+            return false
+        }
     }
     func provision() async throws {
         guard let core, let vault else { return }

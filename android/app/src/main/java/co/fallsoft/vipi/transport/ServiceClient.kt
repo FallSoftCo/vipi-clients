@@ -50,7 +50,11 @@ internal data class DeviceCredential(val id: UUID, val secret: String) {
     }
 }
 
-internal class ServiceFailure(val status: Int, val code: String) : IOException(code)
+internal class ServiceFailure(
+    val status: Int,
+    val code: String,
+    val nextChangeAt: String? = null,
+) : IOException(code)
 
 /**
  * HTTPS only in production, no redirects, response cache or plaintext logs. The caller's immutable
@@ -129,6 +133,28 @@ internal class ServiceClient(
             "POST",
             "/v1/invitations/draft",
             null,
+            null,
+            emptyMap(),
+            groupProtocol = false,
+            authenticated = false,
+        )
+
+    suspend fun startMagicAuth(email: String): JSONObject =
+        exchange(
+            "POST",
+            "/v1/auth/magic/start",
+            JSONObject().put("email", email.trim().lowercase()),
+            null,
+            emptyMap(),
+            groupProtocol = false,
+            authenticated = false,
+        )
+
+    suspend fun verifyMagicAuth(email: String, code: String): JSONObject =
+        exchange(
+            "POST",
+            "/v1/auth/magic/verify",
+            JSONObject().put("email", email.trim().lowercase()).put("code", code.trim()),
             null,
             emptyMap(),
             groupProtocol = false,
@@ -242,10 +268,19 @@ internal class ServiceClient(
                     result.second.optString("detail") == "Not Found"
             )
                 throw ServiceFailure(404, "invitation_endpoint_missing")
+            if (
+                method == "POST" &&
+                    path in setOf("/v1/auth/magic/start", "/v1/auth/magic/verify") &&
+                    result.first == 404 &&
+                    !result.second.has("error") &&
+                    result.second.optString("detail") == "Not Found"
+            )
+                throw ServiceFailure(404, "magic_auth_unavailable")
             val error = result.second.optString("error", "service_unavailable")
+            val nextChangeAt = result.second.optString("next_change_at", "").ifBlank { null }
             if (authenticated && attempt == 0 && result.first == 401 && error == "sign_in_required")
                 token = authentication.accessToken(userID, token)
-            else throw ServiceFailure(result.first, error)
+            else throw ServiceFailure(result.first, error, nextChangeAt)
         }
         throw Authentication.SignInRequired()
     }

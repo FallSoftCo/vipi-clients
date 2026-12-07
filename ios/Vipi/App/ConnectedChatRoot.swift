@@ -1,4 +1,5 @@
 import SwiftUI
+import VipiCore
 
 struct ConnectedChatRoot: View {
     #if DEBUG
@@ -284,12 +285,11 @@ struct ProfileSetupView: View {
 
     let chat: ChatSession
     @State private var name = ""
-    @State private var username = ""
+    @State private var username = HandleGenerator.generate()
     @State private var nameBlurred = false
     @State private var usernameBlurred = false
     @State private var submittedUsername: String?
     @State private var showDelete = false
-    @State private var acceptedTerms = false
     @FocusState private var focusedField: Field?
 
     private var nameValid: Bool {
@@ -403,7 +403,7 @@ struct ProfileSetupView: View {
                 VipiMark(size: 50)
                 IntroHeading(
                     eyebrow: "Your profile", title: "How will friends\nfind you?",
-                    detail: "Choose a name they’ll recognise and a username to share.")
+                    detail: "Enter your name. We picked a handle for you—keep it, shuffle it, or write your own.")
                 VStack(alignment: .leading, spacing: 14) {
                     VStack(alignment: .leading, spacing: 6) {
                         HStack {
@@ -460,6 +460,22 @@ struct ProfileSetupView: View {
                                 .foregroundStyle(
                                     username.count > Self.maximumUsernameLength
                                         ? VipiDesign.destructive : VipiDesign.secondary)
+                            Button {
+                                username = HandleGenerator.generate(excluding: username)
+                                usernameBlurred = false
+                                if let code = chat.lastProfileErrorCode, Self.usernameServerCodes.contains(code) {
+                                    chat.clearProfileNotice()
+                                }
+                            } label: {
+                                Image(systemName: "shuffle")
+                                    .font(.body.weight(.medium))
+                                    .foregroundStyle(VipiDesign.accent)
+                                    .frame(minWidth: 36, minHeight: 36)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityLabel("Shuffle username")
+                            .accessibilityIdentifier("profile-username-shuffle")
                         }
                         .padding(16)
                         .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
@@ -500,16 +516,6 @@ struct ProfileSetupView: View {
                     "Use 3–24 English letters, numbers or underscores. Start with a letter. Your phone number and contacts stay private."
                 )
                 .font(.subheadline).foregroundStyle(VipiDesign.secondary)
-                Toggle("I agree to the Terms of Service and have read the Privacy Policy.", isOn: $acceptedTerms)
-                    .font(.subheadline).tint(VipiDesign.accent).accessibilityIdentifier("profile-accept-terms")
-                HStack(spacing: 20) {
-                    Link(destination: URL(string: "https://mambovipi.app/terms.html")!) {
-                        Text("Terms").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                    }
-                    Link(destination: URL(string: "https://mambovipi.app/privacy.html")!) {
-                        Text("Privacy").frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                    }
-                }.font(.subheadline)
                 if let notice = serverErrorBanner {
                     HStack(alignment: .top, spacing: 10) {
                         Image(systemName: "exclamationmark.triangle.fill")
@@ -527,10 +533,6 @@ struct ProfileSetupView: View {
                         RoundedRectangle(cornerRadius: 14).strokeBorder(
                             VipiDesign.destructive.opacity(0.4), lineWidth: 1)
                     )
-                } else if valid && !acceptedTerms {
-                    Text("Accept the Terms of Service and Privacy Policy above to continue.")
-                        .font(.footnote)
-                        .foregroundStyle(VipiDesign.secondary)
                 }
                 Button {
                     nameBlurred = true
@@ -548,7 +550,7 @@ struct ProfileSetupView: View {
                         Spacer()
                     }.padding(.vertical, 12)
                 }.buttonStyle(.borderedProminent).foregroundStyle(VipiDesign.onHighlight).disabled(
-                    !valid || !acceptedTerms || chat.busy
+                    !valid || chat.busy
                 ).accessibilityIdentifier("profile-submit")
                 Button("Delete Vipi account", role: .destructive) { showDelete = true }.foregroundStyle(
                     VipiDesign.destructive

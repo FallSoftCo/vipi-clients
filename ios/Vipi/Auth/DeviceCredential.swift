@@ -42,4 +42,11 @@ struct DeviceCredential: Codable, Sendable {
 struct ServiceFailure: Error {
     let status: Int
     let code: String
+    let nextChangeAt: String?
+
+    init(status: Int, code: String, nextChangeAt: String? = nil) {
+        self.status = status
+        self.code = code
+        self.nextChangeAt = nextChangeAt
+    }
 }

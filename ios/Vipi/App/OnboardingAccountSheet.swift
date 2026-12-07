@@ -1,0 +1,230 @@
+import SwiftUI
+
+/// Shared signed-out account sheet with pre-sign-in Terms consent, direct OAuth
+/// provider handoffs (skipping the generic AuthKit chooser), and native in-app
+/// WorkOS Magic Auth (email + 6-digit code) with automatic browser fallback.
+struct OnboardingAccountSheet: View {
+    private enum Step { case chooser, email, code }
+
+    var continueWithoutAccount: (() -> Void)?
+    @Environment(\.dismiss) private var dismiss
+    @Environment(AuthenticationManager.self) private var authentication
+    @Environment(\.dynamicTypeSize) private var typeSize
+    @State private var acceptedTerms = false
+    @State private var step: Step = .chooser
+    @State private var email = ""
+    @State private var code = ""
+
+    var body: some View {
+        NavigationStack {
+            ScrollView {
+                VStack(alignment: .leading, spacing: 18) {
+                    VipiMark(size: 52, accessibleName: "Vipi")
+                    Text("Create an account to chat with friends.")
+                        .font(.title.bold()).fixedSize(horizontal: false, vertical: true)
+                        .accessibilityAddTraits(.isHeader)
+                    Text("Messaging on Vipi is free. Sign in or create an account to invite friends and chat securely.")
+                        .font(.body).foregroundStyle(VipiDesign.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                    Label(
+                        "End-to-end encrypted with Signal Protocol. We can’t read your chats.",
+                        systemImage: "lock.fill"
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+
+                    Toggle("I agree to the Terms of Service and have read the Privacy Policy.", isOn: $acceptedTerms)
+                        .font(.subheadline)
+                        .tint(VipiDesign.accent)
+                        .accessibilityIdentifier("mambo-terms")
+                    legalLinks
+
+                    if let error = authentication.errorMessage {
+                        Text(error)
+                            .font(.subheadline)
+                            .foregroundStyle(VipiDesign.destructive)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .accessibilityIdentifier("mambo-auth-error")
+                    }
+
+                    switch step {
+                    case .chooser:
+                        chooserActions
+                    case .email:
+                        emailEntry
+                    case .code:
+                        codeEntry
+                    }
+
+                    Button("Not now") {
+                        dismiss()
+                        continueWithoutAccount?()
+                    }
+                    .font(.body).foregroundStyle(VipiDesign.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 48)
+                    .accessibilityIdentifier("mambo-not-now")
+                }
+                .padding(26).frame(maxWidth: 560).frame(maxWidth: .infinity)
+            }
+            .scrollDismissesKeyboard(.interactively)
+            .background(VipiDesign.canvas)
+            .navigationTitle("Account").navigationBarTitleDisplayMode(.inline)
+            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
+        }
+        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.large])
+        .onChange(of: authentication.session?.userID) { _, user in if user != nil { dismiss() } }
+    }
+
+    private var chooserActions: some View {
+        VStack(spacing: 12) {
+            PrimaryButton(title: "Continue with Apple", busy: authentication.busy) {
+                authentication.signIn(provider: .apple)
+            }
+            .disabled(!acceptedTerms || authentication.busy)
+            .accessibilityIdentifier("mambo-sign-in-apple")
+
+            secondaryProviderButton(title: "Continue with Google", systemImage: "globe") {
+                authentication.signIn(provider: .google)
+            }
+            .disabled(!acceptedTerms || authentication.busy)
+            .accessibilityIdentifier("mambo-sign-in-google")
+
+            secondaryProviderButton(title: "Continue with Email", systemImage: "envelope") {
+                authentication.errorMessage = nil
+                step = .email
+            }
+            .disabled(!acceptedTerms || authentication.busy)
+            .accessibilityIdentifier("mambo-create-account")
+        }
+    }
+
+    private var emailEntry: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            TextField(
+                "Email address", text: $email,
+                prompt: Text("Email address").foregroundStyle(VipiDesign.secondary)
+            )
+            .keyboardType(.emailAddress)
+            .textInputAutocapitalization(.never)
+            .autocorrectionDisabled()
+            .textContentType(.emailAddress)
+            .padding(16)
+            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.outline, lineWidth: 1))
+            .disabled(authentication.busy)
+            .accessibilityIdentifier("mambo-magic-email")
+            .onChange(of: email) { _, _ in authentication.errorMessage = nil }
+
+            PrimaryButton(title: "Send 6-digit code", busy: authentication.busy) {
+                Task {
+                    switch await authentication.requestMagicAuthCode(email: email) {
+                    case .codeSent:
+                        code = ""
+                        step = .code
+                    case .fallbackToBrowser:
+                        authentication.signIn(provider: .email)
+                    case .failed:
+                        break
+                    }
+                }
+            }
+            .disabled(
+                !acceptedTerms || email.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty || authentication.busy
+            )
+            .accessibilityIdentifier("mambo-magic-send")
+
+            Button("Back") {
+                authentication.errorMessage = nil
+                step = .chooser
+            }
+            .frame(maxWidth: .infinity, minHeight: 44)
+            .disabled(authentication.busy)
+        }
+    }
+
+    private var codeEntry: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            Text("We emailed a 6-digit code to \(email.trimmingCharacters(in: .whitespacesAndNewlines)).")
+                .font(.subheadline)
+                .foregroundStyle(VipiDesign.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+
+            TextField(
+                "6-digit code", text: $code,
+                prompt: Text("123456").foregroundStyle(VipiDesign.secondary)
+            )
+            .keyboardType(.numberPad)
+            .textContentType(.oneTimeCode)
+            .padding(16)
+            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.outline, lineWidth: 1))
+            .disabled(authentication.busy)
+            .accessibilityIdentifier("mambo-magic-code")
+            .onChange(of: code) { _, next in
+                let filtered = String(next.filter(\.isNumber).prefix(6))
+                if filtered != next { code = filtered }
+                authentication.errorMessage = nil
+            }
+
+            PrimaryButton(title: "Verify and sign in", busy: authentication.busy) {
+                Task {
+                    if await authentication.verifyMagicAuthCode(email: email, code: code) {
+                        dismiss()
+                    }
+                }
+            }
+            .disabled(!acceptedTerms || code.count != 6 || authentication.busy)
+            .accessibilityIdentifier("mambo-magic-verify")
+
+            HStack {
+                Button("Use a different email") {
+                    authentication.errorMessage = nil
+                    step = .email
+                }
+                .disabled(authentication.busy)
+                Spacer()
+                Button("Send a new code") {
+                    Task { _ = await authentication.requestMagicAuthCode(email: email) }
+                }
+                .disabled(authentication.busy)
+            }
+            .font(.subheadline)
+        }
+    }
+
+    private func secondaryProviderButton(
+        title: LocalizedStringKey, systemImage: String, action: @escaping () -> Void
+    ) -> some View {
+        Button(action: action) {
+            HStack(spacing: 10) {
+                Image(systemName: systemImage).font(.body.weight(.semibold))
+                Text(title).font(.body.weight(.semibold))
+            }
+            .foregroundStyle(VipiDesign.ink)
+            .frame(maxWidth: .infinity, minHeight: 54)
+            .contentShape(Rectangle())
+            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.outline, lineWidth: 1))
+        }
+        .buttonStyle(.plain)
+    }
+
+    private var legalLinks: some View {
+        let layout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 20))
+        return layout {
+            Link(destination: URL(string: "https://mambovipi.app/terms.html")!) {
+                Text("Terms of Service")
+                    .frame(minWidth: 48, minHeight: 48)
+                    .contentShape(Rectangle())
+            }
+            Link(destination: URL(string: "https://mambovipi.app/privacy.html")!) {
+                Text("Privacy Policy")
+                    .frame(minWidth: 48, minHeight: 48)
+                    .contentShape(Rectangle())
+            }
+        }.font(.subheadline)
+    }
+}

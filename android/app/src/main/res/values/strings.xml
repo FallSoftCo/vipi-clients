@@ -552,4 +552,34 @@
     <string name="help_voice_step1">In a friend’s chat, hold the microphone to record. Release to send. While holding, slide toward Cancel to discard, or slide up to lock recording.</string>
     <string name="help_voice_step2">When recording is locked, tap Send to send it now or Stop to listen first. Tap the trash can to discard it. In the chat, tap a voice message to play or pause.</string>
     <string name="help_voice_title">Record and play voice messages</string>
+
+    <!-- Handle shuffle, username change, native Magic Auth, and tightened onboarding -->
+    <string name="profile_setup_subtitle_prefilled" formatted="false">Enter your name. We picked a handle for you—keep it, shuffle it, or write your own.</string>
+    <string name="profile_username_shuffle" formatted="false">Shuffle username</string>
+    <string name="profile_username_cooldown" formatted="false">You can change your username once every 30 days.</string>
+    <string name="profile_username_cooldown_until">You can change your username again on %1$s.</string>
+    <string name="settings_change_username" formatted="false">Change username</string>
+    <string name="change_username_title" formatted="false">Change username</string>
+    <string name="change_username_detail" formatted="false">You can change your handle once every 30 days. Your chats stay connected.</string>
+    <string name="change_username_save" formatted="false">Save</string>
+    <string name="mambo_preview_heading" formatted="false">Try immersion</string>
+    <string name="mambo_preview_detail">Switch between one new word and full messages in %1$s. Tap any message to hear it.</string>
+    <string name="mambo_invite_ready" formatted="false">Your invitation is ready. Sign in to open your conversation.</string>
+    <string name="mambo_invite_ready_user">Sign in to chat with @%1$s.</string>
+    <string name="mambo_see_how_it_works" formatted="false">See how Vipi works</string>
+    <string name="mambo_dismiss_invitation" formatted="false">Dismiss invitation</string>
+    <string name="auth_continue_google" formatted="false">Continue with Google</string>
+    <string name="auth_continue_apple" formatted="false">Continue with Apple</string>
+    <string name="auth_continue_email" formatted="false">Continue with Email</string>
+    <string name="auth_email_label" formatted="false">Email address</string>
+    <string name="auth_send_code" formatted="false">Send 6-digit code</string>
+    <string name="auth_code_label" formatted="false">6-digit code</string>
+    <string name="auth_code_sent">We emailed a 6-digit code to %1$s.</string>
+    <string name="auth_verify_code" formatted="false">Verify and sign in</string>
+    <string name="auth_change_email" formatted="false">Use a different email</string>
+    <string name="auth_resend_code" formatted="false">Send a new code</string>
+    <string name="auth_invalid_email" formatted="false">Enter a valid email address.</string>
+    <string name="auth_invalid_code" formatted="false">That code didn’t work or expired. Try again.</string>
+    <string name="auth_too_many_attempts" formatted="false">Too many attempts. Wait a few minutes and try again.</string>
+    <string name="auth_privacy_short" formatted="false">End-to-end encrypted with Signal Protocol. We can’t read your chats.</string>
 </resources>

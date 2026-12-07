@@ -14,9 +14,11 @@ import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Check
 import androidx.compose.material.icons.outlined.ErrorOutline
+import androidx.compose.material.icons.outlined.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
@@ -41,6 +43,7 @@ import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.auth.HandleGenerator
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import kotlinx.coroutines.launch
 
@@ -172,7 +175,7 @@ private fun rememberProfileUsernameFeedback(
 internal fun ProfileSetupScreen(model: VipiModel) {
     val chat = model.chat ?: return
     var name by rememberSaveable { mutableStateOf("") }
-    var username by rememberSaveable { mutableStateOf("") }
+    var username by rememberSaveable { mutableStateOf(HandleGenerator.generate()) }
     var nameFocusedOnce by remember { mutableStateOf(false) }
     var nameBlurred by rememberSaveable { mutableStateOf(false) }
     var usernameFocusedOnce by remember { mutableStateOf(false) }
@@ -215,7 +218,7 @@ internal fun ProfileSetupScreen(model: VipiModel) {
 
     Text(stringResource(R.string.profile_setup_heading), fontSize = 34.sp, lineHeight = 40.sp)
     Text(
-        stringResource(R.string.profile_setup_subtitle),
+        stringResource(R.string.profile_setup_subtitle_prefilled),
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
     OutlinedTextField(
@@ -282,19 +285,39 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         prefix = { Text("@") },
         isError = usernameFeedback.isError,
         trailingIcon = {
-            when {
-                usernameFeedback.isError ->
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                when {
+                    usernameFeedback.isError ->
+                        Icon(
+                            Icons.Outlined.ErrorOutline,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.error,
+                        )
+                    usernameFeedback.isValid ->
+                        Icon(
+                            Icons.Outlined.Check,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                        )
+                }
+                IconButton(
+                    onClick = {
+                        username = HandleGenerator.generate(excluding = username)
+                        usernameBlurred = false
+                        if (
+                            serverCode in
+                                setOf("username_unavailable", "username_taken", "invalid_username")
+                        ) {
+                            chat.clearProfileNotice()
+                        }
+                    },
+                    modifier = Modifier.testTag("profile-username-shuffle"),
+                ) {
                     Icon(
-                        Icons.Outlined.ErrorOutline,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.error,
+                        Icons.Outlined.Shuffle,
+                        contentDescription = stringResource(R.string.profile_username_shuffle),
                     )
-                usernameFeedback.isValid ->
-                    Icon(
-                        Icons.Outlined.Check,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
+                }
             }
         },
         supportingText = {

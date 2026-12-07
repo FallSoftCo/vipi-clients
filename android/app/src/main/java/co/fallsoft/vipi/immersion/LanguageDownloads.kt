@@ -230,7 +230,7 @@ internal class OnboardingDownloads(
     var selected by mutableStateOf<DownloadPair?>(null)
         private set
 
-    var cellular by mutableStateOf(false)
+    var cellular by mutableStateOf(true)
         private set
 
     private var active: kotlinx.coroutines.Job? = null

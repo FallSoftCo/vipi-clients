@@ -132,6 +132,11 @@ private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: M
 internal fun ChatSession.applyServerProfile(response: JSONObject) {
     val account = ChatProfile.parse(response)
     openAccountVault(account)
+    nextUsernameChangeAt =
+        response
+            .optString("next_username_change_at", "")
+            .takeIf { it.isNotBlank() }
+            ?.let { runCatching { java.time.Instant.parse(it) }.getOrNull() }
     groupProtocolChecked = true
     // A cached contact/profile or a lenient JSON string conversion cannot negotiate the wire
     // protocol.
@@ -278,6 +283,37 @@ internal suspend fun ChatSession.createProfileAccount(username: String, name: St
         busy = false
     }
     if (ready) synchronize()
+}
+
+internal suspend fun ChatSession.changeProfileUsername(username: String): Boolean {
+    if (busy || isSessionClosed) return false
+    busy = true
+    notice = null
+    lastProfileErrorCode = null
+    return try {
+        applyServerProfile(
+            sessionRequest(
+                "PATCH",
+                "/v1/me/username",
+                JSONObject().put("username", username.trim().lowercase()),
+            )
+        )
+        true
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Exception) {
+        val failure = error as? ServiceFailure
+        if (failure?.code == "username_change_cooldown") {
+            failure.nextChangeAt?.let {
+                nextUsernameChangeAt = runCatching { java.time.Instant.parse(it) }.getOrNull()
+            }
+        }
+        lastProfileErrorCode = failure?.code
+        notice = ChatSession.explanation(appContext, error)
+        false
+    } finally {
+        busy = false
+    }
 }
 
 internal fun ChatSession.lookupMessageOriginal(id: String): String? {

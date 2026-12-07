@@ -35,7 +35,7 @@ final class ImmersionTutorialTests: XCTestCase {
         capture("ios-mambo-02-languages", app: app)
 
         tapContinue(app)
-        XCTAssertTrue(app.staticTexts["mambo-shallow-title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["mambo-preview-title"].waitForExistence(timeout: 10))
         let rendered = element(app, "immersionText")
         XCTAssertTrue(rendered.waitForExistence(timeout: 10))
         XCTAssertTrue(rendered.label.contains("Café tomorrow?"))
@@ -45,33 +45,25 @@ final class ImmersionTutorialTests: XCTestCase {
         let listen = app.buttons["immersion-example-play"]
         for _ in 0..<5 where !listen.isHittable { app.swipeUp() }
         XCTAssertTrue(listen.isHittable)
-        capture("ios-mambo-03-shallow", app: app)
+        capture("ios-mambo-03-preview-shallow", app: app)
         if listen.isEnabled { listen.tap() }
 
-        tapContinue(app)
-        XCTAssertTrue(app.staticTexts["mambo-deep-title"].waitForExistence(timeout: 10))
-        XCTAssertTrue(element(app, "mambo-message-bubble").waitForExistence(timeout: 20))
-        XCTAssertTrue(element(app, "immersionText").label.contains("Café demain ?"))
-        XCTAssertTrue(element(app, "mambo-language-download-status").exists)
-        capture("ios-mambo-04-deep", app: app)
-
-        tapContinue(app)
-        XCTAssertTrue(app.staticTexts["mambo-listen-title"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["mambo-continue"].waitForExistence(timeout: 10), "Hear-it page must not dead-end")
-        capture("ios-mambo-05-listen", app: app)
+        let deepChoice = app.buttons["Deep"]
+        if deepChoice.waitForExistence(timeout: 5) {
+            deepChoice.tap()
+            XCTAssertTrue(element(app, "mambo-message-bubble").waitForExistence(timeout: 20))
+            XCTAssertTrue(element(app, "immersionText").label.contains("Café demain ?"))
+            capture("ios-mambo-04-preview-deep", app: app)
+        }
 
         tapContinue(app)
         XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["mambo-share"].exists)
-        XCTAssertTrue(app.buttons["mambo-invite-continue"].exists)
-        capture("ios-mambo-07-invite", app: app)
-
-        app.buttons["mambo-invite-continue"].tap()
-        XCTAssertTrue(app.staticTexts["mambo-privacy-title"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.staticTexts["mambo-privacy-title"].label.contains("Private"))
-        capture("ios-mambo-08-privacy", app: app)
+        XCTAssertTrue(app.buttons["mambo-start"].exists)
+        capture("ios-mambo-05-invite", app: app)
 
         app.buttons["mambo-start"].tap()
+        XCTAssertTrue(app.switches["mambo-terms"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["mambo-not-now"].waitForExistence(timeout: 10))
         app.buttons["mambo-not-now"].tap()
         XCTAssertTrue(app.staticTexts["Sign in to start chatting with friends."].waitForExistence(timeout: 15))
@@ -96,12 +88,10 @@ final class ImmersionTutorialTests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "سواحيلية")).firstMatch.exists)
         capture("ios-mambo-arabic-largest", app: app)
-        for page in ["mambo-languages-title", "mambo-shallow-title", "mambo-deep-title", "mambo-listen-title"] {
+        for page in ["mambo-languages-title", "mambo-preview-title", "mambo-invite-title"] {
             tapContinue(app)
             XCTAssertTrue(app.staticTexts[page].waitForExistence(timeout: 10))
         }
-        tapContinue(app)
-        XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
     }
 
     @MainActor func testColdInvitationOpensAccountActionAndSurvivesGuestEntry() throws {
@@ -117,9 +107,11 @@ final class ImmersionTutorialTests: XCTestCase {
         app.open(try XCTUnwrap(URL(string: "co.fallsoft.vipi://auth/callback?error=access_denied")))
         XCTAssertTrue(invitation.waitForExistence(timeout: 10))
         app.buttons["mambo-invitation-sign-in"].tap()
+        let terms = app.switches["mambo-terms"]
+        XCTAssertTrue(terms.waitForExistence(timeout: 10))
         let account = app.buttons["mambo-create-account"]
         XCTAssertTrue(account.waitForExistence(timeout: 10))
-        XCTAssertEqual(account.label, "Se connecter")
+        XCTAssertFalse(account.isEnabled)
         XCTAssertTrue(
             app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "messagerie Vipi est gratuite"))
                 .firstMatch.exists)

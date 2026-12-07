@@ -20,6 +20,43 @@ import WorkOS
     private var refreshTask: Task<String, Error>?
     private var refreshID = UUID()
     private var sessionGeneration = UUID()
+
+    func setAuthBusy(_ value: Bool) { busy = value }
+
+    func currentSessionGeneration() -> UUID { sessionGeneration }
+
+    func commitVerifiedSession(
+        userID: String, accessToken: String, refreshToken: String, clientID: String, expectedUser: String?,
+        startedGeneration: UUID
+    ) throws -> Bool {
+        guard startedGeneration == sessionGeneration else { throw SessionFailure.accountChanged }
+        let authority = try IdentityAuthority.configured(clientID)
+        guard userID.hasPrefix("user_"), userID.count <= 128,
+            !accessToken.isEmpty, accessToken.count <= 32_768,
+            !refreshToken.isEmpty, refreshToken.count <= 16_384
+        else { throw SessionFailure.signInRequired }
+        if let expected = expectedUser, userID != expected {
+            errorMessage = String(localized: "Sign in to the same account to continue.")
+            return false
+        }
+        if let saved = try storedSession(), !saved.isBound(to: authority, subject: userID) {
+            errorMessage = String(localized: "Sign in to the same account to continue.")
+            return false
+        }
+        if let current = session, !current.isBound(to: authority, subject: userID) {
+            errorMessage = String(localized: "Sign in to the same account to continue.")
+            return false
+        }
+        let value = VipiSession(
+            userID: userID, accessToken: accessToken, refreshToken: refreshToken, authority: authority)
+        try KeychainStore.save(JSONEncoder().encode(value), account: "session")
+        sessionGeneration = UUID()
+        refreshID = UUID()
+        refreshTask?.cancel()
+        refreshTask = nil
+        session = value
+        return true
+    }
     private let callback = "co.fallsoft.vipi://auth/callback"
     private let identityHTTP = URLSession(
         configuration: .ephemeral, delegate: NoIdentityLinkRedirects(), delegateQueue: nil)

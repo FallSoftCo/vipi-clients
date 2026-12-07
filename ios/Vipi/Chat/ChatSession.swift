@@ -11,12 +11,27 @@ struct ChatProfile: Codable, Identifiable, Hashable {
 struct AuthenticatedChatProfile: Decodable {
     let profile: ChatProfile
     let supportsGroups: Bool
-    private enum CodingKeys: String, CodingKey { case group_protocol_version }
+    let nextUsernameChangeAt: Date?
+    private enum CodingKeys: String, CodingKey {
+        case group_protocol_version
+        case next_username_change_at
+    }
     init(from decoder: Decoder) throws {
         profile = try ChatProfile(from: decoder)
         let fields = try decoder.container(keyedBy: CodingKeys.self)
         supportsGroups =
             (try? fields.decode(Int.self, forKey: .group_protocol_version)) == GroupsUpgrade.protocolVersion
+        if let raw = try? fields.decodeIfPresent(String.self, forKey: .next_username_change_at) {
+            nextUsernameChangeAt = Self.parseISO8601(raw)
+        } else {
+            nextUsernameChangeAt = nil
+        }
+    }
+    static func parseISO8601(_ value: String) -> Date? {
+        let formatter = ISO8601DateFormatter()
+        if let date = formatter.date(from: value) { return date }
+        formatter.formatOptions.insert(.withFractionalSeconds)
+        return formatter.date(from: value)
     }
 }
 
@@ -71,6 +86,7 @@ struct AuthenticatedChatProfile: Decodable {
         didSet { (api as? ServiceClient)?.acceptsGroupEnvelopes = groups != nil }
     }
     var profile: ChatProfile?
+    var nextUsernameChangeAt: Date?
     var needsProfile = false
     var busy = false
     var syncing = false
@@ -217,6 +233,8 @@ struct AuthenticatedChatProfile: Decodable {
             switch failure.code {
             case "username_unavailable", "username_taken":
                 return String(localized: "That username isn’t available. Try another.")
+            case "username_change_cooldown":
+                return String(localized: "You can change your username once every 30 days.")
             case "person_not_found":
                 return String(localized: "No one was found with that username. Check the spelling with your friend.")
             case "invalid_username":

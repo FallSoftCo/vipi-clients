@@ -464,7 +464,7 @@ struct HomeView: View {
     private func awaitInviter(
         _ invite: InvitationContinuation, chat: ChatSession, isCurrent: () -> Bool
     ) async throws -> UUID {
-        for _ in 0..<8 {
+        for _ in 0..<20 {
             do {
                 return try await chat.claimInvitation(invite, isCurrent: isCurrent)
             } catch let failure as ServiceFailure where failure.code == "awaiting_inviter" {

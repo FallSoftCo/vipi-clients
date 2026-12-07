@@ -2,7 +2,17 @@ import Foundation
 import Security
 
 struct NoContentResponse: Decodable {}
-private struct ServiceErrorBody: Decodable { let error: String }
+struct MagicAuthSessionResponse: Decodable, Sendable {
+    let user_id: String
+    let access_token: String
+    let refresh_token: String
+    let client_id: String
+}
+private struct ServiceErrorBody: Decodable {
+    let error: String?
+    let detail: String?
+    let next_change_at: String?
+}
 private final class NoServiceRedirects: NSObject, URLSessionTaskDelegate, Sendable {
     func urlSession(
         _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
@@ -48,10 +58,72 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             data.append(byte)
         }
         guard response.statusCode == 200 else {
-            let code = (try? JSONDecoder().decode(ServiceErrorBody.self, from: data).error)
-            throw ServiceFailure(status: response.statusCode, code: code ?? "service_unavailable")
+            let decoded = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
+            throw ServiceFailure(status: response.statusCode, code: decoded?.error ?? "service_unavailable")
         }
         return try JSONDecoder().decode(OutgoingInvitation.self, from: data)
+    }
+
+    static func startMagicAuth(email: String) async throws {
+        let session = URLSession(
+            configuration: .ephemeral, delegate: NoServiceRedirects(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: URL(string: "https://api.mambovipi.app/v1/auth/magic/start")!)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 15
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "email": email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+        ])
+        let (stream, response) = try await session.bytes(for: request)
+        guard let response = response as? HTTPURLResponse else {
+            throw ServiceFailure(status: 0, code: "invalid_response")
+        }
+        var data = Data()
+        for try await byte in stream {
+            guard data.count < 4096 else { throw ServiceFailure(status: 0, code: "invalid_response") }
+            data.append(byte)
+        }
+        guard (200...299).contains(response.statusCode) else {
+            let decoded = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
+            if response.statusCode == 404, decoded?.error == nil, decoded?.detail == "Not Found" {
+                throw ServiceFailure(status: 404, code: "magic_auth_unavailable")
+            }
+            throw ServiceFailure(status: response.statusCode, code: decoded?.error ?? "service_unavailable")
+        }
+    }
+
+    static func verifyMagicAuth(email: String, code: String) async throws -> MagicAuthSessionResponse {
+        let session = URLSession(
+            configuration: .ephemeral, delegate: NoServiceRedirects(), delegateQueue: nil)
+        defer { session.invalidateAndCancel() }
+        var request = URLRequest(url: URL(string: "https://api.mambovipi.app/v1/auth/magic/verify")!)
+        request.httpMethod = "POST"
+        request.timeoutInterval = 15
+        request.setValue("application/json", forHTTPHeaderField: "Content-Type")
+        request.setValue("application/json", forHTTPHeaderField: "Accept")
+        request.httpBody = try JSONSerialization.data(withJSONObject: [
+            "email": email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
+            "code": code.trimmingCharacters(in: .whitespacesAndNewlines)
+        ])
+        let (stream, response) = try await session.bytes(for: request)
+        guard let response = response as? HTTPURLResponse else {
+            throw ServiceFailure(status: 0, code: "invalid_response")
+        }
+        var data = Data()
+        for try await byte in stream {
+            guard data.count < 16_384 else { throw ServiceFailure(status: 0, code: "invalid_response") }
+            data.append(byte)
+        }
+        guard (200...299).contains(response.statusCode) else {
+            let decoded = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
+            if response.statusCode == 404, decoded?.error == nil, decoded?.detail == "Not Found" {
+                throw ServiceFailure(status: 404, code: "magic_auth_unavailable")
+            }
+            throw ServiceFailure(status: response.statusCode, code: decoded?.error ?? "service_unavailable")
+        }
+        return try JSONDecoder().decode(MagicAuthSessionResponse.self, from: data)
     }
 
     private let authentication: any ChatAccessTokenSource
@@ -155,14 +227,16 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             let invitationNeedsSignIn =
                 response.statusCode == 401
                 && ["/v1/invitations", "/v1/invitations/claim", "/v1/invitations/activate"].contains(path)
+            let decodedError = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
             let code =
                 invitationNeedsSignIn
                 ? "sign_in_required"
-                : (try? JSONDecoder().decode(ServiceErrorBody.self, from: data).error) ?? "service_unavailable"
+                : decodedError?.error ?? "service_unavailable"
             if attempt == 0, response.statusCode == 401, code == "sign_in_required" {
                 token = try await authentication.accessToken(for: userID, rejected: token)
             } else {
-                throw ServiceFailure(status: response.statusCode, code: code)
+                throw ServiceFailure(
+                    status: response.statusCode, code: code, nextChangeAt: decodedError?.next_change_at)
             }
         }
         throw AuthenticationManager.SessionFailure.signInRequired

@@ -142,7 +142,7 @@ private suspend fun VipiModel.pollForInviter(
     token: String,
     current: () -> Boolean,
 ): ChatProfile? {
-    repeat(8) {
+    repeat(20) {
         if (!current()) return null
         active.claimInvitation(token)?.let {
             return it

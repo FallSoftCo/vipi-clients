@@ -118,7 +118,7 @@ internal fun signInAuthorizationURL(
  */
 class Authentication(context: Context) {
     internal val appContext = context.applicationContext
-    private val application = context.applicationContext
+    internal val application = context.applicationContext
 
     class SignInRequired : Exception("Sign-in required")
 
@@ -451,7 +451,7 @@ class Authentication(context: Context) {
                 }
         }
 
-    private fun sessionRecord(
+    internal fun sessionRecord(
         result: JSONObject,
         subject: String,
         authority: IdentityAuthority,

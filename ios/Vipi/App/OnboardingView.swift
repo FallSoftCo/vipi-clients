@@ -8,7 +8,7 @@ enum MamboOnboardingCopy {
 }
 
 private enum MamboPage: Int, CaseIterable {
-    case name, languages, shallow, deep, listen, invite, privacy
+    case name, languages, preview, invite
 }
 
 private enum MamboLanguagePicker: String, Identifiable {
@@ -22,6 +22,7 @@ struct OnboardingView: View {
     @Environment(AuthenticationManager.self) private var authentication
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var page = MamboPage.name.rawValue
+    @State private var previewMode: ImmersionMode = .incremental
     @State private var picker: MamboLanguagePicker?
     @State private var pendingLanguageSelection = false
     @State private var accountSheet = false
@@ -31,7 +32,9 @@ struct OnboardingView: View {
 
     private var pair: TranslationPair { .init(source: state.knownLanguage, target: state.targetLanguage) }
     private var current: MamboPage { MamboPage(rawValue: page) ?? .name }
-    private var sceneMode: ImmersionMode { current == .deep || current == .listen ? .fullMessages : .incremental }
+    private var sceneMode: ImmersionMode {
+        current == .preview && previewMode == .fullMessages ? .fullMessages : .incremental
+    }
 
     var body: some View {
         ZStack {
@@ -44,18 +47,8 @@ struct OnboardingView: View {
                     switch current {
                     case .name: namePage
                     case .languages: languagesPage
-                    case .shallow:
-                        demoPage(
-                            title: "Shallow immersion", detail: "Shows one new word per message.",
-                            mode: .incremental)
-                    case .deep:
-                        demoPage(
-                            title: "Deep immersion",
-                            detail: "Shows the full message in \(VipiLanguage.named(pair.target).localizedName).",
-                            mode: .fullMessages)
-                    case .listen: listenPage
+                    case .preview: previewPage
                     case .invite: invitePage
-                    case .privacy: privacyPage
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -72,7 +65,6 @@ struct OnboardingView: View {
         .sheet(isPresented: $accountSheet) {
             OnboardingAccountSheet(continueWithoutAccount: { state.continueWithoutAccount() })
         }
-
     }
 
     private var header: some View {
@@ -115,13 +107,18 @@ struct OnboardingView: View {
                 Spacer(minLength: 16)
                 PrimaryButton(title: "Sign in") { accountSheet = true }
                     .accessibilityIdentifier("mambo-invitation-sign-in")
-                Button("Continue") { advance() }
+                Button("See how Vipi works") { advance() }
                     .frame(maxWidth: .infinity, minHeight: 44)
                     .accessibilityIdentifier("mambo-continue")
             } else {
                 Spacer(minLength: 36)
                 PrimaryButton(title: "Continue") { advance() }
                     .accessibilityIdentifier("mambo-continue")
+                if authentication.session?.userID == nil {
+                    Button("Sign in") { accountSheet = true }
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .accessibilityIdentifier("mambo-sign-in")
+                }
             }
         }
     }
@@ -150,22 +147,23 @@ struct OnboardingView: View {
         }
     }
 
-    private var listenPage: some View {
-        chatPage {
-            onboardingCopy("Hear it", nil, titleIdentifier: "mambo-listen-title")
-            BundledImmersionPreview(pair: pair, mode: .fullMessages)
-            downloadStatus
-            Spacer(minLength: 20)
-            PrimaryButton(title: "Continue") { advance() }
-                .accessibilityIdentifier("mambo-continue")
-        }
-    }
-
-    private func demoPage(title: LocalizedStringKey, detail: LocalizedStringKey, mode: ImmersionMode) -> some View {
+    private var previewPage: some View {
         chatPage {
             onboardingCopy(
-                title, detail, titleIdentifier: mode == .fullMessages ? "mambo-deep-title" : "mambo-shallow-title")
-            BundledImmersionPreview(pair: pair, mode: mode)
+                "Try immersion",
+                "Switch between one new word and full messages in \(VipiLanguage.named(pair.target).localizedName). Tap any message to hear it.",
+                titleIdentifier: "mambo-preview-title")
+            ImmersionModeChoices(mode: previewMode) { previewMode = $0 }
+            Text(
+                previewMode == .incremental
+                    ? "Shows one new word per message."
+                    : "Shows the full message in \(VipiLanguage.named(pair.target).localizedName)."
+            )
+            .font(.subheadline)
+            .foregroundStyle(VipiDesign.secondary)
+            .fixedSize(horizontal: false, vertical: true)
+            BundledImmersionPreview(pair: pair, mode: previewMode)
+                .id(previewMode)
             downloadStatus
             Spacer(minLength: 20)
             PrimaryButton(title: "Continue") { advance() }
@@ -224,6 +222,12 @@ struct OnboardingView: View {
                 "Invite a friend",
                 "Invite any friend—even if they only text in their own language, Vipi translates their replies on your phone.",
                 titleIdentifier: "mambo-invite-title")
+            Text(
+                "Every chat—friend or group—is end-to-end encrypted with Signal Protocol. We can’t read them, and we don’t sell your data."
+            )
+            .font(.subheadline)
+            .foregroundStyle(VipiDesign.secondary)
+            .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 20)
             Button {
                 creatingInvite = true
@@ -260,23 +264,8 @@ struct OnboardingView: View {
             if inviteFailed {
                 Text("Couldn’t create an invitation. Try again.").font(.footnote)
             }
-            Button("Continue") { advance() }
-                .font(.body.weight(.medium)).frame(minHeight: 48)
-                .accessibilityIdentifier("mambo-invite-continue")
-        }
-    }
-
-    private var privacyPage: some View {
-        fullPage {
-            onboardingCopy(
-                "Private by default",
-                "Every chat—friend or group—is end-to-end encrypted with Signal Protocol. We can’t read them, and we don’t sell your data.",
-                titleIdentifier: "mambo-privacy-title")
-            Text("Start using a new language today. Questions? Contact us anytime.")
-                .font(.body).foregroundStyle(VipiDesign.secondary)
-                .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 20)
-            PrimaryButton(title: "Start using Vipi") { start() }
+            Button("Start using Vipi") { start() }
+                .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
                 .accessibilityIdentifier("mambo-start")
         }
     }
@@ -410,69 +399,5 @@ struct PendingFriendInvitation: View {
             .accessibilityLabel("Dismiss invitation")
             .accessibilityIdentifier("dismiss-friend-invitation")
         }
-    }
-}
-
-/// Shared signed-out account action. The wizard and the signed-out inbox use
-/// the same explanation and native sign-in entry point.
-struct OnboardingAccountSheet: View {
-    var continueWithoutAccount: (() -> Void)?
-    @Environment(\.dismiss) private var dismiss
-    @Environment(AuthenticationManager.self) private var authentication
-    @Environment(\.dynamicTypeSize) private var typeSize
-
-    var body: some View {
-        NavigationStack {
-            ScrollView {
-                VStack(alignment: .leading, spacing: 20) {
-                    VipiMark(size: 52, accessibleName: "Vipi")
-                    Text("Create an account to chat with friends.")
-                        .font(.title.bold()).fixedSize(horizontal: false, vertical: true)
-                        .accessibilityAddTraits(.isHeader)
-                    Text("Messaging on Vipi is free. Sign in or create an account to invite friends and chat securely.")
-                        .font(.body).foregroundStyle(VipiDesign.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
-                    if let error = authentication.errorMessage {
-                        Text(error).font(.subheadline).foregroundStyle(VipiDesign.destructive)
-                    }
-                    PrimaryButton(title: "Sign in", busy: authentication.busy) { authentication.signIn() }
-                        .disabled(authentication.busy)
-                        .accessibilityIdentifier("mambo-create-account")
-                    Button("Not now") {
-                        dismiss()
-                        continueWithoutAccount?()
-                    }
-                    .font(.body).foregroundStyle(VipiDesign.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .accessibilityIdentifier("mambo-not-now")
-                    legalLinks
-                }
-                .padding(26).frame(maxWidth: 560).frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
-            .background(VipiDesign.canvas)
-            .navigationTitle("Account").navigationBarTitleDisplayMode(.inline)
-            .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
-        }
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.medium, .large])
-        .onChange(of: authentication.session?.userID) { _, user in if user != nil { dismiss() } }
-    }
-
-    private var legalLinks: some View {
-        let layout =
-            typeSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 12)) : AnyLayout(HStackLayout(spacing: 20))
-        return layout {
-            Link(destination: URL(string: "https://mambovipi.app/terms.html")!) {
-                Text("Terms of Service")
-                    .frame(minWidth: 48, minHeight: 48)
-                    .contentShape(Rectangle())
-            }
-            Link(destination: URL(string: "https://mambovipi.app/privacy.html")!) {
-                Text("Privacy Policy")
-                    .frame(minWidth: 48, minHeight: 48)
-                    .contentShape(Rectangle())
-            }
-        }.font(.subheadline)
     }
 }

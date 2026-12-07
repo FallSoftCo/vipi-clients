@@ -98,18 +98,14 @@ import UIKit
         XCTAssertTrue(learning.waitForExistence(timeout: 10))
         XCTAssertEqual(learning.value as? String, "Spanish")
         app.buttons["mambo-continue"].tap()
-        XCTAssertTrue(app.buttons["mambo-continue"].waitForExistence(timeout: 20))
-        app.buttons["mambo-continue"].tap()
-        XCTAssertTrue(app.staticTexts["mambo-deep-title"].waitForExistence(timeout: 10))
-        app.buttons["mambo-continue"].tap()
-        XCTAssertTrue(app.staticTexts["mambo-listen-title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["mambo-preview-title"].waitForExistence(timeout: 20))
         app.buttons["mambo-continue"].tap()
         XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
-        app.buttons["mambo-invite-continue"].tap()
-        XCTAssertTrue(app.staticTexts["mambo-privacy-title"].waitForExistence(timeout: 10))
         app.buttons["mambo-start"].tap()
-        XCTAssertFalse(app.switches.firstMatch.exists)
-        let accountContinue = app.buttons["mambo-create-account"]
+        let terms = app.switches["mambo-terms"]
+        XCTAssertTrue(terms.waitForExistence(timeout: 10))
+        terms.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        let accountContinue = app.buttons["mambo-sign-in-google"]
         XCTAssertTrue(accountContinue.waitForExistence(timeout: 10))
         XCTAssertTrue(accountContinue.isEnabled)
         accountContinue.tap()
@@ -143,9 +139,12 @@ import UIKit
             profile.tap()
             profile.typeText("Vipi iOS QA")
             let username = app.textFields["profile-username"]
+            let prefilled = (username.value as? String) ?? ""
             username.tap()
+            if !prefilled.isEmpty {
+                username.typeText(String(repeating: XCUIKeyboardKey.delete.rawValue, count: prefilled.count))
+            }
             username.typeText("vqa_1107_ios01")
-            app.switches["profile-accept-terms"].tap()
             app.buttons["profile-submit"].tap()
         }
         let joined =
