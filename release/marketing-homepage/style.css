@@ -785,7 +785,8 @@ h2 {
 .learning-copy p,
 .privacy p,
 .languages > p,
-.download-intro p {
+.download-intro p,
+.waitlist-intro p {
   font-size: clamp(1.05rem, 1.52vw, 1.25rem);
   line-height: 1.53;
   color: var(--muted);
@@ -812,7 +813,8 @@ h2 {
   align-items: center;
   gap: 0.35rem;
 }
-.cta:hover {
+.cta:hover,
+.waitlist-form button:hover {
   background: var(--cta-hover);
   border-color: var(--cta-hover);
 }
@@ -889,7 +891,8 @@ h2 {
 .readings-copy p,
 .privacy-copy > p,
 .languages > p,
-.download-intro p {
+.download-intro p,
+.waitlist-intro p {
   margin-top: 0.75rem;
 }
 .mode-grid {
@@ -1855,11 +1858,129 @@ mark {
   padding: clamp(1.25rem, 4vw, 3.25rem);
   margin-bottom: 2.5rem;
 }
+.waitlist {
+  background: var(--waitlist-bg);
+  border: 1px solid var(--waitlist-border);
+  border-radius: 0.75rem;
+  display: grid;
+  grid-template-columns: minmax(0, 0.95fr) minmax(0, 1fr);
+  align-items: start;
+  gap: clamp(1.5rem, 4.5vw, 3.75rem);
+  padding: clamp(1.25rem, 4vw, 3.25rem);
+  margin-bottom: 2.5rem;
+}
+.waitlist-form {
+  display: grid;
+  gap: 0.72rem;
+}
+.waitlist-form > label:first-child {
+  font-weight: 700;
+}
+.waitlist-form input[type='email'] {
+  width: 100%;
+  min-height: 50px;
+  padding: 0.72rem 0.8rem;
+  border: 2px solid var(--surface-border);
+  border-radius: 0.5rem;
+  background: var(--composer-bg);
+  color: var(--ink);
+  font: inherit;
+}
+.waitlist-form input[type='email']:focus-visible,
+.waitlist-form button:focus-visible,
+.waitlist-consent input:focus-visible {
+  outline: 3px solid var(--focus);
+  outline-offset: 3px;
+}
+.waitlist-consent {
+  display: grid;
+  grid-template-columns: 1.15rem minmax(0, 1fr);
+  gap: 0.55rem;
+  align-items: start;
+  font-size: 0.92rem;
+  line-height: 1.4;
+}
+.waitlist-consent input {
+  width: 1.15rem;
+  height: 1.15rem;
+  margin: 0.15rem 0 0;
+  accent-color: var(--action);
+}
+.waitlist-form button {
+  min-height: 50px;
+  padding: 0.7rem 1rem;
+  border: 2px solid var(--cta-bg);
+  border-radius: 0.5rem;
+  background: var(--cta-bg);
+  color: var(--cta-ink);
+  font:
+    700 1rem / 1.2 Arial,
+    sans-serif;
+  cursor: pointer;
+}
+.waitlist-form button:disabled {
+  cursor: wait;
+  opacity: 0.7;
+}
+.waitlist-privacy {
+  margin: 0;
+  color: var(--muted);
+  font-size: 0.8rem;
+  line-height: 1.42;
+}
+.waitlist-status {
+  min-height: 1.4em;
+  margin: 0;
+  font-size: 0.9rem;
+  font-weight: 700;
+  line-height: 1.35;
+}
+.waitlist-status[data-state='success'] {
+  color: var(--status-ok);
+}
+.waitlist-status[data-state='error'] {
+  color: var(--status-err);
+}
+.waitlist-hp {
+  position: absolute;
+  inset-block-start: 0;
+  inset-inline-start: 0;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  opacity: 0;
+  pointer-events: none;
+}
 .platform-grid {
   display: grid;
   grid-template-columns: repeat(2, minmax(0, 1fr));
   gap: 0.9rem;
   align-items: stretch;
+}
+.platform-grid--compact {
+  margin-top: 1.35rem;
+  gap: 0.65rem;
+}
+.platform-grid--compact .platform-card {
+  padding: 0.7rem 0.78rem;
+  gap: 0.6rem;
+}
+.platform-grid--compact .platform-icon {
+  width: 2.1rem;
+  height: 2.1rem;
+  border-radius: 0.55rem;
+}
+.platform-grid--compact .platform-icon .ui-icon {
+  width: 1.15rem;
+  height: 1.15rem;
+}
+.platform-grid--compact .platform-name {
+  font-size: 0.95rem;
+}
+.platform-grid--compact .platform-meta {
+  font-size: 0.75rem;
 }
 .platform-card {
   display: flex;
@@ -2049,7 +2170,8 @@ footer nav a {
   .readings,
   .privacy,
   .inspiration,
-  .download {
+  .download,
+  .waitlist {
     grid-template-columns: minmax(0, 1fr);
   }
   .feature-grid {

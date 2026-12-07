@@ -20,14 +20,14 @@
     /><meta property="og:url" content="https://mambovipi.app/learn/english/from/japanese/" />
     <link rel="icon" href="/assets/icon.png?v=bf9e40e6c920" /><link
       rel="stylesheet"
-      href="/style.css?v=d6814d59e374"
+      href="/style.css?v=36383f8172d8"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=6f5afe8faaa5"
+      href="/demo-conversation.js?v=d6d04fb0244f"
     /><link
       rel="modulepreload"
       href="/waitlist.js?v=68d52a89a019"
-    /><script type="module" src="/app.js?v=d3395d17b3c1"></script>
+    /><script type="module" src="/app.js?v=c6607e0a2aeb"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -172,11 +172,11 @@
               ></div> </section
           ></div>
         </figure>
-          <a class="cta hero-cta" href="#download"
+          <a class="cta hero-cta" href="#waitlist"
             ><span class="cta-platforms" aria-hidden="true"
               ><svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg
               ><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span
-            ><span data-i18n="cta">近日公開</span>
+            ><span data-i18n="cta">公開通知に登録する</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
@@ -723,12 +723,11 @@
         </div>
       </section>
 
-      <section class="download shell" id="download" aria-labelledby="download-title" data-available="false">
-        <div class="download-intro">
-          <h2 id="download-title" data-i18n="downloadTitle">iOS・Android 版 近日公開</h2>
-          <p data-i18n="downloadIntro">友だちと無料で英語を学ぼう。いつもの日本語で書くだけで、スマホが会話を英語に翻訳し、音声で読み上げます。</p>
-        </div>
-        <div class="platform-grid">
+      <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">
+        <div class="waitlist-intro">
+          <h2 id="waitlist-title" data-i18n="waitlistTitle">公開時にメールを受け取る</h2>
+          <p data-i18n="waitlistIntro">iPhone・Android版の公開案内リストに登録できます。友だちと無料で英語を学ぼう。</p>
+          <div class="platform-grid platform-grid--compact">
           <div class="platform-card">
           <span class="platform-icon" aria-hidden="true">
             <svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg>
@@ -747,7 +746,39 @@
             <span class="platform-meta" data-i18n="androidMeta">Google Play · 近日公開</span>
           </div>
           </div>
+          </div>
         </div>
+        <form class="waitlist-form" id="waitlist-form" action="/api/waitlist" method="post">
+          <label for="waitlist-email" data-i18n="emailLabel">メールアドレス</label>
+          <input
+            id="waitlist-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            inputmode="email"
+            maxlength="254"
+            required
+          />
+          <label class="waitlist-consent"
+            ><input id="waitlist-consent" name="consent" type="checkbox" value="yes" required />
+            <span data-i18n="consent">公開メールと先行案内の受信に同意します（いつでも解除できます）。</span></label
+          >
+          <input type="hidden" name="landing_path" value="/learn/english/from/japanese/" />
+          <input type="hidden" name="referrer" value="" />
+          <input type="hidden" name="utm_source" value="" />
+          <input type="hidden" name="utm_medium" value="" />
+          <input type="hidden" name="utm_campaign" value="" />
+          <input type="hidden" name="utm_content" value="" />
+          <input type="hidden" name="utm_term" value="" />
+          <div class="waitlist-hp" aria-hidden="true"
+            ><label
+              >Leave this field empty
+              <input name="website" type="text" tabindex="-1" autocomplete="off" /></label
+          ></div>
+          <button type="submit" data-i18n="submit">公開時に通知を受け取る</button>
+          <p class="waitlist-privacy" data-i18n-html="waitlistPrivacy">メールアドレスはVipiの公開連絡にのみ使用します。広告ピクセルや解析クッキーはありません。<a href="/website-privacy.html">サイトのプライバシー</a>。</p>
+          <p class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></p>
+        </form>
       </section>
     </main>
     <footer class="shell"

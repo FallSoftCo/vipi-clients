@@ -8,7 +8,7 @@ import {
   localeUrls,
   pathForPair,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=6f5afe8faaa5';
+} from './demo-conversation.js?v=d6d04fb0244f';
 import { initializeWaitlist } from './waitlist.js?v=68d52a89a019';
 
 function escapeHtml(text) {
@@ -1088,6 +1088,7 @@ function computeCopy(pair, loc, isRoot) {
 
   let headline;
   let heroLead;
+  let waitlistIntro;
   let downloadIntro;
   let shallowDesc;
   let deepDesc;
@@ -1098,6 +1099,9 @@ function computeCopy(pair, loc, isRoot) {
       ? loc.headlineRoot || 'Fluency with friends.'
       : (loc.headlineTpl || 'Learn {target} as you chat.').replace('{target}', to.n);
     heroLead = isRoot ? loc.leadRoot : (loc.leadTpl || '').replaceAll('{target}', to.n);
+    waitlistIntro = isRoot
+      ? loc.waitlistIntroRoot
+      : (loc.waitlistIntroTpl || '').replace('{target}', to.n);
     downloadIntro = isRoot
       ? loc.downloadIntroRoot
       : (loc.downloadIntroTpl || '').replace('{target}', to.n);
@@ -1107,6 +1111,7 @@ function computeCopy(pair, loc, isRoot) {
   } else if (toIsEn) {
     headline = loc.headlineEn || `Learn English from ${from.n} as you chat.`;
     heroLead = loc.leadEn || '';
+    waitlistIntro = loc.waitlistIntroEn || '';
     downloadIntro = loc.downloadIntroEn || '';
     shallowDesc = loc.shallowDescEn || '';
     deepDesc = loc.deepDescEn || '';
@@ -1114,6 +1119,7 @@ function computeCopy(pair, loc, isRoot) {
   } else {
     headline = loc.headlineAny || `Learn ${to.n} as you chat.`;
     heroLead = loc.leadAny || '';
+    waitlistIntro = loc.waitlistIntroAny || '';
     downloadIntro = loc.downloadIntroAny || '';
     shallowDesc = loc.shallowDescAny || '';
     deepDesc = loc.deepDescAny || '';
@@ -1142,6 +1148,7 @@ function computeCopy(pair, loc, isRoot) {
     ...loc,
     headline,
     heroLead,
+    waitlistIntro,
     downloadIntro,
     shallowDesc,
     deepDesc,

@@ -90,7 +90,7 @@
         ><p class="deck"
           >Your phone holds the words you exchange. Here’s what Vipi handles to deliver them, what
           stays on your device and what you can delete.</p
-        ><p class="updated">Updated <time datetime="2026-11-21">November 21, 2026</time></p></header
+        ><p class="updated">Updated <time datetime="2026-12-07">December 7, 2026</time></p></header
       ><div class="reading"
         ><aside
           ><nav aria-label="On this page"
@@ -132,8 +132,19 @@
               >WorkOS handles sign-in for Fallible Software, including your email address and
               authentication records. Vipi uses an account identifier, profile creation date, chosen
               username and display name, and device registration to run your account. Someone with
-              your exact username can find your Vipi profile. A personal invitation link includes
-              that username. Username lookup does not expose your sign-in email.</p
+              your exact username can find your Vipi profile. Older invitation links include that
+              username. Username lookup does not expose your sign-in email.</p
+            >
+            <p
+              >A new invitation link contains a random code. Vipi uses it to open the right chat
+              after you sign in. Vipi stores a fingerprint of the code, the inviter’s account ID
+              and, if claimed, the claiming account ID. An account invitation expires after 30
+              days. If you share before signing up, your phone stores a separate key that attaches
+              the invitation to your account after signup. Vipi stores a fingerprint of that key. An
+              unactivated invitation shared before signup expires after seven days, and extends to
+              30 days once attached to your account. Vipi removes expired records during scheduled
+              cleanup. If you install through Google Play from the invitation page, Google Play
+              carries the code to Vipi on your phone.</p
             >
             <p
               >You can enter a username or share your own link without giving Vipi access to your
@@ -255,9 +266,10 @@
             <p
               >Encrypted service backups can contain account, device-registration, prior purchase,
               usage and safety records. They exclude relayed messages, push tokens, public
-              messaging-key records and submitted report text. The backup policy retains up to three
-              verified generations as new backups succeed. A generation has no fixed duration.
-              Restoring service must respect completed deletions.</p
+              messaging-key records, submitted report text and personal invitation records. The
+              backup policy retains up to three verified generations as new backups succeed. A
+              generation has no fixed duration. Restoring service must respect completed
+              deletions.</p
             >
             <p
               >The public Vipi website logs IP addresses, requested URLs, browser details and

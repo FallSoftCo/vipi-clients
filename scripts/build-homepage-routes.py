@@ -12,8 +12,11 @@ from i18n.any_pair import ANY_PAIR_UI
 from i18n.availability import AVAILABILITY_UI
 from i18n.roles import ROLE_LABELS
 
-# Release switch: flip APP_AVAILABLE to True and populate real store URLs when apps launch.
+# Release switches:
+# - Flip APP_AVAILABLE to True and populate real store URLs when apps launch.
+# - While APP_AVAILABLE is False, WAITLIST_OPEN controls whether the launch mailing list is open.
 APP_AVAILABLE = False
+WAITLIST_OPEN = True
 IOS_STORE_URL = "https://apps.apple.com/"
 ANDROID_STORE_URL = "https://play.google.com/"
 
@@ -199,10 +202,16 @@ def render_platform_symbols():
     )
 
 
+def is_waitlist_mode():
+    """Return True when the pre-launch mailing list signup is active."""
+    return (not APP_AVAILABLE) and WAITLIST_OPEN
+
+
 def render_hero_cta(cta_label):
-    """Render the hero CTA button pointing to the platform availability section."""
+    """Render the hero CTA button pointing to the waitlist or platform availability section."""
+    target = "#waitlist" if is_waitlist_mode() else "#download"
     return (
-        '          <a class="cta hero-cta" href="#download"\n'
+        f'          <a class="cta hero-cta" href="{target}"\n'
         '            ><span class="cta-platforms" aria-hidden="true"\n'
         '              ><svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg\n'
         '              ><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span\n'
@@ -253,6 +262,96 @@ def render_download_section(download_title, download_intro, ios_meta, android_me
     )
 
 
+def render_waitlist_section(
+    *,
+    waitlist_title,
+    waitlist_intro,
+    ios_meta,
+    android_meta,
+    email_label,
+    consent,
+    submit_label,
+    waitlist_privacy,
+    landing_path="/",
+):
+    """Render the pre-launch mailing list signup with iOS & Android coming-soon badges."""
+    ios_card = render_platform_card("ios", "iOS", "iosMeta", ios_meta, IOS_STORE_URL)
+    android_card = render_platform_card("android", "Android", "androidMeta", android_meta, ANDROID_STORE_URL)
+    return (
+        '      <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">\n'
+        '        <div class="waitlist-intro">\n'
+        f'          <h2 id="waitlist-title" data-i18n="waitlistTitle">{esc(waitlist_title)}</h2>\n'
+        f'          <p data-i18n="waitlistIntro">{esc(waitlist_intro)}</p>\n'
+        '          <div class="platform-grid platform-grid--compact">\n'
+        f'{ios_card}\n'
+        f'{android_card}\n'
+        '          </div>\n'
+        '        </div>\n'
+        '        <form class="waitlist-form" id="waitlist-form" action="/api/waitlist" method="post">\n'
+        f'          <label for="waitlist-email" data-i18n="emailLabel">{esc(email_label)}</label>\n'
+        '          <input\n'
+        '            id="waitlist-email"\n'
+        '            name="email"\n'
+        '            type="email"\n'
+        '            autocomplete="email"\n'
+        '            inputmode="email"\n'
+        '            maxlength="254"\n'
+        '            required\n'
+        '          />\n'
+        '          <label class="waitlist-consent"\n'
+        '            ><input id="waitlist-consent" name="consent" type="checkbox" value="yes" required />\n'
+        f'            <span data-i18n="consent">{esc(consent)}</span></label\n'
+        '          >\n'
+        f'          <input type="hidden" name="landing_path" value="{esc(landing_path)}" />\n'
+        '          <input type="hidden" name="referrer" value="" />\n'
+        '          <input type="hidden" name="utm_source" value="" />\n'
+        '          <input type="hidden" name="utm_medium" value="" />\n'
+        '          <input type="hidden" name="utm_campaign" value="" />\n'
+        '          <input type="hidden" name="utm_content" value="" />\n'
+        '          <input type="hidden" name="utm_term" value="" />\n'
+        '          <div class="waitlist-hp" aria-hidden="true"\n'
+        '            ><label\n'
+        '              >Leave this field empty\n'
+        '              <input name="website" type="text" tabindex="-1" autocomplete="off" /></label\n'
+        '          ></div>\n'
+        f'          <button type="submit" data-i18n="submit">{esc(submit_label)}</button>\n'
+        f'          <p class="waitlist-privacy" data-i18n-html="waitlistPrivacy">{waitlist_privacy}</p>\n'
+        '          <p class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></p>\n'
+        '        </form>\n'
+        '      </section>'
+    )
+
+
+def render_cta_section(
+    *,
+    download_title,
+    download_intro,
+    waitlist_title,
+    waitlist_intro,
+    ios_meta,
+    android_meta,
+    email_label,
+    consent,
+    submit_label,
+    waitlist_privacy,
+    landing_path="/",
+):
+    """Render either the launch mailing list or the store-availability section."""
+    if is_waitlist_mode():
+        return render_waitlist_section(
+            waitlist_title=waitlist_title,
+            waitlist_intro=waitlist_intro,
+            ios_meta=ios_meta,
+            android_meta=android_meta,
+            email_label=email_label,
+            consent=consent,
+            submit_label=submit_label,
+            waitlist_privacy=waitlist_privacy,
+            landing_path=landing_path,
+        )
+    return render_download_section(download_title, download_intro, ios_meta, android_meta)
+
+
 EN_DEFAULT_UI = {
     "htmlLang": "en",
     "rtlUI": False,
@@ -261,8 +360,8 @@ EN_DEFAULT_UI = {
     "fromSelectLabel": "Language you already speak",
     "toSelectLabel": "Language you are learning",
     "skip": "Skip to content",
-    "navJoin": availability_ui("en")["cta"],
-    "cta": availability_ui("en")["cta"],
+    "navJoin": "Join the launch list" if is_waitlist_mode() else availability_ui("en")["cta"],
+    "cta": "Join the launch list" if is_waitlist_mode() else availability_ui("en")["cta"],
     "downloadTitle": availability_ui("en")["downloadTitle"],
     "iosMeta": availability_ui("en")["iosMeta"],
     "androidMeta": availability_ui("en")["androidMeta"],
@@ -276,6 +375,8 @@ EN_DEFAULT_UI = {
         "Learn {target} with friends, for free. Write in your own language — your phone "
         "translates the chat into {target} on your device and reads it aloud."
     ),
+    "waitlistIntroRoot": "Join the launch list for iPhone and Android. Learn a language with friends, for free.",
+    "waitlistIntroTpl": "Join the launch list for iPhone and Android. Learn {target} with friends, for free.",
     "downloadIntroRoot": "Learn a language with friends, for free.",
     "downloadIntroTpl": "Learn {target} with friends, for free.",
     "auntie": "Auntie",
@@ -560,11 +661,13 @@ def render_target_page(active_lang, is_root=False):
             "with the Signal Protocol and translates and reads them aloud on your phone."
         )
         canonical = "https://mambovipi.app/"
+        landing_path = "/"
         headline = "Fluency with friends."
         lead = (
             "Learn a language for free in your everyday chats. Write in your own language — your phone "
             "translates and reads it aloud."
         )
+        waitlist_intro = "Join the launch list for iPhone and Android. Learn a language with friends, for free."
         download_intro = "Learn a language with friends, for free."
         lang_heading = "All 55 languages you can learn"
         lang_intro = (
@@ -579,11 +682,13 @@ def render_target_page(active_lang, is_root=False):
             "Arabic, Korean, Chinese, Hindi, Swahili, or any of 58 supported native languages."
         )
         canonical = "https://mambovipi.app/learn/english/"
+        landing_path = "/learn/english/"
         headline = "Learn English as you chat."
         lead = (
             "Learn English with friends, for free. Write in the language you already speak — your "
             "phone translates the chat into English on your device and reads it aloud."
         )
+        waitlist_intro = "Join the launch list for iPhone and Android. Learn English with friends, for free."
         download_intro = "Learn English with friends, for free."
         lang_heading = "Or learn any of 55 other languages"
         lang_intro = (
@@ -597,11 +702,13 @@ def render_target_page(active_lang, is_root=False):
             f"messages end to end with the Signal Protocol and translates {name} on your phone."
         )
         canonical = f"https://mambovipi.app/learn/{slug}/"
+        landing_path = f"/learn/{slug}/"
         headline = f"Learn {name} as you chat."
         lead = (
             f"Learn {name} with friends, for free. Write in your own language — your phone "
             f"translates the chat into {name} on your device and reads it aloud."
         )
+        waitlist_intro = f"Join the launch list for iPhone and Android. Learn {name} with friends, for free."
         download_intro = f"Learn {name} with friends, for free."
         lang_heading = f"Practice {name}, or any of 55 languages"
         lang_intro = (
@@ -1220,7 +1327,19 @@ def render_target_page(active_lang, is_root=False):
         </div>
       </section>
 
-{render_download_section(EN_DEFAULT_UI["downloadTitle"], download_intro, EN_DEFAULT_UI["iosMeta"], EN_DEFAULT_UI["androidMeta"])}
+{render_cta_section(
+    download_title=EN_DEFAULT_UI["downloadTitle"],
+    download_intro=download_intro,
+    waitlist_title=EN_DEFAULT_UI["waitlistTitle"],
+    waitlist_intro=waitlist_intro,
+    ios_meta=EN_DEFAULT_UI["iosMeta"],
+    android_meta=EN_DEFAULT_UI["androidMeta"],
+    email_label=EN_DEFAULT_UI["emailLabel"],
+    consent=EN_DEFAULT_UI["consent"],
+    submit_label=EN_DEFAULT_UI["submit"],
+    waitlist_privacy=EN_DEFAULT_UI["waitlistPrivacy"],
+    landing_path=landing_path,
+)}
     </main>
     <footer class="shell"
       ><span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a></span
@@ -1243,21 +1362,24 @@ def ui_for_source(src):
     if code in FULL_LOCALES:
         ui = dict(FULL_LOCALES[code])
         ui.update(avail)
-        ui["navJoin"] = avail["cta"]
+        if is_waitlist_mode():
+            ui["cta"] = FULL_LOCALES[code]["cta"]
+        ui["navJoin"] = ui["cta"]
         ui["downloadIntro"] = first_sentence(ui["lead"])
         return ui
+    cta_label = "Join the launch list" if is_waitlist_mode() else avail["cta"]
     return {
         "nameNative": native,
         "rtlUI": False,
         "headline": f"Learn English from {name} as you chat.",
         "lead": f"Learn English with friends, for free. Write in {name} — your phone translates the chat into English on your device and reads it aloud.",
-        "cta": avail["cta"],
+        "cta": cta_label,
         "routeNote": f'Showing <strong>{esc(native)} → English</strong>. Choose any of 58 native languages above, or <a href="/#languages">learn another language</a>.',
         "navHow": "How it works",
         "navFeatures": "Features",
         "navPrivacy": "Privacy",
         "navLanguages": "Languages",
-        "navJoin": avail["cta"],
+        "navJoin": cta_label,
         "skip": "Skip to content",
         "auntie": "Auntie",
         "friday": "Friday",
@@ -1303,6 +1425,12 @@ def ui_for_source(src):
         "inspirationTitle": "What inspired Vipi",
         "inspirationP1": "Research on second-language acquisition finds that people pick up vocabulary naturally when they read or listen for meaning and encounter words repeatedly in context.",
         "inspirationP2": "Vipi also draws on Doug Engelbart’s 1962 idea of augmenting human intellect: software that assists you while you’re in the middle of a real task.",
+        "waitlistTitle": "Get an email when Vipi launches",
+        "waitlistIntro": "Join the launch list for iPhone and Android. Learn English with friends, for free.",
+        "emailLabel": "Email",
+        "consent": "Send me the launch email and early-access details. Unsubscribe anytime.",
+        "submit": "Email me at launch",
+        "waitlistPrivacy": 'Your email is only for Vipi launch updates, with no advertising pixels or analytics cookies. <a href="/website-privacy.html">Website privacy</a>.',
         "downloadTitle": avail["downloadTitle"],
         "downloadIntro": "Learn English with friends, for free.",
         "iosMeta": avail["iosMeta"],
@@ -1817,7 +1945,19 @@ def render_english_from_page(src):
         </div>
       </section>
 
-{render_download_section(ui["downloadTitle"], ui["downloadIntro"], ui["iosMeta"], ui["androidMeta"])}
+{render_cta_section(
+    download_title=ui["downloadTitle"],
+    download_intro=ui["downloadIntro"],
+    waitlist_title=ui["waitlistTitle"],
+    waitlist_intro=ui["waitlistIntro"],
+    ios_meta=ui["iosMeta"],
+    android_meta=ui["androidMeta"],
+    email_label=ui["emailLabel"],
+    consent=ui["consent"],
+    submit_label=ui["submit"],
+    waitlist_privacy=ui["waitlistPrivacy"],
+    landing_path=f"/learn/english/from/{slug}/",
+)}
     </main>
     <footer class="shell"
       ><span>© 2026 <a href="https://fallsoft.co">Fallible Software, Co.</a></span
@@ -1838,7 +1978,7 @@ def build_locale_payload(code):
     src = EN_BY_CODE[code]
     ui = ui_for_source(src)
     role_from, role_to = ROLE_LABELS.get(code, ROLE_LABELS["en"])
-    h_any, l_any, _w_any, s_any, d_any = ANY_PAIR_UI[code]
+    h_any, l_any, w_any, s_any, d_any = ANY_PAIR_UI[code]
     payload = dict(EN_DEFAULT_UI)
     payload.update(ui)
     payload["htmlLang"] = code if code in FULL_LOCALES else "en"
@@ -1849,17 +1989,19 @@ def build_locale_payload(code):
     payload["toSelectLabel"] = ui.get("toSelectLabel", EN_DEFAULT_UI["toSelectLabel"])
     payload["headlineEn"] = ui["headline"]
     payload["leadEn"] = ui["lead"]
+    payload["waitlistIntroEn"] = ui["waitlistIntro"]
     payload["downloadIntroEn"] = ui["downloadIntro"]
     payload["shallowDescEn"] = ui["shallowDesc"]
     payload["deepDescEn"] = ui["deepDesc"]
     payload["headlineAny"] = h_any
     payload["leadAny"] = l_any
+    payload["waitlistIntroAny"] = w_any
     payload["downloadIntroAny"] = first_sentence(l_any)
     payload["shallowDescAny"] = s_any
     payload["deepDescAny"] = d_any
     payload["securityHead"] = f"{ui['auntie']} · Security number"
     payload["otherLangsAll"] = ui.get("otherLangsAll", EN_DEFAULT_UI["otherLangsAll"])
-    for key in ("headline", "lead", "downloadIntro", "shallowDesc", "deepDesc", "routeNote", "caption"):
+    for key in ("headline", "lead", "waitlistIntro", "downloadIntro", "shallowDesc", "deepDesc", "routeNote", "caption"):
         payload.pop(key, None)
     return payload
 
@@ -2004,6 +2146,12 @@ def build():
         "gestureRoman",
         "gestureScript",
         "unavailableVoiceTpl",
+        "savingBtn",
+        "savingStatus",
+        "savedBtn",
+        "savedStatus",
+        "errUnavailable",
+        "errNetwork",
         "cta",
         "downloadTitle",
         "iosMeta",
@@ -2014,6 +2162,8 @@ def build():
     }
     for code, loc in FULL_LOCALES.items():
         merged = {**loc, **availability_ui(code)}
+        if is_waitlist_mode():
+            merged["cta"] = loc["cta"]
         locale_ui_payload[code] = {k: merged[k] for k in ui_keys if k in merged}
 
     demo_js = "\n".join([

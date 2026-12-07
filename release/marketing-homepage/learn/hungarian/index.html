@@ -20,14 +20,14 @@
     /><meta property="og:url" content="https://mambovipi.app/learn/hungarian/" />
     <link rel="icon" href="/assets/icon.png?v=bf9e40e6c920" /><link
       rel="stylesheet"
-      href="/style.css?v=d6814d59e374"
+      href="/style.css?v=36383f8172d8"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=6f5afe8faaa5"
+      href="/demo-conversation.js?v=d6d04fb0244f"
     /><link
       rel="modulepreload"
       href="/waitlist.js?v=68d52a89a019"
-    /><script type="module" src="/app.js?v=d3395d17b3c1"></script>
+    /><script type="module" src="/app.js?v=c6607e0a2aeb"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -175,11 +175,11 @@
               ></div> </section
           ></div>
         </figure>
-          <a class="cta hero-cta" href="#download"
+          <a class="cta hero-cta" href="#waitlist"
             ><span class="cta-platforms" aria-hidden="true"
               ><svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg
               ><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span
-            ><span data-i18n="cta">Coming soon</span>
+            ><span data-i18n="cta">Join the launch list</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
@@ -744,12 +744,11 @@
         </div>
       </section>
 
-      <section class="download shell" id="download" aria-labelledby="download-title" data-available="false">
-        <div class="download-intro">
-          <h2 id="download-title" data-i18n="downloadTitle">Coming soon for iOS and Android</h2>
-          <p data-i18n="downloadIntro">Learn Hungarian with friends, for free.</p>
-        </div>
-        <div class="platform-grid">
+      <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">
+        <div class="waitlist-intro">
+          <h2 id="waitlist-title" data-i18n="waitlistTitle">Get an email when Vipi launches</h2>
+          <p data-i18n="waitlistIntro">Join the launch list for iPhone and Android. Learn Hungarian with friends, for free.</p>
+          <div class="platform-grid platform-grid--compact">
           <div class="platform-card">
           <span class="platform-icon" aria-hidden="true">
             <svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg>
@@ -768,7 +767,39 @@
             <span class="platform-meta" data-i18n="androidMeta">Google Play · Coming soon</span>
           </div>
           </div>
+          </div>
         </div>
+        <form class="waitlist-form" id="waitlist-form" action="/api/waitlist" method="post">
+          <label for="waitlist-email" data-i18n="emailLabel">Email</label>
+          <input
+            id="waitlist-email"
+            name="email"
+            type="email"
+            autocomplete="email"
+            inputmode="email"
+            maxlength="254"
+            required
+          />
+          <label class="waitlist-consent"
+            ><input id="waitlist-consent" name="consent" type="checkbox" value="yes" required />
+            <span data-i18n="consent">Send me the launch email and early-access details. Unsubscribe anytime.</span></label
+          >
+          <input type="hidden" name="landing_path" value="/learn/hungarian/" />
+          <input type="hidden" name="referrer" value="" />
+          <input type="hidden" name="utm_source" value="" />
+          <input type="hidden" name="utm_medium" value="" />
+          <input type="hidden" name="utm_campaign" value="" />
+          <input type="hidden" name="utm_content" value="" />
+          <input type="hidden" name="utm_term" value="" />
+          <div class="waitlist-hp" aria-hidden="true"
+            ><label
+              >Leave this field empty
+              <input name="website" type="text" tabindex="-1" autocomplete="off" /></label
+          ></div>
+          <button type="submit" data-i18n="submit">Email me at launch</button>
+          <p class="waitlist-privacy" data-i18n-html="waitlistPrivacy">Your email is only for Vipi launch updates. We record the page and campaign source, with no advertising pixels or analytics cookies. <a href="/website-privacy.html">Website privacy</a>.</p>
+          <p class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></p>
+        </form>
       </section>
     </main>
     <footer class="shell"
