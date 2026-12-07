@@ -14,9 +14,12 @@ final class HandleGeneratorTests: XCTestCase {
     func testAllowlistsMatchBackendUsernameContract() {
         let maxAdj = HandleGenerator.adjectives.map(\.count).max() ?? 0
         let maxNoun = HandleGenerator.nouns.map(\.count).max() ?? 0
-        XCTAssertLessThanOrEqual(maxAdj + 1 + maxNoun + 5, 24)
+        XCTAssertLessThanOrEqual(maxAdj + 1 + maxNoun + 6, 24)
         XCTAssertEqual(HandleGenerator.adjectives.count, Set(HandleGenerator.adjectives).count)
         XCTAssertEqual(HandleGenerator.nouns.count, Set(HandleGenerator.nouns).count)
+        XCTAssertTrue(Set(HandleGenerator.adjectives).isDisjoint(with: Set(HandleGenerator.nouns)))
+        let keyspace = Int64(HandleGenerator.adjectives.count) * Int64(HandleGenerator.nouns.count) * 90_000
+        XCTAssertGreaterThanOrEqual(keyspace, 20_000_000_000)
         for word in HandleGenerator.adjectives + HandleGenerator.nouns {
             XCTAssertNotNil(word.range(of: "^[a-z]{3,8}$", options: .regularExpression), word)
         }
@@ -35,7 +38,7 @@ final class HandleGeneratorTests: XCTestCase {
             XCTAssertNotEqual(parts[0], parts[1])
             let number = Int(parts[2])
             XCTAssertNotNil(number)
-            if let number { XCTAssertTrue((1000...9999).contains(number)) }
+            if let number { XCTAssertTrue((10000...99999).contains(number)) }
             generated.insert(next)
             previous = next
         }
