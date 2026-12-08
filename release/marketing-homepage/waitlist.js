@@ -174,6 +174,14 @@ export function initializeWaitlist(i18n = {}) {
   document.addEventListener('click', (event) => {
     const link = event.target.closest && event.target.closest('a[href="#waitlist"]');
     if (link) record('waitlist_click');
+    const downloadLink = event.target.closest && event.target.closest('a[href="#download"]');
+    if (downloadLink) record('download_click');
+    const storeLink = event.target.closest && event.target.closest('a[data-store-platform]');
+    if (storeLink) {
+      const platform = storeLink.dataset.storePlatform;
+      if (platform === 'android') record('store_click_android');
+      else if (platform === 'ios') record('store_click_ios');
+    }
   });
 
   if (form && status && email && consent && submit) {

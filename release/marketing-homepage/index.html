@@ -20,11 +20,11 @@
       href="/style.css?v=36383f8172d8"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=d6d04fb0244f"
+      href="/demo-conversation.js?v=3c7506e857f1"
     /><link
       rel="modulepreload"
-      href="/waitlist.js?v=68d52a89a019"
-    /><script type="module" src="/app.js?v=c6607e0a2aeb"></script>
+      href="/waitlist.js?v=479ccfe41269"
+    /><script type="module" src="/app.js?v=71b409f163c9"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -172,11 +172,9 @@
               ></div> </section
           ></div>
         </figure>
-          <a class="cta hero-cta" href="#waitlist"
-            ><span class="cta-platforms" aria-hidden="true"
-              ><svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg
-              ><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span
-            ><span data-i18n="cta">Join the launch list</span>
+          <a class="cta hero-cta" href="#download"
+            ><span class="cta-platforms" aria-hidden="true"><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span
+            ><span data-i18n="cta">Download</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
@@ -741,11 +739,22 @@
         </div>
       </section>
 
-      <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">
-        <div class="waitlist-intro">
-          <h2 id="waitlist-title" data-i18n="waitlistTitle">Get an email when Vipi launches</h2>
-          <p data-i18n="waitlistIntro">Join the launch list for iPhone and Android. Learn a language with friends, for free.</p>
-          <div class="platform-grid platform-grid--compact">
+      <section class="download shell" id="download" aria-labelledby="download-title" data-available="true">
+        <div class="download-intro">
+          <h2 id="download-title" data-i18n="downloadTitle">Now available on Android</h2>
+          <p data-i18n="downloadIntro">Learn a language with friends, for free.</p>
+        </div>
+        <div class="platform-grid">
+          <a class="platform-card platform-card--live" data-store-platform="android" href="https://play.google.com/store/apps/details?id=co.fallsoft.vipi" target="_blank" rel="noopener noreferrer">
+          <span class="platform-icon" aria-hidden="true">
+            <svg class="ui-icon" focusable="false"><use href="#i-android" /></svg>
+          </span>
+          <div class="platform-copy">
+            <strong class="platform-name">Android</strong>
+            <span class="platform-meta" data-i18n="androidMeta">Get it on Google Play</span>
+          </div>
+            <svg class="ui-icon platform-arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>
+          </a>
           <div class="platform-card">
           <span class="platform-icon" aria-hidden="true">
             <svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg>
@@ -755,48 +764,7 @@
             <span class="platform-meta" data-i18n="iosMeta">App Store · Coming soon</span>
           </div>
           </div>
-          <div class="platform-card">
-          <span class="platform-icon" aria-hidden="true">
-            <svg class="ui-icon" focusable="false"><use href="#i-android" /></svg>
-          </span>
-          <div class="platform-copy">
-            <strong class="platform-name">Android</strong>
-            <span class="platform-meta" data-i18n="androidMeta">Google Play · Coming soon</span>
-          </div>
-          </div>
-          </div>
         </div>
-        <form class="waitlist-form" id="waitlist-form" action="/api/waitlist" method="post">
-          <label for="waitlist-email" data-i18n="emailLabel">Email</label>
-          <input
-            id="waitlist-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            inputmode="email"
-            maxlength="254"
-            required
-          />
-          <label class="waitlist-consent"
-            ><input id="waitlist-consent" name="consent" type="checkbox" value="yes" required />
-            <span data-i18n="consent">Send me the launch email and early-access details. Unsubscribe anytime.</span></label
-          >
-          <input type="hidden" name="landing_path" value="/" />
-          <input type="hidden" name="referrer" value="" />
-          <input type="hidden" name="utm_source" value="" />
-          <input type="hidden" name="utm_medium" value="" />
-          <input type="hidden" name="utm_campaign" value="" />
-          <input type="hidden" name="utm_content" value="" />
-          <input type="hidden" name="utm_term" value="" />
-          <div class="waitlist-hp" aria-hidden="true"
-            ><label
-              >Leave this field empty
-              <input name="website" type="text" tabindex="-1" autocomplete="off" /></label
-          ></div>
-          <button type="submit" data-i18n="submit">Email me at launch</button>
-          <p class="waitlist-privacy" data-i18n-html="waitlistPrivacy">Your email is only for Vipi launch updates. We record the page and campaign source, with no advertising pixels or analytics cookies. <a href="/website-privacy.html">Website privacy</a>.</p>
-          <p class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></p>
-        </form>
       </section>
     </main>
     <footer class="shell"

@@ -9,16 +9,17 @@ import sys
 ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from i18n.any_pair import ANY_PAIR_UI
-from i18n.availability import AVAILABILITY_UI
+from i18n.availability import ANDROID_ONLY_TITLE, AVAILABILITY_UI
 from i18n.roles import ROLE_LABELS
 
 # Release switches:
-# - Flip APP_AVAILABLE to True and populate real store URLs when apps launch.
-# - While APP_AVAILABLE is False, WAITLIST_OPEN controls whether the launch mailing list is open.
-APP_AVAILABLE = False
-WAITLIST_OPEN = True
-IOS_STORE_URL = "https://apps.apple.com/"
-ANDROID_STORE_URL = "https://play.google.com/"
+# - Flip IOS_AVAILABLE / ANDROID_AVAILABLE independently as each store launches.
+# - While neither platform is live, WAITLIST_OPEN controls whether the launch mailing list is open.
+IOS_AVAILABLE = False
+ANDROID_AVAILABLE = True
+WAITLIST_OPEN = False
+IOS_STORE_URL = "https://apps.apple.com/app/id6832624092"
+ANDROID_STORE_URL = "https://play.google.com/store/apps/details?id=co.fallsoft.vipi"
 
 SITE = ROOT / "release" / "marketing-homepage"
 DATA = json.loads((ROOT / "data" / "marketing-languages.json").read_text())["languages"]
@@ -203,16 +204,29 @@ def first_sentence(text):
     return text.split(" พิมพ์")[0]
 
 
+def any_app_available():
+    """Return True when at least one mobile store listing is live."""
+    return IOS_AVAILABLE or ANDROID_AVAILABLE
+
+
 def availability_ui(code):
-    """Return store-availability copy keyed by the current APP_AVAILABLE switch."""
+    """Return store-availability copy keyed by IOS_AVAILABLE and ANDROID_AVAILABLE."""
     cta_coming, cta_live, title_coming, title_live, ios_live, android_live = AVAILABILITY_UI.get(
         code, AVAILABILITY_UI["en"]
     )
+    if IOS_AVAILABLE and ANDROID_AVAILABLE:
+        download_title = title_live
+    elif ANDROID_AVAILABLE:
+        download_title = ANDROID_ONLY_TITLE.get(code, ANDROID_ONLY_TITLE["en"])
+    elif IOS_AVAILABLE:
+        download_title = title_live
+    else:
+        download_title = title_coming
     return {
-        "cta": cta_live if APP_AVAILABLE else cta_coming,
-        "downloadTitle": title_live if APP_AVAILABLE else title_coming,
-        "iosMeta": ios_live if APP_AVAILABLE else f"App Store · {cta_coming}",
-        "androidMeta": android_live if APP_AVAILABLE else f"Google Play · {cta_coming}",
+        "cta": cta_live if any_app_available() else cta_coming,
+        "downloadTitle": download_title,
+        "iosMeta": ios_live if IOS_AVAILABLE else f"App Store · {cta_coming}",
+        "androidMeta": android_live if ANDROID_AVAILABLE else f"Google Play · {cta_coming}",
     }
 
 
@@ -230,17 +244,24 @@ def render_platform_symbols():
 
 def is_waitlist_mode():
     """Return True when the pre-launch mailing list signup is active."""
-    return (not APP_AVAILABLE) and WAITLIST_OPEN
+    return (not any_app_available()) and WAITLIST_OPEN
 
 
 def render_hero_cta(cta_label):
     """Render the hero CTA button pointing to the waitlist or platform availability section."""
     target = "#waitlist" if is_waitlist_mode() else "#download"
+    if ANDROID_AVAILABLE and not IOS_AVAILABLE:
+        icons = '<svg class="ui-icon" focusable="false"><use href="#i-android" /></svg>'
+    elif IOS_AVAILABLE and not ANDROID_AVAILABLE:
+        icons = '<svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg>'
+    else:
+        icons = (
+            '<svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg>'
+            '<svg class="ui-icon" focusable="false"><use href="#i-android" /></svg>'
+        )
     return (
         f'          <a class="cta hero-cta" href="{target}"\n'
-        '            ><span class="cta-platforms" aria-hidden="true"\n'
-        '              ><svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg\n'
-        '              ><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span\n'
+        f'            ><span class="cta-platforms" aria-hidden="true">{icons}</span\n'
         f'            ><span data-i18n="cta">{esc(cta_label)}</span>\n'
         '            <svg class="ui-icon" aria-hidden="true" focusable="false">\n'
         '              <use href="#i-arrow-right" /></svg\n'
@@ -248,8 +269,8 @@ def render_hero_cta(cta_label):
     )
 
 
-def render_platform_card(platform_id, name, meta_key, meta_text, store_url):
-    """Render a static coming-soon card or live store link depending on APP_AVAILABLE."""
+def render_platform_card(platform_id, name, meta_key, meta_text, store_url, live):
+    """Render a static coming-soon card or live store link depending on platform availability."""
     inner = (
         f'          <span class="platform-icon" aria-hidden="true">\n'
         f'            <svg class="ui-icon" focusable="false"><use href="#i-{platform_id}" /></svg>\n'
@@ -259,9 +280,9 @@ def render_platform_card(platform_id, name, meta_key, meta_text, store_url):
         f'            <span class="platform-meta" data-i18n="{meta_key}">{esc(meta_text)}</span>\n'
         f'          </div>'
     )
-    if APP_AVAILABLE:
+    if live:
         return (
-            f'          <a class="platform-card platform-card--live" href="{esc(store_url)}" target="_blank" rel="noopener noreferrer">\n'
+            f'          <a class="platform-card platform-card--live" data-store-platform="{esc(platform_id)}" href="{esc(store_url)}" target="_blank" rel="noopener noreferrer">\n'
             f'{inner}\n'
             f'            <svg class="ui-icon platform-arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>\n'
             f'          </a>'
@@ -270,10 +291,11 @@ def render_platform_card(platform_id, name, meta_key, meta_text, store_url):
 
 
 def render_download_section(download_title, download_intro, ios_meta, android_meta):
-    """Render the iOS & Android availability section toggled by APP_AVAILABLE."""
-    available = "true" if APP_AVAILABLE else "false"
-    ios_card = render_platform_card("ios", "iOS", "iosMeta", ios_meta, IOS_STORE_URL)
-    android_card = render_platform_card("android", "Android", "androidMeta", android_meta, ANDROID_STORE_URL)
+    """Render the iOS & Android availability section toggled per platform."""
+    available = "true" if any_app_available() else "false"
+    ios_card = render_platform_card("ios", "iOS", "iosMeta", ios_meta, IOS_STORE_URL, IOS_AVAILABLE)
+    android_card = render_platform_card("android", "Android", "androidMeta", android_meta, ANDROID_STORE_URL, ANDROID_AVAILABLE)
+    cards = (android_card, ios_card) if (ANDROID_AVAILABLE and not IOS_AVAILABLE) else (ios_card, android_card)
     return (
         f'      <section class="download shell" id="download" aria-labelledby="download-title" data-available="{available}">\n'
         f'        <div class="download-intro">\n'
@@ -281,8 +303,8 @@ def render_download_section(download_title, download_intro, ios_meta, android_me
         f'          <p data-i18n="downloadIntro">{esc(download_intro)}</p>\n'
         f'        </div>\n'
         f'        <div class="platform-grid">\n'
-        f'{ios_card}\n'
-        f'{android_card}\n'
+        f'{cards[0]}\n'
+        f'{cards[1]}\n'
         f'        </div>\n'
         f'      </section>'
     )
@@ -301,8 +323,8 @@ def render_waitlist_section(
     landing_path="/",
 ):
     """Render the pre-launch mailing list signup with iOS & Android coming-soon badges."""
-    ios_card = render_platform_card("ios", "iOS", "iosMeta", ios_meta, IOS_STORE_URL)
-    android_card = render_platform_card("android", "Android", "androidMeta", android_meta, ANDROID_STORE_URL)
+    ios_card = render_platform_card("ios", "iOS", "iosMeta", ios_meta, IOS_STORE_URL, IOS_AVAILABLE)
+    android_card = render_platform_card("android", "Android", "androidMeta", android_meta, ANDROID_STORE_URL, ANDROID_AVAILABLE)
     return (
         '      <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">\n'
         '        <div class="waitlist-intro">\n'

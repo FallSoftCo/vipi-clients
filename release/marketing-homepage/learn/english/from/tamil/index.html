@@ -20,11 +20,11 @@
       href="/style.css?v=36383f8172d8"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=d6d04fb0244f"
+      href="/demo-conversation.js?v=3c7506e857f1"
     /><link
       rel="modulepreload"
-      href="/waitlist.js?v=68d52a89a019"
-    /><script type="module" src="/app.js?v=c6607e0a2aeb"></script>
+      href="/waitlist.js?v=479ccfe41269"
+    /><script type="module" src="/app.js?v=71b409f163c9"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -169,11 +169,9 @@
               ></div> </section
           ></div>
         </figure>
-          <a class="cta hero-cta" href="#waitlist"
-            ><span class="cta-platforms" aria-hidden="true"
-              ><svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg
-              ><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span
-            ><span data-i18n="cta">தொடக்கப் பட்டியலில் சேரவும்</span>
+          <a class="cta hero-cta" href="#download"
+            ><span class="cta-platforms" aria-hidden="true"><svg class="ui-icon" focusable="false"><use href="#i-android" /></svg></span
+            ><span data-i18n="cta">பதிவிறக்கு</span>
             <svg class="ui-icon" aria-hidden="true" focusable="false">
               <use href="#i-arrow-right" /></svg
           ></a>
@@ -720,11 +718,22 @@
         </div>
       </section>
 
-      <section class="waitlist shell" id="waitlist" aria-labelledby="waitlist-title">
-        <div class="waitlist-intro">
-          <h2 id="waitlist-title" data-i18n="waitlistTitle">Vipi தொடங்கும்போது மின்னஞ்சல் பெறுங்கள்</h2>
-          <p data-i18n="waitlistIntro">iPhone மற்றும் Android பட்டியலில் சேருங்கள். நண்பர்களுடன் இலவசமாக ஆங்கிலம் கற்றுக்கொள்ளுங்கள்.</p>
-          <div class="platform-grid platform-grid--compact">
+      <section class="download shell" id="download" aria-labelledby="download-title" data-available="true">
+        <div class="download-intro">
+          <h2 id="download-title" data-i18n="downloadTitle">இப்போது Android-க்கு கிடைக்கிறது</h2>
+          <p data-i18n="downloadIntro">நண்பர்களுடன் இலவசமாக ஆங்கிலம் கற்றுக்கொள்ளுங்கள்.</p>
+        </div>
+        <div class="platform-grid">
+          <a class="platform-card platform-card--live" data-store-platform="android" href="https://play.google.com/store/apps/details?id=co.fallsoft.vipi" target="_blank" rel="noopener noreferrer">
+          <span class="platform-icon" aria-hidden="true">
+            <svg class="ui-icon" focusable="false"><use href="#i-android" /></svg>
+          </span>
+          <div class="platform-copy">
+            <strong class="platform-name">Android</strong>
+            <span class="platform-meta" data-i18n="androidMeta">Google Play-இல் பெறுங்கள்</span>
+          </div>
+            <svg class="ui-icon platform-arrow" aria-hidden="true" focusable="false"><use href="#i-arrow-right" /></svg>
+          </a>
           <div class="platform-card">
           <span class="platform-icon" aria-hidden="true">
             <svg class="ui-icon" focusable="false"><use href="#i-ios" /></svg>
@@ -734,48 +743,7 @@
             <span class="platform-meta" data-i18n="iosMeta">App Store · விரைவில் வருகிறது</span>
           </div>
           </div>
-          <div class="platform-card">
-          <span class="platform-icon" aria-hidden="true">
-            <svg class="ui-icon" focusable="false"><use href="#i-android" /></svg>
-          </span>
-          <div class="platform-copy">
-            <strong class="platform-name">Android</strong>
-            <span class="platform-meta" data-i18n="androidMeta">Google Play · விரைவில் வருகிறது</span>
-          </div>
-          </div>
-          </div>
         </div>
-        <form class="waitlist-form" id="waitlist-form" action="/api/waitlist" method="post">
-          <label for="waitlist-email" data-i18n="emailLabel">மின்னஞ்சல்</label>
-          <input
-            id="waitlist-email"
-            name="email"
-            type="email"
-            autocomplete="email"
-            inputmode="email"
-            maxlength="254"
-            required
-          />
-          <label class="waitlist-consent"
-            ><input id="waitlist-consent" name="consent" type="checkbox" value="yes" required />
-            <span data-i18n="consent">தொடக்க மின்னஞ்சலும் முன்கூட்டிய அணுகல் விவரங்களும் அனுப்புங்கள். எப்போது வேண்டுமானாலும் விலகலாம்.</span></label
-          >
-          <input type="hidden" name="landing_path" value="/learn/english/from/tamil/" />
-          <input type="hidden" name="referrer" value="" />
-          <input type="hidden" name="utm_source" value="" />
-          <input type="hidden" name="utm_medium" value="" />
-          <input type="hidden" name="utm_campaign" value="" />
-          <input type="hidden" name="utm_content" value="" />
-          <input type="hidden" name="utm_term" value="" />
-          <div class="waitlist-hp" aria-hidden="true"
-            ><label
-              >Leave this field empty
-              <input name="website" type="text" tabindex="-1" autocomplete="off" /></label
-          ></div>
-          <button type="submit" data-i18n="submit">தொடங்கும்போது தெரிவிக்கவும்</button>
-          <p class="waitlist-privacy" data-i18n-html="waitlistPrivacy">உங்கள் மின்னஞ்சல் Vipi தொடக்க அறிவிப்புகளுக்கு மட்டுமே. <a href="/website-privacy.html">தளத் தனியுரிமை</a>.</p>
-          <p class="waitlist-status" id="waitlist-status" role="status" aria-live="polite"></p>
-        </form>
       </section>
     </main>
     <footer class="shell"
