@@ -71,6 +71,32 @@ def esc(text):
     return html.escape(text, quote=True)
 
 
+OG_IMAGE_URL = "https://mambovipi.app/assets/og-preview.jpg?v=000000000000"
+OG_IMAGE_ALT = "Vipi — Fluency with friends. Learn a language in your everyday chats."
+
+
+def render_social_meta(title, desc, canonical):
+    return (
+        f'<link rel="canonical" href="{esc(canonical)}" />'
+        f'<meta property="og:site_name" content="Vipi" />'
+        f'<meta property="og:title" content="{esc(title)}" />'
+        f'<meta property="og:description" content="{esc(desc)}" />'
+        f'<meta property="og:type" content="website" />'
+        f'<meta property="og:url" content="{esc(canonical)}" />'
+        f'<meta property="og:image" content="{OG_IMAGE_URL}" />'
+        f'<meta property="og:image:secure_url" content="{OG_IMAGE_URL}" />'
+        f'<meta property="og:image:type" content="image/jpeg" />'
+        f'<meta property="og:image:width" content="1200" />'
+        f'<meta property="og:image:height" content="630" />'
+        f'<meta property="og:image:alt" content="{esc(OG_IMAGE_ALT)}" />'
+        f'<meta name="twitter:card" content="summary_large_image" />'
+        f'<meta name="twitter:title" content="{esc(title)}" />'
+        f'<meta name="twitter:description" content="{esc(desc)}" />'
+        f'<meta name="twitter:image" content="{OG_IMAGE_URL}" />'
+        f'<meta name="twitter:image:alt" content="{esc(OG_IMAGE_ALT)}" />'
+    )
+
+
 def render_shallow_html(shallow, mark_lang, mark_rtl=False, base_rtl=False):
     before, word, after = shallow
     mark_dir = ' dir="rtl"' if mark_rtl else ' dir="ltr"'
@@ -872,14 +898,11 @@ def render_target_page(active_lang, is_root=False):
     />
     <title>{esc(title)}</title>
     <meta name="description" content="{esc(desc)}" />
-    <link rel="canonical" href="{esc(canonical)}" /><meta
-      property="og:title"
-      content="{esc(title)}"
-    /><meta property="og:description" content="{esc(desc)}" /><meta
-      property="og:type"
-      content="website"
-    /><meta property="og:url" content="{esc(canonical)}" />
-    <link rel="icon" href="/assets/icon.png?v=000000000000" /><link
+    {render_social_meta(title, desc, canonical)}
+    <link rel="icon" type="image/png" href="/assets/icon.png?v=000000000000" /><link
+      rel="apple-touch-icon"
+      href="/assets/icon.png?v=000000000000"
+    /><link
       rel="stylesheet"
       href="/style.css?v=000000000000"
     /><link
@@ -1535,14 +1558,11 @@ def render_english_from_page(src):
     />
     <title>{esc(title)}</title>
     <meta name="description" content="{esc(desc)}" />
-    <link rel="canonical" href="{esc(canonical)}" /><meta
-      property="og:title"
-      content="{esc(title)}"
-    /><meta property="og:description" content="{esc(desc)}" /><meta
-      property="og:type"
-      content="website"
-    /><meta property="og:url" content="{esc(canonical)}" />
-    <link rel="icon" href="/assets/icon.png?v=000000000000" /><link
+    {render_social_meta(title, desc, canonical)}
+    <link rel="icon" type="image/png" href="/assets/icon.png?v=000000000000" /><link
+      rel="apple-touch-icon"
+      href="/assets/icon.png?v=000000000000"
+    /><link
       rel="stylesheet"
       href="/style.css?v=000000000000"
     /><link

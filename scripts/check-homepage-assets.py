@@ -9,7 +9,7 @@ from pathlib import Path, PurePosixPath
 
 SITE = Path(__file__).resolve().parents[1] / "release" / "marketing-homepage"
 VERSIONED_ASSET = re.compile(
-    rb"""(["'])(?:/|\./)([A-Za-z0-9_./-]+)\?v=([A-Za-z0-9_-]+)\1"""
+    rb"""(["'])(?:https://mambovipi\.app/|/|\./)([A-Za-z0-9_./-]+)\?v=([A-Za-z0-9_-]+)\1"""
 )
 
 
