@@ -167,6 +167,9 @@ struct GroupInfoView: View {
                         Button("Invite people") { adding = true }.disabled(group.members.count >= 16)
                     }
                 }
+                if groups.isActive(groupID) && group.canManage(groups.account) {
+                    GroupInviteLinkSection(groups: groups, group: group)
+                }
                 if !group.invitations.isEmpty {
                     Section("Pending invitations") {
                         ForEach(group.invitations) { invitation in
@@ -279,6 +282,9 @@ private struct GroupInviteView: View {
         List {
             Text("People choose whether to join. They’ll only receive messages sent after they accept.").font(.body)
             if let group = groups.snapshot(groupID) {
+                if groups.isActive(groupID) && group.canManage(groups.account) {
+                    GroupInviteLinkSection(groups: groups, group: group)
+                }
                 GroupPeoplePicker(
                     people: people, account: groups.account,
                     occupied: Set(

@@ -3,17 +3,35 @@ package co.fallsoft.vipi.auth
 import java.net.URI
 import java.util.Locale
 
-/** Legacy usernames are search hints. A join URL carries an opaque server-issued invitation. */
+/** Legacy usernames are search hints. Join URLs carry opaque server-issued or group capabilities. */
 object FriendInvitationLink {
     private val tokenPattern = Regex("[A-Za-z0-9_-]{43}")
     private val joinUrl =
         Regex("(?i:https://api[.]mambovipi[.]app)/invite/join/([A-Za-z0-9_-]{43})")
+    private val groupJoinUrl =
+        Regex(
+            "(?:(?i:https://api[.]mambovipi[.]app)/invite/group/|(?i:co[.]fallsoft[.]vipi://invite/group/))([A-Za-z0-9_-]{43})"
+        )
 
     fun token(value: String): String? = joinUrl.matchEntire(value)?.groupValues?.get(1)
+
+    fun groupToken(value: String): String? = groupJoinUrl.matchEntire(value)?.groupValues?.get(1)
+
+    fun groupUrl(token: String): String {
+        require(tokenPattern.matches(token))
+        return "https://api.mambovipi.app/invite/group/$token"
+    }
 
     fun referrerToken(query: String): String? {
         if (query.length > 4096) return null
         val parameter = query.split('&').singleOrNull { it.substringBefore('=') == "vipi_invite" }
+        return parameter?.substringAfter('=', "")?.takeIf(tokenPattern::matches)
+    }
+
+    fun referrerGroupToken(query: String): String? {
+        if (query.length > 4096) return null
+        val parameter =
+            query.split('&').singleOrNull { it.substringBefore('=') == "vipi_group_invite" }
         return parameter?.substringAfter('=', "")?.takeIf(tokenPattern::matches)
     }
 

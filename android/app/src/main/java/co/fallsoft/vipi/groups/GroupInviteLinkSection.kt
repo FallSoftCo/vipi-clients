@@ -1,0 +1,223 @@
+package co.fallsoft.vipi.groups
+
+import android.content.ClipData
+import android.content.ClipboardManager
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Button
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.OutlinedCard
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import kotlinx.coroutines.launch
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun GroupInviteLinkCard(session: GroupsSession, group: GroupSnapshot) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val summary = group.inviteLink
+    val localUrl = session.localInviteLinkUrl(group)
+    var copied by remember(localUrl) { mutableStateOf(false) }
+    var confirmReset by remember { mutableStateOf(false) }
+    var confirmRevoke by remember { mutableStateOf(false) }
+
+    OutlinedCard(Modifier.fillMaxWidth()) {
+        Column(
+            Modifier.padding(18.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Text(
+                stringResource(R.string.group_invite_link_title),
+                style = MaterialTheme.typography.titleMedium,
+            )
+            Text(
+                stringResource(R.string.group_invite_link_body),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+            if (summary == null) {
+                Button(
+                    onClick = {
+                        scope.launch {
+                            session.createOrResetInviteLink(group)?.let { url ->
+                                shareGroupInviteLink(context, group.title, url)
+                            }
+                        }
+                    },
+                    enabled = !session.busy && group.members.size < GroupsUpgrade.maximumPeople,
+                ) {
+                    Text(stringResource(R.string.group_invite_link_create))
+                }
+            } else {
+                if (localUrl != null) {
+                    Text(
+                        localUrl,
+                        style = MaterialTheme.typography.bodyMedium,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                } else {
+                    Text(
+                        stringResource(R.string.group_invite_link_active_other, summary.useCount),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+                if (copied) {
+                    Text(
+                        stringResource(R.string.group_invite_link_copied),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                FlowRow(
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    if (localUrl != null) {
+                        Button(
+                            onClick = { shareGroupInviteLink(context, group.title, localUrl) },
+                            enabled = !session.busy,
+                        ) {
+                            Text(stringResource(R.string.group_invite_link_share))
+                        }
+                        OutlinedButton(
+                            onClick = {
+                                copyGroupInviteLink(context, localUrl)
+                                copied = true
+                            },
+                            enabled = !session.busy,
+                        ) {
+                            Text(stringResource(R.string.group_invite_link_copy))
+                        }
+                    } else {
+                        Button(
+                            onClick = { confirmReset = true },
+                            enabled = !session.busy,
+                        ) {
+                            Text(stringResource(R.string.group_invite_link_reset_and_share))
+                        }
+                    }
+                    if (localUrl != null) {
+                        TextButton(
+                            onClick = { confirmReset = true },
+                            enabled = !session.busy,
+                        ) {
+                            Text(stringResource(R.string.group_invite_link_reset))
+                        }
+                    }
+                    TextButton(
+                        onClick = { confirmRevoke = true },
+                        enabled = !session.busy,
+                    ) {
+                        Text(
+                            stringResource(R.string.group_invite_link_revoke),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    if (confirmReset) {
+        AlertDialog(
+            onDismissRequest = { confirmReset = false },
+            title = { Text(stringResource(R.string.group_invite_link_reset_title)) },
+            text = {
+                Text(
+                    stringResource(R.string.group_invite_link_reset_detail),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmReset = false
+                        copied = false
+                        scope.launch {
+                            session.createOrResetInviteLink(group)?.let { url ->
+                                shareGroupInviteLink(context, group.title, url)
+                            }
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.group_invite_link_reset))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmReset = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+
+    if (confirmRevoke) {
+        AlertDialog(
+            onDismissRequest = { confirmRevoke = false },
+            title = { Text(stringResource(R.string.group_invite_link_revoke_title)) },
+            text = {
+                Text(
+                    stringResource(R.string.group_invite_link_revoke_detail),
+                    style = MaterialTheme.typography.bodyLarge,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        confirmRevoke = false
+                        copied = false
+                        scope.launch { session.revokeInviteLink(group) }
+                    }
+                ) {
+                    Text(
+                        stringResource(R.string.group_invite_link_revoke),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { confirmRevoke = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+}
+
+internal fun copyGroupInviteLink(context: Context, url: String) {
+    val clipboard = context.getSystemService(Context.CLIPBOARD_SERVICE) as ClipboardManager
+    clipboard.setPrimaryClip(ClipData.newPlainText("Vipi group invite link", url))
+}
+
+internal fun shareGroupInviteLink(context: Context, title: String, url: String) {
+    val message = context.getString(R.string.group_invite_link_share_message, title, url)
+    val intent =
+        Intent(Intent.ACTION_SEND)
+            .setType("text/plain")
+            .putExtra(Intent.EXTRA_TEXT, message)
+    context.startActivity(
+        Intent.createChooser(intent, context.getString(R.string.group_invite_link_share))
+    )
+}

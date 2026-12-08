@@ -37,6 +37,9 @@ internal fun GroupInviteScreen(
                 )
             }
             session.group(groupID)?.let { group ->
+                if (session.isActive(groupID) && group.manages(session.account)) {
+                    item { GroupInviteLinkCard(session, group) }
+                }
                 groupPeoplePicker(
                     people,
                     session.account,

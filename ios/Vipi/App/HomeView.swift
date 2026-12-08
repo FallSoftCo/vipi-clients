@@ -3,6 +3,11 @@ import SwiftUI
 import VipiCore
 
 private enum HomeDestination: Hashable { case friend(UUID), group(UUID) }
+private struct PendingGroupInviteJoin: Identifiable {
+    let id: UUID
+    let invite: InvitationContinuation
+    let preview: GroupInviteLinkPreview
+}
 private enum InboxConversation: Identifiable {
     case friend(ChatThread)
     case group(GroupSnapshot, GroupInboxSummary?)
@@ -52,6 +57,8 @@ struct HomeView: View {
     @State private var downloadCoordinator = LanguageSwitchDownloadCoordinator()
     @Environment(AuthenticationManager.self) private var authentication
     @State private var invitationAttempt = 0
+    @State private var pendingGroupJoin: PendingGroupInviteJoin?
+    @State private var joiningGroupByLink = false
     @State private var showingSettings = false
     @State private var showingInvite = false
     @State private var showingAccount = false
@@ -310,6 +317,36 @@ struct HomeView: View {
                 }
             }
             .sheet(isPresented: $showingAccount) { OnboardingAccountSheet() }
+            .alert(
+                pendingGroupJoin?.preview.title ?? String(localized: "Join group"),
+                isPresented: Binding(
+                    get: { pendingGroupJoin != nil },
+                    set: { if !$0 { pendingGroupJoin = nil } }),
+                presenting: pendingGroupJoin
+            ) { pending in
+                if pending.preview.member_count < pending.preview.max_members {
+                    Button("Join group") {
+                        Task { await confirmGroupInviteJoin(pending) }
+                    }
+                }
+                Button("Cancel", role: .cancel) {
+                    try? state.invitations.discard(pending.invite)
+                }
+            } message: { pending in
+                let preview = pending.preview
+                let header = String(
+                    localized:
+                        "Invited by \(preview.inviter.display_name) (@\(preview.inviter.username)) · \(preview.member_count) of \(preview.max_members) people"
+                )
+                let detail =
+                    preview.member_count >= preview.max_members
+                    ? String(localized: "This group is full.")
+                    : String(
+                        localized:
+                            "Messages are end-to-end encrypted. A group admin will approve your device before messages are encrypted to you."
+                    )
+                Text("\(header)\n\n\(detail)")
+            }
             .onChange(of: groupSession?.account) { _, _ in
                 if let index = path.firstIndex(where: { if case .group = $0 { true } else { false } }) {
                     path.removeSubrange(index...)
@@ -420,12 +457,14 @@ struct HomeView: View {
         let invite: UUID?
         let account: String?
         let ready: Bool
+        let hasGroups: Bool
         let attempt: Int
     }
     private var claimKey: ClaimKey {
         ClaimKey(
             invite: state.invitations.pending?.id, account: chat?.userID,
             ready: scenePhase == .active && chat?.ready == true && chat?.needsReauthentication == false,
+            hasGroups: groupSession != nil,
             attempt: invitationAttempt)
     }
     private func openPendingInvitation() async {
@@ -446,6 +485,25 @@ struct HomeView: View {
                 !Task.isCancelled && state.invitations.pending == invite
                     && authentication.session?.userID == chat.userID
             }
+            if invite.kind == .group {
+                guard let groups = groupSession else { return }
+                guard pendingGroupJoin?.invite.id != invite.id, !joiningGroupByLink else { return }
+                let preview = try await groups.previewGroupInviteLink(linkToken: invite.token)
+                guard current() else { return }
+                if preview.already_member {
+                    await groups.refresh()
+                    guard current() else { return }
+                    try state.invitations.discard(invite)
+                    showingInvite = false
+                    showingSettings = false
+                    choosingLanguage = false
+                    showingAccount = false
+                    path = [.group(preview.group_id)]
+                } else {
+                    pendingGroupJoin = PendingGroupInviteJoin(id: invite.id, invite: invite, preview: preview)
+                }
+                return
+            }
             let peer = try await awaitInviter(invite, chat: chat, isCurrent: current)
             guard current() else { return }
             try state.invitations.discard(invite)
@@ -459,6 +517,25 @@ struct HomeView: View {
         } catch {
             guard !Task.isCancelled else { return }
             state.invitations.claimFailed(error, id: pending.id)
+        }
+    }
+    private func confirmGroupInviteJoin(_ pending: PendingGroupInviteJoin) async {
+        guard !joiningGroupByLink, let groups = groupSession else { return }
+        joiningGroupByLink = true
+        defer { joiningGroupByLink = false }
+        do {
+            let snapshot = try await groups.joinGroupInviteLink(
+                linkToken: pending.invite.token, preview: pending.preview)
+            try? state.invitations.discard(pending.invite)
+            showingInvite = false
+            showingSettings = false
+            choosingLanguage = false
+            showingAccount = false
+            path = [.group(snapshot.id)]
+        } catch is CancellationError {
+            return
+        } catch {
+            state.invitations.claimFailed(error, id: pending.invite.id)
         }
     }
     private func awaitInviter(
@@ -484,6 +561,7 @@ struct HomeView: View {
             && !authenticationBusy && chat?.busy == false && chat?.notice == nil
             && chat?.incomingPreview == nil
             && state.invitationUsername == nil && state.invitations.pending == nil
+            && pendingGroupJoin == nil && !joiningGroupByLink
             && PushNotifications.shared.inboxPresentation == nil
     }
     private func openCreatedGroup(_ id: UUID) {

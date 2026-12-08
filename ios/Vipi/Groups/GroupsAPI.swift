@@ -75,6 +75,27 @@ import Foundation
     func sendControl(_ fanout: GroupFanout) async throws -> GroupFanout.Acceptance {
         try await transport.request("POST", path(fanout.groupID) + "/controls", body: fanout.body, device: device)
     }
+    func createInviteLink(_ id: UUID, claimTokenHash: String, encryptedPreview: Data?) async throws
+        -> GroupInviteLinkSummary
+    {
+        var body: [String: Any] = ["claim_token_hash": claimTokenHash]
+        if let encryptedPreview { body["encrypted_preview"] = encryptedPreview.base64EncodedString() }
+        return try await transport.request("POST", path(id) + "/invite-links", body: data(body), device: device)
+    }
+    func revokeInviteLinks(_ id: UUID) async throws {
+        struct Revoked: Decodable { let revoked: Bool }
+        let _: Revoked = try await transport.request("DELETE", path(id) + "/invite-links", device: device)
+    }
+    func previewInviteLink(claimToken: String) async throws -> GroupInviteLinkPreview {
+        try await transport.request(
+            "POST", "/v1/groups/invite-links/preview", body: data(["claim_token": claimToken]), device: device)
+    }
+    func joinInviteLink(claimToken: String, request: UUID) async throws -> GroupSnapshot {
+        try await transport.request(
+            "POST", "/v1/groups/invite-links/join",
+            body: data(["claim_token": claimToken, "request_id": request.uuidString.lowercased()]),
+            device: device)
+    }
     private func path(_ id: UUID) -> String { "/v1/groups/" + id.uuidString.lowercased() }
     private func data(_ value: [String: Any]) throws -> Data {
         try JSONSerialization.data(withJSONObject: value, options: [.sortedKeys])

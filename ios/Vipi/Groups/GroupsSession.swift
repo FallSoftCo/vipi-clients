@@ -190,7 +190,7 @@ import Observation
         revision += 1
     }
     /// Durable immutable admission identity survives uncertain network outcomes.
-    private func operation(_ scope: String, body: [String: String], preferred: UUID? = nil) throws -> UUID {
+    func operation(_ scope: String, body: [String: String], preferred: UUID? = nil) throws -> UUID {
         try store.vault.transaction {
             if let bytes = try store.vault.get("group-operation", scope) {
                 let value = try JSONDecoder().decode([String: String].self, from: bytes)
@@ -206,7 +206,7 @@ import Observation
             return id
         }
     }
-    private func completed(_ scope: String) throws {
+    func completed(_ scope: String) throws {
         try store.vault.transaction { try store.vault.remove("group-operation", scope) }
     }
     func perform<T>(_ action: () async throws -> T) async -> T? {

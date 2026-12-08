@@ -316,8 +316,11 @@ internal fun GroupInfoScreen(
                 }
                 if (session.isActive(groupID) && group.manages(session.account))
                     item {
-                        Button(onClick = onInvite, enabled = group.members.size < 16) {
-                            Text(stringResource(R.string.group_field_invite))
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                            Button(onClick = onInvite, enabled = group.members.size < 16) {
+                                Text(stringResource(R.string.group_field_invite))
+                            }
+                            GroupInviteLinkCard(session, group)
                         }
                     }
                 if (group.invitations.isNotEmpty())

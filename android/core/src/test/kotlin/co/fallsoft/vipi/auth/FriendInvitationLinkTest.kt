@@ -34,6 +34,33 @@ class FriendInvitationLinkTest {
     }
 
     @Test
+    fun groupInviteLinksAndReferrersRemainDistinctFromFriendLinks() {
+        val token = "Bb_-" + "y".repeat(39)
+        val httpsUrl = FriendInvitationLink.groupUrl(token)
+        assertEquals("https://api.mambovipi.app/invite/group/$token", httpsUrl)
+        assertEquals(token, FriendInvitationLink.groupToken(httpsUrl))
+        assertEquals(token, FriendInvitationLink.groupToken("co.fallsoft.vipi://invite/group/$token"))
+        assertNull(FriendInvitationLink.token(httpsUrl))
+        assertNull(FriendInvitationLink.username(httpsUrl))
+        assertEquals(
+            token,
+            FriendInvitationLink.referrerGroupToken("utm_source=share&vipi_group_invite=$token"),
+        )
+        assertNull(FriendInvitationLink.referrerToken("vipi_group_invite=$token"))
+        assertNull(FriendInvitationLink.referrerGroupToken("vipi_invite=$token"))
+        for (invalid in
+            listOf(
+                httpsUrl + "z",
+                httpsUrl.dropLast(1),
+                httpsUrl + "?extra=1",
+                httpsUrl + "#frag",
+                httpsUrl.replace("https", "http"),
+                httpsUrl.replace("/group/", "/Group/"),
+                "https://api.mambovipi.app/invite/join/$token",
+            )) assertNull(invalid, FriendInvitationLink.groupToken(invalid))
+    }
+
+    @Test
     fun invitationAcceptsBothEntryPointsWithoutAnAuthOrMessageAction() {
         for (url in
             listOf(

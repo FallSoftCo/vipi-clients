@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.chat.ChatFeatures
+import co.fallsoft.vipi.chat.ChatProfile
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -71,6 +72,75 @@ internal data class GroupInvitation(
     }
 }
 
+internal data class GroupInviteLinkSummary(
+    val id: UUID,
+    val groupId: UUID,
+    val createdBy: UUID,
+    val createdAt: String,
+    val expiresAt: String,
+    val useCount: Int,
+) {
+    fun json(): JSONObject =
+        JSONObject()
+            .put("id", id)
+            .put("group_id", groupId)
+            .put("created_by", createdBy)
+            .put("created_at", createdAt)
+            .put("expires_at", expiresAt)
+            .put("use_count", useCount)
+
+    companion object {
+        fun parse(o: JSONObject) =
+            GroupInviteLinkSummary(
+                o.uuid("id"),
+                o.uuid("group_id"),
+                o.uuid("created_by"),
+                o.getString("created_at"),
+                o.getString("expires_at"),
+                o.optInt("use_count", 0),
+            )
+    }
+}
+
+internal data class GroupInviteLinkPreview(
+    val groupId: UUID,
+    val title: String,
+    val memberCount: Int,
+    val maxMembers: Int,
+    val alreadyMember: Boolean,
+    val expiresAt: String,
+    val inviter: ChatProfile,
+    val encryptedPreview: ByteArray? = null,
+    val groupEncryptedTitle: ByteArray? = null,
+    val titleKey: ByteArray? = null,
+    val previewEpoch: Int = 1,
+) {
+    companion object {
+        fun parse(o: JSONObject): GroupInviteLinkPreview {
+            val dec = java.util.Base64.getDecoder()
+            val encPreview =
+                o.optString("encrypted_preview", "")
+                    .takeIf { it.isNotEmpty() }
+                    ?.let(dec::decode)
+            val grpEnc =
+                o.optString("group_encrypted_title", "")
+                    .takeIf { it.isNotEmpty() }
+                    ?.let(dec::decode)
+            return GroupInviteLinkPreview(
+                groupId = o.uuid("group_id"),
+                title = o.optString("title", ""),
+                memberCount = o.getInt("member_count"),
+                maxMembers = o.optInt("max_members", GroupsUpgrade.maximumPeople),
+                alreadyMember = o.optBoolean("already_member", false),
+                expiresAt = o.getString("expires_at"),
+                inviter = ChatProfile.parse(o.getJSONObject("inviter")),
+                encryptedPreview = encPreview,
+                groupEncryptedTitle = grpEnc,
+            )
+        }
+    }
+}
+
 internal data class GroupSnapshot(
     val id: UUID,
     val title: String,
@@ -79,6 +149,7 @@ internal data class GroupSnapshot(
     val members: List<GroupMember>,
     val invitations: List<GroupPendingInvitation>,
     val encryptedTitle: ByteArray? = null,
+    val inviteLink: GroupInviteLinkSummary? = null,
 ) {
     fun role(user: UUID) = members.firstOrNull { it.id == user }?.role
 
@@ -109,6 +180,7 @@ internal data class GroupSnapshot(
                 encryptedTitle?.let {
                     obj.put("encrypted_title", java.util.Base64.getEncoder().encodeToString(it))
                 }
+                inviteLink?.let { obj.put("invite_link", it.json()) }
             }
             .put(
                 "members",
@@ -174,6 +246,7 @@ internal data class GroupSnapshot(
                     o.optString("encrypted_title", "")
                         .takeIf { it.isNotEmpty() }
                         ?.let(java.util.Base64.getDecoder()::decode),
+                    o.optJSONObject("invite_link")?.let(GroupInviteLinkSummary::parse),
                 )
             value.validate()
             return value

@@ -7,6 +7,9 @@ import co.fallsoft.vipi.auth.PendingInvitation
 import co.fallsoft.vipi.auth.friendInviteText
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.groups.GroupInviteLinkPreview
+import co.fallsoft.vipi.groups.joinGroupInviteLink
+import co.fallsoft.vipi.groups.previewGroupInviteLink
 import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.time.Instant
@@ -15,18 +18,32 @@ import kotlinx.coroutines.delay
 import org.json.JSONArray
 import org.json.JSONObject
 
+internal data class PendingGroupJoin(
+    val token: String,
+    val preview: GroupInviteLinkPreview,
+)
+
 /**
- * Coordinates incoming friend invitation links, Play Install Referrer tokens, pre-signup outgoing
- * invitation drafts, and post-sign-in activation against the active [ChatSession].
+ * Coordinates incoming friend and group invitation links, Play Install Referrer tokens,
+ * pre-signup outgoing invitation drafts, and post-sign-in activation against [ChatSession].
  */
 internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
-    val token = FriendInvitationLink.token(url)
-    val username = FriendInvitationLink.username(url)
-    if (token == null && username == null) return false
+    val groupToken = FriendInvitationLink.groupToken(url)
+    val token = if (groupToken == null) FriendInvitationLink.token(url) else null
+    val username =
+        if (groupToken == null && token == null) FriendInvitationLink.username(url) else null
+    if (groupToken == null && token == null && username == null) return false
     if (deletion.active) return true
     notificationPeer = null
     notificationRequested = false
-    persistPendingInvitation(token?.let { PendingInvitation(it, authentication.userID) })
+    pendingGroupJoin = null
+    persistPendingInvitation(
+        when {
+            groupToken != null -> PendingInvitation(groupToken, authentication.userID, isGroup = true)
+            token != null -> PendingInvitation(token, authentication.userID, isGroup = false)
+            else -> null
+        }
+    )
     invitationError = null
     invitationUsername = username
     prefs
@@ -35,7 +52,7 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
         .putString("invitationUsername", username)
         .commit()
     when {
-        token != null ->
+        groupToken != null || token != null ->
             navigateToScreen(
                 if (chat?.needsProfile == true && chat?.userID == authentication.userID)
                     Screen.PROFILE
@@ -60,10 +77,17 @@ internal suspend fun VipiModel.consumeInstallReferrerInvitation(read: suspend ()
         } ?: return
     // A direct link can arrive while the Play Store connection is pending.
     if (prefs.getBoolean("inviteReferrerRead", false) || deletion.active) return
+    val groupToken = FriendInvitationLink.referrerGroupToken(raw)
     val token = FriendInvitationLink.referrerToken(raw)
-    if (token != null && pendingInvitation == null && invitationUsername == null)
-        acceptFriendInvitationUrl("https://api.mambovipi.app/invite/join/$token")
-    else prefs.edit().putBoolean("inviteReferrerRead", true).apply()
+    if (pendingInvitation == null && invitationUsername == null) {
+        when {
+            groupToken != null ->
+                acceptFriendInvitationUrl(FriendInvitationLink.groupUrl(groupToken))
+            token != null ->
+                acceptFriendInvitationUrl("https://api.mambovipi.app/invite/join/$token")
+            else -> prefs.edit().putBoolean("inviteReferrerRead", true).apply()
+        }
+    } else prefs.edit().putBoolean("inviteReferrerRead", true).apply()
 }
 
 internal fun VipiModel.persistPendingInvitation(next: PendingInvitation?) {
@@ -99,6 +123,8 @@ internal suspend fun VipiModel.drivePendingInvitation() {
             active.profile == null ||
             screen != Screen.HOME ||
             claimingInvitation ||
+            joiningGroupByLink ||
+            pendingGroupJoin != null ||
             invitationError != null
     )
         return
@@ -108,7 +134,46 @@ internal suspend fun VipiModel.drivePendingInvitation() {
             authentication.userID == account &&
             chat === active &&
             pendingInvitation?.token == pending.token &&
+            pendingInvitation?.isGroup == pending.isGroup &&
             pendingInvitation?.owner == account
+
+    if (pending.isGroup) {
+        val groups = active.groups ?: return
+        claimingInvitation = true
+        try {
+            val preview = groups.previewGroupInviteLink(pending.token)
+            if (!current()) return
+            if (preview.alreadyMember) {
+                groups.refresh()
+                if (!current()) return
+                persistPendingInvitation(null)
+                openGroupFromInbox(preview.groupId)
+            } else {
+                pendingGroupJoin = PendingGroupJoin(pending.token, preview)
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (failure: Exception) {
+            if (!current()) return
+            when {
+                failure is ServiceFailure &&
+                    failure.status == 404 &&
+                    failure.code in setOf("group_invite_link_unavailable", "invite_unavailable") -> {
+                    persistPendingInvitation(null)
+                    invitationError = R.string.group_invite_link_unavailable
+                }
+                failure is ServiceFailure && failure.code == "group_full" -> {
+                    persistPendingInvitation(null)
+                    invitationError = R.string.group_invite_link_full
+                }
+                active.needsReauthentication || active.needsDeviceRecovery -> Unit
+                else -> invitationError = R.string.invitation_try_again
+            }
+        } finally {
+            claimingInvitation = false
+        }
+        return
+    }
 
     claimingInvitation = true
     try {
@@ -134,6 +199,48 @@ internal suspend fun VipiModel.drivePendingInvitation() {
         }
     } finally {
         claimingInvitation = false
+    }
+}
+
+internal suspend fun VipiModel.executePendingGroupJoin() {
+    val pending = pendingGroupJoin ?: return
+    val active = chat ?: return
+    val groups = active.groups ?: return
+    val account = authentication.userID ?: return
+    if (joiningGroupByLink || active.userID != account || !active.ready) return
+    joiningGroupByLink = true
+    try {
+        val snapshot = groups.joinGroupInviteLink(pending.token, pending.preview)
+        if (snapshot != null) {
+            pendingGroupJoin = null
+            persistPendingInvitation(null)
+            openGroupFromInbox(snapshot.id)
+        } else {
+            pendingGroupJoin = null
+            val noticeText = groups.notice.orEmpty()
+            invitationError =
+                when {
+                    noticeText.contains("16") -> R.string.group_invite_link_full
+                    else -> R.string.invitation_try_again
+                }
+        }
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (failure: Exception) {
+        pendingGroupJoin = null
+        when {
+            failure is ServiceFailure && failure.code == "group_invite_link_unavailable" -> {
+                persistPendingInvitation(null)
+                invitationError = R.string.group_invite_link_unavailable
+            }
+            failure is ServiceFailure && failure.code == "group_full" -> {
+                persistPendingInvitation(null)
+                invitationError = R.string.group_invite_link_full
+            }
+            else -> invitationError = R.string.invitation_try_again
+        }
+    } finally {
+        joiningGroupByLink = false
     }
 }
 

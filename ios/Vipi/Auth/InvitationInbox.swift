@@ -95,8 +95,8 @@ struct OutgoingInvitation: Codable {
         }
     }
 
-    func receive(_ token: String, owner: String?) throws {
-        try save(.init(id: UUID(), token: token, owner: owner))
+    func receive(_ token: String, owner: String?, kind: InvitationContinuation.Kind = .friend) throws {
+        try save(.init(id: UUID(), token: token, owner: owner, kind: kind))
     }
 
     func importClip(owner: String?) throws {
@@ -132,11 +132,21 @@ struct OutgoingInvitation: Codable {
     func claimFailed(_ error: Error, id: UUID) {
         guard pending?.id == id else { return }
         if let failure = error as? ServiceFailure,
-            (failure.status == 404 && failure.code == "invite_unavailable")
+            (failure.status == 404
+                && ["invite_unavailable", "group_invite_link_unavailable"].contains(failure.code))
                 || ["own_username", "contact_blocked"].contains(failure.code)
         {
+            let wasGroup = pending?.kind == .group
             cancel()
-            if pending == nil { notice = String(localized: "This invitation is unavailable.") }
+            if pending == nil {
+                notice =
+                    wasGroup
+                    ? String(localized: "This group invite link is no longer valid. Ask a group admin for a new link.")
+                    : String(localized: "This invitation is unavailable.")
+            }
+        } else if let failure = error as? ServiceFailure, failure.code == "group_full" {
+            cancel()
+            if pending == nil { notice = String(localized: "This group already has 16 people.") }
         } else if let failure = error as? ServiceFailure, failure.code == "awaiting_inviter" {
             notice = String(localized: "Your invitation is saved. You can open the chat after your friend signs up.")
         } else {

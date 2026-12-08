@@ -16,6 +16,7 @@ import co.fallsoft.vipi.auth.FriendInvitationLink
 import co.fallsoft.vipi.auth.PendingInvitation
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.groups.GroupInviteLinkPreview
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.DownloadPair
 import co.fallsoft.vipi.immersion.ImmersionMode
@@ -72,6 +73,8 @@ internal constructor(
         mutableStateOf(inviteRecords.read("pending-invitation")?.let(PendingInvitation::from))
 
     internal var invitationError by mutableStateOf<Int?>(null)
+    internal var pendingGroupJoin by mutableStateOf<PendingGroupJoin?>(null)
+    internal var joiningGroupByLink by mutableStateOf(false)
     internal var waitingForInviter by mutableStateOf(false)
     internal var invitationAttempt by mutableStateOf(0)
         private set
@@ -276,6 +279,13 @@ internal constructor(
     internal fun dismissInvitationError(discard: Boolean) {
         if (discard) persistPendingInvitation(null)
         invitationError = null
+    }
+
+    internal suspend fun confirmGroupInviteJoin() = executePendingGroupJoin()
+
+    internal fun cancelGroupInviteJoin() {
+        pendingGroupJoin = null
+        persistPendingInvitation(null)
     }
 
     internal suspend fun personalInvitationText(context: Context): String =

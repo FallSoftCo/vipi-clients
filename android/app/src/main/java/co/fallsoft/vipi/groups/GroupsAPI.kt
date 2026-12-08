@@ -122,4 +122,44 @@ internal class GroupsAPI(
             )
         return original.resolution(result)
     }
+
+    suspend fun createInviteLink(
+        group: UUID,
+        claimTokenHash: String,
+        encryptedPreview: ByteArray?,
+    ): GroupInviteLinkSummary {
+        val body =
+            JSONObject().put("claim_token_hash", claimTokenHash).also { obj ->
+                encryptedPreview?.let {
+                    obj.put("encrypted_preview", java.util.Base64.getEncoder().encodeToString(it))
+                }
+            }
+        return GroupInviteLinkSummary.parse(
+            transport.request("POST", "/v1/groups/$group/invite-links", body, device)
+        )
+    }
+
+    suspend fun revokeInviteLinks(group: UUID) {
+        transport.request("DELETE", "/v1/groups/$group/invite-links", device = device)
+    }
+
+    suspend fun previewInviteLink(claimToken: String): GroupInviteLinkPreview =
+        GroupInviteLinkPreview.parse(
+            transport.request(
+                "POST",
+                "/v1/groups/invite-links/preview",
+                JSONObject().put("claim_token", claimToken),
+                device,
+            )
+        )
+
+    suspend fun joinInviteLink(claimToken: String, request: UUID): GroupSnapshot =
+        GroupSnapshot.parse(
+            transport.request(
+                "POST",
+                "/v1/groups/invite-links/join",
+                JSONObject().put("claim_token", claimToken).put("request_id", request),
+                device,
+            )
+        )
 }

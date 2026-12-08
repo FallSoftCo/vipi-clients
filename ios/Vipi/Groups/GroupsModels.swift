@@ -33,6 +33,34 @@ struct GroupInvitation: Codable, Identifiable, Equatable {
     var encrypted_title: Data? = nil
     var group_encrypted_title: Data? = nil
 }
+struct GroupInviteLinkSummary: Codable, Equatable, Sendable {
+    let id: UUID
+    let group_id: UUID
+    let created_by: UUID
+    let created_at: String
+    let expires_at: String
+    let use_count: Int
+}
+
+struct GroupInviteLinkPreview: Decodable, Equatable, Sendable {
+    let group_id: UUID
+    var title: String
+    let member_count: Int
+    let max_members: Int
+    let already_member: Bool
+    let expires_at: String
+    let inviter: ChatProfile
+    let encrypted_preview: Data?
+    let group_encrypted_title: Data?
+    var titleKey: Data? = nil
+    var previewEpoch: Int = 1
+
+    private enum CodingKeys: String, CodingKey {
+        case group_id, title, member_count, max_members, already_member, expires_at, inviter, encrypted_preview,
+            group_encrypted_title
+    }
+}
+
 struct GroupSnapshot: Codable, Identifiable, Equatable {
     let id: UUID
     var title: String
@@ -41,6 +69,7 @@ struct GroupSnapshot: Codable, Identifiable, Equatable {
     let members: [GroupMember]
     let invitations: [GroupPendingInvitation]
     var encrypted_title: Data? = nil
+    var invite_link: GroupInviteLinkSummary? = nil
     func role(for user: UUID) -> GroupRole? { members.first { $0.user_id == user }?.role }
     func canManage(_ user: UUID) -> Bool { role(for: user) == .owner || role(for: user) == .admin }
     func canRemove(_ actor: UUID, _ subject: UUID) -> Bool {

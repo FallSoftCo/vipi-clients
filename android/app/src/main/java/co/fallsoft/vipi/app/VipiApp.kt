@@ -93,17 +93,74 @@ internal fun VipiApp(model: VipiModel) {
     }
     LaunchedEffect(
         model.pendingInvitation?.token,
+        model.pendingInvitation?.isGroup,
         model.authentication.userID,
         model.screen,
         session,
         session?.ready,
+        session?.groups,
         session?.busy,
         session?.needsReauthentication,
         session?.needsDeviceRecovery,
+        model.pendingGroupJoin,
         model.invitationError,
         model.invitationAttempt,
     ) {
         model.continueInvitation()
+    }
+    val joinScope = rememberCoroutineScope()
+    model.pendingGroupJoin?.let { pending ->
+        val preview = pending.preview
+        val isFull = preview.memberCount >= preview.maxMembers
+        AlertDialog(
+            onDismissRequest = { if (!model.joiningGroupByLink) model.cancelGroupInviteJoin() },
+            title = { Text(preview.title) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    Text(
+                        stringResource(
+                            R.string.group_invite_link_preview_meta,
+                            preview.inviter.displayName,
+                            preview.inviter.username,
+                            preview.memberCount,
+                            preview.maxMembers,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                    Text(
+                        stringResource(
+                            if (isFull) R.string.group_invite_link_full
+                            else R.string.group_invite_link_join_detail
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                    )
+                }
+            },
+            confirmButton = {
+                if (isFull) {
+                    TextButton(onClick = { model.cancelGroupInviteJoin() }) {
+                        Text(stringResource(android.R.string.ok))
+                    }
+                } else {
+                    TextButton(
+                        enabled = !model.joiningGroupByLink,
+                        onClick = { joinScope.launch { model.confirmGroupInviteJoin() } },
+                    ) {
+                        Text(stringResource(R.string.group_field_join))
+                    }
+                }
+            },
+            dismissButton = {
+                if (!isFull) {
+                    TextButton(
+                        enabled = !model.joiningGroupByLink,
+                        onClick = { model.cancelGroupInviteJoin() },
+                    ) {
+                        Text(stringResource(android.R.string.cancel))
+                    }
+                }
+            },
+        )
     }
     model.invitationError?.let { error ->
         val retry = error == R.string.invitation_try_again

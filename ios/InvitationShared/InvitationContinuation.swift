@@ -1,20 +1,66 @@
 import Foundation
 import Security
 
-struct InvitationContinuation: Codable, Equatable {
+struct InvitationContinuation: Codable, Equatable, Sendable {
+    enum Kind: String, Codable, Equatable, Sendable {
+        case friend
+        case group
+    }
+
     let id: UUID
     let token: String
     var owner: String?
+    var kind: Kind
+
+    init(id: UUID, token: String, owner: String? = nil, kind: Kind = .friend) {
+        self.id = id
+        self.token = token
+        self.owner = owner
+        self.kind = kind
+    }
+
+    private enum CodingKeys: String, CodingKey { case id, token, owner, kind }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        id = try c.decode(UUID.self, forKey: .id)
+        token = try c.decode(String.self, forKey: .token)
+        owner = try c.decodeIfPresent(String.self, forKey: .owner)
+        kind = try c.decodeIfPresent(Kind.self, forKey: .kind) ?? .friend
+    }
 
     static let prefix = "https://api.mambovipi.app/invite/join/"
+    static let groupPrefix = "https://api.mambovipi.app/invite/group/"
+    static let customGroupPrefix = "co.fallsoft.vipi://invite/group/"
+
+    static func isValidToken(_ token: String) -> Bool {
+        let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".utf8
+        return token.utf8.count == 43 && token.utf8.allSatisfy(alphabet.contains)
+    }
 
     static func token(in url: URL) -> String? {
         let raw = url.absoluteString
         guard raw.hasPrefix(prefix) else { return nil }
         let token = String(raw.dropFirst(prefix.count))
-        let alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789-_".utf8
-        guard token.utf8.count == 43, token.utf8.allSatisfy(alphabet.contains) else { return nil }
-        return token
+        return isValidToken(token) ? token : nil
+    }
+
+    static func groupToken(in url: URL) -> String? {
+        let raw = url.absoluteString
+        let candidate: String
+        if raw.hasPrefix(groupPrefix) {
+            candidate = String(raw.dropFirst(groupPrefix.count))
+        } else if raw.hasPrefix(customGroupPrefix) {
+            candidate = String(raw.dropFirst(customGroupPrefix.count))
+        } else {
+            return nil
+        }
+        return isValidToken(candidate) ? candidate : nil
+    }
+
+    static func groupURL(token: String) -> URL? {
+        guard isValidToken(token) else { return nil }
+        return URL(string: groupPrefix + token)
     }
 }
 
@@ -25,6 +71,7 @@ enum ClipInvitationHandoff {
     static let group = "group.co.fallsoft.vipi.invitation"
     private static let service = "co.fallsoft.vipi.Clip.invitation"
     private static let receiptName = "saved-invitation"
+    private static let groupPayloadPrefix = "group:"
     enum Failure: Error { case unavailable }
 
     private static func recordURL() throws -> URL {
@@ -40,12 +87,14 @@ enum ClipInvitationHandoff {
         ]
     }
 
-    static func save(token: String) throws {
+    static func save(token: String, kind: InvitationContinuation.Kind = .friend) throws {
+        guard InvitationContinuation.isValidToken(token) else { throw Failure.unavailable }
         let url = try recordURL()
         let previous = try? String(contentsOf: url, encoding: .utf8)
         let id = UUID()
+        let storedValue = kind == .group ? groupPayloadPrefix + token : token
         var item = query(id)
-        item[kSecValueData as String] = Data(token.utf8)
+        item[kSecValueData as String] = Data(storedValue.utf8)
         item[kSecAttrAccessible as String] = kSecAttrAccessibleWhenUnlockedThisDeviceOnly
         guard SecItemAdd(item as CFDictionary, nil) == errSecSuccess else { throw Failure.unavailable }
         do {
@@ -65,11 +114,15 @@ enum ClipInvitationHandoff {
         request[kSecReturnData as String] = true
         var result: CFTypeRef?
         guard SecItemCopyMatching(request as CFDictionary, &result) == errSecSuccess,
-            let data = result as? Data, let token = String(data: data, encoding: .utf8),
-            let link = URL(string: InvitationContinuation.prefix + token),
-            InvitationContinuation.token(in: link) == token
+            let data = result as? Data, let raw = String(data: data, encoding: .utf8)
         else { throw Failure.unavailable }
-        return .init(id: id, token: token)
+        if raw.hasPrefix(groupPayloadPrefix) {
+            let token = String(raw.dropFirst(groupPayloadPrefix.count))
+            guard InvitationContinuation.isValidToken(token) else { throw Failure.unavailable }
+            return .init(id: id, token: token, kind: .group)
+        }
+        guard InvitationContinuation.isValidToken(raw) else { throw Failure.unavailable }
+        return .init(id: id, token: raw, kind: .friend)
     }
 
     static func consume(_ id: UUID) throws {

@@ -34,7 +34,8 @@ class MainActivity : ComponentActivity() {
         if (
             savedInstanceState == null ||
                 (FriendInvitationLink.username(intent.dataString.orEmpty()) == null &&
-                    FriendInvitationLink.token(intent.dataString.orEmpty()) == null)
+                    FriendInvitationLink.token(intent.dataString.orEmpty()) == null &&
+                    FriendInvitationLink.groupToken(intent.dataString.orEmpty()) == null)
         ) {
             handleCallback(intent)
         }

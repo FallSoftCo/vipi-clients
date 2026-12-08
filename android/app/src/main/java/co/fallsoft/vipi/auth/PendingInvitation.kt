@@ -15,9 +15,14 @@ internal data class PendingInvitation(
     val token: String,
     val owner: String?,
     val inviter: ChatProfile? = null,
+    val isGroup: Boolean = false,
 ) {
     fun json() =
-        JSONObject().put("token", token).put("owner", owner).put("inviter", inviter?.json())
+        JSONObject()
+            .put("token", token)
+            .put("owner", owner)
+            .put("inviter", inviter?.json())
+            .put("is_group", isGroup)
 
     companion object {
         fun from(json: JSONObject) =
@@ -25,6 +30,7 @@ internal data class PendingInvitation(
                 json.getString("token"),
                 json.optString("owner").takeIf(String::isNotEmpty),
                 json.optJSONObject("inviter")?.let(ChatProfile::parse),
+                json.optBoolean("is_group", false),
             )
     }
 }

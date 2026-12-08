@@ -8,6 +8,7 @@ struct InvitationClip: App {
 
 struct InvitationClipView: View {
     @State private var token: String?
+    @State private var kind: InvitationContinuation.Kind = .friend
     @State private var saved = false
     @State private var failed = false
     @State private var showStore = false
@@ -17,15 +18,21 @@ struct InvitationClipView: View {
             Image("VipiWordmark").resizable().scaledToFit().frame(width: 88, height: 75)
                 .accessibilityLabel("Vipi")
             Spacer()
-            Image(systemName: saved ? "checkmark.circle.fill" : "person.2.fill")
+            Image(systemName: saved ? "checkmark.circle.fill" : (kind == .group ? "person.3.fill" : "person.2.fill"))
                 .font(.largeTitle).foregroundStyle(.tint).accessibilityHidden(true)
-            Text(saved ? "Invitation saved" : "Chat on Vipi")
+            Text(saved ? "Invitation saved" : (kind == .group ? "Join group on Vipi" : "Chat on Vipi"))
                 .font(.largeTitle.bold())
             if saved {
-                Text("Install Vipi on this device and sign in to open your conversation.")
+                Text(
+                    kind == .group
+                        ? "Install Vipi on this device and sign in to review and join the group."
+                        : "Install Vipi on this device and sign in to open your conversation."
+                )
             } else if token != nil {
                 Text(
-                    "Save this invitation, then install Vipi to chat with your friend. You can write in your own language."
+                    kind == .group
+                        ? "Save this group invitation, then install Vipi to join the group. You can write in your own language."
+                        : "Save this invitation, then install Vipi to chat with your friend. You can write in your own language."
                 )
             } else {
                 Text("Open the invitation link your friend shared.")
@@ -38,7 +45,7 @@ struct InvitationClipView: View {
                 Button {
                     if !saved {
                         do {
-                            try ClipInvitationHandoff.save(token: token)
+                            try ClipInvitationHandoff.save(token: token, kind: kind)
                             saved = true
                             failed = false
                         } catch {
@@ -67,9 +74,13 @@ struct InvitationClipView: View {
     }
 
     private func receive(_ url: URL?) {
-        let incoming = url.flatMap(InvitationContinuation.token)
-        if token != incoming {
-            token = incoming
+        let incomingGroup = url.flatMap(InvitationContinuation.groupToken)
+        let incomingFriend = incomingGroup == nil ? url.flatMap(InvitationContinuation.token) : nil
+        let incomingToken = incomingGroup ?? incomingFriend
+        let incomingKind: InvitationContinuation.Kind = incomingGroup != nil ? .group : .friend
+        if token != incomingToken || kind != incomingKind {
+            token = incomingToken
+            kind = incomingKind
             saved = false
             failed = false
             showStore = false

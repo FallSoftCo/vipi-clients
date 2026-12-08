@@ -61,9 +61,18 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     private let defaults: UserDefaults
 
     @discardableResult func acceptInvitation(_ url: URL, owner: String? = nil) -> Bool {
+        if let groupToken = InvitationContinuation.groupToken(in: url) {
+            do {
+                try invitations.receive(groupToken, owner: owner, kind: .group)
+                invitationUsername = nil
+            } catch {
+                invitations.notice = String(localized: "Couldn’t save this invitation. Reopen the original link.")
+            }
+            return true
+        }
         if let token = InvitationContinuation.token(in: url) {
             do {
-                try invitations.receive(token, owner: owner)
+                try invitations.receive(token, owner: owner, kind: .friend)
                 invitationUsername = nil
             } catch {
                 invitations.notice = String(localized: "Couldn’t save this invitation. Reopen the original link.")

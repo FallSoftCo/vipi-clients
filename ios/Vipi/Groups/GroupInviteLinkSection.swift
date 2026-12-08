@@ -1,0 +1,94 @@
+import SwiftUI
+import UIKit
+
+struct GroupInviteLinkSection: View {
+    let groups: GroupsSession
+    let group: GroupSnapshot
+    @State private var copied = false
+    @State private var draft: InviteDraft?
+    @State private var confirmReset = false
+    @State private var confirmRevoke = false
+
+    private var summary: GroupInviteLinkSummary? { group.invite_link }
+    private var localURL: URL? { groups.localInviteLinkURL(for: group) }
+
+    private func shareMessage(for url: URL) -> String {
+        String(
+            localized:
+                "Join “\(group.title)” on Vipi—chat in your own language while Vipi translates on your phone: \(url.absoluteString)"
+        )
+    }
+
+    var body: some View {
+        Section {
+            if let summary {
+                if let localURL {
+                    Text(localURL.absoluteString)
+                        .font(.footnote.monospaced())
+                        .lineLimit(1)
+                        .truncationMode(.middle)
+                        .foregroundStyle(.secondary)
+                    Button("Share link", systemImage: "square.and.arrow.up") {
+                        draft = .make(channel: .share, body: shareMessage(for: localURL))
+                    }
+                    .disabled(groups.busy)
+                    Button(copied ? "Link copied" : "Copy link", systemImage: copied ? "checkmark" : "doc.on.doc") {
+                        UIPasteboard.general.string = localURL.absoluteString
+                        copied = true
+                    }
+                    .disabled(groups.busy)
+                    Button("Reset link", systemImage: "arrow.clockwise") { confirmReset = true }
+                        .disabled(groups.busy)
+                } else {
+                    Text(
+                        "An invite link is active (\(summary.use_count) joined). Reset it to generate a new link you can share."
+                    )
+                    .font(.body)
+                    Button("Reset and share new link", systemImage: "square.and.arrow.up") { confirmReset = true }
+                        .disabled(groups.busy)
+                }
+                Button("Revoke link", systemImage: "xmark.circle", role: .destructive) { confirmRevoke = true }
+                    .disabled(groups.busy)
+            } else {
+                Button("Create and share invite link", systemImage: "link.badge.plus") {
+                    Task {
+                        if let url = await groups.createOrResetInviteLink(group) {
+                            copied = false
+                            draft = .make(channel: .share, body: shareMessage(for: url))
+                        }
+                    }
+                }
+                .disabled(groups.busy || group.members.count >= GroupsUpgrade.maximumPeople)
+            }
+        } header: {
+            Text("Group invite link")
+        } footer: {
+            Text(
+                "Anyone with this link can join (up to 16 people). An admin approves new members securely before messages are encrypted to them."
+            )
+        }
+        .sheet(item: $draft) { SystemInviteComposer(draft: $0) }
+        .alert("Reset this group invite link?", isPresented: $confirmReset) {
+            Button("Reset link") {
+                copied = false
+                Task {
+                    if let url = await groups.createOrResetInviteLink(group) {
+                        draft = .make(channel: .share, body: shareMessage(for: url))
+                    }
+                }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("The previous link will stop working right away, and a fresh 30-day link will be created.")
+        }
+        .alert("Revoke this group invite link?", isPresented: $confirmRevoke) {
+            Button("Revoke link", role: .destructive) {
+                copied = false
+                Task { _ = await groups.revokeInviteLink(group) }
+            }
+            Button("Cancel", role: .cancel) {}
+        } message: {
+            Text("Anyone using this link will no longer be able to join the group.")
+        }
+    }
+}
