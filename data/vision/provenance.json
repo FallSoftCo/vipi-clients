@@ -1,0 +1,73 @@
+{
+  "schema": 1,
+  "models": {
+    "dfine_s_obj365_fp16": {
+      "repo": "onnx-community/dfine_s_obj365-ONNX",
+      "revision": "a61e4cdfe4f9d3188a305d91e37dbf38688ffbb8",
+      "path": "onnx/model_fp16.onnx",
+      "url": "https://huggingface.co/onnx-community/dfine_s_obj365-ONNX/resolve/a61e4cdfe4f9d3188a305d91e37dbf38688ffbb8/onnx/model_fp16.onnx",
+      "bytes": 21335891,
+      "sha256": "0acee6c44082a997bb3b7a70709bcba893e63f9f8337e9a02d0345a7c0e88c1e",
+      "license": "Apache-2.0"
+    },
+    "siglip2_base_patch32_256_q4f16": {
+      "repo": "onnx-community/siglip2-base-patch32-256-ONNX",
+      "revision": "7efccb86b5b6601bfe9e14326e1c11b40b68d44c",
+      "path": "onnx/vision_model_q4f16.onnx",
+      "url": "https://huggingface.co/onnx-community/siglip2-base-patch32-256-ONNX/resolve/7efccb86b5b6601bfe9e14326e1c11b40b68d44c/onnx/vision_model_q4f16.onnx",
+      "bytes": 57965596,
+      "sha256": "2811fb7243e61036bec127236089ebde43942d446874e6a36715e4c9b268ffec4",
+      "license": "Apache-2.0"
+    }
+  },
+  "word_packs": {
+    "vocab_json": {
+      "file": "vocab-packs.json",
+      "bytes": 33633,
+      "sha256": "835824e3e03205c6602b7e37db83d1c9d836aa546c3cafb59d8e9651774160c9"
+    },
+    "binaries": {
+      "core": {
+        "file": "core.fp16.bin",
+        "bytes": 1675776,
+        "sha256": "0ee4fd09debf075cb514e48459b7d1f43f08639ce24f7a1f807d2ac384a9c019",
+        "dim": 768,
+        "dtype": "float16_le",
+        "count": 1091
+      },
+      "food": {
+        "file": "food.fp16.bin",
+        "bytes": 511488,
+        "sha256": "2cf8692083fe6923fc9324a53e7628d7453c245d0c002952c2130720e080a874",
+        "dim": 768,
+        "dtype": "float16_le",
+        "count": 333
+      },
+      "animals_nature": {
+        "file": "animals_nature.fp16.bin",
+        "bytes": 367104,
+        "sha256": "2b9e266e6c6ce34377b8842bf8f94cee6f0c5c226f69b8a6eb2c06f64fc1c6eb",
+        "dim": 768,
+        "dtype": "float16_le",
+        "count": 239
+      },
+      "clothing_carry": {
+        "file": "clothing_carry.fp16.bin",
+        "bytes": 245760,
+        "sha256": "36f1ac8a8982bf3414a30b3cc7f079eefb17ee6671f2fa9e9cefc0b7933905b1",
+        "dim": 768,
+        "dtype": "float16_le",
+        "count": 160
+      },
+      "hobbies_sports": {
+        "file": "hobbies_sports.fp16.bin",
+        "bytes": 276480,
+        "sha256": "7b73458305790011b68a5256e2c15805a36e896944b85df190cba6bc260ea369",
+        "dim": 768,
+        "dtype": "float16_le",
+        "count": 180
+      }
+    },
+    "license": "Apache-2.0"
+  }
+}

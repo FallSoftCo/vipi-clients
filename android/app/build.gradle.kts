@@ -210,6 +210,18 @@ val stageClientResources =
             )
             into("scriptcore")
         }
+        from("../../data/vision") {
+            include(
+                "vocab-packs.json",
+                "provenance.json",
+                "core.fp16.bin",
+                "food.fp16.bin",
+                "animals_nature.fp16.bin",
+                "clothing_carry.fp16.bin",
+                "hobbies_sports.fp16.bin",
+            )
+            into("vision")
+        }
         from(rootProject.file("LICENSE")) { into("licenses/vipi") }
         from(rootProject.file("NOTICE")) { into("licenses/vipi") }
         into(clientResourceOutput)
