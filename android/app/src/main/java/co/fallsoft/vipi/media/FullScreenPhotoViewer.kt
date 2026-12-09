@@ -49,6 +49,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.positionChanged
 import androidx.compose.ui.layout.ContentScale
@@ -66,6 +67,7 @@ import androidx.compose.ui.window.DialogProperties
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.transport.ServiceFailure
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlinx.coroutines.CancellationException
 
 /** Live geometry & chrome state exposed by [FullScreenPhotoViewer] to decoupled overlays. */
@@ -79,6 +81,9 @@ internal data class PhotoViewportState(
     val translationY: Float,
     val chromeVisible: Boolean,
     val hasCaption: Boolean,
+    val captionHeightPx: Int = 0,
+    val gestureActive: Boolean = false,
+    val backgroundTapRevision: Int = 0,
 )
 
 /**
@@ -123,9 +128,12 @@ internal fun FullScreenPhotoViewer(
 
     var scale by remember { mutableFloatStateOf(1f) }
     var pinching by remember { mutableStateOf(false) }
+    var gestureActive by remember { mutableStateOf(false) }
+    var backgroundTapRevision by remember { mutableIntStateOf(0) }
     var offset by remember { mutableStateOf(Offset.Zero) }
     var dismissDragY by remember { mutableFloatStateOf(0f) }
     var containerSize by remember { mutableStateOf(IntSize.Zero) }
+    var captionHeightPx by remember(caption) { mutableIntStateOf(0) }
     var chromeVisible by remember { mutableStateOf(true) }
 
     val animatedScale by animateFloatAsState(targetValue = scale, label = "PhotoZoomScale")
@@ -160,8 +168,81 @@ internal fun FullScreenPhotoViewer(
             Box(
                 Modifier.fillMaxSize()
                     .pointerInput(Unit) {
+                        awaitEachGesture {
+                            awaitFirstDown(
+                                requireUnconsumed = false,
+                                pass = PointerEventPass.Initial,
+                            )
+                            var draggingToDismiss = false
+                            var panningZoomed = false
+                            var totalDrag = Offset.Zero
+                            val touchSlop = viewConfiguration.touchSlop
+                            do {
+                                val event = awaitPointerEvent(PointerEventPass.Initial)
+                                val pointerCount = event.changes.count { it.pressed }
+                                if (pointerCount >= 2) {
+                                    pinching = true
+                                    gestureActive = true
+                                    draggingToDismiss = false
+                                    panningZoomed = false
+                                    dismissDragY = 0f
+                                    val zoomChange = event.calculateZoom()
+                                    val panChange = event.calculatePan()
+                                    val nextScale = (scale * zoomChange).coerceIn(1f, 5f)
+                                    scale = nextScale
+                                    offset =
+                                        if (nextScale <= 1.01f) Offset.Zero
+                                        else clampOffset(offset + panChange, nextScale)
+                                    event.changes.forEach { it.consume() }
+                                } else if (pointerCount == 1) {
+                                    val pan = event.calculatePan()
+                                    totalDrag += pan
+                                    if (scale > 1.05f) {
+                                        if (
+                                            !panningZoomed &&
+                                                hypot(totalDrag.x, totalDrag.y) > touchSlop
+                                        ) {
+                                            panningZoomed = true
+                                            gestureActive = true
+                                        }
+                                        if (panningZoomed) {
+                                            offset = clampOffset(offset + pan, scale)
+                                            event.changes.forEach {
+                                                if (it.positionChanged()) it.consume()
+                                            }
+                                        }
+                                    } else if (
+                                        draggingToDismiss ||
+                                            (abs(totalDrag.y) > touchSlop &&
+                                                abs(totalDrag.y) > abs(totalDrag.x))
+                                    ) {
+                                        draggingToDismiss = true
+                                        gestureActive = true
+                                        dismissDragY += pan.y
+                                        event.changes.forEach {
+                                            if (it.positionChanged()) it.consume()
+                                        }
+                                    }
+                                }
+                            } while (event.changes.any { it.pressed })
+                            pinching = false
+                            gestureActive = false
+
+                            if (draggingToDismiss) {
+                                if (abs(dismissDragY) > 180f) {
+                                    onDismiss()
+                                } else {
+                                    dismissDragY = 0f
+                                }
+                            }
+                        }
+                    }
+                    .pointerInput(Unit) {
                         detectTapGestures(
-                            onTap = { chromeVisible = !chromeVisible },
+                            onTap = {
+                                chromeVisible = !chromeVisible
+                                backgroundTapRevision++
+                            },
                             onDoubleTap = { tap ->
                                 if (scale > 1.05f) {
                                     scale = 1f
@@ -180,55 +261,6 @@ internal fun FullScreenPhotoViewer(
                                 }
                             },
                         )
-                    }
-                    .pointerInput(Unit) {
-                        awaitEachGesture {
-                            awaitFirstDown(requireUnconsumed = false)
-                            var draggingToDismiss = false
-                            do {
-                                val event = awaitPointerEvent()
-                                val pointerCount = event.changes.count { it.pressed }
-                                if (pointerCount >= 2) {
-                                    pinching = true
-                                    draggingToDismiss = false
-                                    dismissDragY = 0f
-                                    val zoomChange = event.calculateZoom()
-                                    val panChange = event.calculatePan()
-                                    val nextScale = (scale * zoomChange).coerceIn(1f, 5f)
-                                    scale = nextScale
-                                    offset =
-                                        if (nextScale <= 1.01f) Offset.Zero
-                                        else clampOffset(offset + panChange, nextScale)
-                                    event.changes.forEach { if (it.positionChanged()) it.consume() }
-                                } else if (pointerCount == 1) {
-                                    val pan = event.calculatePan()
-                                    if (scale > 1.05f) {
-                                        offset = clampOffset(offset + pan, scale)
-                                        event.changes.forEach {
-                                            if (it.positionChanged()) it.consume()
-                                        }
-                                    } else if (
-                                        draggingToDismiss ||
-                                            (abs(pan.y) > abs(pan.x) && abs(pan.y) > 4f)
-                                    ) {
-                                        draggingToDismiss = true
-                                        dismissDragY += pan.y
-                                        event.changes.forEach {
-                                            if (it.positionChanged()) it.consume()
-                                        }
-                                    }
-                                }
-                            } while (event.changes.any { it.pressed })
-                            pinching = false
-
-                            if (draggingToDismiss) {
-                                if (abs(dismissDragY) > 180f) {
-                                    onDismiss()
-                                } else {
-                                    dismissDragY = 0f
-                                }
-                            }
-                        }
                     },
                 contentAlignment = Alignment.Center,
             ) {
@@ -295,29 +327,34 @@ internal fun FullScreenPhotoViewer(
                         }
                     }
                 }
-            }
 
-            val loadedBitmap = image
-            if (
-                loadedBitmap != null &&
-                    error == 0 &&
-                    containerSize.width > 0 &&
-                    containerSize.height > 0
-            ) {
-                viewportOverlay(
-                    loadedBitmap,
-                    PhotoViewportState(
-                        containerSize = containerSize,
-                        imageWidth = loadedBitmap.width,
-                        imageHeight = loadedBitmap.height,
-                        scale = effectiveScale,
-                        offset = offset,
-                        dismissDragY = dismissDragY,
-                        translationY = if (scale > 1.05f) offset.y else dismissDragY,
-                        chromeVisible = chromeVisible,
-                        hasCaption = !caption.isNullOrBlank(),
-                    ),
-                )
+                val loadedBitmap = image
+                if (
+                    loadedBitmap != null &&
+                        error == 0 &&
+                        containerSize.width > 0 &&
+                        containerSize.height > 0
+                ) {
+                    viewportOverlay(
+                        loadedBitmap,
+                        PhotoViewportState(
+                            containerSize = containerSize,
+                            imageWidth = loadedBitmap.width,
+                            imageHeight = loadedBitmap.height,
+                            scale = effectiveScale,
+                            offset = offset,
+                            dismissDragY = dismissDragY,
+                            translationY = if (scale > 1.05f) offset.y else dismissDragY,
+                            chromeVisible = chromeVisible,
+                            hasCaption = !caption.isNullOrBlank(),
+                            captionHeightPx =
+                                if (!caption.isNullOrBlank() && chromeVisible) captionHeightPx
+                                else 0,
+                            gestureActive = gestureActive,
+                            backgroundTapRevision = backgroundTapRevision,
+                        ),
+                    )
+                }
             }
 
             // Top translucent scrim bar: Back + Sender + Timestamp + Optional Header Action
@@ -381,6 +418,7 @@ internal fun FullScreenPhotoViewer(
                 ) {
                     Box(
                         Modifier.fillMaxWidth()
+                            .onSizeChanged { captionHeightPx = it.height }
                             .background(
                                 Brush.verticalGradient(
                                     listOf(Color.Transparent, Color.Black.copy(alpha = 0.78f))

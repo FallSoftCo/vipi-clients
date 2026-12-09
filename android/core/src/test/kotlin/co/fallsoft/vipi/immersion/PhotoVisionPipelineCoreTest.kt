@@ -661,4 +661,37 @@ class PhotoVisionPipelineCoreTest {
         assertTrue(resolved.first { it.id == "p3" }.nudged)
         assertFalse(resolved.first { it.id == "p4" }.nudged)
     }
+
+    @Test
+    fun offscreenZoomedOutPinsDoNotRepelVisibleEdgePins() {
+        val safe = ViewportRect(24f, 120f, 976f, 1800f)
+        val visibleEdgePin = PinLayoutInput("visible", 110f, 300f, 160f, 48f, priority = 70)
+        // Multiple high-priority pins panned far off the left edge while zoomed in.
+        val ghost1 = PinLayoutInput("ghost-1", -420f, 300f, 160f, 48f, priority = 99)
+        val ghost2 = PinLayoutInput("ghost-2", -250f, 305f, 160f, 48f, priority = 95)
+
+        val resolved =
+            PhotoVisionLayout.resolvePinLayout(
+                items = listOf(ghost1, ghost2, visibleEdgePin),
+                safeBounds = safe,
+                spacing = 10f,
+                excludeOffscreen = true,
+                offscreenMargin = 64f,
+            )
+        assertEquals(listOf("visible"), resolved.map { it.id })
+        val placed = resolved.single()
+        assertEquals(110f, placed.centerX, 1e-3f)
+        assertEquals(300f, placed.centerY, 1e-3f)
+        assertFalse(placed.nudged)
+    }
+
+    @Test
+    fun personLockIncludesCoreHumanRoleNouns() {
+        for (noun in listOf("boy", "girl", "elderly person", "vendor", "skateboarder")) {
+            assertTrue(
+                "Expected $noun in HUMAN_ROLE_NOUNS",
+                noun in PhotoVisionPipelineCore.HUMAN_ROLE_NOUNS,
+            )
+        }
+    }
 }

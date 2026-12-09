@@ -14,6 +14,7 @@ import kotlinx.coroutines.withTimeoutOrNull
  */
 internal data class ResolvedPhotoTag(
     val tag: PhotoVisionTag,
+    val sourceLanguage: String,
     val targetText: String,
     val knownText: String,
     val readingText: String?,
@@ -151,6 +152,7 @@ internal object PhotoTagImmersion {
                         }
                     ResolvedPhotoTag(
                         tag = tag,
+                        sourceLanguage = sourceLang,
                         targetText = targetText,
                         knownText = knownText,
                         readingText = readingText,

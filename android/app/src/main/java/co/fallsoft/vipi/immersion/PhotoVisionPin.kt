@@ -3,6 +3,7 @@ package co.fallsoft.vipi.immersion
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -24,7 +25,10 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -52,7 +56,8 @@ import kotlin.math.roundToInt
 /**
  * Translucent dark charcoal floating pill anchored over a detected object or OCR text block.
  *
- * Gestures mirror Vipi's message immersion contract:
+ * Uses a `48dp` minimum invisible touch target while keeping the inner visual charcoal capsule
+ * compact (~28-30dp height). Gestures mirror Vipi's message immersion contract:
  * - Tap: softly highlight bounding box + speak target-language label
  * - Long-press / hold: peek known-language meaning + phonetic reading until released
  * - Double-tap: switch native script <-> phonetic reading directly on the pin
@@ -68,12 +73,14 @@ internal fun PhotoVisionFloatingPin(
     onTap: () -> Unit,
     onPeekStart: () -> Unit,
     onPeekEnd: () -> Unit,
+    onTogglePeek: () -> Unit,
     onToggleReading: () -> Unit,
 ) {
     val haptic = LocalHapticFeedback.current
     val currentTap by rememberUpdatedState(onTap)
     val currentPeekStart by rememberUpdatedState(onPeekStart)
     val currentPeekEnd by rememberUpdatedState(onPeekEnd)
+    val currentTogglePeek by rememberUpdatedState(onTogglePeek)
     val currentToggleReading by rememberUpdatedState(onToggleReading)
     val canToggleReading = resolved.hasAlternateReading
 
@@ -90,7 +97,7 @@ internal fun PhotoVisionFloatingPin(
     Box(
         modifier =
             Modifier.offset { IntOffset(pin.left.roundToInt(), pin.top.roundToInt()) }
-                .sizeIn(minWidth = 44.dp, minHeight = 44.dp)
+                .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
                 .onSizeChanged(onMeasured)
                 .pointerInput(pin.id, canToggleReading) {
                     detectTapGestures(
@@ -123,7 +130,7 @@ internal fun PhotoVisionFloatingPin(
                         }
                     actions +=
                         CustomAccessibilityAction(peekActionLabel) {
-                            currentPeekStart()
+                            currentTogglePeek()
                             true
                         }
                     if (canToggleReading) {
@@ -143,7 +150,7 @@ internal fun PhotoVisionFloatingPin(
                 Modifier.clip(CircleShape)
                     .background(pillBackground)
                     .border(borderWidth, borderColor, CircleShape)
-                    .padding(horizontal = 11.dp, vertical = 6.dp)
+                    .padding(horizontal = 10.dp, vertical = 5.dp)
                     .widthIn(max = 176.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(5.dp),
@@ -177,29 +184,38 @@ internal fun PhotoVisionFloatingPin(
     }
 }
 
-/** Elevated frosted meaning + phonetic reading card shown while holding a floating tag pill. */
+/**
+ * Elevated frosted meaning + phonetic reading card shown while holding (or TalkBack-toggling) a
+ * floating tag pill, placed using its actual measured size clamped inside `[safeTopPx,
+ * safeBottomPx]`.
+ */
 @Composable
 internal fun PhotoVisionPeekCard(
     pin: ResolvedPinLayout,
     resolved: ResolvedPhotoTag,
     containerWidthPx: Float,
     safeTopPx: Float,
+    safeBottomPx: Float,
+    onDismiss: () -> Unit,
 ) {
     val density = LocalDensity.current
-    val cardMaxWidthPx = with(density) { 248.dp.toPx() }
-    val estimatedHeightPx = with(density) { 86.dp.toPx() }
-    val gapPx = with(density) { 10.dp.toPx() }
+    var measuredSize by remember(pin.id, resolved) { mutableStateOf(IntSize.Zero) }
+    val fallbackWidthPx = with(density) { 212.dp.toPx() }
+    val fallbackHeightPx = with(density) { 78.dp.toPx() }
+    val gapPx = with(density) { 8.dp.toPx() }
     val marginPx = with(density) { 16.dp.toPx() }
 
-    val placeAbove = pin.top - estimatedHeightPx - gapPx >= safeTopPx
-    val yPx =
-        if (placeAbove) (pin.top - estimatedHeightPx - gapPx).coerceAtLeast(safeTopPx)
-        else pin.bottom + gapPx
-    val xPx =
-        (pin.centerX - cardMaxWidthPx * 0.5f).coerceIn(
-            marginPx,
-            (containerWidthPx - cardMaxWidthPx - marginPx).coerceAtLeast(marginPx),
-        )
+    val cardW = measuredSize.width.takeIf { it > 0 }?.toFloat() ?: fallbackWidthPx
+    val cardH = measuredSize.height.takeIf { it > 0 }?.toFloat() ?: fallbackHeightPx
+
+    val aboveY = pin.top - cardH - gapPx
+    val belowY = pin.bottom + gapPx
+    val rawY = if (aboveY >= safeTopPx) aboveY else belowY
+    val maxY = (safeBottomPx - cardH).coerceAtLeast(safeTopPx)
+    val yPx = rawY.coerceIn(safeTopPx, maxY)
+
+    val maxX = (containerWidthPx - cardW - marginPx).coerceAtLeast(marginPx)
+    val xPx = (pin.centerX - cardW * 0.5f).coerceIn(marginPx, maxX)
 
     Surface(
         shape = RoundedCornerShape(14.dp),
@@ -209,6 +225,8 @@ internal fun PhotoVisionPeekCard(
         modifier =
             Modifier.offset { IntOffset(xPx.roundToInt(), yPx.roundToInt()) }
                 .widthIn(min = 148.dp, max = 248.dp)
+                .onSizeChanged { measuredSize = it }
+                .clickable(onClick = onDismiss)
                 .testTag("photo-vision-peek-card"),
     ) {
         Column(

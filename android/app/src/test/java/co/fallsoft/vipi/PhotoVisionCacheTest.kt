@@ -443,12 +443,73 @@ class PhotoVisionCacheTest {
                 },
             )
         assertEquals(2, ready.size)
+        assertEquals("en", ready[0].sourceLanguage)
         assertEquals("コーヒー", ready[0].targetText)
         assertEquals("café", ready[0].knownText)
         assertEquals("kōhī", ready[0].readingText)
         assertTrue(ready[0].hasAlternateReading)
+        assertEquals("ja", ready[1].sourceLanguage)
         assertEquals("珈琲", ready[1].targetText)
         assertEquals("café", ready[1].knownText)
         assertEquals("kōhī", ready[1].readingText)
+    }
+
+    @Test
+    fun inFlightCacheWriteCannotResurrectDeletedConversationTags() {
+        val vault = InMemoryVaultStore()
+        val peer = UUID.randomUUID()
+        val photo = fakePhotoAttachment()
+        val msgId = UUID.randomUUID()
+        val ts = 1_765_000_000_000L
+
+        vault.transaction {
+            val stored =
+                StoredChat(
+                    ChatEnvelope(msgId, peer, vault.account, ts, 3, ByteArray(48) { 7 }),
+                    "Photo",
+                    "delivered",
+                    attachments = listOf(photo),
+                )
+            vault.put("incoming", msgId.toString(), stored.encode())
+            val cursor = "$peer/${String.format(Locale.ROOT, "%019d", ts)}/$msgId"
+            vault.put(
+                "history",
+                cursor,
+                JSONObject()
+                    .put("kind", "incoming")
+                    .put("id", msgId.toString())
+                    .toString()
+                    .toByteArray(),
+            )
+        }
+
+        // Capture deletion token before async vision inference starts.
+        val startedToken = PhotoVisionCache.currentDeletionToken()
+
+        // User deletes the conversation while vision inference is still running.
+        MessageRequests.deleteConversation(vault, peer, removeContact = true)
+
+        // Late completion attempts to persist full vision tags — MUST be rejected!
+        val wrote =
+            PhotoVisionCache.writeIfNotDeleted(
+                vault = vault,
+                attachmentId = photo.id.toString(),
+                metadata = sampleFullMetadata(),
+                startedAtToken = startedToken,
+            )
+        assertFalse(wrote)
+        assertNull(PhotoVisionCache.read(vault, photo.id.toString()))
+
+        // A fresh write for an unrelated attachment still succeeds normally.
+        val otherId = UUID.randomUUID().toString()
+        val wroteOther =
+            PhotoVisionCache.writeIfNotDeleted(
+                vault = vault,
+                attachmentId = otherId,
+                metadata = sampleFullMetadata(),
+                startedAtToken = startedToken,
+            )
+        assertTrue(wroteOther)
+        assertEquals(sampleFullMetadata(), PhotoVisionCache.read(vault, otherId))
     }
 }

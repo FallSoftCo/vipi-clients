@@ -123,6 +123,10 @@ object PhotoVisionLayout {
     /**
      * Resolves 2D floating-pill collisions inside [safeBounds] while keeping pills near their true
      * image anchors and marking [ResolvedPinLayout.nudged] when displaced beyond [nudgeThreshold].
+     *
+     * When [excludeOffscreen] is true, pins whose true anchor falls outside [safeBounds] expanded
+     * by [offscreenMargin] are skipped BEFORE collision relaxation so off-screen zoomed-out pins
+     * never pile up on viewport edges or repel visible pills.
      */
     fun resolvePinLayout(
         items: List<PinLayoutInput>,
@@ -130,9 +134,22 @@ object PhotoVisionLayout {
         spacing: Float = 8f,
         maxIterations: Int = 28,
         nudgeThreshold: Float = 8f,
+        excludeOffscreen: Boolean = false,
+        offscreenMargin: Float = 0f,
     ): List<ResolvedPinLayout> {
         if (items.isEmpty()) return emptyList()
-        val n = items.size
+        val visibleItems =
+            if (excludeOffscreen) {
+                val minX = safeBounds.left - offscreenMargin
+                val maxX = safeBounds.right + offscreenMargin
+                val minY = safeBounds.top - offscreenMargin
+                val maxY = safeBounds.bottom + offscreenMargin
+                items.filter { it.anchorX in minX..maxX && it.anchorY in minY..maxY }
+            } else {
+                items
+            }
+        if (visibleItems.isEmpty()) return emptyList()
+        val n = visibleItems.size
         val cx = FloatArray(n)
         val cy = FloatArray(n)
 
@@ -149,16 +166,16 @@ object PhotoVisionLayout {
         }
 
         for (i in 0 until n) {
-            cx[i] = clampX(items[i].anchorX, items[i].width)
-            cy[i] = clampY(items[i].anchorY, items[i].height)
+            cx[i] = clampX(visibleItems[i].anchorX, visibleItems[i].width)
+            cy[i] = clampY(visibleItems[i].anchorY, visibleItems[i].height)
         }
 
         for (iter in 0 until maxIterations) {
             var anyOverlap = false
             for (i in 0 until n) {
                 for (j in (i + 1) until n) {
-                    val reqX = (items[i].width + items[j].width) * 0.5f + spacing
-                    val reqY = (items[i].height + items[j].height) * 0.5f + spacing
+                    val reqX = (visibleItems[i].width + visibleItems[j].width) * 0.5f + spacing
+                    val reqY = (visibleItems[i].height + visibleItems[j].height) * 0.5f + spacing
                     val dx = cx[j] - cx[i]
                     val dy = cy[j] - cy[i]
                     val overlapX = reqX - abs(dx)
@@ -167,36 +184,33 @@ object PhotoVisionLayout {
                         anyOverlap = true
                         val weightI =
                             when {
-                                items[i].priority > items[j].priority -> 0.35f
-                                items[i].priority < items[j].priority -> 0.65f
+                                visibleItems[i].priority > visibleItems[j].priority -> 0.35f
+                                visibleItems[i].priority < visibleItems[j].priority -> 0.65f
                                 else -> 0.5f
                             }
                         val weightJ = 1f - weightI
-                        // Prefer vertical separation when vertical overlap is <= horizontal
-                        // overlap,
-                        // since pills are horizontally wider than they are tall.
                         if (overlapY <= overlapX * 1.15f) {
                             val dir =
                                 when {
                                     dy > 0.01f -> 1f
                                     dy < -0.01f -> -1f
-                                    items[i].anchorY <= items[j].anchorY -> 1f
+                                    visibleItems[i].anchorY <= visibleItems[j].anchorY -> 1f
                                     else -> -1f
                                 }
                             val push = overlapY + 0.5f
-                            cy[i] = clampY(cy[i] - dir * push * weightI, items[i].height)
-                            cy[j] = clampY(cy[j] + dir * push * weightJ, items[j].height)
+                            cy[i] = clampY(cy[i] - dir * push * weightI, visibleItems[i].height)
+                            cy[j] = clampY(cy[j] + dir * push * weightJ, visibleItems[j].height)
                         } else {
                             val dir =
                                 when {
                                     dx > 0.01f -> 1f
                                     dx < -0.01f -> -1f
-                                    items[i].anchorX <= items[j].anchorX -> 1f
+                                    visibleItems[i].anchorX <= visibleItems[j].anchorX -> 1f
                                     else -> -1f
                                 }
                             val push = overlapX + 0.5f
-                            cx[i] = clampX(cx[i] - dir * push * weightI, items[i].width)
-                            cx[j] = clampX(cx[j] + dir * push * weightJ, items[j].width)
+                            cx[i] = clampX(cx[i] - dir * push * weightI, visibleItems[i].width)
+                            cx[j] = clampX(cx[j] + dir * push * weightJ, visibleItems[j].width)
                         }
                     }
                 }
@@ -208,25 +222,44 @@ object PhotoVisionLayout {
         for (j in 1 until n) {
             val overlapsEarlier =
                 (0 until j).any { i ->
-                    pinsOverlap(cx[i], cy[i], items[i], cx[j], cy[j], items[j], spacing)
+                    pinsOverlap(
+                        cx[i],
+                        cy[i],
+                        visibleItems[i],
+                        cx[j],
+                        cy[j],
+                        visibleItems[j],
+                        spacing,
+                    )
                 }
             if (!overlapsEarlier) continue
-            val stepY = items[j].height + spacing
-            val stepX = items[j].width * 0.5f + spacing
+            val stepY = visibleItems[j].height + spacing
+            val stepX = visibleItems[j].width * 0.5f + spacing
             var bestX = cx[j]
             var bestY = cy[j]
             var bestDist = Float.POSITIVE_INFINITY
             for (dyMul in listOf(0, -1, 1, -2, 2, -3, 3)) {
                 for (dxMul in listOf(0, -1, 1, -2, 2)) {
                     if (dyMul == 0 && dxMul == 0) continue
-                    val candX = clampX(items[j].anchorX + dxMul * stepX, items[j].width)
-                    val candY = clampY(items[j].anchorY + dyMul * stepY, items[j].height)
+                    val candX =
+                        clampX(visibleItems[j].anchorX + dxMul * stepX, visibleItems[j].width)
+                    val candY =
+                        clampY(visibleItems[j].anchorY + dyMul * stepY, visibleItems[j].height)
                     val free =
                         (0 until j).none { i ->
-                            pinsOverlap(cx[i], cy[i], items[i], candX, candY, items[j], spacing)
+                            pinsOverlap(
+                                cx[i],
+                                cy[i],
+                                visibleItems[i],
+                                candX,
+                                candY,
+                                visibleItems[j],
+                                spacing,
+                            )
                         }
                     if (free) {
-                        val dist = hypot(candX - items[j].anchorX, candY - items[j].anchorY)
+                        val dist =
+                            hypot(candX - visibleItems[j].anchorX, candY - visibleItems[j].anchorY)
                         if (dist < bestDist) {
                             bestDist = dist
                             bestX = candX
@@ -242,7 +275,7 @@ object PhotoVisionLayout {
         }
 
         return List(n) { i ->
-            val item = items[i]
+            val item = visibleItems[i]
             val dist = hypot(cx[i] - item.anchorX, cy[i] - item.anchorY)
             ResolvedPinLayout(
                 id = item.id,

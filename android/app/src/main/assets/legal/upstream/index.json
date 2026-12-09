@@ -77,6 +77,20 @@
       "asset": "legal/upstream/hermitdave-frequencywords-2018-LICENSE.txt",
       "sha256": "e08d916cc953f85f7dfa0df530f6d7931f14ce804d053602662d8649b5fac829",
       "bytes": 1068
+    },
+    {
+      "coordinate": "google:siglip2-base-patch32-256:Apache-2.0",
+      "url": "https://huggingface.co/onnx-community/siglip2-base-patch32-256-ONNX/tree/7efccb86b5b6601bfe9e14326e1c11b40b68d44c",
+      "asset": "legal/upstream/apache-2.0-LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
+    },
+    {
+      "coordinate": "ustc-community:dfine-small-obj365:Apache-2.0",
+      "url": "https://huggingface.co/onnx-community/dfine_s_obj365-ONNX/tree/a61e4cdfe4f9d3188a305d91e37dbf38688ffbb8",
+      "asset": "legal/upstream/apache-2.0-LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
     }
   ]
 }

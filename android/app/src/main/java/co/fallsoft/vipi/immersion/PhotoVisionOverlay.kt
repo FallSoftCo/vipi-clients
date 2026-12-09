@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.material3.MaterialTheme
@@ -30,6 +29,7 @@ import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
@@ -112,7 +112,13 @@ internal class PhotoVisionOverlayState(
         val tagId = resolved.tag.id
         peekingTagId = null
         val speech = audio?.speech
-        if (speech == null) {
+        // SpeechPlayback exclusively speaks the conversation's practice voice. If the offline
+        // translation pack is not yet installed and the label remains in another source language
+        // (e.g., untranslated English while practicing Japanese), highlight the object without
+        // feeding untranslated text into the wrong TTS voice.
+        val canSpeakInTarget =
+            resolved.targetTranslated || resolved.sourceLanguage == targetLanguage
+        if (speech == null || !canSpeakInTarget) {
             selectedTagId = if (selectedTagId == tagId) null else tagId
             return
         }
@@ -128,6 +134,15 @@ internal class PhotoVisionOverlayState(
         }
         speech.showMutedVolumeControl()
         speech.toggle(key, listOf(SpeechSpan(resolved.targetText, targetLanguage)))
+    }
+
+    fun onTogglePeek(tagId: String) {
+        if (peekingTagId == tagId) {
+            peekingTagId = null
+        } else {
+            peekingTagId = tagId
+            selectedTagId = tagId
+        }
     }
 
     fun onToggleReading(tagId: String) {
@@ -184,6 +199,13 @@ internal fun PhotoVisionViewportOverlay(
 
     DisposableEffect(state.attachmentId) { onDispose { state.stopPhotoSpeech() } }
 
+    // Clear any accessibility-opened or held peek card when gestures or background taps occur.
+    LaunchedEffect(viewport.gestureActive, viewport.backgroundTapRevision) {
+        if (viewport.gestureActive || viewport.backgroundTapRevision > 0) {
+            state.peekingTagId = null
+        }
+    }
+
     LaunchedEffect(
         state.labelsEnabled,
         bitmap,
@@ -197,6 +219,7 @@ internal fun PhotoVisionViewportOverlay(
             state.analyzing = false
             return@LaunchedEffect
         }
+        val startedToken = PhotoVisionCache.currentDeletionToken()
         val cached =
             state.vault?.let { vault ->
                 withContext(Dispatchers.IO) {
@@ -210,33 +233,68 @@ internal fun PhotoVisionViewportOverlay(
         }
         state.analyzing = true
         try {
-            val result = coroutineScope {
-                val ocrJob = async {
-                    PhotoTextRecognizer.recognize(
-                        bitmap = bitmap,
-                        targetLanguage = state.targetLanguage,
-                        knownLanguage = state.knownLanguage,
-                    )
+            val (displayMeta, persistableMeta) =
+                coroutineScope {
+                    val ocrJob = async {
+                        PhotoTextRecognizer.recognize(
+                            bitmap = bitmap,
+                            targetLanguage = state.targetLanguage,
+                            knownLanguage = state.knownLanguage,
+                        )
+                    }
+                    if (!fullInstalled) {
+                        val ocrMeta =
+                            PhotoVisionMetadata(
+                                engine = PhotoVisionMetadata.ENGINE_OCR_ONLY,
+                                tags = ocrJob.await(),
+                                generatedAtEpochMs = System.currentTimeMillis(),
+                            )
+                        ocrMeta to ocrMeta
+                    } else {
+                        val objJob = async { LocalPhotoVision.detectObjects(app, bitmap) }
+                        val objResult = objJob.await()
+                        val ocrTags = ocrJob.await()
+                        when (objResult) {
+                            is PhotoVisionDetectResult.Success -> {
+                                val fullMeta =
+                                    PhotoVisionMetadata(
+                                        engine = PhotoVisionMetadata.ENGINE_FULL_VISION,
+                                        tags = objResult.tags + ocrTags,
+                                        generatedAtEpochMs = System.currentTimeMillis(),
+                                    )
+                                fullMeta to fullMeta
+                            }
+                            is PhotoVisionDetectResult.Failed,
+                            is PhotoVisionDetectResult.Unavailable -> {
+                                // Never poison the vault with an empty ENGINE_FULL_VISION entry on
+                                // transient failure/OOM; display OCR transiently so reopening
+                                // retries.
+                                val transientMeta =
+                                    if (cached != null && cached.tags.isNotEmpty()) cached
+                                    else
+                                        PhotoVisionMetadata(
+                                            engine = PhotoVisionMetadata.ENGINE_OCR_ONLY,
+                                            tags = ocrTags,
+                                            generatedAtEpochMs = System.currentTimeMillis(),
+                                        )
+                                transientMeta to null
+                            }
+                        }
+                    }
                 }
-                if (!fullInstalled) {
-                    PhotoVisionMetadata(
-                        engine = PhotoVisionMetadata.ENGINE_OCR_ONLY,
-                        tags = ocrJob.await(),
-                        generatedAtEpochMs = System.currentTimeMillis(),
-                    )
-                } else {
-                    val objJob = async { LocalPhotoVision.detectObjects(app, bitmap) }
-                    PhotoVisionMetadata(
-                        engine = PhotoVisionMetadata.ENGINE_FULL_VISION,
-                        tags = objJob.await() + ocrJob.await(),
-                        generatedAtEpochMs = System.currentTimeMillis(),
-                    )
-                }
-            }
-            state.metadata = result
-            state.vault?.let { vault ->
-                withContext(Dispatchers.IO) {
-                    runCatching { PhotoVisionCache.write(vault, state.attachmentId, result) }
+            state.metadata = displayMeta
+            if (persistableMeta != null) {
+                state.vault?.let { vault ->
+                    withContext(Dispatchers.IO) {
+                        runCatching {
+                            PhotoVisionCache.writeIfNotDeleted(
+                                vault = vault,
+                                attachmentId = state.attachmentId,
+                                metadata = persistableMeta,
+                                startedAtToken = startedToken,
+                            )
+                        }
+                    }
                 }
             }
         } catch (cancel: CancellationException) {
@@ -275,6 +333,8 @@ internal fun PhotoVisionViewportOverlay(
     }
 
     val showDownloadPrompt = state.labelsEnabled && !fullInstalled && !state.downloadCardDismissed
+    val promptVisible =
+        showDownloadPrompt && viewport.chromeVisible && abs(viewport.dismissDragY) < 24f
     val dragFade = (1f - abs(viewport.dismissDragY) / 140f).coerceIn(0f, 1f)
     val overlayAlpha by
         animateFloatAsState(
@@ -288,13 +348,15 @@ internal fun PhotoVisionViewportOverlay(
     val navBottomPx = WindowInsets.navigationBars.getBottom(density).toFloat()
     val sideInsetPx = with(density) { 16.dp.toPx() }
     val topSafePx = statusTopPx + with(density) { 74.dp.toPx() }
-    val bottomSafePx =
-        navBottomPx +
-            with(density) {
-                ((if (viewport.hasCaption) 96.dp else 28.dp) +
-                        if (showDownloadPrompt) 86.dp else 0.dp)
-                    .toPx()
-            }
+    val captionInsetPx =
+        when {
+            viewport.captionHeightPx > 0 ->
+                viewport.captionHeightPx.toFloat() + with(density) { 12.dp.toPx() }
+            viewport.hasCaption && viewport.chromeVisible ->
+                navBottomPx + with(density) { 92.dp.toPx() }
+            else -> navBottomPx + with(density) { 24.dp.toPx() }
+        }
+    val bottomSafePx = captionInsetPx + if (promptVisible) with(density) { 86.dp.toPx() } else 0f
     val containerW = viewport.containerSize.width.toFloat()
     val containerH = viewport.containerSize.height.toFloat()
     val safeBounds =
@@ -319,7 +381,7 @@ internal fun PhotoVisionViewportOverlay(
     val measuredSizes = remember(state.attachmentId) { mutableStateMapOf<String, IntSize>() }
     val spacingPx = with(density) { 8.dp.toPx() }
     val offscreenMarginPx = with(density) { 72.dp.toPx() }
-    val defaultPillHeightPx = with(density) { 44.dp.toPx() }
+    val defaultPillHeightPx = with(density) { 48.dp.toPx() }
     val minPillWidthPx = with(density) { 76.dp.toPx() }
     val maxPillWidthPx = with(density) { 184.dp.toPx() }
     val charWidthPx = with(density) { 8.dp.toPx() }
@@ -327,16 +389,8 @@ internal fun PhotoVisionViewportOverlay(
 
     val resolvedById = remember(state.resolvedTags) { state.resolvedTags.associateBy { it.tag.id } }
     val pinInputs =
-        state.resolvedTags.mapNotNull { resolved ->
+        state.resolvedTags.map { resolved ->
             val anchor = PhotoVisionLayout.mapAnchor(resolved.tag.anchor, transform)
-            if (viewport.scale > 1.05f) {
-                val outOfView =
-                    anchor.x < safeBounds.left - offscreenMarginPx ||
-                        anchor.x > safeBounds.right + offscreenMarginPx ||
-                        anchor.y < safeBounds.top - offscreenMarginPx ||
-                        anchor.y > safeBounds.bottom + offscreenMarginPx
-                if (outOfView) return@mapNotNull null
-            }
             val measured = measuredSizes[resolved.tag.id]
             val shown = resolved.displayText(resolved.tag.id in state.showReadingIds)
             val width =
@@ -360,11 +414,20 @@ internal fun PhotoVisionViewportOverlay(
             items = pinInputs,
             safeBounds = safeBounds,
             spacing = spacingPx,
+            excludeOffscreen = viewport.scale > 1.05f,
+            offscreenMargin = offscreenMarginPx,
         )
 
     val activeHighlightId = state.peekingTagId ?: speakingTagId ?: state.selectedTagId
     val activeHighlightTag = activeHighlightId?.let { resolvedById[it] }
     val accentColor = MaterialTheme.colorScheme.primary
+    val promptBottomPaddingDp =
+        with(density) {
+            if (viewport.captionHeightPx > 0) viewport.captionHeightPx.toDp() + 10.dp
+            else
+                navBottomPx.toDp() +
+                    if (viewport.hasCaption && viewport.chromeVisible) 84.dp else 18.dp
+        }
 
     Box(Modifier.fillMaxSize().graphicsLayer { alpha = overlayAlpha }) {
         Canvas(Modifier.fillMaxSize()) {
@@ -393,23 +456,41 @@ internal fun PhotoVisionViewportOverlay(
                     )
                 }
             }
+            val visualHalfHCap = 15.dp.toPx()
             for (pin in placedPins) {
                 if (!pin.nudged) continue
                 val anchor = Offset(pin.anchorX, pin.anchorY)
-                if (anchor.x in 0f..size.width && anchor.y in 0f..size.height) {
+                if (anchor.x !in 0f..size.width || anchor.y !in 0f..size.height) continue
+                val dx = pin.anchorX - pin.centerX
+                val dy = pin.anchorY - pin.centerY
+                val halfW = pin.width * 0.5f
+                val halfH = min(pin.height * 0.5f, visualHalfHCap)
+                val tx = if (abs(dx) > 0.01f) halfW / abs(dx) else Float.POSITIVE_INFINITY
+                val ty = if (abs(dy) > 0.01f) halfH / abs(dy) else Float.POSITIVE_INFINITY
+                val t = min(tx, ty)
+                if (t < 1f) {
+                    val edgeEnd = Offset(pin.centerX + dx * t, pin.centerY + dy * t)
                     drawLine(
-                        color = Color.White.copy(alpha = 0.36f),
+                        color = Color(0x55000000),
                         start = anchor,
-                        end = Offset(pin.centerX, pin.centerY),
-                        strokeWidth = 1.dp.toPx(),
+                        end = edgeEnd,
+                        strokeWidth = 2.5.dp.toPx(),
+                        cap = StrokeCap.Round,
                     )
-                    drawCircle(color = Color(0xAA141418), radius = 4.5.dp.toPx(), center = anchor)
-                    drawCircle(
-                        color = Color.White.copy(alpha = 0.92f),
-                        radius = 2.5.dp.toPx(),
-                        center = anchor,
+                    drawLine(
+                        color = Color.White.copy(alpha = 0.72f),
+                        start = anchor,
+                        end = edgeEnd,
+                        strokeWidth = 1.dp.toPx(),
+                        cap = StrokeCap.Round,
                     )
                 }
+                drawCircle(color = Color(0xAA141418), radius = 4.5.dp.toPx(), center = anchor)
+                drawCircle(
+                    color = Color.White.copy(alpha = 0.92f),
+                    radius = 2.5.dp.toPx(),
+                    center = anchor,
+                )
             }
         }
 
@@ -428,6 +509,7 @@ internal fun PhotoVisionViewportOverlay(
                     state.selectedTagId = pin.id
                 },
                 onPeekEnd = { if (state.peekingTagId == pin.id) state.peekingTagId = null },
+                onTogglePeek = { state.onTogglePeek(pin.id) },
                 onToggleReading = { state.onToggleReading(pin.id) },
             )
         }
@@ -440,21 +522,18 @@ internal fun PhotoVisionViewportOverlay(
                 resolved = peekResolved,
                 containerWidthPx = containerW,
                 safeTopPx = topSafePx,
+                safeBottomPx = safeBounds.bottom,
+                onDismiss = { state.peekingTagId = null },
             )
         }
 
         AnimatedVisibility(
-            visible = showDownloadPrompt && abs(viewport.dismissDragY) < 24f,
+            visible = promptVisible,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier =
                 Modifier.align(Alignment.BottomCenter)
-                    .navigationBarsPadding()
-                    .padding(
-                        start = 16.dp,
-                        end = 16.dp,
-                        bottom = if (viewport.hasCaption) 84.dp else 18.dp,
-                    ),
+                    .padding(start = 16.dp, end = 16.dp, bottom = promptBottomPaddingDp),
         ) {
             PhotoVisionDownloadPromptCard(
                 packState = packState,

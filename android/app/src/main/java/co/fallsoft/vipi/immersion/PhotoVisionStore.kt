@@ -11,12 +11,17 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
+import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -69,6 +74,7 @@ internal object PhotoVisionStore {
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val jobLock = Any()
+    private val stateEpoch = AtomicLong(0L)
     private var activeJob: Job? = null
 
     private val http: OkHttpClient by lazy {
@@ -119,53 +125,98 @@ internal object PhotoVisionStore {
     fun startDownload(context: Context, allowCellular: Boolean = true): Boolean {
         val app = context.applicationContext
         if (isInstalled(app)) {
-            updateState(PhotoVisionPackState.Installed)
+            val epoch = stateEpoch.incrementAndGet()
+            updateStateForEpoch(epoch, PhotoVisionPackState.Installed)
             return false
         }
         if (!canDownloadOnNetwork(app, allowCellular)) {
-            updateState(PhotoVisionPackState.Failed)
+            val epoch = stateEpoch.incrementAndGet()
+            updateStateForEpoch(epoch, PhotoVisionPackState.Failed)
             return false
         }
         synchronized(jobLock) {
             if (activeJob?.isActive == true) return true
-            activeJob = scope.launch {
-                updateState(PhotoVisionPackState.Downloading(0f))
-                try {
-                    downloadPack(app) { progress ->
-                        updateState(PhotoVisionPackState.Downloading(progress))
+            val epoch = stateEpoch.incrementAndGet()
+            lateinit var launched: Job
+            launched =
+                scope.launch(start = CoroutineStart.LAZY) {
+                    updateStateIfJobActive(launched, epoch, PhotoVisionPackState.Downloading(0f))
+                    try {
+                        downloadPack(app) { progress ->
+                            updateStateIfJobActive(
+                                launched,
+                                epoch,
+                                PhotoVisionPackState.Downloading(progress),
+                            )
+                        }
+                        updateStateIfJobActive(
+                            launched,
+                            epoch,
+                            PhotoVisionPackState.Installed,
+                            bumpRevision = true,
+                        )
+                    } catch (cancelled: CancellationException) {
+                        updateStateIfJobActive(launched, epoch, PhotoVisionPackState.Idle)
+                        throw cancelled
+                    } catch (_: Exception) {
+                        updateStateIfJobActive(launched, epoch, PhotoVisionPackState.Failed)
+                    } finally {
+                        synchronized(jobLock) {
+                            if (activeJob === launched) activeJob = null
+                        }
                     }
-                    updateState(PhotoVisionPackState.Installed, bumpRevision = true)
-                } catch (cancelled: CancellationException) {
-                    updateState(PhotoVisionPackState.Idle)
-                    throw cancelled
-                } catch (_: Exception) {
-                    updateState(PhotoVisionPackState.Failed)
-                } finally {
-                    synchronized(jobLock) { activeJob = null }
                 }
-            }
+            activeJob = launched
+            launched.start()
         }
         return true
     }
 
     fun cancelDownload() {
+        val jobToCancel: Job?
+        val epoch: Long
         synchronized(jobLock) {
-            activeJob?.cancel()
+            jobToCancel = activeJob
             activeJob = null
+            epoch = stateEpoch.incrementAndGet()
         }
-        updateState(PhotoVisionPackState.Idle)
+        jobToCancel?.cancel()
+        updateStateForEpoch(epoch, PhotoVisionPackState.Idle)
     }
 
     suspend fun remove(context: Context) {
         val app = context.applicationContext
-        cancelDownload()
+        val jobToCancel: Job?
+        val epoch: Long
+        synchronized(jobLock) {
+            jobToCancel = activeJob
+            activeJob = null
+            epoch = stateEpoch.incrementAndGet()
+        }
+        jobToCancel?.cancelAndJoin()
         LocalPhotoVision.evict()
         withContext(Dispatchers.IO) { packDir(app).deleteRecursively() }
-        updateState(PhotoVisionPackState.Idle, bumpRevision = true)
+        updateStateForEpoch(epoch, PhotoVisionPackState.Idle, bumpRevision = true)
     }
 
-    private fun updateState(next: PhotoVisionPackState, bumpRevision: Boolean = false) {
+    private fun updateStateIfJobActive(
+        job: Job,
+        epoch: Long,
+        next: PhotoVisionPackState,
+        bumpRevision: Boolean = false,
+    ) {
+        val stillOwner = synchronized(jobLock) { activeJob === job }
+        if (!stillOwner || stateEpoch.get() != epoch) return
+        updateStateForEpoch(epoch, next, bumpRevision)
+    }
+
+    private fun updateStateForEpoch(
+        epoch: Long,
+        next: PhotoVisionPackState,
+        bumpRevision: Boolean = false,
+    ) {
         scope.launch(Dispatchers.Main.immediate) {
+            if (stateEpoch.get() != epoch) return@launch
             state = next
             if (bumpRevision) revision++
         }
@@ -174,6 +225,7 @@ internal object PhotoVisionStore {
     private suspend fun downloadPack(context: Context, onProgress: (Float) -> Unit) =
         withContext(Dispatchers.IO) {
             val dir = packDir(context).apply { check(isDirectory || mkdirs()) }
+            cleanupStalePartials(dir)
             val dfineTarget = File(dir, DFINE_FILE)
             val siglip2Target = File(dir, SIGLIP2_FILE)
             val marker = File(dir, MARKER_FILE)
@@ -202,7 +254,7 @@ internal object PhotoVisionStore {
                 onBytes = { read -> reportTotal(DFINE_BYTES + read) },
             )
 
-            val markerTemp = File(dir, "$MARKER_FILE.partial")
+            val markerTemp = File(dir, "$MARKER_FILE.${UUID.randomUUID()}.partial")
             try {
                 markerTemp.writeText(MARKER_VALUE)
                 if (!markerTemp.renameTo(marker)) {
@@ -213,6 +265,14 @@ internal object PhotoVisionStore {
                 if (markerTemp.exists()) markerTemp.delete()
             }
         }
+
+    private fun cleanupStalePartials(dir: File) {
+        dir.listFiles()?.forEach { child ->
+            if (child.isFile && child.name.endsWith(".partial")) {
+                child.delete()
+            }
+        }
+    }
 
     private suspend fun downloadVerifiedFile(
         url: String,
@@ -230,10 +290,16 @@ internal object PhotoVisionStore {
                 onBytes(expectedBytes)
                 return@withContext
             }
-            val temp = File(target.parentFile, "${target.name}.partial")
+            val temp = File(target.parentFile, "${target.name}.${UUID.randomUUID()}.partial")
+            val req = Request.Builder().url(url).get().build()
+            val call = http.newCall(req)
+            val cancelHandle =
+                currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+                    if (cause != null) call.cancel()
+                }
             try {
-                val req = Request.Builder().url(url).get().build()
-                http.newCall(req).execute().use { response ->
+                ensureActive()
+                call.execute().use { response ->
                     if (!response.isSuccessful) {
                         throw IOException("Vision model download HTTP ${response.code}")
                     }
@@ -267,11 +333,13 @@ internal object PhotoVisionStore {
                         throw IOException("Vision download SHA-256 mismatch")
                     }
                 }
+                ensureActive()
                 if (target.exists()) target.delete()
                 if (!temp.renameTo(target)) {
                     throw IOException("Could not publish verified vision model file")
                 }
             } finally {
+                cancelHandle?.dispose()
                 if (temp.exists()) temp.delete()
             }
         }
