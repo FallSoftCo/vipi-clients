@@ -1,5 +1,4 @@
 import SwiftUI
-import UIKit
 
 struct EmptyInboxNotificationCard: View {
     let coordinator: NotificationPromptCoordinator
@@ -106,6 +105,10 @@ struct PopulatedInboxNotificationBanner: View {
             == .openSettings
     }
 
+    private var stackActions: Bool {
+        typeSize >= .xxLarge || useSettings
+    }
+
     private func triggerEnable() {
         if useSettings {
             openNotificationSettings(using: openURL)
@@ -115,6 +118,10 @@ struct PopulatedInboxNotificationBanner: View {
     }
 
     var body: some View {
+        let stackedLayout =
+            typeSize.isAccessibilitySize
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 4))
+            : AnyLayout(HStackLayout(spacing: 12))
         VStack(alignment: .leading, spacing: 8) {
             HStack(alignment: .center, spacing: 12) {
                 if !typeSize.isAccessibilitySize {
@@ -135,12 +142,13 @@ struct PopulatedInboxNotificationBanner: View {
                         .foregroundStyle(VipiDesign.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                 }
-                Spacer(minLength: 4)
-                if !typeSize.isAccessibilitySize {
+                .frame(maxWidth: .infinity, alignment: .leading)
+                if !stackActions {
                     Button(action: triggerEnable) {
-                        Text(LocalizedStringKey(useSettings ? "Open Settings" : "Turn on"))
+                        Text(LocalizedStringKey("Turn on"))
                             .font(.footnote.weight(.semibold))
                             .foregroundStyle(VipiDesign.onHighlight)
+                            .fixedSize(horizontal: true, vertical: false)
                             .padding(.horizontal, 12)
                             .frame(minHeight: 34)
                             .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 10))
@@ -166,12 +174,13 @@ struct PopulatedInboxNotificationBanner: View {
                 }
             }
 
-            if typeSize.isAccessibilitySize {
-                VStack(alignment: .leading, spacing: 4) {
+            if stackActions {
+                stackedLayout {
                     Button(action: triggerEnable) {
                         Text(LocalizedStringKey(useSettings ? "Open Settings" : "Turn on"))
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(VipiDesign.onHighlight)
+                            .fixedSize(horizontal: false, vertical: true)
                             .padding(.horizontal, 14)
                             .padding(.vertical, 8)
                             .frame(minHeight: 44)
@@ -187,6 +196,7 @@ struct PopulatedInboxNotificationBanner: View {
                         Text("Not now")
                             .font(.subheadline)
                             .foregroundStyle(VipiDesign.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
                             .frame(minHeight: 44, alignment: .leading)
                     }
                     .buttonStyle(.plain)

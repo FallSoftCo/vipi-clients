@@ -129,8 +129,10 @@ struct ReplyNotificationInvitation: View {
                 ? String(localized: "Get notified for this group")
                 : String(localized: "Get notified for \(prompt.targetName)")
         }
-        if prompt.trigger == .receivedMessage, !prompt.targetName.isEmpty {
-            return String(localized: "Get notified when \(prompt.targetName) replies")
+        if prompt.trigger == .receivedMessage {
+            return prompt.targetName.isEmpty
+                ? String(localized: "Get notified when friends reply")
+                : String(localized: "Get notified when \(prompt.targetName) replies")
         }
         return nil
     }
@@ -145,11 +147,14 @@ struct ReplyNotificationInvitation: View {
                 ? String(localized: "Turn on notifications so you don’t miss new group messages.")
                 : String(localized: "Turn on notifications so you don’t miss new messages in \(prompt.targetName).")
         }
-        if let prompt, prompt.trigger == .receivedMessage, !prompt.targetName.isEmpty {
-            return previews
-                ? String(localized: "Turn on notifications so you don’t miss \(prompt.targetName)’s messages.")
-                : String(
+        if let prompt, prompt.trigger == .receivedMessage {
+            guard previews else {
+                return String(
                     localized: "Turn on notifications so you don’t miss new messages. Message text stays hidden.")
+            }
+            return prompt.targetName.isEmpty
+                ? String(localized: "Turn on notifications so you don’t miss new messages.")
+                : String(localized: "Turn on notifications so you don’t miss \(prompt.targetName)’s messages.")
         }
         return previews
             ? String(localized: "See your friend’s reply in a notification.")

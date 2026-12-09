@@ -106,7 +106,7 @@ struct FriendConversationView: View {
         chat.visibleMessages(peer, incoming: [], outgoing: [])
     }
     var hasReceivedMessages: Bool {
-        messages.contains { !$0.outgoing && $0.state != "imported" }
+        !blocked && messages.contains { !$0.outgoing && $0.state != "imported" }
     }
     func offerReplyNotificationsAfterSend() {
         offerConversationNotifications(trigger: .postSend)
@@ -116,11 +116,16 @@ struct FriendConversationView: View {
         offerConversationNotifications(trigger: .receivedMessage)
     }
     private func offerConversationNotifications(trigger: NotificationPromptCoordinator.ConversationTrigger) {
-        guard notificationPrompt == nil else { return }
+        guard !blocked, notificationPrompt == nil else { return }
         notificationTask?.cancel()
         notificationTask = Task { @MainActor in
+            if trigger == .receivedMessage {
+                try? await Task.sleep(for: .milliseconds(550))
+                guard !Task.isCancelled, !scrolling, !userScrolling else { return }
+            }
             await PushNotifications.shared.refresh()
-            guard !Task.isCancelled, conversationActive, scenePhase == .active else { return }
+            guard !Task.isCancelled, conversationActive, scenePhase == .active, !blocked else { return }
+            if trigger == .receivedMessage, scrolling || userScrolling { return }
             let notifications = PushNotifications.shared
             guard NotificationPromptCoordinator.shared.canShowConversationPrompt(notifications: notifications)
             else { return }
@@ -398,6 +403,13 @@ struct FriendConversationView: View {
         }
         .onChange(of: loaded && hasReceivedMessages, initial: true) { _, readyWithReceived in
             if readyWithReceived { offerReplyNotificationsForReceivedMessage() }
+        }
+        .onChange(of: blocked) { _, isBlocked in
+            if isBlocked {
+                notificationTask?.cancel()
+                notificationTask = nil
+                notificationPrompt = nil
+            }
         }
         .onChange(of: immersion.missingPairs) { _, missing in
             let fresh = missing.filter { !autoRequestedPairs.contains($0) }

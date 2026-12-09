@@ -1,3 +1,4 @@
+import Foundation
 import UserNotifications
 import XCTest
 @testable import Vipi
@@ -9,7 +10,7 @@ import XCTest
         return (defaults, suite)
     }
 
-    func testPromptVisibilityRespectsCheckStatusAppOptOutAndAuthorization() {
+    func testPromptVisibilityRespectsCheckStatusAuthAppOptOutAndAuthorization() {
         let (defaults, suite) = makeDefaults("visibility")
         defer { defaults.removePersistentDomain(forName: suite) }
         let coordinator = NotificationPromptCoordinator(defaults: defaults, now: { Date(timeIntervalSince1970: 1_000) })
@@ -21,6 +22,15 @@ import XCTest
         XCTAssertFalse(
             coordinator.shouldShowPopulatedInbox(
                 signedInReady: true, hasConversations: true, checked: false, enabled: true,
+                authorization: .notDetermined))
+
+        // Never show inbox prompts when signed out or not ready.
+        XCTAssertFalse(
+            coordinator.shouldShowEmptyInbox(
+                signedInReady: false, isEmpty: true, checked: true, enabled: true, authorization: .notDetermined))
+        XCTAssertFalse(
+            coordinator.shouldShowPopulatedInbox(
+                signedInReady: false, hasConversations: true, checked: true, enabled: true,
                 authorization: .notDetermined))
 
         // Show when signed in, checked, enabled in app, and OS not yet authorized.
@@ -40,8 +50,8 @@ import XCTest
         XCTAssertFalse(
             coordinator.canShowConversationPrompt(checked: true, enabled: false, authorization: .notDetermined))
 
-        // Immediately hide everywhere once authorized or provisional.
-        for status: UNAuthorizationStatus in [.authorized, .provisional] {
+        // Immediately hide everywhere once authorized, provisional, or ephemeral.
+        for status: UNAuthorizationStatus in [.authorized, .provisional, .ephemeral] {
             XCTAssertFalse(
                 coordinator.shouldShowEmptyInbox(
                     signedInReady: true, isEmpty: true, checked: true, enabled: true, authorization: status))
@@ -52,13 +62,15 @@ import XCTest
         }
     }
 
-    func testPerContextCooldownsPersistAndExpireCleanly() {
+    func testPerContextCooldownsPersistExpireAndIncrementRevision() {
         let (defaults, suite) = makeDefaults("cooldowns")
         defer { defaults.removePersistentDomain(forName: suite) }
         var now = Date(timeIntervalSince1970: 10_000)
         let coordinator = NotificationPromptCoordinator(defaults: defaults, now: { now })
 
+        XCTAssertEqual(coordinator.revision, 0)
         coordinator.dismiss(.emptyInbox)
+        XCTAssertEqual(coordinator.revision, 1)
         XCTAssertFalse(
             coordinator.shouldShowEmptyInbox(
                 signedInReady: true, isEmpty: true, checked: true, enabled: true, authorization: .notDetermined))
@@ -70,29 +82,65 @@ import XCTest
         XCTAssertTrue(
             coordinator.canShowConversationPrompt(checked: true, enabled: true, authorization: .notDetermined))
 
-        // Still hidden 1 second before 72h inbox cooldown ends.
+        // Empty inbox cooldown persists across recreation before 72h elapse and expires at 72h.
         now = now.addingTimeInterval(NotificationPromptCoordinator.inboxCooldown - 1)
         let recreated = NotificationPromptCoordinator(defaults: defaults, now: { now })
         XCTAssertFalse(
             recreated.shouldShowEmptyInbox(
                 signedInReady: true, isEmpty: true, checked: true, enabled: true, authorization: .notDetermined))
-
-        // Re-enabled after 72h.
         now = now.addingTimeInterval(1)
         XCTAssertTrue(
             recreated.shouldShowEmptyInbox(
                 signedInReady: true, isEmpty: true, checked: true, enabled: true, authorization: .notDetermined))
 
-        // Conversation 48h cooldown.
-        recreated.dismiss(.conversation)
+        // Populated inbox 72h persistence and expiry.
+        recreated.dismiss(.populatedInbox)
+        XCTAssertEqual(recreated.revision, 1)
         XCTAssertFalse(
-            recreated.canShowConversationPrompt(checked: true, enabled: true, authorization: .notDetermined))
-        now = now.addingTimeInterval(NotificationPromptCoordinator.conversationCooldown - 1)
+            recreated.shouldShowPopulatedInbox(
+                signedInReady: true, hasConversations: true, checked: true, enabled: true,
+                authorization: .notDetermined))
+        now = now.addingTimeInterval(NotificationPromptCoordinator.inboxCooldown - 1)
+        let reopenedPopulated = NotificationPromptCoordinator(defaults: defaults, now: { now })
         XCTAssertFalse(
-            recreated.canShowConversationPrompt(checked: true, enabled: true, authorization: .notDetermined))
+            reopenedPopulated.shouldShowPopulatedInbox(
+                signedInReady: true, hasConversations: true, checked: true, enabled: true,
+                authorization: .notDetermined))
         now = now.addingTimeInterval(1)
         XCTAssertTrue(
-            recreated.canShowConversationPrompt(checked: true, enabled: true, authorization: .notDetermined))
+            reopenedPopulated.shouldShowPopulatedInbox(
+                signedInReady: true, hasConversations: true, checked: true, enabled: true,
+                authorization: .notDetermined))
+
+        // Conversation 48h cooldown and revision increment.
+        reopenedPopulated.recordConversationHandled()
+        XCTAssertEqual(reopenedPopulated.revision, 1)
+        XCTAssertFalse(
+            reopenedPopulated.canShowConversationPrompt(checked: true, enabled: true, authorization: .notDetermined))
+        now = now.addingTimeInterval(NotificationPromptCoordinator.conversationCooldown - 1)
+        XCTAssertFalse(
+            reopenedPopulated.canShowConversationPrompt(checked: true, enabled: true, authorization: .notDetermined))
+        now = now.addingTimeInterval(1)
+        XCTAssertTrue(
+            reopenedPopulated.canShowConversationPrompt(checked: true, enabled: true, authorization: .notDetermined))
+    }
+
+    func testNegativeClockSkewDoesNotLockOutCooldown() {
+        let (defaults, suite) = makeDefaults("clock-skew")
+        defer { defaults.removePersistentDomain(forName: suite) }
+        var now = Date(timeIntervalSince1970: 50_000)
+        let coordinator = NotificationPromptCoordinator(defaults: defaults, now: { now })
+
+        coordinator.dismiss(.populatedInbox)
+        XCTAssertTrue(coordinator.isInCooldown(.populatedInbox))
+
+        // Device clock moves backwards before the persisted dismissal timestamp.
+        now = Date(timeIntervalSince1970: 40_000)
+        XCTAssertFalse(coordinator.isInCooldown(.populatedInbox))
+        XCTAssertTrue(
+            coordinator.shouldShowPopulatedInbox(
+                signedInReady: true, hasConversations: true, checked: true, enabled: true,
+                authorization: .notDetermined))
     }
 
     func testResolveEnableActionMatchesAuthorizationState() {
@@ -107,6 +155,9 @@ import XCTest
             .alreadyEnabled)
         XCTAssertEqual(
             NotificationPromptCoordinator.resolveEnableAction(authorization: .provisional),
+            .alreadyEnabled)
+        XCTAssertEqual(
+            NotificationPromptCoordinator.resolveEnableAction(authorization: .ephemeral),
             .alreadyEnabled)
     }
 }

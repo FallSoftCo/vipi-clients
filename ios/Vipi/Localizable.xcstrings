@@ -60162,6 +60162,26 @@
           }
         }
       }
+    },
+    "Get notified when friends reply": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get notified when friends reply"
+          }
+        }
+      }
+    },
+    "Turn on notifications so you don’t miss new messages.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on notifications so you don’t miss new messages."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

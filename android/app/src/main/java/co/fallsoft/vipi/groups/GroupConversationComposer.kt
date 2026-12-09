@@ -307,6 +307,7 @@ internal fun GroupConversationComposer(
     onTextChange: (String) -> Unit,
     onClearText: () -> Unit,
     inputFocus: FocusRequester,
+    composerFocused: Boolean,
     onFocusChange: (Boolean) -> Unit,
     speech: SpeechPlayback,
     target: String,
@@ -320,13 +321,6 @@ internal fun GroupConversationComposer(
     notificationPreviews: Boolean = true,
     onNotificationPermission: () -> Unit = {},
 ) {
-    if (notificationPrompts != null) {
-        ConversationNotificationPromptCard(
-            coordinator = notificationPrompts,
-            showSenderAndMessage = notificationPreviews,
-            onPermissionChanged = onNotificationPermission,
-        )
-    }
     ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
     if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
         SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
@@ -351,6 +345,14 @@ internal fun GroupConversationComposer(
     }
     if (session.isActive(groupID) && group?.role(session.account) != null) {
         val groupDensity = LocalDensity.current
+        val largeText = groupDensity.fontScale >= 1.5f
+        if (notificationPrompts != null && !(largeText && composerFocused)) {
+            ConversationNotificationPromptCard(
+                coordinator = notificationPrompts,
+                showSenderAndMessage = notificationPreviews,
+                onPermissionChanged = onNotificationPermission,
+            )
+        }
         val groupComposerPadding = OutlinedTextFieldDefaults.contentPadding()
         val minimumGroupComposerHeight =
             maxOf(

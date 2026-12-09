@@ -12,6 +12,9 @@ import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -26,57 +29,74 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 
+internal class FriendConversationDialogState {
+    var options by mutableStateOf(false)
+    var confirmBlock by mutableStateOf(false)
+    var blockBusy by mutableStateOf(false)
+    var chooseReport by mutableStateOf(false)
+    var chooseCopy by mutableStateOf(false)
+    var copyOriginImeVisible by mutableStateOf(false)
+    var copyOriginComposerFocused by mutableStateOf(false)
+    var reportedMessage by mutableStateOf<ChatItem?>(null)
+    var reportReason by mutableStateOf("")
+    var reporting by mutableStateOf(false)
+    var showSecurityNumber by mutableStateOf(false)
+    var showVoiceHelp by mutableStateOf(false)
+    var showGesturesGuide by mutableStateOf(false)
+
+    val overlayOpen: Boolean
+        get() =
+            options ||
+                chooseCopy ||
+                chooseReport ||
+                showSecurityNumber ||
+                confirmBlock ||
+                reportedMessage != null
+
+    fun openReport(message: ChatItem) {
+        reportedMessage = message
+        reportReason = ""
+        chooseReport = false
+    }
+}
+
 @Composable
 internal fun FriendConversationDialogs(
     chat: ChatSession,
     peer: UUID,
     messages: List<ChatItem>,
     blocked: Boolean,
-    showGesturesGuide: Boolean,
+    dialogs: FriendConversationDialogState,
     onDismissGesturesGuide: () -> Unit,
-    showSecurityNumber: Boolean,
-    onDismissSecurityNumber: () -> Unit,
-    chooseCopy: Boolean,
-    onDismissCopy: () -> Unit,
-    chooseReport: Boolean,
-    onSelectReportMessage: (ChatItem) -> Unit,
-    onDismissChooseReport: () -> Unit,
-    reportedMessage: ChatItem?,
-    reportReason: String,
-    onReportReasonChange: (String) -> Unit,
-    reporting: Boolean,
-    onReportingChange: (Boolean) -> Unit,
-    onDismissReportedMessage: () -> Unit,
-    confirmBlock: Boolean,
-    onDismissConfirmBlock: () -> Unit,
-    onBlockBusyChange: (Boolean) -> Unit,
     onErrorChange: (String?) -> Unit,
     onRefresh: () -> Unit,
     scope: CoroutineScope,
 ) {
     val context = LocalContext.current
-    if (showGesturesGuide)
+    if (dialogs.showGesturesGuide)
         ChatGesturesGuideDialog {
             ChatGesturesGuideStore.dismiss(chat.streakVault)
+            dialogs.showGesturesGuide = false
             onDismissGesturesGuide()
         }
-    if (showSecurityNumber) SecurityNumberSheet(chat, peer, dismiss = onDismissSecurityNumber)
-    if (chooseCopy)
+    if (dialogs.showSecurityNumber)
+        SecurityNumberSheet(chat, peer, dismiss = { dialogs.showSecurityNumber = false })
+    if (dialogs.chooseCopy)
         MessageOriginalChooser(
             messages.map { MessageChoice(it.id.toString(), it.text) },
-            dismiss = onDismissCopy,
+            dismiss = { dialogs.chooseCopy = false },
         )
-    if (chooseReport)
+    if (dialogs.chooseReport)
         MessageReportChooser(
             messages
                 .filter { !it.outgoing && it.state != "imported" }
                 .map { MessageChoice(it.id.toString(), it.text) },
-            select = { id -> onSelectReportMessage(messages.single { it.id.toString() == id }) },
-            dismiss = onDismissChooseReport,
+            select = { id -> dialogs.openReport(messages.single { it.id.toString() == id }) },
+            dismiss = { dialogs.chooseReport = false },
         )
-    reportedMessage?.let { selected ->
+    dialogs.reportedMessage?.let { selected ->
         AlertDialog(
-            onDismissRequest = { if (!reporting) onDismissReportedMessage() },
+            onDismissRequest = { if (!dialogs.reporting) dialogs.reportedMessage = null },
             title = { Text(stringResource(R.string.report_dialog_title)) },
             text = {
                 Column(
@@ -95,10 +115,11 @@ internal fun FriendConversationDialogs(
                         .forEach { (code, title) ->
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 RadioButton(
-                                    reportReason == code,
-                                    onClick = { onReportReasonChange(code) },
+                                    dialogs.reportReason == code,
+                                    onClick = { dialogs.reportReason = code },
                                     enabled =
-                                        !reporting && (savedReason == null || savedReason == code),
+                                        !dialogs.reporting &&
+                                            (savedReason == null || savedReason == code),
                                 )
                                 Text(stringResource(title))
                             }
@@ -112,40 +133,43 @@ internal fun FriendConversationDialogs(
             },
             confirmButton = {
                 TextButton(
-                    enabled = !reporting && reportReason.isNotEmpty(),
+                    enabled = !dialogs.reporting && dialogs.reportReason.isNotEmpty(),
                     onClick = {
-                        onReportingChange(true)
+                        dialogs.reporting = true
                         scope.launch {
                             try {
-                                chat.report(selected, reportReason)
-                                onDismissReportedMessage()
+                                chat.report(selected, dialogs.reportReason)
+                                dialogs.reportedMessage = null
                                 onErrorChange(context.getString(R.string.chat_report_received))
                             } catch (cancelled: CancellationException) {
                                 throw cancelled
                             } catch (_: Exception) {
                                 onErrorChange(context.getString(R.string.chat_report_unconfirmed))
                             } finally {
-                                onReportingChange(false)
+                                dialogs.reporting = false
                             }
                         }
                     },
                 ) {
                     Text(
-                        if (reporting) stringResource(R.string.chat_sending_status)
+                        if (dialogs.reporting) stringResource(R.string.chat_sending_status)
                         else stringResource(R.string.report_send_action)
                     )
                 }
             },
             dismissButton = {
-                TextButton(enabled = !reporting, onClick = onDismissReportedMessage) {
+                TextButton(
+                    enabled = !dialogs.reporting,
+                    onClick = { dialogs.reportedMessage = null },
+                ) {
                     Text(stringResource(R.string.cancel_action))
                 }
             },
         )
     }
-    if (confirmBlock)
+    if (dialogs.confirmBlock)
         AlertDialog(
-            onDismissRequest = onDismissConfirmBlock,
+            onDismissRequest = { dialogs.confirmBlock = false },
             title = {
                 Text(
                     stringResource(
@@ -162,7 +186,7 @@ internal fun FriendConversationDialogs(
                 )
             },
             dismissButton = {
-                TextButton(onClick = onDismissConfirmBlock) {
+                TextButton(onClick = { dialogs.confirmBlock = false }) {
                     Text(stringResource(R.string.cancel_action))
                 }
             },
@@ -170,8 +194,8 @@ internal fun FriendConversationDialogs(
                 TextButton(
                     onClick = {
                         val desired = !blocked
-                        onDismissConfirmBlock()
-                        onBlockBusyChange(true)
+                        dialogs.confirmBlock = false
+                        dialogs.blockBusy = true
                         scope.launch {
                             try {
                                 chat.setBlocked(desired, peer)
@@ -182,7 +206,7 @@ internal fun FriendConversationDialogs(
                             } catch (_: Exception) {
                                 onErrorChange(context.getString(R.string.chat_change_unconfirmed))
                             } finally {
-                                onBlockBusyChange(false)
+                                dialogs.blockBusy = false
                             }
                         }
                     }

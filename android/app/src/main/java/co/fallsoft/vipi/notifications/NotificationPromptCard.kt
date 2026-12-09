@@ -38,6 +38,9 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -53,13 +56,28 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import kotlinx.coroutines.delay
+
+internal tailrec fun <A> unwrapNotificationActivity(
+    current: Any?,
+    isActivity: (Any) -> A?,
+    baseContextOf: (Any) -> Any?,
+): A? {
+    if (current == null) return null
+    isActivity(current)?.let {
+        return it
+    }
+    val next = baseContextOf(current)
+    if (next == null || next === current) return null
+    return unwrapNotificationActivity(next, isActivity, baseContextOf)
+}
 
 internal fun Context.findNotificationActivity(): Activity? =
-    when (this) {
-        is Activity -> this
-        is ContextWrapper -> baseContext.takeIf { it !== this }?.findNotificationActivity()
-        else -> null
-    }
+    unwrapNotificationActivity(
+        current = this,
+        isActivity = { it as? Activity },
+        baseContextOf = { (it as? ContextWrapper)?.baseContext },
+    )
 
 internal fun shouldOpenNotificationSettings(context: Context, askedBefore: Boolean): Boolean {
     val activity = context.findNotificationActivity()
@@ -93,16 +111,40 @@ internal fun ObserveNotificationAvailability(
     onEnabled: () -> Unit,
 ) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val currentOnEnabled by rememberUpdatedState(onEnabled)
     DisposableEffect(lifecycle, coordinator) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 val wasAllowed = coordinator.notificationsAllowed
                 val nowAllowed = coordinator.refreshAvailability()
-                if (!wasAllowed && nowAllowed) onEnabled()
+                if (!wasAllowed && nowAllowed) currentOnEnabled()
             }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
+    }
+}
+
+@Composable
+internal fun ReceivedMessageNotificationEffect(
+    key: Any,
+    eligible: Boolean,
+    hasReceivedMessages: Boolean,
+    isScrolling: () -> Boolean,
+    foreground: () -> Boolean,
+    onClear: () -> Unit,
+    onOffer: () -> Unit,
+) {
+    val currentClear by rememberUpdatedState(onClear)
+    val currentOffer by rememberUpdatedState(onOffer)
+    LaunchedEffect(key, eligible, hasReceivedMessages) {
+        if (!eligible) {
+            currentClear()
+            return@LaunchedEffect
+        }
+        if (!hasReceivedMessages) return@LaunchedEffect
+        delay(550)
+        if (!isScrolling() && foreground() && eligible) currentOffer()
     }
 }
 
@@ -228,6 +270,7 @@ internal fun PopulatedInboxNotificationBanner(
     coordinator.stateRevision
     ObserveNotificationAvailability(coordinator, onPermissionChanged)
     val useSettings = shouldOpenNotificationSettings(context, coordinator.permissionAsked)
+    val stackActions = largeText || useSettings
     val enableNotifications = rememberNotificationEnableAction(coordinator, onPermissionChanged)
     val dismiss = { coordinator.dismissInboxPrompt(NotificationPromptSurface.POPULATED_INBOX) }
     val ctaLabel =
@@ -252,7 +295,7 @@ internal fun PopulatedInboxNotificationBanner(
             Row(
                 Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (!largeText) {
                     Surface(
@@ -279,19 +322,19 @@ internal fun PopulatedInboxNotificationBanner(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-                if (!largeText) {
+                if (!stackActions) {
                     FilledTonalButton(
                         onClick = enableNotifications,
                         shape = RoundedCornerShape(12.dp),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                         modifier =
-                            Modifier.heightIn(min = 40.dp).testTag("inbox-notification-enable"),
+                            Modifier.heightIn(min = 48.dp).testTag("inbox-notification-enable"),
                     ) {
                         Text(ctaLabel, fontWeight = FontWeight.SemiBold)
                     }
                     IconButton(
                         onClick = dismiss,
-                        modifier = Modifier.size(40.dp).testTag("inbox-notification-dismiss"),
+                        modifier = Modifier.size(48.dp).testTag("inbox-notification-dismiss"),
                     ) {
                         Icon(
                             Icons.Outlined.Close,
@@ -302,7 +345,7 @@ internal fun PopulatedInboxNotificationBanner(
                     }
                 }
             }
-            if (largeText) {
+            if (stackActions) {
                 FlowRow(
                     horizontalArrangement = Arrangement.spacedBy(8.dp),
                     verticalArrangement = Arrangement.spacedBy(4.dp),
@@ -425,21 +468,37 @@ internal fun ConversationNotificationPromptCard(
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     } else if (prompt.trigger == ConversationPromptTrigger.RECEIVED_MESSAGE) {
+                        val heading =
+                            if (prompt.title.isNotBlank())
+                                stringResource(
+                                    R.string.notification_prompt_received_title,
+                                    prompt.title,
+                                )
+                            else
+                                stringResource(R.string.notification_prompt_received_title_fallback)
+                        val detail =
+                            when {
+                                !showSenderAndMessage ->
+                                    stringResource(
+                                        R.string.notification_prompt_received_body_private
+                                    )
+                                prompt.title.isNotBlank() ->
+                                    stringResource(
+                                        R.string.notification_prompt_received_body,
+                                        prompt.title,
+                                    )
+                                else ->
+                                    stringResource(
+                                        R.string.notification_prompt_received_body_fallback
+                                    )
+                            }
                         Text(
-                            stringResource(
-                                R.string.notification_prompt_received_title,
-                                prompt.title,
-                            ),
+                            heading,
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                         )
                         Text(
-                            if (showSenderAndMessage)
-                                stringResource(
-                                    R.string.notification_prompt_received_body,
-                                    prompt.title,
-                                )
-                            else stringResource(R.string.notification_prompt_received_body_private),
+                            detail,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )

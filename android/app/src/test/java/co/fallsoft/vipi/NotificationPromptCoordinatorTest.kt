@@ -8,10 +8,13 @@ import co.fallsoft.vipi.notifications.NotificationEnableAction
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.notifications.NotificationPromptStore
 import co.fallsoft.vipi.notifications.NotificationPromptSurface
+import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.notifications.resolveAndroidEnableAction
+import co.fallsoft.vipi.notifications.unwrapNotificationActivity
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNull
+import org.junit.Assert.assertSame
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -22,17 +25,15 @@ class NotificationPromptCoordinatorTest {
 
         override fun getLong(key: String, defaultValue: Long): Long = longs[key] ?: defaultValue
 
-        override fun putLong(key: String, value: Long): Boolean {
+        override fun putLong(key: String, value: Long) {
             longs[key] = value
-            return true
         }
 
         override fun getBoolean(key: String, defaultValue: Boolean): Boolean =
             booleans[key] ?: defaultValue
 
-        override fun putBoolean(key: String, value: Boolean): Boolean {
+        override fun putBoolean(key: String, value: Boolean) {
             booleans[key] = value
-            return true
         }
     }
 
@@ -115,14 +116,83 @@ class NotificationPromptCoordinatorTest {
         now += 1
         assertTrue(recreated.shouldShowEmptyInboxPrompt(signedInReady = true, isEmpty = true))
 
+        // Populated inbox 72-hour persistence and expiry across recreation.
         recreated.dismissInboxPrompt(NotificationPromptSurface.POPULATED_INBOX)
         assertFalse(
             recreated.shouldShowPopulatedInboxPrompt(signedInReady = true, hasConversations = true)
         )
-        now += INBOX_PROMPT_COOLDOWN_MS
-        assertTrue(
-            recreated.shouldShowPopulatedInboxPrompt(signedInReady = true, hasConversations = true)
+        now += INBOX_PROMPT_COOLDOWN_MS - 1
+        val recreatedPopulated = NotificationPromptCoordinator(store, { false }, { now })
+        assertFalse(
+            recreatedPopulated.shouldShowPopulatedInboxPrompt(
+                signedInReady = true,
+                hasConversations = true,
+            )
         )
+        now += 1
+        assertTrue(
+            recreatedPopulated.shouldShowPopulatedInboxPrompt(
+                signedInReady = true,
+                hasConversations = true,
+            )
+        )
+    }
+
+    @Test
+    fun negativeClockSkewDoesNotLockOutCooldowns() {
+        val store = InMemoryPromptStore()
+        var now = 50_000L
+        val coordinator = NotificationPromptCoordinator(store, { false }, { now })
+
+        coordinator.dismissInboxPrompt(NotificationPromptSurface.EMPTY_INBOX)
+        coordinator.dismissConversationPrompt(recordCooldown = true)
+        assertTrue(coordinator.isInCooldown(NotificationPromptSurface.EMPTY_INBOX))
+        assertTrue(coordinator.isInCooldown(NotificationPromptSurface.CONVERSATION))
+
+        // Device clock jumps backwards below the stored dismissal timestamp.
+        now = 40_000L
+        assertFalse(coordinator.isInCooldown(NotificationPromptSurface.EMPTY_INBOX))
+        assertFalse(coordinator.isInCooldown(NotificationPromptSurface.CONVERSATION))
+        assertTrue(coordinator.shouldShowEmptyInboxPrompt(signedInReady = true, isEmpty = true))
+        assertFalse(coordinator.conversationShownOrHandled)
+    }
+
+    @Test
+    fun stateRevisionPermissionAskedAndNonCooldownDismissalWorkCorrectly() {
+        val store = InMemoryPromptStore()
+        var allowed = false
+        val coordinator = NotificationPromptCoordinator(store, { allowed }, { 1_000L })
+
+        assertEquals(0, coordinator.stateRevision)
+        assertFalse(coordinator.permissionAsked)
+
+        coordinator.markPermissionAsked()
+        assertTrue(coordinator.permissionAsked)
+        assertEquals(1, coordinator.stateRevision)
+        // Persists across recreation.
+        assertTrue(NotificationPromptCoordinator(store, { false }, { 1_000L }).permissionAsked)
+
+        // onPermissionResult bumps revision even when allowed stays false (to re-check rationale).
+        assertFalse(coordinator.onPermissionResult())
+        assertEquals(2, coordinator.stateRevision)
+
+        // dismissConversationPrompt(recordCooldown = false) clears UI without recording cooldown.
+        coordinator.offerAfterSend("Maya")
+        coordinator.dismissConversationPrompt(recordCooldown = false)
+        assertNull(coordinator.activeConversationPrompt)
+        assertFalse(coordinator.conversationShownOrHandled)
+        assertEquals(2, coordinator.stateRevision)
+
+        // dismissInboxPrompt bumps revision.
+        coordinator.dismissInboxPrompt(NotificationPromptSurface.POPULATED_INBOX)
+        assertEquals(3, coordinator.stateRevision)
+
+        // refreshAvailability bumps revision only when availability changes.
+        assertFalse(coordinator.refreshAvailability())
+        assertEquals(3, coordinator.stateRevision)
+        allowed = true
+        assertTrue(coordinator.refreshAvailability())
+        assertEquals(4, coordinator.stateRevision)
     }
 
     @Test
@@ -194,6 +264,41 @@ class NotificationPromptCoordinatorTest {
     }
 
     @Test
+    fun replyNotificationEducationDelegatesToCoordinator() {
+        val store = InMemoryPromptStore()
+        var now = 2_000L
+        val coordinator = NotificationPromptCoordinator(store, { false }, { now })
+        val education = ReplyNotificationEducation(coordinator)
+
+        assertNull(education.friend)
+        assertFalse(education.shownOrHandled)
+        assertFalse(education.permissionAsked)
+        assertFalse(education.settingsUnavailable)
+
+        education.receivedMessageOpened("Maya")
+        assertEquals("Maya", education.friend)
+        education.clearPresentation()
+        assertNull(education.friend)
+        assertFalse(education.shownOrHandled)
+
+        education.committedUserSend("Maya")
+        assertEquals("Maya", education.friend)
+        education.failedSettings()
+        assertTrue(education.settingsUnavailable)
+        education.markPermissionAsked()
+        assertTrue(education.permissionAsked)
+
+        education.dismiss()
+        assertNull(education.friend)
+        assertFalse(education.settingsUnavailable)
+        assertTrue(education.shownOrHandled)
+
+        // Cooldown expires cleanly after 48h.
+        now += CONVERSATION_PROMPT_COOLDOWN_MS
+        assertFalse(education.shownOrHandled)
+    }
+
+    @Test
     fun enablingNotificationsImmediatelyClearsActivePromptsAndErrors() {
         var allowed = false
         val coordinator =
@@ -222,6 +327,32 @@ class NotificationPromptCoordinatorTest {
         coordinator.offerForReceivedMessage("Maya")
         coordinator.offerAfterSend("Weekend Trip", isGroup = true)
         assertNull(coordinator.activeConversationPrompt)
+    }
+
+    @Test
+    fun unwrapNotificationActivityHandlesNestedWrappersNullAndCycles() {
+        class FakeActivity
+        class FakeWrapper(var base: Any?)
+
+        val activity = FakeActivity()
+        val inner = FakeWrapper(activity)
+        val outer = FakeWrapper(inner)
+        val leaf = FakeWrapper(null)
+        val cycle = FakeWrapper(null).also { it.base = it }
+
+        fun resolve(node: Any?): FakeActivity? =
+            unwrapNotificationActivity(
+                current = node,
+                isActivity = { it as? FakeActivity },
+                baseContextOf = { (it as? FakeWrapper)?.base },
+            )
+
+        assertSame(activity, resolve(activity))
+        assertSame(activity, resolve(outer))
+        assertNull(resolve(leaf))
+        assertNull(resolve(cycle))
+        assertNull(resolve("not-a-context"))
+        assertNull(resolve(null))
     }
 
     @Test

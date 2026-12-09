@@ -93,7 +93,7 @@ extension FriendConversationView {
             // A large optional card must not consume the transcript while
             // an accessibility-size keyboard is open. Keep the invitation
             // pending in this conversation and show it after focus leaves.
-            if let prompt = notificationPrompt, !PushNotifications.shared.canShowAlerts,
+            if !blocked, let prompt = notificationPrompt, !PushNotifications.shared.canShowAlerts,
                 !(typeSize.isAccessibilitySize && composing)
             {
                 ReplyNotificationInvitation(

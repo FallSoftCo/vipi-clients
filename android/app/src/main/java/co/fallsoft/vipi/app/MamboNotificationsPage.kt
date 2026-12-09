@@ -58,6 +58,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.notifications.NotificationPromptSurface
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.openAndroidNotificationSettings
 import co.fallsoft.vipi.notifications.shouldOpenNotificationSettings
@@ -333,7 +334,12 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
                 )
             }
             TextButton(
-                onClick = ::finishWithPreference,
+                onClick = {
+                    model.notificationPrompts.dismissInboxPrompt(
+                        NotificationPromptSurface.EMPTY_INBOX
+                    )
+                    finishWithPreference()
+                },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-start"),
             ) {
                 Text(

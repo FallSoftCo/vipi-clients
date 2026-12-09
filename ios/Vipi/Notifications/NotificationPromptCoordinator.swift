@@ -39,8 +39,8 @@ import UserNotifications
         case alreadyEnabled
     }
 
-    static let inboxCooldown: TimeInterval = 72 * 60 * 60
-    static let conversationCooldown: TimeInterval = 48 * 60 * 60
+    nonisolated static let inboxCooldown: TimeInterval = 72 * 60 * 60
+    nonisolated static let conversationCooldown: TimeInterval = 48 * 60 * 60
 
     private let defaults: UserDefaults
     private let now: () -> Date
@@ -68,7 +68,7 @@ import UserNotifications
         checked: Bool, enabled: Bool, authorization: UNAuthorizationStatus
     ) -> Bool {
         guard checked, enabled else { return false }
-        return authorization != .authorized && authorization != .provisional
+        return authorization != .authorized && authorization != .provisional && authorization != .ephemeral
     }
 
     func isInCooldown(_ surface: Surface) -> Bool {

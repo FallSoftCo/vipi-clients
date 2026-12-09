@@ -67,6 +67,7 @@ import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
 import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
+import co.fallsoft.vipi.notifications.ReceivedMessageNotificationEffect
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
@@ -169,18 +170,26 @@ internal fun GroupConversationScreen(
     DisposableEffect(notificationPrompts, groupID) {
         onDispose { notificationPrompts?.clearTransientConversationPrompt() }
     }
-    val hasReceivedMessages = messages.any {
-        it.delivery == GroupDelivery.RECEIVED && it.sender != session.account
-    }
-    LaunchedEffect(groupID, hasReceivedMessages) {
-        if (hasReceivedMessages) {
-            notificationPrompts?.offerForReceivedMessage(group?.title.orEmpty(), isGroup = true)
-        }
-    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var foreground by remember {
         mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
     }
+    val isActiveMember = session.isActive(groupID) && group?.role(session.account) != null
+    ReceivedMessageNotificationEffect(
+        key = groupID,
+        eligible = isActiveMember,
+        hasReceivedMessages =
+            isActiveMember &&
+                messages.any {
+                    it.delivery == GroupDelivery.RECEIVED && it.sender != session.account
+                },
+        isScrolling = { list.isScrollInProgress },
+        foreground = { foreground },
+        onClear = { notificationPrompts?.clearTransientConversationPrompt() },
+        onOffer = {
+            notificationPrompts?.offerForReceivedMessage(group?.title.orEmpty(), isGroup = true)
+        },
+    )
     DisposableEffect(lifecycle, audio, session, groupID) {
         val owner = Any()
         session.observe(owner) { message ->
@@ -481,6 +490,7 @@ internal fun GroupConversationScreen(
                     },
                     onClearText = { text = "" },
                     inputFocus = inputFocus,
+                    composerFocused = composerFocused,
                     onFocusChange = { composerFocused = it },
                     speech = speech,
                     target = target,

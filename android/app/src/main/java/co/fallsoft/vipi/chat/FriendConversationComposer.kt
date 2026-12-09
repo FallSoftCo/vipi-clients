@@ -125,7 +125,7 @@ internal fun FriendConversationComposer(
                     shown,
                 )
             }
-            if (notificationEducation != null)
+            if (!blocked && notificationEducation != null)
                 ReplyNotificationCard(
                     notificationEducation,
                     chat.notificationPreviews,

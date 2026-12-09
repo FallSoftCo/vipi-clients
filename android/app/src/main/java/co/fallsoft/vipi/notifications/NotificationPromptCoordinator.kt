@@ -36,11 +36,11 @@ private const val PERMISSION_ASKED_KEY = "notificationAsked"
 internal interface NotificationPromptStore {
     fun getLong(key: String, defaultValue: Long): Long
 
-    fun putLong(key: String, value: Long): Boolean
+    fun putLong(key: String, value: Long)
 
     fun getBoolean(key: String, defaultValue: Boolean): Boolean
 
-    fun putBoolean(key: String, value: Boolean): Boolean
+    fun putBoolean(key: String, value: Boolean)
 }
 
 internal class SharedPreferencesPromptStore(private val preferences: SharedPreferences) :
@@ -48,14 +48,16 @@ internal class SharedPreferencesPromptStore(private val preferences: SharedPrefe
     override fun getLong(key: String, defaultValue: Long): Long =
         preferences.getLong(key, defaultValue)
 
-    override fun putLong(key: String, value: Long): Boolean =
-        preferences.edit().putLong(key, value).commit()
+    override fun putLong(key: String, value: Long) {
+        preferences.edit().putLong(key, value).apply()
+    }
 
     override fun getBoolean(key: String, defaultValue: Boolean): Boolean =
         preferences.getBoolean(key, defaultValue)
 
-    override fun putBoolean(key: String, value: Boolean): Boolean =
-        preferences.edit().putBoolean(key, value).commit()
+    override fun putBoolean(key: String, value: Boolean) {
+        preferences.edit().putBoolean(key, value).apply()
+    }
 }
 
 internal fun resolveAndroidEnableAction(
@@ -112,10 +114,7 @@ internal class NotificationPromptCoordinator(
         }
 
     val conversationShownOrHandled: Boolean
-        get() =
-            notificationsAllowed ||
-                isAllowed() ||
-                isInCooldown(NotificationPromptSurface.CONVERSATION)
+        get() = notificationsAllowed || isInCooldown(NotificationPromptSurface.CONVERSATION)
 
     fun markPermissionAsked() {
         permissionAsked = true
@@ -151,20 +150,19 @@ internal class NotificationPromptCoordinator(
         val lastHandledAt = store.getLong(surface.preferenceKey, 0L)
         if (lastHandledAt <= 0L) return false
         val elapsed = nowMs() - lastHandledAt
+        // Treat negative clock skew (now < dismissedAt) as expired so prompts never lock out.
         return elapsed in 0 until surface.cooldownMs
     }
 
     fun shouldShowEmptyInboxPrompt(signedInReady: Boolean, isEmpty: Boolean): Boolean {
         stateRevision
-        if (!signedInReady || !isEmpty) return false
-        if (notificationsAllowed || isAllowed()) return false
+        if (!signedInReady || !isEmpty || notificationsAllowed) return false
         return !isInCooldown(NotificationPromptSurface.EMPTY_INBOX)
     }
 
     fun shouldShowPopulatedInboxPrompt(signedInReady: Boolean, hasConversations: Boolean): Boolean {
         stateRevision
-        if (!signedInReady || !hasConversations) return false
-        if (notificationsAllowed || isAllowed()) return false
+        if (!signedInReady || !hasConversations || notificationsAllowed) return false
         return !isInCooldown(NotificationPromptSurface.POPULATED_INBOX)
     }
 

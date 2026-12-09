@@ -45,12 +45,20 @@ private fun Activity.playInstalled(): Boolean =
             .getOrDefault(false)
 
 @Composable
-internal fun FeedbackInvitation(chat: ChatSession, session: String) {
+internal fun FeedbackInvitation(
+    chat: ChatSession,
+    session: String,
+    onVisibilityChanged: (Boolean) -> Unit = {},
+) {
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val resumed = lifecycle.currentStateAsState().value == Lifecycle.State.RESUMED
     val activity = LocalContext.current.hostActivity()
     val scope = rememberCoroutineScope()
     var survey by remember(chat) { mutableStateOf(false) }
+    val currentOnVisibilityChanged by rememberUpdatedState(onVisibilityChanged)
+    val visible = survey && resumed
+    LaunchedEffect(visible) { currentOnVisibilityChanged(visible) }
+    DisposableEffect(Unit) { onDispose { currentOnVisibilityChanged(false) } }
     LaunchedEffect(chat, session, resumed) {
         if (!resumed) {
             survey = false

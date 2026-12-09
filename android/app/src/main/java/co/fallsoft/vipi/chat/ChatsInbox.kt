@@ -204,16 +204,23 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
         ) { insets ->
             Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
                 Column(Modifier.widthIn(max = 680.dp).fillMaxSize()) {
+                    var showingFeedbackSurvey by remember(chat) { mutableStateOf(false) }
                     ChatsHeader(model)
-                    if (canCompose) FeedbackInvitation(chat, model.feedbackSession)
+                    if (canCompose)
+                        FeedbackInvitation(
+                            chat,
+                            model.feedbackSession,
+                            onVisibilityChanged = { showingFeedbackSurvey = it },
+                        )
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
                     )
                     if (
-                        model.notificationPrompts.shouldShowPopulatedInboxPrompt(
-                            signedInReady = canCompose,
-                            hasConversations = rows.isNotEmpty(),
-                        )
+                        !showingFeedbackSurvey &&
+                            model.notificationPrompts.shouldShowPopulatedInboxPrompt(
+                                signedInReady = canCompose,
+                                hasConversations = rows.isNotEmpty(),
+                            )
                     ) {
                         PopulatedInboxNotificationBanner(
                             coordinator = model.notificationPrompts,

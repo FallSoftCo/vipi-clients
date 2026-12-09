@@ -8,11 +8,12 @@ import androidx.compose.runtime.Composable
  * both post-send and received-message triggers with cooldown-based dismissal and immediate clearing
  * once OS notifications are enabled.
  */
-internal class ReplyNotificationEducation(
-    val context: Context,
-    internal val coordinator: NotificationPromptCoordinator =
-        NotificationPromptCoordinator(context),
-) {
+internal class ReplyNotificationEducation(internal val coordinator: NotificationPromptCoordinator) {
+    constructor(
+        context: Context,
+        coordinator: NotificationPromptCoordinator = NotificationPromptCoordinator(context),
+    ) : this(coordinator)
+
     val friend: String?
         get() = coordinator.activeConversationPrompt?.title
 

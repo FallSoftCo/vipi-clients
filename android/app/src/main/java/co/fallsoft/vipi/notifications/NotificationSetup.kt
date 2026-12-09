@@ -17,19 +17,20 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.SettingsAction
 
 @Composable
-internal fun NotificationSetup() {
+internal fun NotificationSetup(notificationPrompts: NotificationPromptCoordinator? = null) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var allowed by remember { mutableStateOf(PushDelivery.allowed(context)) }
     var unavailable by remember { mutableStateOf(false) }
     val prefs = remember { context.getSharedPreferences("preferences", 0) }
     var asked by remember { mutableStateOf(prefs.getBoolean("notificationAsked", false)) }
-    DisposableEffect(lifecycle, context) {
+    DisposableEffect(lifecycle, context, notificationPrompts) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
                 val nowAllowed = PushDelivery.allowed(context)
                 if (!allowed && nowAllowed) PushDelivery.request(context, registration = true)
                 allowed = nowAllowed
+                notificationPrompts?.refreshAvailability()
                 if (nowAllowed) unavailable = false
             }
         }
@@ -39,6 +40,7 @@ internal fun NotificationSetup() {
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             allowed = PushDelivery.allowed(context)
+            notificationPrompts?.onPermissionResult()
             if (allowed) {
                 unavailable = false
                 PushDelivery.request(context, registration = true)

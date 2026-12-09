@@ -537,8 +537,10 @@
     <string name="notification_prompt_inbox_body" formatted="false">Know the moment a friend replies.</string>
     <string name="notification_prompt_inbox_title" formatted="false">Turn on notifications</string>
     <string name="notification_prompt_received_body">Turn on notifications so you don’t miss %1$s’s messages.</string>
+    <string name="notification_prompt_received_body_fallback" formatted="false">Turn on notifications so you don’t miss new messages.</string>
     <string name="notification_prompt_received_body_private" formatted="false">Turn on notifications so you don’t miss new messages. Message text stays hidden.</string>
     <string name="notification_prompt_received_title">Get notified when %1$s replies</string>
+    <string name="notification_prompt_received_title_fallback" formatted="false">Get notified when friends reply</string>
     <string name="notification_reply_allow">Notify me</string>
     <string name="notification_reply_later">Not now</string>
     <string name="notification_reply_prompt">Show a notification with %1$s’s reply?</string>

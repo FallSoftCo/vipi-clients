@@ -42,6 +42,13 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -58,6 +65,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.LifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ChatGesturesFloatingBanner
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
@@ -67,11 +77,15 @@ import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.immersion.fullMessageGestures
+import co.fallsoft.vipi.immersion.hasConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.ConversationWaterScene
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
+import java.lang.ref.WeakReference
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -85,6 +99,38 @@ internal data class FriendConversationLayoutMetrics(
     val footerMaxHeight: Dp,
     val composerMaxHeight: Dp,
 )
+
+@Composable
+internal fun hasDirectConversationStatus(
+    chat: ChatSession,
+    peer: UUID,
+    target: String,
+    speech: SpeechPlayback,
+    translation: ConversationTranslation?,
+    switcher: PracticeLanguageSwitcher,
+    hasReplyInvitation: Boolean,
+    rejectedDraftEdit: Boolean,
+    messageTooLong: Boolean,
+    showVoiceHelp: Boolean,
+    downloadsEnabled: Boolean,
+    error: String?,
+): Boolean {
+    val context = LocalContext.current
+    return hasReplyInvitation ||
+        rejectedDraftEdit ||
+        messageTooLong ||
+        showVoiceHelp ||
+        hasConversationVoiceUpgradeBanner(context, target, speech, downloadsEnabled) ||
+        speech.state == SpeechState.UNAVAILABLE ||
+        (speech.state != SpeechState.UNAVAILABLE && speech.error != null) ||
+        error != null ||
+        chat.notice != null ||
+        translation?.preparationFailed == true ||
+        switcher.downloadingNames != null ||
+        switcher.errorNotice != null ||
+        chat.needsDeviceRecovery ||
+        peer in chat.peersNeedingRecovery
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -498,4 +544,127 @@ internal fun BoxScope.FriendConversationTimeline(
         },
         modifier = Modifier.align(Alignment.TopCenter),
     )
+}
+
+@Composable
+internal fun DirectAutoDownloadMissingModelsEffect(
+    source: String,
+    target: String,
+    translation: ConversationTranslation?,
+    switcher: PracticeLanguageSwitcher,
+) {
+    var autoRequestedModels by remember(source, target) { mutableStateOf(emptySet<String>()) }
+    val missingInputs = translation?.missingInputLanguages.orEmpty()
+    LaunchedEffect(missingInputs, translation?.preparationFailed, source, target) {
+        val needed = buildSet {
+            addAll(missingInputs)
+            if (translation?.preparationFailed == true) {
+                add(source)
+                add(target)
+            }
+        }
+        val fresh = needed - autoRequestedModels
+        if (fresh.isNotEmpty()) {
+            autoRequestedModels = autoRequestedModels + fresh
+            switcher.requestModels(needed + setOf(source, target))
+        }
+    }
+}
+
+@Composable
+internal fun DirectConversationLifecycleEffect(
+    lifecycle: LifecycleOwner,
+    chat: ChatSession,
+    peer: UUID,
+    translation: ConversationTranslation?,
+    speech: SpeechPlayback,
+    warmups: Map<String, String>,
+    audio: ConversationAutoplay?,
+    gestures: FullMessageGestures,
+    onForegroundChange: (Boolean) -> Unit,
+) {
+    DisposableEffect(audio, chat, peer) {
+        val owner = WeakReference(chat)
+        if (audio != null)
+            chat.observeNewMessages(audio, peer) { id, _ ->
+                audio.offerStored(id) { owner.get()?.messageOriginal(id) }
+            }
+        onDispose {
+            if (audio != null) {
+                chat.removeNewMessageObserver(audio)
+                audio.close()
+            }
+        }
+    }
+    DisposableEffect(lifecycle, speech, audio) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_STOP) {
+                onForegroundChange(false)
+                chat.composerActivity(peer, false)
+                chat.visibleMessages(peer, emptyList(), emptyList())
+                gestures.held = false
+                audio?.background()
+                speech.stop()
+            }
+            if (event == Lifecycle.Event.ON_RESUME) {
+                onForegroundChange(true)
+                translation?.refreshAvailability()
+                speech.prepare(warmups)
+            }
+        }
+        lifecycle.lifecycle.addObserver(observer)
+        onDispose {
+            lifecycle.lifecycle.removeObserver(observer)
+            chat.composerActivity(peer, false)
+            chat.visibleMessages(peer, emptyList(), emptyList())
+        }
+    }
+    DisposableEffect(speech) { onDispose { speech.close() } }
+}
+
+@Composable
+internal fun DirectVisibleMessageReporter(
+    chat: ChatSession,
+    peer: UUID,
+    list: LazyListState,
+    messages: () -> List<ChatItem>,
+    foreground: Boolean,
+    overlayOpen: Boolean,
+    messageTextInset: Int,
+) {
+    LaunchedEffect(chat, peer, foreground, overlayOpen) {
+        try {
+            snapshotFlow {
+                val layout = list.layoutInfo
+                if (!foreground || overlayOpen) emptyList<ChatItem>()
+                else {
+                    val visibleKeys =
+                        layout.visibleItemsInfo
+                            .filter { row ->
+                                val overlap =
+                                    minOf(row.offset + row.size, layout.viewportEndOffset) -
+                                        maxOf(row.offset, layout.viewportStartOffset)
+                                overlap >= minOf(row.size, messageTextInset * 2 + 24)
+                            }
+                            .map { it.key }
+                            .toSet()
+                    messages().filter { it.id in visibleKeys && it.state != "imported" }
+                }
+            }
+                .collect { visible ->
+                    chat.visibleMessages(
+                        peer,
+                        visible.filter { !it.outgoing }.take(64).map { it.id },
+                        visible
+                            .filter {
+                                it.outgoing && it.state in setOf("accepted", "delivered", "read")
+                            }
+                            .take(64)
+                            .map { it.id },
+                    )
+                }
+        } finally {
+            chat.visibleMessages(peer, emptyList(), emptyList())
+        }
+    }
 }

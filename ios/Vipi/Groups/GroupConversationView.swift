@@ -34,10 +34,12 @@ struct GroupConversationView: View {
     @State private var conversationActive = false
     @State private var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
     @State private var notificationTask: Task<Void, Never>?
+    @State private var restoreNotificationFocus = false
     private var group: GroupSnapshot? { groups.snapshot(groupID) }
     private var messages: [GroupMessage] { groups.messages(groupID) }
+    private var isActiveMember: Bool { groups.isActive(groupID) && group?.role(for: groups.account) != nil }
     private var hasReceivedMessages: Bool {
-        messages.contains { $0.delivery == .received && $0.sender != groups.account }
+        isActiveMember && messages.contains { $0.delivery == .received && $0.sender != groups.account }
     }
     @State private var headerViewport: CGFloat = 0
     private var conversationRef: ConversationRef { .group(groupID) }
@@ -165,6 +167,13 @@ struct GroupConversationView: View {
             .onChange(of: hasReceivedMessages, initial: true) { _, received in
                 if received { offerGroupNotifications(trigger: .receivedMessage) }
             }
+            .onChange(of: isActiveMember) { _, active in
+                if !active {
+                    notificationTask?.cancel()
+                    notificationTask = nil
+                    notificationPrompt = nil
+                }
+            }
             .task(id: languageSelection.target) {
                 autoplay.stop(speech: speech)
                 speech.close()
@@ -195,6 +204,10 @@ struct GroupConversationView: View {
                     autoplay.stop(speech: speech)
                     speech.stop()
                 } else {
+                    if restoreNotificationFocus {
+                        composing = true
+                        restoreNotificationFocus = false
+                    }
                     groups.markRead(groupID, visible: visibleMessages)
                     Task {
                         await PushNotifications.shared.refresh()
@@ -207,6 +220,7 @@ struct GroupConversationView: View {
                 notificationTask?.cancel()
                 notificationTask = nil
                 notificationPrompt = nil
+                restoreNotificationFocus = false
                 if let arrivalObserver { groups.removeObserver(arrivalObserver) }
                 arrivalObserver = nil
                 autoplay.stop(speech: speech)
@@ -351,11 +365,16 @@ struct GroupConversationView: View {
         }
     }
     private func offerGroupNotifications(trigger: NotificationPromptCoordinator.ConversationTrigger) {
-        guard notificationPrompt == nil else { return }
+        guard isActiveMember, notificationPrompt == nil else { return }
         notificationTask?.cancel()
         notificationTask = Task { @MainActor in
+            if trigger == .receivedMessage {
+                try? await Task.sleep(for: .milliseconds(550))
+                guard !Task.isCancelled, !scrolling else { return }
+            }
             await PushNotifications.shared.refresh()
-            guard !Task.isCancelled, conversationActive, scenePhase == .active else { return }
+            guard !Task.isCancelled, conversationActive, scenePhase == .active, isActiveMember else { return }
+            if trigger == .receivedMessage, scrolling { return }
             let notifications = PushNotifications.shared
             guard NotificationPromptCoordinator.shared.canShowConversationPrompt(notifications: notifications)
             else { return }
@@ -373,8 +392,14 @@ struct GroupConversationView: View {
         if notifications.authorization == .denied {
             openNotificationSettings(using: openURL)
         } else {
+            restoreNotificationFocus = composing
             notificationTask = Task { @MainActor in
                 await notifications.enable()
+                guard !Task.isCancelled, conversationActive else { return }
+                if scenePhase == .active, restoreNotificationFocus {
+                    composing = true
+                    restoreNotificationFocus = false
+                }
             }
         }
     }
