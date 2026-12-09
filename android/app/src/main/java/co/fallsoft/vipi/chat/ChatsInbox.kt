@@ -1,6 +1,9 @@
 package co.fallsoft.vipi.chat
 
+import android.content.Intent
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -9,20 +12,25 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Forum
+import androidx.compose.material.icons.outlined.PersonAdd
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FabPosition
@@ -48,6 +56,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -69,6 +78,7 @@ import co.fallsoft.vipi.ui.ConversationWaterScene
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -123,6 +133,31 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
     val newChat = { model.navigate(Screen.NEW_CHAT) }
     val canCompose =
         ready && !needsRecovery && !needsSignIn && chat.userID == model.authentication.userID
+    val canInvite = canCompose && chat.profile != null
+    val inviteTitle = stringResource(R.string.nav_invite)
+    var inviteBusy by remember { mutableStateOf(false) }
+    var inviteError by remember { mutableStateOf(false) }
+    fun shareInvite() {
+        if (inviteBusy || !canInvite) return
+        inviteBusy = true
+        scope.launch {
+            try {
+                val text = model.personalInvitationText(context)
+                val intent =
+                    Intent(Intent.ACTION_SEND)
+                        .setType("text/plain")
+                        .putExtra(Intent.EXTRA_TEXT, text)
+                context.startActivity(Intent.createChooser(intent, inviteTitle))
+                inviteError = false
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                inviteError = true
+            } finally {
+                inviteBusy = false
+            }
+        }
+    }
     val newChatLabel = stringResource(R.string.nav_new_chat)
     // The action belongs to the conversation pane on expanded/folded widths.
     // The outer canvas still covers the complete edge-to-edge window.
@@ -310,6 +345,15 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                             }
                                     }
                                 }
+                                if (canInvite) {
+                                    item("inbox-invite") {
+                                        InboxInviteCard(
+                                            busy = inviteBusy,
+                                            error = inviteError,
+                                            onInvite = ::shareInvite,
+                                        )
+                                    }
+                                }
                             } else if (model.authentication.userID == null)
                                 item("account") {
                                     InboxSignedOutPrompt(model) { accountSheet = true }
@@ -319,6 +363,10 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                     InboxEmptyPrompt(
                                         model,
                                         canCompose = canCompose,
+                                        canInvite = canInvite,
+                                        inviteBusy = inviteBusy,
+                                        inviteError = inviteError,
+                                        onInvite = ::shareInvite,
                                         ready = ready,
                                         newChatLabel = newChatLabel,
                                         onNewChat = newChat,
@@ -415,9 +463,74 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.InboxSignedOutPrompt(
 }
 
 @Composable
+private fun InboxInviteCard(busy: Boolean, error: Boolean, onInvite: () -> Unit) {
+    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
+        Surface(
+            shape = RoundedCornerShape(18.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerLow,
+            border =
+                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
+            modifier =
+                Modifier.fillMaxWidth()
+                    .testTag("inbox-invite-card")
+                    .clickable(enabled = !busy, role = Role.Button, onClick = onInvite),
+        ) {
+            Row(
+                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
+                    Icon(
+                        Icons.Outlined.PersonAdd,
+                        null,
+                        Modifier.padding(10.dp).size(22.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text(
+                        stringResource(R.string.nav_invite),
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    Text(
+                        stringResource(R.string.inbox_invite_subtitle),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+                if (busy) {
+                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                } else {
+                    Icon(
+                        Icons.Outlined.Share,
+                        null,
+                        Modifier.size(20.dp),
+                        tint = MaterialTheme.colorScheme.primary,
+                    )
+                }
+            }
+        }
+        if (error) {
+            Text(
+                stringResource(R.string.invitation_share_failed),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                modifier = Modifier.padding(top = 6.dp, start = 4.dp),
+            )
+        }
+    }
+}
+
+@Composable
 private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
     model: VipiModel,
     canCompose: Boolean,
+    canInvite: Boolean,
+    inviteBusy: Boolean,
+    inviteError: Boolean,
+    onInvite: () -> Unit,
     ready: Boolean,
     newChatLabel: String,
     onNewChat: () -> Unit,
@@ -449,6 +562,35 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
             textAlign = TextAlign.Center,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        if (canInvite) {
+            Spacer(Modifier.height(20.dp))
+            Button(
+                onClick = onInvite,
+                enabled = !inviteBusy,
+                shape = RoundedCornerShape(18.dp),
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .widthIn(max = 320.dp)
+                        .heightIn(min = 52.dp)
+                        .testTag("inbox-invite-friend"),
+            ) {
+                Icon(Icons.Outlined.PersonAdd, null, Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
+                Text(
+                    stringResource(R.string.nav_invite),
+                    style = MaterialTheme.typography.titleMedium,
+                )
+            }
+            if (inviteError) {
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    stringResource(R.string.invitation_share_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                    textAlign = TextAlign.Center,
+                )
+            }
+        }
         if (!canCompose) Spacer(Modifier.height(16.dp))
         if (!canCompose)
             Button(

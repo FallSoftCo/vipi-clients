@@ -45,6 +45,13 @@
     <string name="mambo_download_selection">Choosing a practice language starts its chat download. Continue uses the languages shown.</string>
     <string name="mambo_downloading_wifi">Waiting for Wi-Fi…</string>
     <string name="mambo_encryption">Every chat is end-to-end encrypted with Signal Protocol. We can’t read them, and we don’t sell your data.</string>
+    <string name="mambo_notifications_heading" formatted="false">Know when friends reply</string>
+    <string name="mambo_notifications_detail" formatted="false">Turn on notifications so new messages reach you even when Vipi is closed. Previews stay private on your lock screen.</string>
+    <string name="mambo_notifications_turn_on" formatted="false">Turn on notifications</string>
+    <string name="mambo_notifications_enabled" formatted="false">Notifications are on</string>
+    <string name="mambo_notifications_denied" formatted="false">Notifications are off. You can turn them on anytime in Settings.</string>
+    <string name="mambo_notifications_privacy_note" formatted="false">You can hide previews or turn alerts off anytime in Settings.</string>
+    <string name="inbox_invite_subtitle" formatted="false">Share your personal link—friends can text in their own language while Vipi translates on your phone.</string>
     <string name="mambo_heading" translatable="false">Mambo Vipi</string>
     <string name="mambo_i_speak">I speak</string>
     <string name="mambo_im_learning">I’m learning</string>

@@ -100,7 +100,7 @@ import UIKit
         app.buttons["mambo-continue"].tap()
         XCTAssertTrue(app.staticTexts["mambo-preview-title"].waitForExistence(timeout: 20))
         app.buttons["mambo-continue"].tap()
-        XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.staticTexts["mambo-notifications-title"].waitForExistence(timeout: 10))
         app.buttons["mambo-start"].tap()
         let terms = app.switches["mambo-terms"]
         XCTAssertTrue(terms.waitForExistence(timeout: 10))

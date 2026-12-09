@@ -181,6 +181,42 @@ private struct VisibleHomeMessagePreview: View {
     }
 }
 
+struct HomeInviteCard: View {
+    let action: () -> Void
+    var body: some View {
+        Button(action: action) {
+            HStack(spacing: 14) {
+                Image(systemName: "person.badge.plus")
+                    .font(.title3.weight(.semibold))
+                    .foregroundStyle(VipiDesign.highlight)
+                    .frame(width: 42, height: 42)
+                    .background(VipiDesign.highlight.opacity(0.14), in: Circle())
+                    .accessibilityHidden(true)
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Invite a friend")
+                        .font(.subheadline.weight(.semibold))
+                        .foregroundStyle(VipiDesign.ink)
+                    Text("Share your personal link—friends can text in their own language while Vipi translates on your phone.")
+                        .font(.footnote)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                Spacer(minLength: 4)
+                Image(systemName: "square.and.arrow.up")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VipiDesign.highlight)
+                    .accessibilityHidden(true)
+            }
+            .padding(14)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+            .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityIdentifier("inbox-invite-card")
+    }
+}
+
 extension ChatSession {
     var groupComposeSession: GroupsSession? {
         guard ready, !needsReauthentication, translationOwner != nil else { return nil }

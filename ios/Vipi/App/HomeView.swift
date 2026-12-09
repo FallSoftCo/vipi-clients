@@ -61,6 +61,7 @@ struct HomeView: View {
     @State private var joiningGroupByLink = false
     @State private var showingSettings = false
     @State private var showingInvite = false
+    @State private var showingFriendInvite = false
     @State private var showingAccount = false
     @State private var composeLabelWidth: CGFloat = 44
     @State private var path: [HomeDestination] = []
@@ -176,6 +177,9 @@ struct HomeView: View {
                                     }.buttonStyle(.plain).accessibilityIdentifier(conversation.accessibilityID)
                                 }
                             }
+                            if chat.ready, chat.profile != nil {
+                                HomeInviteCard { showingFriendInvite = true }
+                            }
                         } else if chat == nil && state.guestMode {
                             VStack(alignment: .center, spacing: 20) {
                                 Image(systemName: "lock.shield").font(.system(size: 40)).foregroundStyle(
@@ -210,6 +214,18 @@ struct HomeView: View {
                                     Text("Your friend can write in their own language—Vipi translates on your phone.")
                                         .font(.body).foregroundStyle(VipiDesign.secondary)
                                         .fixedSize(horizontal: false, vertical: true)
+                                }
+                                if let chat, chat.ready, chat.profile != nil {
+                                    Button {
+                                        showingFriendInvite = true
+                                    } label: {
+                                        Label("Invite a friend", systemImage: "person.badge.plus")
+                                            .font(.body.weight(.semibold))
+                                            .frame(maxWidth: 280, minHeight: 48)
+                                    }
+                                    .buttonStyle(.borderedProminent)
+                                    .foregroundStyle(VipiDesign.onHighlight)
+                                    .accessibilityIdentifier("inbox-invite-friend")
                                 }
                             }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 60)
                         }
@@ -314,6 +330,11 @@ struct HomeView: View {
                     }
                     showingInvite = false
                     path.append(.friend(peer))
+                }
+            }
+            .sheet(isPresented: $showingFriendInvite) {
+                if let chat, let profile = chat.profile {
+                    FriendInviteView(chat: chat, username: profile.username).id(profile.id)
                 }
             }
             .sheet(isPresented: $showingAccount) { OnboardingAccountSheet() }

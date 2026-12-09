@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.app
 
-import android.content.Intent
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
@@ -9,10 +8,8 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.Anchor
 import androidx.compose.material.icons.outlined.ExpandMore
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Waves
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
@@ -46,7 +43,6 @@ import co.fallsoft.vipi.ui.PrimaryButton
 import co.fallsoft.vipi.ui.VipiMark
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
 import co.fallsoft.vipi.ui.rememberWaterClock
-import kotlinx.coroutines.launch
 
 internal const val VIPI_HOME_URL = "https://mambovipi.app"
 
@@ -61,7 +57,7 @@ private enum class OnboardingPage {
     NAME,
     LANGUAGES,
     PREVIEW,
-    INVITE,
+    NOTIFICATIONS,
 }
 
 @Composable
@@ -122,14 +118,13 @@ internal fun MamboOnboarding(model: VipiModel) {
                             onModeChange = { previewMode = it },
                             onContinue = { page++ },
                         )
-                    OnboardingPage.INVITE ->
-                        MamboInvite(
-                            model = model,
+                    OnboardingPage.NOTIFICATIONS ->
+                        MamboNotificationsPage(
                             onFinish = {
                                 if (model.authentication.userID != null || model.replayingGuide)
                                     model.finishGuide()
                                 else accountSheet = true
-                            },
+                            }
                         )
                 }
             }
@@ -178,7 +173,7 @@ private fun OnboardingHeader(page: Int, pageCount: Int, showBack: Boolean, onBac
 }
 
 @Composable
-private fun OnboardingCopy(
+internal fun OnboardingCopy(
     title: String,
     detail: String,
     titleSize: TextUnit = 36.sp,
@@ -496,90 +491,6 @@ internal fun TourDownloadStatus(model: VipiModel) {
             TextButton(onClick = { model.confirmTourLanguages(retry = true) }) {
                 Text(stringResource(R.string.try_again))
             }
-    }
-}
-
-@Composable
-private fun MamboInvite(model: VipiModel, onFinish: () -> Unit) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    var busy by remember { mutableStateOf(false) }
-    var shareError by remember { mutableStateOf(false) }
-    fun share() {
-        if (busy) return
-        busy = true
-        scope.launch {
-            try {
-                val text = model.onboardingInvitationText(context)
-                val send =
-                    Intent(Intent.ACTION_SEND)
-                        .setType("text/plain")
-                        .putExtra(Intent.EXTRA_TEXT, text)
-                context.startActivity(
-                    Intent.createChooser(send, context.getString(R.string.mambo_share))
-                )
-                shareError = false
-            } catch (cancelled: kotlinx.coroutines.CancellationException) {
-                throw cancelled
-            } catch (_: Exception) {
-                shareError = true
-            } finally {
-                busy = false
-            }
-        }
-    }
-    Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(28.dp),
-        ) {
-            Spacer(Modifier.height(8.dp))
-            OnboardingCopy(
-                stringResource(R.string.mambo_invite_heading),
-                stringResource(R.string.mambo_invite_detail),
-                titleTag = "mambo-invite-title",
-            )
-            Text(
-                stringResource(R.string.mambo_encryption),
-                fontSize = 16.sp,
-                lineHeight = 24.sp,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
-            Spacer(Modifier.height(4.dp))
-        }
-        if (shareError)
-            Text(
-                stringResource(R.string.mambo_share_failed),
-                color = MaterialTheme.colorScheme.error,
-            )
-        Button(
-            onClick = ::share,
-            enabled = !busy,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("mambo-share"),
-            shape = RoundedCornerShape(18.dp),
-            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),
-        ) {
-            Icon(Icons.Outlined.Share, null, Modifier.size(20.dp))
-            Spacer(Modifier.width(10.dp))
-            Text(
-                stringResource(R.string.mambo_share),
-                fontSize = 17.sp,
-                fontWeight = FontWeight.SemiBold,
-            )
-        }
-        TextButton(
-            onClick = onFinish,
-            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-start"),
-        ) {
-            Text(
-                stringResource(R.string.mambo_start),
-                fontSize = 16.sp,
-                fontWeight = FontWeight.Medium,
-            )
-            Spacer(Modifier.width(8.dp))
-            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp))
-        }
-        Spacer(Modifier.height(10.dp))
     }
 }
 

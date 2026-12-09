@@ -57,10 +57,9 @@ final class ImmersionTutorialTests: XCTestCase {
         }
 
         tapContinue(app)
-        XCTAssertTrue(app.staticTexts["mambo-invite-title"].waitForExistence(timeout: 10))
-        XCTAssertTrue(app.buttons["mambo-share"].exists)
+        XCTAssertTrue(app.staticTexts["mambo-notifications-title"].waitForExistence(timeout: 10))
         XCTAssertTrue(app.buttons["mambo-start"].exists)
-        capture("ios-mambo-05-invite", app: app)
+        capture("ios-mambo-05-notifications", app: app)
 
         app.buttons["mambo-start"].tap()
         XCTAssertTrue(app.switches["mambo-terms"].waitForExistence(timeout: 10))
@@ -88,7 +87,7 @@ final class ImmersionTutorialTests: XCTestCase {
         XCTAssertTrue(
             app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "سواحيلية")).firstMatch.exists)
         capture("ios-mambo-arabic-largest", app: app)
-        for page in ["mambo-languages-title", "mambo-preview-title", "mambo-invite-title"] {
+        for page in ["mambo-languages-title", "mambo-preview-title", "mambo-notifications-title"] {
             tapContinue(app)
             XCTAssertTrue(app.staticTexts[page].waitForExistence(timeout: 10))
         }

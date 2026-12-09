@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 enum MamboOnboardingCopy {
     static let homeURL = "https://mambovipi.app"
@@ -8,7 +9,7 @@ enum MamboOnboardingCopy {
 }
 
 private enum MamboPage: Int, CaseIterable {
-    case name, languages, preview, invite
+    case name, languages, preview, notifications
 }
 
 private enum MamboLanguagePicker: String, Identifiable {
@@ -21,14 +22,13 @@ struct OnboardingView: View {
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
     @State private var page = MamboPage.name.rawValue
     @State private var previewMode: ImmersionMode = .incremental
     @State private var picker: MamboLanguagePicker?
     @State private var pendingLanguageSelection = false
     @State private var accountSheet = false
-    @State private var outgoingInvite: InviteDraft?
-    @State private var creatingInvite = false
-    @State private var inviteFailed = false
 
     private var pair: TranslationPair { .init(source: state.knownLanguage, target: state.targetLanguage) }
     private var current: MamboPage { MamboPage(rawValue: page) ?? .name }
@@ -48,7 +48,7 @@ struct OnboardingView: View {
                     case .name: namePage
                     case .languages: languagesPage
                     case .preview: previewPage
-                    case .invite: invitePage
+                    case .notifications: notificationsPage
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
@@ -216,57 +216,78 @@ struct OnboardingView: View {
         beginLanguageDownload()
     }
 
-    private var invitePage: some View {
-        fullPage {
+    private var notificationsPage: some View {
+        let notifications = PushNotifications.shared
+        return fullPage {
             onboardingCopy(
-                "Invite a friend",
-                "Invite any friend—even if they only text in their own language, Vipi translates their replies on your phone.",
-                titleIdentifier: "mambo-invite-title")
+                "Know when friends reply",
+                "Turn on notifications so new messages reach you even when Vipi is closed. Previews stay private on your lock screen.",
+                titleIdentifier: "mambo-notifications-title")
+            HStack(spacing: 14) {
+                VipiMark(size: 36, accessibleName: "Vipi")
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Maya").font(.subheadline.weight(.semibold)).foregroundStyle(VipiDesign.ink)
+                    Text("Coffee at six?").font(.subheadline).foregroundStyle(VipiDesign.secondary)
+                }
+                Spacer(minLength: 0)
+            }
+            .padding(16)
+            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+            if notifications.canShowAlerts {
+                Label("Notifications are on", systemImage: "checkmark.circle")
+                    .font(.subheadline.weight(.medium))
+                    .foregroundStyle(VipiDesign.highlight)
+                    .accessibilityIdentifier("mambo-notifications-enabled")
+            } else if let notice = notifications.notice {
+                Text(notice)
+                    .font(.subheadline)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
             Text(
-                "Every chat—friend or group—is end-to-end encrypted with Signal Protocol. We can’t read them, and we don’t sell your data."
+                "You can hide previews or turn alerts off anytime in Settings. Every chat—friend or group—is end-to-end encrypted with Signal Protocol."
             )
             .font(.subheadline)
             .foregroundStyle(VipiDesign.secondary)
             .fixedSize(horizontal: false, vertical: true)
             Spacer(minLength: 20)
-            Button {
-                creatingInvite = true
-                inviteFailed = false
-                Task {
-                    defer { creatingInvite = false }
-                    do {
-                        let url = try await state.invitations.createDraftLink()
-                        outgoingInvite = .make(
-                            channel: .share,
-                            body: String(
-                                localized:
-                                    "Chat with me on Vipi—just text in your own language and I’ll read it in my practice language."
-                            ) + "\n" + url.absoluteString)
-                    } catch let error as ServiceFailure where error.status == 404 || error.status == 503 {
-                        outgoingInvite = .make(channel: .share, body: MamboOnboardingCopy.shareMessage)
-                    } catch {
-                        inviteFailed = true
+            if notifications.canShowAlerts {
+                PrimaryButton(title: "Start using Vipi") { start() }
+                    .accessibilityIdentifier("mambo-start")
+            } else if notifications.authorization == .denied {
+                PrimaryButton(title: "Notification settings") {
+                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                }
+                .accessibilityIdentifier("mambo-notification-settings")
+                Button("Not now") { start() }
+                    .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
+                    .accessibilityIdentifier("mambo-start")
+            } else {
+                Button {
+                    Task {
+                        await notifications.enable()
+                        if notifications.canShowAlerts { start() }
                     }
+                } label: {
+                    HStack(spacing: 10) {
+                        Image(systemName: "bell.badge").font(.body.weight(.semibold))
+                        Text("Turn on notifications").font(.body.weight(.semibold))
+                    }
+                    .foregroundStyle(VipiDesign.onHighlight)
+                    .frame(maxWidth: .infinity, minHeight: 54).contentShape(Rectangle())
+                    .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 16))
                 }
-            } label: {
-                HStack(spacing: 10) {
-                    Image(systemName: "square.and.arrow.up").font(.body.weight(.semibold))
-                    Text("Invite a friend").font(.body.weight(.semibold))
-                }
-                .foregroundStyle(VipiDesign.onHighlight)
-                .frame(maxWidth: .infinity, minHeight: 54).contentShape(Rectangle())
-                .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 16))
+                .buttonStyle(.plain)
+                .disabled(notifications.busy)
+                .accessibilityIdentifier("mambo-enable-notifications")
+                Button("Not now") { start() }
+                    .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
+                    .accessibilityIdentifier("mambo-start")
             }
-            .buttonStyle(.plain)
-            .disabled(creatingInvite)
-            .accessibilityIdentifier("mambo-share")
-            .sheet(item: $outgoingInvite) { draft in SystemInviteComposer(draft: draft) }
-            if inviteFailed {
-                Text("Couldn’t create an invitation. Try again.").font(.footnote)
-            }
-            Button("Start using Vipi") { start() }
-                .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
-                .accessibilityIdentifier("mambo-start")
+        }
+        .task { await notifications.refresh() }
+        .onChange(of: scenePhase) { _, phase in
+            if phase == .active { Task { await notifications.refresh() } }
         }
     }
 
