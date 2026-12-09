@@ -226,6 +226,7 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                     )
                     if (
                         !showingFeedbackSurvey &&
+                            requestThreads.isEmpty() &&
                             model.notificationPrompts.shouldShowPopulatedInboxPrompt(
                                 signedInReady = canCompose,
                                 hasConversations = rows.isNotEmpty(),
@@ -609,7 +610,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
                 onPermissionChanged = model::notificationPermissionChanged,
                 modifier = Modifier.widthIn(max = 380.dp),
             )
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(20.dp))
         }
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
             Icon(
