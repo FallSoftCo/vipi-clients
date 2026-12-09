@@ -110,6 +110,7 @@ struct MessageRequestsSheet: View {
 private struct MessageRequestSheetRow: View {
     let chat: ChatSession
     let thread: ChatThread
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var previewText: String {
         guard let latest = thread.latest else { return String(localized: "New message request") }
@@ -143,13 +144,22 @@ private struct MessageRequestSheetRow: View {
                     Text(verbatim: name)
                         .font(.body.weight(thread.unread > 0 ? .semibold : .medium))
                         .foregroundStyle(VipiDesign.ink)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
+                        .layoutPriority(1)
                     Spacer(minLength: 0)
-                    if let dateText {
+                    if !typeSize.isAccessibilitySize, let dateText {
                         Text(dateText)
                             .font(.caption)
                             .foregroundStyle(VipiDesign.secondary)
+                            .lineLimit(1)
+                            .fixedSize()
                     }
+                }
+                if typeSize.isAccessibilitySize, let dateText {
+                    Text(dateText)
+                        .font(.caption)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .lineLimit(1)
                 }
                 if let handle, !handle.isEmpty {
                     Text(verbatim: "@" + handle)
@@ -161,7 +171,7 @@ private struct MessageRequestSheetRow: View {
                     Text(verbatim: previewText)
                         .font(.subheadline)
                         .foregroundStyle(VipiDesign.secondary)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if thread.unread > 0 {
                         Text(thread.unread.formatted())
@@ -171,6 +181,8 @@ private struct MessageRequestSheetRow: View {
                             .padding(.horizontal, 6)
                             .frame(minWidth: 20, minHeight: 20)
                             .background(VipiDesign.highlight, in: Capsule())
+                            .fixedSize()
+                            .accessibilityLabel(String(localized: "\(thread.unread) unread messages"))
                     }
                 }
             }
@@ -249,9 +261,14 @@ struct MessageRequestMediaPlaceholder: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             if let onAccept {
-                Button("Accept to view", action: onAccept)
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(VipiDesign.highlight)
+                Button(action: onAccept) {
+                    Text("Accept to view")
+                        .font(.footnote.weight(.semibold))
+                        .foregroundStyle(VipiDesign.highlight)
+                        .frame(minHeight: 44, alignment: .leading)
+                        .contentShape(Rectangle())
+                }
+                .buttonStyle(.plain)
             }
         }
         .padding(.horizontal, 12)
@@ -268,34 +285,49 @@ struct MessageRequestDecisionBar: View {
     let onBlock: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
-    @ViewBuilder private var actionButtons: some View {
+    private var blockButton: some View {
         Button(role: .destructive, action: onBlock) {
             Text("Block")
                 .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.bordered)
         .disabled(busy)
         .accessibilityIdentifier("message-request-block")
+    }
 
+    private var deleteButton: some View {
         Button(action: onDelete) {
             Text("Delete")
                 .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.bordered)
         .disabled(busy)
         .accessibilityIdentifier("message-request-delete")
+    }
 
+    private var acceptButton: some View {
         Button(action: onAccept) {
             Text("Accept")
                 .font(.subheadline.weight(.semibold))
+                .lineLimit(1)
                 .frame(maxWidth: .infinity, minHeight: 44)
         }
         .buttonStyle(.borderedProminent)
         .foregroundStyle(VipiDesign.onHighlight)
         .disabled(busy)
         .accessibilityIdentifier("message-request-accept")
+    }
+
+    private var stackedButtons: some View {
+        VStack(spacing: 8) {
+            acceptButton
+            deleteButton
+            blockButton
+        }
     }
 
     var body: some View {
@@ -305,10 +337,17 @@ struct MessageRequestDecisionBar: View {
                 .foregroundStyle(VipiDesign.secondary)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-            if typeSize.isAccessibilitySize {
-                VStack(spacing: 8) { actionButtons }
+            if typeSize >= .xxLarge {
+                stackedButtons
             } else {
-                HStack(spacing: 8) { actionButtons }
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 8) {
+                        blockButton
+                        deleteButton
+                        acceptButton
+                    }
+                    stackedButtons
+                }
             }
         }
         .padding(.horizontal, 14)
@@ -414,8 +453,8 @@ struct BlockMessageRequestSheet: View {
                     peer,
                     reportMessage: alsoReport ? reportableMessage : nil,
                     reportReason: alsoReport ? reason : nil)
-                dismiss()
                 onBlocked()
+                dismiss()
             } catch is CancellationError {
                 return
             } catch {

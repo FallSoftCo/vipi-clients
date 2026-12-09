@@ -380,7 +380,10 @@ final class MessageJournal {
 
     func applyStatusInTransaction(_ id: UUID, state: String) throws {
         guard ["accepted", "delivered", "failed", "expired"].contains(state) else { throw Failure.invalidMessage }
-        guard let bytes = try vault.get("outgoing", key(id)) else { throw Failure.missingMessage }
+        guard let bytes = try vault.get("outgoing", key(id)) else {
+            try vault.remove("pending", key(id))
+            return
+        }
         var saved = try decoder.decode(StoredChat.self, from: bytes)
         if saved.state == "read" || saved.state == "delivered"
             || (state != "delivered" && ["failed", "expired", "cancelled"].contains(saved.state))

@@ -102,17 +102,20 @@ extension FriendConversationView {
                         highlighted: highlightedMessage == item.id,
                         onBubbleFrame: { frame in
                             state.chatReading.setBubbleFrame(frame, for: item.id.uuidString)
-                            state.chatReading.registerBubbleAction(
-                                .init(id: item.id, frame: frame, outgoing: item.outgoing) {
-                                    selectedActions = item.id
-                                })
+                            if !isMessageRequest {
+                                state.chatReading.registerBubbleAction(
+                                    .init(id: item.id, frame: frame, outgoing: item.outgoing) {
+                                        selectedActions = item.id
+                                    })
+                            }
                         },
                         topOuterBadge: reactionEntries.contains { $0.emoji != nil }
                             ? AnyView(
                                 AppliedReactionsBadge(
                                     targetID: item.id, account: chat.profile?.id ?? UUID(),
-                                    entries: reactionEntries, allowReaction: allowReaction, name: authorName,
-                                    onOpenBar: { selectedActions = item.id })) : nil
+                                    entries: reactionEntries, allowReaction: !isMessageRequest && allowReaction,
+                                    name: authorName,
+                                    onOpenBar: { if !isMessageRequest { selectedActions = item.id } })) : nil
                     ) {
                         BubbleFooterColumnLayout(outgoing: item.outgoing, spacing: 2) {
                             if let reply = item.features?.reply {
@@ -130,8 +133,12 @@ extension FriendConversationView {
                                         }
                                     }
                                 }
-                                ForEach(item.attachments.filter { $0.kind == .voice || $0.kind == .video }, id: \.id) {
-                                    attachment in
+                                ForEach(
+                                    item.attachments.filter {
+                                        $0.kind == .voice || $0.kind == .video
+                                            || (isMessageRequest && $0.kind == .file)
+                                    }, id: \.id
+                                ) { attachment in
                                     if isMessageRequest {
                                         MessageRequestMediaPlaceholder(
                                             kind: attachment.kind, onAccept: acceptMessageRequest)

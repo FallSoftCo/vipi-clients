@@ -85,7 +85,7 @@ private fun ChatSession.createActivityEvents(store: MessageVault, initialCore: M
                 !needsReauthentication &&
                 peer !in blockedPeers &&
                 peer !in peersNeedingRecovery &&
-                !isMessageRequestLive(peer)
+                isTrustedLive(peer)
         },
         { peer, action, payload ->
             if (action == "receipts") {

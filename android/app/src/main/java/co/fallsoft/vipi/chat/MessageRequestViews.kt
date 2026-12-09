@@ -6,6 +6,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -53,6 +54,7 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -133,6 +135,7 @@ internal fun MessageRequestsBanner(
                     ) {
                         Text(
                             stringResource(R.string.message_requests_title),
+                            Modifier.weight(1f, fill = false),
                             style = MaterialTheme.typography.titleSmall,
                             fontWeight = FontWeight.SemiBold,
                             maxLines = 1,
@@ -315,13 +318,12 @@ private fun MessageRequestSheetRow(
                 )
                 if (thread.unread > 0) {
                     val count = NumberFormat.getIntegerInstance(locale).format(thread.unread)
+                    val unreadLabel =
+                        pluralStringResource(R.plurals.inbox_unread, thread.unread, count)
                     Surface(
                         shape = CircleShape,
                         color = MaterialTheme.colorScheme.primary,
-                        modifier =
-                            Modifier.semantics {
-                                contentDescription = "$count"
-                            },
+                        modifier = Modifier.semantics { contentDescription = unreadLabel },
                     ) {
                         Box(
                             Modifier.defaultMinSize(minWidth = 20.dp, minHeight = 20.dp)
@@ -425,8 +427,8 @@ internal fun MessageRequestMediaPlaceholder(
             if (onAccept != null) {
                 TextButton(
                     onClick = onAccept,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
-                    modifier = Modifier.heightIn(min = 36.dp),
+                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
+                    modifier = Modifier.heightIn(min = 48.dp),
                 ) {
                     Text(
                         stringResource(R.string.message_request_accept_to_view),
@@ -445,7 +447,7 @@ internal fun MessageRequestDecisionBar(
     onDelete: () -> Unit,
     onBlock: () -> Unit,
 ) {
-    val largeText = LocalDensity.current.fontScale >= 1.5f
+    val fontScale = LocalDensity.current.fontScale
     Column(
         Modifier.fillMaxWidth()
             .background(MaterialTheme.colorScheme.background)
@@ -465,101 +467,110 @@ internal fun MessageRequestDecisionBar(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            if (largeText) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Button(
-                        onClick = onAccept,
-                        enabled = !busy,
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("message-request-accept"),
-                    ) {
-                        Text(stringResource(R.string.message_request_accept_action))
+            BoxWithConstraints(Modifier.fillMaxWidth()) {
+                val stacked = fontScale >= 1.3f || maxWidth < 380.dp
+                if (stacked) {
+                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                        Button(
+                            onClick = onAccept,
+                            enabled = !busy,
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-request-accept"),
+                        ) {
+                            Text(stringResource(R.string.message_request_accept_action))
+                        }
+                        FilledTonalButton(
+                            onClick = onDelete,
+                            enabled = !busy,
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-request-delete"),
+                        ) {
+                            Text(stringResource(R.string.message_request_delete_action))
+                        }
+                        OutlinedButton(
+                            onClick = onBlock,
+                            enabled = !busy,
+                            colors =
+                                ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error
+                                ),
+                            border =
+                                BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.error.copy(alpha = 0.55f),
+                                ),
+                            modifier =
+                                Modifier.fillMaxWidth()
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-request-block"),
+                        ) {
+                            Text(stringResource(R.string.chat_block_action))
+                        }
                     }
-                    FilledTonalButton(
-                        onClick = onDelete,
-                        enabled = !busy,
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("message-request-delete"),
+                } else {
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Text(stringResource(R.string.message_request_delete_action))
-                    }
-                    OutlinedButton(
-                        onClick = onBlock,
-                        enabled = !busy,
-                        colors =
-                            ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            ),
-                        border =
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
-                        modifier =
-                            Modifier.fillMaxWidth()
-                                .heightIn(min = 48.dp)
-                                .testTag("message-request-block"),
-                    ) {
-                        Text(stringResource(R.string.chat_block_action))
-                    }
-                }
-            } else {
-                Row(
-                    Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    OutlinedButton(
-                        onClick = onBlock,
-                        enabled = !busy,
-                        colors =
-                            ButtonDefaults.outlinedButtonColors(
-                                contentColor = MaterialTheme.colorScheme.error
-                            ),
-                        border =
-                            BorderStroke(1.dp, MaterialTheme.colorScheme.error.copy(alpha = 0.55f)),
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        modifier =
-                            Modifier.weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("message-request-block"),
-                    ) {
-                        Text(
-                            stringResource(R.string.chat_block_action),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    FilledTonalButton(
-                        onClick = onDelete,
-                        enabled = !busy,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        modifier =
-                            Modifier.weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("message-request-delete"),
-                    ) {
-                        Text(
-                            stringResource(R.string.message_request_delete_action),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                    Button(
-                        onClick = onAccept,
-                        enabled = !busy,
-                        contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
-                        modifier =
-                            Modifier.weight(1f)
-                                .heightIn(min = 48.dp)
-                                .testTag("message-request-accept"),
-                    ) {
-                        Text(
-                            stringResource(R.string.message_request_accept_action),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        OutlinedButton(
+                            onClick = onBlock,
+                            enabled = !busy,
+                            colors =
+                                ButtonDefaults.outlinedButtonColors(
+                                    contentColor = MaterialTheme.colorScheme.error
+                                ),
+                            border =
+                                BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.error.copy(alpha = 0.55f),
+                                ),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier =
+                                Modifier.weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-request-block"),
+                        ) {
+                            Text(
+                                stringResource(R.string.chat_block_action),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = onDelete,
+                            enabled = !busy,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier =
+                                Modifier.weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-request-delete"),
+                        ) {
+                            Text(
+                                stringResource(R.string.message_request_delete_action),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                        Button(
+                            onClick = onAccept,
+                            enabled = !busy,
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+                            modifier =
+                                Modifier.weight(1f)
+                                    .heightIn(min = 48.dp)
+                                    .testTag("message-request-accept"),
+                        ) {
+                            Text(
+                                stringResource(R.string.message_request_accept_action),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
                 }
             }

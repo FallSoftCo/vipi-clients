@@ -105,6 +105,7 @@ class FriendDiscoveryDeviceTest {
                                 )
                             }
                             vault.put("blocked", hidden.toString(), byteArrayOf(1))
+                            vault.put("accepted-peer", service.peer.toString(), byteArrayOf(1))
                             val now = System.currentTimeMillis()
                             val envelope =
                                 ChatEnvelope(

@@ -191,6 +191,11 @@ internal object PushDelivery {
         }
     }
 
+    internal fun shouldPostMessageRequestAlert(
+        notificationPreviews: Boolean,
+        protectedStorageAvailable: Boolean,
+    ): Boolean = notificationPreviews && protectedStorageAvailable
+
     internal fun buildNotifications(
         context: Context,
         chat: ChatSession,
@@ -258,11 +263,20 @@ internal object PushDelivery {
                     .getOrNull() ?: continue
             val newDelivery = if (receipt.pending) mapOf(peer to receipt.id) else emptyMap()
             if (receipt.isMessageRequest) {
-                val requestBody =
-                    if (protectedStorageAvailable)
+                if (
+                    !shouldPostMessageRequestAlert(
+                        chat.notificationPreviews,
+                        protectedStorageAvailable,
+                    )
+                ) {
+                    hidden += peer
+                    hiddenDeliveries.putAll(newDelivery)
+                } else {
+                    val requestBody =
                         context.getString(R.string.notification_new_message_request_body)
-                    else null
-                alerts += Alert(tag(chat.userID, peer), build(peer, null, requestBody), newDelivery)
+                    alerts +=
+                        Alert(tag(chat.userID, peer), build(peer, null, requestBody), newDelivery)
+                }
                 continue
             }
             val body = if (name != null) receipt.preview else null

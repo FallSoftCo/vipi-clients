@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 #if !VIPI_NOTIFICATION_EXTENSION
 import UserNotifications
@@ -7,15 +8,16 @@ import UserNotifications
 /// atomic local thread deletion over `MessageVault`.
 /// Threading: Core vault operations execute synchronously inside `MessageVault`
 /// transactions; `ChatSession` helpers run on `@MainActor`.
-/// Security: Unaccepted peers fail closed for read receipts, typing indicators,
-/// media loading, and lock-screen previews; local deletion preserves Signal ratchet
-/// sessions and block records.
+/// Security: Untrusted peers fail closed for read receipts, typing indicators,
+/// sealed delivery receipts, media loading, avatars, and lock-screen previews; local
+/// deletion preserves Signal ratchet sessions, server-dequeue receipts, and blocks.
 enum MessageRequests {
     static let acceptedRecord = "accepted-peer"
 
     struct DeletedConversation: Sendable {
         let attachments: [AttachmentManifest]
         let removedMessages: Int
+        let removedMessageIDs: Set<UUID>
     }
 
     private struct ThreadSummaryProbe: Decodable {
@@ -70,7 +72,9 @@ enum MessageRequests {
         return false
     }
 
-    static func isTrustedInTransaction(_ vault: MessageVault, peer: UUID) throws -> Bool {
+    static func isTrustedInTransaction(
+        _ vault: MessageVault, peer: UUID, memoize: Bool = false
+    ) throws -> Bool {
         guard peer != vault.account else { return true }
         let peerKey = key(peer)
         if try vault.get(acceptedRecord, peerKey) != nil { return true }
@@ -81,17 +85,27 @@ enum MessageRequests {
         {
             return true
         }
-        return try hasOutgoingHistoryInTransaction(vault, peer: peer)
+        if try hasOutgoingHistoryInTransaction(vault, peer: peer) {
+            if memoize { try markAcceptedInTransaction(vault, peer: peer) }
+            return true
+        }
+        return false
+    }
+
+    static func isTrusted(_ vault: MessageVault, peer: UUID, memoize: Bool = false) throws -> Bool {
+        try vault.transaction { try isTrustedInTransaction(vault, peer: peer, memoize: memoize) }
     }
 
     static func hasHistoryInTransaction(_ vault: MessageVault, peer: UUID) throws -> Bool {
         try !vault.pageIDs("history", prefix: key(peer) + "/", before: nil, limit: 1).isEmpty
     }
 
-    static func isMessageRequestInTransaction(_ vault: MessageVault, peer: UUID) throws -> Bool {
+    static func isMessageRequestInTransaction(
+        _ vault: MessageVault, peer: UUID, memoize: Bool = false
+    ) throws -> Bool {
         guard peer != vault.account else { return false }
         if try isBlockedInTransaction(vault, peer: peer) { return false }
-        if try isTrustedInTransaction(vault, peer: peer) { return false }
+        if try isTrustedInTransaction(vault, peer: peer, memoize: memoize) { return false }
         return try hasHistoryInTransaction(vault, peer: peer)
     }
 
@@ -112,10 +126,12 @@ enum MessageRequests {
         var pending = Set<UUID>()
         for thread in threads {
             let peer = thread.peer
-            if peer == vault.account || blocked.contains(peer) || accepted.contains(peer) { continue }
-            if try isTrustedInTransaction(vault, peer: peer) {
+            if peer == vault.account || accepted.contains(peer) { continue }
+            if try isTrustedInTransaction(vault, peer: peer, memoize: true) {
                 accepted.insert(peer)
-            } else if thread.latest != nil || (try hasHistoryInTransaction(vault, peer: peer)) {
+            } else if !blocked.contains(peer),
+                thread.latest != nil || (try hasHistoryInTransaction(vault, peer: peer))
+            {
                 pending.insert(peer)
             }
         }
@@ -123,12 +139,16 @@ enum MessageRequests {
     }
 
     static func partitionThreads(
-        _ threads: [ChatThread], blockedPeers: Set<UUID>, pendingRequestPeers: Set<UUID>
+        _ threads: [ChatThread], blockedPeers: Set<UUID>, acceptedPeers: Set<UUID>,
+        pendingRequestPeers: Set<UUID>
     ) -> (accepted: [ChatThread], requests: [ChatThread]) {
         var accepted: [ChatThread] = []
         var requests: [ChatThread] = []
-        for thread in threads where !blockedPeers.contains(thread.peer) {
-            if pendingRequestPeers.contains(thread.peer) {
+        for thread in threads {
+            let peer = thread.peer
+            if blockedPeers.contains(peer) {
+                if acceptedPeers.contains(peer) { accepted.append(thread) }
+            } else if pendingRequestPeers.contains(peer) {
                 requests.append(thread)
             } else {
                 accepted.append(thread)
@@ -155,6 +175,7 @@ enum MessageRequests {
         let directStorageKey = "direct:" + peerKey
         var attachments: [AttachmentManifest] = []
         var removedIDs = Set<String>()
+        var removedUUIDs = Set<UUID>()
 
         // 1. Delete all history index entries for this peer and their referenced messages.
         let historyKeys = try collectPrefixedKeys(vault, kind: "history", prefix: peerKey + "/")
@@ -166,6 +187,7 @@ enum MessageRequests {
             }
             let msgKey = key(ref.id)
             removedIDs.insert(msgKey)
+            removedUUIDs.insert(ref.id)
             if let payload = try vault.get(ref.kind, msgKey) {
                 extractAttachments(kind: ref.kind, data: payload, decoder: decoder, into: &attachments)
                 try vault.remove(ref.kind, msgKey)
@@ -180,6 +202,7 @@ enum MessageRequests {
             else { continue }
             if let items = draft.attachments { attachments.append(contentsOf: items) }
             removedIDs.insert(id)
+            removedUUIDs.insert(draft.id)
             try vault.remove("draft", id)
         }
         for id in try vault.ids("outgoing") {
@@ -189,6 +212,7 @@ enum MessageRequests {
             else { continue }
             if let items = stored.attachments { attachments.append(contentsOf: items) }
             removedIDs.insert(id)
+            removedUUIDs.insert(stored.envelope.id)
             try vault.remove("outgoing", id)
         }
         for id in try vault.ids("incoming") {
@@ -198,6 +222,7 @@ enum MessageRequests {
             else { continue }
             if let items = stored.attachments { attachments.append(contentsOf: items) }
             removedIDs.insert(id)
+            removedUUIDs.insert(stored.envelope.id)
             try vault.remove("incoming", id)
         }
         for id in try vault.ids("imported") {
@@ -206,13 +231,16 @@ enum MessageRequests {
                 imported.peer == peer
             else { continue }
             removedIDs.insert(id)
+            removedUUIDs.insert(imported.id)
             try vault.remove("imported", id)
         }
 
         // 3. Remove per-message auxiliary ledger records for all removed messages.
+        // Intentionally preserve opaque server-dequeue "receipt" rows (UUID -> [1], zero
+        // plaintext/peer metadata) so synchronize() can still acknowledge already-ratcheted
+        // server envelopes instead of causing a 72-hour decryption retry loop.
         for id in removedIDs {
             try vault.remove("pending", id)
-            try vault.remove("receipt", id)
             try vault.remove("sealed-delivery-receipt", id)
             try vault.remove("read-pending", "q." + id)
             try vault.remove("incoming-route", id)
@@ -235,7 +263,10 @@ enum MessageRequests {
             try vault.remove("read-pending", readKey)
         }
 
-        // 5. Remove voice draft for this peer and capture its manifest for file cleanup.
+        // 5. Purge derivative plaintext translation caches and word plans for removed messages.
+        try purgeTranslationCachesInTransaction(vault, removedUUIDs: removedUUIDs)
+
+        // 6. Remove voice draft for this peer and capture its manifest for file cleanup.
         if let bytes = try vault.get("voice-compose", peerKey) {
             if let manifest = try? decoder.decode(AttachmentManifest.self, from: bytes) {
                 attachments.append(manifest)
@@ -243,9 +274,9 @@ enum MessageRequests {
             try vault.remove("voice-compose", peerKey)
         }
 
-        // 6. Remove per-peer thread, compose, trust, notification, streak, and reaction metadata.
-        // Intentionally preserve Signal ratchet/identity state (session, identity, peer-device,
-        // identity-verification) and block state so future messages (if unblocked) decrypt cleanly.
+        // 7. Remove per-peer thread, compose, trust, language, notification, streak, and reaction
+        // metadata. Intentionally preserve Signal ratchet/identity state (session, identity,
+        // peer-device, identity-verification) and block state so future messages decrypt cleanly.
         try vault.remove("thread", peerKey)
         try vault.remove("invited-thread", peerKey)
         try vault.remove(acceptedRecord, peerKey)
@@ -254,6 +285,7 @@ enum MessageRequests {
         try vault.remove("compose-preview-muted", directStorageKey)
         try vault.remove("notification-shown", peerKey)
         try vault.remove("sealed-sender-name", peerKey)
+        try vault.remove("conversation-language", directStorageKey)
         let streakKey = "direct/" + peerKey
         try vault.remove("streak-cursor", streakKey)
         try vault.remove("streak-reset", streakKey)
@@ -269,9 +301,34 @@ enum MessageRequests {
         if removeContact {
             try vault.remove("contact", peerKey)
             try vault.remove("imported-peer", peerKey)
+            try vault.remove("private-avatar", peerKey)
         }
 
-        return DeletedConversation(attachments: attachments, removedMessages: removedIDs.count)
+        return DeletedConversation(
+            attachments: attachments, removedMessages: removedIDs.count, removedMessageIDs: removedUUIDs)
+    }
+
+    private static func purgeTranslationCachesInTransaction(
+        _ vault: MessageVault, removedUUIDs: Set<UUID>
+    ) throws {
+        for uuid in removedUUIDs {
+            // ConversationImmersion keys caches using uppercase UUID.uuidString; purge both cases.
+            for id in [uuid.uuidString, uuid.uuidString.lowercased()] {
+                let planPrefix = vault.opaqueID(scope: "word-plan-message-v1", value: id) + "/"
+                for key in try collectPrefixedKeys(vault, kind: "message-word-plan", prefix: planPrefix) {
+                    try vault.remove("message-word-plan", key)
+                }
+                let hashPrefix =
+                    SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined() + "/"
+                for namespace in [
+                    "full-message-translation", "full-message-translation-failure", "message-input-language"
+                ] {
+                    for key in try collectPrefixedKeys(vault, kind: namespace, prefix: hashPrefix) {
+                        try vault.remove(namespace, key)
+                    }
+                }
+            }
+        }
     }
 
     private static func extractAttachments(
@@ -321,15 +378,25 @@ extension ChatSession {
         return (try? MessageRequests.isMessageRequest(vault, peer: peer)) == true
     }
 
+    func isTrustedLive(_ peer: UUID) -> Bool {
+        if peer == profile?.id { return true }
+        if acceptedPeers.contains(peer) { return true }
+        if pendingRequestPeers.contains(peer) { return false }
+        guard let vault else { return false }
+        return (try? MessageRequests.isTrusted(vault, peer: peer, memoize: true)) == true
+    }
+
     var acceptedThreads: [ChatThread] {
         MessageRequests.partitionThreads(
-            threads, blockedPeers: blockedPeers, pendingRequestPeers: pendingRequestPeers
+            threads, blockedPeers: blockedPeers, acceptedPeers: acceptedPeers,
+            pendingRequestPeers: pendingRequestPeers
         ).accepted
     }
 
     var messageRequestThreads: [ChatThread] {
         MessageRequests.partitionThreads(
-            threads, blockedPeers: blockedPeers, pendingRequestPeers: pendingRequestPeers
+            threads, blockedPeers: blockedPeers, acceptedPeers: acceptedPeers,
+            pendingRequestPeers: pendingRequestPeers
         ).requests
     }
 
@@ -349,6 +416,7 @@ extension ChatSession {
     }
 
     func deleteConversation(_ peer: UUID) throws {
+        guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
         guard let vault else { return }
         let keepContact = isActiveGroupMember(peer)
         let deleted =
@@ -358,6 +426,20 @@ extension ChatSession {
             for manifest in deleted.attachments {
                 repository.discardCached(manifest)
             }
+        }
+        let removedKeys = Set(deleted.removedMessageIDs.flatMap { [$0.uuidString, $0.uuidString.lowercased()] })
+        if !removedKeys.isEmpty {
+            var owners = Array(translationOwners.values)
+            if let activeOwner = translationOwner, !owners.contains(where: { $0 === activeOwner }) {
+                owners.append(activeOwner)
+            }
+            for owner in owners {
+                try? owner.forget(messageIDs: removedKeys)
+            }
+        }
+        let directKey = ConversationRef.direct(peer).storageKey
+        if conversationLanguages.removeValue(forKey: directKey) != nil {
+            translationGeneration += 1
         }
         if incomingPreview?.peer == peer { incomingPreview = nil }
         let peerString = peer.uuidString.lowercased()

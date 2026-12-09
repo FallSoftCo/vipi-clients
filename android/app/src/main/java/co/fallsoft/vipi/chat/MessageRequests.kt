@@ -2,6 +2,7 @@ package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.FullMessageTranslationStore
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
@@ -18,8 +19,9 @@ import org.json.JSONObject
  * auto-downloaded media, or lock-screen previews while pending), and performs atomic conversation
  * erasure without disturbing Signal ratchet sessions.
  * Threading/persistence: All vault reads/mutations execute inside atomic VaultStore transactions.
- * Security/failure invariants: Unaccepted peers fail closed for activity events, media loading,
- * and notification previews; local deletion preserves Signal sessions and block records.
+ * Security/failure invariants: Untrusted peers fail closed for activity events, sealed delivery
+ * receipts, media loading, avatars, and notification previews; local deletion preserves Signal
+ * sessions, server-dequeue receipts, and block records.
  */
 internal object MessageRequests {
     const val RECORD_ACCEPTED = "accepted-peer"
@@ -27,6 +29,7 @@ internal object MessageRequests {
     data class DeletedConversation(
         val attachments: List<AttachmentManifest>,
         val removedMessages: Int,
+        val removedTexts: Map<String, String> = emptyMap(),
     )
 
     fun markAcceptedInTransaction(vault: VaultStore, peer: UUID) {
@@ -61,7 +64,11 @@ internal object MessageRequests {
                         vault.get("imported", id)?.let {
                             runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
                         }
-                    if (imported?.optBoolean("outgoing") == true) return true
+                    if (
+                        imported?.optString("direction") == "outgoing" ||
+                            imported?.optBoolean("outgoing") == true
+                    )
+                        return true
                 }
             }
             if (page.size < 100) break
@@ -77,7 +84,11 @@ internal object MessageRequests {
         return false
     }
 
-    fun isTrustedInTransaction(vault: VaultStore, peer: UUID): Boolean {
+    fun isTrustedInTransaction(
+        vault: VaultStore,
+        peer: UUID,
+        memoize: Boolean = false,
+    ): Boolean {
         if (peer == vault.account) return true
         val key = peer.toString()
         if (vault.get(RECORD_ACCEPTED, key) != null) return true
@@ -87,16 +98,29 @@ internal object MessageRequests {
                 runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
             }
         if (thread != null && thread.optString("latest").isEmpty()) return true
-        return hasOutgoingHistoryInTransaction(vault, peer)
+        if (hasOutgoingHistoryInTransaction(vault, peer)) {
+            if (memoize) markAcceptedInTransaction(vault, peer)
+            return true
+        }
+        return false
     }
+
+    fun isTrusted(vault: VaultStore, peer: UUID, memoize: Boolean = false): Boolean =
+        vault.transaction {
+            isTrustedInTransaction(vault, peer, memoize = memoize)
+        }
 
     fun hasHistoryInTransaction(vault: VaultStore, peer: UUID): Boolean =
         vault.pageIDs("history", "$peer/", null, 1).isNotEmpty()
 
-    fun isMessageRequestInTransaction(vault: VaultStore, peer: UUID): Boolean {
+    fun isMessageRequestInTransaction(
+        vault: VaultStore,
+        peer: UUID,
+        memoize: Boolean = false,
+    ): Boolean {
         if (peer == vault.account) return false
         if (isBlockedInTransaction(vault, peer)) return false
-        if (isTrustedInTransaction(vault, peer)) return false
+        if (isTrustedInTransaction(vault, peer, memoize = memoize)) return false
         return hasHistoryInTransaction(vault, peer)
     }
 
@@ -119,10 +143,12 @@ internal object MessageRequests {
         val pending = linkedSetOf<UUID>()
         for (thread in threads) {
             val peer = thread.peer
-            if (peer == vault.account || peer in blocked || peer in accepted) continue
-            if (isTrustedInTransaction(vault, peer)) {
+            if (peer == vault.account || peer in accepted) continue
+            if (isTrustedInTransaction(vault, peer, memoize = true)) {
                 accepted += peer
-            } else if (thread.latest != null || hasHistoryInTransaction(vault, peer)) {
+            } else if (
+                peer !in blocked && (thread.latest != null || hasHistoryInTransaction(vault, peer))
+            ) {
                 pending += peer
             }
         }
@@ -132,10 +158,19 @@ internal object MessageRequests {
     fun partitionThreads(
         threads: List<ChatThread>,
         blockedPeers: Set<UUID>,
+        acceptedPeers: Set<UUID>,
         pendingRequestPeers: Set<UUID>,
     ): Pair<List<ChatThread>, List<ChatThread>> {
-        val visible = threads.filter { it.peer !in blockedPeers }
-        val (requests, accepted) = visible.partition { it.peer in pendingRequestPeers }
+        val accepted = mutableListOf<ChatThread>()
+        val requests = mutableListOf<ChatThread>()
+        for (thread in threads) {
+            val peer = thread.peer
+            when {
+                peer in blockedPeers -> if (peer in acceptedPeers) accepted += thread
+                peer in pendingRequestPeers -> requests += thread
+                else -> accepted += thread
+            }
+        }
         return accepted to requests
     }
 
@@ -156,7 +191,7 @@ internal object MessageRequests {
                 peer in peersNeedingRecovery
         )
             return false
-        return !isMessageRequest(vault, peer)
+        return isTrusted(vault, peer, memoize = true)
     }
 
     fun buildNotificationDeliveryInTransaction(
@@ -175,7 +210,8 @@ internal object MessageRequests {
             return null
         val id = summary.optString("notificationMessage").takeIf { it.isNotEmpty() } ?: return null
         val pending = vault.get("posted-notification", key)?.toString(Charsets.UTF_8) != id
-        val messageRequest = isMessageRequestInTransaction(vault, peer)
+        val trusted = isTrustedInTransaction(vault, peer, memoize = true)
+        val messageRequest = !trusted && !isBlockedInTransaction(vault, peer)
         if (!protectedStorageAvailable) {
             return ChatSession.NotificationDelivery(
                 id = id,
@@ -238,6 +274,7 @@ internal object MessageRequests {
         val directRef = ConversationRef.Direct(peer).storageKey
         val attachments = mutableListOf<AttachmentManifest>()
         val removedIds = linkedSetOf<String>()
+        val removedTexts = linkedMapOf<String, String>()
 
         // 1. Delete all history index rows for this peer and their referenced message records.
         val historyPrefix = "$key/"
@@ -254,7 +291,7 @@ internal object MessageRequests {
             removedIds += msgId
             val payload = vault.get(kind, msgId)
             if (payload != null) {
-                extractAttachments(kind, payload, attachments)
+                extractMessageMetadata(kind, msgId, payload, attachments, removedTexts)
                 vault.remove(kind, msgId)
             }
         }
@@ -266,6 +303,7 @@ internal object MessageRequests {
             if (draft.recipient == peer) {
                 attachments += draft.attachments
                 removedIds += id
+                removedTexts.putIfAbsent(id, draft.text)
                 vault.remove("draft", id)
             }
         }
@@ -275,6 +313,7 @@ internal object MessageRequests {
             if (chat.envelope.recipient == peer) {
                 attachments += chat.attachments
                 removedIds += id
+                removedTexts.putIfAbsent(id, chat.text)
                 vault.remove("outgoing", id)
             }
         }
@@ -284,6 +323,7 @@ internal object MessageRequests {
             if (chat.envelope.sender == peer) {
                 attachments += chat.attachments
                 removedIds += id
+                removedTexts.putIfAbsent(id, chat.text)
                 vault.remove("incoming", id)
             }
         }
@@ -294,14 +334,22 @@ internal object MessageRequests {
             val importedPeer = json.optString("peer").ifEmpty { json.optString("peer_id") }
             if (importedPeer.equals(key, ignoreCase = true)) {
                 removedIds += id
+                json
+                    .optString("text")
+                    .takeIf { it.isNotEmpty() }
+                    ?.let {
+                        removedTexts.putIfAbsent(id, it)
+                    }
                 vault.remove("imported", id)
             }
         }
 
         // 3. Remove per-message auxiliary ledger records for all removed messages.
+        // Intentionally preserve opaque server-dequeue "receipt" rows (UUID -> [1], zero
+        // plaintext/peer metadata) so synchronize() can still acknowledge already-ratcheted
+        // server envelopes instead of causing a 72-hour decryption retry loop.
         for (id in removedIds) {
             vault.remove("pending", id)
-            vault.remove("receipt", id)
             vault.remove("sealed-delivery-receipt", id)
             vault.remove("read-pending", "q.$id")
             vault.remove("incoming-route", id)
@@ -309,6 +357,7 @@ internal object MessageRequests {
             vault.remove("sealed-receipt-handled", id)
             vault.remove("action-origin-device", id)
             vault.remove("action-recipient-device", id)
+            vault.remove("avatar-outgoing", id)
         }
 
         // 4. Sweep any remaining sealed delivery receipts or read-pending markers keyed to peer.
@@ -325,7 +374,10 @@ internal object MessageRequests {
             }
         }
 
-        // 5. Remove voice draft for this peer and capture its manifest for file cleanup.
+        // 5. Purge derivative plaintext translation caches and word plans for removed messages.
+        FullMessageTranslationStore.purgeMessagesInTransaction(vault, removedTexts)
+
+        // 6. Remove voice draft for this peer and capture its manifest for file cleanup.
         vault.get(VoiceDrafts.RECORD, key)?.let { bytes ->
             runCatching { AttachmentManifest.parse(JSONObject(bytes.toString(Charsets.UTF_8))) }
                 .getOrNull()
@@ -333,15 +385,16 @@ internal object MessageRequests {
             vault.remove(VoiceDrafts.RECORD, key)
         }
 
-        // 6. Remove per-peer thread, draft, trust, notification, streak, and reaction metadata.
-        // Intentionally preserve Signal ratchet/identity state (session, identity, peer-device,
-        // identity-verification) and block state so future messages (if unblocked) decrypt cleanly.
+        // 7. Remove per-peer thread, draft, trust, language, notification, streak, and reaction
+        // metadata. Intentionally preserve Signal ratchet/identity state (session, identity,
+        // peer-device, identity-verification) and block state so future messages decrypt cleanly.
         vault.remove("thread", key)
         vault.remove("invited-thread", key)
         vault.remove(RECORD_ACCEPTED, key)
         vault.remove("compose", key)
         vault.remove("action-compose", directRef)
         vault.remove("posted-notification", key)
+        vault.remove("conversation-language", directRef)
         for (streakKey in collectPrefixedKeys(vault, "streak-direct", "$key/")) {
             vault.remove("streak-direct", streakKey)
         }
@@ -354,24 +407,45 @@ internal object MessageRequests {
         if (removeContact) {
             vault.remove("contact", key)
             vault.remove("imported-peer", key)
+            vault.remove("profile-avatar", key)
         }
 
-        return DeletedConversation(attachments = attachments, removedMessages = removedIds.size)
+        return DeletedConversation(
+            attachments = attachments,
+            removedMessages = removedIds.size,
+            removedTexts = removedTexts,
+        )
     }
 
-    private fun extractAttachments(
+    private fun extractMessageMetadata(
         kind: String,
+        id: String,
         bytes: ByteArray,
-        target: MutableList<AttachmentManifest>,
+        attachments: MutableList<AttachmentManifest>,
+        texts: MutableMap<String, String>,
     ) {
         when (kind) {
             "incoming",
             "outgoing" ->
                 runCatching { StoredChat.parse(bytes) }
                     .getOrNull()
-                    ?.let { target += it.attachments }
+                    ?.let {
+                        attachments += it.attachments
+                        texts.putIfAbsent(id, it.text)
+                    }
             "draft" ->
-                runCatching { DraftChat.parse(bytes) }.getOrNull()?.let { target += it.attachments }
+                runCatching { DraftChat.parse(bytes) }
+                    .getOrNull()
+                    ?.let {
+                        attachments += it.attachments
+                        texts.putIfAbsent(id, it.text)
+                    }
+            "imported" ->
+                runCatching { JSONObject(bytes.toString(Charsets.UTF_8)) }
+                    .getOrNull()
+                    ?.optString("text")
+                    ?.takeIf { it.isNotEmpty() }
+                    ?.let { texts.putIfAbsent(id, it) }
         }
     }
 
@@ -399,11 +473,22 @@ internal fun ChatSession.isMessageRequestLive(peer: UUID): Boolean {
     return sessionVault?.let { MessageRequests.isMessageRequest(it, peer) } == true
 }
 
+internal fun ChatSession.isTrustedLive(peer: UUID): Boolean {
+    if (peer == profile?.id) return true
+    if (peer in acceptedPeers) return true
+    if (peer in pendingRequestPeers) return false
+    return sessionVault?.let { MessageRequests.isTrusted(it, peer, memoize = true) } == true
+}
+
 internal val ChatSession.acceptedThreads: List<ChatThread>
-    get() = MessageRequests.partitionThreads(threads, blockedPeers, pendingRequestPeers).first
+    get() =
+        MessageRequests.partitionThreads(threads, blockedPeers, acceptedPeers, pendingRequestPeers)
+            .first
 
 internal val ChatSession.messageRequestThreads: List<ChatThread>
-    get() = MessageRequests.partitionThreads(threads, blockedPeers, pendingRequestPeers).second
+    get() =
+        MessageRequests.partitionThreads(threads, blockedPeers, acceptedPeers, pendingRequestPeers)
+            .second
 
 internal fun ChatSession.acceptMessageRequest(peer: UUID) {
     val store = sessionVault ?: return
@@ -422,6 +507,7 @@ internal fun ChatSession.isActiveGroupMember(peer: UUID): Boolean {
 
 internal fun ChatSession.deleteConversation(peer: UUID) {
     val store = sessionVault ?: return
+    check(!historyBusy) { "Conversation backup in progress" }
     val keepContact = isActiveGroupMember(peer)
     val deleted =
         sessionCore?.journal?.deleteConversation(peer, removeContact = !keepContact)
@@ -430,6 +516,7 @@ internal fun ChatSession.deleteConversation(peer: UUID) {
     for (manifest in deleted.attachments) {
         runCatching { repository.discardCached(manifest) }
     }
+    sessionTranslations.forgetConversation(ConversationRef.Direct(peer), deleted.removedTexts)
     PushDelivery.clearPeer(appContext, userID, peer)
     sessionActivity?.composer(peer, false)
     if (!keepContact) contacts = contacts - peer

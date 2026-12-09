@@ -478,7 +478,13 @@ internal class MessageJournal(private val vault: MessageVault) {
 
     fun applyStatusInTransaction(id: UUID, state: String) {
         require(state in setOf("accepted", "delivered", "read", "failed", "expired"))
-        val saved = StoredChat.parse(requireNotNull(vault.get("outgoing", id.toString())))
+        val raw =
+            vault.get("outgoing", id.toString())
+                ?: run {
+                    vault.remove("pending", id.toString())
+                    return
+                }
+        val saved = StoredChat.parse(raw)
         // Late/duplicate network responses cannot regress a committed terminal state.
         if (
             saved.state == "read" ||

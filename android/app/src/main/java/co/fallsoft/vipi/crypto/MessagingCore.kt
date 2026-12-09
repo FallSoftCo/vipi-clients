@@ -340,7 +340,9 @@ internal class MessagingCore(
             }
             val env = ChatEnvelope(msgId, senderUUID, account, createdAt, 4, ciphertext)
             val saved = journal.receiveInTransaction(env, now) { _, _ -> clear }
-            journal.queueSealedDeliveryReceiptInTransaction(msgId, senderUUID)
+            if (saved.features.reaction == null) {
+                journal.queueSealedDeliveryReceiptInTransaction(msgId, senderUUID)
+            }
             ReceivedOutcome(senderUUID, saved, false)
         }
     }

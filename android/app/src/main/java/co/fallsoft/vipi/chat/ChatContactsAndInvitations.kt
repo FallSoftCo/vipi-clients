@@ -16,17 +16,22 @@ internal suspend fun ChatSession.lookupPerson(input: String): ChatProfile {
     val value =
         ChatProfile.parse(sessionRequest("GET", "/v1/people/$username", device = activeCore.device))
     if (value.id == profile?.id) throw ServiceFailure(0, "own_username")
+    val blocked = value.id in blockedPeers
     store.transaction {
         store.put(
             "contact",
             value.id.toString(),
             value.json().toString().toByteArray(Charsets.UTF_8),
         )
-        MessageRequests.markAcceptedInTransaction(store, value.id)
+        if (!blocked && !MessageRequests.isBlockedInTransaction(store, value.id)) {
+            MessageRequests.markAcceptedInTransaction(store, value.id)
+        }
     }
     contacts = contacts + (value.id to value)
-    acceptedPeers = acceptedPeers + value.id
-    pendingRequestPeers = pendingRequestPeers - value.id
+    if (!blocked) {
+        acceptedPeers = acceptedPeers + value.id
+        pendingRequestPeers = pendingRequestPeers - value.id
+    }
     return value
 }
 

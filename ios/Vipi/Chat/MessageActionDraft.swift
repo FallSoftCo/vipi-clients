@@ -141,7 +141,9 @@ struct EmbeddedLinkCard: View {
                 }
             }
             Spacer(minLength: 0)
-            Image(systemName: "arrow.up.right").font(.caption).accessibilityHidden(true)
+            if showThumbnail {
+                Image(systemName: "arrow.up.right").font(.caption).accessibilityHidden(true)
+            }
         }.padding(9).background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
             .accessibilityElement(children: .combine)
     }

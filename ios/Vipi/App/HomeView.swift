@@ -356,6 +356,9 @@ struct HomeView: View {
                     }
                 }
             }
+            .onChange(of: messageRequests.isEmpty) { _, empty in
+                if empty { showingMessageRequests = false }
+            }
             .sheet(isPresented: $showingAccount) { OnboardingAccountSheet() }
             .alert(
                 pendingGroupJoin?.preview.title ?? String(localized: "Join group"),

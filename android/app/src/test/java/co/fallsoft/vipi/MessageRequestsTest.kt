@@ -9,12 +9,18 @@ import co.fallsoft.vipi.chat.MessageRequests
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.WordMessagePlan
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.MediaPart
 import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.notifications.PushDelivery
 import java.util.Locale
 import java.util.UUID
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -255,7 +261,7 @@ class MessageRequestsTest {
         assertTrue(stranger in pendingSet)
 
         val (acceptedThreads, requestThreads) =
-            MessageRequests.partitionThreads(threads, emptySet(), pendingSet)
+            MessageRequests.partitionThreads(threads, emptySet(), acceptedSet, pendingSet)
         assertEquals(listOf(friend), acceptedThreads.map { it.peer })
         assertEquals(listOf(stranger), requestThreads.map { it.peer })
     }
@@ -268,6 +274,7 @@ class MessageRequestsTest {
         val invitedFriend = UUID.randomUUID()
         val lookedUpFriend = UUID.randomUUID()
         val restoredTwoWay = UUID.randomUUID()
+        val restoredIncomingOnly = UUID.randomUUID()
         val unknownPeerWithNoMessages = UUID.randomUUID()
 
         // 1. Existing two-way conversation upgraded without an explicit accepted-peer marker.
@@ -291,17 +298,19 @@ class MessageRequestsTest {
         vault.transaction { MessageRequests.markAcceptedInTransaction(vault, lookedUpFriend) }
         seedIncoming(vault, lookedUpFriend, "Hi, thanks for adding me!")
 
-        // 5. Restored backup with an outgoing imported message.
-        val importedId = UUID.randomUUID()
-        val importedCursor = "$restoredTwoWay/0000001700000000000/$importedId"
+        // 5. Restored backup using real HistoryBackupStore schema ("direction" + "peer_id").
+        val importedOutId = UUID.randomUUID()
+        val importedOutCursor = "$restoredTwoWay/0000001700000000000/$importedOutId"
+        val importedInId = UUID.randomUUID()
+        val importedInCursor = "$restoredIncomingOnly/0000001700000000000/$importedInId"
         vault.transaction {
             vault.put(
                 "imported",
-                importedId.toString(),
+                importedOutId.toString(),
                 JSONObject()
-                    .put("id", importedId.toString())
-                    .put("peer", restoredTwoWay.toString())
-                    .put("outgoing", true)
+                    .put("id", importedOutId.toString())
+                    .put("peer_id", restoredTwoWay.toString())
+                    .put("direction", "outgoing")
                     .put("sent_at_ms", 1_700_000_000_000L)
                     .put("text", "Old reply")
                     .toString()
@@ -309,10 +318,31 @@ class MessageRequestsTest {
             )
             vault.put(
                 "history",
-                importedCursor,
+                importedOutCursor,
                 JSONObject()
                     .put("kind", "imported")
-                    .put("id", importedId.toString())
+                    .put("id", importedOutId.toString())
+                    .toString()
+                    .toByteArray(Charsets.UTF_8),
+            )
+            vault.put(
+                "imported",
+                importedInId.toString(),
+                JSONObject()
+                    .put("id", importedInId.toString())
+                    .put("peer_id", restoredIncomingOnly.toString())
+                    .put("direction", "incoming")
+                    .put("sent_at_ms", 1_700_000_000_000L)
+                    .put("text", "Incoming backup only")
+                    .toString()
+                    .toByteArray(Charsets.UTF_8),
+            )
+            vault.put(
+                "history",
+                importedInCursor,
+                JSONObject()
+                    .put("kind", "imported")
+                    .put("id", importedInId.toString())
                     .toString()
                     .toByteArray(Charsets.UTF_8),
             )
@@ -323,6 +353,7 @@ class MessageRequestsTest {
         assertFalse(MessageRequests.isMessageRequest(vault, invitedFriend))
         assertFalse(MessageRequests.isMessageRequest(vault, lookedUpFriend))
         assertFalse(MessageRequests.isMessageRequest(vault, restoredTwoWay))
+        assertTrue(MessageRequests.isMessageRequest(vault, restoredIncomingOnly))
         assertFalse(MessageRequests.isMessageRequest(vault, unknownPeerWithNoMessages))
 
         val threads =
@@ -332,12 +363,45 @@ class MessageRequestsTest {
                 threadFor(invitedFriend),
                 threadFor(lookedUpFriend),
                 threadFor(restoredTwoWay),
+                threadFor(restoredIncomingOnly),
             )
-        val (_, pending) =
+        val (accepted, pending) =
             vault.transaction {
                 MessageRequests.classifyPeersInTransaction(vault, threads, emptySet())
             }
-        assertTrue(pending.isEmpty())
+        assertEquals(setOf(restoredIncomingOnly), pending)
+        assertTrue(legacyTwoWay in accepted)
+        assertTrue(restoredTwoWay in accepted)
+        // Legacy two-way and backup-restored outgoing peers are memoized as accepted-peer.
+        vault.transaction {
+            assertNotNull(vault.get(MessageRequests.RECORD_ACCEPTED, legacyTwoWay.toString()))
+            assertNotNull(vault.get(MessageRequests.RECORD_ACCEPTED, restoredTwoWay.toString()))
+            assertNull(vault.get(MessageRequests.RECORD_ACCEPTED, restoredIncomingOnly.toString()))
+        }
+    }
+
+    @Test
+    fun untrustedZeroHistoryStrangerFailsClosedForActivityAndTrustGates() {
+        val vault = InMemoryVaultStore()
+        val reactionOnlyStranger = UUID.randomUUID()
+
+        // Stranger sent a reaction-only packet (no history row): not shown as a UI message request,
+        // yet MUST fail closed for trust/activity/receipt/avatar/media gates.
+        assertFalse(MessageRequests.isMessageRequest(vault, reactionOnlyStranger))
+        assertFalse(MessageRequests.isTrusted(vault, reactionOnlyStranger))
+        assertFalse(
+            MessageRequests.isActivityEligible(
+                vault = vault,
+                peer = reactionOnlyStranger,
+                ready = true,
+                closed = false,
+                needsReauthentication = false,
+                blockedPeers = emptySet(),
+                peersNeedingRecovery = emptySet(),
+            )
+        )
+        // Self is always trusted.
+        assertTrue(MessageRequests.isTrusted(vault, vault.account))
     }
 
     @Test
@@ -386,6 +450,27 @@ class MessageRequestsTest {
         assertTrue(pendingDelivery.isMessageRequest)
         assertNull(pendingDelivery.preview)
         assertNull(pendingDelivery.originalForImmersion)
+
+        // When previews are OFF or storage is locked, message requests route to hidden generic
+        // alert.
+        assertFalse(
+            PushDelivery.shouldPostMessageRequestAlert(
+                notificationPreviews = false,
+                protectedStorageAvailable = true,
+            )
+        )
+        assertFalse(
+            PushDelivery.shouldPostMessageRequestAlert(
+                notificationPreviews = true,
+                protectedStorageAvailable = false,
+            )
+        )
+        assertTrue(
+            PushDelivery.shouldPostMessageRequestAlert(
+                notificationPreviews = true,
+                protectedStorageAvailable = true,
+            )
+        )
     }
 
     @Test
@@ -436,7 +521,7 @@ class MessageRequestsTest {
         assertTrue(pendingSet.isEmpty())
 
         val (acceptedThreads, requestThreads) =
-            MessageRequests.partitionThreads(threads, emptySet(), pendingSet)
+            MessageRequests.partitionThreads(threads, emptySet(), acceptedSet, pendingSet)
         assertEquals(listOf(peer), acceptedThreads.map { it.peer })
         assertTrue(requestThreads.isEmpty())
 
@@ -466,14 +551,57 @@ class MessageRequestsTest {
         val inMsgId = seedIncoming(vault, targetPeer, "Incoming photo", attachments = listOf(photo))
         val outMsgId = seedOutgoing(vault, targetPeer, "Outgoing reply", markAccepted = true)
         val draftMsgId = seedOutgoing(vault, targetPeer, "Unsent draft", asDraft = true)
-        val otherMsgId = seedIncoming(vault, otherPeer, "Keep me intact!")
+        val otherMsgId = seedIncoming(vault, otherPeer, "Incoming photo")
 
-        // Seed auxiliary per-peer records + Signal protocol records that MUST survive deletion.
+        // Seed auxiliary per-peer records, plaintext translation caches, avatars, language
+        // override,
+        // and Signal protocol records that MUST survive deletion.
         val directRef = ConversationRef.Direct(targetPeer).storageKey
+        val indexSecret = ByteArray(32) { 11 }
+        val targetIncKey =
+            FullMessageTranslation.key(
+                inMsgId.toString(),
+                "Incoming photo",
+                "en",
+                "es",
+                ImmersionMode.NEW_WORD,
+            )
+        val otherIncKey =
+            FullMessageTranslation.key(
+                otherMsgId.toString(),
+                "Incoming photo",
+                "en",
+                "es",
+                ImmersionMode.NEW_WORD,
+            )
+        val targetFullKey =
+            FullMessageTranslation.key(
+                inMsgId.toString(),
+                "Incoming photo",
+                "en",
+                "es",
+                ImmersionMode.FULL_MESSAGES,
+            )
+        val targetOverrideKey =
+            FullMessageTranslation.overrideKey(inMsgId.toString(), "Incoming photo", "en", "es")
+        val otherOverrideKey =
+            FullMessageTranslation.overrideKey(otherMsgId.toString(), "Incoming photo", "en", "es")
+        fun hmacPlanKey(msgId: String, text: String): String {
+            val plain =
+                listOf("word-message-plan-v1", msgId, WordMessagePlan.hash(text), "en", "es")
+                    .joinToString("\u0000")
+            return Mac.getInstance("HmacSHA256").run {
+                init(SecretKeySpec(indexSecret, "HmacSHA256"))
+                doFinal(plain.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+            }
+        }
+        val targetPlanKey = hmacPlanKey(inMsgId.toString(), "Incoming photo")
+        val otherPlanKey = hmacPlanKey(otherMsgId.toString(), "Incoming photo")
         vault.transaction {
             vault.put("invited-thread", targetPeer.toString(), byteArrayOf(1))
             vault.put("compose", targetPeer.toString(), "half-typed".toByteArray())
             vault.put("action-compose", directRef, "{}".toByteArray())
+            vault.put("conversation-language", directRef, "fr".toByteArray())
             vault.put(
                 "posted-notification",
                 targetPeer.toString(),
@@ -487,6 +615,53 @@ class MessageRequestsTest {
             vault.put("read-pending", "q.$inMsgId", targetPeer.toString().toByteArray())
             vault.put("streak-direct", "$targetPeer/600", "{}".toByteArray())
             vault.put("reaction", "$directRef/$inMsgId/$targetPeer/$targetPeer", "{}".toByteArray())
+            vault.put("profile-avatar", targetPeer.toString(), "{}".toByteArray())
+            vault.put("avatar-outgoing", outMsgId.toString(), "{}".toByteArray())
+            vault.put("word-index", "key-v1", indexSecret)
+            val incJson =
+                FullMessageTranslation(
+                        "Incoming photo",
+                        "Foto entrante",
+                        "Incoming photo",
+                        "en",
+                        "es",
+                        "en",
+                    )
+                    .json()
+                    .toString()
+                    .toByteArray(Charsets.UTF_8)
+            val fullJson =
+                FullMessageTranslation(
+                        "Incoming photo",
+                        "Foto entrante",
+                        "Incoming photo",
+                        "en",
+                        "es",
+                        "en",
+                        mode = ImmersionMode.FULL_MESSAGES,
+                    )
+                    .json()
+                    .toString()
+                    .toByteArray(Charsets.UTF_8)
+            val planJson =
+                WordMessagePlan(
+                        WordMessagePlan.hash("Incoming photo"),
+                        "en",
+                        "es",
+                        "en",
+                        null,
+                        null,
+                    )
+                    .json()
+                    .toString()
+                    .toByteArray(Charsets.UTF_8)
+            vault.put("incremental-message", targetIncKey, incJson)
+            vault.put("incremental-message", otherIncKey, incJson)
+            vault.put("full-message-review", targetFullKey, fullJson)
+            vault.put("word-message-plan", targetPlanKey, planJson)
+            vault.put("word-message-plan", otherPlanKey, planJson)
+            vault.put("message-input-language", targetOverrideKey, "en".toByteArray())
+            vault.put("message-input-language", otherOverrideKey, "en".toByteArray())
             vault.put(
                 "contact",
                 targetPeer.toString(),
@@ -508,25 +683,34 @@ class MessageRequestsTest {
         assertEquals(setOf(photo.id, voice.id), deleted.attachments.map { it.id }.toSet())
 
         vault.transaction {
-            // All conversation data for targetPeer MUST be removed.
+            // All conversation data & plaintext caches for targetPeer MUST be removed.
             assertNull(vault.get("thread", targetPeer.toString()))
             assertNull(vault.get("invited-thread", targetPeer.toString()))
             assertNull(vault.get(MessageRequests.RECORD_ACCEPTED, targetPeer.toString()))
             assertNull(vault.get("compose", targetPeer.toString()))
             assertNull(vault.get("action-compose", directRef))
+            assertNull(vault.get("conversation-language", directRef))
             assertNull(vault.get("posted-notification", targetPeer.toString()))
             assertNull(vault.get(VoiceDrafts.RECORD, targetPeer.toString()))
             assertNull(vault.get("contact", targetPeer.toString()))
+            assertNull(vault.get("profile-avatar", targetPeer.toString()))
+            assertNull(vault.get("avatar-outgoing", outMsgId.toString()))
             assertTrue(vault.pageIDs("history", "$targetPeer/", null, 100).isEmpty())
             assertNull(vault.get("incoming", inMsgId.toString()))
             assertNull(vault.get("outgoing", outMsgId.toString()))
             assertNull(vault.get("draft", draftMsgId.toString()))
             assertNull(vault.get("pending", outMsgId.toString()))
-            assertNull(vault.get("receipt", inMsgId.toString()))
             assertNull(vault.get("sealed-delivery-receipt", inMsgId.toString()))
             assertNull(vault.get("read-pending", "q.$inMsgId"))
+            assertNull(vault.get("incremental-message", targetIncKey))
+            assertNull(vault.get("full-message-review", targetFullKey))
+            assertNull(vault.get("word-message-plan", targetPlanKey))
+            assertNull(vault.get("message-input-language", targetOverrideKey))
             assertTrue(vault.pageIDs("streak-direct", "$targetPeer/", null, 100).isEmpty())
             assertTrue(vault.pageIDs("reaction", "$directRef/", null, 100).isEmpty())
+
+            // Opaque server-dequeue "receipt" MUST survive deletion to prevent a 72h retry loop!
+            assertNotNull(vault.get("receipt", inMsgId.toString()))
 
             // Signal ratchet/identity state MUST be preserved so future messages decrypt cleanly!
             assertNotNull(vault.get("session", "$targetPeer/1"))
@@ -534,9 +718,12 @@ class MessageRequestsTest {
             assertNotNull(vault.get("peer-device", targetPeer.toString()))
             assertNotNull(vault.get("identity-verification", targetPeer.toString()))
 
-            // Other peer's records MUST be completely untouched.
+            // Other peer's records and identical-text translation caches MUST stay untouched!
             assertNotNull(vault.get("thread", otherPeer.toString()))
             assertNotNull(vault.get("incoming", otherMsgId.toString()))
+            assertNotNull(vault.get("incremental-message", otherIncKey))
+            assertNotNull(vault.get("word-message-plan", otherPlanKey))
+            assertNotNull(vault.get("message-input-language", otherOverrideKey))
         }
 
         // If targetPeer (unblocked) later messages again, they cleanly enter Message Requests.
@@ -580,14 +767,36 @@ class MessageRequestsTest {
         )
 
         val threadsBeforeDelete = listOf(threadFor(spammer), threadFor(friend))
-        val (_, pendingBeforeDelete) =
+        val (acceptedBeforeSet, pendingBeforeDelete) =
             vault.transaction {
                 MessageRequests.classifyPeersInTransaction(vault, threadsBeforeDelete, blockedSet)
             }
         val (acceptedBefore, requestsBefore) =
-            MessageRequests.partitionThreads(threadsBeforeDelete, blockedSet, pendingBeforeDelete)
+            MessageRequests.partitionThreads(
+                threadsBeforeDelete,
+                blockedSet,
+                acceptedBeforeSet,
+                pendingBeforeDelete,
+            )
         assertEquals(listOf(friend), acceptedBefore.map { it.peer })
         assertTrue(requestsBefore.isEmpty())
+
+        // Blocking an ACCEPTED friend keeps their thread in acceptedThreads so it can be unblocked!
+        vault.transaction { vault.put("blocked", friend.toString(), byteArrayOf(1)) }
+        val bothBlocked = setOf(spammer, friend)
+        val (acceptedWithBlockedFriend, pendingWithBlockedFriend) =
+            vault.transaction {
+                MessageRequests.classifyPeersInTransaction(vault, threadsBeforeDelete, bothBlocked)
+            }
+        val (visibleAccepted, visibleRequests) =
+            MessageRequests.partitionThreads(
+                threadsBeforeDelete,
+                bothBlocked,
+                acceptedWithBlockedFriend,
+                pendingWithBlockedFriend,
+            )
+        assertEquals(listOf(friend), visibleAccepted.map { it.peer })
+        assertTrue(visibleRequests.isEmpty())
 
         // Delete the spammer's thread after blocking — block state MUST remain intact!
         MessageRequests.deleteConversation(vault, spammer, removeContact = true)

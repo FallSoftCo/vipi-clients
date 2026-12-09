@@ -86,41 +86,6 @@ internal data class FriendConversationLayoutMetrics(
     val composerMaxHeight: Dp,
 )
 
-internal fun hasFriendConversationStatus(
-    context: android.content.Context,
-    chat: ChatSession,
-    peer: UUID,
-    target: String,
-    downloadsEnabled: Boolean,
-    hasReplyInvitation: Boolean,
-    rejectedDraftEdit: Boolean,
-    messageTooLong: Boolean,
-    showVoiceHelp: Boolean,
-    speech: co.fallsoft.vipi.speech.SpeechPlayback,
-    error: String?,
-    translation: ConversationTranslation?,
-    switcher: PracticeLanguageSwitcher,
-): Boolean =
-    hasReplyInvitation ||
-        rejectedDraftEdit ||
-        messageTooLong ||
-        showVoiceHelp ||
-        co.fallsoft.vipi.immersion.hasConversationVoiceUpgradeBanner(
-            context,
-            target,
-            speech,
-            downloadsEnabled,
-        ) ||
-        speech.state == co.fallsoft.vipi.speech.SpeechState.UNAVAILABLE ||
-        (speech.state != co.fallsoft.vipi.speech.SpeechState.UNAVAILABLE && speech.error != null) ||
-        error != null ||
-        chat.notice != null ||
-        translation?.preparationFailed == true ||
-        switcher.downloadingNames != null ||
-        switcher.errorNotice != null ||
-        chat.needsDeviceRecovery ||
-        peer in chat.peersNeedingRecovery
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun computeFriendConversationMetrics(

@@ -455,6 +455,7 @@ class PhotoPickerJourneyDeviceTest {
                                 .toString()
                                 .toByteArray(),
                         )
+                    vaults.last().put("accepted-peer", alice.toString(), byteArrayOf(1))
                 }
                 val other =
                     ChatSession(

@@ -27,6 +27,7 @@ extension ChatSession {
             for (index, row) in rows.enumerated() {
                 let peer = UUID(), contact = ChatProfile(id: peer, username: "inbox_qa_\(index)", display_name: row.0)
                 try vault.put("contact", peer.uuidString.lowercased(), JSONEncoder().encode(contact))
+                try MessageRequests.markAcceptedInTransaction(vault, peer: peer)
                 contacts[peer] = contact
                 for offset in 0..<max(1, row.2) {
                     let date = Calendar.current.date(byAdding: .day, value: -row.3, to: Date())!

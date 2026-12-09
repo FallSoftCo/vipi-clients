@@ -30,6 +30,7 @@ struct FriendConversationView: View {
     @State var confirmDeleteChat = false
     @State var confirmDeleteRequest = false
     @State var confirmBlockRequest = false
+    @State var dismissAfterBlockRequest = false
     @State var blockBusy = false
     @State var showSecurityNumber = false
     @State var showVoiceHelp = false
@@ -305,12 +306,20 @@ struct FriendConversationView: View {
         } message: {
             Text("This removes the messages from this device without blocking or notifying the sender.")
         }
-        .sheet(isPresented: $confirmBlockRequest) {
+        .sheet(
+            isPresented: $confirmBlockRequest,
+            onDismiss: {
+                if dismissAfterBlockRequest {
+                    dismissAfterBlockRequest = false
+                    dismiss()
+                }
+            }
+        ) {
             BlockMessageRequestSheet(
                 chat: chat, peer: peer,
                 reportableMessage: messages.last { !$0.outgoing && $0.state != "imported" }
             ) {
-                dismiss()
+                dismissAfterBlockRequest = true
             }
         }
         .sheet(isPresented: $showSecurityNumber) { SecurityNumberView(chat: chat, peer: peer) }
@@ -379,7 +388,7 @@ struct FriendConversationView: View {
             }.presentationDetents([.medium, .large])
         }
         .safeAreaInset(edge: .bottom) { composer }
-        .task(id: peer) { supportsReactions = await chat.reactionSupport(peer) }
+        .task(id: "\(peer)-\(isMessageRequest)") { supportsReactions = await chat.reactionSupport(peer) }
         .onChange(of: selectedActions) { _, selection in
             if selection != nil { Task { supportsReactions = await chat.reactionSupport(peer) } }
         }
@@ -560,7 +569,11 @@ struct FriendConversationView: View {
                 }
             }
             Button("Delete chat", systemImage: "trash", role: .destructive) {
-                confirmDeleteChat = true
+                if isMessageRequest {
+                    confirmDeleteRequest = true
+                } else {
+                    confirmDeleteChat = true
+                }
             }
             .disabled(messages.isEmpty && !chat.threads.contains(where: { $0.peer == peer }))
             .accessibilityIdentifier("conversation-delete-chat")

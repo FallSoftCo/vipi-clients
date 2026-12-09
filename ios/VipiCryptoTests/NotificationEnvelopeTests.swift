@@ -250,7 +250,8 @@ final class NotificationEnvelopeTests: XCTestCase {
             registration_id: publication.registration_id, identity_key: publication.identity_key,
             signed: publication.signed, one_time: publication.one_time[0])
         _ = try sender.keys.establish(peer: account, requestID: request, response: keys)
-        let routed = try sender.queue(id: UUID(), peer: account, text: "Unsolicited secret text", createdAt: now, now: now)
+        let routed = try sender.queue(
+            id: UUID(), peer: account, text: "Unsolicited secret text", createdAt: now, now: now)
         let date = ISO8601DateFormatter()
         date.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let wire = RoutedMessage.Received(

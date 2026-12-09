@@ -78,7 +78,7 @@ internal suspend fun ChatSession.openPeerMedia(
             device == eventDevice() &&
             peer !in blockedPeers &&
             peer !in peersNeedingRecovery &&
-            !isMessageRequestLive(peer)
+            isTrustedLive(peer)
     check(valid())
     val file = repository.open(attachment, false, requireNotNull(sessionMediaTransport), device)
     if (!valid()) {
@@ -99,7 +99,7 @@ internal suspend fun ChatSession.openPeerPhoto(
             profile?.id == repository.account &&
                 peer !in blockedPeers &&
                 peer !in peersNeedingRecovery &&
-                !isMessageRequestLive(peer)
+                isTrustedLive(peer)
         )
         return eventDevice() ?: throw ServiceFailure(0, "device_not_ready")
     }
@@ -119,14 +119,14 @@ internal suspend fun ChatSession.loadPeerPhotoThumbnail(
     manifest: AttachmentManifest,
     repository: AttachmentRepository,
 ): Bitmap? {
-    if (isMessageRequestLive(peer)) return null
+    if (!isTrustedLive(peer)) return null
     fun currentDevice(): DeviceCredential {
         ensureSessionOpen()
         require(
             profile?.id == repository.account &&
                 peer !in blockedPeers &&
                 peer !in peersNeedingRecovery &&
-                !isMessageRequestLive(peer)
+                isTrustedLive(peer)
         )
         return eventDevice() ?: throw ServiceFailure(0, "device_not_ready")
     }
@@ -149,11 +149,12 @@ internal suspend fun ChatSession.queuePeerReaction(
 ): UUID {
     val device = requireNotNull(eventDevice())
     val store = requireNotNull(sessionVault)
+    check(peer !in blockedPeers && peer !in peersNeedingRecovery && isTrustedLive(peer))
     val support = sessionRequest("GET", "/v1/people/$peer/chat-features", device = device)
     check(eventDevice() == device && support.optInt("version") >= 1 && !support.isNull("device_id"))
     val targetMessage = requireNotNull(quoteTarget(peer, target, sender))
     require(targetMessage.state in setOf("accepted", "delivered", "read"))
-    check(peer !in blockedPeers && peer !in peersNeedingRecovery && !isMessageRequestLive(peer))
+    check(peer !in blockedPeers && peer !in peersNeedingRecovery && isTrustedLive(peer))
     val event = UUID.randomUUID()
     val now = System.currentTimeMillis()
     store.transaction {

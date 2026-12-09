@@ -17,7 +17,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
@@ -26,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -38,7 +36,6 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
-import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
@@ -54,12 +51,9 @@ import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
-import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.rememberWaterClock
-import java.lang.ref.WeakReference
 import java.util.UUID
-import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -144,22 +138,6 @@ internal fun FriendConversationScreen(
     val focusManager = LocalFocusManager.current
     val translation = chat.translationFor(conversation)
     val switcher = rememberPracticeLanguageSwitcher(source, downloadsEnabled, translation)
-    var autoRequestedModels by remember(source, target) { mutableStateOf(emptySet<String>()) }
-    val missingInputs = translation?.missingInputLanguages.orEmpty()
-    LaunchedEffect(missingInputs, translation?.preparationFailed, source, target) {
-        val needed = buildSet {
-            addAll(missingInputs)
-            if (translation?.preparationFailed == true) {
-                add(source)
-                add(target)
-            }
-        }
-        val fresh = needed - autoRequestedModels
-        if (fresh.isNotEmpty()) {
-            autoRequestedModels = autoRequestedModels + fresh
-            switcher.requestModels(needed + setOf(source, target))
-        }
-    }
     val gestures =
         remember(chat, peer, source, target) {
             FullMessageGestures().also { it.mode = translation?.mode ?: ImmersionMode.NEW_WORD }
@@ -174,19 +152,6 @@ internal fun FriendConversationScreen(
         remember(translation, speech) {
             translation?.let { ConversationAutoplay(it, speech, scope) { showVoiceHelp = true } }
         }
-    DisposableEffect(audio, chat, peer) {
-        val owner = WeakReference(chat)
-        if (audio != null)
-            chat.observeNewMessages(audio, peer) { id, _ ->
-                audio.offerStored(id) { owner.get()?.messageOriginal(id) }
-            }
-        onDispose {
-            if (audio != null) {
-                chat.removeNewMessageObserver(audio)
-                audio.close()
-            }
-        }
-    }
     val lifecycle = LocalLifecycleOwner.current
     var foreground by
         remember(lifecycle) {
@@ -203,33 +168,19 @@ internal fun FriendConversationScreen(
     LaunchedEffect(peer, error, chat.notice, speech.error, messageTooLong, rejectedDraftEdit) {
         composerStatusScroll.scrollTo(0)
     }
-    LaunchedEffect(speech) { speech.prepare(warmups) }
-    LaunchedEffect(speech.state) { if (speech.state == SpeechState.READY) showVoiceHelp = false }
-    DisposableEffect(lifecycle, speech, audio) {
-        val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_STOP) {
-                foreground = false
-                chat.composerActivity(peer, false)
-                chat.visibleMessages(peer, emptyList(), emptyList())
-                gestures.held = false
-                audio?.background()
-                speech.stop()
-            }
-            if (event == Lifecycle.Event.ON_RESUME) {
-                foreground = true
-                translation?.refreshAvailability()
-                speech.prepare(warmups)
-            }
-        }
-        lifecycle.lifecycle.addObserver(observer)
-        onDispose {
-            lifecycle.lifecycle.removeObserver(observer)
-            chat.composerActivity(peer, false)
-            chat.visibleMessages(peer, emptyList(), emptyList())
-        }
-    }
-    DisposableEffect(speech) { onDispose { speech.close() } }
-    DisposableEffect(notificationEducation, peer) { onDispose { notificationEducation?.dismiss() } }
+    DirectConversationLifecycleEffects(
+        chat = chat,
+        peer = peer,
+        lifecycle = lifecycle,
+        audio = audio,
+        speech = speech,
+        gestures = gestures,
+        translation = translation,
+        warmups = warmups,
+        notificationEducation = notificationEducation,
+        onForegroundChange = { foreground = it },
+        onVoiceHelpDismiss = { showVoiceHelp = false },
+    )
     val list = rememberLazyListState()
     val messageTextInset = with(LocalDensity.current) { EmbeddedMessageVerticalPadding.roundToPx() }
     suspend fun revealNewestMessage() {
@@ -269,23 +220,18 @@ internal fun FriendConversationScreen(
             error = context.getString(R.string.chat_saved_open_failed)
         }
     }
-    fun earlier() {
-        try {
-            val existing = messages.map { it.id }.toSet()
-            val anchor = list.layoutInfo.visibleItemsInfo.firstOrNull { it.key in existing }
-            val page = chat.messages(peer, messages.firstOrNull()?.cursor)
-            val ids = messages.map { it.id }.toSet()
-            messages = page.reversed().filter { it.id !in ids } + messages
-            earlierAvailable = page.size == 50
-            if (anchor != null) {
-                followingLatest = false
-                val index = messages.indexOfFirst { it.id == anchor.key }
-                if (index >= 0) list.requestScrollToItem(index + 1, -anchor.offset)
-            }
-        } catch (_: Exception) {
-            error = context.getString(R.string.chat_earlier_open_failed)
-        }
-    }
+    fun earlier() =
+        loadEarlierTimelineMessages(
+            context,
+            chat,
+            peer,
+            list,
+            messages,
+            { messages = it },
+            { earlierAvailable = it },
+            { followingLatest = it },
+            { error = it },
+        )
     fun jumpToQuote(row: ChatItem) {
         followingLatest = false
         scope.launch {
@@ -301,20 +247,18 @@ internal fun FriendConversationScreen(
             )
         }
     }
-    LaunchedEffect(peer) {
-        refresh()
-        blockBusy = true
-        try {
-            chat.refreshBlock(peer)
-        } catch (cancelled: CancellationException) {
-            throw cancelled
-        } catch (_: Exception) {
-            error = context.getString(R.string.chat_block_check_failed)
-        } finally {
-            blockBusy = false
-        }
-        chat.synchronize()
-    }
+    DirectConversationOpenEffects(
+        context = context,
+        chat = chat,
+        peer = peer,
+        source = source,
+        target = target,
+        translation = translation,
+        switcher = switcher,
+        onRefresh = ::refresh,
+        onBlockBusyChange = { blockBusy = it },
+        onError = { error = it },
+    )
     LaunchedEffect(chat.revision) { refresh() }
     LaunchedEffect(messages.lastOrNull()?.id, jumpRevision, peerTyping) {
         // Let appended rows and IME constraints measure before choosing the tail.
@@ -335,41 +279,16 @@ internal fun FriendConversationScreen(
             confirmBlock ||
             reportedMessage != null ||
             requestDialogs.anyOpen
-    LaunchedEffect(chat, peer, foreground, overlayOpen, isMessageRequest) {
-        try {
-            snapshotFlow {
-                val layout = list.layoutInfo
-                if (!foreground || overlayOpen || isMessageRequest) emptyList<ChatItem>()
-                else {
-                    val visibleKeys =
-                        layout.visibleItemsInfo
-                            .filter { row ->
-                                val overlap =
-                                    minOf(row.offset + row.size, layout.viewportEndOffset) -
-                                        maxOf(row.offset, layout.viewportStartOffset)
-                                overlap >= minOf(row.size, messageTextInset * 2 + 24)
-                            }
-                            .map { it.key }
-                            .toSet()
-                    messages.filter { it.id in visibleKeys && it.state != "imported" }
-                }
-            }
-                .collect { visible ->
-                    chat.visibleMessages(
-                        peer,
-                        visible.filter { !it.outgoing }.take(64).map { it.id },
-                        visible
-                            .filter {
-                                it.outgoing && it.state in setOf("accepted", "delivered", "read")
-                            }
-                            .take(64)
-                            .map { it.id },
-                    )
-                }
-        } finally {
-            chat.visibleMessages(peer, emptyList(), emptyList())
-        }
-    }
+    DirectConversationVisibleMessagesEffect(
+        chat = chat,
+        peer = peer,
+        list = list,
+        messages = messages,
+        messageTextInset = messageTextInset,
+        foreground = foreground,
+        overlayOpen = overlayOpen,
+        isMessageRequest = isMessageRequest,
+    )
     BoxWithConstraints(Modifier.fillMaxSize()) {
         val viewDensity = LocalDensity.current
         val keyboardInsets = WindowInsets.ime
@@ -485,7 +404,8 @@ internal fun FriendConversationScreen(
                     },
                     onOpenDeleteChat = {
                         options = false
-                        requestDialogs.confirmDeleteChat = true
+                        if (isMessageRequest) requestDialogs.confirmDeleteRequest = true
+                        else requestDialogs.confirmDeleteChat = true
                     },
                     onBack = back,
                 )

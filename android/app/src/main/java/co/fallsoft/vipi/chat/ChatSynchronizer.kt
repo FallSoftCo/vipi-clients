@@ -240,7 +240,7 @@ private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: Messaging
                 activeCore.journal.removeSealedDeliveryReceipts(ids)
                 continue
             }
-            if (isMessageRequestLive(peer)) continue
+            if (!isTrustedLive(peer)) continue
             try {
                 val routed =
                     activeCore.queueSealedReceipt(
@@ -285,15 +285,21 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
                 }
                 if (!matches) {
                     store.transaction {
-                        store.put(
-                            "draft",
-                            draft.id.toString(),
-                            draft.copy(state = "cancelled").encode(),
-                        )
+                        if (store.get("draft", draft.id.toString()) != null) {
+                            store.put(
+                                "draft",
+                                draft.id.toString(),
+                                draft.copy(state = "cancelled").encode(),
+                            )
+                        }
                     }
                     continue
                 }
             }
+            val stillQueued = store.transaction {
+                store.get("draft", draft.id.toString())?.let(DraftChat::parse)?.state == "queued"
+            }
+            if (!stillQueued) continue
             activeCore.queue(
                 draft.id,
                 draft.recipient,
@@ -320,10 +326,11 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
     for (envelope in activeCore.journal.pending(System.currentTimeMillis())) {
         if (envelope.recipient in blockedPeers) continue
         try {
-            val saved = requireNotNull(activeCore.journal.outgoing(envelope.id))
+            val saved = activeCore.journal.outgoing(envelope.id) ?: continue
             if (saved.state == "queued") uploadDraftAttachments(activeCore, saved.attachments)
             if (envelope.recipient in blockedPeers || envelope.recipient in peersNeedingRecovery)
                 continue
+            if (activeCore.journal.outgoing(envelope.id) == null) continue
             if (saved.features.reaction != null) {
                 val bound = store.transaction {
                     store.get("action-recipient-device", envelope.id.toString())

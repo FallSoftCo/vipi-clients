@@ -200,8 +200,7 @@ internal class ChatSession(
     }
 
     fun avatar(peer: UUID): ProfileAvatar? =
-        if (isMessageRequestLive(peer)) null
-        else sessionVault?.let { it.transaction { it.avatar(peer) } }
+        if (!isTrustedLive(peer)) null else sessionVault?.let { it.transaction { it.avatar(peer) } }
 
     fun setOwnAvatar(jpeg: ByteArray?) {
         val store = requireNotNull(sessionVault)
