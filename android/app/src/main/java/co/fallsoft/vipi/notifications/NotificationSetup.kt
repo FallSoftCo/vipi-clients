@@ -1,9 +1,6 @@
 package co.fallsoft.vipi.notifications
 
 import android.Manifest
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Column
@@ -20,16 +17,22 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.SettingsAction
 
 @Composable
-internal fun NotificationSetup() {
+internal fun NotificationSetup(notificationPrompts: NotificationPromptCoordinator? = null) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var allowed by remember { mutableStateOf(PushDelivery.allowed(context)) }
     var unavailable by remember { mutableStateOf(false) }
     val prefs = remember { context.getSharedPreferences("preferences", 0) }
     var asked by remember { mutableStateOf(prefs.getBoolean("notificationAsked", false)) }
-    DisposableEffect(lifecycle, context) {
+    DisposableEffect(lifecycle, context, notificationPrompts) {
         val observer = LifecycleEventObserver { _, event ->
-            if (event == Lifecycle.Event.ON_RESUME) allowed = PushDelivery.allowed(context)
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val nowAllowed = PushDelivery.allowed(context)
+                if (!allowed && nowAllowed) PushDelivery.request(context, registration = true)
+                allowed = nowAllowed
+                notificationPrompts?.refreshAvailability()
+                if (nowAllowed) unavailable = false
+            }
         }
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
@@ -37,24 +40,24 @@ internal fun NotificationSetup() {
     val permission =
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             allowed = PushDelivery.allowed(context)
-            if (allowed) PushDelivery.request(context, registration = true)
+            notificationPrompts?.onPermissionResult()
+            if (allowed) {
+                unavailable = false
+                PushDelivery.request(context, registration = true)
+            }
         }
     SettingsAction(
         stringResource(R.string.settings_delivery),
         value = stringResource(if (allowed) R.string.settings_on else R.string.settings_off),
     ) {
-        if (Build.VERSION.SDK_INT >= 33 && !PushDelivery.permissionGranted(context) && !asked) {
+        unavailable = false
+        if (!shouldOpenNotificationSettings(context, asked)) {
             prefs.edit().putBoolean("notificationAsked", true).apply()
             asked = true
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else
-            runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                )
-            }
-                .onFailure { unavailable = true }
+        } else if (!openAndroidNotificationSettings(context)) {
+            unavailable = true
+        }
     }
     if (unavailable)
         Text(

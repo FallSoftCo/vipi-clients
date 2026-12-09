@@ -527,11 +527,26 @@
     <string name="notification_enable_detail" formatted="false">Know when friends reply. Notifications hide message text.</string>
     <string name="notification_new_message_body" formatted="false">You have a new message.</string>
     <string name="notification_open_android_settings_hint" formatted="false">Open Vipi’s notification settings in Android Settings.</string>
+    <string name="notification_open_settings_button" formatted="false">Open Settings</string>
+    <string name="notification_prompt_empty_body" formatted="false">Know the moment a friend replies—even when Vipi is closed.</string>
+    <string name="notification_prompt_empty_title" formatted="false">Turn on notifications</string>
+    <string name="notification_prompt_group_body">Turn on notifications so you don’t miss new messages in %1$s.</string>
+    <string name="notification_prompt_group_body_fallback" formatted="false">Turn on notifications so you don’t miss new group messages.</string>
+    <string name="notification_prompt_group_title">Get notified for %1$s</string>
+    <string name="notification_prompt_group_title_fallback" formatted="false">Get notified for this group</string>
+    <string name="notification_prompt_inbox_body" formatted="false">Know the moment a friend replies.</string>
+    <string name="notification_prompt_inbox_title" formatted="false">Turn on notifications</string>
+    <string name="notification_prompt_received_body">Turn on notifications so you don’t miss %1$s’s messages.</string>
+    <string name="notification_prompt_received_body_fallback" formatted="false">Turn on notifications so you don’t miss new messages.</string>
+    <string name="notification_prompt_received_body_private" formatted="false">Turn on notifications so you don’t miss new messages. Message text stays hidden.</string>
+    <string name="notification_prompt_received_title">Get notified when %1$s replies</string>
+    <string name="notification_prompt_received_title_fallback" formatted="false">Get notified when friends reply</string>
     <string name="notification_reply_allow">Notify me</string>
     <string name="notification_reply_later">Not now</string>
     <string name="notification_reply_prompt">Show a notification with %1$s’s reply?</string>
     <string name="notification_reply_prompt_private">Notify me when %1$s replies, with the message hidden?</string>
     <string name="notification_settings_button" formatted="false">Notification settings</string>
+    <string name="notification_turn_on_short" formatted="false">Turn on</string>
 
     <!-- Settings, Feedback & Legal -->
     <string name="appearance_dark">Dark</string>

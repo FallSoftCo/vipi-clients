@@ -173,7 +173,7 @@ internal fun SettingsView(model: VipiModel) {
         )
     if (chat?.ready == true)
         SettingsGroup(stringResource(R.string.settings_notifications)) {
-            NotificationSetup()
+            NotificationSetup(model.notificationPrompts)
             var previewError by remember(chat) { mutableStateOf(false) }
             SettingsSwitch(
                 stringResource(R.string.settings_message_previews),

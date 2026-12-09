@@ -220,7 +220,11 @@ struct OnboardingView: View {
         state.pendingNotificationPreviews ?? true
     }
 
-    private func finishNotifications() {
+    private func finishNotifications(skipped: Bool = false) {
+        PushNotifications.shared.notice = nil
+        if skipped {
+            NotificationPromptCoordinator.shared.dismiss(.emptyInbox)
+        }
         state.pendingNotificationPreviews = showNotificationPreviews
         start()
     }
@@ -323,10 +327,10 @@ struct OnboardingView: View {
             } else if notifications.authorization == .denied {
                 PrimaryButton(title: "Notification settings") {
                     state.pendingNotificationPreviews = showNotificationPreviews
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    openNotificationSettings(using: openURL)
                 }
                 .accessibilityIdentifier("mambo-notification-settings")
-                Button("Not now") { finishNotifications() }
+                Button("Not now") { finishNotifications(skipped: true) }
                     .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("mambo-start")
             } else {
@@ -348,7 +352,7 @@ struct OnboardingView: View {
                 .buttonStyle(.plain)
                 .disabled(notifications.busy)
                 .accessibilityIdentifier("mambo-enable-notifications")
-                Button("Not now") { finishNotifications() }
+                Button("Not now") { finishNotifications(skipped: true) }
                     .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("mambo-start")
             }
@@ -357,6 +361,7 @@ struct OnboardingView: View {
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { Task { await notifications.refresh() } }
         }
+        .onDisappear { notifications.notice = nil }
     }
 
     private func start() {

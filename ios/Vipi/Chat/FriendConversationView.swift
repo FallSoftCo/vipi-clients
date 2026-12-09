@@ -49,7 +49,7 @@ struct FriendConversationView: View {
     @State var viewportContainerHeight: CGFloat = 0
     @State var reportedIncoming = Set<UUID>()
     @State var reportedOutgoing = Set<UUID>()
-    @State var notificationInvitation = false
+    @State var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
     @State var notificationTask: Task<Void, Never>?
     @State var restoreNotificationFocus = false
     @Environment(\.openURL) var openURL
@@ -105,26 +105,46 @@ struct FriendConversationView: View {
         reportedOutgoing.removeAll()
         chat.visibleMessages(peer, incoming: [], outgoing: [])
     }
+    var hasReceivedMessages: Bool {
+        !blocked && messages.contains { !$0.outgoing && $0.state != "imported" }
+    }
     func offerReplyNotificationsAfterSend() {
+        offerConversationNotifications(trigger: .postSend)
+    }
+    func offerReplyNotificationsForReceivedMessage() {
+        guard hasReceivedMessages else { return }
+        offerConversationNotifications(trigger: .receivedMessage)
+    }
+    private func offerConversationNotifications(trigger: NotificationPromptCoordinator.ConversationTrigger) {
+        guard !blocked, notificationPrompt == nil else { return }
         notificationTask?.cancel()
         notificationTask = Task { @MainActor in
+            if trigger == .receivedMessage {
+                try? await Task.sleep(for: .milliseconds(550))
+                guard !Task.isCancelled, !scrolling, !userScrolling else { return }
+            }
             await PushNotifications.shared.refresh()
-            guard !Task.isCancelled, conversationActive, scenePhase == .active, chat.claimReplyNotificationInvitation()
-            else { return }
+            guard !Task.isCancelled, conversationActive, scenePhase == .active, !blocked else { return }
+            if trigger == .receivedMessage, scrolling || userScrolling { return }
             let notifications = PushNotifications.shared
-            // An existing grant or an explicit app-level opt-out consumes this
-            // one account invitation quietly; neither gets another solicitation.
-            guard notifications.enabled,
-                notifications.authorization == .notDetermined || notifications.authorization == .denied
+            guard NotificationPromptCoordinator.shared.canShowConversationPrompt(notifications: notifications)
             else { return }
-            notificationInvitation = true
+            if trigger == .postSend {
+                _ = chat.claimReplyNotificationInvitation()
+            }
+            notificationPrompt = .init(targetName: chat.name(peer), trigger: trigger, isGroup: false)
         }
+    }
+    func dismissReplyNotifications() {
+        notificationPrompt = nil
+        NotificationPromptCoordinator.shared.dismiss(.conversation)
     }
     func enableReplyNotifications() {
         let notifications = PushNotifications.shared
-        notificationInvitation = false
+        notificationPrompt = nil
+        NotificationPromptCoordinator.shared.recordConversationHandled()
         if notifications.authorization == .denied {
-            if let url = URL(string: UIApplication.openNotificationSettingsURLString) { openURL(url) }
+            openNotificationSettings(using: openURL)
         } else {
             restoreNotificationFocus = composing
             notificationTask = Task { @MainActor in
@@ -381,6 +401,16 @@ struct FriendConversationView: View {
         .onChange(of: messages.map(\.id), initial: true) { _, _ in
             immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
         }
+        .onChange(of: loaded && hasReceivedMessages, initial: true) { _, readyWithReceived in
+            if readyWithReceived { offerReplyNotificationsForReceivedMessage() }
+        }
+        .onChange(of: blocked) { _, isBlocked in
+            if isBlocked {
+                notificationTask?.cancel()
+                notificationTask = nil
+                notificationPrompt = nil
+            }
+        }
         .onChange(of: immersion.missingPairs) { _, missing in
             let fresh = missing.filter { !autoRequestedPairs.contains($0) }
             guard !fresh.isEmpty else { return }
@@ -399,7 +429,7 @@ struct FriendConversationView: View {
             clearConversationActivity()
             notificationTask?.cancel()
             notificationTask = nil
-            notificationInvitation = false
+            notificationPrompt = nil
             restoreNotificationFocus = false
             if let messageObserver { chat.removeMessageObserver(messageObserver) }
             messageObserver = nil
@@ -431,6 +461,8 @@ struct FriendConversationView: View {
                 }
                 reportVisibleMessages()
                 Task {
+                    await PushNotifications.shared.refresh()
+                    if PushNotifications.shared.canShowAlerts { notificationPrompt = nil }
                     await immersion.refreshAvailability()
                     immersion.retryTransientTimeouts()
                     prepareVoices()

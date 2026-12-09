@@ -76,6 +76,10 @@ struct HomeView: View {
             ?? state.targetLanguage
     }
     private var groupSession: GroupsSession? { chat?.groupComposeSession }
+    private var canPromptForNotifications: Bool {
+        guard let chat else { return false }
+        return chat.ready && !chat.needsReauthentication && !state.guestMode
+    }
     private var inbox: [InboxConversation] {
         let direct = chat?.threads.map(InboxConversation.friend) ?? []
         guard let groups = groupSession else { return direct }
@@ -157,6 +161,13 @@ struct HomeView: View {
                         }
                         let conversations = inbox
                         if let chat, !conversations.isEmpty {
+                            if !chat.showingFundingSurvey,
+                                NotificationPromptCoordinator.shared.shouldShowPopulatedInbox(
+                                    signedInReady: canPromptForNotifications, hasConversations: true,
+                                    notifications: PushNotifications.shared)
+                            {
+                                PopulatedInboxNotificationBanner(coordinator: NotificationPromptCoordinator.shared)
+                            }
                             LazyVStack(spacing: 0) {
                                 ForEach(conversations) { conversation in
                                     NavigationLink(value: conversation.id) {
@@ -204,7 +215,13 @@ struct HomeView: View {
                                     .accessibilityIdentifier("guest-sign-in")
                             }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 60)
                         } else {
+                            let showEmptyNotificationCard = NotificationPromptCoordinator.shared.shouldShowEmptyInbox(
+                                signedInReady: canPromptForNotifications, isEmpty: true,
+                                notifications: PushNotifications.shared)
                             VStack(alignment: .center, spacing: 20) {
+                                if showEmptyNotificationCard {
+                                    EmptyInboxNotificationCard(coordinator: NotificationPromptCoordinator.shared)
+                                }
                                 Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 40))
                                     .foregroundStyle(VipiDesign.secondary).accessibilityHidden(true)
                                 VStack(alignment: .center, spacing: 8) {
@@ -227,7 +244,8 @@ struct HomeView: View {
                                     .foregroundStyle(VipiDesign.onHighlight)
                                     .accessibilityIdentifier("inbox-invite-friend")
                                 }
-                            }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 60)
+                            }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
+                                .padding(.vertical, showEmptyNotificationCard ? 16 : 60)
                         }
 
                     }.padding(.horizontal, 20).padding(.vertical, 20).frame(maxWidth: 680).frame(maxWidth: .infinity)
@@ -452,6 +470,7 @@ struct HomeView: View {
         }
         .task(id: claimKey) { await openPendingInvitation() }
         .task(id: chat?.ready) {
+            await PushNotifications.shared.refresh()
             await chat?.reconcileFeedbackHistory()
             await chat?.retryFundingResponse()
         }
@@ -462,7 +481,12 @@ struct HomeView: View {
                 breakAfterConversation = UUID()
                 chat?.leftForeground()
             }
-            if phase == .active { Task { await chat?.retryFundingResponse() } }
+            if phase == .active {
+                Task {
+                    await PushNotifications.shared.refresh()
+                    await chat?.retryFundingResponse()
+                }
+            }
         }
         .task(id: chat?.incomingPreview?.id) {
             guard let chat, let preview = chat.incomingPreview else { return }

@@ -117,34 +117,101 @@ struct ReplyNotificationInvitation: View {
     let previews: Bool
     let denied: Bool
     let busy: Bool
+    var prompt: NotificationPromptCoordinator.ConversationPrompt? = nil
     let notify: () -> Void
     let dismiss: () -> Void
     @Environment(\.dynamicTypeSize) private var textSize
+
+    private var headingText: String? {
+        guard let prompt else { return nil }
+        if prompt.isGroup {
+            return prompt.targetName.isEmpty
+                ? String(localized: "Get notified for this group")
+                : String(localized: "Get notified for \(prompt.targetName)")
+        }
+        if prompt.trigger == .receivedMessage {
+            return prompt.targetName.isEmpty
+                ? String(localized: "Get notified when friends reply")
+                : String(localized: "Get notified when \(prompt.targetName) replies")
+        }
+        return nil
+    }
+
+    private var detailText: String {
+        if let prompt, prompt.isGroup {
+            guard previews else {
+                return String(
+                    localized: "Turn on notifications so you don’t miss new messages. Message text stays hidden.")
+            }
+            return prompt.targetName.isEmpty
+                ? String(localized: "Turn on notifications so you don’t miss new group messages.")
+                : String(localized: "Turn on notifications so you don’t miss new messages in \(prompt.targetName).")
+        }
+        if let prompt, prompt.trigger == .receivedMessage {
+            guard previews else {
+                return String(
+                    localized: "Turn on notifications so you don’t miss new messages. Message text stays hidden.")
+            }
+            return prompt.targetName.isEmpty
+                ? String(localized: "Turn on notifications so you don’t miss new messages.")
+                : String(localized: "Turn on notifications so you don’t miss \(prompt.targetName)’s messages.")
+        }
+        return previews
+            ? String(localized: "See your friend’s reply in a notification.")
+            : String(localized: "Get notified when your friend replies. The message stays hidden.")
+    }
+
+    private var actionTitle: LocalizedStringKey {
+        if denied { return "Open Settings" }
+        if let prompt, prompt.isGroup || prompt.trigger == .receivedMessage { return "Turn on" }
+        return "Notify me"
+    }
+
     var body: some View {
         let actions =
             textSize.isAccessibilitySize
             ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 16))
-        HStack(alignment: .top, spacing: 10) {
+        HStack(alignment: .top, spacing: 12) {
             if !textSize.isAccessibilitySize {
-                Image(systemName: "bell.badge").font(.body).foregroundStyle(VipiDesign.highlight).padding(.top, 3)
+                Image(systemName: "bell.badge.fill")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VipiDesign.highlight)
+                    .frame(width: 34, height: 34)
+                    .background(VipiDesign.highlight.opacity(0.14), in: Circle())
+                    .padding(.top, 1)
                     .accessibilityHidden(true)
             }
             VStack(alignment: .leading, spacing: 2) {
-                Text(
-                    previews
-                        ? String(localized: "See your friend’s reply in a notification.")
-                        : String(localized: "Get notified when your friend replies. The message stays hidden.")
-                ).foregroundStyle(VipiDesign.ink).font(.subheadline).fixedSize(horizontal: false, vertical: true)
+                if let headingText {
+                    Text(headingText)
+                        .foregroundStyle(VipiDesign.ink)
+                        .font(.subheadline.weight(.semibold))
+                        .fixedSize(horizontal: false, vertical: true)
+                    Text(detailText)
+                        .foregroundStyle(VipiDesign.secondary)
+                        .font(.footnote)
+                        .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text(detailText)
+                        .foregroundStyle(VipiDesign.ink)
+                        .font(.subheadline)
+                        .fixedSize(horizontal: false, vertical: true)
+                }
                 actions {
                     Button(action: notify) {
-                        Text(LocalizedStringKey(denied ? "Open Settings" : "Notify me")).font(
-                            .subheadline.weight(.semibold)
-                        ).fixedSize(horizontal: false, vertical: true).frame(minHeight: 44, alignment: .leading)
+                        Text(actionTitle)
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(VipiDesign.highlight)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minHeight: 44, alignment: .leading)
                     }
                     .disabled(busy).accessibilityIdentifier("reply-notification-enable")
                     Button(action: dismiss) {
-                        Text("Not now").font(.subheadline).fixedSize(horizontal: false, vertical: true).frame(
-                            minHeight: 44, alignment: .leading)
+                        Text("Not now")
+                            .font(.subheadline)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                            .frame(minHeight: 44, alignment: .leading)
                     }
                     .accessibilityIdentifier("reply-notification-defer")
                 }
@@ -153,7 +220,9 @@ struct ReplyNotificationInvitation: View {
         }
         .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 2)
         .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+        .overlay(
+            RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.highlight.opacity(0.24), lineWidth: 1)
+        )
         .padding(.horizontal, 14).padding(.top, 8)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reply-notification-invitation")

@@ -16,6 +16,7 @@ import co.fallsoft.vipi.chat.ChatStreakBadge
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -38,6 +39,9 @@ internal fun GroupsNavigator(
     entryGroup: UUID? = null,
     onVisitConversation: (UUID) -> Unit = {},
     downloadsEnabled: Boolean = true,
+    notificationPrompts: NotificationPromptCoordinator? = null,
+    notificationPreviews: Boolean = true,
+    onNotificationPermission: () -> Unit = {},
 ) {
     var route by
         remember(session.account, entryGroup) {
@@ -95,6 +99,9 @@ internal fun GroupsNavigator(
                         onInfo = { route = "info" },
                         onBack = back,
                         downloadsEnabled = downloadsEnabled,
+                        notificationPrompts = notificationPrompts,
+                        notificationPreviews = notificationPreviews,
+                        onNotificationPermission = onNotificationPermission,
                     )
                 }
             }

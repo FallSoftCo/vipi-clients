@@ -93,11 +93,13 @@ extension FriendConversationView {
             // A large optional card must not consume the transcript while
             // an accessibility-size keyboard is open. Keep the invitation
             // pending in this conversation and show it after focus leaves.
-            if notificationInvitation && !(typeSize.isAccessibilitySize && composing) {
+            if !blocked, let prompt = notificationPrompt, !PushNotifications.shared.canShowAlerts,
+                !(typeSize.isAccessibilitySize && composing)
+            {
                 ReplyNotificationInvitation(
                     previews: chat.previewsOutsideApp, denied: PushNotifications.shared.authorization == .denied,
-                    busy: PushNotifications.shared.busy,
-                    notify: enableReplyNotifications, dismiss: { notificationInvitation = false })
+                    busy: PushNotifications.shared.busy, prompt: prompt,
+                    notify: enableReplyNotifications, dismiss: dismissReplyNotifications)
             }
             if rejectedDraftEdit || messageTooLong {
                 Text(
@@ -146,6 +148,7 @@ extension FriendConversationView {
                         } onCommitted: {
                             followingLatest = true
                             refresh()
+                            offerReplyNotificationsAfterSend()
                             Task { await chat.synchronize() }
                         }
                         MessageEditor(
@@ -190,6 +193,7 @@ extension FriendConversationView {
                 voice.bind(chat, peer: peer) {
                     followingLatest = true
                     refresh()
+                    offerReplyNotificationsAfterSend()
                     Task { await chat.synchronize() }
                 }
             }

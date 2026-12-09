@@ -1,9 +1,6 @@
 package co.fallsoft.vipi.app
 
 import android.Manifest
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
@@ -61,7 +58,10 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.notifications.NotificationPromptSurface
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.notifications.openAndroidNotificationSettings
+import co.fallsoft.vipi.notifications.shouldOpenNotificationSettings
 import co.fallsoft.vipi.ui.VipiMark
 
 @Composable
@@ -74,6 +74,7 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
         activeChat?.notificationPreviews ?: (model.pendingNotificationPreviews ?: true)
     var allowed by remember(context) { mutableStateOf(PushDelivery.allowed(context)) }
     var asked by remember(prefs) { mutableStateOf(prefs.getBoolean("notificationAsked", false)) }
+    var permissionCheckRevision by remember { mutableStateOf(0) }
     var declined by remember { mutableStateOf(false) }
     var settingsUnavailable by remember { mutableStateOf(false) }
 
@@ -92,6 +93,8 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
                     PushDelivery.request(context, registration = true)
                 }
                 allowed = nowAllowed
+                model.notificationPrompts.refreshAvailability()
+                permissionCheckRevision++
                 if (nowAllowed) declined = false
             }
         }
@@ -103,6 +106,8 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
         rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
             val granted = PushDelivery.allowed(context)
             allowed = granted
+            model.notificationPrompts.onPermissionResult()
+            permissionCheckRevision++
             if (granted) {
                 declined = false
                 PushDelivery.request(context, registration = true)
@@ -117,18 +122,12 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
         if (activeChat == null) {
             model.selectOnboardingNotificationPreviews(showPreviews)
         }
-        if (Build.VERSION.SDK_INT >= 33 && !PushDelivery.permissionGranted(context) && !asked) {
+        if (!shouldOpenNotificationSettings(context, asked)) {
             prefs.edit { putBoolean("notificationAsked", true) }
             asked = true
             permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-        } else {
-            runCatching {
-                context.startActivity(
-                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                        .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
-                )
-            }
-                .onFailure { settingsUnavailable = true }
+        } else if (!openAndroidNotificationSettings(context)) {
+            settingsUnavailable = true
         }
     }
 
@@ -309,8 +308,8 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
                 Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(18.dp))
             }
         } else {
-            val useSettings =
-                !(Build.VERSION.SDK_INT >= 33 && !PushDelivery.permissionGranted(context) && !asked)
+            permissionCheckRevision
+            val useSettings = shouldOpenNotificationSettings(context, asked)
             Button(
                 onClick = ::requestNotifications,
                 modifier =
@@ -335,7 +334,12 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
                 )
             }
             TextButton(
-                onClick = ::finishWithPreference,
+                onClick = {
+                    model.notificationPrompts.dismissInboxPrompt(
+                        NotificationPromptSurface.EMPTY_INBOX
+                    )
+                    finishWithPreference()
+                },
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-start"),
             ) {
                 Text(

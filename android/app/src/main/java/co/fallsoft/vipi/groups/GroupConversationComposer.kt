@@ -57,6 +57,8 @@ import co.fallsoft.vipi.immersion.FullMessageBubble
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.immersion.registerBubblePlayback
+import co.fallsoft.vipi.notifications.ConversationNotificationPromptCard
+import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
@@ -305,6 +307,7 @@ internal fun GroupConversationComposer(
     onTextChange: (String) -> Unit,
     onClearText: () -> Unit,
     inputFocus: FocusRequester,
+    composerFocused: Boolean,
     onFocusChange: (Boolean) -> Unit,
     speech: SpeechPlayback,
     target: String,
@@ -314,6 +317,9 @@ internal fun GroupConversationComposer(
     actionError: Boolean,
     author: (UUID) -> String,
     scope: CoroutineScope,
+    notificationPrompts: NotificationPromptCoordinator? = null,
+    notificationPreviews: Boolean = true,
+    onNotificationPermission: () -> Unit = {},
 ) {
     ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
     if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
@@ -339,6 +345,14 @@ internal fun GroupConversationComposer(
     }
     if (session.isActive(groupID) && group?.role(session.account) != null) {
         val groupDensity = LocalDensity.current
+        val largeText = groupDensity.fontScale >= 1.5f
+        if (notificationPrompts != null && !(largeText && composerFocused)) {
+            ConversationNotificationPromptCard(
+                coordinator = notificationPrompts,
+                showSenderAndMessage = notificationPreviews,
+                onPermissionChanged = onNotificationPermission,
+            )
+        }
         val groupComposerPadding = OutlinedTextFieldDefaults.contentPadding()
         val minimumGroupComposerHeight =
             maxOf(
@@ -371,11 +385,12 @@ internal fun GroupConversationComposer(
                 onClick = {
                     val draft = text
                     scope.launch {
-                        if (
-                            session.send(group, draft, draftActions.forSend(draft)) && text == draft
-                        ) {
-                            onClearText()
-                            draftActions.clear()
+                        if (session.send(group, draft, draftActions.forSend(draft))) {
+                            if (text == draft) {
+                                onClearText()
+                                draftActions.clear()
+                            }
+                            notificationPrompts?.offerAfterSend(group.title, isGroup = true)
                         }
                     }
                 },

@@ -10,6 +10,7 @@ import UserNotifications
     private var registered: String?
     private var publishing = false
     private(set) var authorization: UNAuthorizationStatus = .notDetermined
+    private(set) var hasCheckedAuthorization = false
     private(set) var enabled = true
     private(set) var busy = false
     private var destination: (account: UUID?, peer: UUID?, message: UUID?)?
@@ -27,7 +28,9 @@ import UserNotifications
         if let key = preferenceKey { enabled = UserDefaults.standard.object(forKey: key) as? Bool ?? true }
         await refresh()
     }
-    var canShowAlerts: Bool { enabled && (authorization == .authorized || authorization == .provisional) }
+    var canShowAlerts: Bool {
+        enabled && (authorization == .authorized || authorization == .provisional || authorization == .ephemeral)
+    }
     func clearOutsidePreviews() {
         try? NotificationAccess.revoke()
         UNUserNotificationCenter.current().removeAllDeliveredNotifications()
@@ -39,6 +42,8 @@ import UserNotifications
     }
     func refresh() async {
         authorization = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+        hasCheckedAuthorization = true
+        if canShowAlerts { notice = nil }
         if let chat { try? chat.reconcileOutsidePreviews(allowed: canShowAlerts) }
         guard enabled else {
             // Retry an offline opt-out on the next foreground refresh.
@@ -57,6 +62,7 @@ import UserNotifications
         do {
             let allowed = try await UNUserNotificationCenter.current().requestAuthorization(options: [.alert, .sound])
             authorization = await UNUserNotificationCenter.current().notificationSettings().authorizationStatus
+            hasCheckedAuthorization = true
             guard allowed else {
                 notice = String(localized: "Notifications are off. Turn them on in Settings.")
                 return
