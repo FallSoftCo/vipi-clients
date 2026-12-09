@@ -415,6 +415,16 @@ extension ChatSession {
         }
     }
 
+    func sharedGroupTitles(_ peer: UUID) -> [String] {
+        guard let groups else { return [] }
+        return groups.groups
+            .filter { group in
+                group.role(for: groups.account) != nil && group.members.contains { $0.id == peer }
+            }
+            .map { $0.title.trimmingCharacters(in: .whitespacesAndNewlines) }
+            .filter { !$0.isEmpty }
+    }
+
     func deleteConversation(_ peer: UUID) throws {
         guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
         guard let vault else { return }

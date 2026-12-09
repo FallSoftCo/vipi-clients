@@ -60422,6 +60422,66 @@
           }
         }
       }
+    },
+    "Open a request to see who’s messaging you. They won’t know you’ve seen it until you accept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Open a request to see who’s messaging you. They won’t know you’ve seen it until you accept."
+          }
+        }
+      }
+    },
+    "No groups in common · Review requests carefully." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "No groups in common · Review requests carefully."
+          }
+        }
+      }
+    },
+    "1 group in common · %@" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "1 group in common · %@"
+          }
+        }
+      }
+    },
+    "%lld groups in common" : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld groups in common"
+          }
+        }
+      }
+    },
+    "Let %@ message you? They won’t know you’ve seen this until you accept." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "Let %@ message you? They won’t know you’ve seen this until you accept."
+          }
+        }
+      }
+    },
+    "They won’t know you blocked or reported them." : {
+      "localizations" : {
+        "en" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "They won’t know you blocked or reported them."
+          }
+        }
+      }
     }
   },
   "version" : "1.0"

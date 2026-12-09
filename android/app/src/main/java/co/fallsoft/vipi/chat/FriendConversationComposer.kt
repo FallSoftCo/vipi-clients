@@ -240,6 +240,7 @@ internal fun FriendConversationComposer(
             }
         else if (isMessageRequest)
             MessageRequestDecisionBar(
+                name = chat.name(peer),
                 busy = blockBusy || requestDialogs?.busy == true,
                 onAccept = onAcceptRequest,
                 onDelete = { requestDialogs?.confirmDeleteRequest = true },

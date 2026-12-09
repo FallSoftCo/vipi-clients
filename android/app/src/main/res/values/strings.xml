@@ -653,20 +653,26 @@
     <!-- Message Requests & Local Thread Deletion -->
     <string name="notification_new_message_request_body" formatted="false">New message request</string>
     <string name="message_requests_title" formatted="false">Message requests</string>
-    <string name="message_requests_sheet_subtitle" formatted="false">People who aren’t in your contacts. They won’t know you’ve seen their messages until you accept.</string>
+    <string name="message_requests_sheet_subtitle" formatted="false">Open a request to see who’s messaging you. They won’t know you’ve seen it until you accept.</string>
     <string name="message_request_banner_with_handle">%1$s (@%2$s) wants to message you. They won’t know you’ve seen this until you accept.</string>
     <string name="message_request_banner_no_handle">%1$s wants to message you. They won’t know you’ve seen this until you accept.</string>
+    <string name="message_request_no_shared_groups" formatted="false">No groups in common · Review requests carefully.</string>
+    <string name="message_request_one_shared_group">1 group in common · %1$s</string>
+    <string name="message_request_many_shared_groups">%1$d groups in common</string>
+    <string name="message_request_new_messages_header" formatted="false">New messages</string>
     <string name="message_request_photo_hidden" formatted="false">Photo hidden until you accept</string>
     <string name="message_request_video_hidden" formatted="false">Video hidden until you accept</string>
     <string name="message_request_voice_hidden" formatted="false">Voice message hidden until you accept</string>
     <string name="message_request_attachment_hidden" formatted="false">Attachment hidden until you accept</string>
     <string name="message_request_accept_to_view" formatted="false">Accept to view</string>
     <string name="message_request_decision_prompt" formatted="false">Accept to reply and reveal media. Deleting won’t notify them.</string>
+    <string name="message_request_decision_prompt_named">Let %1$s message you? They won’t know you’ve seen this until you accept.</string>
     <string name="message_request_accept_action" formatted="false">Accept</string>
     <string name="message_request_delete_action" formatted="false">Delete</string>
     <string name="message_request_delete_title" formatted="false">Delete message request?</string>
     <string name="message_request_delete_detail" formatted="false">This removes the messages from this device without blocking or notifying the sender.</string>
     <string name="message_request_block_detail" formatted="false">They won’t be able to message you again, and this request will be deleted from your device.</string>
+    <string name="message_request_block_privacy_note" formatted="false">They won’t know you blocked or reported them.</string>
     <string name="message_request_also_report" formatted="false">Also report this message</string>
     <string name="message_request_block_and_report_action" formatted="false">Block &amp; report</string>
     <string name="delete_chat_action" formatted="false">Delete chat</string>
