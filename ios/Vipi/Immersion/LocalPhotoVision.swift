@@ -1,0 +1,395 @@
+import CoreGraphics
+import CoreVideo
+import Foundation
+import VipiCore
+@preconcurrency import Vision
+
+/// Ownership: Receiver-side on-device photo tagging coordinator combining Apple's 0 MB
+/// built-in Vision engine (`VNRecognizeTextRequest` + `VNGenerateForegroundInstanceMaskRequest`
+/// + `VNClassifyImageRequest`) with the optional CoreML `D-FINE-S + SigLIP2` upgrade engine.
+/// Threading: Actor serializing in-flight deduplication per `attachmentID` and dispatching
+/// Vision / CoreML inference onto detached background tasks so scrolling/zooming never blocks.
+/// Security: Plaintext images never leave device RAM; derived tags cache exclusively inside
+/// per-account AES-GCM encrypted `MessageVault` records.
+actor LocalPhotoVision {
+    static let shared = LocalPhotoVision()
+
+    private let store: PhotoVisionStore
+    private let coreMLEngine: CoreMLPhotoVisionEngine
+    private var inFlight: [String: (token: UUID, task: Task<PhotoVisionMetadata?, Never>)] = [:]
+    private var purgedIDs: Set<String> = []
+
+    init(store: PhotoVisionStore = .shared) {
+        self.store = store
+        self.coreMLEngine = CoreMLPhotoVisionEngine(store: store)
+    }
+
+    /// Cancels any in-flight inference for deleted attachments, marks their IDs purged so
+    /// late completions cannot re-populate the cache, and removes any raced cache rows.
+    func cancelAndPurge(attachmentIDs: Set<String>, vault: MessageVault? = nil) {
+        guard !attachmentIDs.isEmpty else { return }
+        if purgedIDs.count > 512 { purgedIDs.removeAll() }
+        for id in attachmentIDs where !id.isEmpty {
+            purgedIDs.insert(id)
+            inFlight.removeValue(forKey: id)?.task.cancel()
+            if let vault {
+                PhotoVisionCache.remove(attachmentID: id, vault: vault)
+            }
+        }
+    }
+
+    func analyze(
+        image: CGImage,
+        attachmentID: String,
+        vault: MessageVault?
+    ) async -> PhotoVisionMetadata {
+        let emptyResult = PhotoVisionMetadata(
+            schema: PhotoVisionMetadata.currentSchema,
+            engine: PhotoVisionMetadata.appleVisionEngine,
+            tags: [],
+            generatedAtEpochMs: 0)
+        guard !attachmentID.isEmpty, !purgedIDs.contains(attachmentID) else { return emptyResult }
+
+        let coreMLInstalled = store.isCoreMLPackInstalled()
+        if let vault, let cached = PhotoVisionCache.load(attachmentID: attachmentID, vault: vault),
+            !PhotoVisionCache.shouldUpgrade(cached: cached, coreMLAvailable: coreMLInstalled)
+        {
+            return cached
+        }
+        if let existing = inFlight[attachmentID] {
+            return await existing.task.value ?? emptyResult
+        }
+        let token = UUID()
+        let storeRef = store
+        let coreMLRef = coreMLEngine
+        let task = Task.detached(priority: .userInitiated) { () -> PhotoVisionMetadata? in
+            Self.runPipeline(
+                image: image,
+                store: storeRef,
+                coreMLEngine: coreMLRef,
+                coreMLInstalled: coreMLInstalled)
+        }
+        inFlight[attachmentID] = (token, task)
+        let result = await task.value
+        if inFlight[attachmentID]?.token == token {
+            inFlight.removeValue(forKey: attachmentID)
+        }
+        guard let result, !Task.isCancelled, !purgedIDs.contains(attachmentID) else {
+            return emptyResult
+        }
+        if let vault {
+            PhotoVisionCache.save(result, attachmentID: attachmentID, vault: vault)
+        }
+        return result
+    }
+
+    private static func runPipeline(
+        image: CGImage,
+        store: PhotoVisionStore,
+        coreMLEngine: CoreMLPhotoVisionEngine,
+        coreMLInstalled: Bool
+    ) -> PhotoVisionMetadata? {
+        guard !Task.isCancelled else { return nil }
+        let ocrTags = recognizeText(in: image)
+        guard !Task.isCancelled else { return nil }
+        var objectTags: [PhotoVisionTag] = []
+        var engineName = PhotoVisionMetadata.appleVisionEngine
+
+        if coreMLInstalled, let packs = store.loadBundledWordPacks(),
+            let coreMLObjects = try? coreMLEngine.detectAndTagObjects(in: image, packs: packs)
+        {
+            objectTags = coreMLObjects
+            engineName = PhotoVisionMetadata.coreMLDFineSigLIP2Engine
+        } else {
+            objectTags = detectObjectsWithAppleVision(in: image)
+        }
+        guard !Task.isCancelled else { return nil }
+
+        let finalTags = PhotoVisionPipelineCore.finalizeTags(objects: objectTags, texts: ocrTags)
+        let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
+        return PhotoVisionMetadata(
+            schema: PhotoVisionMetadata.currentSchema,
+            engine: engineName,
+            tags: finalTags,
+            generatedAtEpochMs: nowMs)
+    }
+
+    // MARK: - Apple Vision OCR (0 MB Built-In)
+
+    private static func recognizeText(in image: CGImage) -> [PhotoVisionTag] {
+        let request = VNRecognizeTextRequest()
+        request.recognitionLevel = .accurate
+        request.automaticallyDetectsLanguage = true
+        request.usesLanguageCorrection = true
+        let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        do {
+            try handler.perform([request])
+        } catch {
+            return []
+        }
+        guard let observations = request.results, !observations.isEmpty else { return [] }
+
+        var tags: [PhotoVisionTag] = []
+        tags.reserveCapacity(min(observations.count, 12))
+
+        for (index, observation) in observations.enumerated() {
+            guard let candidate = observation.topCandidates(1).first else { continue }
+            guard candidate.confidence >= 0.45 else { continue }
+            let cleaned = sanitizeOCRText(candidate.string)
+            guard isMeaningfulOCRText(cleaned) else { continue }
+
+            // Vision bounding boxes use bottom-left origin; flip Y into top-left 0...1000 coordinates.
+            let rawBox = observation.boundingBox
+            let x1 = Int((rawBox.minX * 1000.0).rounded())
+            let x2 = Int((rawBox.maxX * 1000.0).rounded())
+            let y1 = Int(((1.0 - rawBox.maxY) * 1000.0).rounded())
+            let y2 = Int(((1.0 - rawBox.minY) * 1000.0).rounded())
+            let visionBox = PhotoVisionBox(x1: x1, y1: y1, x2: x2, y2: y2)
+            guard visionBox.width >= 12, visionBox.height >= 8, visionBox.areaNormalized >= 0.0005 else {
+                continue
+            }
+            let score = min(max(Int((candidate.confidence * 100.0).rounded()), 1), 100)
+            tags.append(
+                PhotoVisionTag(
+                    id: "txt-\(index)",
+                    kind: .text,
+                    label: cleaned,
+                    score: score,
+                    bbox: visionBox,
+                    pack: "apple-vision-ocr",
+                    script: dominantScriptName(for: cleaned)))
+        }
+        return tags
+    }
+
+    private static func sanitizeOCRText(_ raw: String) -> String {
+        let collapsed = raw
+            .components(separatedBy: .whitespacesAndNewlines)
+            .filter { !$0.isEmpty }
+            .joined(separator: " ")
+            .trimmingCharacters(in: CharacterSet.punctuationCharacters.union(.symbols).union(.whitespaces))
+        if collapsed.count <= 48 { return collapsed }
+        return String(collapsed.prefix(48)).trimmingCharacters(in: .whitespaces)
+    }
+
+    private static func isMeaningfulOCRText(_ text: String) -> Bool {
+        guard !text.isEmpty else { return false }
+        let letters = text.unicodeScalars.filter { CharacterSet.letters.contains($0) }
+        guard !letters.isEmpty else { return false }
+        if letters.count == 1 {
+            // Single CJK / Kana / Hangul characters are often complete signs (e.g., 出口/茶/開);
+            // single Latin characters are usually OCR noise.
+            return ScriptKind.containsNonLatinLetters(text)
+        }
+        return letters.count >= 2
+    }
+
+    private static func dominantScriptName(for text: String) -> String? {
+        var counts: [ScriptKind: Int] = [:]
+        for scalar in text.unicodeScalars {
+            if let kind = ScriptKind.of(scalar) {
+                counts[kind, default: 0] += 1
+            }
+        }
+        guard let dominant = counts.max(by: { $0.value < $1.value })?.key else { return nil }
+        switch dominant {
+        case .latin: return "latin"
+        case .arabic: return "arabic"
+        case .cyrillic: return "cyrillic"
+        case .devanagari: return "devanagari"
+        case .bengali: return "bengali"
+        case .gujarati: return "gujarati"
+        case .kannada: return "kannada"
+        case .tamil: return "tamil"
+        case .telugu: return "telugu"
+        case .greek: return "greek"
+        case .hebrew: return "hebrew"
+        case .georgian: return "georgian"
+        case .hangul: return "hangul"
+        case .kana: return "kana"
+        case .han: return "han"
+        case .thai: return "thai"
+        case .other: return "other"
+        }
+    }
+
+    // MARK: - Apple Vision Foreground Instances + Classification (0 MB Built-In)
+
+    private static let ignoredVisionTaxonomy: Set<String> = [
+        "structure", "indoors", "outdoors", "interior room", "exterior", "material",
+        "pattern", "photography", "art", "illustration", "document", "text", "screenshot",
+        "blur", "daytime", "night", "sunlight", "horizon", "lighting", "color", "texture",
+        "consumer electronics", "machine", "equipment", "device", "object", "thing",
+        "people", "adult", "portrait", "selfie", "crowd scene", "activity", "event",
+        "sport", "leisure", "nature", "scenery", "landscape", "urban", "city", "rural",
+        "food and drink", "prepared food", "cuisine", "dishware", "tableware"
+    ]
+
+    private static func detectObjectsWithAppleVision(in image: CGImage) -> [PhotoVisionTag] {
+        let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        let maskRequest = VNGenerateForegroundInstanceMaskRequest()
+        var tags: [PhotoVisionTag] = []
+
+        if (try? handler.perform([maskRequest])) != nil,
+            let maskObservation = maskRequest.results?.first,
+            !maskObservation.allInstances.isEmpty
+        {
+            for (offset, instanceIndex) in maskObservation.allInstances.prefix(8).enumerated() {
+                if Task.isCancelled { return [] }
+                guard
+                    let maskBuffer = try? maskObservation.generateScaledMaskForImage(
+                        forInstances: IndexSet(integer: instanceIndex), from: handler),
+                    let rect = maskBoundingRect(maskBuffer),
+                    rect.area >= PhotoVisionPipelineCore.minProposalArea,
+                    let cropped = cropImage(image, normalizedRect: expandRect(rect, padding: 0.08))
+                else { continue }
+
+                if let match = classifyConcreteLabel(in: cropped, minConfidence: 0.25) {
+                    tags.append(
+                        PhotoVisionTag(
+                            id: "av-\(offset)",
+                            kind: .object,
+                            label: match.label,
+                            score: match.score,
+                            bbox: rect.toPhotoVisionBox(),
+                            pack: "apple-vision"))
+                }
+            }
+        }
+
+        // Clean fallback for flat scenes or Simulator environments where foreground instance masks
+        // are unavailable: classify the full image and emit up to 2 high-confidence concrete tags.
+        if tags.isEmpty {
+            let fullMatches = classifyConcreteLabels(in: image, minConfidence: 0.42, limit: 2)
+            for (index, match) in fullMatches.enumerated() {
+                let offsetY = index == 0 ? 0 : 120
+                let box = PhotoVisionBox(x1: 260, y1: 280 + offsetY, x2: 740, y2: 640 + offsetY)
+                tags.append(
+                    PhotoVisionTag(
+                        id: "av-scene-\(index)",
+                        kind: .object,
+                        label: match.label,
+                        score: match.score,
+                        bbox: box,
+                        pack: "apple-vision"))
+            }
+        }
+        return tags
+    }
+
+    private static func classifyConcreteLabel(
+        in image: CGImage, minConfidence: Float
+    ) -> (label: String, score: Int)? {
+        classifyConcreteLabels(in: image, minConfidence: minConfidence, limit: 1).first
+    }
+
+    private static func classifyConcreteLabels(
+        in image: CGImage, minConfidence: Float, limit: Int
+    ) -> [(label: String, score: Int)] {
+        let request = VNClassifyImageRequest()
+        let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        do {
+            try handler.perform([request])
+        } catch {
+            return []
+        }
+        guard let results = request.results, !results.isEmpty else { return [] }
+        let ordered = results.sorted { $0.confidence > $1.confidence }
+        var concrete: [(label: String, score: Int)] = []
+        for observation in ordered where observation.confidence >= minConfidence {
+            guard let clean = cleanVisionIdentifier(observation.identifier) else { continue }
+            if ignoredVisionTaxonomy.contains(clean) { continue }
+            if PhotoVisionPipelineCore.backgroundFillers.contains(clean) { continue }
+            let score = min(max(Int((observation.confidence * 100.0).rounded()), 1), 100)
+            concrete.append((clean, score))
+            if concrete.count >= limit { break }
+        }
+        return concrete
+    }
+
+    private static func cleanVisionIdentifier(_ identifier: String) -> String? {
+        let cleaned = identifier
+            .replacingOccurrences(of: "_", with: " ")
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            .lowercased()
+        guard cleaned.count >= 2, cleaned.count <= 40 else { return nil }
+        return cleaned
+    }
+
+    /// Scans a top-left-origin `CVPixelBuffer` foreground mask to compute a tight normalized rect.
+    private static func maskBoundingRect(_ pixelBuffer: CVPixelBuffer) -> PhotoVisionNormalizedRect? {
+        CVPixelBufferLockBaseAddress(pixelBuffer, .readOnly)
+        defer { CVPixelBufferUnlockBaseAddress(pixelBuffer, .readOnly) }
+        guard let baseAddress = CVPixelBufferGetBaseAddress(pixelBuffer) else { return nil }
+        let width = CVPixelBufferGetWidth(pixelBuffer)
+        let height = CVPixelBufferGetHeight(pixelBuffer)
+        let bytesPerRow = CVPixelBufferGetBytesPerRow(pixelBuffer)
+        guard width > 0, height > 0 else { return nil }
+
+        let format = CVPixelBufferGetPixelFormatType(pixelBuffer)
+        let step = max(1, min(width, height) / 160)
+        var minX = width
+        var maxX = -1
+        var minY = height
+        var maxY = -1
+
+        if format == kCVPixelFormatType_OneComponent32Float {
+            for y in stride(from: 0, to: height, by: step) {
+                let rowPtr = baseAddress.advanced(by: y * bytesPerRow).assumingMemoryBound(to: Float.self)
+                for x in stride(from: 0, to: width, by: step) {
+                    if rowPtr[x] > 0.5 {
+                        if x < minX { minX = x }
+                        if x > maxX { maxX = x }
+                        if y < minY { minY = y }
+                        if y > maxY { maxY = y }
+                    }
+                }
+            }
+        } else if format == kCVPixelFormatType_OneComponent8 {
+            for y in stride(from: 0, to: height, by: step) {
+                let rowPtr = baseAddress.advanced(by: y * bytesPerRow).assumingMemoryBound(to: UInt8.self)
+                for x in stride(from: 0, to: width, by: step) {
+                    if rowPtr[x] > 127 {
+                        if x < minX { minX = x }
+                        if x > maxX { maxX = x }
+                        if y < minY { minY = y }
+                        if y > maxY { maxY = y }
+                    }
+                }
+            }
+        } else {
+            return nil
+        }
+
+        guard maxX >= minX, maxY >= minY else { return nil }
+        return PhotoVisionNormalizedRect(
+            x1: Float(minX) / Float(width),
+            y1: Float(minY) / Float(height),
+            x2: Float(min(width, maxX + step)) / Float(width),
+            y2: Float(min(height, maxY + step)) / Float(height))
+    }
+
+    private static func expandRect(
+        _ rect: PhotoVisionNormalizedRect, padding: Float
+    ) -> PhotoVisionNormalizedRect {
+        let padX = rect.width * padding
+        let padY = rect.height * padding
+        return PhotoVisionNormalizedRect(
+            x1: rect.x1 - padX, y1: rect.y1 - padY,
+            x2: rect.x2 + padX, y2: rect.y2 + padY)
+    }
+
+    private static func cropImage(_ image: CGImage, normalizedRect: PhotoVisionNormalizedRect) -> CGImage? {
+        let w = CGFloat(image.width)
+        let h = CGFloat(image.height)
+        guard w > 1, h > 1 else { return nil }
+        let cropRect = CGRect(
+            x: floor(CGFloat(normalizedRect.x1) * w),
+            y: floor(CGFloat(normalizedRect.y1) * h),
+            width: max(2, ceil(CGFloat(normalizedRect.width) * w)),
+            height: max(2, ceil(CGFloat(normalizedRect.height) * h))
+        ).intersection(CGRect(x: 0, y: 0, width: w, height: h))
+        guard cropRect.width >= 2, cropRect.height >= 2 else { return nil }
+        return image.cropping(to: cropRect)
+    }
+}

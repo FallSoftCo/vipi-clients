@@ -263,8 +263,12 @@ enum MessageRequests {
             try vault.remove("read-pending", readKey)
         }
 
-        // 5. Purge derivative plaintext translation caches and word plans for removed messages.
+        // 5. Purge derivative plaintext translation caches, word plans, and cached photo vision tags.
         try purgeTranslationCachesInTransaction(vault, removedUUIDs: removedUUIDs)
+        for attachment in attachments
+        where (1...512).contains(attachment.id.utf16.count) && !attachment.id.contains("\0") {
+            try vault.remove("photo-vision", attachment.id)
+        }
 
         // 6. Remove voice draft for this peer and capture its manifest for file cleanup.
         if let bytes = try vault.get("voice-compose", peerKey) {
@@ -435,6 +439,14 @@ extension ChatSession {
         if let repository = try? AttachmentRepository(account: vault.account) {
             for manifest in deleted.attachments {
                 repository.discardCached(manifest)
+            }
+        }
+        let deletedAttachmentIDs = Set(deleted.attachments.map(\.id).filter { !$0.isEmpty })
+        if !deletedAttachmentIDs.isEmpty {
+            let vaultRef = vault
+            Task {
+                await LocalPhotoVision.shared.cancelAndPurge(
+                    attachmentIDs: deletedAttachmentIDs, vault: vaultRef)
             }
         }
         let removedKeys = Set(deleted.removedMessageIDs.flatMap { [$0.uuidString, $0.uuidString.lowercased()] })
