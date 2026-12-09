@@ -424,4 +424,48 @@ final class PhotoVisionTests: XCTestCase {
         XCTAssertEqual(edgePlacement?.isNudged, true)
         XCTAssertEqual(edgePlacement?.anchor, PhotoVisionPoint(x: 5, y: 40))
     }
+
+    func testZoomedInOffScreenPinsDoNotRepelVisiblePins() {
+        let safeBounds = PhotoVisionRect(x: 16, y: 80, width: 368, height: 640)
+        // Visible pin near the left edge of safeBounds; four zoomed-out off-screen pins far to
+        // the left would clamp onto the left edge and push the visible pin inward if not skipped.
+        let pins = [
+            PhotoVisionPinInput(
+                id: "visible",
+                anchor: PhotoVisionPoint(x: 72, y: 300),
+                pillSize: PhotoVisionSize(width: 100, height: 36),
+                priority: 1),
+            PhotoVisionPinInput(
+                id: "ghost-1",
+                anchor: PhotoVisionPoint(x: -420, y: 295),
+                pillSize: PhotoVisionSize(width: 110, height: 36),
+                priority: 10),
+            PhotoVisionPinInput(
+                id: "ghost-2",
+                anchor: PhotoVisionPoint(x: -360, y: 300),
+                pillSize: PhotoVisionSize(width: 110, height: 36),
+                priority: 9),
+            PhotoVisionPinInput(
+                id: "ghost-3",
+                anchor: PhotoVisionPoint(x: -280, y: 305),
+                pillSize: PhotoVisionSize(width: 110, height: 36),
+                priority: 8),
+            PhotoVisionPinInput(
+                id: "ghost-4",
+                anchor: PhotoVisionPoint(x: -200, y: 310),
+                pillSize: PhotoVisionSize(width: 110, height: 36),
+                priority: 7)
+        ]
+
+        let placed = PhotoVisionLayout.resolvePinLayout(pins: pins, safeBounds: safeBounds)
+        XCTAssertEqual(placed.count, 5)
+        let visible = placed[0]
+        XCTAssertTrue(visible.isVisibleInViewport)
+        XCTAssertFalse(visible.isNudged)
+        XCTAssertEqual(visible.pillCenter.x, 72, accuracy: 1e-4)
+        XCTAssertEqual(visible.pillCenter.y, 300, accuracy: 1e-4)
+        for idx in 1..<placed.count {
+            XCTAssertFalse(placed[idx].isVisibleInViewport)
+        }
+    }
 }

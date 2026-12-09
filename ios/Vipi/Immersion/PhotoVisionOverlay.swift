@@ -76,6 +76,7 @@ struct PhotoVisionLabelsToggleButton: View {
                 }
                 Text("Labels")
                     .font(.subheadline.weight(.semibold))
+                    .lineLimit(1)
                 if tagCount > 0 {
                     Text(tagCount, format: .number)
                         .font(.caption2.weight(.bold))
@@ -87,18 +88,23 @@ struct PhotoVisionLabelsToggleButton: View {
                             in: Capsule())
                 }
             }
-            .foregroundStyle(labelsVisible ? .white : .white.opacity(0.72))
+            .foregroundStyle(labelsVisible ? .white : .white.opacity(0.76))
             .padding(.horizontal, 14)
             .frame(minHeight: 44)
-            .background(
-                labelsVisible ? PhotoVisionStyle.pillFill : Color.black.opacity(0.42),
-                in: Capsule())
+            .background {
+                ZStack {
+                    Capsule().fill(.ultraThinMaterial)
+                    Capsule().fill(Color.black.opacity(labelsVisible ? 0.44 : 0.30))
+                }
+            }
             .overlay(
                 Capsule().strokeBorder(
                     labelsVisible ? PhotoVisionStyle.warmAccent.opacity(0.55) : PhotoVisionStyle.pillBorder,
                     lineWidth: labelsVisible ? 1.1 : 0.75))
         }
         .buttonStyle(.plain)
+        .fixedSize(horizontal: true, vertical: false)
+        .layoutPriority(1)
         .accessibilityLabel("Photo labels")
         .accessibilityValue(labelsVisible ? String(localized: "On") : String(localized: "Off"))
         .accessibilityHint("Double-tap to show or hide photo labels.")
@@ -177,7 +183,10 @@ struct PhotoVisionOverlay: View {
 
     private var safeBounds: PhotoVisionRect {
         let topMargin = Double(viewport.topSafeInset) + (viewport.chromeVisible ? 70.0 : 20.0)
-        let captionSpace = viewport.hasCaption && viewport.chromeVisible ? 96.0 : 32.0
+        let captionSpace =
+            viewport.hasCaption && viewport.chromeVisible
+            ? max(32.0, Double(viewport.captionHeight) + 12.0)
+            : 32.0
         let bottomMargin = Double(viewport.bottomSafeInset) + captionSpace
         let horizontalMargin = 16.0
         let width = max(40.0, containerSize.width - horizontalMargin * 2.0)
@@ -198,7 +207,7 @@ struct PhotoVisionOverlay: View {
             let estimatedWidth = min(maxPillWidth, max(64.0, Double(label.count) * 9.2 + 34.0))
             let pillSize = PhotoVisionSize(
                 width: Double(measured?.width ?? CGFloat(estimatedWidth)),
-                height: Double(measured?.height ?? 36.0))
+                height: Double(measured?.height ?? 34.0))
             let anchorPt = PhotoVisionLayout.viewportPoint(
                 for: tag.anchor, imageSize: imageSize, containerSize: containerSize, transform: transform)
             return PhotoVisionPinInput(
@@ -222,7 +231,7 @@ struct PhotoVisionOverlay: View {
         let placementByID = Dictionary(uniqueKeysWithValues: resolvedPlacements.map { ($0.id, $0) })
 
         ZStack {
-            if labelsVisible, let focused = highlightedTag {
+            if labelsVisible, let focused = highlightedTag, !focused.id.hasPrefix("av-scene-") {
                 let boxRect = PhotoVisionLayout.viewportRect(
                     for: focused.bbox, imageSize: imageSize, containerSize: containerSize, transform: transform)
                 PhotoTagBoundingBoxView(rect: boxRect)
@@ -232,46 +241,52 @@ struct PhotoVisionOverlay: View {
             if labelsVisible {
                 ForEach(resolvedPlacements, id: \.id) { placement in
                     if placement.isVisibleInViewport, placement.isNudged {
-                        PhotoTagLeaderView(anchor: placement.anchor, pillCenter: placement.pillCenter)
+                        PhotoTagLeaderView(
+                            anchor: placement.anchor,
+                            pillCenter: placement.pillCenter,
+                            pillRect: placement.pillRect)
                     }
                 }
 
-                ForEach(model.tags) { tag in
-                    if let placement = placementByID[tag.id], placement.isVisibleInViewport {
-                        let resolved = model.resolved(for: tag)
-                        let showingReading = model.romanizedTagIDs.contains(tag.id)
-                        let speaking = model.isSpeaking(tag.id)
-                        let active = model.activeTagID == tag.id || model.peekingTagID == tag.id || speaking
+                Group {
+                    ForEach(model.tags) { tag in
+                        if let placement = placementByID[tag.id], placement.isVisibleInViewport {
+                            let resolved = model.resolved(for: tag)
+                            let showingReading = model.romanizedTagIDs.contains(tag.id)
+                            let speaking = model.isSpeaking(tag.id)
+                            let active = model.activeTagID == tag.id || model.peekingTagID == tag.id || speaking
 
-                        PhotoTagPillView(
-                            resolved: resolved,
-                            showingReading: showingReading,
-                            isActive: active,
-                            isSpeaking: speaking,
-                            onTap: {
-                                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                                model.handleTap(tag)
-                            },
-                            onDoubleTap: {
-                                UIImpactFeedbackGenerator(style: .soft).impactOccurred()
-                                model.handleDoubleTap(tag)
-                            },
-                            onPeekChanged: { peeking in
-                                if peeking { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
-                                model.setPeeking(tag, active: peeking)
-                            },
-                            onToggleAccessiblePeek: {
-                                model.toggleAccessiblePeek(tag)
-                            }
-                        )
-                        .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
-                            if measuredPillSizes[tag.id] != newSize {
-                                measuredPillSizes[tag.id] = newSize
-                            }
+                            PhotoTagPillView(
+                                resolved: resolved,
+                                showingReading: showingReading,
+                                isActive: active,
+                                isSpeaking: speaking,
+                                onMeasureVisualSize: { newSize in
+                                    if measuredPillSizes[tag.id] != newSize {
+                                        measuredPillSizes[tag.id] = newSize
+                                    }
+                                },
+                                onTap: {
+                                    UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                    model.handleTap(tag)
+                                },
+                                onDoubleTap: {
+                                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                                    model.handleDoubleTap(tag)
+                                },
+                                onPeekChanged: { peeking in
+                                    if peeking { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+                                    model.setPeeking(tag, active: peeking)
+                                },
+                                onToggleAccessiblePeek: {
+                                    model.toggleAccessiblePeek(tag)
+                                }
+                            )
+                            .position(x: CGFloat(placement.pillCenter.x), y: CGFloat(placement.pillCenter.y))
                         }
-                        .position(x: CGFloat(placement.pillCenter.x), y: CGFloat(placement.pillCenter.y))
                     }
                 }
+                .allowsHitTesting(!viewport.isInteracting)
 
                 if let peekingID = model.peekingTagID,
                     let tag = model.tags.first(where: { $0.id == peekingID }),
@@ -288,15 +303,19 @@ struct PhotoVisionOverlay: View {
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
         .opacity(abs(viewport.dismissDragY) > 12 ? 0.35 : 1.0)
+        .onChange(of: viewport.isInteracting) { _, interacting in
+            if interacting { model.peekingTagID = nil }
+        }
         .animation(.easeOut(duration: 0.16), value: model.activeTagID)
         .animation(.easeOut(duration: 0.16), value: model.peekingTagID)
         .animation(.easeInOut(duration: 0.2), value: labelsVisible)
+        .animation(.easeInOut(duration: 0.2), value: viewport.chromeVisible)
     }
 }
 
 private enum PhotoVisionStyle {
     static let pillFill = Color(red: 0.08, green: 0.08, blue: 0.09, opacity: 0.80)
-    static let peekFill = Color(red: 0.08, green: 0.08, blue: 0.09, opacity: 0.90)
+    static let peekTint = Color(red: 0.08, green: 0.08, blue: 0.09, opacity: 0.72)
     static let pillBorder = Color.white.opacity(0.18)
     static let warmAccent = Color(red: 0.96, green: 0.86, blue: 0.55)
 }
@@ -311,6 +330,7 @@ private struct PhotoTagBoundingBoxView: View {
                 RoundedRectangle(cornerRadius: 12, style: .continuous)
                     .strokeBorder(PhotoVisionStyle.warmAccent.opacity(0.88), lineWidth: 1.75)
             )
+            .shadow(color: .black.opacity(0.5), radius: 3)
             .frame(width: CGFloat(max(20.0, rect.width)), height: CGFloat(max(20.0, rect.height)))
             .position(x: CGFloat(rect.midX), y: CGFloat(rect.midY))
             .allowsHitTesting(false)
@@ -321,14 +341,44 @@ private struct PhotoTagBoundingBoxView: View {
 private struct PhotoTagLeaderView: View {
     let anchor: PhotoVisionPoint
     let pillCenter: PhotoVisionPoint
+    let pillRect: PhotoVisionRect
+
+    /// Terminates the leader line cleanly at the outer edge of the pill capsule so it never
+    /// bleeds through the translucent pill fill.
+    private var pillEdgePoint: CGPoint? {
+        let dx = pillCenter.x - anchor.x
+        let dy = pillCenter.y - anchor.y
+        guard hypot(dx, dy) > 1.0 else { return nil }
+        let expanded = PhotoVisionRect(
+            x: pillRect.x - 1.0,
+            y: pillRect.y - 1.0,
+            width: pillRect.width + 2.0,
+            height: pillRect.height + 2.0)
+        guard !expanded.contains(anchor) else { return nil }
+        let halfW = expanded.width * 0.5
+        let halfH = expanded.height * 0.5
+        let tx = abs(dx) > 1e-4 ? halfW / abs(dx) : .infinity
+        let ty = abs(dy) > 1e-4 ? halfH / abs(dy) : .infinity
+        let tExit = min(1.0, min(tx, ty))
+        return CGPoint(x: pillCenter.x - dx * tExit, y: pillCenter.y - dy * tExit)
+    }
 
     var body: some View {
         ZStack {
-            Path { path in
-                path.move(to: CGPoint(x: anchor.x, y: anchor.y))
-                path.addLine(to: CGPoint(x: pillCenter.x, y: pillCenter.y))
+            if let endPoint = pillEdgePoint {
+                let startPoint = CGPoint(x: anchor.x, y: anchor.y)
+                Path { path in
+                    path.move(to: startPoint)
+                    path.addLine(to: endPoint)
+                }
+                .stroke(Color.black.opacity(0.45), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+
+                Path { path in
+                    path.move(to: startPoint)
+                    path.addLine(to: endPoint)
+                }
+                .stroke(Color.white.opacity(0.48), style: StrokeStyle(lineWidth: 1.0, lineCap: .round))
             }
-            .stroke(Color.white.opacity(0.32), style: StrokeStyle(lineWidth: 1.0, lineCap: .round))
 
             Circle()
                 .fill(Color.white.opacity(0.92))
@@ -346,6 +396,7 @@ private struct PhotoTagPillView: View {
     let showingReading: Bool
     let isActive: Bool
     let isSpeaking: Bool
+    let onMeasureVisualSize: (CGSize) -> Void
     let onTap: () -> Void
     let onDoubleTap: () -> Void
     let onPeekChanged: (Bool) -> Void
@@ -398,7 +449,11 @@ private struct PhotoTagPillView: View {
                 isActive ? PhotoVisionStyle.warmAccent : PhotoVisionStyle.pillBorder,
                 lineWidth: isActive ? 1.75 : 0.75))
         .shadow(color: Color.black.opacity(0.32), radius: 6, y: 2)
-        .contentShape(Capsule())
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { onMeasureVisualSize($0) }
+        .scaleEffect(isHolding ? 1.05 : 1.0)
+        .animation(.easeOut(duration: 0.14), value: isHolding)
+        .frame(minWidth: 44, minHeight: 44)
+        .contentShape(Rectangle())
         .modifier(
             PhotoTagTapModifier(
                 hasReading: resolved.hasReading,
@@ -463,14 +518,25 @@ private struct PhotoTagPeekCard: View {
     let pillPlacement: PhotoVisionPinPlacement
     let safeBounds: PhotoVisionRect
 
+    @State private var measuredSize = CGSize(width: 200, height: 72)
+
     private var cardPosition: CGPoint {
-        let cardWidth = min(260.0, max(160.0, safeBounds.width - 24.0))
-        let halfW = cardWidth * 0.5
-        let clampedX = min(max(pillPlacement.pillCenter.x, safeBounds.minX + halfW), safeBounds.maxX - halfW)
+        let cardW = Double(measuredSize.width)
+        let cardH = Double(measuredSize.height)
+        let halfW = cardW * 0.5
+        let halfH = cardH * 0.5
+        let minX = safeBounds.minX + halfW
+        let maxX = safeBounds.maxX - halfW
+        let clampedX = minX <= maxX ? min(max(pillPlacement.pillCenter.x, minX), maxX) : safeBounds.midX
         let spaceAbove = pillPlacement.pillRect.minY - safeBounds.minY
-        let showAbove = spaceAbove >= 92.0
-        let y = showAbove ? (pillPlacement.pillRect.minY - 52.0) : (pillPlacement.pillRect.maxY + 52.0)
-        let clampedY = min(max(y, safeBounds.minY + 42.0), safeBounds.maxY - 42.0)
+        let showAbove = spaceAbove >= cardH + 18.0
+        let preferredY =
+            showAbove
+            ? (pillPlacement.pillRect.minY - halfH - 14.0)
+            : (pillPlacement.pillRect.maxY + halfH + 14.0)
+        let minY = safeBounds.minY + halfH
+        let maxY = safeBounds.maxY - halfH
+        let clampedY = minY <= maxY ? min(max(preferredY, minY), maxY) : safeBounds.midY
         return CGPoint(x: clampedX, y: clampedY)
     }
 
@@ -508,11 +574,21 @@ private struct PhotoTagPeekCard: View {
             minWidth: 140,
             maxWidth: CGFloat(min(260.0, max(160.0, safeBounds.width - 24.0))),
             alignment: .leading)
-        .background(PhotoVisionStyle.peekFill, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+        .background {
+            ZStack {
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.ultraThinMaterial)
+                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(PhotoVisionStyle.peekTint)
+            }
+        }
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
                 .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.75))
         .shadow(color: Color.black.opacity(0.42), radius: 12, y: 4)
+        .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
+            if abs(measuredSize.width - newSize.width) > 0.5 || abs(measuredSize.height - newSize.height) > 0.5 {
+                measuredSize = newSize
+            }
+        }
         .position(cardPosition)
         .allowsHitTesting(false)
         .accessibilityElement(children: .combine)

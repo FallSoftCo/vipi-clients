@@ -12,6 +12,7 @@ struct PhotoViewportState: Equatable, Sendable {
     var chromeVisible: Bool = true
     var isInteracting: Bool = false
     var hasCaption: Bool = false
+    var captionHeight: CGFloat = 0
 }
 
 /// Edge-to-edge full-screen photo viewer with pinch-to-zoom (`1x...5x`), double-tap zoom,
@@ -32,6 +33,7 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
     @State private var pinchStartOffset: CGSize?
     @State private var panStartOffset: CGSize?
     @State private var draggingDismiss = false
+    @State private var captionHeight: CGFloat = 0
 
     private enum Phase {
         case loading, opened(CGImage), unavailable, tooLarge, failed
@@ -184,8 +186,13 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                     .font(.body.weight(.semibold))
                     .foregroundStyle(.white)
                     .frame(width: 44, height: 44)
-                    .background(Color.black.opacity(0.45), in: Circle())
-                    .overlay(Circle().strokeBorder(Color.white.opacity(0.18), lineWidth: 0.75))
+                    .background {
+                        ZStack {
+                            Circle().fill(.ultraThinMaterial)
+                            Circle().fill(Color.black.opacity(0.32))
+                        }
+                    }
+                    .overlay(Circle().strokeBorder(Color.white.opacity(0.20), lineWidth: 0.75))
             }
             .buttonStyle(.plain)
             .accessibilityLabel("Close")
@@ -245,6 +252,13 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                 endPoint: .bottom)
                 .ignoresSafeArea(edges: .bottom)
         )
+        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+            if abs(captionHeight - height) > 0.5 {
+                captionHeight = height
+                viewport.captionHeight = height
+            }
+        }
+        .allowsHitTesting(false)
     }
 
     private func syncGeometry(size: CGSize, safeAreaInsets: EdgeInsets) {
@@ -259,7 +273,12 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
         current.topSafeInset = safeAreaInsets.top
         current.bottomSafeInset = safeAreaInsets.bottom
         current.hasCaption = trimmedCaption != nil
+        current.captionHeight = trimmedCaption == nil ? 0 : captionHeight
         return current
+    }
+
+    private func syncInteracting() {
+        viewport.isInteracting = pinchStartScale != nil || panStartOffset != nil || draggingDismiss
     }
 
     private func tapGesture(for image: CGImage) -> some Gesture {
@@ -300,11 +319,18 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
     private func magnifyGesture(for image: CGImage) -> some Gesture {
         MagnifyGesture()
             .onChanged { value in
+                if draggingDismiss {
+                    draggingDismiss = false
+                    viewport.dismissDragY = 0
+                }
+                if panStartOffset != nil {
+                    panStartOffset = nil
+                }
                 if pinchStartScale == nil {
                     pinchStartScale = viewport.scale
                     pinchStartOffset = viewport.offset
                 }
-                viewport.isInteracting = true
+                syncInteracting()
                 let baseScale = pinchStartScale ?? 1
                 let baseOffset = pinchStartOffset ?? .zero
                 let nextScale = min(max(baseScale * value.magnification, 0.85), 5.0)
@@ -322,7 +348,7 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
             .onEnded { _ in
                 pinchStartScale = nil
                 pinchStartOffset = nil
-                viewport.isInteracting = false
+                syncInteracting()
                 if viewport.scale < 1.05 {
                     withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
                         viewport.scale = 1
@@ -343,9 +369,10 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
     private func dragGesture(for image: CGImage) -> some Gesture {
         DragGesture(minimumDistance: 8)
             .onChanged { value in
+                guard pinchStartScale == nil else { return }
                 if viewport.scale > 1.05 {
                     if panStartOffset == nil { panStartOffset = viewport.offset }
-                    viewport.isInteracting = true
+                    syncInteracting()
                     let base = panStartOffset ?? .zero
                     let proposed = CGSize(
                         width: base.width + value.translation.width,
@@ -357,14 +384,14 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                         guard abs(value.translation.height) > abs(value.translation.width) * 0.85 else { return }
                         draggingDismiss = true
                     }
-                    viewport.isInteracting = true
+                    syncInteracting()
                     viewport.dismissDragY = value.translation.height
                 }
             }
             .onEnded { value in
                 if panStartOffset != nil {
                     panStartOffset = nil
-                    viewport.isInteracting = false
+                    syncInteracting()
                     let clamped = clampedOffset(
                         viewport.offset, image: image, scale: viewport.scale, containerSize: viewport.containerSize)
                     withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
@@ -372,7 +399,7 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                     }
                 } else if draggingDismiss {
                     draggingDismiss = false
-                    viewport.isInteracting = false
+                    syncInteracting()
                     let shouldDismiss =
                         abs(value.translation.height) > 110
                         || abs(value.predictedEndTranslation.height) > 260
@@ -383,6 +410,8 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                             viewport.dismissDragY = 0
                         }
                     }
+                } else {
+                    syncInteracting()
                 }
             }
     }

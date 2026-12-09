@@ -151,16 +151,18 @@ final class PhotoVisionStore: @unchecked Sendable {
     }
 
     func modelURLs() -> (dfine: URL, siglip2: URL)? {
-        guard let dir = try? packDirectory() else { return nil }
-        let dfine = dir.appendingPathComponent(Self.dfineModelFileName, isDirectory: true)
-        let siglip2 = dir.appendingPathComponent(Self.siglip2ModelFileName, isDirectory: true)
-        let fm = FileManager.default
-        var dfineIsDir: ObjCBool = false
-        var siglipIsDir: ObjCBool = false
-        guard fm.fileExists(atPath: dfine.path, isDirectory: &dfineIsDir), dfineIsDir.boolValue,
-            fm.fileExists(atPath: siglip2.path, isDirectory: &siglipIsDir), siglipIsDir.boolValue
-        else { return nil }
-        return (dfine, siglip2)
+        performLocked {
+            guard let dir = try? packDirectory() else { return nil }
+            let dfine = dir.appendingPathComponent(Self.dfineModelFileName, isDirectory: true)
+            let siglip2 = dir.appendingPathComponent(Self.siglip2ModelFileName, isDirectory: true)
+            let fm = FileManager.default
+            var dfineIsDir: ObjCBool = false
+            var siglipIsDir: ObjCBool = false
+            guard fm.fileExists(atPath: dfine.path, isDirectory: &dfineIsDir), dfineIsDir.boolValue,
+                fm.fileExists(atPath: siglip2.path, isDirectory: &siglipIsDir), siglipIsDir.boolValue
+            else { return nil }
+            return (dfine, siglip2)
+        }
     }
 
     func isCoreMLPackInstalled() -> Bool {
@@ -191,7 +193,7 @@ final class PhotoVisionStore: @unchecked Sendable {
         from stagedURL: URL,
         named modelName: String,
         expectedFileSHA256: String? = nil
-    ) throws {
+    ) async throws {
         guard [Self.dfineModelFileName, Self.siglip2ModelFileName].contains(modelName) else {
             throw Failure.invalidModelName
         }
@@ -200,41 +202,52 @@ final class PhotoVisionStore: @unchecked Sendable {
                 throw Failure.checksumMismatch
             }
         }
-        let fm = FileManager.default
         let compiledSource: URL
         var shouldRemoveCompiledTemp = false
         if stagedURL.pathExtension == "mlpackage" || stagedURL.pathExtension == "mlmodel" {
-            compiledSource = try MLModel.compileModel(at: stagedURL)
+            compiledSource = try await MLModel.compileModel(at: stagedURL)
             shouldRemoveCompiledTemp = true
         } else {
             compiledSource = stagedURL
         }
         defer {
-            if shouldRemoveCompiledTemp { try? fm.removeItem(at: compiledSource) }
+            if shouldRemoveCompiledTemp { try? FileManager.default.removeItem(at: compiledSource) }
         }
 
-        let directory = try ensurePackDirectory()
-        let destination = directory.appendingPathComponent(modelName, isDirectory: true)
-        let staging = directory.appendingPathComponent(".\(modelName).staging-\(UUID().uuidString)", isDirectory: true)
-        try? fm.removeItem(at: staging)
-        try fm.copyItem(at: compiledSource, to: staging)
-        do {
-            if fm.fileExists(atPath: destination.path) {
-                _ = try fm.replaceItemAt(destination, withItemAt: staging)
-            } else {
-                try fm.moveItem(at: staging, to: destination)
-            }
-        } catch {
+        try performLocked {
+            let fm = FileManager.default
+            let directory = try ensurePackDirectory()
+            let destination = directory.appendingPathComponent(modelName, isDirectory: true)
+            let staging = directory.appendingPathComponent(
+                ".\(modelName).staging-\(UUID().uuidString)", isDirectory: true)
             try? fm.removeItem(at: staging)
-            throw error
+            try fm.copyItem(at: compiledSource, to: staging)
+            do {
+                if fm.fileExists(atPath: destination.path) {
+                    _ = try fm.replaceItemAt(destination, withItemAt: staging)
+                } else {
+                    try fm.moveItem(at: staging, to: destination)
+                }
+            } catch {
+                try? fm.removeItem(at: staging)
+                throw error
+            }
         }
     }
 
     func removeInstalledPack() throws {
-        let dir = try packDirectory()
-        if FileManager.default.fileExists(atPath: dir.path) {
-            try FileManager.default.removeItem(at: dir)
+        try performLocked {
+            let dir = try packDirectory()
+            if FileManager.default.fileExists(atPath: dir.path) {
+                try FileManager.default.removeItem(at: dir)
+            }
         }
+    }
+
+    private func performLocked<T>(_ body: () throws -> T) rethrows -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        return try body()
     }
 
     func installedPackBytes() -> Int64 {

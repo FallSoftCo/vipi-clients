@@ -16,11 +16,26 @@ actor LocalPhotoVision {
 
     private let store: PhotoVisionStore
     private let coreMLEngine: CoreMLPhotoVisionEngine
-    private var inFlight: [String: Task<PhotoVisionMetadata, Never>] = [:]
+    private var inFlight: [String: (token: UUID, task: Task<PhotoVisionMetadata?, Never>)] = [:]
+    private var purgedIDs: Set<String> = []
 
     init(store: PhotoVisionStore = .shared) {
         self.store = store
         self.coreMLEngine = CoreMLPhotoVisionEngine(store: store)
+    }
+
+    /// Cancels any in-flight inference for deleted attachments, marks their IDs purged so
+    /// late completions cannot re-populate the cache, and removes any raced cache rows.
+    func cancelAndPurge(attachmentIDs: Set<String>, vault: MessageVault? = nil) {
+        guard !attachmentIDs.isEmpty else { return }
+        if purgedIDs.count > 512 { purgedIDs.removeAll() }
+        for id in attachmentIDs where !id.isEmpty {
+            purgedIDs.insert(id)
+            inFlight.removeValue(forKey: id)?.task.cancel()
+            if let vault {
+                PhotoVisionCache.remove(attachmentID: id, vault: vault)
+            }
+        }
     }
 
     func analyze(
@@ -28,6 +43,13 @@ actor LocalPhotoVision {
         attachmentID: String,
         vault: MessageVault?
     ) async -> PhotoVisionMetadata {
+        let emptyResult = PhotoVisionMetadata(
+            schema: PhotoVisionMetadata.currentSchema,
+            engine: PhotoVisionMetadata.appleVisionEngine,
+            tags: [],
+            generatedAtEpochMs: 0)
+        guard !attachmentID.isEmpty, !purgedIDs.contains(attachmentID) else { return emptyResult }
+
         let coreMLInstalled = store.isCoreMLPackInstalled()
         if let vault, let cached = PhotoVisionCache.load(attachmentID: attachmentID, vault: vault),
             !PhotoVisionCache.shouldUpgrade(cached: cached, coreMLAvailable: coreMLInstalled)
@@ -35,20 +57,26 @@ actor LocalPhotoVision {
             return cached
         }
         if let existing = inFlight[attachmentID] {
-            return await existing.value
+            return await existing.task.value ?? emptyResult
         }
+        let token = UUID()
         let storeRef = store
         let coreMLRef = coreMLEngine
-        let task = Task.detached(priority: .userInitiated) {
+        let task = Task.detached(priority: .userInitiated) { () -> PhotoVisionMetadata? in
             Self.runPipeline(
                 image: image,
                 store: storeRef,
                 coreMLEngine: coreMLRef,
                 coreMLInstalled: coreMLInstalled)
         }
-        inFlight[attachmentID] = task
+        inFlight[attachmentID] = (token, task)
         let result = await task.value
-        inFlight.removeValue(forKey: attachmentID)
+        if inFlight[attachmentID]?.token == token {
+            inFlight.removeValue(forKey: attachmentID)
+        }
+        guard let result, !Task.isCancelled, !purgedIDs.contains(attachmentID) else {
+            return emptyResult
+        }
         if let vault {
             PhotoVisionCache.save(result, attachmentID: attachmentID, vault: vault)
         }
@@ -60,8 +88,10 @@ actor LocalPhotoVision {
         store: PhotoVisionStore,
         coreMLEngine: CoreMLPhotoVisionEngine,
         coreMLInstalled: Bool
-    ) -> PhotoVisionMetadata {
+    ) -> PhotoVisionMetadata? {
+        guard !Task.isCancelled else { return nil }
         let ocrTags = recognizeText(in: image)
+        guard !Task.isCancelled else { return nil }
         var objectTags: [PhotoVisionTag] = []
         var engineName = PhotoVisionMetadata.appleVisionEngine
 
@@ -73,6 +103,7 @@ actor LocalPhotoVision {
         } else {
             objectTags = detectObjectsWithAppleVision(in: image)
         }
+        guard !Task.isCancelled else { return nil }
 
         let finalTags = PhotoVisionPipelineCore.finalizeTags(objects: objectTags, texts: ocrTags)
         let nowMs = Int64(Date().timeIntervalSince1970 * 1000)
@@ -204,6 +235,7 @@ actor LocalPhotoVision {
             !maskObservation.allInstances.isEmpty
         {
             for (offset, instanceIndex) in maskObservation.allInstances.prefix(8).enumerated() {
+                if Task.isCancelled { return [] }
                 guard
                     let maskBuffer = try? maskObservation.generateScaledMaskForImage(
                         forInstances: IndexSet(integer: instanceIndex), from: handler),

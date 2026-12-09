@@ -53,6 +53,7 @@ final class CoreMLPhotoVisionEngine: @unchecked Sendable {
         resolved.reserveCapacity(proposals.count)
 
         for (index, proposal) in proposals.enumerated() {
+            if Task.isCancelled { return [] }
             let cropRect = PhotoVisionPipelineCore.neighborAwareCropRect(for: index, proposals: proposalRects)
             guard let crop = cropImage(image, normalizedRect: cropRect) else { continue }
             guard let embedding = try? runSigLIP2(model: siglip2, crop: crop, dim: packs.embeddingDim) else {
@@ -95,9 +96,14 @@ final class CoreMLPhotoVisionEngine: @unchecked Sendable {
                     pixelFormatType: kCVPixelFormatType_32BGRA, options: nil)
             } else if name.lowercased().contains("size") {
                 let sizes = try MLMultiArray(shape: [1, 2], dataType: .int32)
-                let ptr = sizes.dataPointer.bindMemory(to: Int32.self, capacity: 2)
-                ptr[0] = Int32(Self.dfineInputSize)
-                ptr[1] = Int32(Self.dfineInputSize)
+                sizes.withUnsafeMutableBytes { raw, strides in
+                    let dst = raw.bindMemory(to: Int32.self)
+                    let step = strides.count >= 2 ? strides[1] : 1
+                    if dst.count > step {
+                        dst[0] = Int32(Self.dfineInputSize)
+                        dst[step] = Int32(Self.dfineInputSize)
+                    }
+                }
                 featureMap[name] = sizes
             } else {
                 featureMap[name] = try makeCHWTensor(
@@ -184,13 +190,23 @@ final class CoreMLPhotoVisionEngine: @unchecked Sendable {
         let array = try MLMultiArray(
             shape: [1, 3, NSNumber(value: size), NSNumber(value: size)],
             dataType: .float32)
-        let planeSize = size * size
-        let dst = array.dataPointer.bindMemory(to: Float.self, capacity: planeSize * 3)
-        for pixel in 0..<planeSize {
-            let offset = pixel * 4
-            dst[pixel] = (Float(rgba[offset]) - mean) * scale
-            dst[planeSize + pixel] = (Float(rgba[offset + 1]) - mean) * scale
-            dst[planeSize * 2 + pixel] = (Float(rgba[offset + 2]) - mean) * scale
+        array.withUnsafeMutableBytes { raw, strides in
+            let dst = raw.bindMemory(to: Float.self)
+            guard strides.count == 4 else { return }
+            let channelStride = strides[1]
+            let rowStride = strides[2]
+            let colStride = strides[3]
+            for y in 0..<size {
+                let rowBase = y * rowStride
+                let rgbaRow = y * bytesPerRow
+                for x in 0..<size {
+                    let rgbaOffset = rgbaRow + x * 4
+                    let pixelBase = rowBase + x * colStride
+                    dst[pixelBase] = (Float(rgba[rgbaOffset]) - mean) * scale
+                    dst[channelStride + pixelBase] = (Float(rgba[rgbaOffset + 1]) - mean) * scale
+                    dst[channelStride * 2 + pixelBase] = (Float(rgba[rgbaOffset + 2]) - mean) * scale
+                }
+            }
         }
         return array
     }
@@ -209,17 +225,86 @@ final class CoreMLPhotoVisionEngine: @unchecked Sendable {
         return image.cropping(to: cropRect)
     }
 
+    /// Stride-aware, IOSurface-safe `MLMultiArray` reader with portable IEEE-754 FP16 decoding.
     private func copyFloatArray(from array: MLMultiArray, into dst: inout [Float]) {
-        let count = min(dst.count, array.count)
+        let shape = array.shape.map(\.intValue)
+        let strides = array.strides.map(\.intValue)
+        let logicalCount = shape.isEmpty ? array.count : shape.reduce(1, *)
+        let count = min(dst.count, logicalCount)
+        guard count > 0 else { return }
+
+        let contiguous = Self.isCContiguous(shape: shape, strides: strides)
         switch array.dataType {
         case .float32:
-            let ptr = array.dataPointer.bindMemory(to: Float.self, capacity: count)
-            for idx in 0..<count { dst[idx] = ptr[idx] }
+            array.withUnsafeBytes { raw in
+                let buf = raw.bindMemory(to: Float.self)
+                Self.readStrided(
+                    count: count, shape: shape, strides: strides, contiguous: contiguous, into: &dst
+                ) { offset in offset >= 0 && offset < buf.count ? buf[offset] : 0 }
+            }
         case .float16:
-            let ptr = array.dataPointer.bindMemory(to: Float16.self, capacity: count)
-            for idx in 0..<count { dst[idx] = Float(ptr[idx]) }
+            array.withUnsafeBytes { raw in
+                let buf = raw.bindMemory(to: UInt16.self)
+                Self.readStrided(
+                    count: count, shape: shape, strides: strides, contiguous: contiguous, into: &dst
+                ) { offset in
+                    offset >= 0 && offset < buf.count
+                        ? PhotoVisionPipelineCore.fp16BitsToFloat(buf[offset]) : 0
+                }
+            }
+        case .double:
+            array.withUnsafeBytes { raw in
+                let buf = raw.bindMemory(to: Double.self)
+                Self.readStrided(
+                    count: count, shape: shape, strides: strides, contiguous: contiguous, into: &dst
+                ) { offset in offset >= 0 && offset < buf.count ? Float(buf[offset]) : 0 }
+            }
         default:
-            for idx in 0..<count { dst[idx] = array[idx].floatValue }
+            for idx in 0..<count {
+                dst[idx] = array[idx].floatValue
+            }
+        }
+    }
+
+    private static func isCContiguous(shape: [Int], strides: [Int]) -> Bool {
+        guard shape.count == strides.count, !shape.isEmpty else { return false }
+        var expected = 1
+        for axis in stride(from: shape.count - 1, through: 0, by: -1) {
+            let extent = shape[axis]
+            if extent > 1 && strides[axis] != expected { return false }
+            expected *= max(extent, 1)
+        }
+        return true
+    }
+
+    private static func readStrided(
+        count: Int,
+        shape: [Int],
+        strides: [Int],
+        contiguous: Bool,
+        into dst: inout [Float],
+        readElement: (Int) -> Float
+    ) {
+        if contiguous || shape.count != strides.count || shape.isEmpty {
+            for idx in 0..<count {
+                dst[idx] = readElement(idx)
+            }
+            return
+        }
+        let rank = shape.count
+        var coords = [Int](repeating: 0, count: rank)
+        var offset = 0
+        for outIdx in 0..<count {
+            dst[outIdx] = readElement(offset)
+            var axis = rank - 1
+            while axis >= 0 {
+                coords[axis] += 1
+                offset += strides[axis]
+                if coords[axis] < shape[axis] { break }
+                offset -= coords[axis] * strides[axis]
+                coords[axis] = 0
+                axis -= 1
+            }
         }
     }
 }

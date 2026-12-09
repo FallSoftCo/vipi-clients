@@ -104,11 +104,23 @@ struct ResolvedPhotoTag: Equatable, Sendable {
             guard !Task.isCancelled else { return }
             self.metadata = result
             self.isAnalyzing = false
-            for tag in result.tags {
-                guard !Task.isCancelled else { return }
-                let resolved = await self.resolveTag(tag)
-                guard !Task.isCancelled else { return }
-                self.resolvedByID[tag.id] = resolved
+            // Enqueue tag translations concurrently so ConversationTranslationTask keeps one
+            // Apple TranslationSession mounted across all tags in the batch.
+            await withTaskGroup(of: (String, ResolvedPhotoTag)?.self) { group in
+                for tag in result.tags {
+                    group.addTask { @MainActor [weak self] in
+                        guard let self, !Task.isCancelled else { return nil }
+                        let resolved = await self.resolveTag(tag)
+                        guard !Task.isCancelled else { return nil }
+                        return (tag.id, resolved)
+                    }
+                }
+                for await entry in group {
+                    guard !Task.isCancelled else { break }
+                    if let (tagID, resolved) = entry {
+                        self.resolvedByID[tagID] = resolved
+                    }
+                }
             }
         }
     }

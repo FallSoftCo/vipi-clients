@@ -190,12 +190,15 @@ public enum PhotoVisionLayout {
             width: safeBounds.width + 96,
             height: safeBounds.height + 96)
 
+        let isVisible = pins.map { visibilityBounds.contains($0.anchor) }
         var centers = pins.map { clampCenter($0.anchor, size: $0.pillSize, inside: safeBounds) }
 
         for _ in 0..<max(1, maxIterations) {
             var movedAny = false
             for i in 0..<pins.count {
+                guard isVisible[i] else { continue }
                 for j in (i + 1)..<pins.count {
+                    guard isVisible[j] else { continue }
                     let sizeA = pins[i].pillSize
                     let sizeB = pins[j].pillSize
                     let dx = centers[j].x - centers[i].x
@@ -260,7 +263,7 @@ public enum PhotoVisionLayout {
                 pillCenter: center,
                 pillRect: rect,
                 isNudged: distance > 10.0,
-                isVisibleInViewport: visibilityBounds.contains(pin.anchor))
+                isVisibleInViewport: isVisible[idx])
         }
     }
 
