@@ -130,7 +130,19 @@ extension FriendConversationView {
                                     if isMessageRequest {
                                         MessageRequestMediaPlaceholder(kind: .photo, onAccept: acceptMessageRequest)
                                     } else {
-                                        ConversationPhotoButton(available: chat.canViewPhoto(peer: peer)) {
+                                        ImmersionPhotoButton(
+                                            photo: photo,
+                                            available: chat.canViewPhoto(peer: peer),
+                                            senderName: item.outgoing ? String(localized: "You") : chat.name(peer),
+                                            timestamp: messageDate(item),
+                                            caption: item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                                                ? nil : item.text,
+                                            vault: chat.vault,
+                                            immersion: immersion,
+                                            speech: speech,
+                                            knownLanguage: state.knownLanguage,
+                                            targetLanguage: languageSelection.target
+                                        ) {
                                             try await chat.viewPhoto(photo, peer: peer)
                                         }
                                     }
