@@ -75,7 +75,9 @@ extension FriendConversationView {
         ScrollView {
             LazyVStack(spacing: 10) {
                 if isMessageRequest {
-                    MessageRequestInfoBanner(name: chat.name(peer), username: chat.contacts[peer]?.username)
+                    MessageRequestInfoBanner(
+                        peer: peer, name: chat.name(peer), username: chat.contacts[peer]?.username,
+                        sharedGroups: chat.sharedGroupTitles(peer))
                 }
                 if earlierAvailable {
                     Button("Earlier messages", action: earlier).font(.footnote).padding(8).background(

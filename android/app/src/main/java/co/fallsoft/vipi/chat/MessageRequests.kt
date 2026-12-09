@@ -505,6 +505,15 @@ internal fun ChatSession.isActiveGroupMember(peer: UUID): Boolean {
     }
 }
 
+internal fun ChatSession.sharedGroupTitles(peer: UUID): List<String> {
+    val currentGroups = groups ?: return emptyList()
+    return currentGroups.groups
+        .filter { group ->
+            group.role(currentGroups.account) != null && group.members.any { it.id == peer }
+        }
+        .mapNotNull { it.title.trim().takeIf(String::isNotEmpty) }
+}
+
 internal fun ChatSession.deleteConversation(peer: UUID) {
     val store = sessionVault ?: return
     check(!historyBusy) { "Conversation backup in progress" }

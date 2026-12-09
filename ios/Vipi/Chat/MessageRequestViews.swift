@@ -22,40 +22,42 @@ struct MessageRequestsBanner: View {
         Button(action: action) {
             HStack(spacing: 14) {
                 Image(systemName: "tray.and.arrow.down.fill")
-                    .font(.title3.weight(.semibold))
+                    .font(.headline)
                     .foregroundStyle(VipiDesign.highlight)
-                    .frame(width: 42, height: 42)
+                    .frame(width: 46, height: 46)
                     .background(VipiDesign.highlight.opacity(0.14), in: Circle())
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 3) {
-                    HStack(spacing: 8) {
-                        Text("Message requests")
-                            .font(.subheadline.weight(.semibold))
-                            .foregroundStyle(VipiDesign.ink)
-                        Text(requests.count.formatted())
-                            .font(.caption.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(VipiDesign.onHighlight)
-                            .padding(.horizontal, 7)
-                            .frame(minWidth: 22, minHeight: 22)
-                            .background(VipiDesign.highlight, in: Capsule())
-                            .fixedSize()
-                            .accessibilityIdentifier("message-requests-count")
-                    }
+                    Text("Message requests")
+                        .font(.body.weight(.semibold))
+                        .foregroundStyle(VipiDesign.ink)
+                        .lineLimit(1)
                     if !senderSummary.isEmpty {
                         Text(verbatim: senderSummary)
-                            .font(.footnote)
+                            .font(.subheadline)
                             .foregroundStyle(VipiDesign.secondary)
                             .lineLimit(1)
                     }
                 }
-                Spacer(minLength: 4)
-                Image(systemName: "chevron.forward")
-                    .font(.footnote.weight(.semibold))
-                    .foregroundStyle(VipiDesign.secondary)
-                    .accessibilityHidden(true)
+                .frame(maxWidth: .infinity, alignment: .leading)
+                HStack(spacing: 6) {
+                    Text(requests.count.formatted())
+                        .font(.caption.weight(.bold))
+                        .monospacedDigit()
+                        .foregroundStyle(VipiDesign.onHighlight)
+                        .padding(.horizontal, 7)
+                        .frame(minWidth: 24, minHeight: 24)
+                        .background(VipiDesign.highlight, in: Capsule())
+                        .fixedSize()
+                        .accessibilityIdentifier("message-requests-count")
+                    Image(systemName: "chevron.forward")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(VipiDesign.secondary)
+                        .accessibilityHidden(true)
+                }
             }
-            .padding(14)
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
             .frame(maxWidth: .infinity, alignment: .leading)
             .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
@@ -88,11 +90,14 @@ struct MessageRequestsSheet: View {
                     }
                 } header: {
                     Text(
-                        "People who aren’t in your contacts. They won’t know you’ve seen their messages until you accept."
+                        "Open a request to see who’s messaging you. They won’t know you’ve seen it until you accept."
                     )
                     .font(.footnote)
                     .textCase(nil)
+                    .multilineTextAlignment(.center)
                     .foregroundStyle(VipiDesign.secondary)
+                    .frame(maxWidth: .infinity)
+                    .padding(.bottom, 6)
                 }
             }
             .scrollContentBackground(.hidden)
@@ -139,7 +144,7 @@ private struct MessageRequestSheetRow: View {
         let name = chat.name(thread.peer)
         let handle = chat.contacts[thread.peer]?.username
         HStack(spacing: 12) {
-            ContactAvatar(peer: thread.peer, name: name, size: 44, jpeg: nil)
+            ContactAvatar(peer: thread.peer, name: name, size: 46, jpeg: nil)
             VStack(alignment: .leading, spacing: 3) {
                 HStack(alignment: .firstTextBaseline, spacing: 8) {
                     Text(verbatim: name)
@@ -194,35 +199,58 @@ private struct MessageRequestSheetRow: View {
 }
 
 struct MessageRequestInfoBanner: View {
+    let peer: UUID
     let name: String
     let username: String?
+    var sharedGroups: [String] = []
 
-    private var bannerText: String {
-        if let username, !username.isEmpty {
-            return String(
-                localized:
-                    "\(name) (@\(username)) wants to message you. They won’t know you’ve seen this until you accept.")
+    private var trustContext: String {
+        switch sharedGroups.count {
+        case 0:
+            return String(localized: "No groups in common · Review requests carefully.")
+        case 1:
+            return String(localized: "1 group in common · \(sharedGroups[0])")
+        default:
+            return String(localized: "\(sharedGroups.count) groups in common")
         }
-        return String(
-            localized: "\(name) wants to message you. They won’t know you’ve seen this until you accept.")
     }
 
     var body: some View {
-        HStack(alignment: .top, spacing: 10) {
-            Image(systemName: "hand.raised.fill")
-                .font(.subheadline)
-                .foregroundStyle(VipiDesign.highlight)
-                .padding(.top, 2)
-                .accessibilityHidden(true)
-            Text(bannerText)
+        VStack(spacing: 0) {
+            ContactAvatar(peer: peer, name: name, size: 76, jpeg: nil)
+                .padding(.bottom, 14)
+            Text(verbatim: name)
+                .font(.title2.weight(.bold))
+                .foregroundStyle(VipiDesign.ink)
+                .multilineTextAlignment(.center)
+                .lineLimit(2)
+            if let username, !username.isEmpty {
+                Text(verbatim: "@" + username)
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(VipiDesign.secondary)
+                    .lineLimit(1)
+                    .padding(.horizontal, 10)
+                    .padding(.vertical, 4)
+                    .background(.primary.opacity(0.06), in: Capsule())
+                    .padding(.top, 6)
+            }
+            Text(trustContext)
                 .font(.footnote)
                 .foregroundStyle(VipiDesign.secondary)
+                .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
-                .frame(maxWidth: .infinity, alignment: .leading)
+                .frame(maxWidth: 320)
+                .padding(.top, 10)
+            Divider()
+                .padding(.top, 18)
+                .padding(.bottom, 10)
+            Text("New messages")
+                .font(.caption.weight(.semibold))
+                .foregroundStyle(VipiDesign.secondary)
+                .padding(.bottom, 4)
         }
-        .padding(14)
-        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
-        .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+        .frame(maxWidth: .infinity)
+        .padding(.top, 12)
         .accessibilityIdentifier("message-request-info-banner")
     }
 }
@@ -250,51 +278,70 @@ struct MessageRequestMediaPlaceholder: View {
     }
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 6) {
-            HStack(spacing: 8) {
+        VStack(alignment: .leading, spacing: 0) {
+            HStack(spacing: 10) {
                 Image(systemName: iconName)
                     .font(.subheadline)
                     .foregroundStyle(VipiDesign.secondary)
+                    .frame(width: 36, height: 36)
+                    .background(.primary.opacity(0.06), in: Circle())
                     .accessibilityHidden(true)
                 Text(titleText)
                     .font(.footnote)
                     .foregroundStyle(VipiDesign.secondary)
                     .fixedSize(horizontal: false, vertical: true)
             }
+            .padding(12)
             if let onAccept {
+                Divider()
                 Button(action: onAccept) {
                     Text("Accept to view")
                         .font(.footnote.weight(.semibold))
                         .foregroundStyle(VipiDesign.highlight)
-                        .frame(minHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, minHeight: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
             }
         }
-        .padding(.horizontal, 12)
-        .padding(.vertical, 10)
-        .background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 12))
+        .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 14))
+        .overlay(RoundedRectangle(cornerRadius: 14).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
         .accessibilityIdentifier("message-request-media-hidden-" + kind.rawValue)
     }
 }
 
 struct MessageRequestDecisionBar: View {
+    let name: String
     let busy: Bool
     let onAccept: () -> Void
     let onDelete: () -> Void
     let onBlock: () -> Void
     @Environment(\.dynamicTypeSize) private var typeSize
 
+    private var styledPrompt: AttributedString {
+        let raw = String(
+            localized: "Let \(name) message you? They won’t know you’ve seen this until you accept.")
+        var attributed = AttributedString(raw)
+        if !name.isEmpty, let range = attributed.range(of: name) {
+            attributed[range].font = .footnote.weight(.semibold)
+            attributed[range].foregroundColor = VipiDesign.ink
+        }
+        return attributed
+    }
+
     private var blockButton: some View {
         Button(role: .destructive, action: onBlock) {
             Text("Block")
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(VipiDesign.destructive)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, minHeight: 44)
+                .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.plain)
         .disabled(busy)
+        .opacity(busy ? 0.55 : 1)
         .accessibilityIdentifier("message-request-block")
     }
 
@@ -302,11 +349,15 @@ struct MessageRequestDecisionBar: View {
         Button(action: onDelete) {
             Text("Delete")
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(VipiDesign.destructive)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, minHeight: 44)
+                .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.bordered)
+        .buttonStyle(.plain)
         .disabled(busy)
+        .opacity(busy ? 0.55 : 1)
         .accessibilityIdentifier("message-request-delete")
     }
 
@@ -314,12 +365,15 @@ struct MessageRequestDecisionBar: View {
         Button(action: onAccept) {
             Text("Accept")
                 .font(.subheadline.weight(.semibold))
+                .foregroundStyle(VipiDesign.onHighlight)
                 .lineLimit(1)
                 .frame(maxWidth: .infinity, minHeight: 44)
+                .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 12))
+                .contentShape(Rectangle())
         }
-        .buttonStyle(.borderedProminent)
-        .foregroundStyle(VipiDesign.onHighlight)
+        .buttonStyle(.plain)
         .disabled(busy)
+        .opacity(busy ? 0.55 : 1)
         .accessibilityIdentifier("message-request-accept")
     }
 
@@ -332,27 +386,31 @@ struct MessageRequestDecisionBar: View {
     }
 
     var body: some View {
-        VStack(spacing: 10) {
-            Text("Accept to reply and reveal media. Deleting won’t notify them.")
-                .font(.footnote)
-                .foregroundStyle(VipiDesign.secondary)
-                .multilineTextAlignment(.center)
-                .fixedSize(horizontal: false, vertical: true)
-            if typeSize >= .xxLarge {
-                stackedButtons
-            } else {
-                ViewThatFits(in: .horizontal) {
-                    HStack(spacing: 8) {
-                        blockButton
-                        deleteButton
-                        acceptButton
-                    }
+        VStack(spacing: 0) {
+            Divider()
+            VStack(spacing: 12) {
+                Text(styledPrompt)
+                    .font(.footnote)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+                if typeSize >= .xxLarge {
                     stackedButtons
+                } else {
+                    ViewThatFits(in: .horizontal) {
+                        HStack(spacing: 8) {
+                            blockButton
+                            deleteButton
+                            acceptButton
+                        }
+                        stackedButtons
+                    }
                 }
             }
+            .padding(.horizontal, 16)
+            .padding(.vertical, 12)
         }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
+        .background(VipiDesign.surface)
         .accessibilityIdentifier("message-request-decision-bar")
     }
 }
@@ -372,11 +430,17 @@ struct BlockMessageRequestSheet: View {
         NavigationStack {
             Form {
                 Section {
-                    Text(
-                        "They won’t be able to message you again, and this request will be deleted from your device."
-                    )
-                    .font(.subheadline)
-                    .foregroundStyle(VipiDesign.secondary)
+                    VStack(alignment: .leading, spacing: 10) {
+                        Text(
+                            "They won’t be able to message you again, and this request will be deleted from your device."
+                        )
+                        .font(.subheadline)
+                        .foregroundStyle(VipiDesign.ink)
+                        Text("They won’t know you blocked or reported them.")
+                            .font(.footnote)
+                            .foregroundStyle(VipiDesign.secondary)
+                    }
+                    .padding(.vertical, 2)
                 }
                 if let reportableMessage {
                     Section {
@@ -399,6 +463,9 @@ struct BlockMessageRequestSheet: View {
                                 .font(.footnote)
                                 .foregroundStyle(VipiDesign.ink)
                                 .lineLimit(3)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .padding(10)
+                                .background(.primary.opacity(0.05), in: RoundedRectangle(cornerRadius: 10))
                         }
                     }
                 }
@@ -411,16 +478,16 @@ struct BlockMessageRequestSheet: View {
                     Button(role: .destructive) {
                         submit()
                     } label: {
-                        HStack {
+                        HStack(spacing: 8) {
                             Spacer()
                             if busy {
                                 ProgressView()
                             } else {
-                                Text(
-                                    LocalizedStringKey(
-                                        alsoReport && reportableMessage != nil ? "Block & report" : "Block")
-                                )
-                                .fontWeight(.semibold)
+                                let reporting = alsoReport && reportableMessage != nil
+                                Image(systemName: reporting ? "exclamationmark.triangle" : "nosign")
+                                    .accessibilityHidden(true)
+                                Text(LocalizedStringKey(reporting ? "Block & report" : "Block"))
+                                    .fontWeight(.semibold)
                             }
                             Spacer()
                         }

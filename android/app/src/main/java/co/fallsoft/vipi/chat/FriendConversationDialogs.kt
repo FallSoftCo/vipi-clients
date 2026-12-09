@@ -341,6 +341,11 @@ internal fun MessageRequestDialogs(
                     verticalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
                     Text(stringResource(R.string.message_request_block_detail))
+                    Text(
+                        stringResource(R.string.message_request_block_privacy_note),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
                     if (reportable != null) {
                         Row(
                             Modifier.fillMaxWidth()

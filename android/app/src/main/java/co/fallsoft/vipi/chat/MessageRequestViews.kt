@@ -13,13 +13,14 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.HideImage
 import androidx.compose.material.icons.outlined.MarkEmailUnread
-import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.outlined.VideocamOff
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -38,7 +38,6 @@ import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -60,7 +59,10 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -102,71 +104,68 @@ internal fun MessageRequestsBanner(
             val extra = requests.size - shown.size
             if (extra > 0) "${shown.joinToString(", ")} +$extra" else shown.joinToString(", ")
         }
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 10.dp)) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border =
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
-            modifier =
-                Modifier.fillMaxWidth()
-                    .testTag("message-requests-banner")
-                    .clickable(role = Role.Button, onClick = onClick),
+    Column(Modifier.fillMaxWidth()) {
+        Row(
+            Modifier.fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.65f))
+                .testTag("message-requests-banner")
+                .clickable(role = Role.Button, onClick = onClick)
+                .heightIn(min = 66.dp)
+                .padding(horizontal = 20.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Row(
-                Modifier.fillMaxWidth()
-                    .heightIn(min = 64.dp)
-                    .padding(horizontal = 14.dp, vertical = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.secondaryContainer,
+                modifier = Modifier.size(46.dp),
             ) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.secondaryContainer) {
+                Box(contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.Outlined.MarkEmailUnread,
                         contentDescription = null,
-                        modifier = Modifier.padding(10.dp).size(22.dp),
+                        modifier = Modifier.size(22.dp),
                         tint = MaterialTheme.colorScheme.onSecondaryContainer,
                     )
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+            }
+            Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                Text(
+                    stringResource(R.string.message_requests_title),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (senderSummary.isNotBlank()) {
+                    Text(
+                        senderSummary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.testTag("message-requests-count"),
+                ) {
+                    Box(
+                        Modifier.defaultMinSize(minWidth = 24.dp, minHeight = 24.dp)
+                            .padding(horizontal = 7.dp),
+                        contentAlignment = Alignment.Center,
                     ) {
                         Text(
-                            stringResource(R.string.message_requests_title),
-                            Modifier.weight(1f, fill = false),
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.testTag("message-requests-count"),
-                        ) {
-                            Box(
-                                Modifier.defaultMinSize(minWidth = 22.dp, minHeight = 22.dp)
-                                    .padding(horizontal = 6.dp),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Text(
-                                    countText,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    fontSize = 12.sp,
-                                    fontWeight = FontWeight.Bold,
-                                )
-                            }
-                        }
-                    }
-                    if (senderSummary.isNotBlank()) {
-                        Text(
-                            senderSummary,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
+                            countText,
+                            color = MaterialTheme.colorScheme.onPrimary,
+                            fontSize = 12.sp,
+                            fontWeight = FontWeight.Bold,
                         )
                     }
                 }
@@ -174,10 +173,11 @@ internal fun MessageRequestsBanner(
                     Icons.Outlined.ChevronRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
+                    modifier = Modifier.size(20.dp),
                 )
             }
         }
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
     }
 }
 
@@ -202,28 +202,37 @@ internal fun MessageRequestsSheet(
                 .testTag("message-requests-sheet")
         ) {
             Column(
-                Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 4.dp),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 6.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
                 Text(
                     stringResource(R.string.message_requests_title),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.SemiBold,
+                    textAlign = TextAlign.Center,
                 )
                 Text(
                     stringResource(R.string.message_requests_sheet_subtitle),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    textAlign = TextAlign.Center,
                 )
             }
-            Spacer(Modifier.size(8.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+            Spacer(Modifier.height(10.dp))
+            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
             LazyColumn(
                 Modifier.fillMaxWidth().heightIn(max = 460.dp),
                 contentPadding = PaddingValues(vertical = 4.dp),
             ) {
-                items(requests, key = { it.peer }) { thread ->
+                itemsIndexed(requests, key = { _, thread -> thread.peer }) { index, thread ->
                     MessageRequestSheetRow(chat, thread) { onSelect(thread.peer) }
+                    if (index < requests.lastIndex) {
+                        HorizontalDivider(
+                            Modifier.padding(start = 80.dp, end = 20.dp),
+                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
+                        )
+                    }
                 }
             }
         }
@@ -266,7 +275,7 @@ private fun MessageRequestSheetRow(
         Modifier.fillMaxWidth()
             .testTag("message-request-row-${thread.peer}")
             .clickable(role = Role.Button, onClick = onClick)
-            .heightIn(min = 72.dp)
+            .heightIn(min = 74.dp)
             .padding(horizontal = 20.dp, vertical = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -346,34 +355,70 @@ private fun MessageRequestSheetRow(
 }
 
 @Composable
-internal fun MessageRequestInfoBanner(name: String, username: String?) {
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)),
-        modifier =
-            Modifier.fillMaxWidth().padding(bottom = 8.dp).testTag("message-request-info-banner"),
-    ) {
-        Row(
-            Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.Top,
-            horizontalArrangement = Arrangement.spacedBy(10.dp),
-        ) {
-            Icon(
-                Icons.Outlined.PrivacyTip,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.primary,
-                modifier = Modifier.padding(top = 2.dp).size(20.dp),
-            )
-            Text(
-                text =
-                    if (!username.isNullOrBlank())
-                        stringResource(R.string.message_request_banner_with_handle, name, username)
-                    else stringResource(R.string.message_request_banner_no_handle, name),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-            )
+internal fun MessageRequestInfoBanner(
+    peer: UUID,
+    name: String,
+    username: String?,
+    sharedGroups: List<String> = emptyList(),
+) {
+    val trustContext =
+        when (sharedGroups.size) {
+            0 -> stringResource(R.string.message_request_no_shared_groups)
+            1 -> stringResource(R.string.message_request_one_shared_group, sharedGroups.first())
+            else -> stringResource(R.string.message_request_many_shared_groups, sharedGroups.size)
         }
+    Column(
+        Modifier.fillMaxWidth()
+            .padding(top = 12.dp, bottom = 4.dp)
+            .testTag("message-request-info-banner"),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        ContactAvatar(name = name, peer = peer, diameter = 76.dp)
+        Spacer(Modifier.height(14.dp))
+        Text(
+            text = name,
+            style = MaterialTheme.typography.titleLarge,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.onBackground,
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+        )
+        if (!username.isNullOrBlank()) {
+            Spacer(Modifier.height(6.dp))
+            Surface(
+                shape = RoundedCornerShape(999.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+            ) {
+                Text(
+                    text = "@$username",
+                    style = MaterialTheme.typography.labelMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                )
+            }
+        }
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = trustContext,
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.widthIn(max = 320.dp).padding(horizontal = 12.dp),
+        )
+        Spacer(Modifier.height(18.dp))
+        HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f))
+        Spacer(Modifier.height(10.dp))
+        Text(
+            text = stringResource(R.string.message_request_new_messages_header),
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            textAlign = TextAlign.Center,
+        )
+        Spacer(Modifier.height(4.dp))
     }
 }
 
@@ -398,26 +443,33 @@ internal fun MessageRequestMediaPlaceholder(
         }
     Surface(
         shape = RoundedCornerShape(14.dp),
-        color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.65f),
+        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.8f),
+        border = BorderStroke(0.75.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
         modifier =
             Modifier.padding(start = 6.dp, end = 6.dp, top = 6.dp)
-                .widthIn(min = 212.dp, max = 280.dp)
+                .widthIn(min = 216.dp, max = 280.dp)
                 .testTag("message-request-media-hidden-${kind.name.lowercase()}"),
     ) {
-        Column(
-            Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(6.dp),
-        ) {
+        Column {
             Row(
+                Modifier.padding(horizontal = 12.dp, vertical = 12.dp),
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Icon(
-                    icon,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.size(22.dp),
-                )
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surfaceVariant,
+                    modifier = Modifier.size(36.dp),
+                ) {
+                    Box(contentAlignment = Alignment.Center) {
+                        Icon(
+                            icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.size(18.dp),
+                        )
+                    }
+                }
                 Text(
                     stringResource(label),
                     style = MaterialTheme.typography.bodySmall,
@@ -425,14 +477,18 @@ internal fun MessageRequestMediaPlaceholder(
                 )
             }
             if (onAccept != null) {
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+                )
                 TextButton(
                     onClick = onAccept,
-                    contentPadding = PaddingValues(horizontal = 8.dp, vertical = 4.dp),
-                    modifier = Modifier.heightIn(min = 48.dp),
+                    contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
+                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                 ) {
                     Text(
                         stringResource(R.string.message_request_accept_to_view),
-                        style = MaterialTheme.typography.labelMedium,
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
             }
@@ -442,15 +498,37 @@ internal fun MessageRequestMediaPlaceholder(
 
 @Composable
 internal fun MessageRequestDecisionBar(
+    name: String,
     busy: Boolean,
     onAccept: () -> Unit,
     onDelete: () -> Unit,
     onBlock: () -> Unit,
 ) {
     val fontScale = LocalDensity.current.fontScale
+    val rawPrompt = stringResource(R.string.message_request_decision_prompt_named, name)
+    val styledPrompt =
+        remember(rawPrompt, name) {
+            buildAnnotatedString {
+                append(rawPrompt)
+                val start = rawPrompt.indexOf(name)
+                if (start >= 0 && name.isNotEmpty()) {
+                    addStyle(
+                        SpanStyle(fontWeight = FontWeight.SemiBold),
+                        start,
+                        start + name.length,
+                    )
+                }
+            }
+        }
+    val pillShape = RoundedCornerShape(12.dp)
+    val destructiveColors =
+        ButtonDefaults.filledTonalButtonColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+            contentColor = MaterialTheme.colorScheme.error,
+        )
     Column(
         Modifier.fillMaxWidth()
-            .background(MaterialTheme.colorScheme.background)
+            .background(MaterialTheme.colorScheme.surface)
             .navigationBarsPadding()
             .testTag("message-request-decision-bar"),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -459,13 +537,14 @@ internal fun MessageRequestDecisionBar(
         Column(
             Modifier.widthIn(max = 644.dp)
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
             Text(
-                stringResource(R.string.message_request_decision_prompt),
+                text = styledPrompt,
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
+                lineHeight = 18.sp,
             )
             BoxWithConstraints(Modifier.fillMaxWidth()) {
                 val stacked = fontScale >= 1.3f || maxWidth < 380.dp
@@ -474,41 +553,46 @@ internal fun MessageRequestDecisionBar(
                         Button(
                             onClick = onAccept,
                             enabled = !busy,
+                            shape = pillShape,
                             modifier =
                                 Modifier.fillMaxWidth()
                                     .heightIn(min = 48.dp)
                                     .testTag("message-request-accept"),
                         ) {
-                            Text(stringResource(R.string.message_request_accept_action))
+                            Text(
+                                stringResource(R.string.message_request_accept_action),
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                         FilledTonalButton(
                             onClick = onDelete,
                             enabled = !busy,
+                            shape = pillShape,
+                            colors = destructiveColors,
                             modifier =
                                 Modifier.fillMaxWidth()
                                     .heightIn(min = 48.dp)
                                     .testTag("message-request-delete"),
                         ) {
-                            Text(stringResource(R.string.message_request_delete_action))
+                            Text(
+                                stringResource(R.string.message_request_delete_action),
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = onBlock,
                             enabled = !busy,
-                            colors =
-                                ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
-                                ),
-                            border =
-                                BorderStroke(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.error.copy(alpha = 0.55f),
-                                ),
+                            shape = pillShape,
+                            colors = destructiveColors,
                             modifier =
                                 Modifier.fillMaxWidth()
                                     .heightIn(min = 48.dp)
                                     .testTag("message-request-block"),
                         ) {
-                            Text(stringResource(R.string.chat_block_action))
+                            Text(
+                                stringResource(R.string.chat_block_action),
+                                fontWeight = FontWeight.SemiBold,
+                            )
                         }
                     }
                 } else {
@@ -517,18 +601,11 @@ internal fun MessageRequestDecisionBar(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        OutlinedButton(
+                        FilledTonalButton(
                             onClick = onBlock,
                             enabled = !busy,
-                            colors =
-                                ButtonDefaults.outlinedButtonColors(
-                                    contentColor = MaterialTheme.colorScheme.error
-                                ),
-                            border =
-                                BorderStroke(
-                                    1.dp,
-                                    MaterialTheme.colorScheme.error.copy(alpha = 0.55f),
-                                ),
+                            shape = pillShape,
+                            colors = destructiveColors,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier =
                                 Modifier.weight(1f)
@@ -537,6 +614,7 @@ internal fun MessageRequestDecisionBar(
                         ) {
                             Text(
                                 stringResource(R.string.chat_block_action),
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -544,6 +622,8 @@ internal fun MessageRequestDecisionBar(
                         FilledTonalButton(
                             onClick = onDelete,
                             enabled = !busy,
+                            shape = pillShape,
+                            colors = destructiveColors,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier =
                                 Modifier.weight(1f)
@@ -552,6 +632,7 @@ internal fun MessageRequestDecisionBar(
                         ) {
                             Text(
                                 stringResource(R.string.message_request_delete_action),
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
@@ -559,6 +640,7 @@ internal fun MessageRequestDecisionBar(
                         Button(
                             onClick = onAccept,
                             enabled = !busy,
+                            shape = pillShape,
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
                             modifier =
                                 Modifier.weight(1f)
@@ -567,6 +649,7 @@ internal fun MessageRequestDecisionBar(
                         ) {
                             Text(
                                 stringResource(R.string.message_request_accept_action),
+                                fontWeight = FontWeight.SemiBold,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )

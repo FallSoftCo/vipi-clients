@@ -406,8 +406,10 @@ internal fun BoxScope.FriendConversationTimeline(
                 Column {
                     if (isMessageRequest) {
                         MessageRequestInfoBanner(
+                            peer = peer,
                             name = chat.name(peer),
                             username = chat.contacts[peer]?.username,
+                            sharedGroups = chat.sharedGroupTitles(peer),
                         )
                     }
                     if (earlierAvailable)

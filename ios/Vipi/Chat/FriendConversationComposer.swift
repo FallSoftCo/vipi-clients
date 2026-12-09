@@ -125,6 +125,7 @@ extension FriendConversationView {
                 }.padding(16).accessibilityIdentifier("conversation-blocked")
             } else if isMessageRequest {
                 MessageRequestDecisionBar(
+                    name: chat.name(peer),
                     busy: blockBusy,
                     onAccept: acceptMessageRequest,
                     onDelete: { confirmDeleteRequest = true },
