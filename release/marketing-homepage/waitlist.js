@@ -1,31 +1,83 @@
-export function initializeWaitlist() {
+export function initializeWaitlist(i18n = {}) {
   const form = document.getElementById('waitlist-form');
-  if (!form) return;
   const status = document.getElementById('waitlist-status');
   const email = document.getElementById('waitlist-email');
   const consent = document.getElementById('waitlist-consent');
-  const submit = form.querySelector('button[type="submit"]');
-  if (!status || !email || !consent || !submit) return;
+  const submit = form ? form.querySelector('button[type="submit"]') : null;
+
+  const copy = {
+    savingBtn: 'Saving…',
+    savingStatus: 'Saving your email…',
+    savedBtn: 'You’re in',
+    savedStatus: 'You’re in. We’ll email you when Vipi opens on iPhone and Android.',
+    errUnavailable: 'Email signup is temporarily unavailable. Try again.',
+    errNetwork: 'Couldn’t save your email. Check your connection and try again.',
+  };
+
+  function setI18n(next = {}) {
+    if (next.savingBtn) copy.savingBtn = next.savingBtn;
+    if (next.savingStatus) copy.savingStatus = next.savingStatus;
+    if (next.savedBtn) copy.savedBtn = next.savedBtn;
+    if (next.savedStatus) copy.savedStatus = next.savedStatus;
+    if (next.errUnavailable) copy.errUnavailable = next.errUnavailable;
+    if (next.errNetwork) copy.errNetwork = next.errNetwork;
+  }
+  setI18n(i18n);
+
+  function trackedPath() {
+    const from = new URLSearchParams(location.search).get('from');
+    return (from ? location.pathname + '?from=' + from : location.pathname).slice(0, 500);
+  }
 
   const fields = ['utm_source', 'utm_medium', 'utm_campaign', 'utm_content', 'utm_term'];
   const campaignKey = 'vipi-first-touch-campaign-v1';
   const visitorKey = 'vipi-visitor-id-v1';
+  const pageViewKey = 'vipi-page-view-sent-v1';
+  const VISITOR_TTL_MS = 30 * 24 * 60 * 60 * 1000;
   class SubmissionError extends Error {}
 
-  function readSession(key) {
+  function readStorage(storage, key) {
     try {
-      return sessionStorage.getItem(key);
+      return storage ? storage.getItem(key) : null;
     } catch (_) {
       return null;
     }
   }
 
-  function writeSession(key, value) {
+  function writeStorage(storage, key, value) {
     try {
-      sessionStorage.setItem(key, value);
+      if (storage) storage.setItem(key, value);
     } catch (_) {
       /* Storage can be unavailable. */
     }
+  }
+
+  function readSession(key) {
+    return readStorage(window.sessionStorage, key);
+  }
+
+  function writeSession(key, value) {
+    writeStorage(window.sessionStorage, key, value);
+  }
+
+  function readTimedLocal(key, expectedId = null) {
+    const raw = readStorage(window.localStorage, key);
+    if (!raw) return null;
+    try {
+      const parsed = JSON.parse(raw);
+      if (
+        parsed &&
+        typeof parsed === 'object' &&
+        typeof parsed.expiresAt === 'number' &&
+        parsed.expiresAt > Date.now() &&
+        (!expectedId || parsed.id === expectedId)
+      ) {
+        return parsed;
+      }
+    } catch (_) {
+      /* Ignore malformed storage values. */
+    }
+    return null;
   }
 
   function currentCampaign() {
@@ -38,7 +90,7 @@ export function initializeWaitlist() {
     if (Object.keys(incoming).length) {
       const firstTouch = {
         ...incoming,
-        landing_path: location.pathname,
+        landing_path: trackedPath(),
         referrer: document.referrer || '',
         captured_at: new Date().toISOString(),
       };
@@ -51,37 +103,50 @@ export function initializeWaitlist() {
     } catch (_) {
       /* Fall through to an unattributed visit. */
     }
-    return { landing_path: location.pathname, referrer: document.referrer || '' };
+    return { landing_path: trackedPath(), referrer: document.referrer || '' };
   }
 
   function visitorId() {
-    let id = readSession(visitorKey);
-    if (id) return id;
-    if (crypto.randomUUID) id = crypto.randomUUID();
-    else {
-      const bytes = crypto.getRandomValues(new Uint8Array(16));
-      id = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
+    const saved = readTimedLocal(visitorKey);
+    if (saved && typeof saved.id === 'string' && saved.id) {
+      writeSession(visitorKey, saved.id);
+      return saved.id;
     }
-    writeSession(visitorKey, id);
+    let id = readSession(visitorKey);
+    if (!id) {
+      if (crypto.randomUUID) id = crypto.randomUUID();
+      else {
+        const bytes = crypto.getRandomValues(new Uint8Array(16));
+        id = [...bytes].map((value) => value.toString(16).padStart(2, '0')).join('');
+      }
+      writeSession(visitorKey, id);
+    }
+    writeStorage(
+      window.localStorage,
+      visitorKey,
+      JSON.stringify({ id, expiresAt: Date.now() + VISITOR_TTL_MS }),
+    );
     return id;
   }
 
   const campaign = currentCampaign();
   const visitor = visitorId();
-  for (const field of fields) {
-    const input = form.elements.namedItem(field);
-    if (input) input.value = campaign[field] || '';
+  const landingPath = form ? form.elements.namedItem('landing_path') : null;
+  const referrer = form ? form.elements.namedItem('referrer') : null;
+  if (form) {
+    for (const field of fields) {
+      const input = form.elements.namedItem(field);
+      if (input) input.value = campaign[field] || '';
+    }
+    if (landingPath) landingPath.value = campaign.landing_path || trackedPath();
+    if (referrer) referrer.value = campaign.referrer || document.referrer || '';
   }
-  const landingPath = form.elements.namedItem('landing_path');
-  const referrer = form.elements.namedItem('referrer');
-  if (landingPath) landingPath.value = campaign.landing_path || location.pathname;
-  if (referrer) referrer.value = campaign.referrer || document.referrer || '';
 
   function record(event) {
     const body = {
       event,
       visitor_id: visitor,
-      path: location.pathname,
+      path: trackedPath(),
       referrer: campaign.referrer || '',
     };
     for (const field of fields) body[field] = campaign[field] || '';
@@ -93,59 +158,78 @@ export function initializeWaitlist() {
     }).catch(() => {});
   }
 
-  record('page_view');
+  if (readSession(pageViewKey) !== '1' && !readTimedLocal(pageViewKey, visitor)) {
+    record('page_view');
+    writeSession(pageViewKey, '1');
+    writeStorage(
+      window.localStorage,
+      pageViewKey,
+      JSON.stringify({ id: visitor, expiresAt: Date.now() + VISITOR_TTL_MS }),
+    );
+  }
+  window.addEventListener('vipi:routechange', () => {
+    if (!campaign.captured_at) campaign.landing_path = trackedPath();
+    if (landingPath) landingPath.value = campaign.landing_path || trackedPath();
+  });
   document.addEventListener('click', (event) => {
     const link = event.target.closest && event.target.closest('a[href="#waitlist"]');
     if (link) record('waitlist_click');
-  });
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault();
-    status.textContent = '';
-    status.removeAttribute('data-state');
-    if (!form.reportValidity()) return;
-
-    const payload = {};
-    for (const [name, value] of new FormData(form)) payload[name] = value;
-    payload.email = payload.email || email.value.trim();
-    payload.consent = consent.checked ? 'yes' : '';
-    payload.landing_path = campaign.landing_path || location.pathname;
-    payload.referrer = campaign.referrer || document.referrer || '';
-    for (const field of fields) payload[field] = campaign[field] || '';
-
-    const originalLabel = submit.textContent;
-    submit.disabled = true;
-    submit.textContent = 'Saving…';
-    email.readOnly = true;
-    status.textContent = 'Saving your email…';
-
-    try {
-      const response = await fetch('/api/waitlist', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
-        body: JSON.stringify(payload),
-      });
-      const result = await response.json().catch(() => ({}));
-      if (!response.ok || !result.ok) {
-        throw new SubmissionError(
-          result.error || 'Email signup is temporarily unavailable. Try again.',
-        );
-      }
-      status.dataset.state = 'success';
-      status.textContent = 'You’re in. We’ll email you when Vipi opens on iPhone and Android.';
-      submit.textContent = 'You’re in';
-      consent.disabled = true;
-      record('waitlist_submit_success');
-    } catch (error) {
-      status.dataset.state = 'error';
-      status.textContent =
-        error instanceof SubmissionError
-          ? error.message
-          : 'Couldn’t save your email. Check your connection and try again.';
-      submit.disabled = false;
-      submit.textContent = originalLabel;
-      email.readOnly = false;
-      record('waitlist_submit_error');
+    const downloadLink = event.target.closest && event.target.closest('a[href="#download"]');
+    if (downloadLink) record('download_click');
+    const storeLink = event.target.closest && event.target.closest('a[data-store-platform]');
+    if (storeLink) {
+      const platform = storeLink.dataset.storePlatform;
+      if (platform === 'android') record('store_click_android');
+      else if (platform === 'ios') record('store_click_ios');
     }
   });
+
+  if (form && status && email && consent && submit) {
+    form.addEventListener('submit', async (event) => {
+      event.preventDefault();
+      status.textContent = '';
+      status.removeAttribute('data-state');
+      if (!form.reportValidity()) return;
+
+      const payload = {};
+      for (const [name, value] of new FormData(form)) payload[name] = value;
+      payload.email = payload.email || email.value.trim();
+      payload.consent = consent.checked ? 'yes' : '';
+      payload.landing_path = campaign.landing_path || trackedPath();
+      payload.referrer = campaign.referrer || document.referrer || '';
+      for (const field of fields) payload[field] = campaign[field] || '';
+
+      const originalLabel = submit.textContent;
+      submit.disabled = true;
+      submit.textContent = copy.savingBtn;
+      email.readOnly = true;
+      status.textContent = copy.savingStatus;
+
+      try {
+        const response = await fetch('/api/waitlist', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', Accept: 'application/json' },
+          body: JSON.stringify(payload),
+        });
+        const result = await response.json().catch(() => ({}));
+        if (!response.ok || !result.ok) {
+          throw new SubmissionError(result.error || copy.errUnavailable);
+        }
+        status.dataset.state = 'success';
+        status.textContent = copy.savedStatus;
+        submit.textContent = copy.savedBtn;
+        consent.disabled = true;
+        record('waitlist_submit_success');
+      } catch (error) {
+        status.dataset.state = 'error';
+        status.textContent = error instanceof SubmissionError ? error.message : copy.errNetwork;
+        submit.disabled = false;
+        submit.textContent = originalLabel;
+        email.readOnly = false;
+        record('waitlist_submit_error');
+      }
+    });
+  }
+
+  return { setI18n };
 }

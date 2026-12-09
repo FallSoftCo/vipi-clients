@@ -1,14 +1,269 @@
-import { thread } from './demo-conversation.js?v=883fd9b1f1c2';
-import { initializeFishSchool } from './fish-school.js?v=b5b9bc467ee9';
-import { initializeWaitlist } from './waitlist.js?v=f83bbea5475e';
+import {
+  activeLanguage as initialPair,
+  allLangs,
+  buildPairConversation,
+  langBySlug,
+  languages,
+  localeUI,
+  localeUrls,
+  pathForPair,
+  uiStrings as initialUiStrings,
+} from './demo-conversation.js?v=b602f70a7525';
+import { initializeWaitlist } from './waitlist.js?v=479ccfe41269';
 
-function initializeConversation() {
-  const byId = (id) => document.getElementById(id);
-  const panel = byId('conversation'),
-    history = byId('history');
-  const modePill = byId('mode-toggle');
+function escapeHtml(text) {
+  return String(text)
+    .replaceAll('&', '&amp;')
+    .replaceAll('<', '&lt;')
+    .replaceAll('>', '&gt;')
+    .replaceAll('"', '&quot;')
+    .replaceAll("'", '&#39;');
+}
+
+function pairFromUrl(pathname, search) {
+  const cleanPath = pathname.replace(/\/+$/, '') || '/';
+  const params = new URLSearchParams(search || '');
+  const fromParam = params.get('from');
+  let fromCode = 'en';
+  let toCode = 'es';
+  let isRoot = false;
+
+  if (cleanPath === '/') {
+    isRoot = true;
+  } else if (cleanPath === '/learn/english') {
+    fromCode = 'es';
+    toCode = 'en';
+  } else if (cleanPath.startsWith('/learn/english/from/')) {
+    const slug = cleanPath.slice('/learn/english/from/'.length);
+    const meta = langBySlug(slug);
+    if (meta && meta.src && meta.c !== 'en') fromCode = meta.c;
+    else fromCode = 'es';
+    toCode = 'en';
+  } else if (cleanPath.startsWith('/learn/')) {
+    const slug = cleanPath.slice('/learn/'.length);
+    const meta = langBySlug(slug);
+    if (meta && meta.tgt) toCode = meta.c;
+  } else {
+    toCode = document.documentElement.dataset.lang || 'es';
+    fromCode = document.documentElement.dataset.source || 'en';
+  }
+
+  if (fromParam) {
+    const resolved = langBySlug(fromParam);
+    if (resolved && resolved.src) {
+      fromCode = resolved.c;
+      isRoot = false;
+    }
+  }
+  if (fromCode === toCode) {
+    fromCode = toCode === 'es' ? 'en' : 'es';
+    isRoot = false;
+  }
+  return { fromCode, toCode, isRoot: isRoot && fromCode === 'en' && toCode === 'es' };
+}
+
+function bindChatGestures(
+  surface,
+  focusEl,
+  { hasDoubleTap, onTap, onDoubleTap, onHoldStart, onHoldEnd, keyShortAction = 'tap' },
+) {
+  const HOLD_MS = 320;
+  const DOUBLE_TAP_MS = 270;
+  const MOVE_PX = 14;
+
+  let holdTimer = 0;
+  let tapTimer = 0;
+  let keyHoldTimer = 0;
+  let lastTapAt = 0;
+  let suppressDblUntil = 0;
+  let didHold = false;
+  let holding = false;
+  let moved = false;
+  let pressing = false;
+  let downX = 0;
+  let downY = 0;
+  let downTarget = null;
+
+  function stopHold() {
+    if (holding) {
+      holding = false;
+      onHoldEnd?.();
+    }
+  }
+
+  function startHold() {
+    holdTimer = 0;
+    if (tapTimer) {
+      clearTimeout(tapTimer);
+      tapTimer = 0;
+    }
+    lastTapAt = 0;
+    didHold = true;
+    holding = true;
+    onHoldStart?.();
+  }
+
+  function cleanupWindowListeners() {
+    window.removeEventListener('pointerup', onPointerEnd);
+    window.removeEventListener('pointercancel', onPointerCancel);
+  }
+
+  function onPointerEnd() {
+    cleanupWindowListeners();
+    if (!pressing) return;
+    pressing = false;
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+    }
+    if (didHold) {
+      stopHold();
+      return;
+    }
+    if (moved) return;
+
+    const target = downTarget;
+    const now = performance.now();
+    if (hasDoubleTap() && lastTapAt && now - lastTapAt < DOUBLE_TAP_MS) {
+      lastTapAt = 0;
+      if (tapTimer) {
+        clearTimeout(tapTimer);
+        tapTimer = 0;
+      }
+      suppressDblUntil = now + 220;
+      onDoubleTap?.(target);
+      return;
+    }
+
+    if (hasDoubleTap()) {
+      lastTapAt = now;
+      if (tapTimer) clearTimeout(tapTimer);
+      tapTimer = setTimeout(() => {
+        tapTimer = 0;
+        lastTapAt = 0;
+        onTap?.(target);
+      }, DOUBLE_TAP_MS);
+    } else {
+      lastTapAt = 0;
+      onTap?.(target);
+    }
+  }
+
+  function onPointerCancel() {
+    cleanupWindowListeners();
+    pressing = false;
+    if (holdTimer) {
+      clearTimeout(holdTimer);
+      holdTimer = 0;
+    }
+    stopHold();
+  }
+
+  surface.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return;
+    const interactiveAncestor = event.target.closest?.('a, button, audio, summary, input, select');
+    if (interactiveAncestor && interactiveAncestor !== focusEl) return;
+    pressing = true;
+    didHold = false;
+    moved = false;
+    downX = event.clientX;
+    downY = event.clientY;
+    downTarget = event.target;
+    if (holdTimer) clearTimeout(holdTimer);
+    holdTimer = setTimeout(startHold, HOLD_MS);
+    window.addEventListener('pointerup', onPointerEnd);
+    window.addEventListener('pointercancel', onPointerCancel);
+  });
+
+  surface.addEventListener('pointermove', (event) => {
+    if (!pressing || moved) return;
+    if (Math.hypot(event.clientX - downX, event.clientY - downY) > MOVE_PX) {
+      moved = true;
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+      stopHold();
+    }
+  });
+
+  surface.addEventListener('dblclick', (event) => {
+    if (!hasDoubleTap()) return;
+    event.preventDefault();
+    if (performance.now() < suppressDblUntil) return;
+    if (tapTimer) {
+      clearTimeout(tapTimer);
+      tapTimer = 0;
+    }
+    lastTapAt = 0;
+    onDoubleTap?.(event.target);
+  });
+
+  surface.addEventListener('contextmenu', (event) => {
+    if (pressing || holding) event.preventDefault();
+  });
+
+  if (focusEl) {
+    focusEl.addEventListener('keydown', (event) => {
+      if (event.key === 's' || event.key === 'S') {
+        if (!event.repeat && hasDoubleTap()) {
+          event.preventDefault();
+          onDoubleTap?.(focusEl);
+        }
+        return;
+      }
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      event.preventDefault();
+      if (event.repeat || keyHoldTimer || holding) return;
+      keyHoldTimer = setTimeout(() => {
+        keyHoldTimer = 0;
+        holding = true;
+        onHoldStart?.();
+      }, HOLD_MS);
+    });
+
+    focusEl.addEventListener('keyup', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (keyHoldTimer) {
+        clearTimeout(keyHoldTimer);
+        keyHoldTimer = 0;
+        if (keyShortAction === 'doubleTap' && hasDoubleTap()) onDoubleTap?.(focusEl);
+        else onTap?.(focusEl);
+      } else {
+        stopHold();
+      }
+    });
+
+    focusEl.addEventListener('blur', () => {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+      if (keyHoldTimer) {
+        clearTimeout(keyHoldTimer);
+        keyHoldTimer = 0;
+      }
+      pressing = false;
+      stopHold();
+    });
+  }
+}
+
+function initializeConversation(panel, firstPair, firstUi) {
+  const history = panel.querySelector('.native-history');
+  const modePill = panel.querySelector('.mode-pill');
+  const modeName = panel.querySelector('.demo-mode-name');
+  const draftWords = panel.querySelector('.demo-draft-words');
+  if (!history || !modePill || !modeName || !draftWords) {
+    return { setPair() {}, setUi() {} };
+  }
   const hand = modePill.querySelector('.gesture');
-  const draftWords = byId('draft-words');
+  let activePair = firstPair;
+  let thread = firstPair.thread;
+  let hasReading = thread.some((message) => Boolean(message.reading || message.wordReading));
+  let userNative = false;
+  let userHolding = false;
+  let ui = firstUi;
   const reduced = matchMedia('(prefers-reduced-motion: reduce)');
   const stream = document.createElement('div');
   stream.className = 'chat-stream';
@@ -19,74 +274,109 @@ function initializeConversation() {
   stream.append(...Array.from(history.children));
   history.append(stream);
 
-  const frames = [];
-  function frame(position, phase, deep, delay, words = '') {
-    frames.push({ position, phase, deep, delay, words });
+  let frames = [];
+  function buildFrames() {
+    frames = [];
+    const modeExample = thread.findIndex((message) => message.id === 'bring-bread');
+    function frame(position, phase, deep, delay, words = '') {
+      frames.push({ position, phase, deep, delay, words });
+    }
+    for (let position = 0; position < thread.length; position++) {
+      const message = thread[position];
+      const next = thread[position + 1];
+      const deep = position > modeExample;
+      frame(
+        position,
+        message.sender === 'You' ? 'send' : 'receive',
+        deep,
+        position < 3 ? 1500 : 2300,
+      );
+      if (position === modeExample) {
+        frame(position, 'mode', true, 1800);
+        frame(position, 'hear', true, 2100);
+        if (hasReading) frame(position, 'native', true, 2400);
+        frame(position, 'original', true, 2400);
+        frame(position, 'read', true, 1200);
+      }
+      if (!next) {
+        frame(position, 'read', deep, 4200);
+        continue;
+      }
+      const replyIsDeep = position >= modeExample;
+      if (next.sender === 'Auntie') {
+        frame(position, 'typing', replyIsDeep, 1450);
+        continue;
+      }
+      let typed = '';
+      for (const character of next.original) {
+        typed += character;
+        const pause = /[,?.!]/.test(character)
+          ? 145
+          : character === ' '
+            ? 75
+            : 40 + (character.codePointAt(0) % 26);
+        frame(position, 'compose', replyIsDeep, typed === next.original ? 560 : pause, typed);
+      }
+    }
   }
-  for (let position = 0; position < thread.length; position++) {
-    const message = thread[position],
-      next = thread[position + 1];
-    const deep = position > 2 && Math.floor(position / 4) % 2 === 1;
-    frame(
-      position,
-      message.sender === 'You' ? 'send' : 'receive',
-      deep,
-      position < 3 ? 1500 : 2300,
-    );
-    if (position === 2 || (position > 2 && position % 7 === 2)) {
-      frame(position, 'mode', true, 1800);
-      frame(position, 'hear', true, 2100);
-      frame(position, 'original', true, 2200);
-      frame(position, 'read', true, 1200);
-    } else if (position % 8 === 4) frame(position, 'hear', deep, 1800);
-    if (!next) {
-      frame(position, 'read', deep, 4200);
-      continue;
+  buildFrames();
+
+  let step = 0;
+  let visible = false;
+  let timer = 0;
+  let started = 0;
+  let remaining = frames[0].delay;
+  let position = 2;
+  let modeDeep = false;
+  let phase = 'read';
+
+  function drawText(el, message, force = false) {
+    const activeTurn = message === thread[position];
+    const original = userHolding || (phase === 'original' && activeTurn);
+    const showNative = hasReading && (userNative || (phase === 'native' && activeTurn));
+    let face;
+    if (original) {
+      face = 'original';
+    } else if (modeDeep) {
+      face = hasReading && !showNative && message.reading ? 'reading' : 'deep';
+    } else {
+      face = hasReading && !showNative && message.wordReading ? 'shallow-reading' : 'shallow';
     }
-    if (next.sender === 'Auntie') {
-      frame(position, 'typing', deep, 1450);
-      continue;
-    }
-    let typed = '';
-    for (const character of next.original) {
-      typed += character;
-      const pause = /[,?.!]/.test(character)
-        ? 145
-        : character === ' '
-          ? 75
-          : 40 + (character.codePointAt(0) % 26);
-      frame(position, 'compose', deep, typed === next.original ? 560 : pause, typed);
-    }
-  }
-  let step = 0,
-    visible = false,
-    timer = 0,
-    started = 0,
-    remaining = frames[0].delay;
-  let position = 2,
-    modeDeep = false,
-    phase = 'read';
-  function drawText(el, message) {
-    const original = phase === 'original' && message === thread[position];
-    const face = original ? 'original' : modeDeep ? 'deep' : 'shallow';
-    if (el.dataset.face === face) return;
+    if (!force && el.dataset.face === face) return;
     el.dataset.face = face;
-    el.lang = face === 'deep' ? 'es' : 'en';
-    if (face !== 'shallow') {
-      el.textContent = message[face];
+    if (face === 'original') {
+      el.lang = activePair.baseCode;
+      el.dir = activePair.baseRtl ? 'rtl' : 'ltr';
+      el.textContent = message.original;
       return;
     }
-    const [before, word, after] = message.shallow;
-    const mark = document.createElement('mark');
-    mark.lang = 'es';
-    mark.textContent = word;
-    if (/^\p{L}+$/u.test(word)) mark.className = 'single-word';
-    el.replaceChildren(before, mark, after);
+    if (face === 'reading') {
+      el.lang = 'en';
+      el.dir = 'ltr';
+      el.textContent = message.reading;
+      return;
+    }
+    if (face === 'deep') {
+      el.lang = activePair.code;
+      el.dir = activePair.rtl ? 'rtl' : 'ltr';
+      el.textContent = message.deep;
+      return;
+    }
+    el.lang = activePair.baseCode;
+    el.dir = activePair.baseRtl ? 'rtl' : 'ltr';
+    renderShallowContent(
+      el,
+      message.shallow,
+      activePair,
+      face === 'shallow-reading',
+      message.wordReading,
+    );
   }
+
   function bubble(m) {
-    const out = m.sender === 'You',
-      row = document.createElement('div'),
-      b = document.createElement('div');
+    const out = m.sender === 'You';
+    const row = document.createElement('div');
+    const b = document.createElement('div');
     row.className = 'screen-turn ' + (out ? 'outgoing' : 'incoming');
     row.dataset.sender = m.sender;
     b.className = 'native-bubble';
@@ -103,20 +393,29 @@ function initializeConversation() {
       checks.textContent = '✓✓';
       stamp.append(checks);
     }
-    b.append(txt, stamp);
+    const sender = document.createElement('span');
+    sender.className = 'sr-only';
+    sender.textContent = m.sender + ' wrote, ';
+    b.append(sender, txt, stamp);
     row.append(b);
-    drawText(txt, m);
+    drawText(txt, m, true);
     return row;
   }
+
   const typing = document.createElement('div');
   typing.className = 'typing';
   typing.setAttribute('aria-hidden', 'true');
-  typing.append('Auntie is typing', document.createElement('i'));
+  const typingText = document.createTextNode(ui.typing || 'Auntie is typing');
+  typing.append(typingText, document.createElement('i'));
   const gesture = hand.cloneNode(true);
   const soundHint = document.createElement('span');
   soundHint.className = 'sound-hint';
   soundHint.setAttribute('aria-hidden', 'true');
-  soundHint.textContent = 'Listen';
+  soundHint.textContent = ui.listenHint || 'Listen';
+  const scriptHint = document.createElement('span');
+  scriptHint.className = 'sound-hint script-hint';
+  scriptHint.setAttribute('aria-hidden', 'true');
+  scriptHint.textContent = ui.nativeScriptHint || '2× tap';
   const dates = new Map();
   const initialDate = stream.querySelector('.chat-date');
   if (initialDate) dates.set(thread[0].day, initialDate);
@@ -125,17 +424,19 @@ function initializeConversation() {
     // Keep enough preceding turns to fill the clipped illustration at every supported width.
     const selected = thread.slice(Math.max(0, position - 9), position + 1);
     const keep = new Set(selected.map((message) => message.id));
-    for (const [id, row] of rows)
+    for (const [id, row] of rows) {
       if (!keep.has(id)) {
         row.remove();
         rows.delete(id);
       }
+    }
     const days = new Set(selected.map((message) => message.day));
-    for (const [day, date] of dates)
+    for (const [day, date] of dates) {
       if (!days.has(day)) {
         date.remove();
         dates.delete(day);
       }
+    }
     for (const message of selected) {
       if (!dates.has(message.day)) {
         const date = document.createElement('span');
@@ -151,14 +452,17 @@ function initializeConversation() {
     }
     panel.dataset.turn = String(position + 1);
   }
-  function draw() {
+
+  function draw(force = false) {
     panel.dataset.stage = phase;
     panel.classList.toggle('deep-view', modeDeep);
-    byId('mode-name').textContent = modeDeep ? 'Deep' : 'Shallow';
+    modeName.textContent = modeDeep ? ui.deepName || 'Deep' : ui.shallowName || 'Shallow';
     for (const message of thread.slice(Math.max(0, position - 9), position + 1)) {
-      drawText(rows.get(message.id).querySelector('.message-text'), message);
+      const el = rows.get(message.id)?.querySelector('.message-text');
+      if (el) drawText(el, message, force);
     }
   }
+
   let modeTransition = null;
   function finishModeTransition() {
     if (!modeTransition) return;
@@ -169,89 +473,30 @@ function initializeConversation() {
     for (const button of buttons) button.classList.remove('changing-face');
   }
 
-  function measureFace(el) {
-    const button = el.closest('.native-bubble');
-    return {
-      width: button.offsetWidth,
-      height: button.offsetHeight,
-      x: el.offsetLeft,
-      y: el.offsetTop,
-      textWidth: el.offsetWidth,
-    };
-  }
-
   function drawModeChange() {
     finishModeTransition();
-    const phrases = [...history.querySelectorAll('.message-text')];
-    if (!phrases.length || !phrases[0].animate || reduced.matches) {
-      draw();
-      return;
-    }
-    const viewport = history.getBoundingClientRect();
-    const previous = phrases.map((el) => {
-      const bounds = el.getBoundingClientRect();
-      const onscreen = bounds.bottom >= viewport.top - 64 && bounds.top <= viewport.bottom + 64;
-      return {
-        el,
-        old: measureFace(el),
-        face: el.dataset.face,
-        copy: onscreen ? el.cloneNode(true) : null,
-      };
-    });
     draw();
-    const next = previous.map(({ el }) => measureFace(el));
+    const phrases = [...history.querySelectorAll('.message-text')];
+    if (!phrases.length || !phrases[0].animate || reduced.matches) return;
     const state = { animations: [], ghosts: [], buttons: [] };
     modeTransition = state;
-    const timing = { duration: 340, easing: 'cubic-bezier(.28,.04,.22,1)', fill: 'both' };
-    function animate(el, frames) {
-      state.animations.push(el.animate(frames, timing));
-    }
-    for (const [i, { el, old, face, copy }] of previous.entries()) {
-      if (face === el.dataset.face) continue;
-      const end = next[i],
-        button = el.closest('.native-bubble');
-      button.classList.add('changing-face');
-      state.buttons.push(button);
-      const size = (metrics) => ({ width: metrics.width + 'px', height: metrics.height + 'px' });
-      animate(button, [size(old), size(end)]);
-      if (!copy) continue;
-      // Keep each wrapped phrase intact. Only one complete face paints at any instant.
-      copy.classList.add('departing-face');
-      copy.setAttribute('aria-hidden', 'true');
-      copy.removeAttribute('id');
-      button.append(copy);
-      state.ghosts.push(copy);
-      const handoff = 0.4;
-      // Both tracks switch at the same offset. The visible side retains reading contrast.
-      function faceTrack(firstFace, box) {
-        function at(fraction, firstVisible, offset) {
-          const distance = firstFace ? fraction / handoff : (1 - fraction) / (1 - handoff);
-          const nearSwitch = Math.min(1, Math.max(0, distance));
-          const visible = firstFace === firstVisible;
-          return {
-            ...box,
-            offset,
-            opacity: visible ? 1 - 0.22 * nearSwitch : 0,
-            transform: 'translateY(' + (firstFace ? -1 : 1) * nearSwitch * 2 + 'px)',
-          };
-        }
-        return [
-          at(0, true, 0),
-          at(handoff, true, handoff),
-          at(handoff, false, handoff),
-          at(1, false, 1),
-        ];
-      }
-      animate(
-        copy,
-        faceTrack(true, { left: old.x + 'px', top: old.y + 'px', width: old.textWidth + 'px' }),
+    const timing = { duration: 240, easing: 'cubic-bezier(.28,.04,.22,1)', fill: 'both' };
+    for (const el of phrases) {
+      state.animations.push(
+        el.animate(
+          [
+            { opacity: 0.28, transform: 'translateY(3px)' },
+            { opacity: 1, transform: 'translateY(0)' },
+          ],
+          timing,
+        ),
       );
-      animate(el, faceTrack(false, { width: end.textWidth + 'px' }));
     }
     Promise.allSettled(state.animations.map((animation) => animation.finished)).then(() => {
       if (modeTransition === state) finishModeTransition();
     });
   }
+
   function snapshot() {
     const top = history.getBoundingClientRect().top;
     return new Map(
@@ -260,6 +505,7 @@ function initializeConversation() {
         .map((el) => [el, el.getBoundingClientRect().top]),
     );
   }
+
   function settle(before, arrival) {
     for (const [el, y] of before) {
       if (!el.isConnected) continue;
@@ -276,21 +522,24 @@ function initializeConversation() {
         easing: 'cubic-bezier(.18,.8,.23,1)',
       });
   }
+
   function clearCues() {
     typing.remove();
     gesture.remove();
     soundHint.remove();
-    draftWords.textContent = 'Message';
+    scriptHint.remove();
+    draftWords.textContent = ui.draftWord || 'Message';
     const pending = stream.querySelector('.checks[data-pending]');
     if (pending) {
       pending.textContent = '✓✓';
       delete pending.dataset.pending;
     }
   }
+
   function displayFrame() {
-    const next = frames[step],
-      changed = position !== next.position,
-      wasPhase = phase;
+    const next = frames[step];
+    const changed = position !== next.position;
+    const wasPhase = phase;
     const changesMode = next.deep !== modeDeep;
     if (next.phase === 'compose' && wasPhase === 'compose' && !changed) {
       draftWords.textContent = next.words;
@@ -304,8 +553,8 @@ function initializeConversation() {
     if (changed) renderRows();
     if (changesMode) drawModeChange();
     else draw();
-    const row = rows.get(thread[position].id),
-      target = row.querySelector('.native-bubble');
+    const row = rows.get(thread[position].id);
+    const target = row.querySelector('.native-bubble');
     if (phase === 'typing') stream.append(typing);
     if (phase === 'compose') {
       draftWords.textContent = next.words;
@@ -318,26 +567,34 @@ function initializeConversation() {
       }
     }
     if (phase === 'original') target.append(gesture);
+    if (phase === 'native') {
+      target.append(gesture);
+      row.append(scriptHint);
+    }
     if (phase === 'hear') row.append(soundHint);
     if (
       changed ||
       phase === 'typing' ||
       wasPhase === 'typing' ||
       phase === 'mode' ||
+      phase === 'native' ||
+      wasPhase === 'native' ||
       phase === 'original' ||
       wasPhase === 'original'
     ) {
       if (!changesMode) settle(before, changed ? row : phase === 'typing' ? typing : null);
     }
   }
+
   function cancelTick() {
     if (!timer) return;
     clearTimeout(timer);
     remaining = Math.max(10, remaining - (performance.now() - started));
     timer = 0;
   }
+
   function schedule() {
-    const active = visible && !document.hidden && !reduced.matches;
+    const active = visible && !document.hidden && !reduced.matches && !userHolding;
     panel.classList.toggle('running', active);
     if (!active) {
       cancelTick();
@@ -354,34 +611,852 @@ function initializeConversation() {
     }, remaining);
   }
 
-  function reset() {
+  function reset(initialHold = 6500) {
     cancelTick();
     finishModeTransition();
     clearCues();
-    step = 0;
-    remaining = frames[0].delay;
-    position = reduced.matches ? 2 : 0;
+    step = frames.findIndex((frame) => frame.position === 2);
+    remaining = initialHold;
+    position = 2;
     phase = 'read';
     modeDeep = false;
     renderRows();
     panel.classList.toggle('enhanced', !reduced.matches);
-    if (reduced.matches) draw();
-    else displayFrame();
+    draw(true);
     schedule();
   }
+
   if ('IntersectionObserver' in window) {
+    bindChatGestures(history, null, {
+      hasDoubleTap: () => hasReading,
+      onDoubleTap: () => {
+        userNative = !userNative;
+        draw(true);
+      },
+      onHoldStart: () => {
+        userHolding = true;
+        draw(true);
+        schedule();
+      },
+      onHoldEnd: () => {
+        userHolding = false;
+        draw(true);
+        schedule();
+      },
+    });
     reset();
     new IntersectionObserver(([entry]) => {
       visible = entry.isIntersecting;
       schedule();
     }).observe(panel);
-    reduced.addEventListener('change', reset);
+    reduced.addEventListener('change', () => reset(6500));
     document.addEventListener('visibilitychange', schedule);
     window.addEventListener('pagehide', cancelTick);
     window.addEventListener('pageshow', schedule);
   }
+
+  return {
+    setPair(nextPair, nextUi) {
+      activePair = nextPair;
+      thread = nextPair.thread;
+      hasReading = thread.some((message) => Boolean(message.reading || message.wordReading));
+      userNative = false;
+      userHolding = false;
+      ui = nextUi;
+      typingText.data = ui.typing || 'Auntie is typing';
+      soundHint.textContent = ui.listenHint || 'Listen';
+      cancelTick();
+      finishModeTransition();
+      rows.clear();
+      dates.clear();
+      stream.replaceChildren();
+      buildFrames();
+      reset(900);
+    },
+    setUi(nextUi) {
+      ui = nextUi;
+      typingText.data = ui.typing || 'Auntie is typing';
+      soundHint.textContent = ui.listenHint || 'Listen';
+      if (phase !== 'compose') draftWords.textContent = ui.draftWord || 'Message';
+      modeName.textContent = modeDeep ? ui.deepName || 'Deep' : ui.shallowName || 'Shallow';
+    },
+  };
 }
 
-initializeFishSchool();
-initializeConversation();
-initializeWaitlist();
+function renderShallowContent(el, shallow, pair, useReadingWord = false, wordReading = '') {
+  const [before, word, after] = shallow;
+  el.lang = pair.baseCode;
+  el.dir = pair.baseRtl ? 'rtl' : 'ltr';
+  if (!word) {
+    el.textContent = before + after;
+    return null;
+  }
+  const displayWord = useReadingWord && wordReading ? wordReading : word;
+  const mark = document.createElement('mark');
+  mark.lang = useReadingWord && wordReading ? 'en' : pair.code;
+  mark.dir = useReadingWord && wordReading ? 'ltr' : pair.rtl ? 'rtl' : 'ltr';
+  mark.textContent = displayWord;
+  if (/^\p{L}+$/u.test(displayWord)) mark.className = 'single-word';
+  el.replaceChildren(before, mark, after);
+  return mark;
+}
+
+function initializeImmersionDemos(firstPair, firstUi) {
+  const cards = ['shallow', 'deep']
+    .map((mode) => {
+      const bubble = document.querySelector(`[data-immersion-bubble="${mode}"]`);
+      if (!bubble) return null;
+      return {
+        mode,
+        bubble,
+        surface: bubble.closest('.mode-phone-body') || bubble,
+        copyEl: bubble.querySelector('.bubble-copy'),
+        badgeEl: bubble.querySelector('[data-bubble-state]'),
+        hintEl: document.querySelector(`[data-gesture-hint="${mode}"]`),
+        feedbackEl: document.querySelector(`[data-bubble-feedback="${mode}"]`),
+      };
+    })
+    .filter(Boolean);
+
+  if (!cards.length) {
+    return { setPair() {}, setUi() {} };
+  }
+
+  let pair = firstPair;
+  let ui = firstUi;
+  let currentAudio = null;
+  let playingMode = null;
+  let speechTimer = 0;
+
+  const stateByMode = {
+    shallow: { showNative: false, holding: false },
+    deep: { showNative: false, holding: false },
+  };
+
+  function hasScript(mode) {
+    const bread = pair.thread[4];
+    return mode === 'shallow' ? Boolean(bread.wordReading) : Boolean(bread.reading);
+  }
+
+  function renderCard(card) {
+    const { mode, bubble, copyEl, badgeEl, hintEl } = card;
+    const state = stateByMode[mode];
+    const bread = pair.thread[4];
+    const scriptAvailable = hasScript(mode);
+    const playing = playingMode === mode;
+
+    bubble.classList.toggle('is-holding', state.holding);
+    bubble.classList.toggle('is-playing', playing);
+    bubble.classList.toggle('has-script', scriptAvailable);
+
+    if (copyEl) {
+      if (state.holding) {
+        bubble.lang = pair.baseCode;
+        bubble.dir = pair.baseRtl ? 'rtl' : 'ltr';
+        copyEl.lang = pair.baseCode;
+        copyEl.dir = pair.baseRtl ? 'rtl' : 'ltr';
+        copyEl.textContent = bread.original;
+      } else if (mode === 'shallow') {
+        bubble.removeAttribute('lang');
+        bubble.removeAttribute('dir');
+        const mark = renderShallowContent(
+          copyEl,
+          bread.shallow,
+          pair,
+          scriptAvailable && !state.showNative,
+          bread.wordReading,
+        );
+        if (mark && playing) mark.classList.add('is-speaking');
+      } else {
+        const useReading = scriptAvailable && !state.showNative;
+        const lang = useReading ? 'en' : pair.code;
+        const dir = useReading ? 'ltr' : pair.rtl ? 'rtl' : 'ltr';
+        bubble.lang = lang;
+        bubble.dir = dir;
+        copyEl.lang = lang;
+        copyEl.dir = dir;
+        copyEl.textContent = useReading ? bread.reading : bread.deep;
+      }
+    }
+
+    if (badgeEl) {
+      if (state.holding) {
+        badgeEl.textContent = ui.originalBadge || 'Original';
+        badgeEl.hidden = false;
+      } else if (playing) {
+        badgeEl.textContent = ui.playingBadge || 'Playing';
+        badgeEl.hidden = false;
+      } else if (scriptAvailable && state.showNative) {
+        badgeEl.textContent = pair.to.n;
+        badgeEl.hidden = false;
+      } else {
+        badgeEl.textContent = '';
+        badgeEl.hidden = true;
+      }
+    }
+
+    if (hintEl) {
+      hintEl.textContent = scriptAvailable
+        ? ui.gestureScript || 'Tap bubble to hear · 2× tap for script · Hold chat for original'
+        : ui.gestureRoman || 'Tap bubble to hear · Hold chat for original';
+    }
+
+    const baseDesc =
+      mode === 'shallow'
+        ? 'Tap to hear the practiced word, press and hold for original wording'
+        : 'Tap to hear the message, press and hold for original wording';
+    bubble.setAttribute(
+      'aria-label',
+      scriptAvailable ? `${baseDesc}, double-tap to switch script` : baseDesc,
+    );
+  }
+
+  function renderAll() {
+    for (const card of cards) renderCard(card);
+  }
+
+  function clearFeedback(mode) {
+    for (const card of cards) {
+      if (!mode || card.mode === mode) {
+        if (card.feedbackEl) card.feedbackEl.textContent = '';
+      }
+    }
+  }
+
+  function stopPlayback() {
+    if (speechTimer) {
+      clearTimeout(speechTimer);
+      speechTimer = 0;
+    }
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (playingMode) {
+      playingMode = null;
+      renderAll();
+    }
+  }
+
+  async function togglePlay(card) {
+    const { mode, feedbackEl } = card;
+    const wasSame = playingMode === mode;
+    stopPlayback();
+    clearFeedback();
+    if (wasSame) return;
+
+    const bread = pair.thread[4];
+    if (pair.code === 'es') {
+      const mp3 =
+        mode === 'deep'
+          ? '/assets/voice/bread-request-3ec8fb0d4a.mp3'
+          : '/assets/voice/pan-8d37837e74.mp3';
+      const audio = new Audio(mp3);
+      currentAudio = audio;
+      playingMode = mode;
+      renderCard(card);
+      const finish = () => {
+        if (currentAudio === audio) {
+          currentAudio = null;
+          if (playingMode === mode) playingMode = null;
+          renderCard(card);
+        }
+      };
+      audio.addEventListener('pause', finish);
+      audio.addEventListener('ended', finish);
+      try {
+        await audio.play();
+      } catch (error) {
+        finish();
+        if (error.name !== 'AbortError' && feedbackEl) {
+          feedbackEl.textContent = 'Couldn’t play the sample. Try again.';
+        }
+      }
+      return;
+    }
+
+    if ('speechSynthesis' in window) {
+      const spoken = mode === 'shallow' ? bread.shallow[1] || bread.deep : bread.deep;
+      const voices = window.speechSynthesis.getVoices();
+      const targetCode = pair.code.toLowerCase();
+      const match = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetCode));
+      if (targetCode === 'en' || match || voices.length === 0) {
+        const utterance = new SpeechSynthesisUtterance(spoken);
+        if (match) utterance.voice = match;
+        utterance.lang = match?.lang || (targetCode === 'en' ? 'en-US' : pair.code);
+        playingMode = mode;
+        renderCard(card);
+        const done = () => {
+          if (speechTimer) {
+            clearTimeout(speechTimer);
+            speechTimer = 0;
+          }
+          if (playingMode === mode) {
+            playingMode = null;
+            renderCard(card);
+          }
+        };
+        utterance.onend = done;
+        utterance.onerror = done;
+        window.speechSynthesis.speak(utterance);
+        // Clear playing indicator cleanly if the browser never fires onend (e.g., muted headless TTS).
+        speechTimer = setTimeout(() => {
+          if (!window.speechSynthesis.speaking) done();
+        }, 2800);
+        return;
+      }
+    }
+
+    if (feedbackEl) {
+      feedbackEl.textContent = (
+        ui.unavailableVoiceTpl ||
+        'Browser speech is unavailable for {target} here — Vipi speaks all 55 languages locally on your phone (try Spanish here).'
+      ).replace('{target}', pair.to.n);
+    }
+  }
+
+  for (const card of cards) {
+    const { mode, bubble, surface } = card;
+    const state = stateByMode[mode];
+    bindChatGestures(surface, bubble, {
+      hasDoubleTap: () => hasScript(mode),
+      onTap: (target) => {
+        clearFeedback(mode);
+        if (target?.closest?.('.immersion-bubble') || target === bubble) {
+          togglePlay(card);
+        }
+      },
+      onDoubleTap: () => {
+        clearFeedback(mode);
+        state.showNative = !state.showNative;
+        renderCard(card);
+      },
+      onHoldStart: () => {
+        clearFeedback(mode);
+        state.holding = true;
+        renderCard(card);
+      },
+      onHoldEnd: () => {
+        if (state.holding) {
+          state.holding = false;
+          renderCard(card);
+        }
+      },
+    });
+  }
+
+  renderAll();
+
+  return {
+    setPair(nextPair, nextUi) {
+      stopPlayback();
+      clearFeedback();
+      pair = nextPair;
+      ui = nextUi;
+      stateByMode.shallow.showNative = false;
+      stateByMode.shallow.holding = false;
+      stateByMode.deep.showNative = false;
+      stateByMode.deep.holding = false;
+      renderAll();
+    },
+    setUi(nextUi) {
+      ui = nextUi;
+      renderAll();
+    },
+  };
+}
+
+function initializeReadingDemo(firstUi) {
+  const root = document.getElementById('reading-demo');
+  if (!root) return { setUi() {} };
+  const tabs = [...root.querySelectorAll('.script-tab')];
+  const bubble = document.getElementById('reading-bubble');
+  const text = document.getElementById('reading-text');
+  const scriptLabel = document.getElementById('reading-script-label');
+  const meaning = document.getElementById('reading-meaning');
+  const surface = bubble?.closest('.mode-phone-body') || bubble;
+  const badge = bubble?.querySelector('[data-reading-badge]');
+  if (!tabs.length || !bubble || !text || !scriptLabel || !meaning || !surface) {
+    return { setUi() {} };
+  }
+
+  let ui = firstUi;
+  let currentCode = tabs.find((t) => t.classList.contains('is-active'))?.dataset.scriptCode || 'ja';
+  let showReading = false;
+  let holding = false;
+
+  function render() {
+    const lang = languages[currentCode] || languages.ja;
+    const turn = lang.thread[4];
+    scriptLabel.textContent = lang.script || lang.name;
+    meaning.textContent = '“' + turn.original + '”';
+    bubble.classList.toggle('is-holding', holding);
+
+    if (holding) {
+      text.textContent = turn.original;
+      text.lang = 'en';
+      text.dir = 'ltr';
+      if (badge) {
+        badge.textContent = ui.originalBadge || 'Original';
+        badge.hidden = false;
+      }
+    } else if (showReading && turn.reading) {
+      text.textContent = turn.reading;
+      text.lang = 'en';
+      text.dir = 'ltr';
+      if (badge) {
+        badge.textContent = '';
+        badge.hidden = true;
+      }
+    } else {
+      text.textContent = turn.deep;
+      text.lang = lang.code;
+      text.dir = lang.rtl ? 'rtl' : 'ltr';
+      if (badge) {
+        badge.textContent = '';
+        badge.hidden = true;
+      }
+    }
+    bubble.setAttribute('aria-pressed', String(showReading));
+    for (const tab of tabs) {
+      const active = tab.dataset.scriptCode === currentCode;
+      tab.classList.toggle('is-active', active);
+      tab.setAttribute('aria-pressed', String(active));
+    }
+  }
+
+  for (const tab of tabs) {
+    tab.addEventListener('click', () => {
+      currentCode = tab.dataset.scriptCode;
+      showReading = false;
+      holding = false;
+      render();
+    });
+  }
+
+  function flip() {
+    showReading = !showReading;
+    render();
+  }
+
+  bindChatGestures(surface, bubble, {
+    hasDoubleTap: () => true,
+    keyShortAction: 'doubleTap',
+    onDoubleTap: flip,
+    onHoldStart: () => {
+      holding = true;
+      render();
+    },
+    onHoldEnd: () => {
+      if (holding) {
+        holding = false;
+        render();
+      }
+    },
+  });
+
+  return {
+    setUi(nextUi) {
+      ui = nextUi;
+      render();
+    },
+  };
+}
+
+function setBubbleReading(bubbleEl, readingText) {
+  let readingEl = bubbleEl.querySelector('.bubble-reading');
+  if (!readingText) {
+    if (readingEl) readingEl.remove();
+    return;
+  }
+  if (!readingEl) {
+    readingEl = document.createElement('span');
+    readingEl.className = 'bubble-reading';
+    const stamp = bubbleEl.querySelector('.stamp');
+    if (stamp) bubbleEl.insertBefore(readingEl, stamp);
+    else bubbleEl.append(readingEl);
+  }
+  readingEl.textContent = readingText;
+}
+
+function computeCopy(pair, loc, isRoot) {
+  const from = pair.from;
+  const to = pair.to;
+  const toIsEn = to.c === 'en';
+  const fromIsEn = from.c === 'en';
+
+  let headline;
+  let heroLead;
+  let waitlistIntro;
+  let downloadIntro;
+  let shallowDesc;
+  let deepDesc;
+  let pageTitle;
+
+  if (fromIsEn && !toIsEn) {
+    headline = isRoot
+      ? loc.headlineRoot || 'Fluency with friends.'
+      : (loc.headlineTpl || 'Learn {target} as you chat.').replace('{target}', to.n);
+    heroLead = isRoot ? loc.leadRoot : (loc.leadTpl || '').replaceAll('{target}', to.n);
+    waitlistIntro = isRoot
+      ? loc.waitlistIntroRoot
+      : (loc.waitlistIntroTpl || '').replace('{target}', to.n);
+    downloadIntro = isRoot
+      ? loc.downloadIntroRoot
+      : (loc.downloadIntroTpl || '').replace('{target}', to.n);
+    shallowDesc = (loc.shallowDescTpl || '').replace('{target}', to.n);
+    deepDesc = (loc.deepDescTpl || '').replaceAll('{target}', to.n);
+    pageTitle = isRoot ? 'Vipi — Fluency with friends.' : `Vipi — ${headline}`;
+  } else if (toIsEn) {
+    headline = loc.headlineEn || `Learn English from ${from.n} as you chat.`;
+    heroLead = loc.leadEn || '';
+    waitlistIntro = loc.waitlistIntroEn || '';
+    downloadIntro = loc.downloadIntroEn || '';
+    shallowDesc = loc.shallowDescEn || '';
+    deepDesc = loc.deepDescEn || '';
+    pageTitle = loc.pageTitle || `Vipi — ${headline} (${from.nn} → English)`;
+  } else {
+    headline = loc.headlineAny || `Learn ${to.n} as you chat.`;
+    heroLead = loc.leadAny || '';
+    waitlistIntro = loc.waitlistIntroAny || '';
+    downloadIntro = loc.downloadIntroAny || '';
+    shallowDesc = loc.shallowDescAny || '';
+    deepDesc = loc.deepDescAny || '';
+    pageTitle = `Vipi — ${headline} (${from.nn} → ${to.n})`;
+  }
+
+  let langHeading = '';
+  let langIntro = '';
+  if (document.getElementById('languages')) {
+    if (isRoot) {
+      langHeading = loc.langHeadingRoot || '';
+      langIntro = loc.langIntroRoot || '';
+    } else if (toIsEn) {
+      langHeading = loc.langHeadingHub || '';
+      langIntro = loc.langIntroHub || '';
+    } else {
+      langHeading = (loc.langHeadingTpl || 'Practice {target}, or any of 55 languages').replace(
+        '{target}',
+        to.n,
+      );
+      langIntro = (loc.langIntroTpl || '').replaceAll('{target}', to.n);
+    }
+  }
+
+  return {
+    ...loc,
+    headline,
+    heroLead,
+    waitlistIntro,
+    downloadIntro,
+    shallowDesc,
+    deepDesc,
+    langHeading,
+    langIntro,
+    calloutHeading: loc.englishCalloutHead || loc.otherLangsCta,
+    calloutLink: loc.englishCalloutLink || loc.otherLangsAll,
+    pageTitle,
+  };
+}
+
+function applyLocaleAndPreviews(pair, loc, isRoot) {
+  const copy = computeCopy(pair, loc, isRoot);
+  const rootEl = document.documentElement;
+  const toIsEn = pair.to.c === 'en';
+  rootEl.lang = copy.htmlLang || 'en';
+  rootEl.dir = copy.rtlUI ? 'rtl' : 'ltr';
+  rootEl.dataset.source = pair.from.c;
+  rootEl.dataset.lang = pair.to.c;
+  rootEl.dataset.mode = toIsEn ? 'english-from' : 'target';
+  rootEl.dataset.route = isRoot ? 'root' : toIsEn ? 'english-from-' + pair.from.s : pair.to.s;
+
+  document.title = copy.pageTitle;
+  const metaDesc = document.querySelector('meta[name="description"]');
+  if (metaDesc && copy.heroLead) metaDesc.setAttribute('content', copy.heroLead);
+  const canonical = document.querySelector('link[rel="canonical"]');
+  if (canonical) {
+    const cleanUrl = 'https://mambovipi.app' + pathForPair(pair.from.c, pair.to.c, isRoot);
+    canonical.setAttribute('href', cleanUrl);
+  }
+
+  const sourceSelect = document.getElementById('source-language-select');
+  const targetSelect = document.getElementById('header-language-select');
+  if (sourceSelect) {
+    sourceSelect.value = pair.from.s;
+    if (copy.fromSelectLabel) sourceSelect.setAttribute('aria-label', copy.fromSelectLabel);
+  }
+  if (targetSelect) {
+    targetSelect.value = pair.to.s;
+    if (copy.toSelectLabel) targetSelect.setAttribute('aria-label', copy.toSelectLabel);
+  }
+
+  for (const el of document.querySelectorAll('[data-i18n]')) {
+    const key = el.dataset.i18n;
+    if (copy[key] !== undefined && copy[key] !== '') el.textContent = copy[key];
+  }
+  for (const el of document.querySelectorAll('[data-i18n-html]')) {
+    const key = el.dataset.i18nHtml;
+    if (copy[key] !== undefined && copy[key] !== '') el.innerHTML = copy[key];
+  }
+  for (const listEl of document.querySelectorAll('[data-i18n-bullets="privacyBullets"]')) {
+    const bullets = copy.privacyBullets;
+    if (Array.isArray(bullets) && bullets.length) {
+      const items = listEl.querySelectorAll('li');
+      bullets.forEach((htmlText, idx) => {
+        if (items[idx]) items[idx].innerHTML = htmlText;
+      });
+    }
+  }
+
+  // Update preview cards across Chats mock, Sunday Dinner, and Photo card
+  const bread = pair.thread[4];
+  const lastTurn = pair.thread[9];
+
+  const inboxLang = document.querySelector('[data-preview="inbox-lang"]');
+  if (inboxLang) inboxLang.textContent = pair.to.n + ' ▾';
+
+  const inboxSnippet = document.querySelector('[data-preview="inbox-snippet"]');
+  if (inboxSnippet) {
+    inboxSnippet.lang = pair.baseCode;
+    inboxSnippet.dir = pair.baseRtl ? 'rtl' : 'ltr';
+    inboxSnippet.textContent = '✓✓ ' + bread.original;
+  }
+
+  const photoSnippet = document.querySelector('[data-preview="photo-snippet"]');
+  if (photoSnippet) {
+    if (toIsEn) {
+      photoSnippet.lang = pair.baseCode;
+      photoSnippet.dir = pair.baseRtl ? 'rtl' : 'ltr';
+      photoSnippet.textContent = pair.sourcePhotoCaption;
+    } else {
+      photoSnippet.lang = pair.code;
+      photoSnippet.dir = pair.rtl ? 'rtl' : 'ltr';
+      photoSnippet.textContent = pair.photoCaption;
+    }
+  }
+
+  const groupQ = document.querySelector('[data-preview="group-q"]');
+  if (groupQ) {
+    groupQ.lang = pair.code;
+    groupQ.dir = pair.rtl ? 'rtl' : 'ltr';
+    groupQ.textContent = bread.deep;
+  }
+
+  const groupQuote = document.querySelector('[data-preview="group-quote"]');
+  if (groupQuote) {
+    groupQuote.lang = pair.baseCode;
+    groupQuote.dir = pair.baseRtl ? 'rtl' : 'ltr';
+    groupQuote.textContent = (copy.auntie || 'Auntie') + ': ' + bread.original;
+  }
+
+  const groupA = document.querySelector('[data-preview="group-a"]');
+  if (groupA) {
+    groupA.lang = pair.code;
+    groupA.dir = pair.rtl ? 'rtl' : 'ltr';
+    groupA.textContent = lastTurn.deep;
+  }
+
+  const mediaCap = document.querySelector('[data-preview="media-caption"]');
+  if (mediaCap) {
+    mediaCap.lang = pair.code;
+    mediaCap.dir = pair.rtl ? 'rtl' : 'ltr';
+    mediaCap.textContent = pair.photoCaption;
+    const mediaBubble = mediaCap.closest('.media-bubble');
+    if (mediaBubble) setBubbleReading(mediaBubble, pair.photoReading || '');
+  }
+
+  // Update aria-current markers in bottom language grids
+  for (const li of document.querySelectorAll(
+    '#languages [data-language] a, #from-languages [data-language] a',
+  )) {
+    const code = li.parentElement.dataset.language;
+    if (!isRoot && code === pair.to.c) li.setAttribute('aria-current', 'page');
+    else li.removeAttribute('aria-current');
+  }
+  for (const li of document.querySelectorAll('[data-source-language] a')) {
+    const code = li.parentElement.dataset.sourceLanguage;
+    if (code === pair.from.c) li.setAttribute('aria-current', 'page');
+    else li.removeAttribute('aria-current');
+  }
+}
+
+const initialState = pairFromUrl(location.pathname, location.search);
+let currentFrom = initialState.fromCode;
+let currentTo = initialState.toCode;
+let currentIsRoot = initialState.isRoot;
+
+const conversationCtrls = [...document.querySelectorAll('.native-demo')].map((panel) =>
+  initializeConversation(panel, initialPair, initialUiStrings),
+);
+const immersionCtrl = initializeImmersionDemos(initialPair, initialUiStrings);
+const readingCtrl = initializeReadingDemo(initialUiStrings);
+const waitlistCtrl = initializeWaitlist(initialUiStrings);
+
+const localeCache = new Map();
+let activeSwitchToken = 0;
+
+async function fetchLocale(code) {
+  const key = localeUrls[code] ? code : 'en';
+  if (localeCache.has(key)) return localeCache.get(key);
+  const url = localeUrls[key];
+  const promise = fetch(url, { credentials: 'same-origin' })
+    .then((res) => (res.ok ? res.json() : null))
+    .catch(() => null);
+  localeCache.set(key, promise);
+  const data = await promise;
+  if (!data) localeCache.delete(key);
+  return data;
+}
+
+async function applyPair(nextFrom, nextTo, nextRoot, options = {}) {
+  const { push = false, hash = '' } = options;
+  if (nextFrom === nextTo) {
+    nextFrom = nextTo === 'es' ? 'en' : 'es';
+    nextRoot = false;
+  }
+  const token = ++activeSwitchToken;
+  currentFrom = nextFrom;
+  currentTo = nextTo;
+  currentIsRoot = Boolean(nextRoot && nextFrom === 'en' && nextTo === 'es');
+
+  const pair = buildPairConversation(nextFrom, nextTo);
+  const immediateUi = localeUI[nextFrom] || localeUI.en;
+
+  if (push) {
+    const nextPath = pathForPair(nextFrom, nextTo, currentIsRoot) + (hash ? '#' + hash : '');
+    const currPath = location.pathname + location.search + location.hash;
+    if (currPath !== nextPath) {
+      history.pushState({ from: nextFrom, to: nextTo, isRoot: currentIsRoot }, '', nextPath);
+    }
+    window.dispatchEvent(
+      new CustomEvent('vipi:routechange', {
+        detail: { from: nextFrom, to: nextTo, path: nextPath },
+      }),
+    );
+  }
+
+  for (const ctrl of conversationCtrls) ctrl.setPair(pair, immediateUi);
+  immersionCtrl.setPair(pair, immediateUi);
+  readingCtrl.setUi(immediateUi);
+  waitlistCtrl?.setI18n?.(immediateUi);
+
+  if (hash) {
+    const target = document.getElementById(hash);
+    if (target) target.scrollIntoView({ behavior: 'smooth' });
+  }
+
+  const fullLocale = await fetchLocale(nextFrom);
+  if (token !== activeSwitchToken || !fullLocale) return;
+
+  applyLocaleAndPreviews(pair, fullLocale, currentIsRoot);
+  for (const ctrl of conversationCtrls) ctrl.setUi(fullLocale);
+  immersionCtrl.setUi(fullLocale);
+  readingCtrl.setUi(fullLocale);
+  waitlistCtrl?.setI18n?.(fullLocale);
+}
+
+// If initial page loaded with ?from=<slug> (e.g. /learn/japanese/?from=spanish), hydrate prose & previews immediately without pushing history
+const ssrMode = document.documentElement.dataset.mode || 'target';
+const ssrSource = document.documentElement.dataset.source || 'en';
+const ssrLang = document.documentElement.dataset.lang || 'es';
+if (currentFrom !== ssrSource || currentTo !== (ssrMode === 'english-from' ? 'en' : ssrLang)) {
+  applyPair(currentFrom, currentTo, currentIsRoot, { push: false });
+} else if (currentFrom === 'en' && localeCache.size === 0) {
+  // Keep EN dropdown aria/selection crisp without blocking paint
+  const srcSelect = document.getElementById('source-language-select');
+  const tgtSelect = document.getElementById('header-language-select');
+  if (srcSelect) srcSelect.value = allLangs[currentFrom]?.s || 'english';
+  if (tgtSelect) tgtSelect.value = allLangs[currentTo]?.s || 'spanish';
+}
+
+const targetSelect = document.getElementById('header-language-select');
+const sourceSelect = document.getElementById('source-language-select');
+
+if (targetSelect) {
+  targetSelect.addEventListener('change', () => {
+    const meta = langBySlug(targetSelect.value);
+    if (!meta || !meta.tgt) return;
+    const nextTo = meta.c;
+    const nextFrom = nextTo === currentFrom ? currentTo : currentFrom;
+    applyPair(nextFrom, nextTo, false, { push: true });
+  });
+}
+
+if (sourceSelect) {
+  sourceSelect.addEventListener('change', () => {
+    const meta = langBySlug(sourceSelect.value);
+    if (!meta || !meta.src) return;
+    const nextFrom = meta.c;
+    const nextTo =
+      nextFrom === currentFrom ? currentTo : nextFrom === currentTo ? currentFrom : currentTo;
+    applyPair(nextFrom, nextTo, false, { push: true });
+  });
+}
+
+function maybeScrollLanguagePreview(link) {
+  const section = link.closest('#languages, #from-languages');
+  if (!section) return;
+  const card = section.querySelector('.languages-preview-card');
+  if (!card) return;
+  const rect = card.getBoundingClientRect();
+  if (rect.top < 0 || rect.bottom > window.innerHeight) {
+    card.scrollIntoView({ behavior: 'smooth', block: 'start' });
+  }
+}
+
+document.addEventListener('click', (event) => {
+  if (event.defaultPrevented || event.button !== 0) return;
+  if (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+  const link = event.target.closest && event.target.closest('a[href]');
+  if (!link || link.target) return;
+  const url = new URL(link.href, location.origin);
+  if (url.origin !== location.origin) return;
+  const cleanPath = url.pathname.replace(/\/+$/, '') || '/';
+  const hash = url.hash ? url.hash.slice(1) : '';
+
+  // Only intercept language/brand routes, not legal docs or hash-only links
+  if (cleanPath === location.pathname.replace(/\/+$/, '') && !url.search && hash) return;
+  if (cleanPath === '/') {
+    event.preventDefault();
+    applyPair('en', 'es', true, { push: true, hash });
+    if (!hash) maybeScrollLanguagePreview(link);
+    return;
+  }
+  if (cleanPath === '/learn/english') {
+    event.preventDefault();
+    const nextFrom = currentFrom === 'en' ? 'es' : currentFrom;
+    applyPair(nextFrom, 'en', false, { push: true, hash });
+    if (!hash) maybeScrollLanguagePreview(link);
+    return;
+  }
+  if (cleanPath.startsWith('/learn/english/from/')) {
+    const meta = langBySlug(cleanPath.slice('/learn/english/from/'.length));
+    if (meta && meta.src && meta.c !== 'en') {
+      event.preventDefault();
+      applyPair(meta.c, 'en', false, { push: true, hash });
+      if (!hash) maybeScrollLanguagePreview(link);
+    }
+    return;
+  }
+  if (cleanPath.startsWith('/learn/')) {
+    const meta = langBySlug(cleanPath.slice('/learn/'.length));
+    if (meta && meta.tgt) {
+      event.preventDefault();
+      const nextFrom = meta.c === currentFrom ? currentTo : currentFrom;
+      applyPair(nextFrom, meta.c, false, { push: true, hash });
+      if (!hash) maybeScrollLanguagePreview(link);
+    }
+  }
+});
+
+window.addEventListener('popstate', () => {
+  const { fromCode, toCode, isRoot } = pairFromUrl(location.pathname, location.search);
+  applyPair(fromCode, toCode, isRoot, { push: false }).then(() => {
+    window.dispatchEvent(
+      new CustomEvent('vipi:routechange', {
+        detail: { from: fromCode, to: toCode, path: location.pathname + location.search },
+      }),
+    );
+  });
+});
