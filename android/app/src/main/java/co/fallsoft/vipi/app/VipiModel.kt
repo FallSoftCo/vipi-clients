@@ -29,6 +29,7 @@ import co.fallsoft.vipi.immersion.packNetworks
 import co.fallsoft.vipi.immersion.restoredLanguagePair
 import co.fallsoft.vipi.immersion.savedImmersionMode
 import co.fallsoft.vipi.immersion.translationCode
+import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.transport.DeliverySessions
@@ -155,7 +156,11 @@ internal constructor(
         chat?.configureTranslations(knownLanguage, targetLanguage, translationFactory, value)
     }
 
-    internal val replyNotificationEducation by lazy { ReplyNotificationEducation(getApplication()) }
+    internal val notificationPrompts by lazy { NotificationPromptCoordinator(getApplication()) }
+
+    internal val replyNotificationEducation by lazy {
+        ReplyNotificationEducation(getApplication(), notificationPrompts)
+    }
 
     var pendingNotificationPreviews by
         mutableStateOf<Boolean?>(
@@ -192,7 +197,7 @@ internal constructor(
     }
 
     internal fun notificationPermissionChanged() {
-        if (PushDelivery.allowed(getApplication())) requestPush(registration = true)
+        if (notificationPrompts.refreshAvailability()) requestPush(registration = true)
     }
 
     var appearance by

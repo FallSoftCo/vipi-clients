@@ -60052,6 +60052,116 @@
           }
         }
       }
+    },
+    "Turn on notifications": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on notifications"
+          }
+        }
+      }
+    },
+    "Turn on": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on"
+          }
+        }
+      }
+    },
+    "Know the moment a friend replies—even when Vipi is closed.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Know the moment a friend replies—even when Vipi is closed."
+          }
+        }
+      }
+    },
+    "Know the moment a friend replies.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Know the moment a friend replies."
+          }
+        }
+      }
+    },
+    "Get notified when %@ replies": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get notified when %@ replies"
+          }
+        }
+      }
+    },
+    "Turn on notifications so you don’t miss %@’s messages.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on notifications so you don’t miss %@’s messages."
+          }
+        }
+      }
+    },
+    "Turn on notifications so you don’t miss new messages. Message text stays hidden.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on notifications so you don’t miss new messages. Message text stays hidden."
+          }
+        }
+      }
+    },
+    "Get notified for %@": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get notified for %@"
+          }
+        }
+      }
+    },
+    "Get notified for this group": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Get notified for this group"
+          }
+        }
+      }
+    },
+    "Turn on notifications so you don’t miss new messages in %@.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on notifications so you don’t miss new messages in %@."
+          }
+        }
+      }
+    },
+    "Turn on notifications so you don’t miss new group messages.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Turn on notifications so you don’t miss new group messages."
+          }
+        }
+      }
     }
   },
   "version": "1.0"

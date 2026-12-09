@@ -230,7 +230,9 @@ internal fun FriendConversationScreen(
         }
     }
     DisposableEffect(speech) { onDispose { speech.close() } }
-    DisposableEffect(notificationEducation, peer) { onDispose { notificationEducation?.dismiss() } }
+    DisposableEffect(notificationEducation, peer) {
+        onDispose { notificationEducation?.clearPresentation() }
+    }
     val list = rememberLazyListState()
     val messageTextInset = with(LocalDensity.current) { EmbeddedMessageVerticalPadding.roundToPx() }
     suspend fun revealNewestMessage() {
@@ -324,6 +326,11 @@ internal fun FriendConversationScreen(
         chat.synchronize()
     }
     LaunchedEffect(chat.revision) { refresh() }
+    val hasReceivedMessages = messages.any { !it.outgoing && it.state != "imported" }
+    LaunchedEffect(peer, loaded, hasReceivedMessages) {
+        if (loaded && hasReceivedMessages)
+            notificationEducation?.receivedMessageOpened(chat.name(peer))
+    }
     LaunchedEffect(messages.lastOrNull()?.id, jumpRevision, peerTyping) {
         // Let appended rows and IME constraints measure before choosing the tail.
         withFrameNanos {}

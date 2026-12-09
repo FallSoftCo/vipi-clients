@@ -74,6 +74,8 @@ import co.fallsoft.vipi.auth.ReauthenticationCard
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.notifications.EmptyInboxNotificationCard
+import co.fallsoft.vipi.notifications.PopulatedInboxNotificationBanner
 import co.fallsoft.vipi.ui.ConversationWaterScene
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
@@ -89,6 +91,7 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var accountSheet by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(model.notificationPrompts) { model.notificationPrompts.refreshAvailability() }
     val threads = chat?.threads.orEmpty()
     val groups = chat?.takeIf { it.userID == model.authentication.userID }?.groups
     val activeGroups =
@@ -206,6 +209,17 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
                     )
+                    if (
+                        model.notificationPrompts.shouldShowPopulatedInboxPrompt(
+                            signedInReady = canCompose,
+                            hasConversations = rows.isNotEmpty(),
+                        )
+                    ) {
+                        PopulatedInboxNotificationBanner(
+                            coordinator = model.notificationPrompts,
+                            onPermissionChanged = model::notificationPermissionChanged,
+                        )
+                    }
                     // Reserve the complete 56dp FAB +16dp placement gap +16dp
                     // breathing room, so the final row scrolls fully above it.
                     LazyColumn(
@@ -535,11 +549,27 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
     newChatLabel: String,
     onNewChat: () -> Unit,
 ) {
+    val showNotificationCard =
+        model.notificationPrompts.shouldShowEmptyInboxPrompt(
+            signedInReady = canCompose,
+            isEmpty = true,
+        )
     Column(
-        Modifier.fillParentMaxSize().testTag("inbox-empty").padding(24.dp),
-        verticalArrangement = Arrangement.Center,
+        (if (showNotificationCard)
+                Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 20.dp)
+            else Modifier.fillParentMaxSize().padding(24.dp))
+            .testTag("inbox-empty"),
+        verticalArrangement = if (showNotificationCard) Arrangement.Top else Arrangement.Center,
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        if (showNotificationCard) {
+            EmptyInboxNotificationCard(
+                coordinator = model.notificationPrompts,
+                onPermissionChanged = model::notificationPermissionChanged,
+                modifier = Modifier.widthIn(max = 380.dp),
+            )
+            Spacer(Modifier.height(24.dp))
+        }
         Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
             Icon(
                 Icons.Outlined.Forum,

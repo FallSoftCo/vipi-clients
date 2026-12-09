@@ -57,6 +57,8 @@ import co.fallsoft.vipi.immersion.FullMessageBubble
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.immersion.registerBubblePlayback
+import co.fallsoft.vipi.notifications.ConversationNotificationPromptCard
+import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
@@ -314,7 +316,17 @@ internal fun GroupConversationComposer(
     actionError: Boolean,
     author: (UUID) -> String,
     scope: CoroutineScope,
+    notificationPrompts: NotificationPromptCoordinator? = null,
+    notificationPreviews: Boolean = true,
+    onNotificationPermission: () -> Unit = {},
 ) {
+    if (notificationPrompts != null) {
+        ConversationNotificationPromptCard(
+            coordinator = notificationPrompts,
+            showSenderAndMessage = notificationPreviews,
+            onPermissionChanged = onNotificationPermission,
+        )
+    }
     ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
     if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
         SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
@@ -371,11 +383,12 @@ internal fun GroupConversationComposer(
                 onClick = {
                     val draft = text
                     scope.launch {
-                        if (
-                            session.send(group, draft, draftActions.forSend(draft)) && text == draft
-                        ) {
-                            onClearText()
-                            draftActions.clear()
+                        if (session.send(group, draft, draftActions.forSend(draft))) {
+                            if (text == draft) {
+                                onClearText()
+                                draftActions.clear()
+                            }
+                            notificationPrompts?.offerAfterSend(group.title, isGroup = true)
                         }
                     }
                 },

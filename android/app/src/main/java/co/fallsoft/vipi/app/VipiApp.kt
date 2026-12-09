@@ -198,6 +198,9 @@ internal fun VipiApp(model: VipiModel) {
     DisposableEffect(lifecycle, model.chat) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_RESUME) {
+                val wasAllowed = model.notificationPrompts.notificationsAllowed
+                val nowAllowed = model.notificationPrompts.refreshAvailability()
+                if (!wasAllowed && nowAllowed) model.notificationPermissionChanged()
                 NotificationManagerCompat.from(model.getApplication()).cancel(1)
                 syncScope.launch { model.chat?.synchronize() }
                 if (
@@ -298,6 +301,9 @@ internal fun VipiApp(model: VipiModel) {
                     chat.visitedConversation = true
                 },
                 downloadsEnabled = model.translationFactory == null,
+                notificationPrompts = model.notificationPrompts,
+                notificationPreviews = chat.notificationPreviews,
+                onNotificationPermission = model::notificationPermissionChanged,
             )
         } else LaunchedEffect(Unit) { model.navigate(Screen.HOME) }
         return

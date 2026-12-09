@@ -1,61 +1,52 @@
 package co.fallsoft.vipi.notifications
 
-import android.Manifest
 import android.content.Context
-import android.content.Intent
-import android.os.Build
-import android.provider.Settings
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.layout.*
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
-import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
-import co.fallsoft.vipi.R
+import androidx.compose.runtime.Composable
 
 /**
- * Device-local education, claimed only after a new user Send commits locally. This uses the model's
- * Application, including its isolated QA preference owner.
+ * Conversation-scoped notification prompt state backed by [NotificationPromptCoordinator]. Supports
+ * both post-send and received-message triggers with cooldown-based dismissal and immediate clearing
+ * once OS notifications are enabled.
  */
-internal class ReplyNotificationEducation(val context: Context) {
-    private val preferences = context.getSharedPreferences("preferences", Context.MODE_PRIVATE)
-    var friend by mutableStateOf<String?>(null)
-        private set
+internal class ReplyNotificationEducation(
+    val context: Context,
+    internal val coordinator: NotificationPromptCoordinator =
+        NotificationPromptCoordinator(context),
+) {
+    val friend: String?
+        get() = coordinator.activeConversationPrompt?.title
 
-    var settingsUnavailable by mutableStateOf(false)
-        private set
+    val settingsUnavailable: Boolean
+        get() = coordinator.settingsUnavailable
 
     fun failedSettings() {
-        settingsUnavailable = true
+        coordinator.markSettingsUnavailable()
     }
 
     val shownOrHandled: Boolean
-        get() = preferences.getBoolean("replyNotificationEducationHandled", false)
+        get() = coordinator.conversationShownOrHandled
 
-    var permissionAsked: Boolean
-        get() = preferences.getBoolean("notificationAsked", false)
-        private set(value) {
-            check(preferences.edit().putBoolean("notificationAsked", value).commit())
-        }
+    val permissionAsked: Boolean
+        get() = coordinator.permissionAsked
 
     fun committedUserSend(name: String) {
-        if (shownOrHandled) return
-        // Claim before presentation so relaunch/retry/import can never redisplay it.
-        if (!preferences.edit().putBoolean("replyNotificationEducationHandled", true).commit())
-            return
-        if (!PushDelivery.allowed(context)) friend = name
+        coordinator.offerAfterSend(name, isGroup = false)
+    }
+
+    fun receivedMessageOpened(name: String) {
+        coordinator.offerForReceivedMessage(name, isGroup = false)
     }
 
     fun dismiss() {
-        friend = null
-        settingsUnavailable = false
+        coordinator.dismissConversationPrompt(recordCooldown = true)
+    }
+
+    fun clearPresentation() {
+        coordinator.clearTransientConversationPrompt()
     }
 
     fun markPermissionAsked() {
-        permissionAsked = true
+        coordinator.markPermissionAsked()
     }
 }
 
@@ -65,77 +56,9 @@ internal fun ReplyNotificationCard(
     showSenderAndMessage: Boolean,
     permissionChanged: () -> Unit,
 ) {
-    val permission =
-        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) {
-            permissionChanged()
-        }
-    val friend = education.friend
-    if (friend == null) {
-        if (education.settingsUnavailable)
-            Text(
-                stringResource(R.string.notification_open_android_settings_hint),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.error,
-            )
-        return
-    }
-    Surface(
-        color = MaterialTheme.colorScheme.surfaceContainer,
-        shape = MaterialTheme.shapes.medium,
-        modifier =
-            Modifier.fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
-                .testTag("reply-notification-card"),
-    ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 8.dp)) {
-            val prompt =
-                if (showSenderAndMessage) R.string.notification_reply_prompt
-                else R.string.notification_reply_prompt_private
-            Text(stringResource(prompt, friend), style = MaterialTheme.typography.bodyLarge)
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.End) {
-                TextButton(
-                    onClick = { education.dismiss() },
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("reply-notification-later"),
-                ) {
-                    Text(stringResource(R.string.notification_reply_later))
-                }
-                TextButton(
-                    onClick = {
-                        education.dismiss()
-                        if (PushDelivery.allowed(education.context)) {
-                            permissionChanged()
-                            return@TextButton
-                        }
-                        if (
-                            Build.VERSION.SDK_INT >= 33 &&
-                                !PushDelivery.permissionGranted(education.context) &&
-                                !education.permissionAsked
-                        ) {
-                            education.markPermissionAsked()
-                            permission.launch(Manifest.permission.POST_NOTIFICATIONS)
-                        } else
-                            runCatching {
-                                education.context.startActivity(
-                                    Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
-                                        .putExtra(
-                                            Settings.EXTRA_APP_PACKAGE,
-                                            education.context.packageName,
-                                        )
-                                        .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
-                                )
-                            }
-                                .onFailure { education.failedSettings() }
-                    },
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("reply-notification-allow"),
-                ) {
-                    Text(stringResource(R.string.notification_reply_allow))
-                }
-            }
-            if (education.settingsUnavailable)
-                Text(
-                    stringResource(R.string.notification_open_android_settings_hint),
-                    color = MaterialTheme.colorScheme.error,
-                )
-        }
-    }
+    ConversationNotificationPromptCard(
+        coordinator = education.coordinator,
+        showSenderAndMessage = showSenderAndMessage,
+        onPermissionChanged = permissionChanged,
+    )
 }

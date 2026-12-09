@@ -323,7 +323,7 @@ struct OnboardingView: View {
             } else if notifications.authorization == .denied {
                 PrimaryButton(title: "Notification settings") {
                     state.pendingNotificationPreviews = showNotificationPreviews
-                    if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
+                    openNotificationSettings(using: openURL)
                 }
                 .accessibilityIdentifier("mambo-notification-settings")
                 Button("Not now") { finishNotifications() }

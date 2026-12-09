@@ -66,6 +66,7 @@ import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
 import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
+import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
@@ -89,6 +90,9 @@ internal fun GroupConversationScreen(
     onInfo: () -> Unit,
     onBack: () -> Unit,
     downloadsEnabled: Boolean = true,
+    notificationPrompts: NotificationPromptCoordinator? = null,
+    notificationPreviews: Boolean = true,
+    onNotificationPermission: () -> Unit = {},
 ) {
     val revision = session.revision
     val group = session.group(groupID)
@@ -162,6 +166,17 @@ internal fun GroupConversationScreen(
     LaunchedEffect(speech.state) { if (speech.state == SpeechState.READY) voiceHelp = false }
     DisposableEffect(audio) { onDispose { audio.close() } }
     DisposableEffect(speech) { onDispose { speech.close() } }
+    DisposableEffect(notificationPrompts, groupID) {
+        onDispose { notificationPrompts?.clearTransientConversationPrompt() }
+    }
+    val hasReceivedMessages = messages.any {
+        it.delivery == GroupDelivery.RECEIVED && it.sender != session.account
+    }
+    LaunchedEffect(groupID, hasReceivedMessages) {
+        if (hasReceivedMessages) {
+            notificationPrompts?.offerForReceivedMessage(group?.title.orEmpty(), isGroup = true)
+        }
+    }
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var foreground by remember {
         mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
@@ -475,6 +490,9 @@ internal fun GroupConversationScreen(
                     actionError = actionError,
                     author = ::author,
                     scope = scope,
+                    notificationPrompts = notificationPrompts,
+                    notificationPreviews = notificationPreviews,
+                    onNotificationPermission = onNotificationPermission,
                 )
             }
         }

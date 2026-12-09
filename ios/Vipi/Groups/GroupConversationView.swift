@@ -8,6 +8,8 @@ struct GroupConversationView: View {
     let reviewIdentity: (UUID) -> Void
     @Environment(AppState.self) private var state
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.openURL) private var openURL
+    @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var text = ""
     @FocusState private var composing: Bool
@@ -29,8 +31,14 @@ struct GroupConversationView: View {
     @State private var translationHelp: TranslationPair?
     @State private var followingLatest = true
     @State private var scrolling = false
+    @State private var conversationActive = false
+    @State private var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
+    @State private var notificationTask: Task<Void, Never>?
     private var group: GroupSnapshot? { groups.snapshot(groupID) }
     private var messages: [GroupMessage] { groups.messages(groupID) }
+    private var hasReceivedMessages: Bool {
+        messages.contains { $0.delivery == .received && $0.sender != groups.account }
+    }
     @State private var headerViewport: CGFloat = 0
     private var conversationRef: ConversationRef { .group(groupID) }
     private var languageSelection: ConversationLanguageSelection {
@@ -150,8 +158,12 @@ struct GroupConversationView: View {
                 downloadCoordinator.request(pairs: missing)
             }
             .onAppear {
+                conversationActive = true
                 downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
                 gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(groups.store.vault)
+            }
+            .onChange(of: hasReceivedMessages, initial: true) { _, received in
+                if received { offerGroupNotifications(trigger: .receivedMessage) }
             }
             .task(id: languageSelection.target) {
                 autoplay.stop(speech: speech)
@@ -184,9 +196,17 @@ struct GroupConversationView: View {
                     speech.stop()
                 } else {
                     groups.markRead(groupID, visible: visibleMessages)
+                    Task {
+                        await PushNotifications.shared.refresh()
+                        if PushNotifications.shared.canShowAlerts { notificationPrompt = nil }
+                    }
                 }
             }
             .onDisappear {
+                conversationActive = false
+                notificationTask?.cancel()
+                notificationTask = nil
+                notificationPrompt = nil
                 if let arrivalObserver { groups.removeObserver(arrivalObserver) }
                 arrivalObserver = nil
                 autoplay.stop(speech: speech)
@@ -246,6 +266,14 @@ struct GroupConversationView: View {
     }
     @ViewBuilder private var conversationFooter: some View {
         if groups.isActive(groupID), group?.role(for: groups.account) != nil {
+            if let prompt = notificationPrompt, !PushNotifications.shared.canShowAlerts,
+                !(typeSize.isAccessibilitySize && composing)
+            {
+                ReplyNotificationInvitation(
+                    previews: chat.previewsOutsideApp, denied: PushNotifications.shared.authorization == .denied,
+                    busy: PushNotifications.shared.busy, prompt: prompt,
+                    notify: enableGroupNotifications, dismiss: dismissGroupNotifications)
+            }
             if actionDraft.hasContext(for: text) {
                 MessageComposerContext(
                     draft: actionDraft, text: text, name: authorName, vault: groups.store.vault,
@@ -278,9 +306,12 @@ struct GroupConversationView: View {
                 Task {
                     guard let group else { return }
                     let draft = text
-                    if await groups.send(group, text: draft, features: actionDraft.composed(draft)), text == draft {
-                        text = ""
-                        actionDraft.reset()
+                    if await groups.send(group, text: draft, features: actionDraft.composed(draft)) {
+                        if text == draft {
+                            text = ""
+                            actionDraft.reset()
+                        }
+                        offerGroupNotifications(trigger: .postSend)
                     }
                 }
             }
@@ -316,6 +347,34 @@ struct GroupConversationView: View {
                     .accessibilityLabel("Group info")
                     .accessibilityIdentifier("conversation-group-info")
                 }
+            }
+        }
+    }
+    private func offerGroupNotifications(trigger: NotificationPromptCoordinator.ConversationTrigger) {
+        guard notificationPrompt == nil else { return }
+        notificationTask?.cancel()
+        notificationTask = Task { @MainActor in
+            await PushNotifications.shared.refresh()
+            guard !Task.isCancelled, conversationActive, scenePhase == .active else { return }
+            let notifications = PushNotifications.shared
+            guard NotificationPromptCoordinator.shared.canShowConversationPrompt(notifications: notifications)
+            else { return }
+            notificationPrompt = .init(targetName: group?.title ?? "", trigger: trigger, isGroup: true)
+        }
+    }
+    private func dismissGroupNotifications() {
+        notificationPrompt = nil
+        NotificationPromptCoordinator.shared.dismiss(.conversation)
+    }
+    private func enableGroupNotifications() {
+        let notifications = PushNotifications.shared
+        notificationPrompt = nil
+        NotificationPromptCoordinator.shared.recordConversationHandled()
+        if notifications.authorization == .denied {
+            openNotificationSettings(using: openURL)
+        } else {
+            notificationTask = Task { @MainActor in
+                await notifications.enable()
             }
         }
     }
