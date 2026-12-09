@@ -213,6 +213,8 @@ internal fun ConversationPhoto(
     timestampLabel: String? = null,
     caption: String? = null,
     loadThumbnail: (suspend () -> Bitmap?)? = null,
+    viewerHeaderAction: @Composable () -> Unit = {},
+    viewerOverlay: @Composable (Bitmap, PhotoViewportState) -> Unit = { _, _ -> },
     open: suspend () -> Bitmap,
 ) {
     var refreshRevision by remember(attachment.id) { mutableIntStateOf(0) }
@@ -316,6 +318,8 @@ internal fun ConversationPhoto(
         caption = caption,
         open = open,
         onLoaded = { refreshRevision++ },
+        headerAction = viewerHeaderAction,
+        viewportOverlay = viewerOverlay,
         onDismiss = { showing = false },
     )
 }

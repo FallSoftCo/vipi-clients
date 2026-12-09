@@ -68,6 +68,19 @@ import co.fallsoft.vipi.transport.ServiceFailure
 import kotlin.math.abs
 import kotlinx.coroutines.CancellationException
 
+/** Live geometry & chrome state exposed by [FullScreenPhotoViewer] to decoupled overlays. */
+internal data class PhotoViewportState(
+    val containerSize: IntSize,
+    val imageWidth: Int,
+    val imageHeight: Int,
+    val scale: Float,
+    val offset: Offset,
+    val dismissDragY: Float,
+    val translationY: Float,
+    val chromeVisible: Boolean,
+    val hasCaption: Boolean,
+)
+
 /**
  * Full-screen edge-to-edge WhatsApp-style photo viewer with pinch-to-zoom, double-tap zoom, pan,
  * vertical swipe-to-dismiss, and tap-to-toggle translucent header/caption chrome.
@@ -80,6 +93,8 @@ internal fun FullScreenPhotoViewer(
     caption: String?,
     open: suspend () -> Bitmap,
     onLoaded: () -> Unit = {},
+    headerAction: @Composable () -> Unit = {},
+    viewportOverlay: @Composable (Bitmap, PhotoViewportState) -> Unit = { _, _ -> },
     onDismiss: () -> Unit,
 ) {
     var attempt by remember { mutableIntStateOf(0) }
@@ -282,7 +297,30 @@ internal fun FullScreenPhotoViewer(
                 }
             }
 
-            // Top translucent scrim bar: Back + Sender + Timestamp
+            val loadedBitmap = image
+            if (
+                loadedBitmap != null &&
+                    error == 0 &&
+                    containerSize.width > 0 &&
+                    containerSize.height > 0
+            ) {
+                viewportOverlay(
+                    loadedBitmap,
+                    PhotoViewportState(
+                        containerSize = containerSize,
+                        imageWidth = loadedBitmap.width,
+                        imageHeight = loadedBitmap.height,
+                        scale = effectiveScale,
+                        offset = offset,
+                        dismissDragY = dismissDragY,
+                        translationY = if (scale > 1.05f) offset.y else dismissDragY,
+                        chromeVisible = chromeVisible,
+                        hasCaption = !caption.isNullOrBlank(),
+                    ),
+                )
+            }
+
+            // Top translucent scrim bar: Back + Sender + Timestamp + Optional Header Action
             AnimatedVisibility(
                 visible = chromeVisible && abs(dismissDragY) < 24f,
                 enter = fadeIn(),
@@ -329,6 +367,7 @@ internal fun FullScreenPhotoViewer(
                             )
                         }
                     }
+                    headerAction()
                 }
             }
 

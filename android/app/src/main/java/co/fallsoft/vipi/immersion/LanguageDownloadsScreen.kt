@@ -99,6 +99,7 @@ internal fun LanguageDownloadsContent(
             Text(stringResource(R.string.voice_download_needed, languageName(target)))
         PairDownloadControls(DownloadPair(source, target), downloads)
         NeuralVoiceSettingsCard(target)
+        PhotoVisionSettingsCard()
     }
 }
 

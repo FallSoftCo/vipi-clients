@@ -679,4 +679,24 @@
     <string name="delete_chat_dialog_title" formatted="false">Delete chat?</string>
     <string name="delete_chat_dialog_detail" formatted="false">Messages in this conversation will be deleted from this device. This doesn’t delete them on the other person’s device.</string>
     <string name="delete_chat_failed_notice" formatted="false">Couldn’t delete this conversation. Please try again.</string>
+
+    <!-- On-Device Photo Vision Labels -->
+    <string name="photo_vision_labels_toggle" formatted="false">Labels</string>
+    <string name="photo_vision_labels_toggle_on" formatted="false">Hide photo labels</string>
+    <string name="photo_vision_labels_toggle_off" formatted="false">Show photo labels</string>
+    <string name="photo_vision_download_prompt">Download photo labels (~%1$d MB)</string>
+    <string name="photo_vision_download_retry_prompt" formatted="false">Photo labels download failed</string>
+    <string name="photo_vision_download_action" formatted="false">Download</string>
+    <string name="photo_vision_retry_action" formatted="false">Retry</string>
+    <string name="photo_vision_downloading">Downloading photo labels… %1$d%%</string>
+    <string name="photo_vision_dismiss_prompt" formatted="false">Dismiss photo labels prompt</string>
+    <string name="photo_vision_settings_title" formatted="false">Photo labels</string>
+    <string name="photo_vision_settings_ready" formatted="false">On-device photo labels are ready. Objects and text on photos stay private on your device.</string>
+    <string name="photo_vision_settings_prompt">Download on-device photo labels (~%1$d MB) to tap objects in photos and hear them in your practice language.</string>
+    <string name="photo_vision_settings_download_action">Download photo labels (~%1$d MB)</string>
+    <string name="photo_vision_settings_retry_action" formatted="false">Retry photo labels download</string>
+    <string name="photo_vision_settings_remove_action" formatted="false">Remove photo labels</string>
+    <string name="photo_vision_action_speak" formatted="false">Speak label</string>
+    <string name="photo_vision_action_peek" formatted="false">Show meaning</string>
+    <string name="photo_vision_action_toggle_reading" formatted="false">Switch script and reading</string>
 </resources>
