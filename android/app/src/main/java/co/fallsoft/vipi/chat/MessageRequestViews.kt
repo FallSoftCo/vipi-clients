@@ -24,7 +24,7 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ChevronRight
+import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.GraphicEq
 import androidx.compose.material.icons.outlined.HideImage
@@ -134,7 +134,7 @@ internal fun MessageRequestsBanner(
                     stringResource(R.string.message_requests_title),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.SemiBold,
-                    maxLines = 1,
+                    maxLines = if (LocalDensity.current.fontScale >= 1.3f) 2 else 1,
                     overflow = TextOverflow.Ellipsis,
                 )
                 if (senderSummary.isNotBlank()) {
@@ -170,7 +170,7 @@ internal fun MessageRequestsBanner(
                     }
                 }
                 Icon(
-                    Icons.Outlined.ChevronRight,
+                    Icons.AutoMirrored.Outlined.KeyboardArrowRight,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(20.dp),
@@ -505,15 +505,16 @@ internal fun MessageRequestDecisionBar(
     onBlock: () -> Unit,
 ) {
     val fontScale = LocalDensity.current.fontScale
+    val nameColor = MaterialTheme.colorScheme.onSurface
     val rawPrompt = stringResource(R.string.message_request_decision_prompt_named, name)
     val styledPrompt =
-        remember(rawPrompt, name) {
+        remember(rawPrompt, name, nameColor) {
             buildAnnotatedString {
                 append(rawPrompt)
                 val start = rawPrompt.indexOf(name)
                 if (start >= 0 && name.isNotEmpty()) {
                     addStyle(
-                        SpanStyle(fontWeight = FontWeight.SemiBold),
+                        SpanStyle(fontWeight = FontWeight.SemiBold, color = nameColor),
                         start,
                         start + name.length,
                     )

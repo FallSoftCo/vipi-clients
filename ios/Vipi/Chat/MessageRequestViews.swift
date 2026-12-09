@@ -4,6 +4,7 @@ struct MessageRequestsBanner: View {
     let chat: ChatSession
     let requests: [ChatThread]
     let action: () -> Void
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     private var senderSummary: String {
         let shown = requests.prefix(2).map { thread -> String in
@@ -31,7 +32,7 @@ struct MessageRequestsBanner: View {
                     Text("Message requests")
                         .font(.body.weight(.semibold))
                         .foregroundStyle(VipiDesign.ink)
-                        .lineLimit(1)
+                        .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                     if !senderSummary.isEmpty {
                         Text(verbatim: senderSummary)
                             .font(.subheadline)

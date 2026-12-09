@@ -73,8 +73,9 @@ struct EmptyInboxNotificationCard: View {
                     .fixedSize(horizontal: false, vertical: true)
                 }
                 .foregroundStyle(VipiDesign.highlight)
-                .frame(maxWidth: .infinity, minHeight: 48)
                 .padding(.horizontal, 16)
+                .padding(.vertical, 10)
+                .frame(maxWidth: .infinity, minHeight: 48)
                 .background(VipiDesign.highlight.opacity(0.14), in: Capsule())
                 .contentShape(Capsule())
             }
