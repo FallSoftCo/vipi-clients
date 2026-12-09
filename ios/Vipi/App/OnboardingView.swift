@@ -216,23 +216,89 @@ struct OnboardingView: View {
         beginLanguageDownload()
     }
 
+    private var showNotificationPreviews: Bool {
+        state.pendingNotificationPreviews ?? true
+    }
+
+    private func finishNotifications() {
+        state.pendingNotificationPreviews = showNotificationPreviews
+        start()
+    }
+
     private var notificationsPage: some View {
         let notifications = PushNotifications.shared
+        let previewsEnabled = showNotificationPreviews
         return fullPage {
             onboardingCopy(
                 "Know when friends reply",
-                "Turn on notifications so new messages reach you even when Vipi is closed. Previews stay private on your lock screen.",
+                "Turn on notifications so new messages reach you even when Vipi is closed.",
                 titleIdentifier: "mambo-notifications-title")
-            HStack(spacing: 14) {
-                VipiMark(size: 36, accessibleName: "Vipi")
-                VStack(alignment: .leading, spacing: 2) {
-                    Text("Maya").font(.subheadline.weight(.semibold)).foregroundStyle(VipiDesign.ink)
-                    Text("Coffee at six?").font(.subheadline).foregroundStyle(VipiDesign.secondary)
+            VStack(alignment: .leading, spacing: 8) {
+                Text("Example notification")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(VipiDesign.secondary)
+                HStack(spacing: 14) {
+                    VipiMark(size: 40, accessibleName: "Vipi")
+                    VStack(alignment: .leading, spacing: 2) {
+                        HStack(alignment: .firstTextBaseline) {
+                            Text(verbatim: previewsEnabled ? "Maya" : "Vipi")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(VipiDesign.ink)
+                            Spacer(minLength: 8)
+                            Text("now")
+                                .font(.caption)
+                                .foregroundStyle(VipiDesign.secondary)
+                        }
+                        Text(
+                            previewsEnabled
+                                ? String(localized: "Coffee at six?")
+                                : String(localized: "You have a new message.")
+                        )
+                        .font(.subheadline)
+                        .foregroundStyle(VipiDesign.secondary)
+                    }
                 }
-                Spacer(minLength: 0)
+                .padding(16)
+                .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18))
+                .overlay {
+                    RoundedRectangle(cornerRadius: 18)
+                        .strokeBorder(VipiDesign.secondary.opacity(0.18), lineWidth: 1)
+                }
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.2), value: previewsEnabled)
+                .accessibilityElement(children: .combine)
+                .accessibilityIdentifier("mambo-notification-preview")
             }
+            Toggle(
+                isOn: Binding(
+                    get: { showNotificationPreviews },
+                    set: { value in
+                        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) {
+                            state.pendingNotificationPreviews = value
+                        }
+                    })
+            ) {
+                VStack(alignment: .leading, spacing: 2) {
+                    Text("Show sender and message")
+                        .font(.subheadline.weight(.medium))
+                        .foregroundStyle(VipiDesign.ink)
+                    Text(
+                        previewsEnabled
+                            ? String(localized: "Shows who wrote and a message preview on alerts.")
+                            : String(localized: "Hides sender and message text for private alerts.")
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
+                }
+            }
+            .tint(VipiDesign.highlight)
             .padding(16)
             .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
+            .overlay {
+                RoundedRectangle(cornerRadius: 16)
+                    .strokeBorder(VipiDesign.secondary.opacity(0.16), lineWidth: 1)
+            }
+            .accessibilityIdentifier("mambo-notification-previews")
             if notifications.canShowAlerts {
                 Label("Notifications are on", systemImage: "checkmark.circle")
                     .font(.subheadline.weight(.medium))
@@ -245,28 +311,30 @@ struct OnboardingView: View {
                     .fixedSize(horizontal: false, vertical: true)
             }
             Text(
-                "You can hide previews or turn alerts off anytime in Settings. Every chat—friend or group—is end-to-end encrypted with Signal Protocol."
+                "Change this anytime in Settings. Every chat—friend or group—is end-to-end encrypted with Signal Protocol."
             )
-            .font(.subheadline)
+            .font(.footnote)
             .foregroundStyle(VipiDesign.secondary)
             .fixedSize(horizontal: false, vertical: true)
-            Spacer(minLength: 20)
+            Spacer(minLength: 16)
             if notifications.canShowAlerts {
-                PrimaryButton(title: "Start using Vipi") { start() }
+                PrimaryButton(title: "Start using Vipi") { finishNotifications() }
                     .accessibilityIdentifier("mambo-start")
             } else if notifications.authorization == .denied {
                 PrimaryButton(title: "Notification settings") {
+                    state.pendingNotificationPreviews = showNotificationPreviews
                     if let url = URL(string: UIApplication.openSettingsURLString) { openURL(url) }
                 }
                 .accessibilityIdentifier("mambo-notification-settings")
-                Button("Not now") { start() }
+                Button("Not now") { finishNotifications() }
                     .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("mambo-start")
             } else {
                 Button {
+                    state.pendingNotificationPreviews = showNotificationPreviews
                     Task {
                         await notifications.enable()
-                        if notifications.canShowAlerts { start() }
+                        if notifications.canShowAlerts { finishNotifications() }
                     }
                 } label: {
                     HStack(spacing: 10) {
@@ -280,7 +348,7 @@ struct OnboardingView: View {
                 .buttonStyle(.plain)
                 .disabled(notifications.busy)
                 .accessibilityIdentifier("mambo-enable-notifications")
-                Button("Not now") { start() }
+                Button("Not now") { finishNotifications() }
                     .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("mambo-start")
             }

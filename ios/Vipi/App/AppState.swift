@@ -57,6 +57,15 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var invitationUsername: String? {
         didSet { defaults.set(invitationUsername, forKey: "invitationUsername") }
     }
+    var pendingNotificationPreviews: Bool? {
+        didSet {
+            if let value = pendingNotificationPreviews {
+                defaults.set(value, forKey: "pendingNotificationPreviews")
+            } else {
+                defaults.removeObject(forKey: "pendingNotificationPreviews")
+            }
+        }
+    }
     let invitations = InvitationInbox()
     private let defaults: UserDefaults
 
@@ -108,6 +117,7 @@ enum AppAppearance: String, CaseIterable, Identifiable {
             URL(string: "https://api.mambovipi.app/invite/" + $0).flatMap(FriendInvitationLink.username)
         }
         guestMode = defaults.bool(forKey: "guestMode")
+        pendingNotificationPreviews = defaults.object(forKey: "pendingNotificationPreviews") as? Bool
         onboarding = OnboardingStep(rawValue: defaults.string(forKey: "onboardingStep") ?? "") ?? .welcome
         knownLanguage = defaults.string(forKey: "knownLanguage") ?? "en"
         targetLanguage = defaults.string(forKey: "targetLanguage") ?? "es"

@@ -46,11 +46,14 @@
     <string name="mambo_downloading_wifi">Waiting for Wi-Fi…</string>
     <string name="mambo_encryption">Every chat is end-to-end encrypted with Signal Protocol. We can’t read them, and we don’t sell your data.</string>
     <string name="mambo_notifications_heading" formatted="false">Know when friends reply</string>
-    <string name="mambo_notifications_detail" formatted="false">Turn on notifications so new messages reach you even when Vipi is closed. Previews stay private on your lock screen.</string>
+    <string name="mambo_notifications_detail" formatted="false">Turn on notifications so new messages reach you even when Vipi is closed.</string>
     <string name="mambo_notifications_turn_on" formatted="false">Turn on notifications</string>
     <string name="mambo_notifications_enabled" formatted="false">Notifications are on</string>
     <string name="mambo_notifications_denied" formatted="false">Notifications are off. You can turn them on anytime in Settings.</string>
-    <string name="mambo_notifications_privacy_note" formatted="false">You can hide previews or turn alerts off anytime in Settings.</string>
+    <string name="mambo_notifications_preview_now" formatted="false">now</string>
+    <string name="mambo_notifications_previews_on_detail" formatted="false">Shows who wrote and a message preview on alerts.</string>
+    <string name="mambo_notifications_previews_off_detail" formatted="false">Hides sender and message text for private alerts.</string>
+    <string name="mambo_notifications_privacy_note" formatted="false">Change this anytime in Settings.</string>
     <string name="inbox_invite_subtitle" formatted="false">Share your personal link—friends can text in their own language while Vipi translates on your phone.</string>
     <string name="mambo_heading" translatable="false">Mambo Vipi</string>
     <string name="mambo_i_speak">I speak</string>

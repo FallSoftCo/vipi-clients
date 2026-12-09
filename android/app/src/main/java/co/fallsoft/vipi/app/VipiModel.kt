@@ -6,6 +6,7 @@ import android.net.ConnectivityManager
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.core.content.edit
 import androidx.lifecycle.AndroidViewModel
 import androidx.lifecycle.viewModelScope
 import co.fallsoft.vipi.R
@@ -156,6 +157,40 @@ internal constructor(
 
     internal val replyNotificationEducation by lazy { ReplyNotificationEducation(getApplication()) }
 
+    var pendingNotificationPreviews by
+        mutableStateOf<Boolean?>(
+            when (prefs.getString("pendingNotificationPreviews", null)) {
+                "true" -> true
+                "false" -> false
+                else -> null
+            }
+        )
+        private set
+
+    internal fun selectOnboardingNotificationPreviews(show: Boolean) {
+        val current = chat
+        if (current != null && current.ready && current.userID == authentication.userID) {
+            runCatching { current.changeNotificationPreviews(show) }
+            clearPendingNotificationPreviews()
+        } else {
+            pendingNotificationPreviews = show
+            prefs.edit { putString("pendingNotificationPreviews", show.toString()) }
+        }
+    }
+
+    private fun clearPendingNotificationPreviews() {
+        pendingNotificationPreviews = null
+        prefs.edit { remove("pendingNotificationPreviews") }
+    }
+
+    private fun applyPendingNotificationPreviews(current: ChatSession) {
+        val pending = pendingNotificationPreviews ?: return
+        if (!current.ready || current.needsReauthentication || current.needsDeviceRecovery) return
+        if (runCatching { current.changeNotificationPreviews(pending) }.isSuccess) {
+            clearPendingNotificationPreviews()
+        }
+    }
+
     internal fun notificationPermissionChanged() {
         if (PushDelivery.allowed(getApplication())) requestPush(registration = true)
     }
@@ -304,6 +339,7 @@ internal constructor(
         if (deletion.active) return
         val current = chat ?: return
         if (current.userID != authentication.userID) return
+        applyPendingNotificationPreviews(current)
         val device = current.eventDevice()?.id ?: return
         val key = current.userID to device
         if (pushRegisteredDevice == key) return

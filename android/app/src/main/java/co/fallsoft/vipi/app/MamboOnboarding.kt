@@ -120,11 +120,12 @@ internal fun MamboOnboarding(model: VipiModel) {
                         )
                     OnboardingPage.NOTIFICATIONS ->
                         MamboNotificationsPage(
+                            model = model,
                             onFinish = {
                                 if (model.authentication.userID != null || model.replayingGuide)
                                     model.finishGuide()
                                 else accountSheet = true
-                            }
+                            },
                         )
                 }
             }

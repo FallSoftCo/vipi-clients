@@ -6,6 +6,10 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -20,6 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -30,6 +35,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -43,6 +49,10 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -55,14 +65,24 @@ import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.ui.VipiMark
 
 @Composable
-internal fun MamboNotificationsPage(onFinish: () -> Unit) {
+internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val prefs = remember(context) { context.getSharedPreferences("preferences", 0) }
+    val activeChat = model.chat?.takeIf { it.ready && it.userID == model.authentication.userID }
+    val showPreviews =
+        activeChat?.notificationPreviews ?: (model.pendingNotificationPreviews ?: true)
     var allowed by remember(context) { mutableStateOf(PushDelivery.allowed(context)) }
     var asked by remember(prefs) { mutableStateOf(prefs.getBoolean("notificationAsked", false)) }
     var declined by remember { mutableStateOf(false) }
     var settingsUnavailable by remember { mutableStateOf(false) }
+
+    fun finishWithPreference() {
+        if (activeChat == null) {
+            model.selectOnboardingNotificationPreviews(showPreviews)
+        }
+        onFinish()
+    }
 
     DisposableEffect(lifecycle, context) {
         val observer = LifecycleEventObserver { _, event ->
@@ -86,7 +106,7 @@ internal fun MamboNotificationsPage(onFinish: () -> Unit) {
             if (granted) {
                 declined = false
                 PushDelivery.request(context, registration = true)
-                onFinish()
+                finishWithPreference()
             } else {
                 declined = true
             }
@@ -94,6 +114,9 @@ internal fun MamboNotificationsPage(onFinish: () -> Unit) {
 
     fun requestNotifications() {
         settingsUnavailable = false
+        if (activeChat == null) {
+            model.selectOnboardingNotificationPreviews(showPreviews)
+        }
         if (Build.VERSION.SDK_INT >= 33 && !PushDelivery.permissionGranted(context) && !asked) {
             prefs.edit { putBoolean("notificationAsked", true) }
             asked = true
@@ -112,42 +135,121 @@ internal fun MamboNotificationsPage(onFinish: () -> Unit) {
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
-            verticalArrangement = Arrangement.spacedBy(24.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Spacer(Modifier.height(8.dp))
+            Spacer(Modifier.height(4.dp))
             OnboardingCopy(
                 stringResource(R.string.mambo_notifications_heading),
                 stringResource(R.string.mambo_notifications_detail),
                 titleTag = "mambo-notifications-title",
             )
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(
+                    stringResource(R.string.settings_example),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Surface(
+                    shape = RoundedCornerShape(20.dp),
+                    color = MaterialTheme.colorScheme.surface,
+                    shadowElevation = 2.dp,
+                    border =
+                        BorderStroke(
+                            1.dp,
+                            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f),
+                        ),
+                    modifier =
+                        Modifier.fillMaxWidth().testTag("mambo-notification-preview").semantics(
+                            mergeDescendants = true
+                        ) {
+                            liveRegion = LiveRegionMode.Polite
+                        },
+                ) {
+                    Row(
+                        Modifier.padding(16.dp),
+                        horizontalArrangement = Arrangement.spacedBy(14.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        VipiMark(40)
+                        AnimatedContent(
+                            targetState = showPreviews,
+                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                            modifier = Modifier.weight(1f),
+                            label = "notification-preview-content",
+                        ) { previewsEnabled ->
+                            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                                Row(
+                                    Modifier.fillMaxWidth(),
+                                    horizontalArrangement = Arrangement.SpaceBetween,
+                                    verticalAlignment = Alignment.CenterVertically,
+                                ) {
+                                    Text(
+                                        if (previewsEnabled)
+                                            stringResource(R.string.settings_sample_sender)
+                                        else stringResource(R.string.app_brand_name),
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                    Text(
+                                        stringResource(R.string.mambo_notifications_preview_now),
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                Text(
+                                    stringResource(
+                                        if (previewsEnabled) R.string.settings_sample_message
+                                        else R.string.notification_new_message_body
+                                    ),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = RoundedCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surface,
                 border =
-                    BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f)),
+                    BorderStroke(
+                        1.dp,
+                        MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                    ),
                 modifier = Modifier.fillMaxWidth(),
             ) {
                 Row(
-                    Modifier.padding(16.dp),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                    Modifier.fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .testTag("mambo-notification-previews")
+                        .toggleable(
+                            value = showPreviews,
+                            role = Role.Switch,
+                            onValueChange = { enabled ->
+                                model.selectOnboardingNotificationPreviews(enabled)
+                            },
+                        )
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    VipiMark(36)
-                    Column(
-                        Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
-                    ) {
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
-                            stringResource(R.string.settings_sample_sender),
+                            stringResource(R.string.settings_message_previews),
                             style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
+                            fontWeight = FontWeight.Medium,
                         )
                         Text(
-                            stringResource(R.string.settings_sample_message),
-                            style = MaterialTheme.typography.bodyMedium,
+                            stringResource(
+                                if (showPreviews) R.string.mambo_notifications_previews_on_detail
+                                else R.string.mambo_notifications_previews_off_detail
+                            ),
+                            style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
+                    Switch(checked = showPreviews, onCheckedChange = null)
                 }
             }
             if (allowed) {
@@ -185,15 +287,15 @@ internal fun MamboNotificationsPage(onFinish: () -> Unit) {
             }
             Text(
                 "${stringResource(R.string.mambo_notifications_privacy_note)} ${stringResource(R.string.mambo_encryption)}",
-                fontSize = 15.sp,
-                lineHeight = 22.sp,
+                fontSize = 14.sp,
+                lineHeight = 20.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
             Spacer(Modifier.height(4.dp))
         }
         if (allowed) {
             Button(
-                onClick = onFinish,
+                onClick = ::finishWithPreference,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("mambo-start"),
                 shape = RoundedCornerShape(18.dp),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),
@@ -233,7 +335,7 @@ internal fun MamboNotificationsPage(onFinish: () -> Unit) {
                 )
             }
             TextButton(
-                onClick = onFinish,
+                onClick = ::finishWithPreference,
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-start"),
             ) {
                 Text(
