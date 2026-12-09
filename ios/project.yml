@@ -63,6 +63,9 @@ targets:
         buildPhase: resources
       - path: ../data/scriptcore/scriptcore-rules.json
         buildPhase: resources
+      - path: ../data/vision
+        type: folder
+        buildPhase: resources
     dependencies:
       - target: VipiClip
         embed: true

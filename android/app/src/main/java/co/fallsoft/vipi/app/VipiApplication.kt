@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
+import android.content.ComponentCallbacks2
 import android.content.Context
 import androidx.work.Configuration
 import androidx.work.ListenableWorker
@@ -11,6 +12,7 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.notifications.InboxWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import com.google.firebase.FirebaseApp
@@ -67,6 +69,17 @@ class VipiApplication : Application(), Configuration.Provider {
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 }
         )
+    }
+
+    @Suppress("DEPRECATION")
+    override fun onTrimMemory(level: Int) {
+        super.onTrimMemory(level)
+        if (
+            level >= ComponentCallbacks2.TRIM_MEMORY_UI_HIDDEN ||
+                level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
+        ) {
+            LocalPhotoVision.evictAsync()
+        }
     }
 
     private companion object {

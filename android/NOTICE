@@ -27,6 +27,14 @@ Offline Romanized (-Latn) script normalization incorporates:
 - Microsoft ONNX Runtime Android 1.24.3 (com.microsoft.onnxruntime:onnxruntime-android),
   MIT License, Copyright (c) Microsoft Corporation.
 
+On-device photo object tagging and OCR incorporate:
+- Google SigLIP2 (google/siglip2-base-patch32-256, Apache License 2.0): bundled
+  FP16 vocabulary text embeddings (assets/vision/*.fp16.bin) and on-demand Q4F16
+  ONNX vision encoder (onnx-community/siglip2-base-patch32-256-ONNX).
+- D-FINE-S Objects365 (ustc-community/dfine-small-obj365, Apache License 2.0):
+  on-demand FP16 ONNX object detector (onnx-community/dfine_s_obj365-ONNX).
+- Google Play Services ML Kit Text Recognition v2 for local on-device OCR.
+
 Offline speech fallback uses eSpeak NG core 699e79690f23e2558d990a3a78b0050745b96932
 (GPL-3.0-or-later), its included Unicode/BSD/Apache components, and Sonic
 9a8d05dc0baa9159fc322dd9905a04e23b161337 (Apache-2.0). Original source, licenses

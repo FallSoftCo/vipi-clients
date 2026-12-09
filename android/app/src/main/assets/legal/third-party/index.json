@@ -731,6 +731,20 @@
       ]
     },
     {
+      "coordinate": "androidx.exifinterface:exifinterface:1.4.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "6bb2b68682a2023c55f35f941444ffea0157947b061e4fd7606ba935e2e77425",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/exifinterface/exifinterface/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
       "coordinate": "androidx.fragment:fragment:1.3.6",
       "classifier": null,
       "type": "aar",
@@ -1468,6 +1482,126 @@
       ]
     },
     {
+      "coordinate": "com.google.android.gms:play-services-mlkit-text-recognition-chinese:16.0.1",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "0a3edb3967097536f72ab7bd68496c624a0752ceff5c31a4bc88d20c6f668e06",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0.txt",
+          "sha256": "1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0",
+          "bytes": 3738
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c.txt",
+          "sha256": "6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c",
+          "bytes": 791244
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.android.gms:play-services-mlkit-text-recognition-common:19.1.0",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "3be02b3c3c829476100f01d0ab79f0b4a923da23909d3ac63e486d1a63381c58",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0.txt",
+          "sha256": "1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0",
+          "bytes": 3738
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c.txt",
+          "sha256": "6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c",
+          "bytes": 791244
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.android.gms:play-services-mlkit-text-recognition-devanagari:16.0.1",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "fc498dd48572b448cfdd5974150c2c8fb286e83e0319ddbe246068c06ce8d895",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0.txt",
+          "sha256": "1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0",
+          "bytes": 3738
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c.txt",
+          "sha256": "6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c",
+          "bytes": 791244
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.android.gms:play-services-mlkit-text-recognition-japanese:16.0.1",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "9e6b7a378bbdeddd467cc30112ac43b2d8966de34555222c0520de1f83666365",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0.txt",
+          "sha256": "1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0",
+          "bytes": 3738
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c.txt",
+          "sha256": "6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c",
+          "bytes": 791244
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.android.gms:play-services-mlkit-text-recognition-korean:16.0.1",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "d12571afdabe8408f30f802ec9373ebca8fdcc1da74c26e0775582297fac032b",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0.txt",
+          "sha256": "1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0",
+          "bytes": 3738
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c.txt",
+          "sha256": "6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c",
+          "bytes": 791244
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.android.gms:play-services-mlkit-text-recognition:19.0.1",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "6b504dc053758407a507883fa9495bcb4c1c2bae8069012ff3a8f70f93bc89d4",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0.txt",
+          "sha256": "1d58e3d1afdf9d30cdd8a2c47b34e364385c2b8ff388315eab0d0d567df6cec0",
+          "bytes": 3738
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c.txt",
+          "sha256": "6da40abfe5e602989582ae0fbe1e86c1a781dffe7dda8a457f0263c5baa2451c",
+          "bytes": 791244
+        }
+      ]
+    },
+    {
       "coordinate": "com.google.android.gms:play-services-stats:17.0.2",
       "classifier": null,
       "type": "aar",
@@ -1504,6 +1638,26 @@
           "asset": "legal/third-party/texts/ce8b3284215b312d3aaeb2ca73228b1b52557ca5151bd8725b47e11a707ccf77.txt",
           "sha256": "ce8b3284215b312d3aaeb2ca73228b1b52557ca5151bd8725b47e11a707ccf77",
           "bytes": 331345
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.android.odml:image:1.0.0-beta1",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "2e71aa31f83a9415277f119de67195726f07d1760e9542c111778c320e3aa1f2",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/595c1aeca965ae48385ab3ce6f1b5b59fa029d5d18343ca63df936503db0451e.txt",
+          "sha256": "595c1aeca965ae48385ab3ce6f1b5b59fa029d5d18343ca63df936503db0451e",
+          "bytes": 2954
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/bb0feabf4a92027b248c075821ee93e14ad4ce53fc3ebb9ca9ee18b316f6aa25.txt",
+          "sha256": "bb0feabf4a92027b248c075821ee93e14ad4ce53fc3ebb9ca9ee18b316f6aa25",
+          "bytes": 461117
         }
       ]
     },
@@ -1851,6 +2005,46 @@
           "asset": "legal/third-party/texts/54b2bdc1f8136f988cb99651c807396a308f22dd9c1898cef0bc933a854aca67.txt",
           "sha256": "54b2bdc1f8136f988cb99651c807396a308f22dd9c1898cef0bc933a854aca67",
           "bytes": 1346560
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.mlkit:vision-common:17.3.0",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "c0085ca5fba00f11529c0a83b12851ea6c599bbcc8affd927e914b29a743459f",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/970e95c84c518383a7d0a5c861d2407e8ba22b9f7a536140b3d874ea3e68e44b.txt",
+          "sha256": "970e95c84c518383a7d0a5c861d2407e8ba22b9f7a536140b3d874ea3e68e44b",
+          "bytes": 3574
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/33b776d5cae5981fc08236f37ccb15cf7ea91c8d17bd38a0a612d19eaacfe160.txt",
+          "sha256": "33b776d5cae5981fc08236f37ccb15cf7ea91c8d17bd38a0a612d19eaacfe160",
+          "bytes": 682395
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.mlkit:vision-interfaces:16.3.0",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "8f0192a26d01b728a01a15a620d829fff7095822822694438a93127c04cb16fb",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/750f3c7ce8c0f0786436c51a027f093d050b0634b8d097fb80ca3f343306b1da.txt",
+          "sha256": "750f3c7ce8c0f0786436c51a027f093d050b0634b8d097fb80ca3f343306b1da",
+          "bytes": 3383
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/39ce1aa1dc8a3209adcafd71fb1a5c993cb1850abd2b2d7921e33dca3940507f.txt",
+          "sha256": "39ce1aa1dc8a3209adcafd71fb1a5c993cb1850abd2b2d7921e33dca3940507f",
+          "bytes": 704596
         }
       ]
     },

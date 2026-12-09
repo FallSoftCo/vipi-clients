@@ -30,7 +30,10 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageBubble
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.PhotoVisionHeaderToggle
+import co.fallsoft.vipi.immersion.PhotoVisionViewportOverlay
 import co.fallsoft.vipi.immersion.registerBubblePlayback
+import co.fallsoft.vipi.immersion.rememberPhotoVisionOverlayState
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.ConversationPhoto
@@ -314,6 +317,17 @@ internal fun FriendConversationRow(
                                                         ?.state(item.id.toString(), item.text)
                                                         ?.value
                                                         ?.practiceText ?: item.text
+                                            val visionState =
+                                                rememberPhotoVisionOverlayState(
+                                                    attachmentId = attachment.id.toString(),
+                                                    vault = chat.streakVault,
+                                                    targetLanguage =
+                                                        translation?.target
+                                                            ?: chat.targetLanguage(conversation),
+                                                    knownLanguage = translation?.source ?: "en",
+                                                    translation = translation,
+                                                    audio = audio,
+                                                )
                                             ConversationPhoto(
                                                 repository = photoRepository,
                                                 attachment = attachment,
@@ -334,6 +348,16 @@ internal fun FriendConversationRow(
                                                         peer,
                                                         attachment,
                                                         photoRepository,
+                                                    )
+                                                },
+                                                viewerHeaderAction = {
+                                                    PhotoVisionHeaderToggle(visionState)
+                                                },
+                                                viewerOverlay = { loadedBitmap, viewportState ->
+                                                    PhotoVisionViewportOverlay(
+                                                        state = visionState,
+                                                        bitmap = loadedBitmap,
+                                                        viewport = viewportState,
                                                     )
                                                 },
                                             ) {
