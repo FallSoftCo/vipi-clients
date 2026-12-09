@@ -64,7 +64,7 @@ extension ChatSession {
         let handleOnly = search.hasPrefix("@")
         if handleOnly { search.removeFirst() }
         return contacts.values.filter { person in
-            person.id != account && !blockedPeers.contains(person.id)
+            person.id != account && !blockedPeers.contains(person.id) && !isMessageRequest(person.id)
                 && (search.isEmpty || person.username.localizedStandardContains(search)
                     || (!handleOnly && person.display_name.localizedStandardContains(search)))
         }.sorted {
@@ -93,8 +93,11 @@ extension ChatSession {
         guard !blockedPeers.contains(value.id) else { throw ServiceFailure(status: 0, code: "contact_blocked") }
         try vault.transaction {
             try vault.put("contact", value.id.uuidString.lowercased(), JSONEncoder().encode(value))
+            try MessageRequests.markAcceptedInTransaction(vault, peer: value.id)
         }
         contacts[value.id] = value
+        acceptedPeers.insert(value.id)
+        pendingRequestPeers.remove(value.id)
         return value
     }
     func createInvitation() async throws -> URL {
@@ -150,9 +153,13 @@ extension ChatSession {
         guard !blockedPeers.contains(peer.id) else { throw ServiceFailure(status: 0, code: "contact_blocked") }
         try vault.transaction {
             try vault.put("contact", peer.id.uuidString.lowercased(), JSONEncoder().encode(peer))
+            try vault.put("invited-thread", peer.id.uuidString.lowercased(), Data([1]))
+            try MessageRequests.markAcceptedInTransaction(vault, peer: peer.id)
             try ConversationHistory.ensureThread(vault, peer: peer.id)
         }
         contacts[peer.id] = peer
+        acceptedPeers.insert(peer.id)
+        pendingRequestPeers.remove(peer.id)
         try reload()
         return peer.id
     }
@@ -221,7 +228,12 @@ extension ChatSession {
     func recordBlock(_ blocked: Bool, peer: UUID) throws {
         guard let core else { return }
         try core.journal.setBlocked(blocked, peer: peer)
-        if blocked { blockedPeers.insert(peer) } else { blockedPeers.remove(peer) }
+        if blocked {
+            blockedPeers.insert(peer)
+            pendingRequestPeers.remove(peer)
+        } else {
+            blockedPeers.remove(peer)
+        }
         try reload()
     }
     func securityNumber(_ peer: UUID) throws -> SecurityNumber? {

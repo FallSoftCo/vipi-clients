@@ -2,6 +2,7 @@ import SwiftUI
 
 struct FriendConversationView: View {
     @Environment(AppState.self) var state
+    @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.dynamicTypeSize) var typeSize
     @State var immersion: ConversationImmersion
@@ -26,6 +27,10 @@ struct FriendConversationView: View {
     @State var earlierAvailable = false
     @State var loaded = false
     @State var confirmBlock = false
+    @State var confirmDeleteChat = false
+    @State var confirmDeleteRequest = false
+    @State var confirmBlockRequest = false
+    @State var dismissAfterBlockRequest = false
     @State var blockBusy = false
     @State var showSecurityNumber = false
     @State var showVoiceHelp = false
@@ -95,9 +100,30 @@ struct FriendConversationView: View {
         _immersion = State(initialValue: immersion ?? ConversationImmersion())
     }
     var blocked: Bool { chat.blockedPeers.contains(peer) }
+    var isMessageRequest: Bool { chat.isMessageRequest(peer) }
     var canReportVisible: Bool {
-        conversationActive && scenePhase == .active && !copyOriginal.presented && !showSecurityNumber && !showVoiceHelp
-            && !showTranslationHelp && !showMessageStatus && !choosingReport && reporting == nil && !confirmBlock
+        conversationActive && scenePhase == .active && !isMessageRequest && !copyOriginal.presented
+            && !showSecurityNumber && !showVoiceHelp && !showTranslationHelp && !showMessageStatus
+            && !choosingReport && reporting == nil && !confirmBlock && !confirmDeleteChat
+            && !confirmDeleteRequest && !confirmBlockRequest
+    }
+    func acceptMessageRequest() {
+        do {
+            try chat.acceptMessageRequest(peer)
+            error = nil
+            refresh()
+            reportVisibleMessages()
+        } catch {
+            self.error = ChatSession.explanation(error)
+        }
+    }
+    func deleteConversationAndDismiss() {
+        do {
+            try chat.deleteConversation(peer)
+            dismiss()
+        } catch {
+            self.error = String(localized: "Couldn’t delete this conversation. Please try again.")
+        }
     }
     func clearConversationActivity() {
         chat.composerActivity(peer, active: false)
@@ -106,7 +132,7 @@ struct FriendConversationView: View {
         chat.visibleMessages(peer, incoming: [], outgoing: [])
     }
     var hasReceivedMessages: Bool {
-        !blocked && messages.contains { !$0.outgoing && $0.state != "imported" }
+        !blocked && !isMessageRequest && messages.contains { !$0.outgoing && $0.state != "imported" }
     }
     func offerReplyNotificationsAfterSend() {
         offerConversationNotifications(trigger: .postSend)
@@ -116,7 +142,7 @@ struct FriendConversationView: View {
         offerConversationNotifications(trigger: .receivedMessage)
     }
     private func offerConversationNotifications(trigger: NotificationPromptCoordinator.ConversationTrigger) {
-        guard !blocked, notificationPrompt == nil else { return }
+        guard !blocked, !isMessageRequest, notificationPrompt == nil else { return }
         notificationTask?.cancel()
         notificationTask = Task { @MainActor in
             if trigger == .receivedMessage {
@@ -124,7 +150,9 @@ struct FriendConversationView: View {
                 guard !Task.isCancelled, !scrolling, !userScrolling else { return }
             }
             await PushNotifications.shared.refresh()
-            guard !Task.isCancelled, conversationActive, scenePhase == .active, !blocked else { return }
+            guard !Task.isCancelled, conversationActive, scenePhase == .active, !blocked, !isMessageRequest else {
+                return
+            }
             if trigger == .receivedMessage, scrolling || userScrolling { return }
             let notifications = PushNotifications.shared
             guard NotificationPromptCoordinator.shared.canShowConversationPrompt(notifications: notifications)
@@ -260,8 +288,11 @@ struct FriendConversationView: View {
                                 sampleTexts: messages.map(\.text))
                         }
                     ) { showsAvatar in
+                        let requestHandle =
+                            isMessageRequest ? chat.contacts[peer].map { "@" + $0.username } : nil
                         ConversationStreakLabel(
                             count: count, scope: .direct, headerName: chat.name(peer),
+                            headerSubtitle: requestHandle,
                             avatar: showsAvatar
                                 ? ContactAvatar(peer: peer, name: chat.name(peer), size: 28, jpeg: chat.avatar(peer))
                                 : nil)
@@ -282,6 +313,36 @@ struct FriendConversationView: View {
                     blocked
                         ? "You can exchange new messages again. Stopped messages won’t be resent."
                         : "Messages between you will stop. Your chat stays on this device. You can unblock anytime."))
+        }
+        .alert("Delete chat?", isPresented: $confirmDeleteChat) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive, action: deleteConversationAndDismiss)
+        } message: {
+            Text(
+                "Messages in this conversation will be deleted from this device. This doesn’t delete them on the other person’s device."
+            )
+        }
+        .alert("Delete message request?", isPresented: $confirmDeleteRequest) {
+            Button("Cancel", role: .cancel) {}
+            Button("Delete", role: .destructive, action: deleteConversationAndDismiss)
+        } message: {
+            Text("This removes the messages from this device without blocking or notifying the sender.")
+        }
+        .sheet(
+            isPresented: $confirmBlockRequest,
+            onDismiss: {
+                if dismissAfterBlockRequest {
+                    dismissAfterBlockRequest = false
+                    dismiss()
+                }
+            }
+        ) {
+            BlockMessageRequestSheet(
+                chat: chat, peer: peer,
+                reportableMessage: messages.last { !$0.outgoing && $0.state != "imported" }
+            ) {
+                dismissAfterBlockRequest = true
+            }
         }
         .sheet(isPresented: $showSecurityNumber) { SecurityNumberView(chat: chat, peer: peer) }
         .sheet(
@@ -349,7 +410,7 @@ struct FriendConversationView: View {
             }.presentationDetents([.medium, .large])
         }
         .safeAreaInset(edge: .bottom) { composer }
-        .task(id: peer) { supportsReactions = await chat.reactionSupport(peer) }
+        .task(id: "\(peer)-\(isMessageRequest)") { supportsReactions = await chat.reactionSupport(peer) }
         .onChange(of: selectedActions) { _, selection in
             if selection != nil { Task { supportsReactions = await chat.reactionSupport(peer) } }
         }
@@ -404,8 +465,8 @@ struct FriendConversationView: View {
         .onChange(of: loaded && hasReceivedMessages, initial: true) { _, readyWithReceived in
             if readyWithReceived { offerReplyNotificationsForReceivedMessage() }
         }
-        .onChange(of: blocked) { _, isBlocked in
-            if isBlocked {
+        .onChange(of: blocked || isMessageRequest) { _, suppressed in
+            if suppressed {
                 notificationTask?.cancel()
                 notificationTask = nil
                 notificationPrompt = nil
@@ -535,8 +596,21 @@ struct FriendConversationView: View {
             }
             Button("Report person", systemImage: "flag") { reporting = HumanReportSelection(message: nil) }
             Button(LocalizedStringKey(blocked ? "Unblock" : "Block"), role: blocked ? nil : .destructive) {
-                confirmBlock = true
+                if isMessageRequest {
+                    confirmBlockRequest = true
+                } else {
+                    confirmBlock = true
+                }
             }
+            Button("Delete chat", systemImage: "trash", role: .destructive) {
+                if isMessageRequest {
+                    confirmDeleteRequest = true
+                } else {
+                    confirmDeleteChat = true
+                }
+            }
+            .disabled(messages.isEmpty && !chat.threads.contains(where: { $0.peer == peer }))
+            .accessibilityIdentifier("conversation-delete-chat")
         } label: {
             if blockBusy {
                 ProgressView()

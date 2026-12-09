@@ -304,6 +304,12 @@ internal class AttachmentRepository(
         listOfNotNull(manifest.original, manifest.thumbnail).forEach { ciphertext(it).delete() }
     }
 
+    fun discardCached(manifest: AttachmentManifest) {
+        discard(manifest)
+        val prefix = "${manifest.id}."
+        verified.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
+    }
+
     suspend fun openLocal(manifest: AttachmentManifest): File =
         withContext(Dispatchers.IO) {
             val execution = currentCoroutineContext()

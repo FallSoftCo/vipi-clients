@@ -222,5 +222,7 @@ extension ChatSession {
         guard ready, !needsReauthentication, translationOwner != nil else { return nil }
         return groups
     }
-    var groupCandidates: [ChatProfile] { contacts.values.filter { !blockedPeers.contains($0.id) } }
+    var groupCandidates: [ChatProfile] {
+        contacts.values.filter { !blockedPeers.contains($0.id) && !isMessageRequest($0.id) }
+    }
 }

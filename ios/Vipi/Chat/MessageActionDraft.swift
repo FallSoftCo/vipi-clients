@@ -126,9 +126,10 @@ struct BubbleQuotedReplyCard: View {
 
 struct EmbeddedLinkCard: View {
     let preview: ChatFeatures.Preview
+    var showThumbnail = true
     var body: some View {
         HStack(spacing: 10) {
-            if let data = preview.thumbnail_jpeg, let image = UIImage(data: data) {
+            if showThumbnail, let data = preview.thumbnail_jpeg, let image = UIImage(data: data) {
                 Image(uiImage: image).resizable().scaledToFill().frame(width: 48, height: 48).clipShape(
                     RoundedRectangle(cornerRadius: 7)
                 ).accessibilityHidden(true)
@@ -140,7 +141,9 @@ struct EmbeddedLinkCard: View {
                 }
             }
             Spacer(minLength: 0)
-            Image(systemName: "arrow.up.right").font(.caption).accessibilityHidden(true)
+            if showThumbnail {
+                Image(systemName: "arrow.up.right").font(.caption).accessibilityHidden(true)
+            }
         }.padding(9).background(.primary.opacity(0.06), in: RoundedRectangle(cornerRadius: 10))
             .accessibilityElement(children: .combine)
     }

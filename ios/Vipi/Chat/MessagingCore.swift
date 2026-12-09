@@ -414,7 +414,7 @@ final class MessagingCore {
             let outcome = try journal.receiveInTransaction(
                 env, now: now, senderDevice: senderDevice, commitMetadata: commitMetadata,
                 decrypt: { _, _ in clear })
-            if outcome.inserted {
+            if outcome.inserted, outcome.chat.features?.reaction == nil {
                 try journal.queueSealedDeliveryReceiptInTransaction(id: item.id, peer: senderUUID)
             }
             return (ReceivedOutcome(sender: senderUUID, chat: outcome.chat, isReceipt: false), outcome.inserted)

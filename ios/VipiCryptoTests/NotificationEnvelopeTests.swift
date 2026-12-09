@@ -20,6 +20,7 @@ final class NotificationEnvelopeTests: XCTestCase {
         try appVault.transaction {
             try appVault.put("local", "registered-device", Data(receiver.device.id.uuidString.lowercased().utf8))
             try appVault.put("local", "outside-previews", JSONEncoder().encode(consent))
+            try MessageRequests.markAcceptedInTransaction(appVault, peer: friend)
         }
         let grant = NotificationGrant(
             account: account, epoch: consent.epoch,
@@ -219,5 +220,52 @@ final class NotificationEnvelopeTests: XCTestCase {
             XCTAssertNil(try upgraded.notificationConsent())
             XCTAssertEqual(try upgraded.get("local", "foreground-previews"), Data([1]))
         }
+    }
+
+    func testUnacceptedMessageRequestSuppressesPreviewTextAndImmersion() throws {
+        let stranger = UUID(), account = UUID(), now = Int64(Date().timeIntervalSince1970 * 1000)
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
+        defer {
+            try? FileManager.default.removeItem(at: root)
+            for id in [stranger, account] { KeychainStore.delete(account: "messages-" + id.uuidString.lowercased()) }
+        }
+        let strangerVault = try MessageVault(account: stranger, directory: root)
+        let appVault = try MessageVault(account: account, directory: root)
+        let sender = try MessagingCore(vault: strangerVault)
+        let receiver = try MessagingCore(vault: appVault)
+        _ = try ConversationHistory(vault: appVault)
+        let consent = NotificationConsent(now: Date(timeIntervalSinceNow: -2))
+        try appVault.transaction {
+            try appVault.put("local", "registered-device", Data(receiver.device.id.uuidString.lowercased().utf8))
+            try appVault.put("local", "outside-previews", JSONEncoder().encode(consent))
+        }
+        let grant = NotificationGrant(
+            account: account, epoch: consent.epoch,
+            key: try XCTUnwrap(KeychainStore.read(account: "messages-" + account.uuidString.lowercased())))
+        let extensionVault = try MessageVault(account: account, directory: root, previewKey: grant.key)
+        let publication = try receiver.keys.publication(now: now)
+        let request = UUID()
+        let keys = ClaimedKeys(
+            request_id: request, user_id: account, device_id: receiver.device.id, signal_device_id: 1,
+            registration_id: publication.registration_id, identity_key: publication.identity_key,
+            signed: publication.signed, one_time: publication.one_time[0])
+        _ = try sender.keys.establish(peer: account, requestID: request, response: keys)
+        let routed = try sender.queue(
+            id: UUID(), peer: account, text: "Unsolicited secret text", createdAt: now, now: now)
+        let date = ISO8601DateFormatter()
+        date.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
+        let wire = RoutedMessage.Received(
+            id: routed.envelope.id, sender_id: stranger, sender_device_id: sender.device.id,
+            recipient_device_id: receiver.device.id,
+            created_at: date.string(from: Date(timeIntervalSince1970: Double(routed.envelope.createdAt) / 1000)),
+            cipher_type: routed.envelope.type, ciphertext: routed.envelope.ciphertext,
+            group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil)
+        let match = NotificationEnvelope(
+            id: wire.id, peer: stranger, display_name: "Stranger", accepted_at: Double(now) / 1000, messages: [wire])
+        let preview = try match.preview(grant: grant, vault: extensionVault, device: receiver.device) { grant }
+        XCTAssertEqual(preview.sender, String(localized: "Vipi"))
+        XCTAssertEqual(preview.body, String(localized: "New message request"))
+        XCTAssertNotEqual(preview.body, "Unsolicited secret text")
+        XCTAssertNil(preview.immersion)
     }
 }

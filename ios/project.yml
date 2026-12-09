@@ -228,6 +228,7 @@ targets:
       - path: Vipi/Crypto/SecurityNumber.swift
       - path: Vipi/Chat/ConversationHistory.swift
       - path: Vipi/Chat/ConversationStreak.swift
+      - path: Vipi/Chat/MessageRequests.swift
       - path: Vipi/Backup/HistoryBackupCodec.swift
     dependencies:
       - package: VipiCore

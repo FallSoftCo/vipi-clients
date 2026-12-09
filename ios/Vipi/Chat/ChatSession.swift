@@ -78,6 +78,7 @@ struct AuthenticatedChatProfile: Decodable {
         let peer: UUID
         let text: String
         let originalForImmersion: String?
+        var isMessageRequest = false
     }
     var previewsWhileOpen = false
     var previewsOutsideApp = false
@@ -103,6 +104,8 @@ struct AuthenticatedChatProfile: Decodable {
     var historyBusy = false
     var cancelHistoryWork: (() -> Void)?
     var blockedPeers = Set<UUID>()
+    var pendingRequestPeers = Set<UUID>()
+    var acceptedPeers = Set<UUID>()
     var revision = 0
     var notice: String?
     var lastProfileErrorCode: String?

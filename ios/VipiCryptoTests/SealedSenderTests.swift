@@ -37,6 +37,7 @@ final class SealedSenderTests: XCTestCase {
         try bobVault.transaction {
             try bobVault.put("local", "registered-device", Data(bobCore.device.id.uuidString.lowercased().utf8))
             try bobVault.put("local", "outside-previews", JSONEncoder().encode(bobConsent))
+            try MessageRequests.markAcceptedInTransaction(bobVault, peer: alice)
         }
         let bobGrant = NotificationGrant(
             account: bob, epoch: bobConsent.epoch,

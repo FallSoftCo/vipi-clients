@@ -118,6 +118,7 @@ internal class ChatSession(
         val pending: Boolean,
         val preview: String?,
         internal val originalForImmersion: String? = null,
+        val isMessageRequest: Boolean = false,
     )
 
     var groups by mutableStateOf<GroupsSession?>(null)
@@ -149,6 +150,11 @@ internal class ChatSession(
 
     var blockedPeers by mutableStateOf<Set<UUID>>(emptySet())
         internal set
+
+    var pendingRequestPeers by mutableStateOf<Set<UUID>>(emptySet())
+        internal set
+
+    internal var acceptedPeers by mutableStateOf<Set<UUID>>(emptySet())
 
     var peersNeedingRecovery by mutableStateOf<Set<UUID>>(emptySet())
         internal set
@@ -193,9 +199,8 @@ internal class ChatSession(
         sessionRecords.read(profileCacheKey)?.let { openAccountVault(ChatProfile.parse(it)) }
     }
 
-    fun avatar(peer: UUID): ProfileAvatar? = sessionVault?.let {
-        it.transaction { it.avatar(peer) }
-    }
+    fun avatar(peer: UUID): ProfileAvatar? =
+        if (!isTrustedLive(peer)) null else sessionVault?.let { it.transaction { it.avatar(peer) } }
 
     fun setOwnAvatar(jpeg: ByteArray?) {
         val store = requireNotNull(sessionVault)
@@ -284,23 +289,34 @@ internal class ChatSession(
 
     internal fun reloadSession() {
         threads = sessionHistory?.threads() ?: emptyList()
-        importedNames =
-            sessionVault?.let { store ->
+        val store = sessionVault
+        if (store != null) {
+            val (loadedImported, classified) =
                 store.transaction {
-                    store
-                        .ids("imported-peer")
-                        .mapNotNull { id ->
-                            val row =
-                                JSONObject(
-                                    requireNotNull(store.get("imported-peer", id))
-                                        .toString(Charsets.UTF_8)
-                                )
-                            if (row.isNull("display_name")) null
-                            else UUID.fromString(id) to row.getString("display_name")
-                        }
-                        .toMap()
+                    val names =
+                        store
+                            .ids("imported-peer")
+                            .mapNotNull { id ->
+                                val row =
+                                    JSONObject(
+                                        requireNotNull(store.get("imported-peer", id))
+                                            .toString(Charsets.UTF_8)
+                                    )
+                                if (row.isNull("display_name")) null
+                                else UUID.fromString(id) to row.getString("display_name")
+                            }
+                            .toMap()
+                    names to
+                        MessageRequests.classifyPeersInTransaction(store, threads, blockedPeers)
                 }
-            } ?: emptyMap()
+            importedNames = loadedImported
+            acceptedPeers = classified.first
+            pendingRequestPeers = classified.second
+        } else {
+            importedNames = emptyMap()
+            acceptedPeers = emptySet()
+            pendingRequestPeers = emptySet()
+        }
         revision++
     }
 
@@ -580,6 +596,8 @@ internal class ChatSession(
         threads = emptyList()
         contacts = emptyMap()
         blockedPeers = emptySet()
+        pendingRequestPeers = emptySet()
+        acceptedPeers = emptySet()
         peersNeedingRecovery = emptySet()
     }
 

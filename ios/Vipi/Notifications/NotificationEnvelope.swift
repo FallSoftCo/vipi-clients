@@ -69,6 +69,20 @@ struct NotificationEnvelope: Decodable {
             else {
                 throw MessageVault.Failure.invalidRecord
             }
+            // One bounded marker per conversation. Older messages fail the latest-unread check.
+            let fingerprint = Data(idKey.utf8)
+            let repeated = try vault.get("notification-shown", peerKey) == fingerprint
+            if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
+            let trusted = try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true)
+            if !trusted && !(try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer)) {
+                return (
+                    String(localized: "Vipi"),
+                    String(localized: "New message request"),
+                    repeated,
+                    nil,
+                    targetPeer
+                )
+            }
             struct ContactName: Decodable { let display_name: String }
             let storedContact = try vault.get("contact", peerKey).flatMap {
                 try? JSONDecoder().decode(ContactName.self, from: $0).display_name
@@ -81,10 +95,6 @@ struct NotificationEnvelope: Decodable {
             let displaySender = name.isEmpty ? String(localized: "New conversation") : name
             let text = NotificationAccess.line(saved.text)
             guard !text.isEmpty else { throw MessageVault.Failure.invalidRecord }
-            // One bounded marker per conversation. Older messages fail the latest-unread check.
-            let fingerprint = Data(idKey.utf8)
-            let repeated = try vault.get("notification-shown", peerKey) == fingerprint
-            if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
             let immersion = try? NotificationImmersion.plan(
                 vault: vault, peer: targetPeer, id: id, original: saved.text)
             return (displaySender, text, repeated, immersion, targetPeer)

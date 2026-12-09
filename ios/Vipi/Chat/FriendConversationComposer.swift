@@ -55,7 +55,7 @@ extension FriendConversationView {
     }
     var composer: some View {
         VStack(spacing: 9) {
-            if !blocked && !voice.active, actionDraft.hasContext(for: text) {
+            if !blocked && !isMessageRequest && !voice.active, actionDraft.hasContext(for: text) {
                 MessageComposerContext(
                     draft: actionDraft, text: text, name: authorName, vault: chat.feedbackVault,
                     conversation: ConversationRef.direct(peer).storageKey)
@@ -93,7 +93,7 @@ extension FriendConversationView {
             // A large optional card must not consume the transcript while
             // an accessibility-size keyboard is open. Keep the invitation
             // pending in this conversation and show it after focus leaves.
-            if !blocked, let prompt = notificationPrompt, !PushNotifications.shared.canShowAlerts,
+            if !blocked, !isMessageRequest, let prompt = notificationPrompt, !PushNotifications.shared.canShowAlerts,
                 !(typeSize.isAccessibilitySize && composing)
             {
                 ReplyNotificationInvitation(
@@ -123,6 +123,12 @@ extension FriendConversationView {
                     Text("You blocked this person.").font(.subheadline)
                     Button("Unblock") { confirmBlock = true }.disabled(blockBusy)
                 }.padding(16).accessibilityIdentifier("conversation-blocked")
+            } else if isMessageRequest {
+                MessageRequestDecisionBar(
+                    busy: blockBusy,
+                    onAccept: acceptMessageRequest,
+                    onDelete: { confirmDeleteRequest = true },
+                    onBlock: { confirmBlockRequest = true })
             } else {
                 if voice.showHandsFree {
                     ViewThatFits(in: .horizontal) {

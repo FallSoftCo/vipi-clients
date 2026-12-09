@@ -51,6 +51,15 @@ final class AttachmentRepository: Sendable {
             try? FileManager.default.removeItem(at: ciphertext(part))
         }
     }
+    func discardCached(_ manifest: AttachmentManifest) {
+        discardPrepared(manifest)
+        let prefix = manifest.id + "."
+        if let files = try? FileManager.default.contentsOfDirectory(at: verified, includingPropertiesForKeys: nil) {
+            for file in files where file.lastPathComponent.hasPrefix(prefix) {
+                try? FileManager.default.removeItem(at: file)
+            }
+        }
+    }
     private func copyBounded(_ source: URL, _ destination: URL) throws {
         let manager = FileManager.default
         guard source.isFileURL,

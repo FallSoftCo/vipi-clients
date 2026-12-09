@@ -1,24 +1,37 @@
 package co.fallsoft.vipi.chat
 
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.Checkbox
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.SecurityNumberSheet
@@ -70,6 +83,8 @@ internal fun FriendConversationDialogs(
     onDismissGesturesGuide: () -> Unit,
     onErrorChange: (String?) -> Unit,
     onRefresh: () -> Unit,
+    requestDialogs: MessageRequestDialogState = MessageRequestDialogState(),
+    onConversationRemoved: () -> Unit = {},
     scope: CoroutineScope,
 ) {
     val context = LocalContext.current
@@ -218,4 +233,246 @@ internal fun FriendConversationDialogs(
                 }
             },
         )
+    MessageRequestDialogs(
+        chat = chat,
+        peer = peer,
+        messages = messages,
+        state = requestDialogs,
+        scope = scope,
+        onErrorChange = onErrorChange,
+        onConversationRemoved = onConversationRemoved,
+    )
+}
+
+@Composable
+internal fun MessageRequestDialogs(
+    chat: ChatSession,
+    peer: UUID,
+    messages: List<ChatItem>,
+    state: MessageRequestDialogState,
+    scope: CoroutineScope,
+    onErrorChange: (String?) -> Unit,
+    onConversationRemoved: () -> Unit,
+) {
+    val context = LocalContext.current
+    if (state.confirmDeleteChat) {
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) state.confirmDeleteChat = false },
+            title = { Text(stringResource(R.string.delete_chat_dialog_title)) },
+            text = { Text(stringResource(R.string.delete_chat_dialog_detail)) },
+            dismissButton = {
+                TextButton(enabled = !state.busy, onClick = { state.confirmDeleteChat = false }) {
+                    Text(stringResource(R.string.cancel_action))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.busy,
+                    onClick = {
+                        state.confirmDeleteChat = false
+                        runCatching { chat.deleteConversation(peer) }
+                            .onSuccess { onConversationRemoved() }
+                            .onFailure {
+                                onErrorChange(context.getString(R.string.delete_chat_failed_notice))
+                            }
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.message_request_delete_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+        )
+    }
+    if (state.confirmDeleteRequest) {
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) state.confirmDeleteRequest = false },
+            title = { Text(stringResource(R.string.message_request_delete_title)) },
+            text = { Text(stringResource(R.string.message_request_delete_detail)) },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.busy,
+                    onClick = { state.confirmDeleteRequest = false },
+                ) {
+                    Text(stringResource(R.string.cancel_action))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.busy,
+                    onClick = {
+                        state.confirmDeleteRequest = false
+                        runCatching { chat.deleteConversation(peer) }
+                            .onSuccess { onConversationRemoved() }
+                            .onFailure {
+                                onErrorChange(context.getString(R.string.delete_chat_failed_notice))
+                            }
+                    },
+                ) {
+                    Text(
+                        stringResource(R.string.message_request_delete_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            },
+        )
+    }
+    if (state.confirmBlockRequest) {
+        val reportable =
+            remember(messages) { messages.lastOrNull { !it.outgoing && it.state != "imported" } }
+        val savedReason =
+            remember(reportable?.id, state.confirmBlockRequest) {
+                reportable?.let(chat::reportReason)
+            }
+        var alsoReport by remember(peer, state.confirmBlockRequest) { mutableStateOf(false) }
+        var reason by
+            remember(peer, state.confirmBlockRequest, savedReason) {
+                mutableStateOf(savedReason ?: "spam")
+            }
+        var dialogError by
+            remember(peer, state.confirmBlockRequest) { mutableStateOf<String?>(null) }
+        AlertDialog(
+            onDismissRequest = { if (!state.busy) state.confirmBlockRequest = false },
+            title = { Text(stringResource(R.string.block_person_question, chat.name(peer))) },
+            text = {
+                Column(
+                    Modifier.heightIn(max = 380.dp).verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(stringResource(R.string.message_request_block_detail))
+                    if (reportable != null) {
+                        Row(
+                            Modifier.fillMaxWidth()
+                                .clickable(enabled = !state.busy) {
+                                    alsoReport = !alsoReport
+                                    dialogError = null
+                                }
+                                .testTag("message-request-block-report-checkbox"),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = alsoReport,
+                                onCheckedChange = {
+                                    alsoReport = it
+                                    dialogError = null
+                                },
+                                enabled = !state.busy,
+                            )
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.message_request_also_report))
+                        }
+                        if (alsoReport) {
+                            Text(
+                                stringResource(R.string.report_dialog_explanation),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                                modifier = Modifier.fillMaxWidth(),
+                            ) {
+                                Text(
+                                    reportable.text,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    maxLines = 3,
+                                    overflow = TextOverflow.Ellipsis,
+                                    modifier =
+                                        Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                )
+                            }
+                            listOf(
+                                    "spam" to R.string.report_spam,
+                                    "harassment" to R.string.report_harassment,
+                                    "harmful" to R.string.report_harmful_content,
+                                    "other" to R.string.report_other,
+                                )
+                                .forEach { (code, title) ->
+                                    val optionEnabled =
+                                        !state.busy && (savedReason == null || savedReason == code)
+                                    Row(
+                                        Modifier.fillMaxWidth().clickable(enabled = optionEnabled) {
+                                            reason = code
+                                        },
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        RadioButton(
+                                            selected = reason == code,
+                                            onClick = { reason = code },
+                                            enabled = optionEnabled,
+                                        )
+                                        Text(stringResource(title))
+                                    }
+                                }
+                            if (savedReason != null) {
+                                Text(
+                                    stringResource(R.string.report_retry_dedupe_note),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                    if (dialogError != null) {
+                        Text(
+                            requireNotNull(dialogError),
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("message-request-block-error"),
+                        )
+                    }
+                }
+            },
+            dismissButton = {
+                TextButton(
+                    enabled = !state.busy,
+                    onClick = { state.confirmBlockRequest = false },
+                ) {
+                    Text(stringResource(R.string.cancel_action))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = !state.busy,
+                    onClick = {
+                        state.busy = true
+                        dialogError = null
+                        scope.launch {
+                            try {
+                                val effectiveReason = savedReason ?: reason
+                                chat.blockAndDeleteMessageRequest(
+                                    peer = peer,
+                                    reportItem = if (alsoReport) reportable else null,
+                                    reportReason = if (alsoReport) effectiveReason else null,
+                                )
+                                state.confirmBlockRequest = false
+                                onErrorChange(null)
+                                onConversationRemoved()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                dialogError = context.getString(R.string.chat_change_unconfirmed)
+                            } finally {
+                                state.busy = false
+                            }
+                        }
+                    },
+                ) {
+                    if (state.busy) {
+                        CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
+                    } else {
+                        Text(
+                            stringResource(
+                                if (alsoReport && reportable != null)
+                                    R.string.message_request_block_and_report_action
+                                else R.string.chat_block_action
+                            ),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
+                }
+            },
+        )
+    }
 }

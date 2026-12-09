@@ -190,7 +190,18 @@ class RegularMediaPairDeviceTest : RegularMediaPairBase() {
             compose.waitUntil(35_000) { f.model.chat?.threads?.isNotEmpty() == true }
             val chat = requireNotNull(f.model.chat)
             val peer = chat.threads.single().peer
-            compose.onNodeWithTag("inbox-row-$peer").performClick()
+            if (
+                compose
+                    .onAllNodesWithTag("message-requests-banner")
+                    .fetchSemanticsNodes()
+                    .isNotEmpty()
+            ) {
+                compose.onNodeWithTag("message-requests-banner").performClick()
+                compose.onNodeWithTag("message-request-row-$peer").performClick()
+                compose.onNodeWithTag("message-request-accept").performClick()
+            } else {
+                compose.onNodeWithTag("inbox-row-$peer").performClick()
+            }
             val row =
                 chat.messages(peer).single {
                     !it.outgoing && it.attachments.singleOrNull()?.kind == AttachmentKind.PHOTO

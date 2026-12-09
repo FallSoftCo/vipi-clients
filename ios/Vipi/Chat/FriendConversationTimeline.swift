@@ -74,6 +74,9 @@ extension FriendConversationView {
     var timeline: some View {
         ScrollView {
             LazyVStack(spacing: 10) {
+                if isMessageRequest {
+                    MessageRequestInfoBanner(name: chat.name(peer), username: chat.contacts[peer]?.username)
+                }
                 if earlierAvailable {
                     Button("Earlier messages", action: earlier).font(.footnote).padding(8).background(
                         VipiDesign.canvas, in: Capsule())
@@ -99,17 +102,20 @@ extension FriendConversationView {
                         highlighted: highlightedMessage == item.id,
                         onBubbleFrame: { frame in
                             state.chatReading.setBubbleFrame(frame, for: item.id.uuidString)
-                            state.chatReading.registerBubbleAction(
-                                .init(id: item.id, frame: frame, outgoing: item.outgoing) {
-                                    selectedActions = item.id
-                                })
+                            if !isMessageRequest {
+                                state.chatReading.registerBubbleAction(
+                                    .init(id: item.id, frame: frame, outgoing: item.outgoing) {
+                                        selectedActions = item.id
+                                    })
+                            }
                         },
                         topOuterBadge: reactionEntries.contains { $0.emoji != nil }
                             ? AnyView(
                                 AppliedReactionsBadge(
                                     targetID: item.id, account: chat.profile?.id ?? UUID(),
-                                    entries: reactionEntries, allowReaction: allowReaction, name: authorName,
-                                    onOpenBar: { selectedActions = item.id })) : nil
+                                    entries: reactionEntries, allowReaction: !isMessageRequest && allowReaction,
+                                    name: authorName,
+                                    onOpenBar: { if !isMessageRequest { selectedActions = item.id } })) : nil
                     ) {
                         BubbleFooterColumnLayout(outgoing: item.outgoing, spacing: 2) {
                             if let reply = item.features?.reply {
@@ -119,16 +125,30 @@ extension FriendConversationView {
                             VStack(alignment: .leading, spacing: 6) {
                                 linkDecoration(item)
                                 ForEach(item.attachments.filter { $0.kind == .photo }, id: \.id) { photo in
-                                    ConversationPhotoButton(available: chat.canViewPhoto(peer: peer)) {
-                                        try await chat.viewPhoto(photo, peer: peer)
+                                    if isMessageRequest {
+                                        MessageRequestMediaPlaceholder(kind: .photo, onAccept: acceptMessageRequest)
+                                    } else {
+                                        ConversationPhotoButton(available: chat.canViewPhoto(peer: peer)) {
+                                            try await chat.viewPhoto(photo, peer: peer)
+                                        }
                                     }
                                 }
-                                ForEach(item.attachments.filter { $0.kind == .voice || $0.kind == .video }, id: \.id) {
-                                    attachment in
-                                    MediaPlaybackButton(manifest: attachment, available: chat.canViewPhoto(peer: peer))
-                                    {
-                                        speech.stop()
-                                        return try await chat.openMedia(attachment, peer: peer)
+                                ForEach(
+                                    item.attachments.filter {
+                                        $0.kind == .voice || $0.kind == .video
+                                            || (isMessageRequest && $0.kind == .file)
+                                    }, id: \.id
+                                ) { attachment in
+                                    if isMessageRequest {
+                                        MessageRequestMediaPlaceholder(
+                                            kind: attachment.kind, onAccept: acceptMessageRequest)
+                                    } else {
+                                        MediaPlaybackButton(
+                                            manifest: attachment, available: chat.canViewPhoto(peer: peer)
+                                        ) {
+                                            speech.stop()
+                                            return try await chat.openMedia(attachment, peer: peer)
+                                        }
                                     }
                                 }
                                 if !item.hasVoiceOnlyPlaceholder {
@@ -149,7 +169,9 @@ extension FriendConversationView {
                                 }
                             }
                             Group {
-                                if item.hasVoiceOnlyPlaceholder {
+                                if isMessageRequest {
+                                    rowMetadata(item)
+                                } else if item.hasVoiceOnlyPlaceholder {
                                     voiceNoteMetadata(item)
                                 } else {
                                     actionMetadata(item)
@@ -159,8 +181,9 @@ extension FriendConversationView {
                         }
                     }.modifier(
                         MessageSwipeActions(
-                            outgoing: item.outgoing, reply: { startReply(item) },
-                            actions: { selectedActions = item.id })
+                            outgoing: item.outgoing,
+                            reply: { if !isMessageRequest { startReply(item) } },
+                            actions: { if !isMessageRequest { selectedActions = item.id } })
                     )
                     .id(item.id)
                     .onGeometryChange(for: CGRect.self) {
@@ -472,8 +495,15 @@ extension FriendConversationView {
 
     @ViewBuilder func linkDecoration(_ item: ChatItem) -> some View {
         if let preview = item.features?.link_preview, let url = URL(string: preview.url) {
-            Link(destination: url) { EmbeddedLinkCard(preview: preview) }.buttonStyle(.plain).padding(.horizontal, 6)
-                .padding(.top, 6)
+            if isMessageRequest {
+                EmbeddedLinkCard(preview: preview, showThumbnail: false)
+                    .padding(.horizontal, 6)
+                    .padding(.top, 6)
+            } else {
+                Link(destination: url) { EmbeddedLinkCard(preview: preview) }.buttonStyle(.plain)
+                    .padding(.horizontal, 6)
+                    .padding(.top, 6)
+            }
         }
     }
     func jumpToQuote(_ original: ChatItem) {

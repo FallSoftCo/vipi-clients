@@ -130,6 +130,7 @@ final class MessageJournal {
             }
             try vault.put("draft", key(id), encoder.encode(draft))
             if features?.reaction == nil {
+                try MessageRequests.markAcceptedInTransaction(vault, peer: recipient)
                 try ConversationHistory.record(vault, kind: "draft", id: id, peer: recipient, createdAt: createdAt)
             }
             if features?.reaction == nil, consumeCompose, try vault.get("compose", key(recipient)) == Data(text.utf8) {
@@ -379,7 +380,10 @@ final class MessageJournal {
 
     func applyStatusInTransaction(_ id: UUID, state: String) throws {
         guard ["accepted", "delivered", "failed", "expired"].contains(state) else { throw Failure.invalidMessage }
-        guard let bytes = try vault.get("outgoing", key(id)) else { throw Failure.missingMessage }
+        guard let bytes = try vault.get("outgoing", key(id)) else {
+            try vault.remove("pending", key(id))
+            return
+        }
         var saved = try decoder.decode(StoredChat.self, from: bytes)
         if saved.state == "read" || saved.state == "delivered"
             || (state != "delivered" && ["failed", "expired", "cancelled"].contains(saved.state))
@@ -465,5 +469,10 @@ final class MessageJournal {
         try vault.transaction {
             for id in ids { try vault.remove("sealed-delivery-receipt", key(id)) }
         }
+    }
+
+    @discardableResult
+    func deleteConversation(peer: UUID, removeContact: Bool = true) throws -> MessageRequests.DeletedConversation {
+        try MessageRequests.deleteConversation(vault, peer: peer, removeContact: removeContact)
     }
 }

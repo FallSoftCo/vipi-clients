@@ -57,6 +57,8 @@ internal fun FriendConversationRow(
     photoOwner: UUID?,
     photoRepository: AttachmentRepository?,
     blocked: Boolean,
+    isMessageRequest: Boolean = false,
+    onAcceptRequest: (() -> Unit)? = null,
     highlighted: Boolean,
     isScrolling: Boolean,
     translation: ConversationTranslation?,
@@ -125,35 +127,39 @@ internal fun FriendConversationRow(
                 Unit
             }
             val footer: @Composable () -> Unit = {
-                ActionFooter(
-                    id = item.id.toString(),
-                    outgoing = item.outgoing,
-                    open = menu,
-                    openChange = { menu = it },
-                    actions = gestures.actions,
-                    reactions = reactions,
-                    me = requireNotNull(chat.profile).id,
-                    author = author,
-                    copyText = item.text,
-                    report =
-                        if (!item.outgoing && item.state != "imported") {
-                            { onReportMessage(item) }
-                        } else null,
-                    reply = quote,
-                    react = { emoji ->
-                        scope.launch {
-                            try {
-                                chat.react(peer, item.id, sender, emoji)
-                                chat.synchronize()
-                            } catch (cancel: CancellationException) {
-                                throw cancel
-                            } catch (_: Exception) {
-                                onError(context.getString(R.string.message_react_unavailable))
-                            }
-                        }
-                    },
-                ) {
+                if (isMessageRequest) {
                     ChatMessageMetadata(item, locale)
+                } else {
+                    ActionFooter(
+                        id = item.id.toString(),
+                        outgoing = item.outgoing,
+                        open = menu,
+                        openChange = { menu = it },
+                        actions = gestures.actions,
+                        reactions = reactions,
+                        me = requireNotNull(chat.profile).id,
+                        author = author,
+                        copyText = item.text,
+                        report =
+                            if (!item.outgoing && item.state != "imported") {
+                                { onReportMessage(item) }
+                            } else null,
+                        reply = quote,
+                        react = { emoji ->
+                            scope.launch {
+                                try {
+                                    chat.react(peer, item.id, sender, emoji)
+                                    chat.synchronize()
+                                } catch (cancel: CancellationException) {
+                                    throw cancel
+                                } catch (_: Exception) {
+                                    onError(context.getString(R.string.message_react_unavailable))
+                                }
+                            }
+                        },
+                    ) {
+                        ChatMessageMetadata(item, locale)
+                    }
                 }
             }
             LaunchedEffect(isScrolling) {
@@ -166,14 +172,18 @@ internal fun FriendConversationRow(
                 item.outgoing,
                 bubbleModifier =
                     Modifier.registerBubblePlayback(gestures, item.id.toString())
-                        .messageSwipes(
-                            gestures,
-                            item.id.toString(),
-                            outgoing = item.outgoing,
-                            quote,
-                        ) {
-                            menu = true
-                        }
+                        .then(
+                            if (isMessageRequest) Modifier
+                            else
+                                Modifier.messageSwipes(
+                                    gestures,
+                                    item.id.toString(),
+                                    outgoing = item.outgoing,
+                                    quote,
+                                ) {
+                                    menu = true
+                                }
+                        )
                         .testTag("message-row-${item.id}"),
                 highlighted = highlighted,
                 topOuterBadge =
@@ -217,7 +227,9 @@ internal fun FriendConversationRow(
                             }
                         },
                     body = {
-                        item.features.preview?.let { SnapshotCard(it) }
+                        item.features.preview?.let {
+                            SnapshotCard(it, showThumbnail = !isMessageRequest)
+                        }
                         val status = deliveryLabel(item.state, item.outgoing)
                         val accessible =
                             MessageTimelineMetadata.exactTime(item.createdAt, locale) +
@@ -245,8 +257,13 @@ internal fun FriendConversationRow(
                         if (photoRepository != null && item.attachments.isNotEmpty()) {
                             Column {
                                 for (attachment in item.attachments) {
-                                    key(chat, photoOwner, peer, attachment.id) {
-                                        if (
+                                    key(chat, photoOwner, peer, attachment.id, isMessageRequest) {
+                                        if (isMessageRequest) {
+                                            MessageRequestMediaPlaceholder(
+                                                kind = attachment.kind,
+                                                onAccept = onAcceptRequest,
+                                            )
+                                        } else if (
                                             attachment.kind in
                                                 setOf(AttachmentKind.VIDEO, AttachmentKind.VOICE)
                                         ) {

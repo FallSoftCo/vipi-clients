@@ -96,6 +96,18 @@ internal class ConversationTranslations(
         if (activeConversation == ref) refresh()
     }
 
+    fun forgetConversation(ref: ConversationRef, removedTexts: Map<String, String>) {
+        val removedLanguage = conversationLanguages.remove(ref.storageKey) != null
+        val owners = synchronized(translationOwners) { translationOwners.values.toList() }
+        for (owner in owners) {
+            owner.forgetMessages(removedTexts)
+        }
+        if (removedLanguage) {
+            translationGeneration++
+            if (activeConversation == ref) refresh()
+        }
+    }
+
     /**
      * Language-pair owners are shared across conversations. An override is conversation state; the
      * expensive local translator and encrypted result cache depend only on source, target and

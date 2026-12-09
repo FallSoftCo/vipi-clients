@@ -122,6 +122,12 @@ extension ChatSession {
                                 received.features?.reaction == nil && (inserted || notificationArrival)
                             {
                                 activity?.event(.typing(outcome.sender, false))
+                                if let vault, !acceptedPeers.contains(outcome.sender),
+                                    !blockedPeers.contains(outcome.sender),
+                                    (try? MessageRequests.isMessageRequest(vault, peer: outcome.sender)) == true
+                                {
+                                    pendingRequestPeers.insert(outcome.sender)
+                                }
                                 messageCommitted(
                                     .init(id: item.id.uuidString, text: received.text, peer: outcome.sender))
                                 offerPreview(id: item.id, peer: outcome.sender, text: received.text)
@@ -172,6 +178,7 @@ extension ChatSession {
                                 try core.journal.removeSealedDeliveryReceipts(ids)
                                 continue
                             }
+                            if !isTrustedLive(peer) { continue }
                             do {
                                 if let routed = try core.queueSealedReceipt(
                                     ids: ids, kind: "delivery", peer: peer, now: now)
@@ -201,6 +208,14 @@ extension ChatSession {
                         if blockedPeers.contains(draft.recipient) || changedIdentities.contains(draft.recipient) {
                             continue
                         }
+                        let stillQueued =
+                            (try? vault?.transaction {
+                                guard let bytes = try vault?.get("draft", draft.id.uuidString.lowercased()),
+                                    let current = try? JSONDecoder().decode(DraftChat.self, from: bytes)
+                                else { return false }
+                                return current.state == "queued"
+                            }) == true
+                        guard stillQueued else { continue }
                         _ = try core.queue(
                             id: draft.id, peer: draft.recipient, text: draft.text, createdAt: draft.createdAt, now: now,
                             attachments: draft.attachments ?? [], features: draft.features,
@@ -218,6 +233,7 @@ extension ChatSession {
                         if blockedPeers.contains(envelope.recipient) || changedIdentities.contains(envelope.recipient) {
                             continue
                         }
+                        guard try core.journal.outgoing(envelope.id) != nil else { continue }
                         let routed = try core.queue(
                             id: envelope.id, peer: envelope.recipient, text: saved.text, createdAt: envelope.createdAt,
                             now: now, attachments: saved.attachments ?? [], features: saved.features,

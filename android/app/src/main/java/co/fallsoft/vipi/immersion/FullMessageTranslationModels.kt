@@ -1,12 +1,15 @@
 package co.fallsoft.vipi.immersion
 
 import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.readings.FullMessageReadingFailure
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
 import java.security.MessageDigest
 import java.util.UUID
+import javax.crypto.Mac
+import javax.crypto.spec.SecretKeySpec
 import kotlinx.coroutines.tasks.await
 import org.json.JSONArray
 import org.json.JSONObject
@@ -240,6 +243,138 @@ internal class FullMessageTranslationStore(private val vault: MessageVault) {
     fun saveInputLanguage(key: String, language: String?) = vault.transaction {
         if (language == null) vault.remove("message-input-language", key)
         else vault.put("message-input-language", key, language.toByteArray(Charsets.UTF_8))
+    }
+
+    companion object {
+        fun purgeMessagesInTransaction(vault: VaultStore, removedTexts: Map<String, String>) {
+            if (removedTexts.isEmpty()) return
+            val idsByText = mutableMapOf<String, MutableList<String>>()
+            val idsByHash = mutableMapOf<String, MutableList<String>>()
+            for ((id, text) in removedTexts) {
+                idsByText.getOrPut(text) { mutableListOf() } += id
+                idsByHash.getOrPut(WordMessagePlan.hash(text)) { mutableListOf() } += id
+            }
+            val observedPairs = linkedSetOf<Pair<String, String>>()
+            for (namespace in listOf("incremental-message", "full-message-review")) {
+                val mode =
+                    if (namespace == "full-message-review") ImmersionMode.FULL_MESSAGES
+                    else ImmersionMode.NEW_WORD
+                for (cacheKey in vault.ids(namespace)) {
+                    val json =
+                        vault.get(namespace, cacheKey)?.let {
+                            runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
+                        } ?: continue
+                    val original = json.optString("original")
+                    val candidateIds = idsByText[original] ?: continue
+                    val source = json.optString("meaning_language")
+                    val target = json.optString("practice_language")
+                    val input = json.optString("input_language").takeIf { it.isNotEmpty() }
+                    if (source.isEmpty() || target.isEmpty()) continue
+                    val matches = candidateIds.any { id ->
+                        cacheKey ==
+                            FullMessageTranslation.key(id, original, source, target, mode) ||
+                            (input != null &&
+                                cacheKey ==
+                                    FullMessageTranslation.key(
+                                        id,
+                                        original,
+                                        source,
+                                        target,
+                                        mode,
+                                        input,
+                                    )) ||
+                            cacheKey ==
+                                FullMessageTranslation.key(
+                                    id,
+                                    original,
+                                    source,
+                                    target,
+                                    mode,
+                                    source,
+                                ) ||
+                            cacheKey ==
+                                FullMessageTranslation.key(
+                                    id,
+                                    original,
+                                    source,
+                                    target,
+                                    mode,
+                                    target,
+                                )
+                    }
+                    if (matches) {
+                        vault.remove(namespace, cacheKey)
+                        observedPairs += source to target
+                    }
+                }
+            }
+            val indexSecret = vault.get("word-index", "key-v1")
+            for (planKey in vault.ids("word-message-plan")) {
+                val json =
+                    vault.get("word-message-plan", planKey)?.let {
+                        runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
+                    } ?: continue
+                val hash = json.optString("original_hash")
+                val candidateIds = idsByHash[hash] ?: continue
+                val source = json.optString("meaning_language")
+                val target = json.optString("target")
+                val input = json.optString("input").takeIf { it.isNotEmpty() }
+                if (source.isEmpty() || target.isEmpty()) continue
+                val matches = candidateIds.any { id ->
+                    planKey == computePlanKey(indexSecret, id, hash, source, target, null) ||
+                        (input != null &&
+                            planKey ==
+                                computePlanKey(indexSecret, id, hash, source, target, input)) ||
+                        planKey == computePlanKey(indexSecret, id, hash, source, target, source) ||
+                        planKey == computePlanKey(indexSecret, id, hash, source, target, target)
+                }
+                if (matches) {
+                    vault.remove("word-message-plan", planKey)
+                    observedPairs += source to target
+                }
+            }
+            val existingOverrides = vault.ids("message-input-language").toSet()
+            if (existingOverrides.isNotEmpty()) {
+                val pairs = buildSet {
+                    addAll(observedPairs)
+                    for (src in translationCodes) {
+                        for (dst in translationCodes) {
+                            if (src != dst) add(src to dst)
+                        }
+                    }
+                }
+                for ((id, text) in removedTexts) {
+                    for ((src, dst) in pairs) {
+                        val oKey = FullMessageTranslation.overrideKey(id, text, src, dst)
+                        if (oKey in existingOverrides) vault.remove("message-input-language", oKey)
+                    }
+                }
+            }
+        }
+
+        private fun computePlanKey(
+            secret: ByteArray?,
+            id: String,
+            textHash: String,
+            source: String,
+            target: String,
+            inputLanguage: String?,
+        ): String {
+            val value = buildList {
+                add(id)
+                add(textHash)
+                add(source)
+                add(target)
+                if (inputLanguage != null) add(inputLanguage)
+            }
+                .joinToString("\u0000")
+            val plain = "word-message-plan-v1\u0000$value"
+            if (secret == null) return plain
+            return Mac.getInstance("HmacSHA256").run {
+                init(SecretKeySpec(secret, "HmacSHA256"))
+                doFinal(plain.toByteArray(Charsets.UTF_8)).joinToString("") { "%02x".format(it) }
+            }
+        }
     }
 }
 

@@ -92,6 +92,7 @@ struct ReceivedPhotoQualification: View {
             try receivingVault.put(
                 "contact", sender.uuidString.lowercased(),
                 JSONEncoder().encode(ChatProfile(id: sender, username: "photo_sender", display_name: "Alex")))
+            try MessageRequests.markAcceptedInTransaction(receivingVault, peer: sender)
         }
         // Model an offline re-open using only the original received ciphertext.
         let sourceCiphertext = from.ciphertext(attachment.original)

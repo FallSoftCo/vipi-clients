@@ -610,6 +610,32 @@ internal class ConversationTranslation(
         return task.await()
     }
 
+    fun forgetMessages(removedTexts: Map<String, String>) {
+        if (removedTexts.isEmpty()) return
+        synchronized(lock) {
+            if (closed) return
+            val candidateKeys = linkedSetOf<String>()
+            for ((id, text) in removedTexts) {
+                durablePending.remove(id)
+                inputLanguageOverrides.remove(overrideKey(id, text))
+                for (inputOverride in listOf(null, source, target)) {
+                    candidateKeys +=
+                        FullMessageTranslation.key(id, text, source, target, mode, inputOverride)
+                }
+            }
+            for (cacheKey in candidateKeys) {
+                tasks.remove(cacheKey)?.cancel()
+                completed.remove(cacheKey)?.let { completedBytes -= retainedBytes(it) }
+                states.remove(cacheKey)
+                stateOrder.remove(cacheKey)
+                visible.remove(cacheKey)
+                foreground.remove(cacheKey)
+            }
+            if (durableInFlight in removedTexts.keys) durableGeneration++
+            overrideRevision++
+        }
+    }
+
     override fun close() {
         synchronized(lock) {
             if (closed) return
