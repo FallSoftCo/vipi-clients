@@ -121,6 +121,7 @@ struct ReplyNotificationInvitation: View {
     let notify: () -> Void
     let dismiss: () -> Void
     @Environment(\.dynamicTypeSize) private var textSize
+    @Environment(\.colorScheme) private var colorScheme
 
     private var headingText: String? {
         guard let prompt else { return nil }
@@ -168,9 +169,10 @@ struct ReplyNotificationInvitation: View {
     }
 
     var body: some View {
+        let shadowOpacity = colorScheme == .dark ? 0.2 : 0.07
         let actions =
             textSize.isAccessibilitySize
-            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 16))
+            ? AnyLayout(VStackLayout(alignment: .leading, spacing: 2)) : AnyLayout(HStackLayout(spacing: 12))
         HStack(alignment: .top, spacing: 12) {
             if !textSize.isAccessibilitySize {
                 Image(systemName: "bell.badge.fill")
@@ -181,7 +183,7 @@ struct ReplyNotificationInvitation: View {
                     .padding(.top, 1)
                     .accessibilityHidden(true)
             }
-            VStack(alignment: .leading, spacing: 2) {
+            VStack(alignment: .leading, spacing: 4) {
                 if let headingText {
                     Text(headingText)
                         .foregroundStyle(VipiDesign.ink)
@@ -203,26 +205,37 @@ struct ReplyNotificationInvitation: View {
                             .font(.subheadline.weight(.semibold))
                             .foregroundStyle(VipiDesign.highlight)
                             .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 7)
+                            .background(VipiDesign.highlight.opacity(0.14), in: Capsule())
                             .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
-                    .disabled(busy).accessibilityIdentifier("reply-notification-enable")
+                    .buttonStyle(.plain)
+                    .disabled(busy)
+                    .opacity(busy ? 0.6 : 1)
+                    .accessibilityIdentifier("reply-notification-enable")
                     Button(action: dismiss) {
                         Text("Not now")
-                            .font(.subheadline)
+                            .font(.subheadline.weight(.medium))
                             .foregroundStyle(VipiDesign.secondary)
                             .fixedSize(horizontal: false, vertical: true)
+                            .padding(.horizontal, 6)
                             .frame(minHeight: 44, alignment: .leading)
+                            .contentShape(Rectangle())
                     }
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("reply-notification-defer")
                 }
             }
             Spacer(minLength: 0)
         }
-        .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 2)
+        .padding(.horizontal, 14).padding(.top, 12).padding(.bottom, 6)
         .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
         .overlay(
-            RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.highlight.opacity(0.24), lineWidth: 1)
+            RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
         )
+        .shadow(color: VipiLightBubbleDepth.shadowColor.opacity(shadowOpacity), radius: 6, y: 2)
         .padding(.horizontal, 14).padding(.top, 8)
         .accessibilityElement(children: .contain)
         .accessibilityIdentifier("reply-notification-invitation")

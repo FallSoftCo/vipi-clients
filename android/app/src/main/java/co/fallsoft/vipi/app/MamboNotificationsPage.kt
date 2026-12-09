@@ -29,6 +29,7 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.NotificationsActive
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -340,6 +341,10 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
                     )
                     finishWithPreference()
                 },
+                colors =
+                    ButtonDefaults.textButtonColors(
+                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                    ),
                 modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-start"),
             ) {
                 Text(

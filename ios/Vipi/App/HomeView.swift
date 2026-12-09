@@ -169,7 +169,7 @@ struct HomeView: View {
                         }
                         let conversations = inbox
                         if let chat, !conversations.isEmpty {
-                            if !chat.showingFundingSurvey,
+                            if !chat.showingFundingSurvey, requests.isEmpty,
                                 NotificationPromptCoordinator.shared.shouldShowPopulatedInbox(
                                     signedInReady: canPromptForNotifications, hasConversations: true,
                                     notifications: PushNotifications.shared)

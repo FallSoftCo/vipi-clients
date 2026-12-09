@@ -331,7 +331,8 @@ struct OnboardingView: View {
                 }
                 .accessibilityIdentifier("mambo-notification-settings")
                 Button("Not now") { finishNotifications(skipped: true) }
-                    .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
+                    .font(.body.weight(.medium)).foregroundStyle(VipiDesign.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("mambo-start")
             } else {
                 Button {
@@ -353,7 +354,8 @@ struct OnboardingView: View {
                 .disabled(notifications.busy)
                 .accessibilityIdentifier("mambo-enable-notifications")
                 Button("Not now") { finishNotifications(skipped: true) }
-                    .font(.body.weight(.medium)).frame(maxWidth: .infinity, minHeight: 48)
+                    .font(.body.weight(.medium)).foregroundStyle(VipiDesign.secondary)
+                    .frame(maxWidth: .infinity, minHeight: 48)
                     .accessibilityIdentifier("mambo-start")
             }
         }
