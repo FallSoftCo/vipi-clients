@@ -8,7 +8,7 @@ import {
   localeUrls,
   pathForPair,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=3c7506e857f1';
+} from './demo-conversation.js?v=b602f70a7525';
 import { initializeWaitlist } from './waitlist.js?v=479ccfe41269';
 
 function escapeHtml(text) {

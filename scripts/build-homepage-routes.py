@@ -10,6 +10,7 @@ ROOT = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(ROOT / "scripts"))
 from i18n.any_pair import ANY_PAIR_UI
 from i18n.availability import ANDROID_ONLY_TITLE, AVAILABILITY_UI
+from i18n.name_origin import NAME_ORIGIN_COPY
 from i18n.roles import ROLE_LABELS
 
 # Release switches:
@@ -577,6 +578,7 @@ EN_DEFAULT_UI = {
         "that assists you while you’re in the middle of a real task, rather than pulling you out "
         "into separate exercises."
     ),
+    "inspirationP3": NAME_ORIGIN_COPY["en"],
     "waitlistTitle": "Get an email when Vipi launches",
     "emailLabel": "Email",
     "consent": "Send me the launch email and early-access details. Unsubscribe anytime.",
@@ -1357,6 +1359,7 @@ def render_target_page(active_lang, is_root=False):
             that assists you while you’re in the middle of a real task, rather than pulling you out
             into separate exercises.</p
           >
+          <p data-i18n="inspirationP3">{esc(EN_DEFAULT_UI["inspirationP3"])}</p>
           <ul class="inspiration-links">
             <li
               ><a href="https://doi.org/10.1017/S0261444822000507"
@@ -1407,6 +1410,7 @@ def ui_for_source(src):
     if code in FULL_LOCALES:
         ui = dict(FULL_LOCALES[code])
         ui.update(avail)
+        ui["inspirationP3"] = NAME_ORIGIN_COPY.get(code, NAME_ORIGIN_COPY["en"])
         if is_waitlist_mode():
             ui["cta"] = FULL_LOCALES[code]["cta"]
         ui["navJoin"] = ui["cta"]
@@ -1470,6 +1474,7 @@ def ui_for_source(src):
         "inspirationTitle": "What inspired Vipi",
         "inspirationP1": "Research on second-language acquisition finds that people pick up vocabulary naturally when they read or listen for meaning and encounter words repeatedly in context.",
         "inspirationP2": "Vipi also draws on Doug Engelbart’s 1962 idea of augmenting human intellect: software that assists you while you’re in the middle of a real task.",
+        "inspirationP3": NAME_ORIGIN_COPY.get(code, NAME_ORIGIN_COPY["en"]),
         "waitlistTitle": "Get an email when Vipi launches",
         "waitlistIntro": "Join the launch list for iPhone and Android. Learn English with friends, for free.",
         "emailLabel": "Email",
@@ -1972,6 +1977,7 @@ def render_english_from_page(src):
         <div class="inspiration-copy">
           <p data-i18n="inspirationP1">{esc(ui["inspirationP1"])}</p>
           <p data-i18n="inspirationP2">{esc(ui["inspirationP2"])}</p>
+          <p data-i18n="inspirationP3">{esc(ui["inspirationP3"])}</p>
           <ul class="inspiration-links">
             <li
               ><a href="https://doi.org/10.1017/S0261444822000507"
