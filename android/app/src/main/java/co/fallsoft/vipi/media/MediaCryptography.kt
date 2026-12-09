@@ -281,14 +281,15 @@ internal object MediaCryptography {
 
     /**
      * The only clear bytes used for display live behind an unlinked descriptor. The reader is
-     * invoked only after the GCM tag and manifest digest match.
+     * invoked only after the GCM tag and manifest digest match, receiving the open descriptor
+     * directly so hardened/OEM SELinux policies never see a `/proc/self/fd` path re-open.
      */
     fun <T> readOriginal(
         source: File,
         scratch: File,
         manifest: AttachmentManifest,
         checkCancelled: () -> Unit,
-        read: (File) -> T,
+        read: (android.os.ParcelFileDescriptor) -> T,
     ): T {
         val temporary = File.createTempFile("photo-view-", ".private", scratch)
         try {
@@ -298,18 +299,19 @@ internal object MediaCryptography {
                 )
                 .use { fd ->
                     check(temporary.delete())
-                    val privateFile = File("/proc/self/fd/${fd.fd}")
-                    privateFile.outputStream().use {
+                    android.os.ParcelFileDescriptor.AutoCloseOutputStream(fd.dup()).use { output ->
                         decrypt(
                             source,
-                            it,
+                            output,
                             manifest.key,
                             manifest.id,
                             manifest.original,
                             checkCancelled,
                         )
+                        output.flush()
                     }
-                    return read(privateFile)
+                    Os.lseek(fd.fileDescriptor, 0L, OsConstants.SEEK_SET)
+                    return read(fd)
                 }
         } finally {
             temporary.delete()

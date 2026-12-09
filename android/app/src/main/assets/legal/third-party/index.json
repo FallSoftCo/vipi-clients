@@ -115,6 +115,132 @@
       ]
     },
     {
+      "coordinate": "androidx.camera.featurecombinationquery:featurecombinationquery:1.6.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "2321cfd29678e3128284d1622bb6b06e0fecd2c2e69140471ab00e8616e622c2",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/camera/featurecombinationquery/featurecombinationquery/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.camera.viewfinder:viewfinder-compose:1.6.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "99380a2f0060dc8ea4964cee031da652392c72b4fe9afdc9f8e63edeaddb5bec",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/camera/viewfinder/viewfinder-compose/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.camera.viewfinder:viewfinder-core:1.6.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "e5271d1afa8062794464655e5031fb2532275b4a7d65648a6354a8a6b958550d",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/camera/viewfinder/viewfinder-core/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.camera:camera-camera2-pipe:1.6.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "b357bd94fd4273ff88f453f7e712a22e100adc932324fc6b51fbe9ef9cf45515",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/camera/camera-camera2-pipe/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.camera:camera-camera2:1.6.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "5a55014ed96feda81a37799faf9f96150025a4434699d55caa1cdebf2ae07e20",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/camera/camera-camera2/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.camera:camera-compose:1.6.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "575f20d727fd25a41d984bff6ae1f5855ffb2262cfc089e06d32639c17e07654",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/camera/camera-compose/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.camera:camera-core:1.6.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "ebd66f090414f4c12f23a55b5023aeee1b096da8a06c02a0b6fb3520c4ddadf6",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/camera/camera-core/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.camera:camera-lifecycle:1.6.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "b7b701a3c6838bc7c4acd1372140e889fdf9681bf833ebfc638fdbe28ed5fa32",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/camera/camera-lifecycle/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.camera:camera-video:1.6.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "dee568da7d1ce009506a538b2916cce6f23473a835b0aeb4e8193483ff1174d0",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/camera/camera-video/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
       "coordinate": "androidx.collection:collection-jvm:1.6.0",
       "classifier": null,
       "type": "jar",
@@ -409,6 +535,20 @@
       "notices": []
     },
     {
+      "coordinate": "androidx.core:core-backported-fixes:1.0.0",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "874722634db5f60745ab2f64d734dd81d3ee4eb71f175263e6565dabea54713d",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/core/core-backported-fixes/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
       "coordinate": "androidx.core:core-ktx:1.19.0",
       "classifier": null,
       "type": "aar",
@@ -570,6 +710,20 @@
       "notices": [
         {
           "original_path": "META-INF/androidx/emoji2/emoji2/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
+    },
+    {
+      "coordinate": "androidx.exifinterface:exifinterface:1.4.2",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "6bb2b68682a2023c55f35f941444ffea0157947b061e4fd7606ba935e2e77425",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/exifinterface/exifinterface/LICENSE.txt",
           "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
           "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
           "bytes": 10175
@@ -871,6 +1025,27 @@
       "notices": []
     },
     {
+      "coordinate": "androidx.media3:media3-common:1.9.0",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "714114bf8a56fe44f0f78b499ae7ea3bed52391313794c8abdc1b687700d42aa",
+      "notices": []
+    },
+    {
+      "coordinate": "androidx.media3:media3-container:1.9.0",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "f73cea4fe8a2bf9eb6462bfb7a547d1aaf55395d0007eed6fadb129b56927c0d",
+      "notices": []
+    },
+    {
+      "coordinate": "androidx.media3:media3-muxer:1.9.0",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "452b182d84cfe20d1154d999107b9aac7c218ad8ee208d35d067916a92a02031",
+      "notices": []
+    },
+    {
       "coordinate": "androidx.navigationevent:navigationevent-android:1.1.0",
       "classifier": null,
       "type": "aar",
@@ -1032,18 +1207,32 @@
       "notices": []
     },
     {
-      "coordinate": "androidx.tracing:tracing-ktx:1.2.0",
+      "coordinate": "androidx.tracing:tracing-android:1.3.0",
       "classifier": null,
       "type": "aar",
-      "artifact_sha256": "c33f9cbd931e6190ca38aa09bf8a7a8a19391d4b0fb7a7605a6b59f2d42580d1",
-      "notices": []
+      "artifact_sha256": "f59782bbe3470a6b0c531cef262dd1fc9d9a0233490bb5e6d553e1fe6a1816b2",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/tracing/tracing/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
     },
     {
-      "coordinate": "androidx.tracing:tracing:1.2.0",
+      "coordinate": "androidx.tracing:tracing-ktx:1.3.0",
       "classifier": null,
       "type": "aar",
-      "artifact_sha256": "6faa90390d1fdbf0adb9a99bf99de67b94c6c6f35aea9510593a9d17973736a2",
-      "notices": []
+      "artifact_sha256": "7df502d572295cf23c6da4a38b3f199a4794dfcd947780cd36110eea407a0a4d",
+      "notices": [
+        {
+          "original_path": "META-INF/androidx/tracing/tracing-ktx/LICENSE.txt",
+          "asset": "legal/third-party/texts/809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0.txt",
+          "sha256": "809fa1ed21450f59827d1e9aec720bbc4b687434fa22283c6cb5dd82a47ab9c0",
+          "bytes": 10175
+        }
+      ]
     },
     {
       "coordinate": "androidx.vectordrawable:vectordrawable-animated:1.1.0",
@@ -1371,10 +1560,31 @@
       ]
     },
     {
-      "coordinate": "com.google.errorprone:error_prone_annotations:2.26.0",
+      "coordinate": "com.google.auto.value:auto-value-annotations:1.6.3",
       "classifier": null,
       "type": "jar",
-      "artifact_sha256": "53cdfc0beb2d766fe03b78f0b11d020554cd419879d20380c38fa1dcf2ba1b50",
+      "artifact_sha256": "0e951fee8c31f60270bc46553a8586001b7b93dbb12aec06373aa99a150392c0",
+      "notices": []
+    },
+    {
+      "coordinate": "com.google.code.findbugs:jsr305:3.0.2",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "766ad2a0783f2687962c8ad74ceecc38a28b9f72a2d085ee438b7813e928d0c7",
+      "notices": []
+    },
+    {
+      "coordinate": "com.google.dagger:dagger:2.59",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "94d5b23812cc12fa903c9ac4a42978e7e7b2622e6b51c17f8b12037ceece43cd",
+      "notices": []
+    },
+    {
+      "coordinate": "com.google.errorprone:error_prone_annotations:2.28.0",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "f3fc8a3a0a4020706a373b00e7f57c2512dd26d1f83d28c7d38768f8682b231e",
       "notices": []
     },
     {
@@ -1537,10 +1747,31 @@
       ]
     },
     {
-      "coordinate": "com.google.guava:listenablefuture:1.0",
+      "coordinate": "com.google.guava:failureaccess:1.0.2",
       "classifier": null,
       "type": "jar",
-      "artifact_sha256": "e4ad7607e5c0477c6f890ef26a49cb8d1bb4dffb650bab4502afee64644e3069",
+      "artifact_sha256": "8a8f81cf9b359e3f6dfa691a1e776985c061ef2f223c9b2c80753e1b458e8064",
+      "notices": []
+    },
+    {
+      "coordinate": "com.google.guava:guava:33.3.1-android",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "2c3e41d1b380f2044d257947a3aa82dabf3ae4b978622745254aa18b6cf89ab0",
+      "notices": []
+    },
+    {
+      "coordinate": "com.google.guava:listenablefuture:9999.0-empty-to-avoid-conflict-with-guava",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "b372a037d4230aa57fbeffdef30fd6123f9c0c2db85d0aced00c91b974f33f99",
+      "notices": []
+    },
+    {
+      "coordinate": "com.google.j2objc:j2objc-annotations:3.0.0",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "88241573467ddca44ffd4d74aa04c2bbfd11bf7c17e0c342c94c9de7a70a7c64",
       "notices": []
     },
     {
@@ -1666,11 +1897,45 @@
       "notices": []
     },
     {
+      "coordinate": "jakarta.inject:jakarta.inject-api:2.0.1",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "f7dc98062fccf14126abb751b64fab12c312566e8cbdc8483598bffcea93af7c",
+      "notices": [
+        {
+          "original_path": "META-INF/LICENSE.txt",
+          "asset": "legal/third-party/texts/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+          "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+          "bytes": 11358
+        },
+        {
+          "original_path": "META-INF/NOTICE.md",
+          "asset": "legal/third-party/texts/992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540.txt",
+          "sha256": "992ed62dd3ee17d73ce6a4a5e02dd0fed9eb326bf386aa5304e6a512214df540",
+          "bytes": 1074
+        }
+      ]
+    },
+    {
       "coordinate": "javax.inject:javax.inject:1",
       "classifier": null,
       "type": "jar",
       "artifact_sha256": "91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff",
       "notices": []
+    },
+    {
+      "coordinate": "org.checkerframework:checker-qual:3.43.0",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "3fbc2e98f05854c3df16df9abaa955b91b15b3ecac33623208ed6424640ef0f6",
+      "notices": [
+        {
+          "original_path": "META-INF/LICENSE.txt",
+          "asset": "legal/third-party/texts/e90eaa08dea089df10f2bf7f9dba63a5f6237c01562c4741e2e86773e78582d5.txt",
+          "sha256": "e90eaa08dea089df10f2bf7f9dba63a5f6237c01562c4741e2e86773e78582d5",
+          "bytes": 1126
+        }
+      ]
     },
     {
       "coordinate": "org.jetbrains.kotlin:kotlin-android-extensions-runtime:1.9.22",
@@ -1705,6 +1970,13 @@
       "classifier": null,
       "type": "jar",
       "artifact_sha256": "ccb14ff83fabcb11458b798dbc9824748ccdffeec79c9aba789e6ed1cda86b1c",
+      "notices": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:atomicfu-jvm:0.28.0",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "39576ec46b83412ff7a2909d24cccbba90400e91f9aa67b250309bc0872ecf52",
       "notices": []
     },
     {

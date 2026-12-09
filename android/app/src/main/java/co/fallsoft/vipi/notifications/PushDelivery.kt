@@ -39,7 +39,8 @@ import kotlinx.coroutines.withTimeoutOrNull
  * displays plaintext on a locked screen or while the app process is in the foreground.
  */
 internal object PushDelivery {
-    const val CHANNEL = "vipi_messages"
+    const val CHANNEL = "vipi_messages_alerts"
+    const val LEGACY_CHANNEL = "vipi_messages"
     const val ACTION = "co.fallsoft.vipi.OPEN_INBOX"
     private const val INBOX_WORK = "vipi-inbox"
     private const val REGISTER_WORK = "vipi-push-registration"
@@ -235,7 +236,7 @@ internal object PushDelivery {
                     )
                     .setContentIntent(pending)
                     .setAutoCancel(true)
-                    .setOnlyAlertOnce(true)
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
                     .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
                     .setCategory(NotificationCompat.CATEGORY_MESSAGE)
             if (body != null && peer != null)

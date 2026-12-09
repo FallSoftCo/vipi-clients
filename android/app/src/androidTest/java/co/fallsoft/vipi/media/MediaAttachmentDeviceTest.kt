@@ -260,10 +260,14 @@ class MediaAttachmentDeviceTest {
             fun assertCiphertextOnly() =
                 assertEquals(listOf(ciphertext.name), directory.list().orEmpty().toList())
             var decoderCalls = 0
-            fun decode(file: File) {
+            fun decode(fd: android.os.ParcelFileDescriptor) {
                 decoderCalls++
                 assertCiphertextOnly()
-                assertArrayEquals(bytes, file.readBytes())
+                val actual =
+                    android.os.ParcelFileDescriptor.AutoCloseInputStream(fd.dup()).use {
+                        it.readBytes()
+                    }
+                assertArrayEquals(bytes, actual)
             }
             reject {
                 MediaCryptography.readOriginal(

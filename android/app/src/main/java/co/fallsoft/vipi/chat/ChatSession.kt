@@ -519,6 +519,12 @@ internal class ChatSession(
         repository: AttachmentRepository,
     ): Bitmap = openPeerPhoto(peer, manifest, repository)
 
+    suspend fun loadPhotoThumbnail(
+        peer: UUID,
+        manifest: AttachmentManifest,
+        repository: AttachmentRepository,
+    ): Bitmap? = loadPeerPhotoThumbnail(peer, manifest, repository)
+
     suspend fun synchronize() = runSynchronize()
 
     suspend fun registerPush(token: String) = registerDevicePushToken(token)

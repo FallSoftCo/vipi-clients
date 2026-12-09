@@ -82,6 +82,7 @@ internal class SpeechPlayback(
     context: Context,
     private val target: String,
     private val scope: CoroutineScope,
+    private val autoDownloadNeuralVoice: Boolean = true,
 ) : AutoCloseable, ConversationSpeech {
     private val context = context.applicationContext
     private var pair = LocalSpeechPair(context, target, target)
@@ -123,6 +124,15 @@ internal class SpeechPlayback(
     override var error by mutableStateOf<String?>(null)
         private set
 
+    var needsBetterVoice by mutableStateOf(false)
+        private set
+
+    var usingEspeakFallback by mutableStateOf(false)
+        private set
+
+    var autoDownloadRequested by mutableStateOf(false)
+        private set
+
     override var interruption by mutableLongStateOf(0L)
         private set
 
@@ -160,6 +170,19 @@ internal class SpeechPlayback(
         )
     }
 
+    fun reloadVoice(warmups: Map<String, String>) {
+        check(Looper.myLooper() == Looper.getMainLooper())
+        if (closed) return
+        stop()
+        preparation?.cancel()
+        preparation = null
+        ready = false
+        pair.close()
+        WarmTtsPool.clearForRoot(context)
+        pair = LocalSpeechPair(context, target, target)
+        prepare(warmups)
+    }
+
     fun prepare(warmups: Map<String, String>) {
         check(Looper.myLooper() == Looper.getMainLooper())
         if (closed || ready || preparation?.isActive == true) return
@@ -174,7 +197,19 @@ internal class SpeechPlayback(
                 try {
                     withTimeout(120_000) { pair.prepare(warmups) }
                     ready = true
+                    needsBetterVoice = pair.needsBetterVoice
+                    usingEspeakFallback = pair.usingEspeakFallback
                     state = SpeechState.READY
+                    if (
+                        autoDownloadNeuralVoice &&
+                            needsBetterVoice &&
+                            !autoDownloadRequested &&
+                            NeuralVoiceCatalog.forLanguage(target) != null &&
+                            !NeuralVoiceStore.isInstalled(context, target)
+                    ) {
+                        autoDownloadRequested = true
+                        NeuralVoiceStore.startDownload(context, target, allowCellular = true)
+                    }
                     drainPrewarm()
                 } catch (_: TimeoutCancellationException) {
                     error = context.getString(R.string.voices_not_ready)

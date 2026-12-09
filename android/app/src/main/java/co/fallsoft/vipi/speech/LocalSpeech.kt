@@ -46,118 +46,11 @@ data class RenderedSpeech(
 
 internal data class RenderedWave(val speech: RenderedSpeech, val wave: PcmWave)
 
-/**
- * Stateless warm TTS engine & verified-voice registry keyed by cache root so test contexts stay
- * isolated.
- */
-internal object WarmTtsPool {
-    private data class Entry(
-        val tts: TextToSpeech,
-        val ready: CompletableDeferred<Unit>,
-        val selectedVoiceName: String?,
-    )
-
-    private val lock = Any()
-    private val idle = mutableMapOf<Pair<String, String>, Entry>()
-    private val warmedVoices = Collections.newSetFromMap(ConcurrentHashMap<String, Boolean>())
-
-    private fun rootKey(context: Context): String = context.applicationContext.cacheDir.path
-
-    fun isVoiceWarmed(voiceId: String): Boolean = warmedVoices.contains(voiceId)
-
-    fun markVoiceWarmed(voiceId: String) {
-        warmedVoices.add(voiceId)
-    }
-
-    fun acquire(
-        context: Context,
-        language: String,
-    ): Triple<TextToSpeech, CompletableDeferred<Unit>, String?> {
-        val key = rootKey(context) to language
-        synchronized(lock) {
-            idle.remove(key)?.let { entry ->
-                return Triple(entry.tts, entry.ready, entry.selectedVoiceName)
-            }
-        }
-        val ready = CompletableDeferred<Unit>()
-        val tts =
-            TextToSpeech(context.applicationContext) { status ->
-                if (status == TextToSpeech.SUCCESS) ready.complete(Unit)
-                else ready.completeExceptionally(OfflineVoiceUnavailable(language))
-            }
-        return Triple(tts, ready, null)
-    }
-
-    fun release(
-        context: Context,
-        language: String,
-        tts: TextToSpeech,
-        ready: CompletableDeferred<Unit>,
-        selectedVoiceName: String?,
-    ) {
-        val key = rootKey(context) to language
-        tts.setOnUtteranceProgressListener(null)
-        tts.stop()
-        val replaced: Entry?
-        synchronized(lock) {
-            if (idle.size >= 4 && key !in idle) {
-                val oldest = idle.keys.first()
-                replaced = idle.remove(oldest)
-            } else {
-                replaced = idle[key]
-            }
-            idle[key] = Entry(tts, ready, selectedVoiceName)
-        }
-        replaced?.tts?.shutdown()
-    }
-
-    fun clearForRoot(context: Context) {
-        val prefix = rootKey(context)
-        val removed = mutableListOf<Entry>()
-        synchronized(lock) {
-            val it = idle.entries.iterator()
-            while (it.hasNext()) {
-                val next = it.next()
-                if (next.key.first == prefix) {
-                    removed += next.value
-                    it.remove()
-                }
-            }
-        }
-        removed.forEach { entry ->
-            entry.tts.stop()
-            entry.tts.shutdown()
-            entry.ready.cancel()
-        }
-    }
-
-    suspend fun prewarm(context: Context, language: String) {
-        val app = context.applicationContext
-        val key = rootKey(app) to language
-        val alreadyPooled = synchronized(lock) { key in idle }
-        if (alreadyPooled) return
-        var voice: LocalVoice? = null
-        var temp: File? = null
-        try {
-            voice = withContext(Dispatchers.Main.immediate) { LocalVoice(app, language) }
-            val voiceId = voice.select()
-            if (!isVoiceWarmed(voiceId)) {
-                temp =
-                    withContext(Dispatchers.IO) {
-                        File.createTempFile("warm-", ".wav", app.cacheDir)
-                    }
-                voice.render("1", temp)
-                markVoiceWarmed(voiceId)
-            }
-        } catch (_: Exception) {} finally {
-            temp?.delete()
-            voice?.let {
-                withContext(kotlinx.coroutines.NonCancellable + Dispatchers.Main.immediate) {
-                    it.close()
-                }
-            }
-        }
-    }
+internal enum class VoiceQualityTier {
+    GOOGLE_OFFLINE,
+    VIPI_NEURAL,
+    SYSTEM_OTHER,
+    ESPEAK_FALLBACK,
 }
 
 /**
@@ -181,91 +74,211 @@ internal fun practiceVoiceLanguage(locale: Locale): String? {
 class LocalVoice(context: Context, val language: String) : AutoCloseable {
     private val application = context.applicationContext
     private val acquired = WarmTtsPool.acquire(application, language)
-    private val ready = acquired.second
+    private val engineLock = Any()
+    private val fallbackEngines = ArrayDeque(acquired.fallbackEngines)
     private val completions = ConcurrentHashMap<String, CompletableDeferred<Unit>>()
     private val markers = ConcurrentHashMap<String, MutableList<SpeechMark>>()
     private val mutex = Mutex()
-    private val tts = acquired.first
-    private var selectedName: String? = acquired.third
+    private var tts: TextToSpeech = acquired.tts
+    private var ready: CompletableDeferred<Unit> = acquired.ready
+    private var currentEngine: String? = acquired.enginePackage
+    private var reportedDefaultEngine: String? = null
+    private var selectedName: String? = acquired.selectedVoiceName
+    private var neuralVoiceId: String? = null
     private var bundledFallback = false
     private var hadError = false
     @Volatile private var fallbackJob: SwahiliSpeech.Job? = null
     @Volatile private var closed = false
 
+    internal val qualityTier: VoiceQualityTier
+        get() =
+            when {
+                neuralVoiceId != null -> VoiceQualityTier.VIPI_NEURAL
+                bundledFallback -> VoiceQualityTier.ESPEAK_FALLBACK
+                currentEngine == GOOGLE_TTS_ENGINE || reportedDefaultEngine == GOOGLE_TTS_ENGINE ->
+                    VoiceQualityTier.GOOGLE_OFFLINE
+                else -> VoiceQualityTier.SYSTEM_OTHER
+            }
+
+    private val progressListener =
+        object : UtteranceProgressListener() {
+            override fun onStart(id: String) = Unit
+
+            override fun onDone(id: String) {
+                completions.remove(id)?.complete(Unit)
+            }
+
+            @Deprecated("Legacy callback")
+            override fun onError(id: String) {
+                onError(id, TextToSpeech.ERROR)
+            }
+
+            override fun onError(id: String, code: Int) {
+                completions.remove(id)?.completeExceptionally(OfflineVoiceUnavailable(language))
+            }
+
+            override fun onStop(id: String, interrupted: Boolean) {
+                completions.remove(id)?.cancel()
+            }
+
+            override fun onRangeStart(id: String, start: Int, end: Int, frame: Int) {
+                markers[id]?.add(SpeechMark(start, end, frame))
+            }
+        }
+
     init {
-        tts.setOnUtteranceProgressListener(
-            object : UtteranceProgressListener() {
-                override fun onStart(id: String) = Unit
+        tts.setOnUtteranceProgressListener(progressListener)
+    }
 
-                override fun onDone(id: String) {
-                    completions.remove(id)?.complete(Unit)
-                }
+    private fun bestOfflineVoice(engine: TextToSpeech): Voice? {
+        val desired = Locale.forLanguageTag(language)
+        return engine.voices
+            .orEmpty()
+            .filter { it.installedPracticeCode() == language }
+            .sortedWith(
+                compareByDescending<Voice> {
+                        it.locale.toLanguageTag() == desired.toLanguageTag()
+                    }
+                    .thenByDescending { it.quality }
+                    .thenBy { it.name }
+            )
+            .firstOrNull()
+    }
 
-                @Deprecated("Legacy callback")
-                override fun onError(id: String) {
-                    onError(id, TextToSpeech.ERROR)
-                }
-
-                override fun onError(id: String, code: Int) {
-                    completions.remove(id)?.completeExceptionally(OfflineVoiceUnavailable(language))
-                }
-
-                override fun onStop(id: String, interrupted: Boolean) {
-                    completions.remove(id)?.cancel()
-                }
-
-                override fun onRangeStart(id: String, start: Int, end: Int, frame: Int) {
-                    markers[id]?.add(SpeechMark(start, end, frame))
+    private fun switchToEngine(enginePackage: String?) {
+        val nextReady = CompletableDeferred<Unit>()
+        val nextTts =
+            createTextToSpeech(application, enginePackage) { status ->
+                if (status == TextToSpeech.SUCCESS) nextReady.complete(Unit)
+                else nextReady.completeExceptionally(OfflineVoiceUnavailable(language))
+            }
+        nextTts.setOnUtteranceProgressListener(progressListener)
+        val previous: Pair<TextToSpeech, CompletableDeferred<Unit>>? =
+            synchronized(engineLock) {
+                if (closed) null
+                else {
+                    val old = tts to ready
+                    tts = nextTts
+                    ready = nextReady
+                    currentEngine = enginePackage
+                    old
                 }
             }
-        )
+        if (previous == null) {
+            nextTts.setOnUtteranceProgressListener(null)
+            nextTts.stop()
+            nextTts.shutdown()
+            nextReady.cancel()
+            throw kotlinx.coroutines.CancellationException("Voice closed")
+        }
+        previous.first.setOnUtteranceProgressListener(null)
+        previous.first.stop()
+        previous.first.shutdown()
+        previous.second.cancel()
     }
 
     suspend fun select(): String =
         withContext(Dispatchers.Main.immediate) {
             if (closed) throw kotlinx.coroutines.CancellationException("Voice closed")
-            if (bundledFallback) return@withContext SwahiliSpeech.identifier(language)
-            try {
-                withTimeout(15_000) { ready.await() }
-            } catch (error: Exception) {
-                kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                if (language in BundledVoiceData.voices(application))
-                    return@withContext selectBundledFallback()
-                throw error
-            }
-            selectedName?.let {
+            neuralVoiceId?.let {
                 return@withContext it
             }
-            val desired = Locale.forLanguageTag(language)
-            val voice =
-                tts.voices
-                    .orEmpty()
-                    .filter {
-                        it.installedPracticeCode() == language
+            if (bundledFallback) return@withContext SwahiliSpeech.identifier(language)
+            selectedName?.let { name ->
+                withTimeout(15_000) { ready.await() }
+                return@withContext name
+            }
+            var triedNeural = false
+            while (true) {
+                if (closed) throw kotlinx.coroutines.CancellationException("Voice closed")
+                val activeTts = tts
+                val activeReady = ready
+                val activeEngine = currentEngine
+                val timeoutMs = if (fallbackEngines.isNotEmpty()) 6_000L else 15_000L
+                val initOk =
+                    try {
+                        withTimeout(timeoutMs) { activeReady.await() }
+                        true
+                    } catch (error: Exception) {
+                        kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                        false
                     }
-                    .sortedWith(
-                        compareByDescending<Voice> {
-                                it.locale.toLanguageTag() == desired.toLanguageTag()
-                            }
-                            .thenByDescending { it.quality }
-                            .thenBy { it.name }
-                    )
-                    .firstOrNull() ?: return@withContext selectBundledFallback()
-            if (tts.setVoice(voice) == TextToSpeech.ERROR)
-                return@withContext selectBundledFallback()
-            tts.setSpeechRate(1.0f)
-            selectedName = voice.name
-            voice.name
+                if (closed) throw kotlinx.coroutines.CancellationException("Voice closed")
+                val reportedDefault =
+                    if (initOk) runCatching { activeTts.defaultEngine }.getOrNull() else null
+                if (reportedDefault != null) reportedDefaultEngine = reportedDefault
+                val isGoogleEngine =
+                    activeEngine == GOOGLE_TTS_ENGINE ||
+                        (activeEngine == null && reportedDefault == GOOGLE_TTS_ENGINE)
+
+                // Priority 1: Google Speech Services offline voice (Pixel-grade, zero download).
+                if (initOk && isGoogleEngine) {
+                    val voice = bestOfflineVoice(activeTts)
+                    if (voice != null && activeTts.setVoice(voice) != TextToSpeech.ERROR) {
+                        activeTts.setSpeechRate(1.0f)
+                        selectedName = voice.name
+                        return@withContext voice.name
+                    }
+                }
+
+                // Priority 2: Vipi downloaded neural VITS ONNX voice (overrides Samsung/eSpeak).
+                if (!triedNeural && NeuralVoiceStore.isInstalled(application, language)) {
+                    triedNeural = true
+                    trySelectNeuralVoice()?.let {
+                        return@withContext it
+                    }
+                }
+
+                // Priority 3: Non-Google system default engine (e.g. Samsung TTS or custom engine).
+                if (initOk && !isGoogleEngine) {
+                    val voice = bestOfflineVoice(activeTts)
+                    if (voice != null && activeTts.setVoice(voice) != TextToSpeech.ERROR) {
+                        activeTts.setSpeechRate(1.0f)
+                        selectedName = voice.name
+                        return@withContext voice.name
+                    }
+                }
+
+                var switched = false
+                while (fallbackEngines.isNotEmpty()) {
+                    val nextEngine = fallbackEngines.removeFirst()
+                    if (!shouldTryNextTtsEngine(activeEngine, nextEngine, reportedDefault)) continue
+                    switchToEngine(nextEngine)
+                    switched = true
+                    break
+                }
+                if (!switched) return@withContext selectBundledFallback()
+            }
+            @Suppress("UNREACHABLE_CODE")
+            selectBundledFallback()
         }
+
+    private suspend fun trySelectNeuralVoice(): String? {
+        return try {
+            val id = withTimeout(30_000) { NeuralSpeech.prepare(application, language) }
+            if (closed) throw kotlinx.coroutines.CancellationException("Voice closed")
+            neuralVoiceId = id
+            bundledFallback = false
+            id
+        } catch (cancelled: kotlinx.coroutines.CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            null
+        }
+    }
 
     private suspend fun selectBundledFallback(): String {
         if (language !in BundledVoiceData.voices(application))
             throw OfflineVoiceUnavailable(language)
         val identifier = SwahiliSpeech.prepare(application, language)
         if (closed) throw kotlinx.coroutines.CancellationException("Voice closed")
+        neuralVoiceId = null
         bundledFallback = true
         return identifier
     }
+
+    private suspend fun renderNeural(text: String, destination: File): RenderedSpeech =
+        withTimeout(45_000) { NeuralSpeech.render(application, text, destination, language) }
 
     private suspend fun renderBundled(text: String, destination: File): RenderedSpeech {
         val job = SwahiliSpeech.Job()
@@ -286,6 +299,24 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
         mutex.withLock {
             require(text.isNotBlank() && text.length < TextToSpeech.getMaxSpeechInputLength())
             select()
+            if (neuralVoiceId != null) {
+                try {
+                    val speech = renderNeural(text, destination)
+                    val wave = withContext(Dispatchers.IO) { PcmWave.read(destination) }
+                    return@withLock RenderedWave(speech, wave)
+                } catch (error: Exception) {
+                    destination.delete()
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    neuralVoiceId = null
+                    if (language in BundledVoiceData.voices(application)) {
+                        withContext(Dispatchers.Main.immediate) { selectBundledFallback() }
+                        val speech = renderBundled(text, destination)
+                        val wave = withContext(Dispatchers.IO) { PcmWave.read(destination) }
+                        return@withLock RenderedWave(speech, wave)
+                    }
+                    throw error
+                }
+            }
             if (bundledFallback) {
                 val speech = renderBundled(text, destination)
                 val wave = withContext(Dispatchers.IO) { PcmWave.read(destination) }
@@ -350,18 +381,37 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
         }
 
     override fun close() {
-        if (closed) return
-        closed = true
+        val snapshot =
+            synchronized(engineLock) {
+                if (closed) return
+                closed = true
+                Triple(tts, ready, currentEngine)
+            }
+        val (activeTts, activeReady, activeEngine) = snapshot
         fallbackJob?.cancel()
         completions.values.forEach { it.cancel() }
         completions.clear()
         markers.clear()
-        if (!hadError && !bundledFallback && ready.isCompleted && selectedName != null) {
-            WarmTtsPool.release(application, language, tts, ready, selectedName)
+        if (
+            !hadError &&
+                !bundledFallback &&
+                neuralVoiceId == null &&
+                activeReady.isCompleted &&
+                selectedName != null
+        ) {
+            WarmTtsPool.release(
+                application,
+                language,
+                activeTts,
+                activeReady,
+                selectedName,
+                activeEngine,
+            )
         } else {
-            tts.stop()
-            tts.shutdown()
-            ready.cancel()
+            activeTts.setOnUtteranceProgressListener(null)
+            activeTts.stop()
+            activeTts.shutdown()
+            activeReady.cancel()
         }
     }
 }
@@ -385,8 +435,19 @@ class LocalSpeechPair(context: Context, val source: String, val target: String) 
         PrivateSpeechCache.register(context, files = true) {
             memoryCache.evictAll()
             WarmTtsPool.clearForRoot(appContext)
+            NeuralSpeech.clear()
             voices.values.forEach { it.close() }
         }
+
+    internal val needsBetterVoice: Boolean
+        get() =
+            voices.values.any {
+                it.qualityTier == VoiceQualityTier.ESPEAK_FALLBACK ||
+                    it.qualityTier == VoiceQualityTier.SYSTEM_OTHER
+            }
+
+    internal val usingEspeakFallback: Boolean
+        get() = voices.values.any { it.qualityTier == VoiceQualityTier.ESPEAK_FALLBACK }
 
     suspend fun prepare(warmups: Map<String, String>) = cache.track {
         mutex.withLock {

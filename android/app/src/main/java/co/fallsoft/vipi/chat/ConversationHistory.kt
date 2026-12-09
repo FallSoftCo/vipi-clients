@@ -41,6 +41,22 @@ private val generatedVoiceTitles =
 internal val ChatItem.hasVoiceOnlyPlaceholder: Boolean
     get() = attachments.singleOrNull()?.kind == AttachmentKind.VOICE && text in generatedVoiceTitles
 
+private val generatedPhotoTitles =
+    setOf(
+        "Photo",
+        "Foto",
+        "Bild",
+        "写真",
+        "사진",
+        "照片",
+        "相片",
+        "صورة",
+        "Picha",
+    )
+
+internal val ChatItem.hasPhotoOnlyPlaceholder: Boolean
+    get() = attachments.singleOrNull()?.kind == AttachmentKind.PHOTO && text in generatedPhotoTitles
+
 internal data class ChatThread(val peer: UUID, val latest: ChatItem?, val unread: Int)
 
 /**

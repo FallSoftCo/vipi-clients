@@ -46,6 +46,8 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageGestureCue
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
+import co.fallsoft.vipi.immersion.hasConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
@@ -163,8 +165,12 @@ internal fun FriendConversationScreen(
         remember(chat, peer, source, target) {
             FullMessageGestures().also { it.mode = translation?.mode ?: ImmersionMode.NEW_WORD }
         }
-    val speech = remember(chat, peer, source, target) { SpeechPlayback(context, target, scope) }
+    val speech =
+        remember(chat, peer, source, target) {
+            SpeechPlayback(context, target, scope, autoDownloadNeuralVoice = downloadsEnabled)
+        }
     val warmups = remember(source, target) { mapOf(source to "1", target to "1") }
+    RememberNeuralVoiceHotReload(target, speech, warmups)
     val audio =
         remember(translation, speech) {
             translation?.let { ConversationAutoplay(it, speech, scope) { showVoiceHelp = true } }
@@ -381,6 +387,7 @@ internal fun FriendConversationScreen(
                 rejectedDraftEdit ||
                 messageTooLong ||
                 showVoiceHelp ||
+                hasConversationVoiceUpgradeBanner(context, target, speech, downloadsEnabled) ||
                 speech.state == SpeechState.UNAVAILABLE ||
                 (speech.state != SpeechState.UNAVAILABLE && speech.error != null) ||
                 error != null ||
@@ -398,9 +405,10 @@ internal fun FriendConversationScreen(
                 hasReplyInvitation = hasReplyInvitation,
                 hasStatus = hasStatus,
             )
-        val sendMedia: suspend (AttachmentManifest, () -> Unit) -> Unit =
-            { manifest, closePreview ->
-                val caption = text.ifBlank { context.getString(manifest.kind.mediaLabel()) }
+        val sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit =
+            { manifest, captionOverride, closePreview ->
+                val rawCaption = captionOverride ?: text
+                val caption = rawCaption.ifBlank { context.getString(manifest.kind.mediaLabel()) }
                 val committed = {
                     closePreview()
                     text = ""
@@ -505,6 +513,7 @@ internal fun FriendConversationScreen(
                     onRejectedDraftEditChange = { rejectedDraftEdit = it },
                     messageTooLong = messageTooLong,
                     showVoiceHelp = showVoiceHelp,
+                    downloadsEnabled = downloadsEnabled,
                     error = error,
                     onErrorChange = { error = it },
                     compact = metrics.compact,

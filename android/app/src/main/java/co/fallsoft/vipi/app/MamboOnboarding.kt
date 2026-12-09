@@ -40,6 +40,7 @@ import co.fallsoft.vipi.immersion.VipiLanguage
 import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.immersion.rememberPracticeOptions
 import co.fallsoft.vipi.immersion.translationLanguages
+import co.fallsoft.vipi.speech.NeuralVoiceStore
 import co.fallsoft.vipi.ui.ConversationWaterScene
 import co.fallsoft.vipi.ui.PrimaryButton
 import co.fallsoft.vipi.ui.VipiMark
@@ -286,6 +287,16 @@ private fun MamboNamePage(model: VipiModel, onContinue: () -> Unit, onSignIn: ((
 @Composable
 private fun MamboLanguagesPage(model: VipiModel, onContinue: () -> Unit) {
     val practice = rememberPracticeOptions()
+    val context = LocalContext.current
+    LaunchedEffect(model.targetLanguage, model.tourDownloads.selected, model.tourDownloads.cellular) {
+        if (model.tourDownloads.selected != null && model.translationFactory == null) {
+            NeuralVoiceStore.autoDownloadIfNeeded(
+                context,
+                model.targetLanguage,
+                allowCellular = model.tourDownloads.cellular,
+            )
+        }
+    }
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -342,8 +353,16 @@ private fun MamboPreviewPage(
     onModeChange: (ImmersionMode) -> Unit,
     onContinue: () -> Unit,
 ) {
+    val context = LocalContext.current
     LaunchedEffect(model, model.knownLanguage, model.targetLanguage) {
         model.confirmTourLanguages()
+        if (model.translationFactory == null) {
+            NeuralVoiceStore.autoDownloadIfNeeded(
+                context,
+                model.targetLanguage,
+                allowCellular = model.tourDownloads.cellular,
+            )
+        }
     }
     val target = languageName(model.targetLanguage)
     Column(Modifier.fillMaxSize().padding(horizontal = 18.dp)) {
@@ -396,7 +415,12 @@ private fun MamboPreviewPage(
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
-            BundledImmersionExample(model.knownLanguage, model.targetLanguage, mode)
+            BundledImmersionExample(
+                model.knownLanguage,
+                model.targetLanguage,
+                mode,
+                downloadsEnabled = model.translationFactory == null,
+            )
             TourDownloadStatus(model)
         }
         PrimaryButton(stringResource(R.string.continue_action), onClick = onContinue)

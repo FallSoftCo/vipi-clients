@@ -1,11 +1,15 @@
 package co.fallsoft.vipi.media
 
 import android.content.Context
+import android.content.res.AssetFileDescriptor
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.media.MediaMetadataRetriever
 import android.net.Uri
+import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
+import android.system.Os
+import android.system.OsConstants
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.CiphertextTransport
 import co.fallsoft.vipi.transport.DeviceCredential
@@ -322,19 +326,81 @@ internal class AttachmentRepository(
             val part = manifest.thumbnail ?: return@withContext null
             val file = ciphertext(part)
             if (!file.isFile) return@withContext null
+            decodeThumbnailFile(file, manifest)
+        }
+
+    suspend fun localPhotoPreview(
+        manifest: AttachmentManifest,
+        maxDimension: Int = 1536,
+    ): Bitmap? =
+        withContext(Dispatchers.IO) {
+            if (manifest.kind != AttachmentKind.PHOTO) return@withContext null
+            val file = ciphertext(manifest.original)
+            if (!file.isFile || file.length() != manifest.original.ciphertextBytes) {
+                return@withContext null
+            }
             val execution = currentCoroutineContext()
-            val jpeg = MediaCryptography.thumbnailBytes(file, manifest) { execution.ensureActive() }
-            try {
-                ImageDecoder.decodeBitmap(
-                    ImageDecoder.createSource(java.nio.ByteBuffer.wrap(jpeg))
-                ) { decoder, info, _ ->
-                    require(info.size.width in 1..256 && info.size.height in 1..256)
-                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                }
-            } finally {
-                jpeg.fill(0)
+            MediaCryptography.readOriginal(
+                file,
+                verified,
+                manifest,
+                { execution.ensureActive() },
+            ) { fd ->
+                decodePhotoDescriptor(fd, manifest.original.plaintextBytes, maxDimension)
             }
         }
+
+    private fun decodePhotoDescriptor(
+        fd: ParcelFileDescriptor,
+        length: Long,
+        maxDimension: Int,
+    ): Bitmap {
+        val source =
+            ImageDecoder.createSource {
+                Os.lseek(fd.fileDescriptor, 0L, OsConstants.SEEK_SET)
+                AssetFileDescriptor(fd.dup(), 0L, length)
+            }
+        return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
+            val size = info.size
+            require(info.mimeType.startsWith("image/"))
+            checkPhotoDimensions(size.width, size.height)
+            val scale = minOf(1.0, maxDimension.toDouble() / maxOf(size.width, size.height))
+            decoder.setTargetSize(
+                maxOf(1, (size.width * scale).toInt()),
+                maxOf(1, (size.height * scale).toInt()),
+            )
+            decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+        }
+    }
+
+    suspend fun fetchPhotoThumbnail(
+        manifest: AttachmentManifest,
+        bytes: CiphertextTransport,
+        device: DeviceCredential,
+    ): Bitmap? {
+        manifest.validate()
+        val part = manifest.thumbnail ?: return null
+        val source = obtainCiphertext(part, bytes, device)
+        return withContext(Dispatchers.IO) { decodeThumbnailFile(source, manifest) }
+    }
+
+    private suspend fun decodeThumbnailFile(
+        file: File,
+        manifest: AttachmentManifest,
+    ): Bitmap {
+        val execution = currentCoroutineContext()
+        val jpeg = MediaCryptography.thumbnailBytes(file, manifest) { execution.ensureActive() }
+        return try {
+            ImageDecoder.decodeBitmap(
+                ImageDecoder.createSource(java.nio.ByteBuffer.wrap(jpeg))
+            ) { decoder, info, _ ->
+                require(info.size.width in 1..256 && info.size.height in 1..256)
+                decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
+            }
+        } finally {
+            jpeg.fill(0)
+        }
+    }
 
     suspend fun ensureUploaded(
         manifest: AttachmentManifest,
@@ -460,18 +526,8 @@ internal class AttachmentRepository(
                 verified,
                 manifest,
                 { execution.ensureActive() },
-            ) { file ->
-                ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) { decoder, info, _ ->
-                    val size = info.size
-                    require(info.mimeType.startsWith("image/"))
-                    checkPhotoDimensions(size.width, size.height)
-                    val scale = minOf(1.0, 1536.0 / maxOf(size.width, size.height))
-                    decoder.setTargetSize(
-                        maxOf(1, (size.width * scale).toInt()),
-                        maxOf(1, (size.height * scale).toInt()),
-                    )
-                    decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
-                }
+            ) { fd ->
+                decodePhotoDescriptor(fd, manifest.original.plaintextBytes, maxDimension = 2048)
             }
         }
     }

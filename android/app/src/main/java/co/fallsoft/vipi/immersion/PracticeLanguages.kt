@@ -14,7 +14,11 @@ import androidx.lifecycle.repeatOnLifecycle
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.readings.FullMessageReadings
 import co.fallsoft.vipi.speech.BundledVoiceData
+import co.fallsoft.vipi.speech.createTextToSpeech
+import co.fallsoft.vipi.speech.installedTtsEnginePackages
 import co.fallsoft.vipi.speech.practiceVoiceLanguage
+import co.fallsoft.vipi.speech.preferredTtsEngines
+import co.fallsoft.vipi.speech.shouldTryNextTtsEngine
 import com.google.mlkit.nl.translate.TranslateLanguage
 import java.util.Locale
 import kotlinx.coroutines.CancellationException
@@ -94,21 +98,36 @@ internal fun Voice.installedPracticeCode(): String? =
         null
     else practiceVoiceLanguage(locale)
 
-/** Recheck the active engine when a picker opens or returns from speech settings. */
+/** Recheck preferred and active engines when a picker opens or returns from speech settings. */
 internal suspend fun installedPracticeVoices(context: Context): Set<String> {
-    val initialized = CompletableDeferred<Int>()
-    val engine = TextToSpeech(context.applicationContext) { initialized.complete(it) }
-    return try {
-        if (withTimeoutOrNull(5000) { initialized.await() } == TextToSpeech.SUCCESS)
-            engine.voices.orEmpty().mapNotNull { it.installedPracticeCode() }.toSet()
-        else emptySet()
-    } catch (cancelled: CancellationException) {
-        throw cancelled
-    } catch (_: RuntimeException) {
-        emptySet()
-    } finally {
-        engine.shutdown()
+    val app = context.applicationContext
+    val engines = preferredTtsEngines(installedTtsEnginePackages(app))
+    val found = mutableSetOf<String>()
+    var lastTried: String? = null
+    var reportedDefault: String? = null
+    for ((index, enginePackage) in engines.withIndex()) {
+        if (index > 0 && !shouldTryNextTtsEngine(lastTried, enginePackage, reportedDefault)) {
+            continue
+        }
+        val initialized = CompletableDeferred<Int>()
+        val engine = createTextToSpeech(app, enginePackage) { initialized.complete(it) }
+        try {
+            if (withTimeoutOrNull(5000) { initialized.await() } == TextToSpeech.SUCCESS) {
+                if (reportedDefault == null) {
+                    reportedDefault = runCatching { engine.defaultEngine }.getOrNull()
+                }
+                engine.voices.orEmpty().mapNotNullTo(found) { it.installedPracticeCode() }
+            }
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: RuntimeException) {
+            // Continue probing any fallback engine candidate.
+        } finally {
+            engine.shutdown()
+        }
+        lastTried = enginePackage
     }
+    return found
 }
 
 internal class PracticeOptions(

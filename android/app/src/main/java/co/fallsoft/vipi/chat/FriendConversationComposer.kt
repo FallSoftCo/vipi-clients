@@ -39,6 +39,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.media.AttachmentManifest
@@ -79,6 +80,7 @@ internal fun FriendConversationComposer(
     onRejectedDraftEditChange: (Boolean) -> Unit,
     messageTooLong: Boolean,
     showVoiceHelp: Boolean,
+    downloadsEnabled: Boolean = true,
     error: String?,
     onErrorChange: (String?) -> Unit,
     compact: Boolean,
@@ -91,7 +93,7 @@ internal fun FriendConversationComposer(
     onConfirmBlock: () -> Unit,
     onShowSecurityNumber: () -> Unit,
     onBack: () -> Unit,
-    sendMedia: suspend (AttachmentManifest, () -> Unit) -> Unit,
+    sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
     onSendText: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -179,6 +181,7 @@ internal fun FriendConversationComposer(
                 ) {
                     Text(stringResource(R.string.lookup_download))
                 }
+            ConversationVoiceUpgradeBanner(target, speech, compact, downloadsEnabled)
             if (showVoiceHelp || speech.state == SpeechState.UNAVAILABLE)
                 SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
             if (speech.state != SpeechState.UNAVAILABLE)
@@ -251,7 +254,9 @@ internal fun FriendConversationComposer(
                                     peer !in chat.peersNeedingRecovery &&
                                     !messageTooLong,
                                 checkPeer = { chat.requirePeerMedia(peer) },
-                                send = sendMedia,
+                                send = { manifest, editedCaption, committed ->
+                                    sendMedia(manifest, editedCaption, committed)
+                                },
                                 onError = { onErrorChange(ChatSession.explanation(context, it)) },
                             )
                         }
@@ -322,7 +327,7 @@ internal fun FriendConversationComposer(
                                 peer !in chat.peersNeedingRecovery &&
                                 !chat.needsReauthentication,
                             checkPeer = { chat.requirePeerMedia(peer) },
-                            send = sendMedia,
+                            send = { manifest, committed -> sendMedia(manifest, null, committed) },
                             onActive = onVoiceActiveChange,
                             onError = { onErrorChange(ChatSession.explanation(context, it)) },
                         )

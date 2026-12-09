@@ -63,6 +63,7 @@ import co.fallsoft.vipi.immersion.FullMessageGestureCue
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.HoldEducation
 import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
 import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
 import co.fallsoft.vipi.speech.ConversationAutoplay
@@ -126,7 +127,9 @@ internal fun GroupConversationScreen(
     val holdEducation = remember(session) { HoldEducation(session.store.vault) }
     val context = LocalContext.current
     val speech =
-        remember(session, groupID, source, target) { SpeechPlayback(context, target, scope) }
+        remember(session, groupID, source, target) {
+            SpeechPlayback(context, target, scope, autoDownloadNeuralVoice = downloadsEnabled)
+        }
     var voiceHelp by remember(speech) { mutableStateOf(false) }
     val audio =
         remember(translation, speech) {
@@ -154,6 +157,7 @@ internal fun GroupConversationScreen(
         }
     }
     val warmups = remember(source, target) { mapOf(source to "1", target to "1") }
+    RememberNeuralVoiceHotReload(target, speech, warmups)
     LaunchedEffect(speech) { speech.prepare(warmups) }
     LaunchedEffect(speech.state) { if (speech.state == SpeechState.READY) voiceHelp = false }
     DisposableEffect(audio) { onDispose { audio.close() } }
@@ -464,6 +468,8 @@ internal fun GroupConversationScreen(
                     inputFocus = inputFocus,
                     onFocusChange = { composerFocused = it },
                     speech = speech,
+                    target = target,
+                    downloadsEnabled = downloadsEnabled,
                     voiceHelp = voiceHelp,
                     warmups = warmups,
                     actionError = actionError,

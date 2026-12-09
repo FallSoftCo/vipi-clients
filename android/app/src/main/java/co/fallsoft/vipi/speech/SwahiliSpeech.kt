@@ -89,7 +89,27 @@ internal object SwahiliSpeech {
         language: String,
     ): IntArray
 
+    @JvmStatic private external fun phonemizeNative(text: ByteArray, voiceName: String): String?
+
     fun identifier(language: String) = "espeak-ng-699e7969-$language"
+
+    /**
+     * Converts UTF-8 text into newline-separated IPA phoneme sentences using the bundled eSpeak-NG
+     * phonemizer (no audio synthesis), feeding downloaded Piper VITS ONNX neural voices.
+     */
+    suspend fun phonemize(context: Context, text: String, voiceName: String): List<String> {
+        require(text.isNotBlank() && '\u0000' !in text)
+        prepare(context, "sw")
+        return mutex.withLock {
+            withContext(Dispatchers.IO) {
+                ensureActive()
+                val raw =
+                    phonemizeNative(text.toByteArray(Charsets.UTF_8), voiceName)
+                        ?: throw java.io.IOException("Failed to phonemize text for $voiceName")
+                raw.split('\n').map { it.trim() }.filter { it.isNotEmpty() }
+            }
+        }
+    }
 
     suspend fun prepare(context: Context, language: String = "sw"): String = mutex.withLock {
         require(language in BundledVoiceData.voices(context))

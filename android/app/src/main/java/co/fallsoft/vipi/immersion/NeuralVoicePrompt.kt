@@ -1,0 +1,301 @@
+package co.fallsoft.vipi.immersion
+
+import android.content.Context
+import android.content.Intent
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.CheckCircle
+import androidx.compose.material.icons.outlined.RecordVoiceOver
+import androidx.compose.material3.Button
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.speech.NeuralVoiceCatalog
+import co.fallsoft.vipi.speech.NeuralVoiceState
+import co.fallsoft.vipi.speech.NeuralVoiceStore
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.hasGoogleOfflineVoice
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+
+/**
+ * Watches for a newly installed Vipi neural voice or a newly installed Google offline TTS voice
+ * (after returning from speech settings) and seamlessly hot-reloads [speech] onto the better voice.
+ */
+@Composable
+internal fun RememberNeuralVoiceHotReload(
+    target: String,
+    speech: SpeechPlayback,
+    warmups: Map<String, String>,
+) {
+    val context = LocalContext.current.applicationContext
+    val revision = NeuralVoiceStore.revision
+    LaunchedEffect(revision, target, speech, speech.needsBetterVoice) {
+        if (speech.needsBetterVoice && NeuralVoiceStore.isInstalled(context, target)) {
+            speech.reloadVoice(warmups)
+        }
+    }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    val scope = rememberCoroutineScope()
+    DisposableEffect(lifecycle, target, speech) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME && speech.needsBetterVoice) {
+                scope.launch {
+                    val upgraded =
+                        withContext(Dispatchers.IO) {
+                            NeuralVoiceStore.isInstalled(context, target) ||
+                                hasGoogleOfflineVoice(context, target)
+                        }
+                    if (upgraded && speech.needsBetterVoice) {
+                        speech.reloadVoice(warmups)
+                    }
+                }
+            }
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+}
+
+internal fun hasConversationVoiceUpgradeBanner(
+    context: Context,
+    target: String,
+    speech: SpeechPlayback,
+    downloadsEnabled: Boolean,
+): Boolean {
+    if (!downloadsEnabled) return false
+    // Subscribe Compose callers to store updates.
+    NeuralVoiceStore.revision
+    val spec = NeuralVoiceCatalog.forLanguage(target)
+    return if (spec != null) {
+        val state = NeuralVoiceStore.stateFor(context, target)
+        state is NeuralVoiceState.Downloading ||
+            (speech.needsBetterVoice && state !is NeuralVoiceState.Installed)
+    } else {
+        speech.usingEspeakFallback
+    }
+}
+
+@Composable
+internal fun ConversationVoiceUpgradeBanner(
+    target: String,
+    speech: SpeechPlayback,
+    compact: Boolean,
+    downloadsEnabled: Boolean = true,
+) {
+    if (!downloadsEnabled) return
+    val context = LocalContext.current
+    NeuralVoiceStore.revision
+    val spec = NeuralVoiceCatalog.forLanguage(target)
+    val name = languageName(target)
+    if (spec != null) {
+        val state = NeuralVoiceStore.stateFor(context, target)
+        when {
+            state is NeuralVoiceState.Downloading -> {
+                val pct = (state.progress * 100f).toInt().coerceIn(0, 100)
+                Row(
+                    Modifier.padding(horizontal = 18.dp, vertical = if (compact) 2.dp else 6.dp)
+                        .testTag("voice-upgrade-downloading"),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                    Text(
+                        stringResource(R.string.speech_neural_downloading, name, pct),
+                        fontSize = 13.sp,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                }
+            }
+            speech.needsBetterVoice && state is NeuralVoiceState.Failed -> {
+                TextButton(
+                    onClick = { NeuralVoiceStore.startDownload(context, target, allowCellular = true) },
+                    modifier = Modifier.padding(horizontal = 8.dp).testTag("voice-upgrade-retry"),
+                ) {
+                    Text(
+                        stringResource(R.string.speech_neural_retry_action, name),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+            speech.needsBetterVoice && state is NeuralVoiceState.Idle -> {
+                TextButton(
+                    onClick = { NeuralVoiceStore.startDownload(context, target, allowCellular = true) },
+                    modifier = Modifier.padding(horizontal = 8.dp).testTag("voice-upgrade-download"),
+                ) {
+                    Text(
+                        stringResource(
+                            R.string.speech_neural_download_action,
+                            name,
+                            spec.approximateMegabytes,
+                        )
+                    )
+                }
+            }
+        }
+    } else if (speech.usingEspeakFallback) {
+        TextButton(
+            onClick = { openGoogleVoiceInstaller(context) },
+            modifier = Modifier.padding(horizontal = 8.dp).testTag("voice-upgrade-google"),
+        ) {
+            Text(stringResource(R.string.speech_google_voice_install_action, name))
+        }
+    }
+}
+
+@Composable
+internal fun NeuralVoiceSettingsCard(target: String) {
+    val context = LocalContext.current
+    val app = context.applicationContext
+    val scope = rememberCoroutineScope()
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    var resumeTick by remember { mutableIntStateOf(0) }
+    DisposableEffect(lifecycle) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) resumeTick++
+        }
+        lifecycle.addObserver(observer)
+        onDispose { lifecycle.removeObserver(observer) }
+    }
+    val googleOffline by
+        produceState<Boolean?>(initialValue = null, key1 = target, key2 = resumeTick) {
+            value = withContext(Dispatchers.IO) { hasGoogleOfflineVoice(app, target) }
+        }
+    NeuralVoiceStore.revision
+    val spec = NeuralVoiceCatalog.forLanguage(target)
+    val state = if (spec != null) NeuralVoiceStore.stateFor(app, target) else NeuralVoiceState.Idle
+    val name = languageName(target)
+    val hasGoogleReady = googleOffline == true
+    val hasNeuralInstalled = state is NeuralVoiceState.Installed
+    val ready = hasGoogleReady || hasNeuralInstalled
+
+    Surface(
+        shape = MaterialTheme.shapes.large,
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
+        modifier = Modifier.fillMaxWidth().testTag("neural-voice-settings-card"),
+    ) {
+        Column(
+            Modifier.fillMaxWidth().padding(20.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.Top,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Icon(
+                    if (ready) Icons.Outlined.CheckCircle else Icons.Outlined.RecordVoiceOver,
+                    null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(
+                        stringResource(R.string.speech_neural_title),
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    val summary =
+                        when {
+                            state is NeuralVoiceState.Downloading -> {
+                                val pct = (state.progress * 100f).toInt().coerceIn(0, 100)
+                                stringResource(R.string.speech_neural_downloading, name, pct)
+                            }
+                            hasGoogleReady -> stringResource(R.string.speech_neural_google_ready, name)
+                            hasNeuralInstalled -> stringResource(R.string.speech_neural_ready, name)
+                            spec != null ->
+                                stringResource(
+                                    R.string.speech_neural_prompt,
+                                    name,
+                                    spec.approximateMegabytes,
+                                )
+                            else -> stringResource(R.string.speech_google_voice_prompt, name)
+                        }
+                    Text(summary, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+            }
+            when {
+                state is NeuralVoiceState.Downloading -> {
+                    LinearProgressIndicator(
+                        progress = { state.progress.coerceIn(0f, 1f) },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
+                !hasGoogleReady && spec != null && !hasNeuralInstalled -> {
+                    Button(
+                        onClick = { NeuralVoiceStore.startDownload(app, target, allowCellular = true) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(
+                            if (state is NeuralVoiceState.Failed)
+                                stringResource(R.string.speech_neural_retry_action, name)
+                            else
+                                stringResource(
+                                    R.string.speech_neural_download_action,
+                                    name,
+                                    spec.approximateMegabytes,
+                                )
+                        )
+                    }
+                    if (NeuralVoiceStore.hasGoogleTtsEngine(app)) {
+                        TextButton(onClick = { openGoogleVoiceInstaller(context) }) {
+                            Text(stringResource(R.string.speech_google_voice_install_action, name))
+                        }
+                    }
+                }
+                !hasGoogleReady && spec == null -> {
+                    Button(
+                        onClick = { openGoogleVoiceInstaller(context) },
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        Text(stringResource(R.string.speech_google_voice_install_action, name))
+                    }
+                }
+            }
+            if (hasNeuralInstalled) {
+                TextButton(onClick = { scope.launch { NeuralVoiceStore.remove(app, target) } }) {
+                    Text(
+                        stringResource(R.string.speech_neural_remove_action),
+                        color = MaterialTheme.colorScheme.error,
+                    )
+                }
+            }
+        }
+    }
+}
+
+private fun openGoogleVoiceInstaller(context: Context) {
+    val primary = NeuralVoiceStore.googleVoiceInstallIntent(context)
+    if (runCatching { context.startActivity(primary) }.isFailure) {
+        runCatching { context.startActivity(Intent("com.android.settings.TTS_SETTINGS")) }
+    }
+}

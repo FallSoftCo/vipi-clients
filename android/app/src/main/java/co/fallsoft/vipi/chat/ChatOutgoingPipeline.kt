@@ -112,6 +112,31 @@ internal suspend fun ChatSession.openPeerPhoto(
     return image
 }
 
+internal suspend fun ChatSession.loadPeerPhotoThumbnail(
+    peer: UUID,
+    manifest: AttachmentManifest,
+    repository: AttachmentRepository,
+): Bitmap? {
+    fun currentDevice(): DeviceCredential {
+        ensureSessionOpen()
+        require(
+            profile?.id == repository.account &&
+                peer !in blockedPeers &&
+                peer !in peersNeedingRecovery
+        )
+        return eventDevice() ?: throw ServiceFailure(0, "device_not_ready")
+    }
+    val device = currentDevice()
+    val image =
+        repository.fetchPhotoThumbnail(
+            manifest,
+            sessionMediaTransport ?: throw ServiceFailure(0, "media_not_enabled"),
+            device,
+        )
+    check(currentDevice() == device)
+    return image
+}
+
 internal suspend fun ChatSession.queuePeerReaction(
     peer: UUID,
     target: UUID,

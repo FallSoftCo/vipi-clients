@@ -1,28 +1,65 @@
 package co.fallsoft.vipi.media
 
 import android.graphics.Bitmap
+import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts.PickVisualMedia
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.aspectRatio
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Photo
 import androidx.compose.material.icons.outlined.PhotoCamera
-import androidx.compose.material3.*
-import androidx.compose.runtime.*
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.transport.ServiceFailure
+import java.io.File
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.launch
+
+/**
+ * Pure aspect-ratio calculation for inline chat photo bubbles (clamped to WhatsApp/Signal portrait
+ * and landscape bounds so tall screenshots or panoramas stay well proportioned in chat).
+ */
+internal fun chatPhotoAspectRatio(width: Int?, height: Int?): Float {
+    if (width == null || height == null || width <= 0 || height <= 0) return 4f / 3f
+    return (width.toFloat() / height.toFloat()).coerceIn(0.62f, 1.65f)
+}
 
 @Composable
 internal fun MediaComposer(
@@ -31,24 +68,24 @@ internal fun MediaComposer(
     caption: String,
     enabled: Boolean,
     checkPeer: suspend () -> Unit,
-    send: suspend (AttachmentManifest, () -> Unit) -> Unit,
+    send: suspend (AttachmentManifest, String, () -> Unit) -> Unit,
     onError: (Exception) -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
+    var cameraOpen by remember { mutableStateOf(false) }
     var chosen by remember { mutableStateOf<AttachmentManifest?>(null) }
-    var menu by remember { mutableStateOf(false) }
     var busy by remember { mutableStateOf(false) }
-    var cameraFile by
-        androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf<String?>(null) }
     val sendLatest by rememberUpdatedState(send)
     val errorLatest by rememberUpdatedState(onError)
     val staging = remember(repository) { repository.newPreview() }
+
     fun discard() {
         chosen?.let(staging::discard)
         chosen = null
     }
-    fun preview(uri: android.net.Uri, kind: AttachmentKind, owned: java.io.File? = null) {
+
+    fun stageMedia(uri: Uri, kind: AttachmentKind, owned: File? = null) {
         if (busy || chosen != null) {
             owned?.delete()
             return
@@ -72,23 +109,14 @@ internal fun MediaComposer(
             }
         }
     }
+
     DisposableEffect(Unit) {
         onDispose {
             discard()
             staging.closePreview()
         }
     }
-    val camera =
-        rememberLauncherForActivityResult(
-            androidx.activity.result.contract.ActivityResultContracts.TakePicture()
-        ) { ok ->
-            val path = cameraFile?.let(::javaFile)
-            cameraFile = null
-            if (path != null) {
-                if (ok) preview(android.net.Uri.fromFile(path), AttachmentKind.PHOTO, path)
-                else path.delete()
-            }
-        }
+
     val picker =
         rememberLauncherForActivityResult(PickVisualMedia()) { uri ->
             if (uri != null) {
@@ -96,132 +124,76 @@ internal fun MediaComposer(
                     if (context.contentResolver.getType(uri)?.startsWith("video/") == true)
                         AttachmentKind.VIDEO
                     else AttachmentKind.PHOTO
-                preview(uri, kind)
+                stageMedia(uri, kind)
             }
         }
+
     val available = enabled && !busy && chosen == null
-    Box {
-        IconButton(enabled = available, onClick = { menu = true }) {
-            if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-            else Icon(Icons.Outlined.PhotoCamera, stringResource(R.string.media_attach))
-        }
-        DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.media_camera)) },
-                onClick = {
-                    menu = false
-                    try {
-                        val file = captureFile(context, repository.account, ".jpg")
-                        cameraFile = file.path
-                        val uri =
-                            androidx.core.content.FileProvider.getUriForFile(
-                                context,
-                                context.packageName + ".captures",
-                                file,
-                            )
-                        camera.launch(uri)
-                    } catch (_: Exception) {
-                        cameraFile?.let(::javaFile)?.delete()
-                        cameraFile = null
-                        errorLatest(MediaActionFailure(R.string.media_camera_error))
-                    }
-                },
-            )
-            DropdownMenuItem(
-                text = { Text(stringResource(R.string.media_gallery)) },
-                onClick = {
-                    menu = false
-                    try {
-                        picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
-                    } catch (failure: Exception) {
-                        errorLatest(failure)
-                    }
-                },
-            )
-        }
+    IconButton(
+        enabled = available,
+        onClick = { cameraOpen = true },
+        modifier = Modifier.testTag("chat-camera-button"),
+    ) {
+        if (busy) CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
+        else Icon(Icons.Outlined.PhotoCamera, stringResource(R.string.media_attach))
     }
+
+    if (cameraOpen && chosen == null) {
+        CameraCaptureOverlay(
+            account = repository.account,
+            onCaptured = { uri, kind, file ->
+                cameraOpen = false
+                stageMedia(uri, kind, file)
+            },
+            onOpenGallery = {
+                cameraOpen = false
+                try {
+                    picker.launch(PickVisualMediaRequest(PickVisualMedia.ImageAndVideo))
+                } catch (failure: Exception) {
+                    errorLatest(failure)
+                }
+            },
+            onError = { failure ->
+                cameraOpen = false
+                errorLatest(failure)
+            },
+            onDismiss = { cameraOpen = false },
+        )
+    }
+
     chosen?.let { item ->
-        val thumb by produceState<Bitmap?>(null, item) { value = staging.localPhotoThumbnail(item) }
-        AlertDialog(
-            onDismissRequest = { if (!busy) discard() },
-            title = {
-                Text(
-                    stringResource(
-                        if (item.kind == AttachmentKind.PHOTO) R.string.photo_recipient
-                        else R.string.media_recipient,
-                        recipient,
-                    )
-                )
-            },
-            text = {
-                Column(
-                    Modifier.verticalScroll(rememberScrollState()),
-                    verticalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    thumb?.let {
-                        Image(
-                            it.asImageBitmap(),
-                            stringResource(R.string.photo_preview),
-                            Modifier.fillMaxWidth().heightIn(max = 280.dp),
-                            contentScale = ContentScale.Fit,
-                        )
-                    }
-                    if (item.kind != AttachmentKind.PHOTO) {
-                        Text(
-                            stringResource(item.kind.mediaLabel()) +
-                                " · " +
-                                android.text.format.DateUtils.formatElapsedTime(
-                                    (item.durationMillis ?: 0L) / 1000
-                                )
-                        )
-                        PrivateMediaPlayback(item.kind) { staging.openLocal(item) }
-                    }
-                    if (caption.isNotBlank()) Text(caption)
-                }
-            },
-            dismissButton = {
-                TextButton(enabled = !busy, onClick = ::discard) {
-                    Text(stringResource(android.R.string.cancel))
-                }
-            },
-            confirmButton = {
-                Button(
-                    enabled = enabled && !busy,
-                    onClick = {
-                        if (busy || chosen !== item) return@Button
-                        busy = true
-                        scope.launch {
-                            try {
-                                checkPeer()
-                                repository.adopt(staging, item) { committed ->
-                                    sendLatest(item) {
-                                        committed()
-                                        discard()
-                                    }
-                                }
-                            } catch (cancel: CancellationException) {
-                                throw cancel
-                            } catch (failure: Exception) {
-                                errorLatest(failure)
-                            } finally {
-                                busy = false
+        MediaSendPreviewOverlay(
+            staging = staging,
+            item = item,
+            recipient = recipient,
+            initialCaption = caption,
+            enabled = enabled,
+            busy = busy,
+            onDiscard = ::discard,
+            onSend = { editedCaption ->
+                if (busy || chosen !== item) return@MediaSendPreviewOverlay
+                busy = true
+                scope.launch {
+                    try {
+                        checkPeer()
+                        repository.adopt(staging, item) { committed ->
+                            sendLatest(item, editedCaption) {
+                                committed()
+                                discard()
                             }
                         }
-                    },
-                ) {
-                    Text(
-                        stringResource(
-                            if (item.kind == AttachmentKind.PHOTO) R.string.photo_send
-                            else R.string.media_send
-                        )
-                    )
+                    } catch (cancel: CancellationException) {
+                        throw cancel
+                    } catch (failure: Exception) {
+                        errorLatest(failure)
+                    } finally {
+                        busy = false
+                    }
                 }
             },
         )
     }
 }
-
-private fun javaFile(path: String) = java.io.File(path)
 
 internal class MediaActionFailure(val label: Int) : Exception()
 
@@ -237,89 +209,113 @@ internal fun ConversationPhoto(
     repository: AttachmentRepository,
     attachment: AttachmentManifest,
     enabled: Boolean,
+    senderName: String? = null,
+    timestampLabel: String? = null,
+    caption: String? = null,
+    loadThumbnail: (suspend () -> Bitmap?)? = null,
     open: suspend () -> Bitmap,
 ) {
-    val thumbnail by
-        produceState<Bitmap?>(null, repository, attachment.id) {
-            try {
-                value = repository.localPhotoThumbnail(attachment)
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
-                value = null
+    var refreshRevision by remember(attachment.id) { mutableIntStateOf(0) }
+    val currentLoadThumbnail by rememberUpdatedState(loadThumbnail)
+    val inlineState by
+        produceState<Pair<Boolean, Bitmap?>>(
+            initialValue = true to null,
+            repository,
+            attachment.id,
+            enabled,
+            refreshRevision,
+        ) {
+            val local =
+                try {
+                    repository.localPhotoPreview(attachment, maxDimension = 1024)
+                        ?: repository.localPhotoThumbnail(attachment)
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    null
+                }
+            if (local != null) {
+                value = false to local
+                return@produceState
             }
+            if (!enabled || currentLoadThumbnail == null) {
+                value = false to null
+                return@produceState
+            }
+            val remote =
+                try {
+                    currentLoadThumbnail?.invoke()
+                } catch (cancel: CancellationException) {
+                    throw cancel
+                } catch (_: Exception) {
+                    null
+                }
+            value = false to remote
         }
+
     var showing by remember(enabled) { mutableStateOf(false) }
-    val small = thumbnail
-    if (small == null) {
-        TextButton(enabled = enabled, onClick = { showing = true }) {
-            Text(stringResource(R.string.photo_open))
-        }
-    } else {
-        Image(
-            small.asImageBitmap(),
-            stringResource(R.string.photo_message),
-            Modifier.clickable(
-                    enabled = enabled,
-                    onClickLabel = stringResource(R.string.photo_open),
-                ) {
-                    showing = true
-                }
-                .widthIn(max = 208.dp)
-                .heightIn(max = 180.dp),
-            contentScale = ContentScale.Fit,
+    val (loadingPreview, preview) = inlineState
+    val ratio =
+        chatPhotoAspectRatio(
+            attachment.width ?: preview?.width,
+            attachment.height ?: preview?.height,
         )
-    }
-    if (!showing || !enabled) return
-    var attempt by remember { mutableIntStateOf(0) }
-    var image by remember { mutableStateOf<Bitmap?>(null) }
-    var error by remember { mutableIntStateOf(0) }
-    val currentOpen by rememberUpdatedState(open)
-    LaunchedEffect(attempt) {
-        error = 0
-        try {
-            image = currentOpen()
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (failure: Exception) {
-            error =
-                when {
-                    failure is PhotoTooLarge -> R.string.photo_too_large
-                    failure is ServiceFailure && failure.status in setOf(403, 404, 410) ->
-                        R.string.photo_unavailable
-                    else -> R.string.photo_open_error
-                }
+    val photoShape = RoundedCornerShape(16.dp)
+
+    Box(
+        Modifier.padding(start = 4.dp, end = 4.dp, top = 4.dp)
+            .widthIn(min = 228.dp, max = 300.dp)
+            .heightIn(min = 156.dp, max = 360.dp)
+            .aspectRatio(ratio)
+            .clip(photoShape)
+            .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+            .clickable(
+                enabled = enabled,
+                role = Role.Image,
+                onClickLabel = stringResource(R.string.photo_open),
+            ) {
+                showing = true
+            }
+            .testTag("chat-photo-${attachment.id}"),
+        contentAlignment = Alignment.Center,
+    ) {
+        if (preview != null) {
+            Image(
+                preview.asImageBitmap(),
+                stringResource(R.string.photo_message),
+                Modifier.fillMaxSize(),
+                contentScale = ContentScale.Crop,
+            )
+        } else if (loadingPreview) {
+            CircularProgressIndicator(Modifier.size(26.dp), strokeWidth = 2.5.dp)
+        } else {
+            Column(
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.Photo,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(30.dp),
+                )
+                Text(
+                    stringResource(R.string.photo_open),
+                    fontSize = 13.sp,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
         }
     }
-    AlertDialog(
-        onDismissRequest = { showing = false },
-        text = {
-            val opened = image
-            when {
-                opened != null ->
-                    Image(
-                        opened.asImageBitmap(),
-                        stringResource(R.string.photo_viewed),
-                        Modifier.fillMaxWidth().heightIn(max = 520.dp),
-                        contentScale = ContentScale.Fit,
-                    )
-                error != 0 -> Text(stringResource(error))
-                else ->
-                    Row(
-                        verticalAlignment = androidx.compose.ui.Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        CircularProgressIndicator(Modifier.size(24.dp), strokeWidth = 2.dp)
-                        Text(stringResource(R.string.photo_opening))
-                    }
-            }
-        },
-        dismissButton = {
-            if (error == R.string.photo_open_error)
-                TextButton(onClick = { attempt++ }) { Text(stringResource(R.string.photo_retry)) }
-        },
-        confirmButton = {
-            TextButton(onClick = { showing = false }) { Text(stringResource(R.string.photo_close)) }
-        },
+
+    if (!showing || !enabled) return
+    FullScreenPhotoViewer(
+        placeholder = preview,
+        senderName = senderName,
+        timestampLabel = timestampLabel,
+        caption = caption,
+        open = open,
+        onLoaded = { refreshRevision++ },
+        onDismiss = { showing = false },
     )
 }

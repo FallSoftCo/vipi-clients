@@ -3,6 +3,7 @@
 #include <cstdio>
 #include <cstdint>
 #include <cstring>
+#include <string>
 #include <vector>
 
 namespace {
@@ -159,4 +160,83 @@ extern "C" JNIEXPORT jintArray JNICALL Java_co_fallsoft_vipi_speech_SwahiliSpeec
     if (result)
         env->SetIntArrayRegion(result, 0, values.size(), values.data());
     return result;
+}
+
+extern "C" JNIEXPORT jstring JNICALL Java_co_fallsoft_vipi_speech_SwahiliSpeech_phonemizeNative(
+    JNIEnv* env, jclass, jbyteArray text, jstring voiceName) {
+    if (!initialized || !text || !voiceName) {
+        fail(env);
+        return nullptr;
+    }
+    const char* voice = env->GetStringUTFChars(voiceName, nullptr);
+    if (!voice)
+        return nullptr;
+    const size_t vlen = std::strlen(voice);
+    const bool validVoice =
+        vlen >= 2 && vlen <= 24 &&
+        std::strspn(voice, "abcdefghijklmnopqrstuvwxyzABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789-") ==
+            vlen &&
+        espeak_ng_SetVoiceByName(voice) == ENS_OK;
+    env->ReleaseStringUTFChars(voiceName, voice);
+    if (!validVoice) {
+        fail(env);
+        return nullptr;
+    }
+    const jsize size = env->GetArrayLength(text);
+    if (size < 1 || size > 65536) {
+        fail(env);
+        return nullptr;
+    }
+    std::vector<char> bytes(static_cast<size_t>(size) + 1, 0);
+    env->GetByteArrayRegion(text, 0, size, reinterpret_cast<jbyte*>(bytes.data()));
+    if (env->ExceptionCheck() || std::memchr(bytes.data(), 0, size)) {
+        fail(env);
+        return nullptr;
+    }
+    // Clause terminator masks matching espeak-ng translate.h and Piper VITS training format.
+    constexpr int kIntonationMask = 0x00007000;
+    constexpr int kIntonationFullStop = 0x00000000;
+    constexpr int kIntonationComma = 0x00001000;
+    constexpr int kIntonationQuestion = 0x00002000;
+    constexpr int kIntonationExclamation = 0x00003000;
+    constexpr int kTypeSentence = 0x00080000;
+    constexpr int kTypeEof = 0x00010000;
+
+    std::string out;
+    out.reserve(static_cast<size_t>(size) * 2);
+    const void* cursor = bytes.data();
+    int safety = 0;
+    while (cursor != nullptr && *static_cast<const char*>(cursor) != '\0' && safety++ < 4096) {
+        int terminator = 0;
+        const void* before = cursor;
+        const char* clause = espeak_TextToPhonemesWithTerminator(
+            &cursor, espeakCHARS_UTF8, /*phonememode=*/0x02, &terminator);
+        if (clause && *clause) {
+            out.append(clause);
+        }
+        const int intonation = terminator & kIntonationMask;
+        const int pause = terminator & 0xFF;
+        if (intonation == kIntonationExclamation) {
+            out.push_back('!');
+        } else if (intonation == kIntonationQuestion) {
+            out.push_back('?');
+        } else if (intonation == kIntonationComma) {
+            out.push_back(pause >= 30 ? ';' : ',');
+        } else if (intonation == kIntonationFullStop) {
+            if ((terminator & kTypeSentence) && !(terminator & kTypeEof)) {
+                out.push_back('.');
+            } else if (!(terminator & kTypeSentence) && pause >= 30) {
+                out.push_back(':');
+            }
+        }
+        if ((terminator & kTypeSentence) != 0 || cursor == nullptr ||
+            *static_cast<const char*>(cursor) == '\0') {
+            out.push_back('\n');
+        } else {
+            out.push_back(' ');
+        }
+        if (cursor == before)
+            break;
+    }
+    return env->NewStringUTF(out.c_str());
 }

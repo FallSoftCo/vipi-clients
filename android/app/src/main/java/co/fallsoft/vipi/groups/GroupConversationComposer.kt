@@ -52,6 +52,7 @@ import co.fallsoft.vipi.chat.resolvedComposeLineHeight
 import co.fallsoft.vipi.chat.topOuterReactionBadge
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.FullMessageBubble
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
@@ -306,12 +307,15 @@ internal fun GroupConversationComposer(
     inputFocus: FocusRequester,
     onFocusChange: (Boolean) -> Unit,
     speech: SpeechPlayback,
+    target: String,
+    downloadsEnabled: Boolean = true,
     voiceHelp: Boolean,
     warmups: Map<String, String>,
     actionError: Boolean,
     author: (UUID) -> String,
     scope: CoroutineScope,
 ) {
+    ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
     if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
         SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
     if (actionError)

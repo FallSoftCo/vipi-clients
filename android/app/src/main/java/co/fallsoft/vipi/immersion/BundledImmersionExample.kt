@@ -85,13 +85,22 @@ internal fun rememberCoffeeFace(
 }
 
 @Composable
-internal fun BundledImmersionExample(source: String, target: String, mode: ImmersionMode) {
+internal fun BundledImmersionExample(
+    source: String,
+    target: String,
+    mode: ImmersionMode,
+    downloadsEnabled: Boolean = true,
+) {
     val face = rememberCoffeeFace(source, target, mode)
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val gestures = remember(face) { FullMessageGestures().apply { this.mode = mode } }
-    val speech = remember(target) { SpeechPlayback(context, target, scope) }
+    val speech =
+        remember(target) {
+            SpeechPlayback(context, target, scope, autoDownloadNeuralVoice = downloadsEnabled)
+        }
     val warmup = remember(target) { mapOf(target to "1") }
+    RememberNeuralVoiceHotReload(target, speech, warmup)
     LaunchedEffect(speech) { speech.prepare(warmup) }
     LifecycleEventEffect(Lifecycle.Event.ON_STOP) { speech.stop() }
     DisposableEffect(speech) { onDispose { speech.close() } }
@@ -150,6 +159,7 @@ internal fun BundledImmersionExample(source: String, target: String, mode: Immer
         Text(stringResource(R.string.tutorial_hold), style = MaterialTheme.typography.bodySmall)
         if (canPlay)
             Text(stringResource(R.string.tutorial_tap), style = MaterialTheme.typography.bodySmall)
+        ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
         SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmup) }
     }
 }

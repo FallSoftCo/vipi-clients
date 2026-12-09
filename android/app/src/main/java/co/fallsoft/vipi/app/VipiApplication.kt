@@ -54,18 +54,19 @@ class VipiApplication : Application(), Configuration.Provider {
                     .build(),
             )
         }
-        getSystemService(NotificationManager::class.java)
-            .createNotificationChannel(
-                NotificationChannel(
-                        PushDelivery.CHANNEL,
-                        getString(R.string.notification_channel_messages),
-                        NotificationManager.IMPORTANCE_DEFAULT,
-                    )
-                    .apply {
-                        description = getString(R.string.notification_channel_description)
-                        lockscreenVisibility = Notification.VISIBILITY_PRIVATE
-                    }
-            )
+        val notifications = getSystemService(NotificationManager::class.java)
+        notifications.deleteNotificationChannel(PushDelivery.LEGACY_CHANNEL)
+        notifications.createNotificationChannel(
+            NotificationChannel(
+                    PushDelivery.CHANNEL,
+                    getString(R.string.notification_channel_messages),
+                    NotificationManager.IMPORTANCE_HIGH,
+                )
+                .apply {
+                    description = getString(R.string.notification_channel_description)
+                    lockscreenVisibility = Notification.VISIBILITY_PRIVATE
+                }
+        )
     }
 
     private companion object {

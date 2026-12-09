@@ -226,6 +226,7 @@ internal fun FriendConversationRow(
                         val messageContent: @Composable () -> Unit = {
                             if (
                                 !item.hasVoiceOnlyPlaceholder &&
+                                    !item.hasPhotoOnlyPlaceholder &&
                                     translation != null &&
                                     audio != null
                             )
@@ -288,17 +289,40 @@ internal fun FriendConversationRow(
                                                         )
                                                     }
                                             }
-                                        } else if (attachment.kind == AttachmentKind.PHOTO)
+                                        } else if (attachment.kind == AttachmentKind.PHOTO) {
+                                            val photoCaption =
+                                                if (item.hasPhotoOnlyPlaceholder) null
+                                                else
+                                                    translation
+                                                        ?.state(item.id.toString(), item.text)
+                                                        ?.value
+                                                        ?.practiceText ?: item.text
                                             ConversationPhoto(
-                                                photoRepository,
-                                                attachment,
-                                                chat.ready &&
-                                                    !blocked &&
-                                                    !chat.needsReauthentication &&
-                                                    peer !in chat.peersNeedingRecovery,
+                                                repository = photoRepository,
+                                                attachment = attachment,
+                                                enabled =
+                                                    chat.ready &&
+                                                        !blocked &&
+                                                        !chat.needsReauthentication &&
+                                                        peer !in chat.peersNeedingRecovery,
+                                                senderName = author(sender),
+                                                timestampLabel =
+                                                    MessageTimelineMetadata.exactTime(
+                                                        item.createdAt,
+                                                        locale,
+                                                    ),
+                                                caption = photoCaption,
+                                                loadThumbnail = {
+                                                    chat.loadPhotoThumbnail(
+                                                        peer,
+                                                        attachment,
+                                                        photoRepository,
+                                                    )
+                                                },
                                             ) {
                                                 chat.viewPhoto(peer, attachment, photoRepository)
                                             }
+                                        }
                                     }
                                 }
                                 messageContent()

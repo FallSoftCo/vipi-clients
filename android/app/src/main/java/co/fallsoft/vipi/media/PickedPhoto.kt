@@ -1,11 +1,14 @@
 package co.fallsoft.vipi.media
 
 import android.content.Context
+import android.content.res.AssetFileDescriptor
 import android.graphics.Bitmap
 import android.graphics.ImageDecoder
 import android.net.Uri
 import android.os.ParcelFileDescriptor
 import android.provider.OpenableColumns
+import android.system.Os
+import android.system.OsConstants
 import java.io.Closeable
 import java.io.File
 import kotlinx.coroutines.Dispatchers
@@ -54,11 +57,10 @@ private constructor(
                             } finally {
                                 check(temporary.delete()) { "Could not isolate the selected photo" }
                             }
-                        val file = File("/proc/self/fd/${fd.fd}")
+                        var total = 0L
                         requireNotNull(context.contentResolver.openInputStream(uri)).use { source ->
-                            file.outputStream().use { output ->
+                            ParcelFileDescriptor.AutoCloseOutputStream(fd.dup()).use { output ->
                                 val buffer = ByteArray(65536)
-                                var total = 0L
                                 while (true) {
                                     currentCoroutineContext().ensureActive()
                                     val count = source.read(buffer)
@@ -70,16 +72,19 @@ private constructor(
                                     output.write(buffer, 0, count)
                                 }
                                 require(total > 0) { "Photo is empty" }
+                                output.flush()
                             }
                         }
                         var mime = ""
                         var width = 0
                         var height = 0
+                        val imageSource =
+                            ImageDecoder.createSource {
+                                Os.lseek(fd.fileDescriptor, 0L, OsConstants.SEEK_SET)
+                                AssetFileDescriptor(fd.dup(), 0L, total)
+                            }
                         val bitmap =
-                            ImageDecoder.decodeBitmap(ImageDecoder.createSource(file)) {
-                                decoder,
-                                info,
-                                _ ->
+                            ImageDecoder.decodeBitmap(imageSource) { decoder, info, _ ->
                                 mime = info.mimeType
                                 width = info.size.width
                                 height = info.size.height
