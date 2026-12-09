@@ -124,8 +124,7 @@ internal fun MediaSendPreviewOverlay(
                             Image(
                                 bmp.asImageBitmap(),
                                 stringResource(R.string.photo_preview),
-                                Modifier.fillMaxWidth()
-                                    .clip(RoundedCornerShape(16.dp)),
+                                Modifier.fillMaxWidth().clip(RoundedCornerShape(16.dp)),
                                 contentScale = ContentScale.Fit,
                             )
                         }

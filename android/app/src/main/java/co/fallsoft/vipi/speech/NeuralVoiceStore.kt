@@ -109,23 +109,22 @@ internal object NeuralVoiceStore {
         if (!canDownloadOnNetwork(app, allowCellular)) return false
         synchronized(jobLock) {
             if (activeJobs[language]?.isActive == true) return true
-            activeJobs[language] =
-                scope.launch {
-                    updateState(language, NeuralVoiceState.Downloading(0f))
-                    try {
-                        downloadSpec(app, spec) { progress ->
-                            updateState(language, NeuralVoiceState.Downloading(progress))
-                        }
-                        updateState(language, NeuralVoiceState.Installed, bumpRevision = true)
-                    } catch (cancelled: CancellationException) {
-                        updateState(language, NeuralVoiceState.Idle)
-                        throw cancelled
-                    } catch (_: Exception) {
-                        updateState(language, NeuralVoiceState.Failed)
-                    } finally {
-                        synchronized(jobLock) { activeJobs.remove(language) }
+            activeJobs[language] = scope.launch {
+                updateState(language, NeuralVoiceState.Downloading(0f))
+                try {
+                    downloadSpec(app, spec) { progress ->
+                        updateState(language, NeuralVoiceState.Downloading(progress))
                     }
+                    updateState(language, NeuralVoiceState.Installed, bumpRevision = true)
+                } catch (cancelled: CancellationException) {
+                    updateState(language, NeuralVoiceState.Idle)
+                    throw cancelled
+                } catch (_: Exception) {
+                    updateState(language, NeuralVoiceState.Failed)
+                } finally {
+                    synchronized(jobLock) { activeJobs.remove(language) }
                 }
+            }
         }
         return true
     }
@@ -190,40 +189,41 @@ internal object NeuralVoiceStore {
         context: Context,
         spec: NeuralVoiceSpec,
         onProgress: (Float) -> Unit,
-    ) = withContext(Dispatchers.IO) {
-        val dir = voiceDir(context, spec).apply { check(isDirectory || mkdirs()) }
-        val configTarget = File(dir, CONFIG_FILE)
-        val modelTarget = File(dir, MODEL_FILE)
-        val marker = File(dir, MARKER_FILE)
+    ) =
+        withContext(Dispatchers.IO) {
+            val dir = voiceDir(context, spec).apply { check(isDirectory || mkdirs()) }
+            val configTarget = File(dir, CONFIG_FILE)
+            val modelTarget = File(dir, MODEL_FILE)
+            val marker = File(dir, MARKER_FILE)
 
-        downloadVerifiedFile(
-            url = spec.configUrl,
-            target = configTarget,
-            expectedBytes = spec.configBytes,
-            expectedSha256 = spec.configSha256,
-            onBytes = {},
-        )
-        var lastReported = -1
-        downloadVerifiedFile(
-            url = spec.onnxUrl,
-            target = modelTarget,
-            expectedBytes = spec.onnxBytes,
-            expectedSha256 = spec.onnxSha256,
-            onBytes = { read ->
-                val pct = ((read * 100L) / spec.onnxBytes).toInt().coerceIn(0, 100)
-                if (pct != lastReported) {
-                    lastReported = pct
-                    onProgress(pct / 100f)
-                }
-            },
-        )
-        val markerTemp = File(dir, "$MARKER_FILE.partial")
-        markerTemp.writeText(markerValue(spec))
-        if (!markerTemp.renameTo(marker)) {
-            marker.writeText(markerValue(spec))
-            markerTemp.delete()
+            downloadVerifiedFile(
+                url = spec.configUrl,
+                target = configTarget,
+                expectedBytes = spec.configBytes,
+                expectedSha256 = spec.configSha256,
+                onBytes = {},
+            )
+            var lastReported = -1
+            downloadVerifiedFile(
+                url = spec.onnxUrl,
+                target = modelTarget,
+                expectedBytes = spec.onnxBytes,
+                expectedSha256 = spec.onnxSha256,
+                onBytes = { read ->
+                    val pct = ((read * 100L) / spec.onnxBytes).toInt().coerceIn(0, 100)
+                    if (pct != lastReported) {
+                        lastReported = pct
+                        onProgress(pct / 100f)
+                    }
+                },
+            )
+            val markerTemp = File(dir, "$MARKER_FILE.partial")
+            markerTemp.writeText(markerValue(spec))
+            if (!markerTemp.renameTo(marker)) {
+                marker.writeText(markerValue(spec))
+                markerTemp.delete()
+            }
         }
-    }
 
     private suspend fun downloadVerifiedFile(
         url: String,
@@ -231,56 +231,61 @@ internal object NeuralVoiceStore {
         expectedBytes: Long,
         expectedSha256: String,
         onBytes: (Long) -> Unit,
-    ) = withContext(Dispatchers.IO) {
-        if (target.isFile && target.length() == expectedBytes && sha256Of(target) == expectedSha256) {
-            onBytes(expectedBytes)
-            return@withContext
-        }
-        val temp = File(target.parentFile, "${target.name}.partial")
-        try {
-            val req = Request.Builder().url(url).get().build()
-            http.newCall(req).execute().use { response ->
-                if (!response.isSuccessful) {
-                    throw IOException("Voice download HTTP ${response.code}")
-                }
-                val body = response.body ?: throw IOException("Empty voice download body")
-                val digest = MessageDigest.getInstance("SHA-256")
-                var total = 0L
-                body.byteStream().use { input ->
-                    FileOutputStream(temp).use { output ->
-                        val buffer = ByteArray(65536)
-                        while (true) {
-                            ensureActive()
-                            val n = input.read(buffer)
-                            if (n < 0) break
-                            total += n
-                            if (total > expectedBytes) {
-                                throw IOException("Voice download exceeded expected size")
+    ) =
+        withContext(Dispatchers.IO) {
+            if (
+                target.isFile &&
+                    target.length() == expectedBytes &&
+                    sha256Of(target) == expectedSha256
+            ) {
+                onBytes(expectedBytes)
+                return@withContext
+            }
+            val temp = File(target.parentFile, "${target.name}.partial")
+            try {
+                val req = Request.Builder().url(url).get().build()
+                http.newCall(req).execute().use { response ->
+                    if (!response.isSuccessful) {
+                        throw IOException("Voice download HTTP ${response.code}")
+                    }
+                    val body = response.body ?: throw IOException("Empty voice download body")
+                    val digest = MessageDigest.getInstance("SHA-256")
+                    var total = 0L
+                    body.byteStream().use { input ->
+                        FileOutputStream(temp).use { output ->
+                            val buffer = ByteArray(65536)
+                            while (true) {
+                                ensureActive()
+                                val n = input.read(buffer)
+                                if (n < 0) break
+                                total += n
+                                if (total > expectedBytes) {
+                                    throw IOException("Voice download exceeded expected size")
+                                }
+                                digest.update(buffer, 0, n)
+                                output.write(buffer, 0, n)
+                                onBytes(total)
                             }
-                            digest.update(buffer, 0, n)
-                            output.write(buffer, 0, n)
-                            onBytes(total)
+                            output.flush()
+                            output.fd.sync()
                         }
-                        output.flush()
-                        output.fd.sync()
+                    }
+                    if (total != expectedBytes) {
+                        throw IOException("Voice download incomplete ($total != $expectedBytes)")
+                    }
+                    val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
+                    if (actualSha != expectedSha256) {
+                        throw IOException("Voice download SHA-256 mismatch")
                     }
                 }
-                if (total != expectedBytes) {
-                    throw IOException("Voice download incomplete ($total != $expectedBytes)")
+                if (target.exists()) target.delete()
+                if (!temp.renameTo(target)) {
+                    throw IOException("Could not publish verified neural voice file")
                 }
-                val actualSha = digest.digest().joinToString("") { "%02x".format(it) }
-                if (actualSha != expectedSha256) {
-                    throw IOException("Voice download SHA-256 mismatch")
-                }
+            } finally {
+                if (temp.exists()) temp.delete()
             }
-            if (target.exists()) target.delete()
-            if (!temp.renameTo(target)) {
-                throw IOException("Could not publish verified neural voice file")
-            }
-        } finally {
-            if (temp.exists()) temp.delete()
         }
-    }
 
     private fun sha256Of(file: File): String {
         val digest = MessageDigest.getInstance("SHA-256")

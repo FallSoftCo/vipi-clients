@@ -249,8 +249,7 @@ class LocalVoice(context: Context, val language: String) : AutoCloseable {
                 }
                 if (!switched) return@withContext selectBundledFallback()
             }
-            @Suppress("UNREACHABLE_CODE")
-            selectBundledFallback()
+            @Suppress("UNREACHABLE_CODE") selectBundledFallback()
         }
 
     private suspend fun trySelectNeuralVoice(): String? {

@@ -17,13 +17,12 @@ class VipiMessagingService : FirebaseMessagingService() {
 
     override fun onMessageReceived(message: RemoteMessage) {
         if (message.data != mapOf("kind" to "inbox_changed")) return
-        val delivered =
-            runCatching {
-                    runBlocking(Dispatchers.Main) {
-                        syncInboxAndNotify(applicationContext, timeoutMs = 12_000)
-                    }
-                }
-                .getOrDefault(false)
+        val delivered = runCatching {
+            runBlocking(Dispatchers.Main) {
+                syncInboxAndNotify(applicationContext, timeoutMs = 12_000)
+            }
+        }
+            .getOrDefault(false)
         if (!delivered) PushDelivery.request(this)
     }
 

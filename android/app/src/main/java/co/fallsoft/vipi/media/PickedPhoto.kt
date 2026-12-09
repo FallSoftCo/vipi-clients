@@ -78,11 +78,10 @@ private constructor(
                         var mime = ""
                         var width = 0
                         var height = 0
-                        val imageSource =
-                            ImageDecoder.createSource {
-                                Os.lseek(fd.fileDescriptor, 0L, OsConstants.SEEK_SET)
-                                AssetFileDescriptor(fd.dup(), 0L, total)
-                            }
+                        val imageSource = ImageDecoder.createSource {
+                            Os.lseek(fd.fileDescriptor, 0L, OsConstants.SEEK_SET)
+                            AssetFileDescriptor(fd.dup(), 0L, total)
+                        }
                         val bitmap =
                             ImageDecoder.decodeBitmap(imageSource) { decoder, info, _ ->
                                 mime = info.mimeType

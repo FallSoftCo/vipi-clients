@@ -175,11 +175,17 @@ internal fun CameraCaptureOverlay(
             val provider = ProcessCameraProvider.awaitInstance(context)
             cameraProvider = provider
             val hasBack =
-                runCatching { provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA) }
-                    .getOrDefault(false)
+                try {
+                    provider.hasCamera(CameraSelector.DEFAULT_BACK_CAMERA)
+                } catch (_: Exception) {
+                    false
+                }
             val hasFront =
-                runCatching { provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA) }
-                    .getOrDefault(false)
+                try {
+                    provider.hasCamera(CameraSelector.DEFAULT_FRONT_CAMERA)
+                } catch (_: Exception) {
+                    false
+                }
             hasMultipleCameras = hasBack && hasFront
             val selector =
                 when {
@@ -231,9 +237,9 @@ internal fun CameraCaptureOverlay(
     LaunchedEffect(flashMode, imageCapture, boundCamera, mode, isRecording) {
         imageCapture?.flashMode = flashMode
         if (mode == CameraCaptureMode.VIDEO) {
-            boundCamera?.cameraControl?.enableTorch(
-                hasFlash && flashMode == ImageCapture.FLASH_MODE_ON && isRecording
-            )
+            boundCamera
+                ?.cameraControl
+                ?.enableTorch(hasFlash && flashMode == ImageCapture.FLASH_MODE_ON && isRecording)
         } else {
             boundCamera?.cameraControl?.enableTorch(false)
         }
@@ -333,9 +339,7 @@ internal fun CameraCaptureOverlay(
                 dismissOnClickOutside = false,
             ),
     ) {
-        Box(
-            Modifier.fillMaxSize().background(Color.Black).testTag("camera-capture-overlay")
-        ) {
+        Box(Modifier.fillMaxSize().background(Color.Black).testTag("camera-capture-overlay")) {
             if (hasCameraPermission && cameraAvailable) {
                 Box(
                     Modifier.fillMaxSize()
@@ -358,8 +362,7 @@ internal fun CameraCaptureOverlay(
                                 val cam = boundCamera ?: return@detectTapGestures
                                 val resolution =
                                     surfaceRequest?.resolution ?: return@detectTapGestures
-                                val transformed =
-                                    with(coordinateTransformer) { offset.transform() }
+                                val transformed = with(coordinateTransformer) { offset.transform() }
                                 focusIndicator = offset
                                 val factory =
                                     SurfaceOrientedMeteringPointFactory(
@@ -451,8 +454,7 @@ internal fun CameraCaptureOverlay(
                     hasMultipleCameras = hasMultipleCameras,
                     onOpenGallery = onOpenGallery,
                     onShutter = {
-                        if (mode == CameraCaptureMode.PHOTO) takePhoto()
-                        else toggleVideoRecording()
+                        if (mode == CameraCaptureMode.PHOTO) takePhoto() else toggleVideoRecording()
                     },
                     onFlipCamera = { useFrontCamera = !useFrontCamera },
                     onSelectMode = { nextMode ->

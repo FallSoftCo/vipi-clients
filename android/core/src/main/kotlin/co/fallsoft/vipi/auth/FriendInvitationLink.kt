@@ -3,7 +3,9 @@ package co.fallsoft.vipi.auth
 import java.net.URI
 import java.util.Locale
 
-/** Legacy usernames are search hints. Join URLs carry opaque server-issued or group capabilities. */
+/**
+ * Legacy usernames are search hints. Join URLs carry opaque server-issued or group capabilities.
+ */
 object FriendInvitationLink {
     private val tokenPattern = Regex("[A-Za-z0-9_-]{43}")
     private val joinUrl =

@@ -141,13 +141,14 @@ internal class AttachmentRepository(
                     val reader = MediaMetadataRetriever()
                     try {
                         reader.setDataSource(clear.path)
-                        duration =
+                        val parsedDuration =
                             reader
                                 .extractMetadata(MediaMetadataRetriever.METADATA_KEY_DURATION)
                                 ?.toLongOrNull()
-                        require(duration != null && duration!! in 1..180000) {
+                        require(parsedDuration != null && parsedDuration in 1..180000) {
                             "Choose media shorter than three minutes"
                         }
+                        duration = parsedDuration
                         contentType =
                             reader
                                 .extractMetadata(MediaMetadataRetriever.METADATA_KEY_MIMETYPE)
@@ -160,31 +161,33 @@ internal class AttachmentRepository(
                             ) {
                                 "Choose a supported video"
                             }
-                            width =
+                            val parsedWidth =
                                 reader
                                     .extractMetadata(
                                         MediaMetadataRetriever.METADATA_KEY_VIDEO_WIDTH
                                     )
                                     ?.toIntOrNull()
-                            height =
+                            val parsedHeight =
                                 reader
                                     .extractMetadata(
                                         MediaMetadataRetriever.METADATA_KEY_VIDEO_HEIGHT
                                     )
                                     ?.toIntOrNull()
                             require(
-                                width != null &&
-                                    height != null &&
-                                    width!! in 1..16384 &&
-                                    height!! in 1..16384
+                                parsedWidth != null &&
+                                    parsedHeight != null &&
+                                    parsedWidth in 1..16384 &&
+                                    parsedHeight in 1..16384
                             )
-                            val ratio = minOf(1.0, 256.0 / width!!, 256.0 / height!!)
+                            width = parsedWidth
+                            height = parsedHeight
+                            val ratio = minOf(1.0, 256.0 / parsedWidth, 256.0 / parsedHeight)
                             image =
                                 reader.getScaledFrameAtTime(
                                     0,
                                     MediaMetadataRetriever.OPTION_CLOSEST_SYNC,
-                                    maxOf(1, (width!! * ratio).toInt()),
-                                    maxOf(1, (height!! * ratio).toInt()),
+                                    maxOf(1, (parsedWidth * ratio).toInt()),
+                                    maxOf(1, (parsedHeight * ratio).toInt()),
                                 )
                             require(image != null) { "Video preview is unavailable" }
                         } else {
@@ -355,11 +358,10 @@ internal class AttachmentRepository(
         length: Long,
         maxDimension: Int,
     ): Bitmap {
-        val source =
-            ImageDecoder.createSource {
-                Os.lseek(fd.fileDescriptor, 0L, OsConstants.SEEK_SET)
-                AssetFileDescriptor(fd.dup(), 0L, length)
-            }
+        val source = ImageDecoder.createSource {
+            Os.lseek(fd.fileDescriptor, 0L, OsConstants.SEEK_SET)
+            AssetFileDescriptor(fd.dup(), 0L, length)
+        }
         return ImageDecoder.decodeBitmap(source) { decoder, info, _ ->
             val size = info.size
             require(info.mimeType.startsWith("image/"))
@@ -391,9 +393,10 @@ internal class AttachmentRepository(
         val execution = currentCoroutineContext()
         val jpeg = MediaCryptography.thumbnailBytes(file, manifest) { execution.ensureActive() }
         return try {
-            ImageDecoder.decodeBitmap(
-                ImageDecoder.createSource(java.nio.ByteBuffer.wrap(jpeg))
-            ) { decoder, info, _ ->
+            ImageDecoder.decodeBitmap(ImageDecoder.createSource(java.nio.ByteBuffer.wrap(jpeg))) {
+                decoder,
+                info,
+                _ ->
                 require(info.size.width in 1..256 && info.size.height in 1..256)
                 decoder.allocator = ImageDecoder.ALLOCATOR_SOFTWARE
             }

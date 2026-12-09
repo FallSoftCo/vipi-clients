@@ -151,7 +151,9 @@ internal fun MamboAccountSheet(
                 )
             }
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                TextButton(onClick = { openExternalUrl(context, "https://mambovipi.app/terms.html") }) {
+                TextButton(
+                    onClick = { openExternalUrl(context, "https://mambovipi.app/terms.html") }
+                ) {
                     Text(stringResource(R.string.terms_service))
                 }
                 TextButton(
@@ -161,7 +163,11 @@ internal fun MamboAccountSheet(
                 }
             }
             model.authentication.error?.let {
-                Text(it, color = MaterialTheme.colorScheme.error, modifier = Modifier.testTag("mambo-auth-error"))
+                Text(
+                    it,
+                    color = MaterialTheme.colorScheme.error,
+                    modifier = Modifier.testTag("mambo-auth-error"),
+                )
             }
 
             when (step) {
@@ -215,7 +221,11 @@ internal fun MamboAccountSheet(
                                 .testTag("mambo-create-account"),
                         shape = RoundedCornerShape(18.dp),
                     ) {
-                        Icon(Icons.Outlined.Email, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(
+                            Icons.Outlined.Email,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp),
+                        )
                         Spacer(Modifier.width(8.dp))
                         Text(
                             stringResource(R.string.auth_continue_email),

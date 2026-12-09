@@ -55,8 +55,8 @@ internal data class PiperVoiceConfig(
 
 /**
  * Pure Piper VITS phoneme-to-ID encoder matching `piper-phonemize`: NFD-normalizes the IPA clause,
- * prepends BOS (`^`) + PAD (`_`), interleaves every mapped symbol with PAD (`_`), and ends with
- * EOS (`$`).
+ * prepends BOS (`^`) + PAD (`_`), interleaves every mapped symbol with PAD (`_`), and ends with EOS
+ * (`$`).
  */
 internal fun piperPhonemeIds(
     ipaSentence: String,
@@ -99,8 +99,7 @@ internal fun estimateWordMarks(text: String, totalFrames: Int): List<SpeechMark>
     val totalWeight = weights.sum().toDouble()
     var cumulative = 0.0
     return matches.mapIndexed { idx, match ->
-        val frame =
-            ((cumulative / totalWeight) * totalFrames).toInt().coerceIn(0, totalFrames - 1)
+        val frame = ((cumulative / totalWeight) * totalFrames).toInt().coerceIn(0, totalFrames - 1)
         cumulative += weights[idx]
         SpeechMark(match.range.first, match.range.last + 1, frame)
     }
@@ -152,8 +151,7 @@ internal object NeuralSpeech {
 
     suspend fun prepare(context: Context, language: String): String {
         val spec =
-            NeuralVoiceCatalog.forLanguage(language)
-                ?: throw OfflineVoiceUnavailable(language)
+            NeuralVoiceCatalog.forLanguage(language) ?: throw OfflineVoiceUnavailable(language)
         if (!NeuralVoiceStore.isInstalled(context, language)) {
             throw OfflineVoiceUnavailable(language)
         }
@@ -204,8 +202,7 @@ internal object NeuralSpeech {
         language: String,
     ): RenderedSpeech {
         val spec =
-            NeuralVoiceCatalog.forLanguage(language)
-                ?: throw OfflineVoiceUnavailable(language)
+            NeuralVoiceCatalog.forLanguage(language) ?: throw OfflineVoiceUnavailable(language)
         val model = ensureLoaded(context, spec)
         val sentences =
             try {

@@ -140,7 +140,9 @@ internal fun ConversationVoiceUpgradeBanner(
             }
             speech.needsBetterVoice && state is NeuralVoiceState.Failed -> {
                 TextButton(
-                    onClick = { NeuralVoiceStore.startDownload(context, target, allowCellular = true) },
+                    onClick = {
+                        NeuralVoiceStore.startDownload(context, target, allowCellular = true)
+                    },
                     modifier = Modifier.padding(horizontal = 8.dp).testTag("voice-upgrade-retry"),
                 ) {
                     Text(
@@ -151,8 +153,11 @@ internal fun ConversationVoiceUpgradeBanner(
             }
             speech.needsBetterVoice && state is NeuralVoiceState.Idle -> {
                 TextButton(
-                    onClick = { NeuralVoiceStore.startDownload(context, target, allowCellular = true) },
-                    modifier = Modifier.padding(horizontal = 8.dp).testTag("voice-upgrade-download"),
+                    onClick = {
+                        NeuralVoiceStore.startDownload(context, target, allowCellular = true)
+                    },
+                    modifier =
+                        Modifier.padding(horizontal = 8.dp).testTag("voice-upgrade-download"),
                 ) {
                     Text(
                         stringResource(
@@ -230,7 +235,8 @@ internal fun NeuralVoiceSettingsCard(target: String) {
                                 val pct = (state.progress * 100f).toInt().coerceIn(0, 100)
                                 stringResource(R.string.speech_neural_downloading, name, pct)
                             }
-                            hasGoogleReady -> stringResource(R.string.speech_neural_google_ready, name)
+                            hasGoogleReady ->
+                                stringResource(R.string.speech_neural_google_ready, name)
                             hasNeuralInstalled -> stringResource(R.string.speech_neural_ready, name)
                             spec != null ->
                                 stringResource(
@@ -252,7 +258,9 @@ internal fun NeuralVoiceSettingsCard(target: String) {
                 }
                 !hasGoogleReady && spec != null && !hasNeuralInstalled -> {
                     Button(
-                        onClick = { NeuralVoiceStore.startDownload(app, target, allowCellular = true) },
+                        onClick = {
+                            NeuralVoiceStore.startDownload(app, target, allowCellular = true)
+                        },
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(

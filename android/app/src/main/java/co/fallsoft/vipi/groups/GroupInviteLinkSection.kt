@@ -214,9 +214,7 @@ internal fun copyGroupInviteLink(context: Context, url: String) {
 internal fun shareGroupInviteLink(context: Context, title: String, url: String) {
     val message = context.getString(R.string.group_invite_link_share_message, title, url)
     val intent =
-        Intent(Intent.ACTION_SEND)
-            .setType("text/plain")
-            .putExtra(Intent.EXTRA_TEXT, message)
+        Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, message)
     context.startActivity(
         Intent.createChooser(intent, context.getString(R.string.group_invite_link_share))
     )

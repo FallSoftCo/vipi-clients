@@ -18,9 +18,10 @@ import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
 
 /**
- * Shared inbox drain + notification poster used by both immediate FCM wakes (`VipiMessagingService`)
- * and durable `WorkManager` retries (`InboxWorker`). Returns `true` when sync completed cleanly or
- * there is no active signed-in account; returns `false` when a durable WorkManager retry is needed.
+ * Shared inbox drain + notification poster used by both immediate FCM wakes
+ * (`VipiMessagingService`) and durable `WorkManager` retries (`InboxWorker`). Returns `true` when
+ * sync completed cleanly or there is no active signed-in account; returns `false` when a durable
+ * WorkManager retry is needed.
  */
 internal suspend fun syncInboxAndNotify(context: Context, timeoutMs: Long): Boolean =
     withContext(Dispatchers.Main.immediate) {
@@ -29,9 +30,10 @@ internal suspend fun syncInboxAndNotify(context: Context, timeoutMs: Long): Bool
         val auth = Authentication(app)
         val user = auth.userID ?: return@withContext true
         if (
-            runCatching { PrivateDeletionStore(app).load() }.getOrElse {
-                return@withContext false
-            } != null
+            runCatching { PrivateDeletionStore(app).load() }
+                .getOrElse {
+                    return@withContext false
+                } != null
         )
             return@withContext true
         var chat: ChatSession? = null
@@ -43,13 +45,9 @@ internal suspend fun syncInboxAndNotify(context: Context, timeoutMs: Long): Bool
                 if (!active.ready) return@withTimeout true
                 active.checkInboxProtocol()
                 active.synchronize()
-                if (
-                    auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null
-                ) {
+                if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
                     PushDelivery.awaitNotificationImmersion(app, active)
-                    if (
-                        auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null
-                    )
+                    if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null)
                         PushDelivery.notify(app, active)
                 }
                 active.lastSyncComplete

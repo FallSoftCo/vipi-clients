@@ -47,12 +47,11 @@ internal fun ChangeUsernameDialog(chat: ChatSession, onDismiss: () -> Unit) {
     val inCooldown = nextAllowed != null && nextAllowed.isAfter(Instant.now())
     val normalized = username.trim().lowercase()
     val valid = USERNAME_PATTERN.matches(normalized) && normalized != current
-    val formattedDate =
-        nextAllowed?.let {
-            DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
-                .withZone(ZoneId.systemDefault())
-                .format(it)
-        }
+    val formattedDate = nextAllowed?.let {
+        DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
+            .withZone(ZoneId.systemDefault())
+            .format(it)
+    }
 
     AlertDialog(
         onDismissRequest = {

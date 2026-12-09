@@ -22,8 +22,12 @@ class HandleGeneratorTest {
             "Adjectives and nouns must not overlap",
             HandleGenerator.adjectives.toSet().intersect(HandleGenerator.nouns.toSet()).isEmpty(),
         )
-        val keyspace = HandleGenerator.adjectives.size.toLong() * HandleGenerator.nouns.size.toLong() * 90_000L
-        assertTrue("Expected >= 20B handle combinations, got $keyspace", keyspace >= 20_000_000_000L)
+        val keyspace =
+            HandleGenerator.adjectives.size.toLong() * HandleGenerator.nouns.size.toLong() * 90_000L
+        assertTrue(
+            "Expected >= 20B handle combinations, got $keyspace",
+            keyspace >= 20_000_000_000L,
+        )
         val wordPattern = Regex("^[a-z]{3,8}$")
         for (word in HandleGenerator.adjectives + HandleGenerator.nouns) {
             assertTrue("Invalid allowlist word: $word", wordPattern.matches(word))

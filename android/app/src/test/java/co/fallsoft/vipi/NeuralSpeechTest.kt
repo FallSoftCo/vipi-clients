@@ -44,7 +44,8 @@ class NeuralSpeechTest {
                 "o": [27]
               }
             }
-            """.trimIndent()
+            """
+                .trimIndent()
         val parsed = PiperVoiceConfig.parse(json)
         assertEquals(22050, parsed.sampleRate)
         assertEquals("es-419", parsed.espeakVoice)

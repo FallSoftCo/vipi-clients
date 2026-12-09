@@ -18,9 +18,9 @@ internal const val GOOGLE_TTS_ENGINE = "com.google.android.tts"
 /**
  * Determines the ordered list of Android TextToSpeech engines to probe for offline voices.
  *
- * Samsung devices default to `com.samsung.SMT`, which frequently lacks installed offline voices
- * for practice languages and previously caused Vipi to fall straight back to bundled eSpeak-NG
- * even when Google Speech Services (`com.google.android.tts` — the Pixel TTS engine) is already
+ * Samsung devices default to `com.samsung.SMT`, which frequently lacks installed offline voices for
+ * practice languages and previously caused Vipi to fall straight back to bundled eSpeak-NG even
+ * when Google Speech Services (`com.google.android.tts` — the Pixel TTS engine) is already
  * installed. Probing Google TTS first gives Pixel-grade offline synthesis on Samsung devices with
  * zero APK size impact, while still falling back to Vipi's downloaded neural VITS voice, the system
  * default engine, and finally bundled eSpeak.
@@ -54,14 +54,13 @@ internal fun shouldTryNextTtsEngine(
     return true
 }
 
-internal fun installedTtsEnginePackages(context: Context): Set<String> =
-    runCatching {
-            context.packageManager
-                .queryIntentServices(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0)
-                .mapNotNull { it.serviceInfo?.packageName }
-                .toSet()
-        }
-        .getOrDefault(emptySet())
+internal fun installedTtsEnginePackages(context: Context): Set<String> = runCatching {
+    context.packageManager
+        .queryIntentServices(Intent(TextToSpeech.Engine.INTENT_ACTION_TTS_SERVICE), 0)
+        .mapNotNull { it.serviceInfo?.packageName }
+        .toSet()
+}
+    .getOrDefault(emptySet())
 
 internal fun createTextToSpeech(
     context: Context,
@@ -71,7 +70,9 @@ internal fun createTextToSpeech(
     if (enginePackage == null) TextToSpeech(context.applicationContext, onInit)
     else TextToSpeech(context.applicationContext, onInit, enginePackage)
 
-/** Checks whether Google Speech Services (`com.google.android.tts`) has an offline voice installed. */
+/**
+ * Checks whether Google Speech Services (`com.google.android.tts`) has an offline voice installed.
+ */
 internal suspend fun hasGoogleOfflineVoice(context: Context, language: String): Boolean {
     val app = context.applicationContext
     if (GOOGLE_TTS_ENGINE !in installedTtsEnginePackages(app)) return false

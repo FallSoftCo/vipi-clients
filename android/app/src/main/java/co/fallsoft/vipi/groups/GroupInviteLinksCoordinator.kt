@@ -1,11 +1,10 @@
 package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.auth.FriendInvitationLink
-import java.util.UUID
 
 /**
- * Coordinates revocable zero-knowledge group invite links on [GroupsSession]:
- * admin creation/rotation/revocation plus recipient preview decryption and idempotent join.
+ * Coordinates revocable zero-knowledge group invite links on [GroupsSession]: admin
+ * creation/rotation/revocation plus recipient preview decryption and idempotent join.
  */
 internal fun GroupsSession.localInviteLinkUrl(group: GroupSnapshot): String? {
     val observed = revision
@@ -21,17 +20,16 @@ internal suspend fun GroupsSession.createOrResetInviteLink(group: GroupSnapshot)
         val claim = GroupInviteLinkCrypto.claimToken(linkToken)
         val claimHash = GroupInviteLinkCrypto.claimTokenHashHex(claim)
         val titleKey = GroupTitleCrypto.loadRecord(group.id, store.vault)?.key
-        val encryptedPreview =
-            runCatching {
-                GroupInviteLinkCrypto.encryptPreview(
-                    groupId = group.id,
-                    epoch = group.epoch,
-                    title = group.title,
-                    titleKey = titleKey,
-                    linkToken = linkToken,
-                )
-            }
-                .getOrNull()
+        val encryptedPreview = runCatching {
+            GroupInviteLinkCrypto.encryptPreview(
+                groupId = group.id,
+                epoch = group.epoch,
+                title = group.title,
+                titleKey = titleKey,
+                linkToken = linkToken,
+            )
+        }
+            .getOrNull()
         val summary = api.createInviteLink(group.id, claimHash, encryptedPreview)
         GroupInviteLinkCrypto.saveStoredLink(
             store.vault,
@@ -60,17 +58,15 @@ internal suspend fun GroupsSession.previewGroupInviteLink(
     val claim = GroupInviteLinkCrypto.claimToken(linkToken)
     val raw = api.previewInviteLink(claim)
     val pkg =
-        raw.encryptedPreview?.let { GroupInviteLinkCrypto.decryptPreview(it, linkToken) }
+        raw.encryptedPreview
+            ?.let { GroupInviteLinkCrypto.decryptPreview(it, linkToken) }
             ?.takeIf { it.groupId == raw.groupId }
     val latestFromGroup =
         if (raw.groupEncryptedTitle != null && pkg?.titleKey != null) {
             GroupTitleCrypto.decrypt(raw.groupEncryptedTitle, pkg.titleKey)
         } else null
     val resolvedTitle =
-        latestFromGroup
-            ?: pkg?.title
-            ?: raw.title.takeIf { it.isNotBlank() }
-            ?: "Encrypted group"
+        latestFromGroup ?: pkg?.title ?: raw.title.takeIf { it.isNotBlank() } ?: "Encrypted group"
     return raw.copy(
         title = resolvedTitle,
         titleKey = pkg?.titleKey,

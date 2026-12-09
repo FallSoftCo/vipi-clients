@@ -39,7 +39,10 @@ class FriendInvitationLinkTest {
         val httpsUrl = FriendInvitationLink.groupUrl(token)
         assertEquals("https://api.mambovipi.app/invite/group/$token", httpsUrl)
         assertEquals(token, FriendInvitationLink.groupToken(httpsUrl))
-        assertEquals(token, FriendInvitationLink.groupToken("co.fallsoft.vipi://invite/group/$token"))
+        assertEquals(
+            token,
+            FriendInvitationLink.groupToken("co.fallsoft.vipi://invite/group/$token"),
+        )
         assertNull(FriendInvitationLink.token(httpsUrl))
         assertNull(FriendInvitationLink.username(httpsUrl))
         assertEquals(

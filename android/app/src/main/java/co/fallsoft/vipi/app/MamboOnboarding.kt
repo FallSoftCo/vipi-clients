@@ -275,7 +275,8 @@ private fun MamboNamePage(model: VipiModel, onContinue: () -> Unit, onSignIn: ((
             if (onSignIn != null)
                 TextButton(
                     onClick = onSignIn,
-                    modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mambo-sign-in"),
+                    modifier =
+                        Modifier.fillMaxWidth().heightIn(min = 48.dp).testTag("mambo-sign-in"),
                 ) {
                     Text(stringResource(R.string.inbox_sign_in))
                 }
@@ -288,7 +289,11 @@ private fun MamboNamePage(model: VipiModel, onContinue: () -> Unit, onSignIn: ((
 private fun MamboLanguagesPage(model: VipiModel, onContinue: () -> Unit) {
     val practice = rememberPracticeOptions()
     val context = LocalContext.current
-    LaunchedEffect(model.targetLanguage, model.tourDownloads.selected, model.tourDownloads.cellular) {
+    LaunchedEffect(
+        model.targetLanguage,
+        model.tourDownloads.selected,
+        model.tourDownloads.cellular,
+    ) {
         if (model.tourDownloads.selected != null && model.translationFactory == null) {
             NeuralVoiceStore.autoDownloadIfNeeded(
                 context,
@@ -564,8 +569,7 @@ private fun MamboInvite(model: VipiModel, onFinish: () -> Unit) {
         }
         TextButton(
             onClick = onFinish,
-            modifier =
-                Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-start"),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 52.dp).testTag("mambo-start"),
         ) {
             Text(
                 stringResource(R.string.mambo_start),

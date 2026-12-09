@@ -16,7 +16,6 @@ import co.fallsoft.vipi.auth.FriendInvitationLink
 import co.fallsoft.vipi.auth.PendingInvitation
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.crypto.PrivateRecords
-import co.fallsoft.vipi.groups.GroupInviteLinkPreview
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.DownloadPair
 import co.fallsoft.vipi.immersion.ImmersionMode

@@ -24,8 +24,8 @@ internal data class PendingGroupJoin(
 )
 
 /**
- * Coordinates incoming friend and group invitation links, Play Install Referrer tokens,
- * pre-signup outgoing invitation drafts, and post-sign-in activation against [ChatSession].
+ * Coordinates incoming friend and group invitation links, Play Install Referrer tokens, pre-signup
+ * outgoing invitation drafts, and post-sign-in activation against [ChatSession].
  */
 internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
     val groupToken = FriendInvitationLink.groupToken(url)
@@ -39,7 +39,8 @@ internal fun VipiModel.acceptFriendInvitationUrl(url: String): Boolean {
     pendingGroupJoin = null
     persistPendingInvitation(
         when {
-            groupToken != null -> PendingInvitation(groupToken, authentication.userID, isGroup = true)
+            groupToken != null ->
+                PendingInvitation(groupToken, authentication.userID, isGroup = true)
             token != null -> PendingInvitation(token, authentication.userID, isGroup = false)
             else -> null
         }
@@ -158,7 +159,8 @@ internal suspend fun VipiModel.drivePendingInvitation() {
             when {
                 failure is ServiceFailure &&
                     failure.status == 404 &&
-                    failure.code in setOf("group_invite_link_unavailable", "invite_unavailable") -> {
+                    failure.code in
+                        setOf("group_invite_link_unavailable", "invite_unavailable") -> {
                     persistPendingInvitation(null)
                     invitationError = R.string.group_invite_link_unavailable
                 }

@@ -209,8 +209,8 @@ extern "C" JNIEXPORT jstring JNICALL Java_co_fallsoft_vipi_speech_SwahiliSpeech_
     while (cursor != nullptr && *static_cast<const char*>(cursor) != '\0' && safety++ < 4096) {
         int terminator = 0;
         const void* before = cursor;
-        const char* clause = espeak_TextToPhonemesWithTerminator(
-            &cursor, espeakCHARS_UTF8, /*phonememode=*/0x02, &terminator);
+        const char* clause = espeak_TextToPhonemesWithTerminator(&cursor, espeakCHARS_UTF8,
+                                                                 /*phonememode=*/0x02, &terminator);
         if (clause && *clause) {
             out.append(clause);
         }

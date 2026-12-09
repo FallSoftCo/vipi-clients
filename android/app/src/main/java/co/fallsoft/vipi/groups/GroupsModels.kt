@@ -119,9 +119,7 @@ internal data class GroupInviteLinkPreview(
         fun parse(o: JSONObject): GroupInviteLinkPreview {
             val dec = java.util.Base64.getDecoder()
             val encPreview =
-                o.optString("encrypted_preview", "")
-                    .takeIf { it.isNotEmpty() }
-                    ?.let(dec::decode)
+                o.optString("encrypted_preview", "").takeIf { it.isNotEmpty() }?.let(dec::decode)
             val grpEnc =
                 o.optString("group_encrypted_title", "")
                     .takeIf { it.isNotEmpty() }
