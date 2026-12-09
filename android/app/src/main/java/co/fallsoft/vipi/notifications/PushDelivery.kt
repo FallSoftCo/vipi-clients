@@ -256,8 +256,16 @@ internal object PushDelivery {
             val receipt =
                 runCatching { chat.notificationDelivery(peer, protectedStorageAvailable) }
                     .getOrNull() ?: continue
-            val body = if (name != null) receipt.preview else null
             val newDelivery = if (receipt.pending) mapOf(peer to receipt.id) else emptyMap()
+            if (receipt.isMessageRequest) {
+                val requestBody =
+                    if (protectedStorageAvailable)
+                        context.getString(R.string.notification_new_message_request_body)
+                    else null
+                alerts += Alert(tag(chat.userID, peer), build(peer, null, requestBody), newDelivery)
+                continue
+            }
+            val body = if (name != null) receipt.preview else null
             if (body != null)
                 alerts += Alert(tag(chat.userID, peer), build(peer, name, body), newDelivery)
             else {

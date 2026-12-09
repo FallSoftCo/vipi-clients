@@ -88,6 +88,16 @@ extension ChatSession {
     }
     func reload() throws {
         threads = try history?.threads() ?? []
+        if let vault {
+            let classified = try vault.transaction {
+                try MessageRequests.classifyPeersInTransaction(vault, threads: threads, blocked: blockedPeers)
+            }
+            acceptedPeers = classified.accepted
+            pendingRequestPeers = classified.pending
+        } else {
+            acceptedPeers = []
+            pendingRequestPeers = []
+        }
         revision += 1
     }
     func start() async {
@@ -349,6 +359,8 @@ extension ChatSession {
         contacts = [:]
         importedPeers = [:]
         blockedPeers = []
+        pendingRequestPeers = []
+        acceptedPeers = []
     }
 
     func historyWork<T: Sendable>(_ operation: @escaping @Sendable (MessageVault) throws -> T) async throws -> T {

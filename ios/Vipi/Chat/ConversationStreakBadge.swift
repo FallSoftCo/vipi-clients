@@ -85,6 +85,7 @@ struct ConversationStreakLabel: View {
     let count: Int
     let scope: StreakScope
     var headerName: String? = nil
+    var headerSubtitle: String? = nil
     var avatar: ContactAvatar? = nil
     @Environment(\.locale) private var locale
     @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = 18
@@ -172,9 +173,20 @@ struct ConversationStreakLabel: View {
                 } else {
                     HStack(spacing: 6) {
                         avatar
-                        title(name)
+                        if let subtitle = headerSubtitle, !subtitle.isEmpty {
+                            VStack(alignment: .leading, spacing: 1) {
+                                title(name)
+                                Text(verbatim: subtitle)
+                                    .font(.caption2)
+                                    .foregroundStyle(VipiDesign.secondary)
+                                    .lineLimit(1)
+                            }
+                        } else {
+                            title(name)
+                        }
                     }
-                    .accessibilityElement(children: .ignore).accessibilityLabel(Text(verbatim: name))
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(verbatim: headerSubtitle.map { "\(name), \($0)" } ?? name))
                     .accessibilityAddTraits(.isHeader)
                     .accessibilityIdentifier("conversation-contact-identity")
                 }

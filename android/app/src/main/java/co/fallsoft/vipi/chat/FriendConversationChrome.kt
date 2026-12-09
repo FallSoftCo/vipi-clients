@@ -86,6 +86,41 @@ internal data class FriendConversationLayoutMetrics(
     val composerMaxHeight: Dp,
 )
 
+internal fun hasFriendConversationStatus(
+    context: android.content.Context,
+    chat: ChatSession,
+    peer: UUID,
+    target: String,
+    downloadsEnabled: Boolean,
+    hasReplyInvitation: Boolean,
+    rejectedDraftEdit: Boolean,
+    messageTooLong: Boolean,
+    showVoiceHelp: Boolean,
+    speech: co.fallsoft.vipi.speech.SpeechPlayback,
+    error: String?,
+    translation: ConversationTranslation?,
+    switcher: PracticeLanguageSwitcher,
+): Boolean =
+    hasReplyInvitation ||
+        rejectedDraftEdit ||
+        messageTooLong ||
+        showVoiceHelp ||
+        co.fallsoft.vipi.immersion.hasConversationVoiceUpgradeBanner(
+            context,
+            target,
+            speech,
+            downloadsEnabled,
+        ) ||
+        speech.state == co.fallsoft.vipi.speech.SpeechState.UNAVAILABLE ||
+        (speech.state != co.fallsoft.vipi.speech.SpeechState.UNAVAILABLE && speech.error != null) ||
+        error != null ||
+        chat.notice != null ||
+        translation?.preparationFailed == true ||
+        switcher.downloadingNames != null ||
+        switcher.errorNotice != null ||
+        chat.needsDeviceRecovery ||
+        peer in chat.peersNeedingRecovery
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun computeFriendConversationMetrics(
@@ -188,6 +223,7 @@ internal fun FriendConversationTopBar(
     blocked: Boolean,
     blockBusy: Boolean,
     options: Boolean,
+    isMessageRequest: Boolean = false,
     compact: Boolean,
     compactBarHeight: Dp,
     translation: ConversationTranslation?,
@@ -204,15 +240,21 @@ internal fun FriendConversationTopBar(
     onOpenReport: () -> Unit,
     onOpenSecurityNumber: () -> Unit,
     onOpenBlockConfirm: () -> Unit,
+    onOpenDeleteChat: () -> Unit = {},
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
     val mode = translation?.mode ?: ImmersionMode.NEW_WORD
+    val requestHandle =
+        if (isMessageRequest)
+            chat.contacts[peer]?.username?.takeIf { it.isNotBlank() }?.let { "@$it" }
+        else null
     ConversationHeader(
         chat.name(peer),
         peer,
         audio?.enabled == true,
         audio != null,
+        subtitle = requestHandle,
         streak = streakCounts(chat.streakVault, false, listOf(peer), chat.revision)[peer] ?: 0,
         onAutoplay = {
             val enable = audio?.enabled != true
@@ -308,6 +350,17 @@ internal fun FriendConversationTopBar(
                     },
                     onClick = onOpenBlockConfirm,
                 )
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(R.string.delete_chat_action),
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    },
+                    enabled = messages.isNotEmpty() || chat.threads.any { it.peer == peer },
+                    modifier = Modifier.testTag("conversation-delete-chat"),
+                    onClick = onOpenDeleteChat,
+                )
             }
         }
     }
@@ -326,6 +379,8 @@ internal fun BoxScope.FriendConversationTimeline(
     photoOwner: UUID?,
     photoRepository: AttachmentRepository?,
     blocked: Boolean,
+    isMessageRequest: Boolean = false,
+    onAcceptRequest: (() -> Unit)? = null,
     highlight: UUID?,
     animateBackground: Boolean,
     waterClock: WaterClock,
@@ -384,6 +439,12 @@ internal fun BoxScope.FriendConversationTimeline(
         item(key = "history-header") {
             ConversationTranscriptItem {
                 Column {
+                    if (isMessageRequest) {
+                        MessageRequestInfoBanner(
+                            name = chat.name(peer),
+                            username = chat.contacts[peer]?.username,
+                        )
+                    }
                     if (earlierAvailable)
                         TextButton(
                             onClick = onLoadEarlier,
@@ -434,6 +495,8 @@ internal fun BoxScope.FriendConversationTimeline(
                 photoOwner = photoOwner,
                 photoRepository = photoRepository,
                 blocked = blocked,
+                isMessageRequest = isMessageRequest,
+                onAcceptRequest = onAcceptRequest,
                 highlighted = highlight == item.id,
                 isScrolling = list.isScrollInProgress,
                 translation = translation,

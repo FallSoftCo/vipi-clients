@@ -634,4 +634,28 @@
     <string name="auth_invalid_code" formatted="false">That code didn’t work or expired. Try again.</string>
     <string name="auth_too_many_attempts" formatted="false">Too many attempts. Wait a few minutes and try again.</string>
     <string name="auth_privacy_short" formatted="false">End-to-end encrypted with Signal Protocol. We can’t read your chats.</string>
+
+    <!-- Message Requests & Local Thread Deletion -->
+    <string name="notification_new_message_request_body" formatted="false">New message request</string>
+    <string name="message_requests_title" formatted="false">Message requests</string>
+    <string name="message_requests_sheet_subtitle" formatted="false">People who aren’t in your contacts. They won’t know you’ve seen their messages until you accept.</string>
+    <string name="message_request_banner_with_handle">%1$s (@%2$s) wants to message you. They won’t know you’ve seen this until you accept.</string>
+    <string name="message_request_banner_no_handle">%1$s wants to message you. They won’t know you’ve seen this until you accept.</string>
+    <string name="message_request_photo_hidden" formatted="false">Photo hidden until you accept</string>
+    <string name="message_request_video_hidden" formatted="false">Video hidden until you accept</string>
+    <string name="message_request_voice_hidden" formatted="false">Voice message hidden until you accept</string>
+    <string name="message_request_attachment_hidden" formatted="false">Attachment hidden until you accept</string>
+    <string name="message_request_accept_to_view" formatted="false">Accept to view</string>
+    <string name="message_request_decision_prompt" formatted="false">Accept to reply and reveal media. Deleting won’t notify them.</string>
+    <string name="message_request_accept_action" formatted="false">Accept</string>
+    <string name="message_request_delete_action" formatted="false">Delete</string>
+    <string name="message_request_delete_title" formatted="false">Delete message request?</string>
+    <string name="message_request_delete_detail" formatted="false">This removes the messages from this device without blocking or notifying the sender.</string>
+    <string name="message_request_block_detail" formatted="false">They won’t be able to message you again, and this request will be deleted from your device.</string>
+    <string name="message_request_also_report" formatted="false">Also report this message</string>
+    <string name="message_request_block_and_report_action" formatted="false">Block &amp; report</string>
+    <string name="delete_chat_action" formatted="false">Delete chat</string>
+    <string name="delete_chat_dialog_title" formatted="false">Delete chat?</string>
+    <string name="delete_chat_dialog_detail" formatted="false">Messages in this conversation will be deleted from this device. This doesn’t delete them on the other person’s device.</string>
+    <string name="delete_chat_failed_notice" formatted="false">Couldn’t delete this conversation. Please try again.</string>
 </resources>

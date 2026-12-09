@@ -24,7 +24,28 @@ import javax.crypto.spec.GCMParameterSpec
  * Security/failure invariants: AndroidKeyStore alias "co.fallsoft.vipi.messages.<account>" is
  * bound to record type+id AAD; missing keystore key with an existing DB fails closed for recovery.
  */
-internal class MessageVault(context: Context, val account: UUID) : Closeable {
+internal interface VaultStore {
+    val account: UUID
+
+    fun <T> transaction(block: () -> T): T
+
+    fun get(kind: String, id: String): ByteArray?
+
+    fun put(kind: String, id: String, value: ByteArray)
+
+    fun remove(kind: String, id: String)
+
+    fun ids(kind: String): List<String>
+
+    fun pageIDs(
+        kind: String,
+        prefix: String,
+        before: String? = null,
+        limit: Int = 50,
+    ): List<String>
+}
+
+internal class MessageVault(context: Context, override val account: UUID) : VaultStore, Closeable {
     val file = File(context.noBackupFilesDir, "messages/$account/messages.sqlite")
     private val key: SecretKey
     private val database: SQLiteDatabase
@@ -89,7 +110,7 @@ internal class MessageVault(context: Context, val account: UUID) : Closeable {
     }
 
     @Synchronized
-    fun <T> transaction(block: () -> T): T {
+    override fun <T> transaction(block: () -> T): T {
         check(!database.inTransaction()) { "Nested message transaction" }
         database.beginTransaction()
         try {
@@ -107,7 +128,7 @@ internal class MessageVault(context: Context, val account: UUID) : Closeable {
         return "vipi.messages.v1\u0000$account\u0000$kind\u0000$id".toByteArray(Charsets.UTF_8)
     }
 
-    fun get(kind: String, id: String): ByteArray? {
+    override fun get(kind: String, id: String): ByteArray? {
         val aad = address(kind, id)
         return database
             .rawQuery("SELECT value FROM records WHERE kind=? AND id=?", arrayOf(kind, id))
@@ -129,7 +150,7 @@ internal class MessageVault(context: Context, val account: UUID) : Closeable {
             }
     }
 
-    fun put(kind: String, id: String, value: ByteArray) {
+    override fun put(kind: String, id: String, value: ByteArray) {
         val aad = address(kind, id)
         require(value.size <= 2_097_152)
         val cipher =
@@ -154,12 +175,12 @@ internal class MessageVault(context: Context, val account: UUID) : Closeable {
         )
     }
 
-    fun remove(kind: String, id: String) {
+    override fun remove(kind: String, id: String) {
         address(kind, id)
         database.delete("records", "kind=? AND id=?", arrayOf(kind, id))
     }
 
-    fun ids(kind: String): List<String> {
+    override fun ids(kind: String): List<String> {
         address(kind, "enumerate")
         return database
             .rawQuery("SELECT id FROM records WHERE kind=? ORDER BY id", arrayOf(kind))
@@ -168,11 +189,11 @@ internal class MessageVault(context: Context, val account: UUID) : Closeable {
             }
     }
 
-    fun pageIDs(
+    override fun pageIDs(
         kind: String,
         prefix: String,
-        before: String? = null,
-        limit: Int = 50,
+        before: String?,
+        limit: Int,
     ): List<String> {
         address(kind, prefix.ifEmpty { "enumerate" })
         require(limit in 1..100)

@@ -36,43 +36,11 @@ internal fun ChatSession.buildNotificationDelivery(
     val store = sessionVault ?: return null
     val delivery =
         store.transaction {
-            val thread = store.get("thread", peer.toString()) ?: return@transaction null
-            val summary = JSONObject(thread.toString(Charsets.UTF_8))
-            // Old receipts predate dismissal tracking. Wait for a genuine new
-            // arrival instead of reconstructing an alert on upgrade.
-            if (summary.optInt("unread") <= 0 || !summary.optBoolean("notificationDeliveryTracked"))
-                return@transaction null
-            val id =
-                summary.optString("notificationMessage").takeIf { it.isNotEmpty() }
-                    ?: return@transaction null
-            val pending =
-                store.get("posted-notification", peer.toString())?.toString(Charsets.UTF_8) != id
-            if (!protectedStorageAvailable)
-                return@transaction ChatSession.NotificationDelivery(id, pending, null)
-            val message =
-                store.get("incoming", id)?.let(StoredChat::parse) ?: return@transaction null
-            if (
-                message.seen ||
-                    message.state != "delivered" ||
-                    message.envelope.sender != peer ||
-                    message.envelope.recipient != store.account ||
-                    message.envelope.id.toString() != id
-            )
-                return@transaction null
-            val consent = store.get("local", "notification-previews")?.toString(Charsets.UTF_8)
-            val preview =
-                if (
-                    notificationPreviews &&
-                        consent != null &&
-                        consent == summary.optString("notificationConsent")
-                )
-                    PushDelivery.previewLine(message.text)
-                else null
-            ChatSession.NotificationDelivery(
-                id,
-                pending,
-                preview,
-                message.text.takeIf { preview != null && it.length <= 512 },
+            MessageRequests.buildNotificationDeliveryInTransaction(
+                vault = store,
+                peer = peer,
+                notificationPreviews = notificationPreviews,
+                protectedStorageAvailable = protectedStorageAvailable,
             )
         } ?: return null
     val original = delivery.originalForImmersion ?: return delivery

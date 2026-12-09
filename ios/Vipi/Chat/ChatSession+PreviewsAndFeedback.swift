@@ -65,6 +65,12 @@ extension ChatSession {
             UIApplication.shared.applicationState == .active,
             UIApplication.shared.isProtectedDataAvailable
         else { return }
+        if isMessageRequestLive(peer) {
+            incomingPreview = IncomingPreview(
+                id: id, peer: peer, text: String(localized: "New message request"), originalForImmersion: nil,
+                isMessageRequest: true)
+            return
+        }
         let line = NotificationAccess.line(text)
         guard !line.isEmpty else { return }
         incomingPreview = IncomingPreview(
@@ -86,7 +92,7 @@ extension ChatSession {
             eligible: { [weak self] peer in
                 guard let self else { return false }
                 return ready && !closed && !needsReauthentication && !blockedPeers.contains(peer)
-                    && !changedIdentities.contains(peer)
+                    && !changedIdentities.contains(peer) && !isMessageRequestLive(peer)
             },
             sendTyping: { [weak self] peer, active in
                 guard let self, let device = core?.device else { return }

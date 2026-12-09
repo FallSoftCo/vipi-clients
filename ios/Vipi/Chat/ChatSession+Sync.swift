@@ -122,6 +122,12 @@ extension ChatSession {
                                 received.features?.reaction == nil && (inserted || notificationArrival)
                             {
                                 activity?.event(.typing(outcome.sender, false))
+                                if let vault, !acceptedPeers.contains(outcome.sender),
+                                    !blockedPeers.contains(outcome.sender),
+                                    (try? MessageRequests.isMessageRequest(vault, peer: outcome.sender)) == true
+                                {
+                                    pendingRequestPeers.insert(outcome.sender)
+                                }
                                 messageCommitted(
                                     .init(id: item.id.uuidString, text: received.text, peer: outcome.sender))
                                 offerPreview(id: item.id, peer: outcome.sender, text: received.text)
@@ -172,6 +178,7 @@ extension ChatSession {
                                 try core.journal.removeSealedDeliveryReceipts(ids)
                                 continue
                             }
+                            if isMessageRequestLive(peer) { continue }
                             do {
                                 if let routed = try core.queueSealedReceipt(
                                     ids: ids, kind: "delivery", peer: peer, now: now)

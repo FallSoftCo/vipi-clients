@@ -209,6 +209,12 @@ internal class ConversationHistory(private val vault: MessageVault) {
         )
     }
 
+    fun deleteConversation(
+        peer: UUID,
+        removeContact: Boolean = true,
+    ): MessageRequests.DeletedConversation =
+        MessageRequests.deleteConversation(vault, peer, removeContact)
+
     companion object {
         // Editable drafts may exceed the 32 KiB send limit. Bound them at
         // 128 KiB (well within the vault’s 2 MiB record limit); never truncate.

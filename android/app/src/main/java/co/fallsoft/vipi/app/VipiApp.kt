@@ -280,7 +280,9 @@ internal fun VipiApp(model: VipiModel) {
         ) {
             GroupsNavigator(
                 groups,
-                chat.contacts.values.filter { it.id !in chat.blockedPeers },
+                chat.contacts.values.filter {
+                    it.id !in chat.blockedPeers && it.id !in chat.pendingRequestPeers
+                },
                 source = model.knownLanguage,
                 defaultTarget = model.targetLanguage,
                 translationFor = { chat.translationFor(it) },

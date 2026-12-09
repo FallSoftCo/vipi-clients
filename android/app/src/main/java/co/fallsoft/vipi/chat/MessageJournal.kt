@@ -218,8 +218,10 @@ internal class MessageJournal(private val vault: MessageVault) {
         vault.put("draft", id.toString(), draft.encode())
         if (consumeCompose && features != ChatFeatures.EMPTY)
             vault.remove("action-compose", ConversationRef.Direct(recipient).storageKey)
-        if (features.reaction == null)
+        if (features.reaction == null) {
+            MessageRequests.markAcceptedInTransaction(vault, recipient)
             ConversationHistory.record(vault, "draft", id, recipient, createdAt)
+        }
         if (
             consumeCompose &&
                 vault
@@ -533,6 +535,12 @@ internal class MessageJournal(private val vault: MessageVault) {
     fun removeSealedDeliveryReceipts(ids: List<UUID>) = vault.transaction {
         ids.forEach { vault.remove("sealed-delivery-receipt", it.toString()) }
     }
+
+    fun deleteConversation(
+        peer: UUID,
+        removeContact: Boolean = true,
+    ): MessageRequests.DeletedConversation =
+        MessageRequests.deleteConversation(vault, peer, removeContact)
 
     companion object {
         const val TTL = 72 * 60 * 60 * 1000L

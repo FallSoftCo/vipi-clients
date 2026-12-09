@@ -74,6 +74,9 @@ internal fun FriendConversationComposer(
     loaded: Boolean,
     blocked: Boolean,
     blockBusy: Boolean,
+    isMessageRequest: Boolean = false,
+    requestDialogs: MessageRequestDialogState? = null,
+    onAcceptRequest: () -> Unit = {},
     voiceActive: Boolean,
     onVoiceActiveChange: (Boolean) -> Unit,
     rejectedDraftEdit: Boolean,
@@ -108,7 +111,7 @@ internal fun FriendConversationComposer(
         Column(
             Modifier.fillMaxWidth().weight(1f, fill = false).verticalScroll(composerStatusScroll)
         ) {
-            if (!blocked && !voiceActive) {
+            if (!blocked && !isMessageRequest && !voiceActive) {
                 val quote = draftActions.features.reply
                 val original =
                     remember(chat.revision, quote) {
@@ -125,7 +128,7 @@ internal fun FriendConversationComposer(
                     shown,
                 )
             }
-            if (notificationEducation != null)
+            if (notificationEducation != null && !isMessageRequest)
                 ReplyNotificationCard(
                     notificationEducation,
                     chat.notificationPreviews,
@@ -235,6 +238,13 @@ internal fun FriendConversationComposer(
                     Text(stringResource(R.string.chat_unblock_action))
                 }
             }
+        else if (isMessageRequest)
+            MessageRequestDecisionBar(
+                busy = blockBusy || requestDialogs?.busy == true,
+                onAccept = onAcceptRequest,
+                onDelete = { requestDialogs?.confirmDeleteRequest = true },
+                onBlock = { requestDialogs?.confirmBlockRequest = true },
+            )
         else {
             Row(
                 Modifier.fillMaxWidth()

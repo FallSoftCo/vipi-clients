@@ -22,8 +22,10 @@ import co.fallsoft.vipi.R
 import java.util.UUID
 import kotlin.math.ceil
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.isActive
+import kotlinx.coroutines.withContext
 
 /**
  * Match Compose1.9.3's Android paragraph resolver: enlarged text preserves line-height/font-size
@@ -290,3 +292,35 @@ internal fun deliveryLabel(state: String, outgoing: Boolean = true) =
             else -> R.string.delivery_unknown
         }
     )
+
+internal suspend fun jumpToQuotedTimelineMessage(
+    chat: ChatSession,
+    peer: UUID,
+    row: ChatItem,
+    list: LazyListState,
+    currentMessages: () -> List<ChatItem>,
+    onMessagesUpdate: (List<ChatItem>) -> Unit,
+    onEarlierAvailable: (Boolean) -> Unit,
+    onHighlight: (UUID) -> Unit,
+) {
+    var messages = currentMessages()
+    var before = messages.firstOrNull()?.cursor
+    val older = mutableListOf<ChatItem>()
+    while (before != null && before > row.cursor && messages.none { it.id == row.id }) {
+        val page = withContext(Dispatchers.IO) { chat.messages(peer, before) }
+        if (page.isEmpty()) break
+        older.addAll(page)
+        before = page.last().cursor
+        onEarlierAvailable(page.size == 50)
+    }
+    if (older.isNotEmpty()) {
+        messages = (older + messages).distinctBy { it.id }.sortedBy { it.cursor }
+        onMessagesUpdate(messages)
+    }
+    val index = messages.indexOfFirst { it.id == row.id }
+    if (index >= 0) {
+        onHighlight(row.id)
+        withFrameNanos {}
+        list.scrollToItem(index + 1)
+    }
+}

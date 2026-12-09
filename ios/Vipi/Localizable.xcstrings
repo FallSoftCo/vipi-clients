@@ -60052,6 +60052,246 @@
           }
         }
       }
+    },
+    "New message request": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "New message request"
+          }
+        }
+      }
+    },
+    "Message requests": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Message requests"
+          }
+        }
+      }
+    },
+    "People who aren’t in your contacts. They won’t know you’ve seen their messages until you accept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "People who aren’t in your contacts. They won’t know you’ve seen their messages until you accept."
+          }
+        }
+      }
+    },
+    "%@ (@%@) wants to message you. They won’t know you’ve seen this until you accept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ (@%@) wants to message you. They won’t know you’ve seen this until you accept."
+          }
+        }
+      }
+    },
+    "%@ wants to message you. They won’t know you’ve seen this until you accept.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "%@ wants to message you. They won’t know you’ve seen this until you accept."
+          }
+        }
+      }
+    },
+    "Photo hidden until you accept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Photo hidden until you accept"
+          }
+        }
+      }
+    },
+    "Video hidden until you accept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Video hidden until you accept"
+          }
+        }
+      }
+    },
+    "Voice message hidden until you accept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Voice message hidden until you accept"
+          }
+        }
+      }
+    },
+    "Attachment hidden until you accept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attachment hidden until you accept"
+          }
+        }
+      }
+    },
+    "Accept to view": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept to view"
+          }
+        }
+      }
+    },
+    "Accept to reply and reveal media. Deleting won’t notify them.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept to reply and reveal media. Deleting won’t notify them."
+          }
+        }
+      }
+    },
+    "Accept": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Accept"
+          }
+        }
+      }
+    },
+    "Delete": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete"
+          }
+        }
+      }
+    },
+    "Delete chat": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete chat"
+          }
+        }
+      }
+    },
+    "Delete chat?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete chat?"
+          }
+        }
+      }
+    },
+    "Messages in this conversation will be deleted from this device. This doesn’t delete them on the other person’s device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Messages in this conversation will be deleted from this device. This doesn’t delete them on the other person’s device."
+          }
+        }
+      }
+    },
+    "Delete message request?": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Delete message request?"
+          }
+        }
+      }
+    },
+    "This removes the messages from this device without blocking or notifying the sender.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "This removes the messages from this device without blocking or notifying the sender."
+          }
+        }
+      }
+    },
+    "They won’t be able to message you again, and this request will be deleted from your device.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "They won’t be able to message you again, and this request will be deleted from your device."
+          }
+        }
+      }
+    },
+    "Also report this message": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Also report this message"
+          }
+        }
+      }
+    },
+    "Block & report": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Block & report"
+          }
+        }
+      }
+    },
+    "Send only the selected message, the account identifiers and your reason to Fallible Software, Co. (FallSoft) for review.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Send only the selected message, the account identifiers and your reason to Fallible Software, Co. (FallSoft) for review."
+          }
+        }
+      }
+    },
+    "Couldn’t delete this conversation. Please try again.": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Couldn’t delete this conversation. Please try again."
+          }
+        }
+      }
+    },
+    "Attachment": {
+      "localizations": {
+        "en": {
+          "stringUnit": {
+            "state": "translated",
+            "value": "Attachment"
+          }
+        }
+      }
     }
   },
   "version": "1.0"

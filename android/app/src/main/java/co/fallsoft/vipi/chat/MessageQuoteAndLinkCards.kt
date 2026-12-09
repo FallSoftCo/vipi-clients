@@ -116,13 +116,17 @@ internal fun QuoteStrip(
 }
 
 @Composable
-internal fun SnapshotCard(value: LinkSnapshot, remove: (() -> Unit)? = null) {
+internal fun SnapshotCard(
+    value: LinkSnapshot,
+    showThumbnail: Boolean = true,
+    remove: (() -> Unit)? = null,
+) {
     val launcher = LocalUriHandler.current
     Row(
         Modifier.padding(8.dp)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
             .then(
-                if (remove == null)
+                if (remove == null && showThumbnail)
                     Modifier.clickable { runCatching { launcher.openUri(value.url) } }
                 else Modifier
             )
@@ -131,10 +135,12 @@ internal fun SnapshotCard(value: LinkSnapshot, remove: (() -> Unit)? = null) {
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         val image =
-            remember(value.thumbnail) {
-                value.thumbnail
-                    ?.let { Base64.getDecoder().decode(it) }
-                    ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+            remember(value.thumbnail, showThumbnail) {
+                if (!showThumbnail) null
+                else
+                    value.thumbnail
+                        ?.let { Base64.getDecoder().decode(it) }
+                        ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
             }
         if (image != null) Image(image.asImageBitmap(), null, Modifier.size(42.dp))
         Column(Modifier.weight(1f, fill = false)) {

@@ -47,7 +47,6 @@ import co.fallsoft.vipi.immersion.FullMessageGestureCue
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
-import co.fallsoft.vipi.immersion.hasConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
@@ -61,10 +60,8 @@ import co.fallsoft.vipi.ui.rememberWaterClock
 import java.lang.ref.WeakReference
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -134,6 +131,8 @@ internal fun FriendConversationScreen(
         chat.activateConversation(conversation)
     }
     val blocked = peer in chat.blockedPeers
+    val isMessageRequest = chat.isMessageRequest(peer)
+    val requestDialogs = remember(peer) { MessageRequestDialogState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
     val photoOwner = chat.profile?.id
@@ -290,23 +289,16 @@ internal fun FriendConversationScreen(
     fun jumpToQuote(row: ChatItem) {
         followingLatest = false
         scope.launch {
-            var before = messages.firstOrNull()?.cursor
-            val older = mutableListOf<ChatItem>()
-            while (before != null && before > row.cursor && messages.none { it.id == row.id }) {
-                val page = withContext(Dispatchers.IO) { chat.messages(peer, before) }
-                if (page.isEmpty()) break
-                older.addAll(page)
-                before = page.last().cursor
-                earlierAvailable = page.size == 50
-            }
-            if (older.isNotEmpty())
-                messages = (older + messages).distinctBy { it.id }.sortedBy { it.cursor }
-            val index = messages.indexOfFirst { it.id == row.id }
-            if (index >= 0) {
-                highlight = row.id
-                withFrameNanos {}
-                list.scrollToItem(index + 1)
-            }
+            jumpToQuotedTimelineMessage(
+                chat,
+                peer,
+                row,
+                list,
+                { messages },
+                { messages = it },
+                { earlierAvailable = it },
+                { highlight = it },
+            )
         }
     }
     LaunchedEffect(peer) {
@@ -341,12 +333,13 @@ internal fun FriendConversationScreen(
             chooseReport ||
             showSecurityNumber ||
             confirmBlock ||
-            reportedMessage != null
-    LaunchedEffect(chat, peer, foreground, overlayOpen) {
+            reportedMessage != null ||
+            requestDialogs.anyOpen
+    LaunchedEffect(chat, peer, foreground, overlayOpen, isMessageRequest) {
         try {
             snapshotFlow {
                 val layout = list.layoutInfo
-                if (!foreground || overlayOpen) emptyList<ChatItem>()
+                if (!foreground || overlayOpen || isMessageRequest) emptyList<ChatItem>()
                 else {
                     val visibleKeys =
                         layout.visibleItemsInfo
@@ -383,20 +376,25 @@ internal fun FriendConversationScreen(
         val hasReplyInvitation =
             notificationEducation?.let { it.friend != null || it.settingsUnavailable } == true
         val hasStatus =
-            hasReplyInvitation ||
-                rejectedDraftEdit ||
-                messageTooLong ||
-                showVoiceHelp ||
-                hasConversationVoiceUpgradeBanner(context, target, speech, downloadsEnabled) ||
-                speech.state == SpeechState.UNAVAILABLE ||
-                (speech.state != SpeechState.UNAVAILABLE && speech.error != null) ||
-                error != null ||
-                chat.notice != null ||
-                translation?.preparationFailed == true ||
-                switcher.downloadingNames != null ||
-                switcher.errorNotice != null ||
-                chat.needsDeviceRecovery ||
-                peer in chat.peersNeedingRecovery
+            hasFriendConversationStatus(
+                context,
+                chat,
+                peer,
+                target,
+                downloadsEnabled,
+                hasReplyInvitation,
+                rejectedDraftEdit,
+                messageTooLong,
+                showVoiceHelp,
+                speech,
+                error,
+                translation,
+                switcher,
+            )
+        fun acceptRequest() {
+            chat.acceptMessageRequest(peer)
+            refresh()
+        }
         val metrics =
             computeFriendConversationMetrics(
                 maxHeight = maxHeight,
@@ -443,6 +441,7 @@ internal fun FriendConversationScreen(
                     blocked = blocked,
                     blockBusy = blockBusy,
                     options = options,
+                    isMessageRequest = isMessageRequest,
                     compact = metrics.compact,
                     compactBarHeight = metrics.compactBarHeight,
                     translation = translation,
@@ -481,7 +480,12 @@ internal fun FriendConversationScreen(
                     },
                     onOpenBlockConfirm = {
                         options = false
-                        confirmBlock = true
+                        if (isMessageRequest) requestDialogs.confirmBlockRequest = true
+                        else confirmBlock = true
+                    },
+                    onOpenDeleteChat = {
+                        options = false
+                        requestDialogs.confirmDeleteChat = true
                     },
                     onBack = back,
                 )
@@ -507,6 +511,9 @@ internal fun FriendConversationScreen(
                     loaded = loaded,
                     blocked = blocked,
                     blockBusy = blockBusy,
+                    isMessageRequest = isMessageRequest,
+                    requestDialogs = requestDialogs,
+                    onAcceptRequest = ::acceptRequest,
                     voiceActive = voiceActive,
                     onVoiceActiveChange = { voiceActive = it },
                     rejectedDraftEdit = rejectedDraftEdit,
@@ -598,6 +605,8 @@ internal fun FriendConversationScreen(
                                 photoOwner = photoOwner,
                                 photoRepository = photoRepository,
                                 blocked = blocked,
+                                isMessageRequest = isMessageRequest,
+                                onAcceptRequest = ::acceptRequest,
                                 highlight = highlight,
                                 animateBackground = animateBackground,
                                 waterClock = waterClock,
@@ -679,6 +688,8 @@ internal fun FriendConversationScreen(
         onBlockBusyChange = { blockBusy = it },
         onErrorChange = { error = it },
         onRefresh = ::refresh,
+        requestDialogs = requestDialogs,
+        onConversationRemoved = back,
         scope = scope,
     )
 }

@@ -114,6 +114,7 @@ abstract class InboxJourneyBase {
                             .toString()
                             .toByteArray(),
                     )
+                    vault.put("accepted-peer", row.peer.toString(), byteArrayOf(1))
                     repeat(maxOf(1, row.unread)) { n ->
                         val id = if (n == 0) row.id else UUID.randomUUID()
                         val time = row.time - n

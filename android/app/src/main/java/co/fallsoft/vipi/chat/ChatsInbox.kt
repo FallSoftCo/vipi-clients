@@ -89,7 +89,16 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     var accountSheet by rememberSaveable { mutableStateOf(false) }
+    var requestsSheet by rememberSaveable { mutableStateOf(false) }
     val threads = chat?.threads.orEmpty()
+    val acceptedThreads =
+        remember(threads, chat?.blockedPeers, chat?.pendingRequestPeers) {
+            chat?.acceptedThreads.orEmpty()
+        }
+    val requestThreads =
+        remember(threads, chat?.blockedPeers, chat?.pendingRequestPeers) {
+            chat?.messageRequestThreads.orEmpty()
+        }
     val groups = chat?.takeIf { it.userID == model.authentication.userID }?.groups
     val activeGroups =
         remember(groups, groups?.groups) {
@@ -113,15 +122,15 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
             }
         }
     val rows =
-        remember(threads, groupRows) {
-            (threads.map { InboxEntry.Direct(it) } + groupRows).sortedWith(
+        remember(acceptedThreads, groupRows) {
+            (acceptedThreads.map { InboxEntry.Direct(it) } + groupRows).sortedWith(
                 compareByDescending<InboxEntry> { it.time }.thenBy { it.key }
             )
         }
     val groupStreaks =
         streakCounts(chat?.streakVault, true, groupRows.map { it.group.id }, groups?.revision ?: 0)
     val streaks =
-        streakCounts(chat?.streakVault, false, threads.map { it.peer }, chat?.revision ?: 0)
+        streakCounts(chat?.streakVault, false, acceptedThreads.map { it.peer }, chat?.revision ?: 0)
     val ready = chat?.ready == true
     val needsRecovery = chat?.needsDeviceRecovery == true
     val needsSignIn = chat?.needsReauthentication == true
@@ -306,6 +315,13 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                         )
                                     }
                                 }
+                            if (chat != null && requestThreads.isNotEmpty()) {
+                                item("message-requests-banner") {
+                                    MessageRequestsBanner(chat, requestThreads) {
+                                        requestsSheet = true
+                                    }
+                                }
+                            }
                             if (rows.isNotEmpty() && chat != null) {
                                 items(rows, key = { it.key }) { row ->
                                     when (row) {
@@ -358,7 +374,7 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                 item("account") {
                                     InboxSignedOutPrompt(model) { accountSheet = true }
                                 }
-                            else if (!needsRecovery && !needsSignIn)
+                            else if (!needsRecovery && !needsSignIn && requestThreads.isEmpty())
                                 item("empty") {
                                     InboxEmptyPrompt(
                                         model,
@@ -372,12 +388,30 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                         onNewChat = newChat,
                                     )
                                 }
+                            else if (!needsRecovery && !needsSignIn && canInvite)
+                                item("inbox-invite-requests-only") {
+                                    InboxInviteCard(
+                                        busy = inviteBusy,
+                                        error = inviteError,
+                                        onInvite = ::shareInvite,
+                                    )
+                                }
                         }
                     }
                 }
             }
         }
     }
+    if (requestsSheet && chat != null && requestThreads.isNotEmpty())
+        MessageRequestsSheet(
+            chat = chat,
+            requests = requestThreads,
+            onSelect = { peer ->
+                requestsSheet = false
+                model.openConversation(peer)
+            },
+            onDismiss = { requestsSheet = false },
+        )
     if (accountSheet)
         MamboAccountSheet(
             model,

@@ -22,8 +22,11 @@ internal suspend fun ChatSession.lookupPerson(input: String): ChatProfile {
             value.id.toString(),
             value.json().toString().toByteArray(Charsets.UTF_8),
         )
+        MessageRequests.markAcceptedInTransaction(store, value.id)
     }
     contacts = contacts + (value.id to value)
+    acceptedPeers = acceptedPeers + value.id
+    pendingRequestPeers = pendingRequestPeers - value.id
     return value
 }
 
@@ -79,22 +82,25 @@ internal fun ChatSession.persistInvitedFriend(friend: ChatProfile) {
     val id = friend.id.toString()
     store.transaction {
         store.put("contact", id, friend.json().toString().toByteArray(Charsets.UTF_8))
+        MessageRequests.markAcceptedInTransaction(store, friend.id)
         if (store.get("thread", id) == null) store.put("invited-thread", id, byteArrayOf(1))
     }
     contacts = contacts + (friend.id to friend)
+    acceptedPeers = acceptedPeers + friend.id
+    pendingRequestPeers = pendingRequestPeers - friend.id
     reloadSession()
 }
 
 internal fun ChatSession.listSavedFriends(): List<SavedFriend> {
     val own = profile?.id ?: return emptyList()
-    val recents = threads.map { it.peer }
+    val recents = acceptedThreads.map { it.peer }
     val ids =
         recents +
             contacts.values
                 .sortedWith(compareBy(String.CASE_INSENSITIVE_ORDER) { it.displayName })
                 .map { it.id }
     return ids.distinct()
-        .filter { it != own && it !in blockedPeers }
+        .filter { it != own && it !in blockedPeers && !isMessageRequest(it) }
         .map { id ->
             val known = contacts[id]
             SavedFriend(
@@ -138,7 +144,10 @@ internal suspend fun ChatSession.updatePeerBlock(blocked: Boolean, peer: UUID) {
 internal fun ChatSession.applyLocalBlock(blocked: Boolean, peer: UUID) {
     val activeCore = sessionCore ?: return
     activeCore.journal.setBlocked(blocked, peer)
-    if (blocked) PushDelivery.clearPeer(appContext, userID, peer)
+    if (blocked) {
+        PushDelivery.clearPeer(appContext, userID, peer)
+        pendingRequestPeers = pendingRequestPeers - peer
+    }
     blockedPeers = if (blocked) blockedPeers + peer else blockedPeers - peer
     reloadSession()
 }

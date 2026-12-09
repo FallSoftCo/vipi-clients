@@ -58,6 +58,7 @@ internal fun ConversationHeader(
     onMode: (() -> Unit)?,
     minHeight: Dp,
     modifier: Modifier,
+    subtitle: String? = null,
     streak: Int = 0,
     groupStreak: Boolean = false,
     languageSource: String? = null,
@@ -241,13 +242,25 @@ internal fun ConversationHeader(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     if (showAvatar) ContactAvatar(name, peer, avatarSize)
-                    Text(
-                        name,
-                        Modifier.weight(1f, fill = false).testTag("conversation-contact"),
-                        style = nameStyle,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
+                    Column(Modifier.weight(1f, fill = false)) {
+                        Text(
+                            name,
+                            Modifier.testTag("conversation-contact"),
+                            style = nameStyle,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                        if (!subtitle.isNullOrBlank()) {
+                            Text(
+                                subtitle,
+                                Modifier.testTag("conversation-contact-handle"),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
+                    }
                     ChatStreakBadge(streak, groupStreak, explain = true)
                 }
                 if (!secondRow) {

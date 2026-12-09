@@ -232,4 +232,9 @@ final class ConversationHistory {
         guard text.utf8.count <= Self.maximumDraftBytes else { throw MessageJournal.Failure.invalidMessage }
         try vault.transaction { try vault.put("compose", peer.uuidString.lowercased(), Data(text.utf8)) }
     }
+
+    @discardableResult
+    func deleteConversation(peer: UUID, removeContact: Bool = true) throws -> MessageRequests.DeletedConversation {
+        try MessageRequests.deleteConversation(vault, peer: peer, removeContact: removeContact)
+    }
 }

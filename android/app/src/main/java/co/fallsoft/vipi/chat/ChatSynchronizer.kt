@@ -170,6 +170,11 @@ private fun ChatSession.handleDirectPacket(
     val received = requireNotNull(outcome.chat)
     if (received.features.reaction != null) return
     if (!duplicate) sessionActivity?.remoteTyping(outcome.sender, false)
+    if (!duplicate && outcome.sender !in acceptedPeers && outcome.sender !in blockedPeers) {
+        if (MessageRequests.isMessageRequest(store, outcome.sender)) {
+            pendingRequestPeers = pendingRequestPeers + outcome.sender
+        }
+    }
     if (!duplicate)
         enqueueDurableTranslation(
             ConversationRef.Direct(outcome.sender),
@@ -235,6 +240,7 @@ private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: Messaging
                 activeCore.journal.removeSealedDeliveryReceipts(ids)
                 continue
             }
+            if (isMessageRequestLive(peer)) continue
             try {
                 val routed =
                     activeCore.queueSealedReceipt(

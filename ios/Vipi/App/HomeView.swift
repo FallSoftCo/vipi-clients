@@ -62,6 +62,7 @@ struct HomeView: View {
     @State private var showingSettings = false
     @State private var showingInvite = false
     @State private var showingFriendInvite = false
+    @State private var showingMessageRequests = false
     @State private var showingAccount = false
     @State private var composeLabelWidth: CGFloat = 44
     @State private var path: [HomeDestination] = []
@@ -76,8 +77,9 @@ struct HomeView: View {
             ?? state.targetLanguage
     }
     private var groupSession: GroupsSession? { chat?.groupComposeSession }
+    private var messageRequests: [ChatThread] { chat?.messageRequestThreads ?? [] }
     private var inbox: [InboxConversation] {
-        let direct = chat?.threads.map(InboxConversation.friend) ?? []
+        let direct = chat?.acceptedThreads.map(InboxConversation.friend) ?? []
         guard let groups = groupSession else { return direct }
         let joined = groups.groups.filter { $0.role(for: groups.account) != nil }
         return (direct + joined.map { .group($0, groups.inboxSummaries[$0.id]) }).sorted(by: InboxConversation.order)
@@ -155,6 +157,12 @@ struct HomeView: View {
                         if let chat, chat.showingFundingSurvey, chat.feedbackVault != nil {
                             FundingSurveyCard(choose: chat.chooseFundingResponse)
                         }
+                        let requests = messageRequests
+                        if let chat, !requests.isEmpty {
+                            MessageRequestsBanner(chat: chat, requests: requests) {
+                                showingMessageRequests = true
+                            }
+                        }
                         let conversations = inbox
                         if let chat, !conversations.isEmpty {
                             LazyVStack(spacing: 0) {
@@ -203,6 +211,10 @@ struct HomeView: View {
                                     .foregroundStyle(VipiDesign.onHighlight).frame(minHeight: 48)
                                     .accessibilityIdentifier("guest-sign-in")
                             }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 60)
+                        } else if let chat, !requests.isEmpty {
+                            if chat.ready, chat.profile != nil {
+                                HomeInviteCard { showingFriendInvite = true }
+                            }
                         } else {
                             VStack(alignment: .center, spacing: 20) {
                                 Image(systemName: "bubble.left.and.bubble.right").font(.system(size: 40))
@@ -337,6 +349,13 @@ struct HomeView: View {
                     FriendInviteView(chat: chat, username: profile.username).id(profile.id)
                 }
             }
+            .sheet(isPresented: $showingMessageRequests) {
+                if let chat, !messageRequests.isEmpty {
+                    MessageRequestsSheet(chat: chat, requests: messageRequests) { peer in
+                        path.append(.friend(peer))
+                    }
+                }
+            }
             .sheet(isPresented: $showingAccount) { OnboardingAccountSheet() }
             .alert(
                 pendingGroupJoin?.preview.title ?? String(localized: "Join group"),
@@ -423,7 +442,8 @@ struct HomeView: View {
                     path = [.friend(preview.peer)]
                 } label: {
                     VStack(alignment: .leading, spacing: 2) {
-                        Text(chat.name(preview.peer)).font(.headline)
+                        Text(preview.isMessageRequest ? String(localized: "Vipi") : chat.name(preview.peer))
+                            .font(.headline)
                         Text(verbatim: chat.previewText(preview)).font(.body).lineLimit(2)
                     }.frame(maxWidth: .infinity, alignment: .leading).padding(14)
                 }.buttonStyle(.plain)
@@ -578,7 +598,7 @@ struct HomeView: View {
     }
     private var idleInChats: Bool {
         returnedToChats && path.isEmpty && scenePhase == .active && !showingSettings && !showingInvite
-            && !choosingLanguage
+            && !showingMessageRequests && !choosingLanguage
             && !authenticationBusy && chat?.busy == false && chat?.notice == nil
             && chat?.incomingPreview == nil
             && state.invitationUsername == nil && state.invitations.pending == nil

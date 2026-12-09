@@ -68,7 +68,8 @@ extension ChatSession {
         }
     }
     func reactionSupport(_ peer: UUID) async -> Bool {
-        guard let core, let vault, ready, !closed, !blockedPeers.contains(peer), !changedIdentities.contains(peer)
+        guard let core, let vault, ready, !closed, !blockedPeers.contains(peer), !changedIdentities.contains(peer),
+            !isMessageRequestLive(peer)
         else { return false }
         if let registeringChatFeatures { _ = await registeringChatFeatures.value }
         guard
@@ -101,6 +102,7 @@ extension ChatSession {
     }
     func avatar(_ peer: UUID) -> Data? {
         _ = revision
+        if isMessageRequestLive(peer) { return nil }
         return try? core?.journal.avatar(peer)?.jpeg
     }
     func setAvatar(_ jpeg: Data?) throws {
@@ -161,7 +163,7 @@ extension ChatSession {
     }
     func canViewPhoto(peer: UUID) -> Bool {
         ready && !closed && !needsReauthentication && !needsDeviceReplacement && !blockedPeers.contains(peer)
-            && !changedIdentities.contains(peer)
+            && !changedIdentities.contains(peer) && !isMessageRequestLive(peer)
     }
     func viewPhoto(_ manifest: AttachmentManifest, peer: UUID) async throws -> CGImage {
         guard canViewPhoto(peer: peer), let account = profile?.id, let device = core?.device,
@@ -191,7 +193,11 @@ extension ChatSession {
             id: id, recipient: peer, text: text, createdAt: now, now: now,
             consumeCompose: features?.reaction == nil && attachments.isEmpty, consumeVoice: consumeVoice,
             attachments: attachments, features: features)
-        if features?.reaction == nil { messageCommitted(.init(id: id.uuidString, text: text, peer: peer)) }
+        if features?.reaction == nil {
+            acceptedPeers.insert(peer)
+            pendingRequestPeers.remove(peer)
+            messageCommitted(.init(id: id.uuidString, text: text, peer: peer))
+        }
         try reload()
         return id
     }
