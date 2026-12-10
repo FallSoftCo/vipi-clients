@@ -224,7 +224,7 @@ struct FriendConversationView: View {
             }
         }
     }
-    var body: some View {
+    private var presentedConversation: some View {
         VStack(spacing: 0) {
             topStatusBanner
             ZStack(alignment: .top) {
@@ -421,6 +421,9 @@ struct FriendConversationView: View {
             }.presentationDetents([.medium, .large])
         }
         .safeAreaInset(edge: .bottom) { composer }
+    }
+    var body: some View {
+        presentedConversation
         .task(id: "\(peer)-\(isMessageRequest)") { supportsReactions = await chat.reactionSupport(peer) }
         .onChange(of: selectedActions) { _, selection in
             if selection != nil { Task { supportsReactions = await chat.reactionSupport(peer) } }
