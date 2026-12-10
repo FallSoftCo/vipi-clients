@@ -1668,10 +1668,12 @@ mark {
     transform 0.16s ease,
     box-shadow 0.16s ease;
 }
-.photo-pin:hover .photo-pin-pill {
-  transform: translateY(-1px) scale(1.03);
-  background: rgba(20, 17, 24, 0.9);
-  border-color: rgba(249, 219, 135, 0.7);
+@media (hover: hover) {
+  .photo-pin:hover .photo-pin-pill {
+    transform: translateY(-1px) scale(1.03);
+    background: rgba(20, 17, 24, 0.9);
+    border-color: rgba(249, 219, 135, 0.7);
+  }
 }
 .photo-pin.is-active .photo-pin-pill,
 .photo-pin.is-speaking .photo-pin-pill {

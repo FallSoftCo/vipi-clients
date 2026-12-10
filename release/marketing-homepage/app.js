@@ -704,6 +704,228 @@ function renderShallowContent(el, shallow, pair, useReadingWord = false, wordRea
   return mark;
 }
 
+const VOICE_ALIASES = {
+  no: ['nb', 'nn', 'no'],
+  tl: ['fil', 'tl'],
+  he: ['he', 'iw'],
+  id: ['id', 'in'],
+  zh: ['zh', 'cmn'],
+};
+
+const DEFAULT_SPEECH_LANG = {
+  en: 'en-US',
+  es: 'es-ES',
+  fr: 'fr-FR',
+  de: 'de-DE',
+  it: 'it-IT',
+  pt: 'pt-BR',
+  ja: 'ja-JP',
+  ko: 'ko-KR',
+  zh: 'zh-CN',
+  ar: 'ar-SA',
+  ru: 'ru-RU',
+  hi: 'hi-IN',
+  el: 'el-GR',
+  tr: 'tr-TR',
+  nl: 'nl-NL',
+  pl: 'pl-PL',
+  sv: 'sv-SE',
+  da: 'da-DK',
+  fi: 'fi-FI',
+  no: 'nb-NO',
+  he: 'he-IL',
+  th: 'th-TH',
+  vi: 'vi-VN',
+  id: 'id-ID',
+  uk: 'uk-UA',
+};
+
+function createSpeechPlayer() {
+  let cachedVoices = [];
+  let sharedAudio = null;
+  let activeUtterance = null;
+  let activeToken = 0;
+  let activeDone = null;
+  let startTimer = 0;
+  let safetyTimer = 0;
+
+  function refreshVoices() {
+    if (!('speechSynthesis' in window)) return;
+    try {
+      const next = window.speechSynthesis.getVoices();
+      if (next && next.length) cachedVoices = next;
+    } catch {
+      // Ignore browser voice enumeration errors
+    }
+  }
+
+  if ('speechSynthesis' in window) {
+    refreshVoices();
+    window.speechSynthesis.addEventListener?.('voiceschanged', refreshVoices);
+  }
+
+  function findVoice(code) {
+    refreshVoices();
+    const base = String(code || '').toLowerCase();
+    const prefixes = VOICE_ALIASES[base] || [base];
+    const matches = cachedVoices.filter((v) => {
+      if (!v.lang) return false;
+      const norm = v.lang.toLowerCase().replaceAll('_', '-');
+      return prefixes.some((p) => norm === p || norm.startsWith(p + '-'));
+    });
+    if (!matches.length) return null;
+    return matches.find((v) => v.localService) || matches[0];
+  }
+
+  function clearTimers() {
+    if (startTimer) {
+      clearTimeout(startTimer);
+      startTimer = 0;
+    }
+    if (safetyTimer) {
+      clearTimeout(safetyTimer);
+      safetyTimer = 0;
+    }
+  }
+
+  function stop({ cancelSynth = true } = {}) {
+    activeToken += 1;
+    clearTimers();
+    const prevDone = activeDone;
+    activeDone = null;
+    activeUtterance = null;
+    if (sharedAudio) {
+      sharedAudio.onended = null;
+      sharedAudio.onpause = null;
+      sharedAudio.onerror = null;
+      try {
+        sharedAudio.pause();
+      } catch {
+        // Ignore pause errors
+      }
+    }
+    let wasSynthBusy = false;
+    if (cancelSynth && 'speechSynthesis' in window) {
+      const synth = window.speechSynthesis;
+      if (synth.speaking || synth.pending || synth.paused) {
+        wasSynthBusy = true;
+        try {
+          synth.cancel();
+        } catch {
+          // Ignore cancel errors
+        }
+      }
+    }
+    if (prevDone) prevDone();
+    return wasSynthBusy;
+  }
+
+  async function playMp3(url, { onStart, onDone, onError }) {
+    stop({ cancelSynth: true });
+    const token = activeToken;
+    activeDone = onDone;
+    if (!sharedAudio) sharedAudio = new Audio();
+    const audio = sharedAudio;
+    audio.preload = 'auto';
+    const finish = () => {
+      if (token !== activeToken) return;
+      activeDone = null;
+      audio.onended = null;
+      audio.onpause = null;
+      audio.onerror = null;
+      onDone?.();
+    };
+    audio.onended = finish;
+    audio.onpause = finish;
+    audio.onerror = finish;
+    audio.src = url;
+    try {
+      audio.currentTime = 0;
+    } catch {
+      // Ignore seek before metadata load
+    }
+    onStart?.();
+    try {
+      await audio.play();
+    } catch (error) {
+      finish();
+      if (error?.name !== 'AbortError') onError?.(error);
+    }
+  }
+
+  function speakText(text, code, { maxMs = 2600, onStart, onDone, onUnavailable }) {
+    const targetCode = String(code || 'en').toLowerCase();
+    const voice = findVoice(targetCode);
+    const hasSynth = 'speechSynthesis' in window && typeof SpeechSynthesisUtterance === 'function';
+    if (!hasSynth || !(targetCode === 'en' || voice || cachedVoices.length === 0)) {
+      stop({ cancelSynth: true });
+      onUnavailable?.();
+      return false;
+    }
+
+    const wasBusy = stop({ cancelSynth: true });
+    const token = activeToken;
+    activeDone = onDone;
+
+    const synth = window.speechSynthesis;
+    const utterance = new SpeechSynthesisUtterance(text);
+    if (voice) {
+      utterance.voice = voice;
+      utterance.lang = voice.lang.replaceAll('_', '-');
+    } else {
+      utterance.lang = DEFAULT_SPEECH_LANG[targetCode] || targetCode;
+    }
+
+    const finish = () => {
+      if (token !== activeToken) return;
+      clearTimers();
+      activeDone = null;
+      activeUtterance = null;
+      onDone?.();
+    };
+
+    utterance.onend = finish;
+    utterance.onerror = (event) => {
+      if (token !== activeToken) return;
+      if (event?.error === 'interrupted' || event?.error === 'canceled') {
+        finish();
+        return;
+      }
+      finish();
+    };
+
+    onStart?.();
+
+    const launch = () => {
+      if (token !== activeToken) return;
+      activeUtterance = utterance;
+      try {
+        if (synth.paused) synth.resume();
+        synth.speak(utterance);
+      } catch {
+        finish();
+        return;
+      }
+      // Always clear speaking UI even if a mobile browser drops onend.
+      safetyTimer = setTimeout(finish, maxMs);
+    };
+
+    // Mobile browsers process cancel() asynchronously across the native TTS bridge and
+    // can silently drop a speak() queued in the same tick; only pause briefly when
+    // interrupting an active utterance, keeping idle taps synchronous inside click.
+    if (wasBusy) {
+      startTimer = setTimeout(launch, 65);
+    } else {
+      launch();
+    }
+    return true;
+  }
+
+  return { findVoice, playMp3, speakText, stop };
+}
+
+const speechPlayer = createSpeechPlayer();
+
 function initializeImmersionDemos(firstPair, firstUi) {
   const cards = ['shallow', 'deep']
     .map((mode) => {
@@ -727,9 +949,7 @@ function initializeImmersionDemos(firstPair, firstUi) {
 
   let pair = firstPair;
   let ui = firstUi;
-  let currentAudio = null;
   let playingMode = null;
-  let speechTimer = 0;
 
   const stateByMode = {
     shallow: { showNative: false, holding: false },
@@ -827,15 +1047,7 @@ function initializeImmersionDemos(firstPair, firstUi) {
   }
 
   function stopPlayback() {
-    if (speechTimer) {
-      clearTimeout(speechTimer);
-      speechTimer = 0;
-    }
-    if (currentAudio) {
-      currentAudio.pause();
-      currentAudio = null;
-    }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    speechPlayer.stop();
     if (playingMode) {
       playingMode = null;
       renderAll();
@@ -855,68 +1067,46 @@ function initializeImmersionDemos(firstPair, firstUi) {
         mode === 'deep'
           ? '/assets/voice/bread-request-3ec8fb0d4a.mp3'
           : '/assets/voice/pan-8d37837e74.mp3';
-      const audio = new Audio(mp3);
-      currentAudio = audio;
-      playingMode = mode;
-      renderCard(card);
-      const finish = () => {
-        if (currentAudio === audio) {
-          currentAudio = null;
-          if (playingMode === mode) playingMode = null;
+      await speechPlayer.playMp3(mp3, {
+        onStart: () => {
+          playingMode = mode;
           renderCard(card);
-        }
-      };
-      audio.addEventListener('pause', finish);
-      audio.addEventListener('ended', finish);
-      try {
-        await audio.play();
-      } catch (error) {
-        finish();
-        if (error.name !== 'AbortError' && feedbackEl) {
-          feedbackEl.textContent = 'Couldn’t play the sample. Try again.';
-        }
-      }
-      return;
-    }
-
-    if ('speechSynthesis' in window) {
-      const spoken = mode === 'shallow' ? bread.shallow[1] || bread.deep : bread.deep;
-      const voices = window.speechSynthesis.getVoices();
-      const targetCode = pair.code.toLowerCase();
-      const match = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetCode));
-      if (targetCode === 'en' || match || voices.length === 0) {
-        const utterance = new SpeechSynthesisUtterance(spoken);
-        if (match) utterance.voice = match;
-        utterance.lang = match?.lang || (targetCode === 'en' ? 'en-US' : pair.code);
-        playingMode = mode;
-        renderCard(card);
-        const done = () => {
-          if (speechTimer) {
-            clearTimeout(speechTimer);
-            speechTimer = 0;
-          }
+        },
+        onDone: () => {
           if (playingMode === mode) {
             playingMode = null;
             renderCard(card);
           }
-        };
-        utterance.onend = done;
-        utterance.onerror = done;
-        window.speechSynthesis.speak(utterance);
-        // Clear playing indicator cleanly if the browser never fires onend (e.g., muted headless TTS).
-        speechTimer = setTimeout(() => {
-          if (!window.speechSynthesis.speaking) done();
-        }, 2800);
-        return;
-      }
+        },
+        onError: () => {
+          if (feedbackEl) feedbackEl.textContent = 'Couldn’t play the sample. Try again.';
+        },
+      });
+      return;
     }
 
-    if (feedbackEl) {
-      feedbackEl.textContent = (
-        ui.unavailableVoiceTpl ||
-        'Browser speech is unavailable for {target} here — Vipi speaks all 55 languages locally on your phone (try Spanish here).'
-      ).replace('{target}', pair.to.n);
-    }
+    const spoken = mode === 'shallow' ? bread.shallow[1] || bread.deep : bread.deep;
+    speechPlayer.speakText(spoken, pair.code, {
+      maxMs: mode === 'deep' ? 5200 : 2600,
+      onStart: () => {
+        playingMode = mode;
+        renderCard(card);
+      },
+      onDone: () => {
+        if (playingMode === mode) {
+          playingMode = null;
+          renderCard(card);
+        }
+      },
+      onUnavailable: () => {
+        if (feedbackEl) {
+          feedbackEl.textContent = (
+            ui.unavailableVoiceTpl ||
+            'Browser speech is unavailable for {target} here — Vipi speaks all 55 languages locally on your phone (try Spanish here).'
+          ).replace('{target}', pair.to.n);
+        }
+      },
+    });
   }
 
   for (const card of cards) {
@@ -1107,8 +1297,6 @@ function initializePhotoVisionDemo(firstPair, firstUi) {
   let peekingIdx = null;
   let speakingIdx = null;
   const readingSet = new Set();
-  let currentAudio = null;
-  let speechTimer = 0;
 
   function knownCode() {
     const fromCode = pair.from?.c || 'en';
@@ -1125,15 +1313,7 @@ function initializePhotoVisionDemo(firstPair, firstUi) {
   }
 
   function stopPlayback() {
-    if (speechTimer) {
-      clearTimeout(speechTimer);
-      speechTimer = 0;
-    }
-    if (currentAudio) {
-      currentAudio.pause();
-      currentAudio = null;
-    }
-    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    speechPlayer.stop();
     if (speakingIdx !== null) {
       speakingIdx = null;
       render();
@@ -1293,84 +1473,56 @@ function initializePhotoVisionDemo(firstPair, firstUi) {
   }
 
   async function speakPin(idx) {
-    const wasSame = speakingIdx === idx;
-    stopPlayback();
     clearFeedback();
     activeIdx = idx;
-    if (wasSame) {
-      render();
-      return;
-    }
 
     const targetLabels = photoVisionLabels[sampleCode] || photoVisionLabels.es;
     const spoken = targetLabels[idx];
     const targetCode = sampleCode.toLowerCase();
-
-    let voiceMatch = null;
-    let voices = [];
-    if ('speechSynthesis' in window) {
-      voices = window.speechSynthesis.getVoices();
-      voiceMatch = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetCode));
-    }
+    const voiceMatch = speechPlayer.findVoice(targetCode);
 
     if (targetCode === 'es' && SPANISH_MP3[idx] && !voiceMatch) {
-      const audio = new Audio(SPANISH_MP3[idx]);
-      currentAudio = audio;
-      speakingIdx = idx;
-      render();
-      const finish = () => {
-        if (currentAudio === audio) {
-          currentAudio = null;
-          if (speakingIdx === idx) speakingIdx = null;
+      await speechPlayer.playMp3(SPANISH_MP3[idx], {
+        onStart: () => {
+          speakingIdx = idx;
           render();
-        }
-      };
-      audio.addEventListener('pause', finish);
-      audio.addEventListener('ended', finish);
-      try {
-        await audio.play();
-      } catch (error) {
-        finish();
-        if (error.name !== 'AbortError' && feedbackEl) {
-          feedbackEl.textContent = 'Couldn’t play the sample. Try again.';
-        }
-      }
+        },
+        onDone: () => {
+          if (speakingIdx === idx) {
+            speakingIdx = null;
+            render();
+          }
+        },
+        onError: () => {
+          if (feedbackEl) feedbackEl.textContent = 'Couldn’t play the sample. Try again.';
+        },
+      });
       return;
     }
 
-    if ('speechSynthesis' in window && (targetCode === 'en' || voiceMatch || voices.length === 0)) {
-      const utterance = new SpeechSynthesisUtterance(spoken);
-      if (voiceMatch) utterance.voice = voiceMatch;
-      utterance.lang = voiceMatch?.lang || (targetCode === 'en' ? 'en-US' : sampleCode);
-      speakingIdx = idx;
-      render();
-      const done = () => {
-        if (speechTimer) {
-          clearTimeout(speechTimer);
-          speechTimer = 0;
-        }
+    speechPlayer.speakText(spoken, targetCode, {
+      maxMs: 2400,
+      onStart: () => {
+        speakingIdx = idx;
+        render();
+      },
+      onDone: () => {
         if (speakingIdx === idx) {
           speakingIdx = null;
           render();
         }
-      };
-      utterance.onend = done;
-      utterance.onerror = done;
-      window.speechSynthesis.speak(utterance);
-      speechTimer = setTimeout(() => {
-        if (!window.speechSynthesis.speaking) done();
-      }, 2200);
-      return;
-    }
-
-    render();
-    if (feedbackEl) {
-      const targetName = allLangs[sampleCode]?.n || sampleCode;
-      feedbackEl.textContent = (
-        ui.unavailableVoiceTpl ||
-        'Browser speech is unavailable for {target} here — Vipi speaks all 55 languages locally on your phone (try Spanish here).'
-      ).replace('{target}', targetName);
-    }
+      },
+      onUnavailable: () => {
+        render();
+        if (feedbackEl) {
+          const targetName = allLangs[sampleCode]?.n || sampleCode;
+          feedbackEl.textContent = (
+            ui.unavailableVoiceTpl ||
+            'Browser speech is unavailable for {target} here — Vipi speaks all 55 languages locally on your phone (try Spanish here).'
+          ).replace('{target}', targetName);
+        }
+      },
+    });
   }
 
   toggleBtn.addEventListener('click', () => {
@@ -1405,54 +1557,185 @@ function initializePhotoVisionDemo(firstPair, firstUi) {
     });
   }
 
+  const HOLD_MS = 320;
+  const DOUBLE_TAP_MS = 320;
+  const MOVE_PX = 14;
+  let lastTapAt = 0;
+  let lastTapIdx = -1;
+
   pins.forEach((pin, idx) => {
-    pin.addEventListener('mouseenter', () => {
+    let holdTimer = 0;
+    let keyHoldTimer = 0;
+    let pressing = false;
+    let didHold = false;
+    let moved = false;
+    let downX = 0;
+    let downY = 0;
+    let suppressClickUntil = 0;
+
+    function clearHoldTimer() {
+      if (holdTimer) {
+        clearTimeout(holdTimer);
+        holdTimer = 0;
+      }
+    }
+
+    function endPeek() {
+      if (peekingIdx === idx) {
+        peekingIdx = null;
+        render();
+      }
+    }
+
+    function cleanupWindowPointer() {
+      window.removeEventListener('pointerup', onPointerEnd);
+      window.removeEventListener('pointercancel', onPointerCancel);
+    }
+
+    function onPointerEnd() {
+      cleanupWindowPointer();
+      clearHoldTimer();
+      pressing = false;
+      if (didHold) {
+        didHold = false;
+        suppressClickUntil = performance.now() + 450;
+        endPeek();
+      }
+    }
+
+    function onPointerCancel() {
+      cleanupWindowPointer();
+      clearHoldTimer();
+      pressing = false;
+      didHold = false;
+      endPeek();
+    }
+
+    pin.addEventListener('pointerenter', (event) => {
+      if (event.pointerType === 'touch') return;
       hoveredIdx = idx;
       render();
     });
-    pin.addEventListener('mouseleave', () => {
+    pin.addEventListener('pointerleave', (event) => {
+      if (event.pointerType === 'touch') return;
       if (hoveredIdx === idx) {
         hoveredIdx = null;
         render();
       }
     });
     pin.addEventListener('focus', () => {
-      hoveredIdx = idx;
-      render();
-    });
-    pin.addEventListener('blur', () => {
-      if (hoveredIdx === idx) {
-        hoveredIdx = null;
+      if (pin.matches(':focus-visible')) {
+        hoveredIdx = idx;
         render();
       }
     });
+    pin.addEventListener('blur', () => {
+      clearHoldTimer();
+      if (keyHoldTimer) {
+        clearTimeout(keyHoldTimer);
+        keyHoldTimer = 0;
+      }
+      pressing = false;
+      didHold = false;
+      if (hoveredIdx === idx) hoveredIdx = null;
+      if (peekingIdx === idx) peekingIdx = null;
+      render();
+    });
 
-    bindChatGestures(pin, pin, {
-      hasDoubleTap: hasReading,
-      onTap: () => {
-        peekingIdx = null;
-        speakPin(idx);
-      },
-      onDoubleTap: () => {
+    pin.addEventListener('pointerdown', (event) => {
+      if (event.pointerType === 'mouse' && event.button !== 0) return;
+      pressing = true;
+      didHold = false;
+      moved = false;
+      downX = event.clientX;
+      downY = event.clientY;
+      clearHoldTimer();
+      holdTimer = setTimeout(() => {
+        holdTimer = 0;
+        if (!pressing || moved) return;
+        didHold = true;
+        suppressClickUntil = performance.now() + 450;
+        clearFeedback();
+        activeIdx = idx;
+        peekingIdx = idx;
+        render();
+      }, HOLD_MS);
+      window.addEventListener('pointerup', onPointerEnd);
+      window.addEventListener('pointercancel', onPointerCancel);
+    });
+
+    pin.addEventListener('pointermove', (event) => {
+      if (!pressing || moved) return;
+      if (Math.hypot(event.clientX - downX, event.clientY - downY) > MOVE_PX) {
+        moved = true;
+        clearHoldTimer();
+        if (didHold) {
+          didHold = false;
+          endPeek();
+        }
+      }
+    });
+
+    pin.addEventListener('contextmenu', (event) => {
+      if (pressing || didHold || peekingIdx === idx) event.preventDefault();
+    });
+
+    // Trigger speech synchronously inside native `click` so iOS Safari and Android Chrome
+    // always preserve user activation across every subsequent label tap.
+    pin.addEventListener('click', () => {
+      if (performance.now() < suppressClickUntil) return;
+      const now = performance.now();
+      if (hasReading() && lastTapIdx === idx && now - lastTapAt < DOUBLE_TAP_MS) {
+        lastTapAt = 0;
+        lastTapIdx = -1;
+        stopPlayback();
         clearFeedback();
         peekingIdx = null;
         activeIdx = idx;
         if (readingSet.has(idx)) readingSet.delete(idx);
         else readingSet.add(idx);
         render();
-      },
-      onHoldStart: () => {
+        return;
+      }
+      lastTapAt = now;
+      lastTapIdx = idx;
+      peekingIdx = null;
+      speakPin(idx);
+    });
+
+    pin.addEventListener('keydown', (event) => {
+      if ((event.key === 's' || event.key === 'S') && !event.repeat && hasReading()) {
+        event.preventDefault();
+        stopPlayback();
         clearFeedback();
+        peekingIdx = null;
         activeIdx = idx;
-        peekingIdx = idx;
+        if (readingSet.has(idx)) readingSet.delete(idx);
+        else readingSet.add(idx);
         render();
-      },
-      onHoldEnd: () => {
-        if (peekingIdx === idx) {
-          peekingIdx = null;
+        return;
+      }
+      if ((event.key === 'Enter' || event.key === ' ') && !event.repeat && !keyHoldTimer) {
+        keyHoldTimer = setTimeout(() => {
+          keyHoldTimer = 0;
+          suppressClickUntil = performance.now() + 450;
+          clearFeedback();
+          activeIdx = idx;
+          peekingIdx = idx;
           render();
-        }
-      },
+        }, HOLD_MS);
+      }
+    });
+
+    pin.addEventListener('keyup', (event) => {
+      if (event.key !== 'Enter' && event.key !== ' ') return;
+      if (keyHoldTimer) {
+        clearTimeout(keyHoldTimer);
+        keyHoldTimer = 0;
+      } else if (peekingIdx === idx) {
+        suppressClickUntil = performance.now() + 450;
+        endPeek();
+      }
     });
   });
 
