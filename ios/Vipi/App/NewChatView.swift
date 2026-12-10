@@ -207,6 +207,7 @@ struct PrivacyPromiseMark: View {
         }
         .padding(.horizontal, 16)
         .padding(.vertical, 12)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
         .frame(maxWidth: maxWidth)
         .background(
             RoundedRectangle(cornerRadius: 16, style: .continuous)

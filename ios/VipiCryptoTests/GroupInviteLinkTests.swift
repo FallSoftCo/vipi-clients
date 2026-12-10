@@ -45,7 +45,7 @@ import XCTest
             "https://evil.example/invite/group/\(token)",
             "https://api.mambovipi.app/invite/group/short",
             "https://api.mambovipi.app/invite/group/\(token)?x=1",
-            "https://api.mambovipi.app/invite/group/\(token)#frag",
+            "https://api.mambovipi.app/invite/group/\(token)#frag"
         ] {
             XCTAssertNil(InvitationContinuation.groupToken(in: try XCTUnwrap(URL(string: bad))), bad)
         }

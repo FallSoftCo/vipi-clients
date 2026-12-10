@@ -196,10 +196,12 @@ struct HomeInviteCard: View {
                     Text("Invite a friend")
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(VipiDesign.ink)
-                    Text("Share your personal link—friends can text in their own language while Vipi translates on your phone.")
-                        .font(.footnote)
-                        .foregroundStyle(VipiDesign.secondary)
-                        .fixedSize(horizontal: false, vertical: true)
+                    Text(
+                        "Share your personal link—friends can text in their own language while Vipi translates on your phone."
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .fixedSize(horizontal: false, vertical: true)
                 }
                 Spacer(minLength: 4)
                 Image(systemName: "square.and.arrow.up")

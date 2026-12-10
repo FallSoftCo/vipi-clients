@@ -158,7 +158,8 @@ struct GroupConversationView: View {
                     chat: chat, groups: groups, target: $blockingMember, busy: $blockBusy
                 ) {
                     dismiss()
-                })
+                }
+            )
             .alert("Speech isn’t available", isPresented: $voiceHelp) {
                 Button("OK", role: .cancel) {}
             } message: {
