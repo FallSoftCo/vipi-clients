@@ -48,14 +48,14 @@ final class PrivacySettingsTests: XCTestCase {
         XCTAssertGreaterThanOrEqual(card.frame.minY, top)
         XCTAssertLessThanOrEqual(card.frame.maxY, bottom)
         XCTAssertTrue(card.label.contains("FallSoft’s privacy promise"))
-        XCTAssertEqual(card.value as? String, "Certified Zucker Free, FallSoft’s privacy mark")
+        XCTAssertEqual(card.value as? String, "FallSoft’s privacy mark")
         XCTAssertEqual(card.frame.midX, app.frame.midX, accuracy: 3)
         capture("settings-privacy-" + name)
         card.tap()
-        let sticker = app.images["Certified Zucker Free, FallSoft’s privacy mark"]
+        let sticker = app.images["FallSoft’s privacy mark"]
         XCTAssertTrue(sticker.waitForExistence(timeout: 5))
         XCTAssertEqual(sticker.frame.midX, app.frame.midX, accuracy: 3)
-        XCTAssertGreaterThan(sticker.frame.width, min(app.frame.width * 0.8, 380))
+        XCTAssertGreaterThan(sticker.frame.width, 180)
         XCTAssertTrue(app.staticTexts["FallSoft’s privacy promise"].exists)
         XCTAssertTrue(app.staticTexts["We don’t sell your chat content."].exists)
         capture("privacy-promise-" + name)

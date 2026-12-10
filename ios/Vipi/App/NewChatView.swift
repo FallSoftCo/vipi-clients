@@ -192,11 +192,34 @@ struct NewChatView: View {
 struct PrivacyPromiseMark: View {
     let maxWidth: CGFloat
     var body: some View {
-        Image("PrivacyMarkFull")
-            .resizable().scaledToFit()
-            .frame(maxWidth: maxWidth)
-            .accessibilityLabel("Certified Zucker Free, FallSoft’s privacy mark")
-            .frame(maxWidth: .infinity)
+        HStack(spacing: 12) {
+            Image(systemName: "lock.shield.fill")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(VipiDesign.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("End-to-end encrypted")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                Text("No ads · No tracking · On-device translation")
+                    .font(.caption)
+                    .foregroundStyle(VipiDesign.secondary)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .frame(maxWidth: maxWidth)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(VipiDesign.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(VipiDesign.accent.opacity(0.28), lineWidth: 1)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("FallSoft’s privacy mark")
+        .accessibilityAddTraits(.isImage)
+        .frame(maxWidth: .infinity)
     }
 }
 

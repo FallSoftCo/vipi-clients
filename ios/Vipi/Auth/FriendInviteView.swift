@@ -293,8 +293,15 @@ struct FriendInviteView: View {
                 NavigationStack {
                     ScrollView {
                         VStack(alignment: .leading, spacing: 14) {
-                            Image("PrivacyMarkCompact").resizable().scaledToFit().frame(width: 136)
-                                .accessibilityLabel(Text(verbatim: "Certified Zucker Free"))
+                            Label("Private & on-device", systemImage: "lock.shield.fill")
+                                .font(.subheadline.weight(.semibold))
+                                .foregroundStyle(VipiDesign.accent)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 8)
+                                .background(
+                                    Capsule().fill(VipiDesign.surface)
+                                )
+                                .accessibilityLabel("FallSoft’s privacy mark")
                             Text(
                                 "Vipi doesn’t keep or share your address book. Choose someone on this phone to invite by text or email. You decide whether to send."
                             )

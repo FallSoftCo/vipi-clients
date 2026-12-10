@@ -132,7 +132,7 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityValue("Certified Zucker Free, FallSoft’s privacy mark")
+                .accessibilityValue("FallSoft’s privacy mark")
                 .accessibilityIdentifier("settings-privacy-promise")
             }
             Section {
