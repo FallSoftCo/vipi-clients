@@ -7,11 +7,12 @@ import {
   localeUI,
   localeUrls,
   pathForPair,
+  photoVisionAudioLangs,
   photoVisionLabels,
   photoVisionObjects,
   photoVisionReadings,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=ded02d4a8377';
+} from './demo-conversation.js?v=fb2ccb89aff4';
 import { initializeWaitlist } from './waitlist.js?v=479ccfe41269';
 
 function escapeHtml(text) {
@@ -742,7 +743,7 @@ const DEFAULT_SPEECH_LANG = {
 
 function createSpeechPlayer() {
   let cachedVoices = [];
-  let sharedAudio = null;
+  let currentAudio = null;
   let activeUtterance = null;
   let activeToken = 0;
   let activeDone = null;
@@ -794,12 +795,13 @@ function createSpeechPlayer() {
     const prevDone = activeDone;
     activeDone = null;
     activeUtterance = null;
-    if (sharedAudio) {
-      sharedAudio.onended = null;
-      sharedAudio.onpause = null;
-      sharedAudio.onerror = null;
+    if (currentAudio) {
+      const prevAudio = currentAudio;
+      currentAudio = null;
+      prevAudio.onended = null;
+      prevAudio.onerror = null;
       try {
-        sharedAudio.pause();
+        prevAudio.pause();
       } catch {
         // Ignore pause errors
       }
@@ -824,27 +826,25 @@ function createSpeechPlayer() {
     stop({ cancelSynth: true });
     const token = activeToken;
     activeDone = onDone;
-    if (!sharedAudio) sharedAudio = new Audio();
-    const audio = sharedAudio;
+    const audio = new Audio(url);
     audio.preload = 'auto';
+    currentAudio = audio;
     const finish = () => {
       if (token !== activeToken) return;
+      clearTimers();
       activeDone = null;
+      if (currentAudio === audio) currentAudio = null;
       audio.onended = null;
-      audio.onpause = null;
       audio.onerror = null;
       onDone?.();
     };
     audio.onended = finish;
-    audio.onpause = finish;
-    audio.onerror = finish;
-    audio.src = url;
-    try {
-      audio.currentTime = 0;
-    } catch {
-      // Ignore seek before metadata load
-    }
+    audio.onerror = () => {
+      finish();
+      onError?.(new Error('Audio failed to load'));
+    };
     onStart?.();
+    safetyTimer = setTimeout(finish, 5000);
     try {
       await audio.play();
     } catch (error) {
@@ -871,7 +871,8 @@ function createSpeechPlayer() {
     const utterance = new SpeechSynthesisUtterance(text);
     if (voice) {
       utterance.voice = voice;
-      utterance.lang = voice.lang.replaceAll('_', '-');
+      utterance.lang = voice.lang;
+      if (voice.voiceURI) utterance.voiceURI = voice.voiceURI;
     } else {
       utterance.lang = DEFAULT_SPEECH_LANG[targetCode] || targetCode;
     }
@@ -1283,10 +1284,6 @@ function initializePhotoVisionDemo(firstPair, firstUi) {
   }
 
   const PRESETS = ['es', 'ja', 'fr', 'ar', 'ko', 'de'];
-  const SPANISH_MP3 = {
-    1: '/assets/voice/coffee-word.mp3',
-    2: '/assets/voice/pan-8d37837e74.mp3',
-  };
 
   let pair = firstPair;
   let ui = firstUi;
@@ -1479,10 +1476,11 @@ function initializePhotoVisionDemo(firstPair, firstUi) {
     const targetLabels = photoVisionLabels[sampleCode] || photoVisionLabels.es;
     const spoken = targetLabels[idx];
     const targetCode = sampleCode.toLowerCase();
-    const voiceMatch = speechPlayer.findVoice(targetCode);
+    const objId = photoVisionObjects[idx]?.id;
 
-    if (targetCode === 'es' && SPANISH_MP3[idx] && !voiceMatch) {
-      await speechPlayer.playMp3(SPANISH_MP3[idx], {
+    if (objId && photoVisionAudioLangs.has(targetCode)) {
+      const mp3Url = `/assets/voice/pv/${targetCode}-${objId}.mp3`;
+      await speechPlayer.playMp3(mp3Url, {
         onStart: () => {
           speakingIdx = idx;
           render();
