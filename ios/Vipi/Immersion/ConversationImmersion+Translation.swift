@@ -100,16 +100,20 @@ extension ConversationImmersion {
             let token = UUID()
             // Cache-hit reading refresh has the same message-scoped lifetime as
             // model work: forget must cancel it before any derivative can commit.
-            let previous = progressionTail
+            // Only uncached incremental progression advances vocabulary sequentially.
+            let needsProgression = mode == .incremental && stored == nil
+            let previous = needsProgression ? progressionTail : nil
             let task = Task<FullMessageTranslation?, Never> { @MainActor [weak self] in
-                await previous?.value
+                if let previous { await previous.value }
                 guard let self, !Task.isCancelled else { return nil }
                 if let stored { return await restoreCachedTranslation(stored, for: identity) }
                 return await translateMessage(identity)
             }
             entry = (token, task)
             inFlight[identity] = entry
-            progressionTail = Task { _ = await task.value }
+            if needsProgression {
+                progressionTail = Task { _ = await task.value }
+            }
         }
         // Request lifetime belongs to the conversation, not a disappearing lazy row.
         // A cancelled waiter must not cancel another visible row or autoplay.

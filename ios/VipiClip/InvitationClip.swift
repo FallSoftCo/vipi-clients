@@ -222,7 +222,7 @@ private struct ClipImmersionPreviewCard: View {
                     Text(option.rawValue)
                         .font(.footnote.weight(.semibold))
                         .padding(.horizontal, 12)
-                        .frame(minHeight: 34)
+                        .frame(minHeight: 44)
                         .foregroundStyle(
                             mode == option ? VipiPalette.color(.onAction) : VipiPalette.color(.ink)
                         )

@@ -162,6 +162,7 @@ struct SettingsView: View {
                                 authentication.busy || !chat.ready || chat.needsReauthentication
                                     || chat.userID != authentication.session?.userID
                             )
+                            .buttonStyle(.borderless)
                             .accessibilityIdentifier("fallsoft-link-start")
                             Text(
                                 "Sign in to Vipi again, then connect your Fallsoft login. Your chats and profile stay with you."
@@ -220,6 +221,7 @@ private struct BlockedPeopleSection: View {
                             notice = nil
                             confirmUnblock = peer
                         }
+                        .buttonStyle(.borderless)
                         .disabled(busyPeer != nil || !chat.ready)
                         .accessibilityIdentifier("settings-unblock-" + peer.uuidString.lowercased())
                     }

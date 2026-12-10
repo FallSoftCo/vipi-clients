@@ -139,4 +139,188 @@ import XCTest
         XCTAssertEqual(result.words?.first?.target, "مرحبا")
         XCTAssertNil(result.words?.first?.reading)
     }
+
+    private func makeVault() throws -> MessageVault {
+        let account = UUID()
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "romanized-audit-" + UUID().uuidString)
+        let vault = try MessageVault(account: account, directory: root)
+        addTeardownBlock {
+            try? vault.close()
+            try? FileManager.default.removeItem(at: root)
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+        return vault
+    }
+
+    func testRomanizedIncrementalTransientFailuresDoNotCommitEmptyPlan() async throws {
+        let vault = try makeVault()
+        var injectedError: Error?
+        let owner = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            identify: { $0 == "aap kal aana" ? "hi-Latn" : nil },
+            nativeTranslation: { text, pair in
+                if let injectedError { throw injectedError }
+                if pair.source == "hi" && pair.target == "en" {
+                    switch text {
+                    case "आप कल आना": return "You come tomorrow"
+                    case "आप": return "you"
+                    case "कल": return "yesterday"
+                    case "आना": return "come"
+                    default: return text
+                    }
+                }
+                return text
+            })
+        defer { owner.close() }
+        await owner.configure(pair: TranslationPair(source: "hi", target: "en"), mode: .incremental)
+        owner.attachCache(vault)
+
+        let cases: [(Error, ConversationImmersion.Phase?)] = [
+            (ConversationImmersion.ProviderError.timedOut, .timedOut),
+            (ConversationImmersion.ProviderError.modelNotReady, .needsDownload),
+            (ConversationImmersion.ProviderError.unsupported, .unsupported),
+            (CancellationError(), nil)
+        ]
+        for (index, entry) in cases.enumerated() {
+            injectedError = entry.0
+            let id = owner.identity(messageID: "transient-\(index)", text: "aap kal aana")
+            let result = await owner.translatedMessage(for: id)
+            XCTAssertNil(result)
+            if let expectedPhase = entry.1 {
+                XCTAssertEqual(owner.phase(for: id), expectedPhase)
+            }
+            XCTAssertNil(try owner.savedPlan(id))
+            XCTAssertTrue(try vault.transaction { try vault.ids("message-word-plan") }.isEmpty)
+        }
+
+        // Retrying the timed-out message after transient recovery commits a real word plan.
+        injectedError = nil
+        let timedOutID = owner.identity(messageID: "transient-0", text: "aap kal aana")
+        owner.retry(timedOutID)
+        let recovered = await owner.translatedMessage(for: timedOutID)
+        let value = try XCTUnwrap(recovered)
+        XCTAssertEqual(value.words?.count, 1)
+        let committedPlan = try XCTUnwrap(owner.savedPlan(timedOutID))
+        XCTAssertEqual(committedPlan.spans.count, 1)
+    }
+
+    func testForgetClearsInputLanguagesRetryExhaustionAndTranslationsWithoutPhases() async throws {
+        let vault = try makeVault()
+        let owner = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            identify: { _ in "en" },
+            nativeTranslation: { _, _ in "Hola" })
+        defer { owner.close() }
+        await owner.configure(pair: TranslationPair(source: "en", target: "es"), mode: .fullMessages)
+        owner.attachCache(vault)
+
+        let msgID = "forget-target"
+        owner.selectInputLanguage("en", for: msgID)
+        let id = owner.identity(messageID: msgID, text: "Hello")
+        let translated = await owner.translatedMessage(for: id)
+        XCTAssertNotNil(translated)
+        owner.foregroundRetryExhausted.insert(id)
+        owner.phases.removeValue(forKey: id)
+        XCTAssertNotNil(owner.translations[id])
+        XCTAssertEqual(owner.inputLanguages[msgID], "en")
+        XCTAssertFalse(owner.loadedInputLanguageKeys.isEmpty)
+
+        try owner.forget(messageIDs: [msgID])
+        XCTAssertNil(owner.translations[id])
+        XCTAssertNil(owner.inputLanguages[msgID])
+        XCTAssertTrue(owner.loadedInputLanguageKeys.isEmpty)
+        XCTAssertFalse(owner.foregroundRetryExhausted.contains(id))
+    }
+
+    func testFullMessagesAndDiskCacheHitBypassProgressionTail() async throws {
+        let vault = try makeVault()
+        let seeder = ConversationImmersion(modelStatus: { _ in .installed }, identify: { _ in nil })
+        await seeder.configure(pair: .init(source: "en", target: "es"), mode: .fullMessages)
+        seeder.attachCache(vault)
+        let seedID = seeder.identity(messageID: "cached-msg", text: "Cached sentence")
+        let seedTask = Task { await seeder.translatedMessage(for: seedID) }
+        let seedDeadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while seeder.request == nil && ContinuousClock.now < seedDeadline { await Task.yield() }
+        await seeder.finish(try XCTUnwrap(seeder.request), translation: "Frase guardada")
+        _ = await seedTask.value
+        seeder.close()
+
+        let owner = ConversationImmersion(modelStatus: { _ in .installed }, identify: { _ in nil })
+        defer { owner.close() }
+        await owner.configure(pair: .init(source: "en", target: "es"), mode: .fullMessages)
+        owner.attachCache(vault)
+
+        let slowID = owner.identity(messageID: "slow-1", text: "First message")
+        let slowTask = Task { await owner.translatedMessage(for: slowID) }
+        let slowDeadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while owner.request == nil && ContinuousClock.now < slowDeadline { await Task.yield() }
+        let slowReq = try XCTUnwrap(owner.request)
+        XCTAssertEqual(slowReq.text, "First message")
+
+        let lowID = owner.identity(messageID: "low-2", text: "Low priority message")
+        let lowTask = Task { await owner.translatedMessage(for: lowID) }
+        let lowDeadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while owner.pending.isEmpty && ContinuousClock.now < lowDeadline { await Task.yield() }
+        XCTAssertEqual(owner.pending.first?.text, "Low priority message")
+
+        // Disk cache hit resolves immediately while slow-1 is still in flight.
+        let cachedID = owner.identity(messageID: "cached-msg", text: "Cached sentence")
+        let cachedValue = await owner.translatedMessage(for: cachedID)
+        XCTAssertEqual(cachedValue?.practiceText, "Frase guardada")
+        XCTAssertTrue(owner.lastOutcome?.cacheHit == true)
+
+        // Visible high-priority .fullMessages work jumps ahead of low-priority queue items.
+        let visibleID = owner.identity(messageID: "vis-3", text: "Visible urgent message")
+        owner.retainVisible(visibleID)
+        let visibleTask = Task { await owner.translatedMessage(for: visibleID) }
+        let visDeadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while owner.pending.count < 2 && ContinuousClock.now < visDeadline { await Task.yield() }
+        XCTAssertEqual(owner.pending.first?.text, "Visible urgent message")
+
+        await owner.finish(slowReq, translation: "Primer mensaje")
+        let nextReq = try XCTUnwrap(owner.request)
+        XCTAssertEqual(nextReq.text, "Visible urgent message")
+        await owner.finish(nextReq, translation: "Mensaje urgente")
+        let lastReq = try XCTUnwrap(owner.request)
+        XCTAssertEqual(lastReq.text, "Low priority message")
+        await owner.finish(lastReq, translation: "Mensaje lento")
+
+        let slowResult = await slowTask.value
+        let visibleResult = await visibleTask.value
+        let lowResult = await lowTask.value
+        XCTAssertEqual(slowResult?.practiceText, "Primer mensaje")
+        XCTAssertEqual(visibleResult?.practiceText, "Mensaje urgente")
+        XCTAssertEqual(lowResult?.practiceText, "Mensaje lento")
+        owner.releaseVisible(visibleID)
+    }
+
+    func testLocalPhotoVisionEvictsPurgedIDsByLRUAndHandlesMemoryWarning() async {
+        let store = PhotoVisionStore()
+        let vision = LocalPhotoVision(store: store)
+        for index in 0..<512 {
+            await vision.cancelAndPurge(attachmentIDs: ["att-\(index)"])
+        }
+        let initialCount = await vision.purgedCount()
+        XCTAssertEqual(initialCount, 512)
+        let oldestBefore = await vision.isPurged("att-0")
+        XCTAssertTrue(oldestBefore)
+
+        // Adding a 513th tombstone evicts only the oldest entry rather than wiping all 512.
+        await vision.cancelAndPurge(attachmentIDs: ["att-512"])
+        let countAfter = await vision.purgedCount()
+        XCTAssertEqual(countAfter, 512)
+        let oldestAfter = await vision.isPurged("att-0")
+        let secondAfter = await vision.isPurged("att-1")
+        let newestAfter = await vision.isPurged("att-512")
+        XCTAssertFalse(oldestAfter)
+        XCTAssertTrue(secondAfter)
+        XCTAssertTrue(newestAfter)
+
+        if store.loadBundledWordPacks() != nil {
+            XCTAssertTrue(store.hasCachedWordPacks)
+        }
+        await vision.handleMemoryWarning()
+        XCTAssertFalse(store.hasCachedWordPacks)
+    }
 }

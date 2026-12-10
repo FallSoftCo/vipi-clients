@@ -293,6 +293,9 @@ import WorkOS
                 suggestedDisplayName: result.suggestedDisplayName ?? session?.suggestedDisplayName)
             try KeychainStore.save(JSONEncoder().encode(value), account: "session")
             sessionGeneration = UUID()
+            refreshID = UUID()
+            refreshTask?.cancel()
+            refreshTask = nil
             session = value
             if let intent = pending.sourceLink {
                 guard pending.authority == .vipiProduction, result.userID == intent.oldUserID else {

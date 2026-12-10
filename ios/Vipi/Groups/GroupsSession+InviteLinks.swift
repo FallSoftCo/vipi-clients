@@ -15,7 +15,7 @@ extension GroupsSession {
             let linkToken = try GroupInviteLinkCrypto.generateToken()
             let claim = GroupInviteLinkCrypto.claimToken(for: linkToken)
             let claimHash = GroupInviteLinkCrypto.claimTokenHashHex(for: claim)
-            let titleKey = try? GroupTitleCrypto.loadRecord(for: group.id, in: store.vault)?.key
+            let titleKey = try GroupTitleCrypto.loadRecord(for: group.id, in: store.vault)?.key
             let encryptedPreview = try? GroupInviteLinkCrypto.encryptPreview(
                 groupID: group.id, epoch: group.epoch, title: group.title, titleKey: titleKey, linkToken: linkToken)
             let summary = try await api.createInviteLink(

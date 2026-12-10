@@ -287,4 +287,28 @@ final class GroupsCryptoTests: XCTestCase {
         XCTAssertNil(try sender.pending(group, before.id))
     }
 
+    func testGroupsStoreMessagesArePrefixScopedPerGroup() throws {
+        let f = try Fixture(2)
+        let store = GroupsStore(vault: f.vaults[0])
+        let groupA = UUID(), groupB = UUID()
+        let msgA1 = GroupMessage(
+            id: UUID(), groupID: groupA, epoch: 1, membershipRevision: 1, sender: f.accounts[0],
+            text: "Alpha 1", createdAt: f.now, delivery: .accepted)
+        let msgA2 = GroupMessage(
+            id: UUID(), groupID: groupA, epoch: 1, membershipRevision: 1, sender: f.accounts[1],
+            text: "Alpha 2", createdAt: f.now + 1, delivery: .received)
+        let msgB1 = GroupMessage(
+            id: UUID(), groupID: groupB, epoch: 1, membershipRevision: 1, sender: f.accounts[1],
+            text: "Beta 1", createdAt: f.now + 2, delivery: .received)
+        try store.saveMessage(msgA1)
+        try store.saveMessage(msgB1)
+        try store.saveMessage(msgA2)
+
+        XCTAssertEqual(try store.messages(groupA).map(\.text), ["Alpha 1", "Alpha 2"])
+        XCTAssertEqual(try store.messages(groupB).map(\.text), ["Beta 1"])
+        XCTAssertEqual(try store.message(groupA, id: msgA2.id)?.text, "Alpha 2")
+        XCTAssertNil(try store.message(groupA, id: msgB1.id))
+        XCTAssertEqual(try store.unread(groupA, account: f.accounts[0]), 1)
+        XCTAssertEqual(try store.unread(groupB, account: f.accounts[0]), 1)
+    }
 }

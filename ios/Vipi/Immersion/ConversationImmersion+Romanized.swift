@@ -197,72 +197,93 @@ extension ConversationImmersion {
             let available = await modelStatus(direction)
             guard valid() else { return nil }
             availability = available
-            if available == .installed {
-                let remFull = ContinuousClock.now.duration(to: deadline)
-                guard remFull > .zero else { throw ProviderError.timedOut }
-                providerCalls += 1
-                let fullTarget = try? await enqueue(
+            guard available == .installed else {
+                if available == .downloadable, !missingPairs.contains(direction) {
+                    missingPairs.append(direction)
+                }
+                phases[identity] = available == .unsupported ? .unsupported : .needsDownload
+                touchResident(identity)
+                return nil
+            }
+            let remFull = ContinuousClock.now.duration(to: deadline)
+            guard remFull > .zero else { throw ProviderError.timedOut }
+            providerCalls += 1
+            let fullTarget: String?
+            do {
+                fullTarget = try await enqueue(
                     normalized.normalizedText, pair: direction, epoch: active, timeout: remFull,
                     priority: visibleTranslations[identity] != nil
                 ).trimmingCharacters(in: .whitespacesAndNewlines)
-                guard valid() else { return nil }
+            } catch is CancellationError {
+                throw CancellationError()
+            } catch ProviderError.cancelled {
+                throw ProviderError.cancelled
+            } catch ProviderError.timedOut {
+                throw ProviderError.timedOut
+            } catch ProviderError.modelNotReady {
+                throw ProviderError.modelNotReady
+            } catch ProviderError.unsupported {
+                throw ProviderError.unsupported
+            } catch {
+                fullTarget = nil
+            }
+            guard valid() else { return nil }
 
-                if let fullTarget,
-                    TranslationIntegrityGuard.isValidRomanizedTranslation(
-                        rawOriginal: identity.text,
-                        normalizedNative: normalized.normalizedText,
-                        practiceText: fullTarget,
-                        inputLanguage: input,
-                        targetLanguage: pair.target)
-                {
-                    let ordered = IncrementalWords.candidates(
-                        eligible.map {
-                            IncrementalWords.Token(
-                                range: NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16),
-                                text: $0.nativeForm,
-                                key: IncrementalWords.normalized($0.nativeForm, language: input),
-                                preferred: true)
-                        },
-                        messageID: identity.messageID)
-                    for candidate in ordered {
-                        let remaining = ContinuousClock.now.duration(to: deadline)
-                        guard remaining > .zero else { throw ProviderError.timedOut }
-                        providerCalls += 1
-                        let translated = try await enqueue(
-                            candidate.text, pair: direction, epoch: active, timeout: remaining,
-                            priority: visibleTranslations[identity] != nil
-                        ).trimmingCharacters(in: .whitespacesAndNewlines)
-                        guard valid() else { return nil }
-                        guard !translated.isEmpty, translated.utf8.count <= FullMessageBudget.recordBytes else {
-                            continue
-                        }
-                        if translated.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(
-                            candidate.text.precomposedStringWithCanonicalMapping) == .orderedSame
-                        {
-                            continue
-                        }
-                        // Gate 3: Dual-Translation Context Attestation
-                        guard
-                            TranslationIntegrityGuard.isContextuallyAttested(
-                                isolatedWordTranslation: translated,
-                                fullSentenceTranslation: fullTarget,
-                                targetLanguage: pair.target)
-                        else { continue }
-
-                        let resolved = await readings.resolveDetailed(text: translated, language: pair.target)
-                        guard valid() else { return nil }
-                        let state = FullSentenceReadings.state(
-                            text: translated, language: pair.target, reading: resolved.value, failure: resolved.failure)
-                        let allowUnvocalizedArabic =
-                            pair.target == "ar" && !RomanizedScriptShield.isArabicVocalized(translated)
-                        guard state.status != .unavailable || allowUnvocalizedArabic else { continue }
-                        let word = IntroducedWord(
-                            source: input, target: pair.target, key: candidate.key,
-                            translation: translated, reading: state.status == .available ? resolved.value?.text : nil)
-                        known[candidate.key] = word
-                        introduced = word
-                        break
+            if let fullTarget,
+                TranslationIntegrityGuard.isValidRomanizedTranslation(
+                    rawOriginal: identity.text,
+                    normalizedNative: normalized.normalizedText,
+                    practiceText: fullTarget,
+                    inputLanguage: input,
+                    targetLanguage: pair.target)
+            {
+                let ordered = IncrementalWords.candidates(
+                    eligible.map {
+                        IncrementalWords.Token(
+                            range: NSRange(location: $0.startUTF16, length: $0.endUTF16 - $0.startUTF16),
+                            text: $0.nativeForm,
+                            key: IncrementalWords.normalized($0.nativeForm, language: input),
+                            preferred: true)
+                    },
+                    messageID: identity.messageID)
+                for candidate in ordered {
+                    let remaining = ContinuousClock.now.duration(to: deadline)
+                    guard remaining > .zero else { throw ProviderError.timedOut }
+                    providerCalls += 1
+                    let translated = try await enqueue(
+                        candidate.text, pair: direction, epoch: active, timeout: remaining,
+                        priority: visibleTranslations[identity] != nil
+                    ).trimmingCharacters(in: .whitespacesAndNewlines)
+                    guard valid() else { return nil }
+                    guard !translated.isEmpty, translated.utf8.count <= FullMessageBudget.recordBytes else {
+                        continue
                     }
+                    if translated.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(
+                        candidate.text.precomposedStringWithCanonicalMapping) == .orderedSame
+                    {
+                        continue
+                    }
+                    // Gate 3: Dual-Translation Context Attestation
+                    guard
+                        TranslationIntegrityGuard.isContextuallyAttested(
+                            isolatedWordTranslation: translated,
+                            fullSentenceTranslation: fullTarget,
+                            targetLanguage: pair.target)
+                    else { continue }
+
+                    let resolved = await readings.resolveDetailed(text: translated, language: pair.target)
+                    guard valid() else { return nil }
+                    let state = FullSentenceReadings.state(
+                        text: translated, language: pair.target, reading: resolved.value, failure: resolved.failure)
+                    let allowUnvocalizedArabic =
+                        pair.target == "ar" && !RomanizedScriptShield.isArabicVocalized(translated)
+                    guard state.status != .unavailable || allowUnvocalizedArabic else { continue }
+                    let word = IntroducedWord(
+                        source: input, target: pair.target, key: candidate.key,
+                        translation: translated, reading: state.status == .available ? resolved.value?.text : nil)
+                    known[candidate.key] = word
+                    introduced = word
+                    break
                 }
             }
         }

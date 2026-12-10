@@ -23,6 +23,7 @@ import VipiCore
     let ownerID = UUID()
     private(set) var enabled = false
     private(set) var voiceNotice: String?
+    @ObservationIgnored var sceneActive = true
     private var messageFailures: [String: String] = [:]
     func failure(for messageID: String) -> String? { messageFailures[messageID] }
     func voicesReady() { voiceNotice = nil }

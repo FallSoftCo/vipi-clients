@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct GroupConversationView: View {
     let groups: GroupsSession
@@ -35,6 +36,7 @@ struct GroupConversationView: View {
     @State private var conversationActive = false
     @State private var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
     @State private var notificationTask: Task<Void, Never>?
+    @State private var foregroundResumeTask: Task<Void, Never>?
     @State private var restoreNotificationFocus = false
     @State var reporting: HumanReportSelection?
     @State var blockingMember: GroupMemberBlockTarget?
@@ -194,6 +196,7 @@ struct GroupConversationView: View {
                 downloadCoordinator.request(pairs: missing)
             }
             .onAppear {
+                autoplay.sceneActive = scenePhase == .active
                 conversationActive = true
                 downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
                 gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(groups.store.vault)
@@ -219,12 +222,14 @@ struct GroupConversationView: View {
                 text = groups.preferences(groupID).draft
                 actionDraft.restore(
                     MessageComposerContext.saved(groups.store.vault, conversation: conversationRef.storageKey))
+                if let arrivalObserver { groups.removeObserver(arrivalObserver) }
                 arrivalObserver = groups.observe { message in
-                    guard message.groupID == groupID else { return }
+                    guard message.groupID == groupID, !chat.blockedPeers.contains(message.sender) else { return }
                     let id = message.id
                     autoplay.arrived(
                         .init(id: message.renderID, load: { groups.messageOriginal(id, group: groupID) }),
-                        immersion: immersion, speech: speech, foreground: scenePhase == .active)
+                        immersion: immersion, speech: speech,
+                        foreground: autoplay.sceneActive && UIApplication.shared.applicationState == .active)
                 }
                 await groups.refresh()
             }
@@ -234,7 +239,10 @@ struct GroupConversationView: View {
                 if scenePhase == .active { groups.markRead(groupID, visible: visibleMessages) }
             }
             .onChange(of: scenePhase) { _, phase in
+                autoplay.sceneActive = phase == .active
                 if phase != .active {
+                    foregroundResumeTask?.cancel()
+                    foregroundResumeTask = nil
                     autoplay.stop(speech: speech)
                     speech.stop()
                 } else {
@@ -243,14 +251,18 @@ struct GroupConversationView: View {
                         restoreNotificationFocus = false
                     }
                     groups.markRead(groupID, visible: visibleMessages)
-                    Task {
+                    foregroundResumeTask?.cancel()
+                    foregroundResumeTask = Task { @MainActor in
                         await PushNotifications.shared.refresh()
+                        guard !Task.isCancelled, conversationActive else { return }
                         if PushNotifications.shared.canShowAlerts { notificationPrompt = nil }
                     }
                 }
             }
             .onDisappear {
                 conversationActive = false
+                foregroundResumeTask?.cancel()
+                foregroundResumeTask = nil
                 notificationTask?.cancel()
                 notificationTask = nil
                 notificationPrompt = nil
@@ -409,7 +421,9 @@ struct GroupConversationView: View {
                 guard !Task.isCancelled, !scrolling else { return }
             }
             await PushNotifications.shared.refresh()
-            guard !Task.isCancelled, conversationActive, scenePhase == .active, isActiveMember else { return }
+            guard !Task.isCancelled, conversationActive,
+                autoplay.sceneActive && UIApplication.shared.applicationState == .active, isActiveMember
+            else { return }
             if trigger == .receivedMessage, scrolling { return }
             let notifications = PushNotifications.shared
             guard NotificationPromptCoordinator.shared.canShowConversationPrompt(notifications: notifications)
@@ -432,7 +446,7 @@ struct GroupConversationView: View {
             notificationTask = Task { @MainActor in
                 await notifications.enable()
                 guard !Task.isCancelled, conversationActive else { return }
-                if scenePhase == .active, restoreNotificationFocus {
+                if autoplay.sceneActive && UIApplication.shared.applicationState == .active, restoreNotificationFocus {
                     composing = true
                     restoreNotificationFocus = false
                 }

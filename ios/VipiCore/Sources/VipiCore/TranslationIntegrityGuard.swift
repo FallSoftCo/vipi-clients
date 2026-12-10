@@ -9,11 +9,11 @@ public enum TranslationIntegrityGuard {
         for scalar in text.unicodeScalars where CharacterSet.letters.contains(scalar) {
             let v = scalar.value
             switch code {
-            case "ar", "fa", "ur":
+            case "ar", "fa", "ur", "ug":
                 if (0x0600...0x06FF).contains(v) || (0x0750...0x077F).contains(v) || (0x08A0...0x08FF).contains(v) {
                     return true
                 }
-            case "ru", "uk", "bg", "be", "mk":
+            case "ru", "uk", "bg", "be", "mk", "sr":
                 if (0x0400...0x052F).contains(v) { return true }
             case "hi", "mr":
                 if (0x0900...0x097F).contains(v) { return true }
@@ -27,6 +27,8 @@ public enum TranslationIntegrityGuard {
                 if (0x0C00...0x0C7F).contains(v) { return true }
             case "kn":
                 if (0x0C80...0x0CFF).contains(v) { return true }
+            case "ml":
+                if (0x0D00...0x0D7F).contains(v) { return true }
             case "el":
                 if (0x0370...0x03FF).contains(v) || (0x1F00...0x1FFF).contains(v) { return true }
             case "he":
@@ -51,8 +53,8 @@ public enum TranslationIntegrityGuard {
     private static func isNonLatinLanguage(_ language: String) -> Bool {
         let code = RomanizedScriptShield.canonicalBase(language)
         return [
-            "ar", "fa", "ur", "ru", "uk", "bg", "be", "mk", "hi", "mr", "bn", "gu", "ta", "te", "kn", "el", "he",
-            "ka", "ko", "ja", "zh", "th"
+            "ar", "fa", "ur", "ug", "ru", "uk", "bg", "be", "mk", "sr", "hi", "mr", "bn", "gu", "ta", "te", "kn",
+            "ml", "el", "he", "ka", "ko", "ja", "zh", "th"
         ].contains(code)
     }
 
@@ -100,6 +102,8 @@ public enum TranslationIntegrityGuard {
             sentence.precomposedStringWithCanonicalMapping) != .orderedSame
     }
 
+    private static let unspacedLanguages: Set<String> = ["ja", "zh", "th"]
+
     /// Gate 3: verifies that an isolated word translation is contextually attested in the full
     /// sentence translation before allowing `NEW_WORD` vocabulary progression.
     public static func isContextuallyAttested(
@@ -110,17 +114,27 @@ public enum TranslationIntegrityGuard {
         let word = isolatedWordTranslation.trimmingCharacters(in: .whitespacesAndNewlines)
         let sentence = fullSentenceTranslation.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !word.isEmpty, !sentence.isEmpty else { return false }
-        let locale = Locale(identifier: RomanizedScriptShield.canonicalBase(targetLanguage))
+        let targetCode = RomanizedScriptShield.canonicalBase(targetLanguage)
+        let locale = Locale(identifier: targetCode)
         let normWord = word.precomposedStringWithCanonicalMapping.lowercased(with: locale)
         let normSentence = sentence.precomposedStringWithCanonicalMapping.lowercased(with: locale)
-        if normSentence.contains(normWord) { return true }
+        if unspacedLanguages.contains(targetCode) {
+            if normSentence.contains(normWord) { return true }
+        } else if containsAtWordBoundary(normWord, in: normSentence) {
+            return true
+        }
 
         let wordTokens = extractContentTokens(normWord)
         let sentenceTokens = extractContentTokens(normSentence)
         guard let primary = wordTokens.max(by: { $0.count < $1.count }), !sentenceTokens.isEmpty else { return false }
         if sentenceTokens.contains(primary) { return true }
+        if targetCode == "ko",
+            sentenceTokens.contains(where: { $0.hasPrefix(primary) && $0.count - primary.count <= 3 })
+        {
+            return true
+        }
         if primary.count >= 4 {
-            let stemLen = min(primary.count - 1, max(4, (primary.count * 3) / 4))
+            let stemLen = max(4, (primary.count * 3) / 4)
             let stem = String(primary.prefix(stemLen))
             if sentenceTokens.contains(where: { $0.hasPrefix(stem) && abs($0.count - primary.count) <= 4 }) {
                 return true
@@ -131,6 +145,31 @@ public enum TranslationIntegrityGuard {
 
     private static let letterRegex = try! NSRegularExpression(pattern: #"\p{L}+"#)
 
+    private static func isWordCharacter(_ character: Character) -> Bool {
+        character.unicodeScalars.contains {
+            CharacterSet.letters.contains($0) || CharacterSet.decimalDigits.contains($0)
+                || CharacterSet.nonBaseCharacters.contains($0)
+        }
+    }
+
+    private static func containsAtWordBoundary(_ needle: String, in haystack: String) -> Bool {
+        guard !needle.isEmpty else { return false }
+        var searchStart = haystack.startIndex
+        while searchStart < haystack.endIndex,
+            let range = haystack.range(of: needle, range: searchStart..<haystack.endIndex)
+        {
+            let leadingOK =
+                range.lowerBound == haystack.startIndex
+                || !isWordCharacter(haystack[haystack.index(before: range.lowerBound)])
+            let trailingOK =
+                range.upperBound == haystack.endIndex
+                || !isWordCharacter(haystack[range.upperBound])
+            if leadingOK && trailingOK { return true }
+            searchStart = haystack.index(after: range.lowerBound)
+        }
+        return false
+    }
+
     private static func extractContentTokens(_ text: String) -> [String] {
         let ns = text as NSString
         return letterRegex.matches(in: text, range: NSRange(location: 0, length: ns.length))
@@ -138,9 +177,14 @@ public enum TranslationIntegrityGuard {
             .filter { $0.count >= 2 }
     }
 
+    private static func isAsciiAlphanumeric(_ scalar: UnicodeScalar) -> Bool {
+        let v = scalar.value
+        return (0x0061...0x007A).contains(v) || (0x0030...0x0039).contains(v)
+    }
+
     private static func canonicalAscii(_ text: String) -> String {
         text.lowercased().unicodeScalars.map {
-            CharacterSet.alphanumerics.contains($0) ? String($0) : " "
+            isAsciiAlphanumeric($0) ? String($0) : " "
         }.joined().split(separator: " ").joined(separator: " ")
     }
 }

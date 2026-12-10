@@ -55,10 +55,21 @@ final class NotificationService: UNNotificationServiceExtension, @unchecked Send
                 config.timeoutIntervalForResource = 9
                 let session = URLSession(configuration: config, delegate: RefuseRedirects(), delegateQueue: nil)
                 defer { session.invalidateAndCancel() }
-                let (data, response) = try await session.data(for: lookup)
-                guard (response as? HTTPURLResponse)?.statusCode == 200, data.count < 800_000 else {
+                let (stream, response) = try await session.bytes(for: lookup)
+                guard let httpResponse = response as? HTTPURLResponse,
+                    httpResponse.statusCode == 200,
+                    httpResponse.expectedContentLength <= 800_000
+                else {
                     finish()
                     return
+                }
+                var data = Data()
+                for try await byte in stream {
+                    guard data.count < 800_000 else {
+                        finish()
+                        return
+                    }
+                    data.append(byte)
                 }
                 let match = try JSONDecoder().decode(NotificationEnvelope.self, from: data)
                 let card = try match.previewWithPeer(grant: grant, vault: vault, device: device) {
