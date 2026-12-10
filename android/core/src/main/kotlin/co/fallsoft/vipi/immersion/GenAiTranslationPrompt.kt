@@ -3,10 +3,6 @@ package co.fallsoft.vipi.immersion
 import java.text.Normalizer
 import java.util.Locale
 
-data class MaskedPlaceholder(val token: String, val original: String)
-
-data class MaskedText(val masked: String, val placeholders: List<MaskedPlaceholder>)
-
 /**
  * Pure JVM prompt construction, literal masking/restoration, and strict output validation for Tier
  * 0 on-device GenAI translation (ML Kit GenAI Prompt API / Gemini Nano).
@@ -29,13 +25,6 @@ object GenAiTranslationPrompt {
     val VERIFIED_LANGUAGES: Set<String> =
         setOf("en", "es", "fr", "de", "it", "pt", "ja", "ko", "zh", "hi", "ar", "ru")
 
-    private val FENCED_CODE_REGEX = Regex("```[\\s\\S]*?```")
-    private val INLINE_CODE_REGEX = Regex("`[^`\\r\\n]+`")
-    // Printable ASCII URL characters excluding `<`, `>`, `"`, `'` so CJK/Thai clauses glued after a
-    // URL (e.g. "https://vipi.appを見て") are never swallowed into VURL0V.
-    private val URL_REGEX = Regex("https?://[\\x21\\x23-\\x26\\x28-\\x3B\\x3D\\x3F-\\x7E]+")
-    private val HANDLE_REGEX = Regex("(?<![A-Za-z0-9_])@[A-Za-z0-9_]+")
-    private val WRAPPER_TAG_REGEX = Regex("</?\\s*(?:msg|word)\\b[^>]*>?", RegexOption.IGNORE_CASE)
     private val LEAKED_TAG_REGEX = Regex("</?\\s*(?:msg|word)\\b", RegexOption.IGNORE_CASE)
     private val CONTROL_CHARS_REGEX = Regex("[\\p{Cc}\\r\\n]+")
 
@@ -178,7 +167,9 @@ object GenAiTranslationPrompt {
     }
 
     fun sanitizeWordForPrompt(word: String): String? {
-        val cleaned = WRAPPER_TAG_REGEX.replace(CONTROL_CHARS_REGEX.replace(word, " "), "").trim()
+        val cleaned =
+            LiteralMasking.WRAPPER_TAG_REGEX.replace(CONTROL_CHARS_REGEX.replace(word, " "), "")
+                .trim()
         if (cleaned.isEmpty() || cleaned.length > MAX_WORD_CHARS) return null
         if (!MessageSegmentation.containsAnyLetter(cleaned)) return null
         return cleaned
@@ -187,72 +178,17 @@ object GenAiTranslationPrompt {
     /**
      * Masks fenced code blocks, inline code, printable-ASCII URLs, `@handles`, and XML wrapper tag
      * breakouts (including whitespace/unclosed variants) into collision-free opaque alphanumeric
-     * tokens (`VCOD0V`, `VURL0V`, `VUSR0V`, `VTAG0V`).
+     * tokens (`VCOD0V`, `VURL0V`, `VUSR0V`, `VTAG0V`) via shared `O(N)` [LiteralMasking.mask].
      */
-    fun maskTechnicalLiterals(text: String): MaskedText {
-        val placeholders = mutableListOf<MaskedPlaceholder>()
-        val usedTokens = mutableSetOf<String>()
-
-        fun allocate(prefix: String, original: String): String {
-            var idx = 0
-            while (true) {
-                val candidate = "$prefix${idx}V"
-                if (candidate !in usedTokens && !text.contains(candidate)) {
-                    usedTokens += candidate
-                    placeholders += MaskedPlaceholder(candidate, original)
-                    return candidate
-                }
-                idx++
-            }
-        }
-
-        var working = FENCED_CODE_REGEX.replace(text) { match -> allocate("VCOD", match.value) }
-
-        working = INLINE_CODE_REGEX.replace(working) { match -> allocate("VCOD", match.value) }
-
-        working =
-            URL_REGEX.replace(working) { match ->
-                val (url, trailing) = splitTrailingUrlPunctuation(match.value)
-                if (url.length <= "https://".length) match.value
-                else allocate("VURL", url) + trailing
-            }
-
-        working = HANDLE_REGEX.replace(working) { match -> allocate("VUSR", match.value) }
-
-        working = WRAPPER_TAG_REGEX.replace(working) { match -> allocate("VTAG", match.value) }
-
-        return MaskedText(working, placeholders)
-    }
+    fun maskTechnicalLiterals(text: String): MaskedText =
+        LiteralMasking.mask(text, maskWrapperTags = true)
 
     /**
-     * Restores every placeholder in [placeholders] inside [text] via a single non-overlapping pass.
+     * Restores every placeholder in [placeholders] inside [text] via [LiteralMasking.restore].
      * Returns `null` if any placeholder token is missing or duplicated.
      */
-    fun restoreTechnicalLiterals(text: String, placeholders: List<MaskedPlaceholder>): String? {
-        if (placeholders.isEmpty()) return text
-        data class Hit(val start: Int, val end: Int, val original: String)
-        val hits = ArrayList<Hit>(placeholders.size)
-        for (p in placeholders) {
-            val first = text.indexOf(p.token)
-            if (first < 0) return null
-            val second = text.indexOf(p.token, first + p.token.length)
-            if (second >= 0) return null
-            hits += Hit(first, first + p.token.length, p.original)
-        }
-        hits.sortBy { it.start }
-        for (i in 1 until hits.size) {
-            if (hits[i].start < hits[i - 1].end) return null
-        }
-        val sb = StringBuilder(text.length)
-        var cursor = 0
-        for (hit in hits) {
-            sb.append(text, cursor, hit.start)
-            sb.append(hit.original)
-            cursor = hit.end
-        }
-        sb.append(text, cursor, text.length)
-        return sb.toString()
-    }
+    fun restoreTechnicalLiterals(text: String, placeholders: List<MaskedPlaceholder>): String? =
+        LiteralMasking.restore(text, placeholders, allowFuzzyCaseAndSpacing = false)
 
     fun buildSentencePrompt(
         maskedText: String,
@@ -441,13 +377,8 @@ object GenAiTranslationPrompt {
         return cleaned
     }
 
-    private fun stripPlaceholders(text: String, placeholders: List<MaskedPlaceholder>): String {
-        var result = text
-        for (p in placeholders) {
-            result = result.replace(p.token, " ")
-        }
-        return result
-    }
+    private fun stripPlaceholders(text: String, placeholders: List<MaskedPlaceholder>): String =
+        LiteralMasking.stripPlaceholders(text, placeholders)
 
     private fun hasDisallowedRepetition(output: String, source: String): Boolean {
         if (TOKEN_LOOP_REGEX.containsMatchIn(output) && !TOKEN_LOOP_REGEX.containsMatchIn(source)) {
@@ -463,31 +394,5 @@ object GenAiTranslationPrompt {
             return true
         }
         return false
-    }
-
-    private fun splitTrailingUrlPunctuation(raw: String): Pair<String, String> {
-        var end = raw.length
-        while (end > 0) {
-            val ch = raw[end - 1]
-            val shouldTrim =
-                when (ch) {
-                    '.',
-                    ',',
-                    '!',
-                    '?',
-                    ';',
-                    ':' -> true
-                    ')' ->
-                        raw.substring(0, end).count { it == ')' } >
-                            raw.substring(0, end).count { it == '(' }
-                    ']' ->
-                        raw.substring(0, end).count { it == ']' } >
-                            raw.substring(0, end).count { it == '[' }
-                    else -> false
-                }
-            if (!shouldTrim) break
-            end--
-        }
-        return raw.substring(0, end) to raw.substring(end)
     }
 }

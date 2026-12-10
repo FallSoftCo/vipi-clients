@@ -18,6 +18,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
@@ -193,9 +194,11 @@ internal fun PhotoVisionViewportOverlay(
 ) {
     val context = LocalContext.current
     val app = context.applicationContext
+    LaunchedEffect(app) { PhotoVisionStore.refreshInstalledState(app) }
     val storeRevision = PhotoVisionStore.revision
-    val packState = PhotoVisionStore.currentState(app)
+    val packState by PhotoVisionStore.stateFlow.collectAsState()
     val fullInstalled = packState is PhotoVisionPackState.Installed
+    val requestDownload = rememberPhotoVisionDownloadRequester()
 
     DisposableEffect(state.attachmentId) { onDispose { state.stopPhotoSpeech() } }
 
@@ -537,7 +540,7 @@ internal fun PhotoVisionViewportOverlay(
         ) {
             PhotoVisionDownloadPromptCard(
                 packState = packState,
-                onDownload = { PhotoVisionStore.startDownload(app, allowCellular = true) },
+                onDownload = requestDownload,
                 onCancel = { PhotoVisionStore.cancelDownload() },
                 onDismiss = { state.downloadCardDismissed = true },
             )

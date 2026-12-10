@@ -2,6 +2,8 @@ package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 /**
  * Three-tier strictly offline on-device translator:
@@ -52,7 +54,9 @@ internal constructor(
         val needed = listOf(src, dst).filter { it != "en" }.distinct()
         for (code in needed) {
             if (code in BergamotCatalog.SUPPORTED_CODES) {
-                if (activeBergamot.isLanguageInstalled(code)) continue
+                if (withContext(Dispatchers.IO) { activeBergamot.isLanguageInstalled(code) }) {
+                    continue
+                }
                 try {
                     activeBergamot.downloadLanguage(code, cellularAllowed)
                     continue
@@ -156,7 +160,8 @@ internal constructor(
         activeBergamot: BergamotTranslationEngine,
     ): BergamotRoutePlan? {
         val needed = setOf(src, dst) - "en"
-        val bergamotInstalled = activeBergamot.installedLanguages(needed)
+        val bergamotInstalled =
+            withContext(Dispatchers.IO) { activeBergamot.installedLanguages(needed) }
         val remaining = needed - bergamotInstalled
         val mlKitCodes = mlKitSupportedCodesProvider()
         val mlKitInstalled =

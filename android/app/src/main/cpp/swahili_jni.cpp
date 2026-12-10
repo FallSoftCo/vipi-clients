@@ -19,14 +19,24 @@ struct Output {
     std::vector<jint> words;
 };
 void fail(JNIEnv* env) {
-    if (!env->ExceptionCheck())
-        env->ThrowNew(env->FindClass("java/io/IOException"), "Local speech could not be rendered");
+    if (!env->ExceptionCheck()) {
+        jclass cls = env->FindClass("java/io/IOException");
+        if (!cls) {
+            env->ExceptionClear();
+            cls = env->FindClass("java/lang/RuntimeException");
+        }
+        if (cls) {
+            env->ThrowNew(cls, "Local speech could not be rendered");
+            env->DeleteLocalRef(cls);
+        }
+    }
 }
 int accept(short* samples, int count, espeak_EVENT* events) {
     if (!events || !events[0].user_data)
         return 0;
     auto* out = static_cast<Output*>(events[0].user_data);
-    if (out->env->CallBooleanMethod(out->job, out->cancelled) || out->env->ExceptionCheck())
+    if (out->env->ExceptionCheck() || out->env->CallBooleanMethod(out->job, out->cancelled) ||
+        out->env->ExceptionCheck())
         return 1;
     for (const auto* event = events; event->type != espeakEVENT_LIST_TERMINATED; ++event) {
         if (event->type == espeakEVENT_WORD && event->text_position > 0 && event->length > 0) {
@@ -37,7 +47,8 @@ int accept(short* samples, int count, espeak_EVENT* events) {
     if (!samples || count <= 0)
         return 0;
     out->env->CallVoidMethod(out->job, out->progress, count);
-    if (out->env->CallBooleanMethod(out->job, out->cancelled) || out->env->ExceptionCheck())
+    if (out->env->ExceptionCheck() || out->env->CallBooleanMethod(out->job, out->cancelled) ||
+        out->env->ExceptionCheck())
         return 1;
     if (out->frames + static_cast<uint32_t>(count) > 22050u * 600u ||
         std::fwrite(samples, sizeof(short), count, out->file) != static_cast<size_t>(count)) {
@@ -60,6 +71,10 @@ void le32(unsigned char* at, uint32_t value) {
 extern "C" JNIEXPORT jint JNICALL
 Java_co_fallsoft_vipi_speech_SwahiliSpeech_prepareNative(JNIEnv* env, jclass, jstring root) {
     if (!initialized) {
+        if (!root) {
+            fail(env);
+            return 0;
+        }
         const char* path = env->GetStringUTFChars(root, nullptr);
         if (!path)
             return 0;
@@ -82,6 +97,10 @@ Java_co_fallsoft_vipi_speech_SwahiliSpeech_prepareNative(JNIEnv* env, jclass, js
 
 extern "C" JNIEXPORT jintArray JNICALL Java_co_fallsoft_vipi_speech_SwahiliSpeech_renderNative(
     JNIEnv* env, jclass, jbyteArray text, jstring destination, jobject job, jstring language) {
+    if (!text || !destination || !job || !language) {
+        fail(env);
+        return nullptr;
+    }
     const char* voice = env->GetStringUTFChars(language, nullptr);
     if (!voice)
         return nullptr;
@@ -114,10 +133,17 @@ extern "C" JNIEXPORT jintArray JNICALL Java_co_fallsoft_vipi_speech_SwahiliSpeec
         fail(env);
         return nullptr;
     }
+    jclass jobClass = env->GetObjectClass(job);
+    jmethodID cancelledMethod =
+        jobClass ? env->GetMethodID(jobClass, "isCancelled", "()Z") : nullptr;
+    jmethodID progressMethod = (jobClass && cancelledMethod && !env->ExceptionCheck())
+                                   ? env->GetMethodID(jobClass, "onFrames", "(I)V")
+                                   : nullptr;
+    if (jobClass)
+        env->DeleteLocalRef(jobClass);
     unsigned char header[44] = {0};
-    Output out{env, job, env->GetMethodID(env->GetObjectClass(job), "isCancelled", "()Z"),
-               env->GetMethodID(env->GetObjectClass(job), "onFrames", "(I)V"), file};
-    if (!out.cancelled || !out.progress ||
+    Output out{env, job, cancelledMethod, progressMethod, file};
+    if (!out.cancelled || !out.progress || env->ExceptionCheck() ||
         std::fwrite(header, 1, sizeof(header), file) != sizeof(header)) {
         std::fclose(file);
         fail(env);
@@ -128,10 +154,11 @@ extern "C" JNIEXPORT jintArray JNICALL Java_co_fallsoft_vipi_speech_SwahiliSpeec
     const auto status = espeak_ng_Synthesize(bytes.data(), bytes.size(), 0, POS_CHARACTER, 0,
                                              espeakCHARS_UTF8, nullptr, &out);
     espeak_ng_Synchronize();
-    const bool cancelled = env->CallBooleanMethod(job, out.cancelled);
+    const bool hadException = env->ExceptionCheck();
+    const bool cancelled = !hadException && env->CallBooleanMethod(job, out.cancelled);
     const int rate = espeak_ng_GetSampleRate();
-    bool ok = status == ENS_OK && !cancelled && !out.failed && out.frames > 0 && rate > 0 &&
-              !env->ExceptionCheck();
+    bool ok = status == ENS_OK && !hadException && !cancelled && !out.failed && out.frames > 0 &&
+              rate > 0 && !env->ExceptionCheck();
     if (ok) {
         std::memcpy(header, "RIFF", 4);
         le32(header + 4, 36 + out.frames * 2);

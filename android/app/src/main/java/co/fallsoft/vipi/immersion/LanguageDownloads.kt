@@ -11,6 +11,7 @@ import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
 import com.google.mlkit.nl.translate.TranslateRemoteModel
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.Flow
@@ -18,6 +19,7 @@ import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
+import kotlinx.coroutines.withContext
 
 internal data class DownloadPair(val source: String, val target: String) {
     val valid: Boolean
@@ -46,7 +48,8 @@ internal class NativeLanguageDownloadStore(context: Context? = BergamotRuntimeCo
 
     override suspend fun installed(pair: DownloadPair): Set<String> {
         require(pair.valid)
-        val bergamotReady = bergamot?.installedLanguages(pair.models).orEmpty()
+        val bergamotReady =
+            withContext(Dispatchers.IO) { bergamot?.installedLanguages(pair.models).orEmpty() }
         val mlKitReady =
             (pair.models - bergamotReady)
                 .filter { code ->
@@ -325,7 +328,14 @@ internal suspend fun detectLanguagesForTexts(texts: List<String>): Set<String> {
         buildSet {
             for (text in texts.takeLast(24)) {
                 if (text.isBlank()) continue
-                val detected = runCatching { identifier.identifyLanguage(text).await() }.getOrNull()
+                val detected =
+                    try {
+                        identifier.identifyLanguage(text).await()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
                 detected?.let(::translationCode)?.let(::add)
             }
         }
@@ -345,7 +355,9 @@ internal suspend fun missingTranslationModels(
             .distinct()
     if (needed.isEmpty()) return emptyList()
     val bergamotInstalled =
-        BergamotEnginePool.defaultOrNull(context)?.installedLanguages(needed).orEmpty()
+        withContext(Dispatchers.IO) {
+            BergamotEnginePool.defaultOrNull(context)?.installedLanguages(needed).orEmpty()
+        }
     val remaining = needed.filter { it !in bergamotInstalled }
     if (remaining.isEmpty()) return emptyList()
     val manager = RemoteModelManager.getInstance()

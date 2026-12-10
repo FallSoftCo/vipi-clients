@@ -17,6 +17,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -30,7 +31,9 @@ internal object BergamotRuntimeContext {
 
     fun init(context: Context) {
         if (appContext == null) {
-            appContext = context.applicationContext
+            val app = context.applicationContext
+            appContext = app
+            BergamotDemotionState.warmAsync(app)
         }
     }
 }
@@ -81,12 +84,30 @@ internal interface BergamotPackRepository {
  * canonical-path confinement and byte-size checks run on every resolution, with full SHA-256
  * verification for app-private packs.
  */
-internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackRepository {
-    private val appContext = context.applicationContext
-    private val manager: AssetPackManager by lazy {
-        AssetPackManagerFactory.getInstance(appContext)
-    }
-    private val manifest: BergamotManifest by lazy { loadManifest(appContext) }
+internal class PlayAssetBergamotPackStore
+internal constructor(
+    private val managerProvider: () -> AssetPackManager,
+    private val manifestProvider: () -> BergamotManifest,
+    private val networkProvider: () -> PackNetwork,
+    private val networkFlowProvider: () -> Flow<PackNetwork>?,
+    private val privateBaseDirProvider: () -> File,
+) : BergamotPackRepository {
+    constructor(
+        context: Context
+    ) : this(
+        managerProvider = { AssetPackManagerFactory.getInstance(context.applicationContext) },
+        manifestProvider = { loadManifest(context.applicationContext) },
+        networkProvider = { currentPackNetwork(context.applicationContext) },
+        networkFlowProvider = {
+            context.applicationContext
+                .getSystemService(ConnectivityManager::class.java)
+                ?.let(::packNetworks)
+        },
+        privateBaseDirProvider = { context.applicationContext.noBackupFilesDir },
+    )
+
+    private val manager: AssetPackManager by lazy { managerProvider() }
+    private val manifest: BergamotManifest by lazy { manifestProvider() }
     private val verifiedPrivateDigests = ConcurrentHashMap<String, String>()
 
     override fun isInstalled(code: String): Boolean = resolveVerifiedPackRoot(code) != null
@@ -119,14 +140,14 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
     override suspend fun download(code: String, cellularAllowed: Boolean) {
         val canonical = canonicalLanguageTag(code)
         val spec =
-            manifest.languages[canonical]
+            withContext(Dispatchers.IO) { manifest.languages[canonical] }
                 ?: throw BergamotPackException(
                     BergamotPackFailureKind.DISTRIBUTION_UNAVAILABLE,
                     "No Bergamot pack defined for '$canonical'",
                 )
-        if (isInstalled(canonical)) return
+        if (withContext(Dispatchers.IO) { isInstalled(canonical) }) return
 
-        val network = currentPackNetwork(appContext)
+        val network = networkProvider()
         if (!network.connected) {
             throw BergamotPackException(
                 BergamotPackFailureKind.NETWORK,
@@ -142,6 +163,19 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
 
         val packName = spec.packName
         val completion = CompletableDeferred<Unit>()
+
+        val activeManager =
+            try {
+                manager
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                throw BergamotPackException(
+                    BergamotPackFailureKind.DISTRIBUTION_UNAVAILABLE,
+                    "Play Asset Delivery unavailable on this device: ${error.message}",
+                    error,
+                )
+            }
 
         fun handleState(state: AssetPackState, fromFetchResult: Boolean = false) {
             if (state.name() != packName || completion.isCompleted) return
@@ -160,7 +194,7 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
                     )
                 AssetPackStatus.WAITING_FOR_WIFI,
                 AssetPackStatus.REQUIRES_USER_CONFIRMATION -> {
-                    runCatching { manager.cancel(listOf(packName)) }
+                    runCatching { activeManager.cancel(listOf(packName)) }
                     completion.completeExceptionally(
                         BergamotPackException(
                             if (!cellularAllowed) BergamotPackFailureKind.WIFI_REQUIRED
@@ -190,28 +224,30 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
         }
 
         val listener = AssetPackStateUpdateListener { state -> handleState(state) }
-        val activeManager =
-            try {
-                manager.also { it.registerListener(listener) }
-            } catch (cancelled: CancellationException) {
-                throw cancelled
-            } catch (error: Exception) {
-                throw BergamotPackException(
-                    BergamotPackFailureKind.DISTRIBUTION_UNAVAILABLE,
-                    "Play Asset Delivery unavailable on this device: ${error.message}",
-                    error,
-                )
-            }
 
         coroutineScope {
+            var listenerRegistered = false
             var wifiGuardJob: Job? = null
             try {
+                try {
+                    activeManager.registerListener(listener)
+                    listenerRegistered = true
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (error: Exception) {
+                    throw BergamotPackException(
+                        BergamotPackFailureKind.DISTRIBUTION_UNAVAILABLE,
+                        "Play Asset Delivery unavailable on this device: ${error.message}",
+                        error,
+                    )
+                }
+
                 if (!cellularAllowed) {
-                    val cm = appContext.getSystemService(ConnectivityManager::class.java)
-                    if (cm != null) {
+                    val flow = networkFlowProvider()
+                    if (flow != null) {
                         wifiGuardJob =
                             launch(Dispatchers.IO) {
-                                packNetworks(cm).collect { current ->
+                                flow.collect { current ->
                                     if (!current.wifi && !completion.isCompleted) {
                                         runCatching { activeManager.cancel(listOf(packName)) }
                                         completion.completeExceptionally(
@@ -261,11 +297,13 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
                 throw cancelled
             } finally {
                 wifiGuardJob?.cancel()
-                runCatching { activeManager.unregisterListener(listener) }
+                if (listenerRegistered) {
+                    runCatching { activeManager.unregisterListener(listener) }
+                }
             }
         }
 
-        if (!isInstalled(canonical)) {
+        if (!withContext(Dispatchers.IO) { isInstalled(canonical) }) {
             throw BergamotPackException(
                 BergamotPackFailureKind.FAILED,
                 "Play Asset Delivery completed for $packName, but verified pack files were not found",
@@ -313,7 +351,7 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
             }
         }
 
-        val privateBase = runCatching { appContext.noBackupFilesDir.canonicalFile }.getOrNull()
+        val privateBase = runCatching { privateBaseDirProvider().canonicalFile }.getOrNull()
         if (privateBase != null) {
             val privateDir = privatePackDir(canonical)
             if (
@@ -327,7 +365,7 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
     }
 
     private fun privatePackDir(canonical: String): File =
-        File(appContext.noBackupFilesDir, "bergamot/$canonical")
+        File(privateBaseDirProvider(), "bergamot/$canonical")
 
     private fun verifyPackDirectory(
         packRoot: File,
