@@ -246,7 +246,7 @@ private struct BlockedPeopleSection: View {
 
     private func displayName(for peer: UUID) -> String {
         if let contact = chat.contacts[peer] { return contact.display_name }
-        if let imported = chat.importedPeers[peer] { return imported.displayName }
+        if let imported = chat.importedPeers[peer]?.displayName, !imported.isEmpty { return imported }
         return String(localized: "Blocked person")
     }
 
