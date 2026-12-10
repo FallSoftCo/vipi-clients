@@ -329,7 +329,7 @@ extension GroupsSession {
     }
     func received(_ item: GroupIncoming) throws -> GroupMessage? {
         guard !closed else { throw CancellationError() }
-        let duplicate = try store.messages(item.group_id).contains { $0.id == item.group_message_id }
+        let duplicate = try store.message(item.group_id, id: item.group_message_id) != nil
         let value = try crypto.receive(item, now: Int64(Date().timeIntervalSince1970 * 1000))
         revision += 1
         if let value, !duplicate, value.features?.reaction == nil, value.delivery == .received {

@@ -72,6 +72,11 @@ import SwiftUI
             ) { _ in
                 recoverInvitation()
             }
+            .onReceive(
+                NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
+            ) { _ in
+                Task { await LocalPhotoVision.shared.handleMemoryWarning() }
+            }
             .onOpenURL { url in
                 if deletion.active || !state.acceptInvitation(url, owner: authentication.session?.userID) {
                     Task { await authentication.complete(url) }

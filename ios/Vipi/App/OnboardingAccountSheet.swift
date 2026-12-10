@@ -19,6 +19,7 @@ struct OnboardingAccountSheet: View {
     @State private var step: Step = .chooser
     @State private var email = ""
     @State private var code = ""
+    @State private var magicAuthTask: Task<Void, Never>?
 
     var body: some View {
         NavigationStack {
@@ -99,9 +100,13 @@ struct OnboardingAccountSheet: View {
             .navigationTitle("Account").navigationBarTitleDisplayMode(.inline)
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
-        .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.large])
+        .presentationDetents([.large])
         .onChange(of: acceptedTerms) { _, accepted in if accepted { termsPromptVisible = false } }
         .onChange(of: authentication.session?.userID) { _, user in if user != nil { dismiss() } }
+        .onDisappear {
+            magicAuthTask?.cancel()
+            magicAuthTask = nil
+        }
     }
 
     private func requireTermsAccepted() -> Bool {
@@ -168,8 +173,11 @@ struct OnboardingAccountSheet: View {
             .onChange(of: email) { _, _ in authentication.errorMessage = nil }
 
             PrimaryButton(title: "Send 6-digit code", busy: authentication.busy) {
-                Task {
-                    switch await authentication.requestMagicAuthCode(email: email) {
+                magicAuthTask?.cancel()
+                magicAuthTask = Task {
+                    let result = await authentication.requestMagicAuthCode(email: email)
+                    guard !Task.isCancelled else { return }
+                    switch result {
                     case .codeSent:
                         code = ""
                         step = .code
@@ -219,8 +227,11 @@ struct OnboardingAccountSheet: View {
             }
 
             PrimaryButton(title: "Verify and sign in", busy: authentication.busy) {
-                Task {
-                    if await authentication.verifyMagicAuthCode(email: email, code: code) {
+                magicAuthTask?.cancel()
+                magicAuthTask = Task {
+                    let verified = await authentication.verifyMagicAuthCode(email: email, code: code)
+                    guard !Task.isCancelled else { return }
+                    if verified {
                         dismiss()
                     }
                 }
@@ -236,7 +247,10 @@ struct OnboardingAccountSheet: View {
                 .disabled(authentication.busy)
                 Spacer()
                 Button("Send a new code") {
-                    Task { _ = await authentication.requestMagicAuthCode(email: email) }
+                    magicAuthTask?.cancel()
+                    magicAuthTask = Task {
+                        _ = await authentication.requestMagicAuthCode(email: email)
+                    }
                 }
                 .disabled(authentication.busy)
             }

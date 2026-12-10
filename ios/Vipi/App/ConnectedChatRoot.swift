@@ -279,7 +279,7 @@ struct ProfileSetupView: View {
         var isServerError = false
     }
 
-    private static let maximumNameLength = 80
+    private static let maximumNameLength = SignInProfilePolicy.maximumDisplayNameScalars
     private static let minimumUsernameLength = 3
     private static let maximumUsernameLength = 24
     private static let usernamePattern = "^[a-zA-Z][a-zA-Z0-9_]{2,23}$"
@@ -303,8 +303,9 @@ struct ProfileSetupView: View {
         _username = State(initialValue: HandleGenerator.generate())
     }
 
+    private var nameScalarCount: Int { name.unicodeScalars.count }
     private var nameValid: Bool {
-        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && name.count <= Self.maximumNameLength
+        !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && nameScalarCount <= Self.maximumNameLength
     }
     private var usernameValid: Bool {
         username.range(of: Self.usernamePattern, options: .regularExpression) != nil
@@ -312,8 +313,9 @@ struct ProfileSetupView: View {
     private var valid: Bool { nameValid && usernameValid }
 
     private var nameError: String? {
-        if name.count > Self.maximumNameLength {
-            return String(localized: "Name is too long (\(name.count)/\(Self.maximumNameLength) characters max).")
+        if nameScalarCount > Self.maximumNameLength {
+            return String(
+                localized: "Name is too long (\(nameScalarCount)/\(Self.maximumNameLength) characters max).")
         }
         if nameBlurred && name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             return String(localized: "Enter your name.")
@@ -425,10 +427,10 @@ struct ProfileSetupView: View {
                             .textContentType(.name).focused($focusedField, equals: .name)
                             .accessibilityIdentifier("profile-name")
                             if !name.isEmpty || nameError != nil {
-                                Text("\(name.count)/\(Self.maximumNameLength)")
+                                Text("\(nameScalarCount)/\(Self.maximumNameLength)")
                                     .font(.caption.monospacedDigit())
                                     .foregroundStyle(
-                                        name.count > Self.maximumNameLength
+                                        nameScalarCount > Self.maximumNameLength
                                             ? VipiDesign.destructive : VipiDesign.secondary)
                             }
                         }

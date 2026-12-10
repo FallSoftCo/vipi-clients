@@ -64,12 +64,14 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
         picker.delegate = context.coordinator
         return picker
     }
-    func updateUIViewController(_ controller: UIViewController, context: Context) {}
+    func updateUIViewController(_ controller: UIViewController, context: Context) {
+        context.coordinator.owner = self
+    }
     @MainActor
     final class Coordinator: NSObject, PHPickerViewControllerDelegate, UIImagePickerControllerDelegate,
         UINavigationControllerDelegate
     {
-        let owner: NativeMediaPicker
+        var owner: NativeMediaPicker
         init(_ owner: NativeMediaPicker) { self.owner = owner }
         func picker(_ picker: PHPickerViewController, didFinishPicking results: [PHPickerResult]) {
             guard let provider = results.first?.itemProvider else {
@@ -95,20 +97,28 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
             _ picker: UIImagePickerController,
             didFinishPickingMediaWithInfo info: [UIImagePickerController.InfoKey: Any]
         ) {
-            owner.finished(
-                Result {
-                    if let url = info[.mediaURL] as? URL {
-                        return try ChosenMedia.copy(url, kind: .video, type: .quickTimeMovie)
-                    }
-                    guard let image = info[.originalImage] as? UIImage,
-                        let data = image.jpegData(compressionQuality: 0.85),
+            if let url = info[.mediaURL] as? URL {
+                owner.finished(Result { try ChosenMedia.copy(url, kind: .video, type: .quickTimeMovie) })
+                return
+            }
+            guard let image = info[.originalImage] as? UIImage else {
+                owner.finished(.failure(MediaCryptography.Failure.invalidFile))
+                return
+            }
+            Task.detached(priority: .userInitiated) {
+                let result = Result<ChosenMedia?, Error> {
+                    guard let data = image.jpegData(compressionQuality: 0.85),
                         data.count <= MediaCryptography.maxBytes
                     else { throw MediaCryptography.Failure.invalidFile }
                     let url = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
                         .appendingPathExtension("jpg")
                     try data.write(to: url, options: [.atomic, .completeFileProtection])
                     return ChosenMedia(url: url, kind: .photo)
-                })
+                }
+                await MainActor.run {
+                    self.owner.finished(result)
+                }
+            }
         }
     }
 }

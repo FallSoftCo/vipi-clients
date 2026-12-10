@@ -1,4 +1,5 @@
 import SwiftUI
+import UIKit
 
 struct FriendConversationView: View {
     @Environment(AppState.self) var state
@@ -57,6 +58,7 @@ struct FriendConversationView: View {
     @State var reportedOutgoing = Set<UUID>()
     @State var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
     @State var notificationTask: Task<Void, Never>?
+    @State var foregroundResumeTask: Task<Void, Never>?
     @State var restoreNotificationFocus = false
     @Environment(\.openURL) var openURL
     @State var scrolling = false
@@ -151,7 +153,10 @@ struct FriendConversationView: View {
                 guard !Task.isCancelled, !scrolling, !userScrolling else { return }
             }
             await PushNotifications.shared.refresh()
-            guard !Task.isCancelled, conversationActive, scenePhase == .active, !blocked, !isMessageRequest else {
+            guard !Task.isCancelled, conversationActive,
+                autoplay.sceneActive && UIApplication.shared.applicationState == .active,
+                !blocked, !isMessageRequest
+            else {
                 return
             }
             if trigger == .receivedMessage, scrolling || userScrolling { return }
@@ -179,7 +184,7 @@ struct FriendConversationView: View {
             notificationTask = Task { @MainActor in
                 await notifications.enable()
                 guard !Task.isCancelled, conversationActive else { return }
-                if scenePhase == .active, restoreNotificationFocus {
+                if autoplay.sceneActive && UIApplication.shared.applicationState == .active, restoreNotificationFocus {
                     composing = true
                     restoreNotificationFocus = false
                 }
@@ -451,6 +456,7 @@ struct FriendConversationView: View {
                 immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
             }
             .onAppear {
+                autoplay.sceneActive = scenePhase == .active
                 downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
                 gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(chat.feedbackVault)
                 conversationActive = true
@@ -469,7 +475,7 @@ struct FriendConversationView: View {
                         guard event.peer == peer else { return }
                         autoplay.arrived(
                             .init(id: event.id, load: event.load), immersion: immersion, speech: speech,
-                            foreground: scenePhase == .active)
+                            foreground: autoplay.sceneActive && UIApplication.shared.applicationState == .active)
                     }
                 }
             }
@@ -495,11 +501,15 @@ struct FriendConversationView: View {
             }
             .onChange(of: immersion.revision) { _, _ in
                 immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
-                autoplay.resume(immersion: immersion, speech: speech, foreground: scenePhase == .active)
+                autoplay.resume(
+                    immersion: immersion, speech: speech,
+                    foreground: autoplay.sceneActive && UIApplication.shared.applicationState == .active)
             }
             .onDisappear {
                 quoteJump?.cancel()
                 quoteJump = nil
+                foregroundResumeTask?.cancel()
+                foregroundResumeTask = nil
                 conversationActive = false
                 clearConversationActivity()
                 notificationTask?.cancel()
@@ -551,7 +561,10 @@ struct FriendConversationView: View {
     }
 
     private func handleScenePhaseChange(_ phase: ScenePhase) {
+        autoplay.sceneActive = phase == .active
         if phase != .active {
+            foregroundResumeTask?.cancel()
+            foregroundResumeTask = nil
             clearConversationActivity()
             copyOriginal.abandon()
             autoplay.stop(speech: speech)
@@ -564,10 +577,13 @@ struct FriendConversationView: View {
                 restoreNotificationFocus = false
             }
             reportVisibleMessages()
-            Task {
+            foregroundResumeTask?.cancel()
+            foregroundResumeTask = Task { @MainActor in
                 await PushNotifications.shared.refresh()
+                guard !Task.isCancelled, conversationActive else { return }
                 if PushNotifications.shared.canShowAlerts { notificationPrompt = nil }
                 await immersion.refreshAvailability()
+                guard !Task.isCancelled, conversationActive else { return }
                 immersion.retryTransientTimeouts()
                 prepareVoices()
             }

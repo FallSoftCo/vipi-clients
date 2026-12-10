@@ -83,6 +83,10 @@ final class PhotoVisionStore: @unchecked Sendable {
         lock.unlock()
     }
 
+    var hasCachedWordPacks: Bool {
+        performLocked { cachedWordPacks != nil }
+    }
+
     private func decodeBundledWordPacks() -> PhotoVisionWordPacks? {
         let vocabURL =
             bundle.url(forResource: "vocab-packs", withExtension: "json", subdirectory: "vision")
@@ -251,18 +255,20 @@ final class PhotoVisionStore: @unchecked Sendable {
     }
 
     func installedPackBytes() -> Int64 {
-        guard let dir = try? packDirectory(),
-            let enumerator = FileManager.default.enumerator(
-                at: dir, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey])
-        else { return 0 }
-        var total: Int64 = 0
-        for case let fileURL as URL in enumerator {
-            guard let values = try? fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
-                values.isRegularFile == true, let size = values.fileSize
-            else { continue }
-            total += Int64(size)
+        performLocked {
+            guard let dir = try? packDirectory(),
+                let enumerator = FileManager.default.enumerator(
+                    at: dir, includingPropertiesForKeys: [.fileSizeKey, .isRegularFileKey])
+            else { return 0 }
+            var total: Int64 = 0
+            for case let fileURL as URL in enumerator {
+                guard let values = try? fileURL.resourceValues(forKeys: [.fileSizeKey, .isRegularFileKey]),
+                    values.isRegularFile == true, let size = values.fileSize
+                else { continue }
+                total += Int64(size)
+            }
+            return total
         }
-        return total
     }
 
     private func ensurePackDirectory() throws -> URL {

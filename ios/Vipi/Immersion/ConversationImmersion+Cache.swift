@@ -207,11 +207,16 @@ extension ConversationImmersion {
         for key in readingTasks.keys.filter({ messageIDs.contains($0.messageID) }) {
             readingTasks.removeValue(forKey: key)?.1.cancel()
         }
-        for key in phases.keys.filter({ messageIDs.contains($0.messageID) }) {
+        for key in translations.keys.filter({ messageIDs.contains($0.messageID) }) {
             translations.removeValue(forKey: key)
+        }
+        for key in phases.keys.filter({ messageIDs.contains($0.messageID) }) {
             phases.removeValue(forKey: key)
+        }
+        for key in requiredPairs.keys.filter({ messageIDs.contains($0.messageID) }) {
             requiredPairs.removeValue(forKey: key)
         }
+        foregroundRetryExhausted = foregroundRetryExhausted.filter { !messageIDs.contains($0.messageID) }
         warmQueue.removeAll { messageIDs.contains($0.id) }
         warmKnown.subtract(messageIDs)
         for key in residentCosts.keys.filter({ messageIDs.contains($0.messageID) }) {
@@ -222,6 +227,9 @@ extension ConversationImmersion {
         readingRevision += 1
         revision += 1
         for id in messageIDs {
+            inputLanguages.removeValue(forKey: id)
+            let inputPrefix = SHA256.hash(data: Data(id.utf8)).map { String(format: "%02x", $0) }.joined() + "/"
+            loadedInputLanguageKeys = loadedInputLanguageKeys.filter { !$0.hasPrefix(inputPrefix) }
             let prefix = planPrefix(id)
             transientPlans = transientPlans.filter { !$0.key.hasPrefix(prefix) }
         }

@@ -165,16 +165,21 @@ struct GroupInfoView: View {
                 }
                 Section("People · \(group.members.count) of 16") {
                     ForEach(group.members) { member in
-                        VStack(alignment: .leading, spacing: 10) {
+                        VStack(alignment: .leading, spacing: 6) {
                             Text(member.display_name + (member.id == groups.account ? " (you)" : "")).font(.headline)
                             Text("@\(member.username) · \(member.role.rawValue.capitalized)").font(.body)
                             if member.id != groups.account {
-                                Button("Encryption details") { reviewIdentity(member.id) }.font(.body)
+                                Button("Encryption details") { reviewIdentity(member.id) }
+                                    .font(.body)
+                                    .frame(minHeight: 44, alignment: .leading)
+                                    .buttonStyle(.borderless)
                                 Button("Report", systemImage: "flag") {
                                     reporting = HumanReportSelection(
                                         peer: member.id, peerName: member.display_name, groupMessage: nil)
                                 }
                                 .font(.body)
+                                .frame(minHeight: 44, alignment: .leading)
+                                .buttonStyle(.borderless)
                                 .accessibilityIdentifier("group-member-report-" + member.id.uuidString.lowercased())
                                 if !chat.blockedPeers.contains(member.id) {
                                     Button("Block", systemImage: "nosign", role: .destructive) {
@@ -182,6 +187,8 @@ struct GroupInfoView: View {
                                             id: member.id, name: member.display_name)
                                     }
                                     .font(.body)
+                                    .frame(minHeight: 44, alignment: .leading)
+                                    .buttonStyle(.borderless)
                                     .disabled(blockBusy)
                                     .accessibilityIdentifier("group-member-block-" + member.id.uuidString.lowercased())
                                 }
@@ -201,6 +208,8 @@ struct GroupInfoView: View {
                                         suffix: "/approve/\(member.id.uuidString.lowercased())", method: "POST",
                                         fields: [:])
                                 }
+                                .frame(minHeight: 44, alignment: .leading)
+                                .buttonStyle(.borderless)
                             }
                             if groups.isActive(groupID) && group.role(for: groups.account) == .owner
                                 && member.id != groups.account
@@ -214,6 +223,8 @@ struct GroupInfoView: View {
                                         suffix: "/members/\(member.id.uuidString.lowercased())", method: "PATCH",
                                         fields: ["role": member.role == .admin ? "member" : "admin"])
                                 }
+                                .frame(minHeight: 44, alignment: .leading)
+                                .buttonStyle(.borderless)
                                 Button("Transfer ownership") {
                                     confirmation = .init(
                                         title: "Make \(member.display_name) the owner?",
@@ -222,6 +233,8 @@ struct GroupInfoView: View {
                                         suffix: "/members/\(member.id.uuidString.lowercased())", method: "PATCH",
                                         fields: ["role": "owner"])
                                 }
+                                .frame(minHeight: 44, alignment: .leading)
+                                .buttonStyle(.borderless)
                             }
                             if groups.isActive(groupID) && group.canRemove(groups.account, member.id) {
                                 Button("Remove from group", role: .destructive) {
@@ -233,6 +246,8 @@ struct GroupInfoView: View {
                                         suffix: "/members/\(member.id.uuidString.lowercased())", method: "DELETE",
                                         fields: [:])
                                 }
+                                .frame(minHeight: 44, alignment: .leading)
+                                .buttonStyle(.borderless)
                             }
                         }.padding(.vertical, 8)
                     }
@@ -246,7 +261,7 @@ struct GroupInfoView: View {
                 if !group.invitations.isEmpty {
                     Section("Pending invitations") {
                         ForEach(group.invitations) { invitation in
-                            VStack(alignment: .leading, spacing: 10) {
+                            VStack(alignment: .leading, spacing: 6) {
                                 Text(people.first { $0.id == invitation.user_id }?.display_name ?? "Invited person")
                                     .font(.headline)
                                 Text("Waiting for them to accept").font(.body)
@@ -259,8 +274,11 @@ struct GroupInfoView: View {
                                             suffix: "/invitations/\(invitation.id.uuidString.lowercased())",
                                             method: "DELETE", fields: [:])
                                     }
+                                    .frame(minHeight: 44, alignment: .leading)
+                                    .buttonStyle(.borderless)
                                 }
                             }
+                            .padding(.vertical, 4)
                         }
                     }
                 }
@@ -299,24 +317,30 @@ struct GroupInfoView: View {
         .sheet(isPresented: $showGesturesGuide) {
             ChatGesturesGuideSheet { showGesturesGuide = false }
         }
-        .alert(item: $confirmation) { action in
-            Alert(
-                title: Text(action.title), message: Text(action.detail),
-                primaryButton: .destructive(Text(action.action)) {
-                    Task {
-                        guard let group else { return }
-                        if action.suffix == "/leave" {
-                            if await groups.leave(group) { dismiss() }
-                        } else if action.suffix.hasPrefix("/approve/"),
-                            let person = UUID(uuidString: String(action.suffix.dropFirst("/approve/".count)))
-                        {
-                            await groups.approveJoin(group, person: person)
-                        } else {
-                            _ = await groups.change(
-                                group, method: action.method, suffix: action.suffix, fields: action.fields)
-                        }
+        .alert(
+            confirmation?.title ?? "",
+            isPresented: Binding(get: { confirmation != nil }, set: { if !$0 { confirmation = nil } }),
+            presenting: confirmation
+        ) { action in
+            Button(action.action, role: .destructive) {
+                confirmation = nil
+                Task {
+                    guard let group else { return }
+                    if action.suffix == "/leave" {
+                        if await groups.leave(group) { dismiss() }
+                    } else if action.suffix.hasPrefix("/approve/"),
+                        let person = UUID(uuidString: String(action.suffix.dropFirst("/approve/".count)))
+                    {
+                        await groups.approveJoin(group, person: person)
+                    } else {
+                        _ = await groups.change(
+                            group, method: action.method, suffix: action.suffix, fields: action.fields)
                     }
-                }, secondaryButton: .cancel())
+                }
+            }
+            Button("Cancel", role: .cancel) { confirmation = nil }
+        } message: { action in
+            Text(action.detail)
         }
         .confirmationDialog(
             "Trust this inviter and confirm this exact group?",

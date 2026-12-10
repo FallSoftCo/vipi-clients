@@ -50,8 +50,8 @@ struct AttachmentComposeButton: View {
             ) { file in
                 NavigationStack {
                     VStack(spacing: 18) {
-                        if file.kind == .photo, let image = preview(file.url) {
-                            Image(decorative: image, scale: 1).resizable().scaledToFit()
+                        if file.kind == .photo {
+                            AttachmentPhotoPreview(url: file.url)
                         } else {
                             LocalMediaPlayer(url: file.url, video: file.kind == .video)
                         }
@@ -93,15 +93,6 @@ struct AttachmentComposeButton: View {
                 selected?.discard()
                 picked?.discard()
             }
-    }
-    private func preview(_ url: URL) -> CGImage? {
-        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
-        return CGImageSourceCreateThumbnailAtIndex(
-            source, 0,
-            [
-                kCGImageSourceCreateThumbnailFromImageAlways: true,
-                kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 1024
-            ] as CFDictionary)
     }
     private func clearNotice() {
         notice = nil
@@ -201,5 +192,44 @@ struct AttachmentComposeButton: View {
                 if !Task.isCancelled { notice = String(localized: "Couldn’t prepare this attachment. Try again.") }
             }
         }
+    }
+}
+
+private struct AttachmentPhotoPreview: View {
+    let url: URL
+    @State private var image: CGImage?
+    @State private var loaded = false
+
+    var body: some View {
+        Group {
+            if let image {
+                Image(decorative: image, scale: 1).resizable().scaledToFit()
+            } else if loaded {
+                LocalMediaPlayer(url: url, video: false)
+            } else {
+                ProgressView()
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+            }
+        }
+        .task(id: url) {
+            image = nil
+            loaded = false
+            let decoded = await Task.detached(priority: .userInitiated) {
+                Self.decodeThumbnail(url)
+            }.value
+            guard !Task.isCancelled else { return }
+            image = decoded
+            loaded = true
+        }
+    }
+
+    private nonisolated static func decodeThumbnail(_ url: URL) -> CGImage? {
+        guard let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(
+            source, 0,
+            [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 1024
+            ] as CFDictionary)
     }
 }

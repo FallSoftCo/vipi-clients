@@ -14,27 +14,54 @@ import VipiCore
 actor LocalPhotoVision {
     static let shared = LocalPhotoVision()
 
+    private static let maxPurgedIDs = 512
+
     private let store: PhotoVisionStore
     private let coreMLEngine: CoreMLPhotoVisionEngine
     private var inFlight: [String: (token: UUID, task: Task<PhotoVisionMetadata?, Never>)] = [:]
     private var purgedIDs: Set<String> = []
+    private var purgedOrder: [String] = []
 
     init(store: PhotoVisionStore = .shared) {
         self.store = store
         self.coreMLEngine = CoreMLPhotoVisionEngine(store: store)
     }
 
+    func handleMemoryWarning() {
+        coreMLEngine.unloadModels()
+        store.evictWordPackMemoryCache()
+    }
+
+    func isPurged(_ attachmentID: String) -> Bool {
+        purgedIDs.contains(attachmentID)
+    }
+
+    func purgedCount() -> Int {
+        purgedIDs.count
+    }
+
     /// Cancels any in-flight inference for deleted attachments, marks their IDs purged so
     /// late completions cannot re-populate the cache, and removes any raced cache rows.
     func cancelAndPurge(attachmentIDs: Set<String>, vault: MessageVault? = nil) {
         guard !attachmentIDs.isEmpty else { return }
-        if purgedIDs.count > 512 { purgedIDs.removeAll() }
         for id in attachmentIDs where !id.isEmpty {
-            purgedIDs.insert(id)
+            if purgedIDs.insert(id).inserted {
+                purgedOrder.append(id)
+            } else if let existingIndex = purgedOrder.firstIndex(of: id) {
+                purgedOrder.remove(at: existingIndex)
+                purgedOrder.append(id)
+            }
             inFlight.removeValue(forKey: id)?.task.cancel()
             if let vault {
                 PhotoVisionCache.remove(attachmentID: id, vault: vault)
             }
+        }
+        if purgedOrder.count > Self.maxPurgedIDs {
+            let overflow = purgedOrder.count - Self.maxPurgedIDs
+            for evicted in purgedOrder.prefix(overflow) {
+                purgedIDs.remove(evicted)
+            }
+            purgedOrder.removeFirst(overflow)
         }
     }
 

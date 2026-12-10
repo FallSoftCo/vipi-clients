@@ -25,6 +25,8 @@ import Observation
     var revision = 0
     private(set) var inboxSummaries: [UUID: GroupInboxSummary] = [:]
     @ObservationIgnored private var inboxVersions: [UUID: Int] = [:]
+    @ObservationIgnored private var messageCache: [UUID: (version: Int, revision: Int, visible: [GroupMessage])] = [:]
+    @ObservationIgnored private var unreadCache: [UUID: (version: Int, revision: Int, count: Int)] = [:]
     func refreshInboxSummaries() async {
         let joined = groups.filter { $0.role(for: account) != nil }
         let active = Set(joined.map(\.id))
@@ -81,9 +83,19 @@ import Observation
                 try store.vault.get("group-membership-conflict", id.uuidString.lowercased()) != nil
             }) == true
     }
+    private func cachedMessages(_ id: UUID) -> [GroupMessage]? {
+        let version = store.inboxVersion(id)
+        if let cached = messageCache[id], cached.version == version, cached.revision == revision {
+            return cached.visible
+        }
+        guard let loaded = try? store.messages(id) else { return nil }
+        let visible = loaded.filter { $0.features?.reaction == nil }
+        messageCache[id] = (version, revision, visible)
+        return visible
+    }
     func messages(_ id: UUID) -> [GroupMessage] {
         _ = revision
-        return ((try? store.messages(id)) ?? []).filter { $0.features?.reaction == nil }
+        return cachedMessages(id) ?? []
     }
     func preferences(_ id: UUID) -> GroupLocalPreferences {
         _ = revision
@@ -91,7 +103,16 @@ import Observation
     }
     func unread(_ id: UUID) -> Int {
         _ = revision
-        return (try? store.unread(id, account: account)) ?? 0
+        let version = store.inboxVersion(id)
+        if let cached = unreadCache[id], cached.version == version, cached.revision == revision {
+            return cached.count
+        }
+        guard let visible = cachedMessages(id), let read = try? store.preferences(id).readIDs else { return 0 }
+        let count = visible.filter {
+            $0.sender != account && $0.delivery == .received && !read.contains($0.id)
+        }.count
+        unreadCache[id] = (version, revision, count)
+        return count
     }
     func markRead(_ id: UUID, visible: Set<UUID>) {
         guard !closed else { return }
@@ -324,8 +345,8 @@ import Observation
     }
     func invite(_ group: GroupSnapshot, person: UUID) async -> Bool {
         var fields = ["user_id": person.uuidString.lowercased()]
-        if let record = try? GroupTitleCrypto.loadRecord(for: group.id, in: store.vault) {
-            do {
+        do {
+            if let record = try GroupTitleCrypto.loadRecord(for: group.id, in: store.vault) {
                 try await preparePeer(person)
                 let pkg = GroupInviteTitlePackage(
                     group_id: group.id, epoch: group.epoch, title: group.title, title_key: record.key)
@@ -336,10 +357,10 @@ import Observation
                     throw GroupsFailure.retryRequiresReview
                 }
                 fields["encrypted_title"] = sealed.base64EncodedString()
-            } catch {
-                notice = Self.explanation(error)
-                return false
             }
+        } catch {
+            notice = Self.explanation(error)
+            return false
         }
         return await change(group, method: "POST", suffix: "/invitations", fields: fields)
     }
@@ -400,6 +421,8 @@ import Observation
     func close() {
         closed = true
         arrivals.removeAll()
+        messageCache.removeAll()
+        unreadCache.removeAll()
         groups = []
         departedGroups = []
         invitations = []

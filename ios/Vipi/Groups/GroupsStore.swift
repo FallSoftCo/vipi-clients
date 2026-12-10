@@ -93,15 +93,33 @@ final class GroupsStore {
             try vault.put("group-preferences", key(id), encoder.encode(value))
         }
     }
+    func message(_ group: UUID, id: UUID) throws -> GroupMessage? {
+        try vault.transaction {
+            try vault.get("group-message", key(group) + "/" + key(id)).map {
+                try decoder.decode(GroupMessage.self, from: $0)
+            }
+        }
+    }
     func messages(_ group: UUID) throws -> [GroupMessage] {
         try vault.transaction {
             try messagesInTransaction(group)
         }
     }
     func messagesInTransaction(_ group: UUID) throws -> [GroupMessage] {
-        try vault.ids("group-message").filter { $0.hasPrefix(key(group) + "/") }.compactMap { id in
-            try vault.get("group-message", id).map { try decoder.decode(GroupMessage.self, from: $0) }
-        }.sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
+        let prefix = key(group) + "/"
+        var result: [GroupMessage] = []
+        var cursor: String?
+        while true {
+            let page = try vault.pageIDs("group-message", prefix: prefix, before: cursor, limit: 100)
+            for id in page {
+                if let bytes = try vault.get("group-message", id) {
+                    result.append(try decoder.decode(GroupMessage.self, from: bytes))
+                }
+            }
+            if page.count < 100 { break }
+            cursor = page.last
+        }
+        return result.sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
     }
     func saveMessageInTransaction(_ value: GroupMessage) throws {
         let id = key(value.groupID) + "/" + key(value.id)
