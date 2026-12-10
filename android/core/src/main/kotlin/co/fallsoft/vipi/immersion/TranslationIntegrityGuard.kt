@@ -49,6 +49,24 @@ object TranslationIntegrityGuard {
     }
 
     /**
+     * Returns true when [fullSentenceTranslation] is a genuine non-echo translation of
+     * [sourceSentence] suitable for enforcing Gate 3 context attestation. Blank outputs, missing
+     * values (`null`), or verbatim source echoes return false so test stubs and untranslatable
+     * sentences degrade cleanly without stalling progression.
+     */
+    fun shouldEnforceContextAttestation(
+        sourceSentence: String,
+        fullSentenceTranslation: String?,
+    ): Boolean {
+        val sentence = fullSentenceTranslation?.trim().orEmpty()
+        val source = sourceSentence.trim()
+        if (sentence.isEmpty() || source.isEmpty()) return false
+        val normSource = Normalizer.normalize(source, Normalizer.Form.NFC)
+        val normSentence = Normalizer.normalize(sentence, Normalizer.Form.NFC)
+        return !normSource.equals(normSentence, ignoreCase = true)
+    }
+
+    /**
      * Gate 3: verifies that [isolatedWordTranslation] is genuinely attested in the full-sentence
      * translation [fullSentenceTranslation] so polysemous/context-shifted words (like Hindi `कल`
      * "yesterday"/"tomorrow") never teach a wrong standalone sense in `NEW_WORD` mode.

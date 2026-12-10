@@ -86,6 +86,20 @@ public enum TranslationIntegrityGuard {
         return true
     }
 
+    /// Returns true when `fullSentenceTranslation` is a genuine non-echo translation of
+    /// `sourceSentence` suitable for enforcing Gate 3 context attestation. Blank outputs, missing
+    /// values, or verbatim source echoes return false so stubs and untranslatable inputs degrade cleanly.
+    public static func shouldEnforceContextAttestation(
+        sourceSentence: String,
+        fullSentenceTranslation: String?
+    ) -> Bool {
+        let sentence = fullSentenceTranslation?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        let source = sourceSentence.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !sentence.isEmpty, !source.isEmpty else { return false }
+        return source.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(
+            sentence.precomposedStringWithCanonicalMapping) != .orderedSame
+    }
+
     /// Gate 3: verifies that an isolated word translation is contextually attested in the full
     /// sentence translation before allowing `NEW_WORD` vocabulary progression.
     public static func isContextuallyAttested(

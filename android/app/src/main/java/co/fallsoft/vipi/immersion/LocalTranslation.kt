@@ -16,10 +16,25 @@ interface LanguageTranslation : AutoCloseable {
 
     suspend fun translate(text: String, source: String, target: String): String
 
+    /**
+     * Translates a single [word] in the context of its containing [sentence]. Context-aware
+     * implementations (such as on-device GenAI) may override this to disambiguate polysemous words
+     * directly; sentence/phrase NMT engines inherit isolated single-word [translate].
+     */
+    suspend fun translateWordInContext(
+        word: String,
+        sentence: String,
+        source: String,
+        target: String,
+    ): String = translate(word, source, target)
+
     // Controlled boundaries must declare their readiness. A message itself
     // never authorizes downloading a newly detected third-language model.
     suspend fun isReady(source: String, target: String): Boolean = source == target
 }
+
+internal val LanguageTranslation.requiresStrictPrimaryReadiness: Boolean
+    get() = this is LocalTranslation || this is HybridLocalTranslation
 
 class LocalTranslation : LanguageTranslation {
     private val mutex = Mutex()

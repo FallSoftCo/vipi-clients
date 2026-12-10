@@ -53,7 +53,7 @@ internal class ImmersionTutorialTranslations(
                 context,
                 source,
                 target,
-                translator = factory?.invoke() ?: LocalTranslation(),
+                translator = factory?.invoke() ?: HybridLocalTranslation(),
                 mode = mode,
             )
         }

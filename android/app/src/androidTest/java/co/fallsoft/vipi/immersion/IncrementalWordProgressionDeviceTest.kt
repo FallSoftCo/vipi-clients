@@ -98,9 +98,10 @@ class IncrementalWordProgressionDeviceTest {
         Fixture().use { f ->
             val provider = Provider { word, _, _ ->
                 when (word.lowercase()) {
+                    "hello, friend!" -> "hola, buen amigo!"
                     "hello" -> "hola"
                     "friend" -> "buen amigo"
-                    else -> error("Unexpected word")
+                    else -> error("Unexpected word: $word")
                 }
             }
             val owner = f.owner(provider)
@@ -115,7 +116,10 @@ class IncrementalWordProgressionDeviceTest {
             assertEquals(2, f.count("introduced-word"))
             assertEquals(
                 listOf("friend", "hello"),
-                provider.calls.map { it.first.lowercase() }.sorted(),
+                provider.calls
+                    .map { it.first.lowercase() }
+                    .filterNot { it == "hello, friend!" }
+                    .sorted(),
             )
             assertEquals(second, owner.resolve("m2", "HELLO, friend!"))
             assertEquals(2, f.count("introduced-word"))
@@ -127,7 +131,13 @@ class IncrementalWordProgressionDeviceTest {
         Fixture().use { f ->
             val owner =
                 f.owner(
-                    Provider { word, _, _ -> if (word.equals("hello", true)) "hola" else "amigo" }
+                    Provider { word, _, _ ->
+                        when {
+                            word.equals("hello friend!", true) -> "hola amigo"
+                            word.equals("hello", true) -> "hola"
+                            else -> "amigo"
+                        }
+                    }
                 )
             val first = owner.resolve("m1", "Hello friend!")
             owner.resolve("m2", "Hello friend!")
@@ -389,14 +399,18 @@ class IncrementalWordProgressionDeviceTest {
             )
             val provider = Provider { word, _, _ ->
                 when (word) {
+                    "Coffee after work?" -> "¿Café después del trabajo?"
                     "Coffee" -> "café"
                     "after" -> "después"
                     "work" -> "trabajo"
-                    else -> error("Unexpected eligible word")
+                    else -> error("Unexpected eligible word: $word")
                 }
             }
             val value = f.owner(provider).resolve(id, "Coffee after work?")
-            assertEquals(listOf(sources[position]), provider.calls.map { it.first })
+            assertEquals(
+                listOf("Coffee after work?", sources[position]),
+                provider.calls.map { it.first },
+            )
             assertEquals(listOf(sources[position]), value.words!!.map { it.source })
             assertEquals(1, f.count("introduced-word"))
             assertEquals("Coffee after work?", value.meaningText)
@@ -410,22 +424,24 @@ class IncrementalWordProgressionDeviceTest {
         Fixture().use { f ->
             val p = Provider { word, _, _ ->
                 when (word) {
+                    "Coffee after work?" -> "¿Café después del trabajo?"
                     "Coffee" -> "café"
                     "work" -> "trabajo"
                     else -> word
                 }
             }
             val value = f.owner(p).resolve(id, "Coffee after work?")
-            assertEquals(listOf("after", "work"), p.calls.map { it.first })
+            assertEquals(listOf("Coffee after work?", "after", "work"), p.calls.map { it.first })
             assertEquals("Coffee after trabajo?", value.practiceText)
             assertEquals(1, f.count("introduced-word"))
         }
         Fixture().use { f ->
             val p = Provider { word, _, _ ->
                 when (word) {
+                    "Coffee after work?" -> "¿Café después del trabajo?"
                     "Coffee" -> "café"
                     "work" -> "trabajo"
-                    else -> error("Known candidates must be removed before modulo")
+                    else -> error("Known candidates must be removed before modulo: $word")
                 }
             }
             val owner = f.owner(p)
@@ -434,8 +450,52 @@ class IncrementalWordProgressionDeviceTest {
                 "café after trabajo?",
                 owner.resolve(id, "Coffee after work?").practiceText,
             )
-            assertEquals(listOf("Coffee", "work"), p.calls.map { it.first })
+            assertEquals(listOf("Coffee", "Coffee after work?", "work"), p.calls.map { it.first })
             assertEquals(2, f.count("introduced-word"))
+        }
+    }
+
+    @Test
+    fun gate3RejectsUnattestedPolysemousWordAndIntroducesAttestedCandidate(): Unit = runBlocking {
+        Fixture().use { f ->
+            val sentence = "prompt obvious"
+            val idPickingPromptFirst =
+                (0..100)
+                    .map { "gate3-device-$it" }
+                    .first {
+                        IncrementalWords.candidateStart(it, 2) == 0
+                    }
+            val provider = Provider { text, _, _ ->
+                when (text) {
+                    sentence -> "l'invite évidente"
+                    "prompt" -> "rapide"
+                    "obvious" -> "évident"
+                    else -> error("Unexpected input: $text")
+                }
+            }
+            val owner =
+                ConversationTranslation(
+                    InstrumentationRegistry.getInstrumentation().targetContext,
+                    "en",
+                    "fr",
+                    FullMessageTranslationStore(f.vault),
+                    provider,
+                    object : MessageTranslationLanguage {
+                        override suspend fun identify(text: String) = "en"
+
+                        override fun close() = Unit
+                    },
+                    reading = { _, _ -> FullMessageReading.notNeeded() },
+                )
+            try {
+                val value = owner.resolve(idPickingPromptFirst, sentence)
+                assertEquals("prompt évident", value.practiceText)
+                assertEquals(listOf("obvious"), value.words!!.map { it.source })
+                assertEquals(listOf(sentence, "prompt", "obvious"), provider.calls.map { it.first })
+                assertEquals(1, f.count("introduced-word"))
+            } finally {
+                owner.close()
+            }
         }
     }
 

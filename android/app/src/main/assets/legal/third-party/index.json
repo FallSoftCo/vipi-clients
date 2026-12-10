@@ -1929,22 +1929,82 @@
       "notices": []
     },
     {
-      "coordinate": "com.google.mlkit:common:18.11.0",
+      "coordinate": "com.google.mlkit:common:18.11.1",
       "classifier": null,
       "type": "aar",
-      "artifact_sha256": "66408a08dbb2465687ff5dd0c8f6410b56549ce3ecf449d9096f3712282131d0",
+      "artifact_sha256": "185ba6d1140b3220f3ac1c6dcff31b299d2ced679ac774a7980fe215a6e353c3",
       "notices": [
         {
           "original_path": "third_party_licenses.json",
-          "asset": "legal/third-party/texts/c421e0ab8fb44de3aea1eaae744d7e68a1d8905e1e309368bf0ca82c95ad9d3f.txt",
-          "sha256": "c421e0ab8fb44de3aea1eaae744d7e68a1d8905e1e309368bf0ca82c95ad9d3f",
-          "bytes": 3605
+          "asset": "legal/third-party/texts/67763c7c3dede9682720152b88b4c754a58f2d73654be34d685ff292fc36d89f.txt",
+          "sha256": "67763c7c3dede9682720152b88b4c754a58f2d73654be34d685ff292fc36d89f",
+          "bytes": 3896
         },
         {
           "original_path": "third_party_licenses.txt",
-          "asset": "legal/third-party/texts/86ed829b6e5a860ae586e8aef21f14c95fa5f5255f85f6a9388e9c7b3ee48e14.txt",
-          "sha256": "86ed829b6e5a860ae586e8aef21f14c95fa5f5255f85f6a9388e9c7b3ee48e14",
-          "bytes": 769067
+          "asset": "legal/third-party/texts/5365694842a146d3494e084a2dfe6e069beb2fa864d5d0e514e2e7066fb0e7f6.txt",
+          "sha256": "5365694842a146d3494e084a2dfe6e069beb2fa864d5d0e514e2e7066fb0e7f6",
+          "bytes": 281705
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.mlkit:genai-common:1.0.0",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "1f42af6c00160a6bd18f1b11c03bf517da934fef1ecebdd278138a427f3b8d7b",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/a3f28142a2ee37068a895b0157bf3681f54a6ec7030485d1db7fd3705129e4a5.txt",
+          "sha256": "a3f28142a2ee37068a895b0157bf3681f54a6ec7030485d1db7fd3705129e4a5",
+          "bytes": 3612
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/5365694842a146d3494e084a2dfe6e069beb2fa864d5d0e514e2e7066fb0e7f6.txt",
+          "sha256": "5365694842a146d3494e084a2dfe6e069beb2fa864d5d0e514e2e7066fb0e7f6",
+          "bytes": 281705
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.mlkit:genai-prompt:1.0.0",
+      "classifier": null,
+      "type": "aar",
+      "artifact_sha256": "d48e3a737e8dfaa67618969be2d57a789752747e7c658b0abd395f6e461e3332",
+      "notices": [
+        {
+          "original_path": "third_party_licenses.json",
+          "asset": "legal/third-party/texts/a0e8ba4ed25e5b8c3a023cf4bff2a3a1a4957d26cb2fa46681d8ec0e7c795706.txt",
+          "sha256": "a0e8ba4ed25e5b8c3a023cf4bff2a3a1a4957d26cb2fa46681d8ec0e7c795706",
+          "bytes": 4401
+        },
+        {
+          "original_path": "third_party_licenses.txt",
+          "asset": "legal/third-party/texts/d1a7ebcd9b05577c21e73e8cc33aaf19dd0197fd4ad9073daa26774d1c597608.txt",
+          "sha256": "d1a7ebcd9b05577c21e73e8cc33aaf19dd0197fd4ad9073daa26774d1c597608",
+          "bytes": 311722
+        }
+      ]
+    },
+    {
+      "coordinate": "com.google.mlkit:genai-schema:1.0.0",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "dde8f3609579a12b288506b4d7300cd76f3f60a1f0c01384b547bceaffe41318",
+      "notices": [
+        {
+          "original_path": "META-INF/third_party_licenses/com.google.mlkit/genai-schema/third_party_licenses.json",
+          "asset": "legal/third-party/texts/7795221b8747a52ebb2f655587bdb0a53baa065c239df93016a7d5a2403df77e.txt",
+          "sha256": "7795221b8747a52ebb2f655587bdb0a53baa065c239df93016a7d5a2403df77e",
+          "bytes": 3561
+        },
+        {
+          "original_path": "META-INF/third_party_licenses/com.google.mlkit/genai-schema/third_party_licenses.txt",
+          "asset": "legal/third-party/texts/5365694842a146d3494e084a2dfe6e069beb2fa864d5d0e514e2e7066fb0e7f6.txt",
+          "sha256": "5365694842a146d3494e084a2dfe6e069beb2fa864d5d0e514e2e7066fb0e7f6",
+          "bytes": 281705
         }
       ]
     },
@@ -2185,6 +2245,13 @@
       "classifier": null,
       "type": "jar",
       "artifact_sha256": "5ca175b38df331fd64155b35cd8cae1251fa9ee369709b36d42e0a288ccce3fd",
+      "notices": []
+    },
+    {
+      "coordinate": "org.jetbrains.kotlinx:kotlinx-coroutines-guava:1.10.2",
+      "classifier": null,
+      "type": "jar",
+      "artifact_sha256": "d54c4c9f9f2d3612afa5801daf70a7b68687f78d8936360341f1a89b535abfee",
       "notices": []
     },
     {
