@@ -16,6 +16,7 @@ import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.crypto.SecurityNumber
 import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.debug.MessageAudioQualification
+import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslations
@@ -375,6 +376,16 @@ internal class ChatSession(
             ?: importedNames[peer]
             ?: appContext.getString(R.string.nav_new_chat)
 
+    fun blockedPeerName(peer: UUID): String =
+        contacts[peer]?.displayName?.takeIf { it.isNotBlank() }
+            ?: importedNames[peer]?.takeIf { it.isNotBlank() }
+            ?: groups?.cachedMemberName(peer)?.takeIf { it.isNotBlank() }
+            ?: appContext.getString(R.string.blocked_person_fallback)
+
+    fun blockedPeerUsername(peer: UUID): String? =
+        contacts[peer]?.username?.takeIf { it.isNotBlank() }
+            ?: groups?.cachedMemberUsername(peer)?.takeIf { it.isNotBlank() }
+
     suspend fun refreshBlock(peer: UUID) = refreshPeerBlock(peer)
 
     suspend fun setBlocked(blocked: Boolean, peer: UUID) = updatePeerBlock(blocked, peer)
@@ -453,6 +464,13 @@ internal class ChatSession(
     fun reportReason(item: ChatItem): String? = savedReportReason(item)
 
     suspend fun report(item: ChatItem, reason: String) = submitMessageReport(item, reason)
+
+    fun groupReportReason(message: GroupMessage): String? = savedGroupReportReason(message)
+
+    suspend fun reportGroupMessage(peer: UUID, message: GroupMessage, reason: String) =
+        submitGroupMessageReport(peer, message, reason)
+
+    suspend fun reportPerson(peer: UUID, reason: String) = submitPersonReport(peer, reason)
 
     suspend fun react(peer: UUID, target: UUID, sender: UUID, emoji: String?): UUID =
         queuePeerReaction(peer, target, sender, emoji)
@@ -586,7 +604,7 @@ internal class ChatSession(
         feedback = null
         holdEducation = null
         visitedConversation = false
-        voiceDrafts?.finishPending()
+        voiceDrafts?.close()
         voiceDrafts = null
         sessionVault?.close()
         sessionVault = null

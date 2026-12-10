@@ -12,6 +12,7 @@ import com.google.firebase.messaging.FirebaseMessaging
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -23,41 +24,59 @@ import kotlinx.coroutines.withTimeout
  * sync completed cleanly or there is no active signed-in account; returns `false` when a durable
  * WorkManager retry is needed.
  */
-internal suspend fun syncInboxAndNotify(context: Context, timeoutMs: Long): Boolean =
-    withContext(Dispatchers.Main.immediate) {
+internal suspend fun syncInboxAndNotify(
+    context: Context,
+    timeoutMs: Long,
+    preloadedAuth: Authentication? = null,
+    preloadedUser: String? = null,
+): Boolean =
+    withContext(Dispatchers.IO) {
         val app = context.applicationContext
         if (!BuildConfig.FIREBASE_CONFIGURED) return@withContext true
-        val auth = Authentication(app)
-        val user = auth.userID ?: return@withContext true
+        val auth = preloadedAuth ?: Authentication(app)
+        val user = preloadedUser ?: auth.userID ?: return@withContext true
         if (
-            runCatching { PrivateDeletionStore(app).load() }
-                .getOrElse {
-                    return@withContext false
-                } != null
+            preloadedAuth == null &&
+                runCatching { PrivateDeletionStore(app).load() }
+                    .getOrElse {
+                        return@withContext false
+                    } != null
         )
             return@withContext true
         var chat: ChatSession? = null
         try {
             withTimeout(timeoutMs) {
-                chat = DeliverySessions.acquire(app, auth, user)
-                val active = requireNotNull(chat)
+                val active =
+                    withContext(Dispatchers.Main.immediate) {
+                        DeliverySessions.acquire(app, auth, user).also { chat = it }
+                    }
                 // Push must never register a replacement phone or create a profile.
-                if (!active.ready) return@withTimeout true
-                active.checkInboxProtocol()
-                active.synchronize()
+                val synchronized =
+                    withContext(Dispatchers.Main.immediate) {
+                        if (!active.ready) return@withContext false
+                        active.checkInboxProtocol()
+                        active.synchronize()
+                        true
+                    }
+                if (!synchronized) return@withTimeout true
                 if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
                     PushDelivery.awaitNotificationImmersion(app, active)
-                    if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null)
-                        PushDelivery.notify(app, active)
+                    if (auth.isCurrentAccount(user) && PrivateDeletionStore(app).load() == null) {
+                        PushDelivery.notifyAsync(app, active)
+                    }
                 }
-                active.lastSyncComplete
+                withContext(Dispatchers.Main.immediate) { active.lastSyncComplete }
             }
         } catch (cancelled: CancellationException) {
             if (cancelled is TimeoutCancellationException) false else throw cancelled
         } catch (_: Exception) {
             false
         } finally {
-            chat?.let(DeliverySessions::release)
+            chat?.let { leased ->
+                withContext(NonCancellable + Dispatchers.Main.immediate) {
+                    DeliverySessions.release(leased)
+                }
+            }
         }
     }
 
@@ -68,7 +87,7 @@ internal suspend fun syncInboxAndNotify(context: Context, timeoutMs: Long): Bool
 class InboxWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result =
-        withContext(Dispatchers.Main.immediate) {
+        withContext(Dispatchers.IO) {
             if (!BuildConfig.FIREBASE_CONFIGURED) return@withContext Result.success()
             val auth = Authentication(applicationContext)
             val user = auth.userID ?: return@withContext Result.success()
@@ -80,7 +99,14 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
             )
                 return@withContext Result.success()
             if (!inputData.getBoolean("registration", false)) {
-                return@withContext if (syncInboxAndNotify(applicationContext, timeoutMs = 90_000)) {
+                return@withContext if (
+                    syncInboxAndNotify(
+                        applicationContext,
+                        timeoutMs = 90_000,
+                        preloadedAuth = auth,
+                        preloadedUser = user,
+                    )
+                ) {
                     Result.success()
                 } else if (runAttemptCount < 3) {
                     Result.retry()
@@ -91,13 +117,18 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
             var chat: ChatSession? = null
             try {
                 withTimeout(90_000) {
-                    chat = DeliverySessions.acquire(applicationContext, auth, user)
-                    val active = requireNotNull(chat)
-                    if (!active.ready) return@withTimeout
+                    val active =
+                        withContext(Dispatchers.Main.immediate) {
+                            DeliverySessions.acquire(applicationContext, auth, user).also {
+                                chat = it
+                            }
+                        }
+                    val ready = withContext(Dispatchers.Main.immediate) { active.ready }
+                    if (!ready) return@withTimeout
                     val messaging = FirebaseMessaging.getInstance()
                     messaging.isAutoInitEnabled = true
                     val token = messaging.token.await()
-                    active.registerPush(token)
+                    withContext(Dispatchers.Main.immediate) { active.registerPush(token) }
                 }
                 Result.success()
             } catch (_: TimeoutCancellationException) {
@@ -109,7 +140,11 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
             } catch (_: Exception) {
                 if (runAttemptCount < 3) Result.retry() else Result.failure()
             } finally {
-                chat?.let(DeliverySessions::release)
+                chat?.let { leased ->
+                    withContext(NonCancellable + Dispatchers.Main.immediate) {
+                        DeliverySessions.release(leased)
+                    }
+                }
             }
         }
 }

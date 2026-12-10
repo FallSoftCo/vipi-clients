@@ -6,11 +6,15 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.MessageChoice
+import co.fallsoft.vipi.chat.MessageReportChooser
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -25,6 +29,7 @@ private data class GroupConfirmation(
 
 @Composable
 internal fun GroupInfoScreen(
+    chat: ChatSession,
     session: GroupsSession,
     groupID: UUID,
     people: List<ChatProfile>,
@@ -35,9 +40,26 @@ internal fun GroupInfoScreen(
 ) {
     val group = session.group(groupID)
     val revision = session.revision
+    val reportableMessages =
+        GroupSafetyFilter.reportableMessages(
+            session.messages(groupID),
+            session.account,
+            chat.blockedPeers,
+        )
+    val fallbackMemberName = stringResource(R.string.group_member_fallback)
+    fun memberDisplayName(id: UUID): String =
+        group?.members?.firstOrNull { it.id == id }?.name
+            ?: people.firstOrNull { it.id == id }?.displayName
+            ?: session.savedSenderName(groupID, id)
+            ?: fallbackMemberName
     var name by remember(groupID) { mutableStateOf(group?.title ?: "") }
     var confirmation by remember { mutableStateOf<GroupConfirmation?>(null) }
     var bootstrap by remember { mutableStateOf<GroupPendingControl?>(null) }
+    var choosingReport by remember(groupID) { mutableStateOf(false) }
+    var reportTarget by remember(groupID) { mutableStateOf<GroupReportTarget?>(null) }
+    var blockTarget by remember(groupID) { mutableStateOf<GroupMemberBlockTarget?>(null) }
+    var blockBusy by remember(groupID) { mutableStateOf(false) }
+    var safetyNotice by remember(groupID) { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     GroupFrame(stringResource(R.string.group_field_info), onBack) { padding ->
         LazyColumn(
@@ -143,6 +165,21 @@ internal fun GroupInfoScreen(
                             "Your language practice settings apply to you alone. Other people can practise different languages in the same conversation.",
                             style = MaterialTheme.typography.bodyLarge,
                         )
+                        if (reportableMessages.isNotEmpty()) {
+                            TextButton(
+                                onClick = { choosingReport = true },
+                                modifier = Modifier.testTag("group-report-message-picker"),
+                            ) {
+                                Text(stringResource(R.string.report_message))
+                            }
+                        }
+                        safetyNotice?.let { notice ->
+                            Text(
+                                notice,
+                                style = MaterialTheme.typography.bodyMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
                         Text(
                             "People · ${group.members.size} of 16",
                             style = MaterialTheme.typography.titleLarge,
@@ -216,10 +253,48 @@ internal fun GroupInfoScreen(
                                 "@${member.username} · ${member.role.wire.replaceFirstChar(Char::uppercase)}",
                                 style = MaterialTheme.typography.bodyLarge,
                             )
-                            if (member.id != session.account)
+                            if (member.id != session.account) {
                                 TextButton(onClick = { reviewIdentity(member.id) }) {
-                                    Text("Encryption details")
+                                    Text(stringResource(R.string.group_encryption_details))
                                 }
+                                TextButton(
+                                    onClick = {
+                                        reportTarget =
+                                            GroupReportTarget(
+                                                peer = member.id,
+                                                peerName = member.name,
+                                                message = null,
+                                            )
+                                    },
+                                    modifier =
+                                        Modifier.testTag(
+                                            "group-member-report-${member.id.toString().lowercase()}"
+                                        ),
+                                ) {
+                                    Text(stringResource(R.string.group_member_report_action))
+                                }
+                                if (member.id !in chat.blockedPeers) {
+                                    TextButton(
+                                        onClick = {
+                                            blockTarget =
+                                                GroupMemberBlockTarget(
+                                                    id = member.id,
+                                                    name = member.name,
+                                                )
+                                        },
+                                        enabled = !blockBusy,
+                                        modifier =
+                                            Modifier.testTag(
+                                                "group-member-block-${member.id.toString().lowercase()}"
+                                            ),
+                                    ) {
+                                        Text(
+                                            stringResource(R.string.chat_block_action),
+                                            color = MaterialTheme.colorScheme.error,
+                                        )
+                                    }
+                                }
+                            }
                             if (
                                 !session.approved(groupID, member.id) &&
                                     session.isActive(groupID) &&
@@ -449,4 +524,42 @@ internal fun GroupInfoScreen(
             dismissButton = { TextButton(onClick = { bootstrap = null }) { Text("Cancel") } },
         )
     }
+    if (choosingReport) {
+        MessageReportChooser(
+            messages = reportableMessages.map { MessageChoice(it.id.toString(), it.text) },
+            select = { id ->
+                choosingReport = false
+                reportableMessages
+                    .firstOrNull { it.id.toString() == id }
+                    ?.let { selected ->
+                        reportTarget =
+                            GroupReportTarget(
+                                peer = selected.sender,
+                                peerName = memberDisplayName(selected.sender),
+                                message = selected,
+                            )
+                    }
+            },
+            dismiss = { choosingReport = false },
+        )
+    }
+    reportTarget?.let { targetReport ->
+        GroupHumanReportDialog(
+            chat = chat,
+            target = targetReport,
+            onDismiss = { reportTarget = null },
+            onReported = { safetyNotice = it },
+            scope = scope,
+        )
+    }
+    GroupMemberBlockDialogs(
+        chat = chat,
+        session = session,
+        target = blockTarget,
+        busy = blockBusy,
+        onBusyChange = { blockBusy = it },
+        onDismiss = { blockTarget = null },
+        onBlocked = onLeft,
+        scope = scope,
+    )
 }

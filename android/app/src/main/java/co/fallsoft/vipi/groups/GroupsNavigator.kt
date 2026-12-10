@@ -12,6 +12,7 @@ import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ChatStreakBadge
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
@@ -23,6 +24,7 @@ import kotlinx.coroutines.launch
 /** The opt-in debug build opens this route with the signed-in account’s immersion owner. */
 @Composable
 internal fun GroupsNavigator(
+    chat: ChatSession,
     session: GroupsSession,
     people: List<ChatProfile>,
     source: String,
@@ -85,6 +87,7 @@ internal fun GroupsNavigator(
                 val ref = ConversationRef.Group(groupID)
                 translationFor(ref)?.let { translation ->
                     GroupConversationScreen(
+                        chat,
                         session,
                         groupID,
                         people,
@@ -108,12 +111,13 @@ internal fun GroupsNavigator(
         "info" ->
             selected?.let {
                 GroupInfoScreen(
+                    chat,
                     session,
                     it,
                     people,
                     reviewIdentity,
                     onInvite = { route = "invite" },
-                    onLeft = { route = "home" },
+                    onLeft = { if (entryGroup != null) onBack() else route = "home" },
                     onBack = { route = "conversation" },
                 )
             }

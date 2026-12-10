@@ -413,6 +413,24 @@ internal class GroupsSession(
     fun savedSenderName(group: UUID, person: UUID): String? =
         if (closed) null else store.cachedName(group, person)
 
+    fun cachedMemberName(person: UUID): String? =
+        if (closed) null
+        else
+            (groups + departedGroups)
+                .asSequence()
+                .flatMap { it.members.asSequence() }
+                .firstOrNull { it.id == person }
+                ?.name
+
+    fun cachedMemberUsername(person: UUID): String? =
+        if (closed) null
+        else
+            (groups + departedGroups)
+                .asSequence()
+                .flatMap { it.members.asSequence() }
+                .firstOrNull { it.id == person }
+                ?.username
+
     fun messageOriginal(group: UUID, id: UUID): String? =
         if (closed) null
         else

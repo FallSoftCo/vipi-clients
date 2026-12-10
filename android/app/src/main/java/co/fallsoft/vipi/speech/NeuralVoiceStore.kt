@@ -15,13 +15,20 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.NonCancellable
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -47,17 +54,27 @@ internal object NeuralVoiceStore {
     private const val MARKER_FILE = "verified.sha256"
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val stateLock = Any()
     private val activeJobs = mutableMapOf<String, Job>()
-    private val jobLock = Any()
+    private val activeCalls = mutableMapOf<String, Call>()
+    private val stateEpochs = mutableMapOf<String, Long>()
+    private val hydratedLanguages = mutableSetOf<String>()
+    private val hydratingLanguages = mutableSetOf<String>()
 
-    private val http: OkHttpClient by lazy {
+    internal var uiDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate
+
+    private val _statesFlow = MutableStateFlow<Map<String, NeuralVoiceState>>(emptyMap())
+    val statesFlow: StateFlow<Map<String, NeuralVoiceState>> = _statesFlow.asStateFlow()
+
+    internal fun createHttpClient(): OkHttpClient =
         OkHttpClient.Builder()
             .followRedirects(true)
-            .followSslRedirects(true)
+            .followSslRedirects(false)
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build()
-    }
+
+    private val http: OkHttpClient by lazy { createHttpClient() }
 
     var revision by mutableIntStateOf(0)
         private set
@@ -69,6 +86,15 @@ internal object NeuralVoiceStore {
 
     private fun markerValue(spec: NeuralVoiceSpec): String =
         "${spec.onnxSha256}:${spec.configSha256}"
+
+    private fun nextEpochLocked(language: String): Long {
+        val next = (stateEpochs[language] ?: 0L) + 1L
+        stateEpochs[language] = next
+        return next
+    }
+
+    private fun isEpochCurrent(language: String, epoch: Long): Boolean =
+        synchronized(stateLock) { (stateEpochs[language] ?: 0L) == epoch }
 
     fun isInstalled(context: Context, language: String): Boolean =
         installedFiles(context, language) != null
@@ -85,11 +111,51 @@ internal object NeuralVoiceStore {
         return if (saved == markerValue(spec)) model to config else null
     }
 
+    /**
+     * Returns the cached in-memory voice state without performing any synchronous filesystem I/O on
+     * the calling thread, triggering one-shot background hydration on [Dispatchers.IO] when a
+     * language has not yet been inspected.
+     */
     fun stateFor(context: Context, language: String): NeuralVoiceState {
-        val current = states[language]
-        if (current is NeuralVoiceState.Downloading) return current
-        if (isInstalled(context, language)) return NeuralVoiceState.Installed
-        return current ?: NeuralVoiceState.Idle
+        if (NeuralVoiceCatalog.forLanguage(language) == null) return NeuralVoiceState.Idle
+        val snapshotState = states[language]
+        val flowState = _statesFlow.value[language]
+        hydrateAsyncIfNeeded(context.applicationContext, language)
+        return snapshotState ?: flowState ?: NeuralVoiceState.Idle
+    }
+
+    private fun hydrateAsyncIfNeeded(app: Context, language: String) {
+        val epoch: Long
+        synchronized(stateLock) {
+            if (language in hydratedLanguages || language in hydratingLanguages) return
+            if (activeJobs[language]?.isActive == true) return
+            hydratingLanguages.add(language)
+            epoch = stateEpochs[language] ?: 0L
+        }
+        scope.launch(Dispatchers.IO) {
+            try {
+                val installed = installedFiles(app, language) != null
+                val resolved = if (installed) NeuralVoiceState.Installed else NeuralVoiceState.Idle
+                val shouldPublish =
+                    synchronized(stateLock) {
+                        if ((stateEpochs[language] ?: 0L) != epoch) return@synchronized false
+                        if (activeJobs[language]?.isActive == true) return@synchronized false
+                        hydratedLanguages.add(language)
+                        val previous = _statesFlow.value[language]
+                        _statesFlow.value = _statesFlow.value + (language to resolved)
+                        previous != resolved || installed
+                    }
+                if (shouldPublish) {
+                    scope.launch(uiDispatcher) {
+                        if (!isEpochCurrent(language, epoch)) return@launch
+                        states[language] = resolved
+                        if (installed) revision++
+                    }
+                }
+            } finally {
+                synchronized(stateLock) { hydratingLanguages.remove(language) }
+            }
+        }
     }
 
     fun canDownloadOnNetwork(context: Context, allowCellular: Boolean): Boolean {
@@ -99,30 +165,52 @@ internal object NeuralVoiceStore {
         return allowCellular || caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
     }
 
-    fun startDownload(context: Context, language: String, allowCellular: Boolean = true): Boolean {
+    fun startDownload(context: Context, language: String, allowCellular: Boolean = false): Boolean {
         val app = context.applicationContext
         val spec = NeuralVoiceCatalog.forLanguage(language) ?: return false
-        if (isInstalled(app, language)) {
-            updateState(language, NeuralVoiceState.Installed)
-            return false
-        }
+        if (_statesFlow.value[language] is NeuralVoiceState.Installed) return false
         if (!canDownloadOnNetwork(app, allowCellular)) return false
-        synchronized(jobLock) {
+        synchronized(stateLock) {
             if (activeJobs[language]?.isActive == true) return true
+            val epoch = nextEpochLocked(language)
             activeJobs[language] = scope.launch {
-                updateState(language, NeuralVoiceState.Downloading(0f))
+                val alreadyInstalled =
+                    withContext(Dispatchers.IO) { installedFiles(app, language) != null }
+                if (alreadyInstalled) {
+                    publishState(
+                        language,
+                        NeuralVoiceState.Installed,
+                        epoch,
+                        bumpRevision = true,
+                    )
+                    return@launch
+                }
+                publishState(language, NeuralVoiceState.Downloading(0f), epoch)
                 try {
-                    downloadSpec(app, spec) { progress ->
-                        updateState(language, NeuralVoiceState.Downloading(progress))
+                    downloadSpec(app, spec, language, epoch) { progress ->
+                        publishState(language, NeuralVoiceState.Downloading(progress), epoch)
                     }
-                    updateState(language, NeuralVoiceState.Installed, bumpRevision = true)
+                    publishState(
+                        language,
+                        NeuralVoiceState.Installed,
+                        epoch,
+                        bumpRevision = true,
+                    )
                 } catch (cancelled: CancellationException) {
-                    updateState(language, NeuralVoiceState.Idle)
+                    publishState(language, NeuralVoiceState.Idle, epoch)
                     throw cancelled
                 } catch (_: Exception) {
-                    updateState(language, NeuralVoiceState.Failed)
+                    publishState(language, NeuralVoiceState.Failed, epoch)
                 } finally {
-                    synchronized(jobLock) { activeJobs.remove(language) }
+                    val currentJob = coroutineContext[Job]
+                    synchronized(stateLock) {
+                        if (activeJobs[language] === currentJob) {
+                            activeJobs.remove(language)
+                        }
+                        if ((stateEpochs[language] ?: 0L) == epoch) {
+                            activeCalls.remove(language)
+                        }
+                    }
                 }
             }
         }
@@ -130,35 +218,59 @@ internal object NeuralVoiceStore {
     }
 
     fun cancelDownload(language: String) {
-        synchronized(jobLock) {
-            activeJobs.remove(language)?.cancel()
+        val epoch: Long
+        val job: Job?
+        val call: Call?
+        synchronized(stateLock) {
+            epoch = nextEpochLocked(language)
+            job = activeJobs.remove(language)
+            call = activeCalls.remove(language)
         }
-        updateState(language, NeuralVoiceState.Idle)
+        call?.cancel()
+        job?.cancel()
+        publishState(language, NeuralVoiceState.Idle, epoch)
     }
 
     suspend fun remove(context: Context, language: String) {
         val app = context.applicationContext
         val spec = NeuralVoiceCatalog.forLanguage(language) ?: return
-        cancelDownload(language)
-        NeuralSpeech.evict(spec.id)
-        withContext(Dispatchers.IO) { voiceDir(app, spec).deleteRecursively() }
-        updateState(language, NeuralVoiceState.Idle, bumpRevision = true)
+        val epoch: Long
+        val job: Job?
+        val call: Call?
+        synchronized(stateLock) {
+            epoch = nextEpochLocked(language)
+            job = activeJobs.remove(language)
+            call = activeCalls.remove(language)
+        }
+        call?.cancel()
+        job?.cancel()
+        withContext(NonCancellable) {
+            job?.join()
+            NeuralSpeech.evict(spec.id)
+            withContext(Dispatchers.IO) {
+                if (isEpochCurrent(language, epoch)) {
+                    voiceDir(app, spec).deleteRecursively()
+                }
+            }
+            publishState(language, NeuralVoiceState.Idle, epoch, bumpRevision = true)
+        }
     }
 
     /**
      * Checks whether Google Speech Services already has an offline voice for [language]; if not,
-     * automatically starts downloading Vipi's curated neural voice pack in the background.
+     * starts downloading Vipi's curated neural voice pack in the background honoring
+     * [allowCellular].
      */
     suspend fun autoDownloadIfNeeded(
         context: Context,
         language: String,
-        allowCellular: Boolean = true,
+        allowCellular: Boolean = false,
     ) {
         val app = context.applicationContext
         if (NeuralVoiceCatalog.forLanguage(language) == null) return
-        if (isInstalled(app, language)) return
+        if (withContext(Dispatchers.IO) { isInstalled(app, language) }) return
         if (!canDownloadOnNetwork(app, allowCellular)) return
-        if (hasGoogleOfflineVoice(app, language)) return
+        if (withContext(Dispatchers.IO) { hasGoogleOfflineVoice(app, language) }) return
         startDownload(app, language, allowCellular)
     }
 
@@ -174,12 +286,19 @@ internal object NeuralVoiceStore {
     fun hasGoogleTtsEngine(context: Context): Boolean =
         GOOGLE_TTS_ENGINE in installedTtsEnginePackages(context.applicationContext)
 
-    private fun updateState(
+    private fun publishState(
         language: String,
         state: NeuralVoiceState,
+        expectedEpoch: Long,
         bumpRevision: Boolean = false,
     ) {
-        scope.launch(Dispatchers.Main.immediate) {
+        synchronized(stateLock) {
+            if ((stateEpochs[language] ?: 0L) != expectedEpoch) return
+            hydratedLanguages.add(language)
+            _statesFlow.value = _statesFlow.value + (language to state)
+        }
+        scope.launch(uiDispatcher) {
+            if (!isEpochCurrent(language, expectedEpoch)) return@launch
             states[language] = state
             if (bumpRevision) revision++
         }
@@ -188,6 +307,8 @@ internal object NeuralVoiceStore {
     private suspend fun downloadSpec(
         context: Context,
         spec: NeuralVoiceSpec,
+        language: String,
+        epoch: Long,
         onProgress: (Float) -> Unit,
     ) =
         withContext(Dispatchers.IO) {
@@ -201,6 +322,8 @@ internal object NeuralVoiceStore {
                 target = configTarget,
                 expectedBytes = spec.configBytes,
                 expectedSha256 = spec.configSha256,
+                language = language,
+                epoch = epoch,
                 onBytes = {},
             )
             var lastReported = -1
@@ -209,6 +332,8 @@ internal object NeuralVoiceStore {
                 target = modelTarget,
                 expectedBytes = spec.onnxBytes,
                 expectedSha256 = spec.onnxSha256,
+                language = language,
+                epoch = epoch,
                 onBytes = { read ->
                     val pct = ((read * 100L) / spec.onnxBytes).toInt().coerceIn(0, 100)
                     if (pct != lastReported) {
@@ -217,8 +342,15 @@ internal object NeuralVoiceStore {
                     }
                 },
             )
+            if (!isEpochCurrent(language, epoch)) {
+                throw CancellationException("Neural voice download superseded before marker")
+            }
             val markerTemp = File(dir, "$MARKER_FILE.partial")
             markerTemp.writeText(markerValue(spec))
+            if (!isEpochCurrent(language, epoch)) {
+                markerTemp.delete()
+                throw CancellationException("Neural voice download superseded before publish")
+            }
             if (!markerTemp.renameTo(marker)) {
                 marker.writeText(markerValue(spec))
                 markerTemp.delete()
@@ -230,6 +362,8 @@ internal object NeuralVoiceStore {
         target: File,
         expectedBytes: Long,
         expectedSha256: String,
+        language: String,
+        epoch: Long,
         onBytes: (Long) -> Unit,
     ) =
         withContext(Dispatchers.IO) {
@@ -242,9 +376,27 @@ internal object NeuralVoiceStore {
                 return@withContext
             }
             val temp = File(target.parentFile, "${target.name}.partial")
+            val req = Request.Builder().url(url).get().build()
+            if (!req.url.isHttps) {
+                throw IOException("Refusing non-HTTPS neural voice URL")
+            }
+            val call = http.newCall(req)
+            synchronized(stateLock) {
+                if ((stateEpochs[language] ?: 0L) != epoch) {
+                    call.cancel()
+                    throw CancellationException("Neural voice download superseded")
+                }
+                activeCalls[language] = call
+            }
+            val cancelHandle =
+                currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
+                    if (cause != null) call.cancel()
+                }
             try {
-                val req = Request.Builder().url(url).get().build()
-                http.newCall(req).execute().use { response ->
+                call.execute().use { response ->
+                    if (!response.request.url.isHttps) {
+                        throw IOException("Refusing HTTPS downgrade redirect")
+                    }
                     if (!response.isSuccessful) {
                         throw IOException("Voice download HTTP ${response.code}")
                     }
@@ -278,11 +430,18 @@ internal object NeuralVoiceStore {
                         throw IOException("Voice download SHA-256 mismatch")
                     }
                 }
+                if (!isEpochCurrent(language, epoch)) {
+                    throw CancellationException("Neural voice download superseded before rename")
+                }
                 if (target.exists()) target.delete()
                 if (!temp.renameTo(target)) {
                     throw IOException("Could not publish verified neural voice file")
                 }
             } finally {
+                cancelHandle?.dispose()
+                synchronized(stateLock) {
+                    if (activeCalls[language] === call) activeCalls.remove(language)
+                }
                 if (temp.exists()) temp.delete()
             }
         }

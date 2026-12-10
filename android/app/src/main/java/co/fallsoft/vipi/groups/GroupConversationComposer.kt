@@ -94,17 +94,23 @@ internal fun GroupMessageRow(
     onInfo: () -> Unit,
     onActionError: (Boolean) -> Unit,
     scope: CoroutineScope,
+    heldCount: Int = 0,
+    onReportMessage: ((GroupMessage) -> Unit)? = null,
+    onReportPerson: ((UUID, String) -> Unit)? = null,
+    onBlockSender: ((UUID, String) -> Unit)? = null,
 ) {
     val name =
-        if (message.sender == session.account) "You"
+        if (message.sender == session.account) stringResource(R.string.message_self)
         else
             group?.members?.firstOrNull { it.id == message.sender }?.name
                 ?: people.firstOrNull { it.id == message.sender }?.displayName
                 ?: session.savedSenderName(groupID, message.sender)
-                ?: "Group member"
+                ?: stringResource(R.string.group_member_fallback)
     val status = groupDelivery(message)
     var menu by remember(message.id) { mutableStateOf(false) }
     val outgoing = message.sender == session.account
+    val canModerate =
+        !outgoing && message.delivery == GroupDelivery.RECEIVED && message.text.isNotBlank()
     val reactions =
         remember(revision, message.id) {
             ConversationReactions(session.store.vault).visible(ref, message.id, message.sender)
@@ -140,14 +146,36 @@ internal fun GroupMessageRow(
                 .bubbleHighlight(highlight == message.id, RoundedCornerShape(18.dp)),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
-            Text(
-                name,
-                style = MaterialTheme.typography.titleMedium,
-                modifier =
-                    Modifier.padding(start = 12.dp, end = 12.dp, top = 10.dp).semantics {
-                        heading()
-                    },
-            )
+            Row(
+                Modifier.fillMaxWidth()
+                    .padding(
+                        start = 12.dp,
+                        end = if (canModerate) 4.dp else 12.dp,
+                        top = if (canModerate) 2.dp else 10.dp,
+                    ),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+            ) {
+                Text(
+                    name,
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f).semantics { heading() },
+                )
+                if (
+                    canModerate &&
+                        onReportMessage != null &&
+                        onReportPerson != null &&
+                        onBlockSender != null
+                ) {
+                    GroupMessageOptionsMenu(
+                        messageID = message.id,
+                        senderName = name,
+                        onReportMessage = { onReportMessage(message) },
+                        onReportPerson = { onReportPerson(message.sender, name) },
+                        onBlock = { onBlockSender(message.sender, name) },
+                    )
+                }
+            }
             if (message.delivery == GroupDelivery.WITHHELD) {
                 if (message.withheldReason == "changed") {
                     Text(
@@ -192,10 +220,7 @@ internal fun GroupMessageRow(
                                     {
                                         onHighlight(row.id)
                                         scope.launch {
-                                            list.scrollToItem(
-                                                session.heldMessages(groupID).size +
-                                                    messages.indexOf(row)
-                                            )
+                                            list.scrollToItem(heldCount + messages.indexOf(row))
                                         }
                                     }
                                 }
@@ -237,6 +262,10 @@ internal fun GroupMessageRow(
                                 me = session.account,
                                 author = author,
                                 copyText = message.text,
+                                report =
+                                    if (canModerate && onReportMessage != null) {
+                                        { onReportMessage(message) }
+                                    } else null,
                                 reply = quote,
                                 react = { emoji ->
                                     scope.launch {

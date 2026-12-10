@@ -106,6 +106,114 @@ internal fun estimateWordMarks(text: String, totalFrames: Int): List<SpeechMark>
 }
 
 /**
+ * Thread-safe, non-blocking reference-counted lease holder for an active native resource (such as
+ * an ONNX Runtime `OrtSession`). Eviction or replacement detaches the slot immediately and defers
+ * calling `close()` until all in-flight leases have been released, guaranteeing zero use-after-free
+ * even when `evict()` or `clear()` is called synchronously from `onTrimMemory`.
+ */
+internal class RefCountedSlot<T : AutoCloseable> {
+    internal class Entry<T : AutoCloseable>(val id: String, val value: T) {
+        var refs: Int = 0
+        var retired: Boolean = false
+        var closed: Boolean = false
+    }
+
+    internal inner class Lease internal constructor(private val entry: Entry<T>) : AutoCloseable {
+        val id: String
+            get() = entry.id
+
+        val value: T
+            get() = entry.value
+
+        private var released = false
+
+        override fun close() {
+            val shouldClose =
+                synchronized(lock) {
+                    if (released) return
+                    released = true
+                    entry.refs--
+                    if (entry.refs == 0 && entry.retired && !entry.closed) {
+                        entry.closed = true
+                        true
+                    } else false
+                }
+            if (shouldClose) runCatching { entry.value.close() }
+        }
+    }
+
+    private val lock = Any()
+    private var current: Entry<T>? = null
+    private var generation: Long = 0L
+
+    fun epoch(): Long = synchronized(lock) { generation }
+
+    fun acquireIfMatching(id: String): Lease? =
+        synchronized(lock) {
+            val entry = current?.takeIf { it.id == id && !it.retired } ?: return null
+            entry.refs++
+            Lease(entry)
+        }
+
+    fun installAndAcquire(id: String, value: T, expectedEpoch: Long): Lease {
+        val toClose: T?
+        val lease: Lease
+        synchronized(lock) {
+            if (generation != expectedEpoch) {
+                // Evicted or cleared while loading: hand the caller a one-shot lease that closes
+                // immediately on release without repopulating the evicted cache slot.
+                val transient =
+                    Entry(id, value).apply {
+                        refs = 1
+                        retired = true
+                    }
+                return Lease(transient)
+            }
+            val old = current
+            toClose = retireLocked(old)
+            val fresh = Entry(id, value).apply { refs = 1 }
+            current = fresh
+            lease = Lease(fresh)
+        }
+        toClose?.let { runCatching { it.close() } }
+        return lease
+    }
+
+    fun evict(id: String) {
+        val toClose =
+            synchronized(lock) {
+                generation++
+                val entry = current
+                if (entry != null && entry.id == id) {
+                    current = null
+                    retireLocked(entry)
+                } else null
+            }
+        toClose?.let { runCatching { it.close() } }
+    }
+
+    fun clear() {
+        val toClose =
+            synchronized(lock) {
+                generation++
+                val entry = current
+                current = null
+                retireLocked(entry)
+            }
+        toClose?.let { runCatching { it.close() } }
+    }
+
+    private fun retireLocked(entry: Entry<T>?): T? {
+        if (entry == null) return null
+        entry.retired = true
+        return if (entry.refs == 0 && !entry.closed) {
+            entry.closed = true
+            entry.value
+        } else null
+    }
+}
+
+/**
  * Offline ONNX Runtime neural VITS speech synthesizer (Piper voice format) reusing Vipi's bundled
  * `onnxruntime-android` runtime and `espeak-ng` IPA phonemizer. Keeps at most one active ONNX
  * session loaded in RAM to stay lightweight on mobile devices.
@@ -123,77 +231,59 @@ internal object NeuralSpeech {
     }
 
     private val mutex = Mutex()
-    private var loaded: LoadedModel? = null
+    private val slot = RefCountedSlot<LoadedModel>()
 
     fun identifier(spec: NeuralVoiceSpec): String = "neural-vits-${spec.id}"
 
     fun evict(voiceId: String) {
-        val toClose =
-            synchronized(this) {
-                if (loaded?.id == voiceId) {
-                    val old = loaded
-                    loaded = null
-                    old
-                } else null
-            }
-        toClose?.close()
+        slot.evict(voiceId)
     }
 
     fun clear() {
-        val toClose =
-            synchronized(this) {
-                val old = loaded
-                loaded = null
-                old
-            }
-        toClose?.close()
+        slot.clear()
     }
 
     suspend fun prepare(context: Context, language: String): String {
         val spec =
             NeuralVoiceCatalog.forLanguage(language) ?: throw OfflineVoiceUnavailable(language)
-        if (!NeuralVoiceStore.isInstalled(context, language)) {
+        val installed =
+            withContext(Dispatchers.IO) { NeuralVoiceStore.isInstalled(context, language) }
+        if (!installed) {
             throw OfflineVoiceUnavailable(language)
         }
-        ensureLoaded(context, spec)
+        mutex.withLock { acquireModelLocked(context, spec).use {} }
         return identifier(spec)
     }
 
-    private suspend fun ensureLoaded(context: Context, spec: NeuralVoiceSpec): LoadedModel =
-        mutex.withLock {
-            synchronized(this) { loaded }
-                ?.takeIf { it.id == spec.id }
-                ?.let {
-                    return@withLock it
-                }
-            withContext(Dispatchers.IO) {
-                val (modelFile, configFile) =
-                    NeuralVoiceStore.installedFiles(context, spec.language)
-                        ?: throw OfflineVoiceUnavailable(spec.language)
-                val config = PiperVoiceConfig.parse(configFile.readText(Charsets.UTF_8))
-                val env = OrtEnvironment.getEnvironment()
-                val options =
-                    OrtSession.SessionOptions().apply {
-                        setIntraOpNumThreads(2)
-                        setOptimizationLevel(OrtSession.SessionOptions.OptLevel.BASIC_OPT)
-                    }
-                val session =
-                    try {
-                        env.createSession(modelFile.path, options)
-                    } finally {
-                        options.close()
-                    }
-                val fresh = LoadedModel(spec.id, spec, config, session)
-                val previous =
-                    synchronized(this@NeuralSpeech) {
-                        val old = loaded
-                        loaded = fresh
-                        old
-                    }
-                previous?.close()
-                fresh
-            }
+    private suspend fun acquireModelLocked(
+        context: Context,
+        spec: NeuralVoiceSpec,
+    ): RefCountedSlot<LoadedModel>.Lease {
+        slot.acquireIfMatching(spec.id)?.let {
+            return it
         }
+        val loadEpoch = slot.epoch()
+        return withContext(Dispatchers.IO) {
+            val (modelFile, configFile) =
+                NeuralVoiceStore.installedFiles(context, spec.language)
+                    ?: throw OfflineVoiceUnavailable(spec.language)
+            val config = PiperVoiceConfig.parse(configFile.readText(Charsets.UTF_8))
+            val env = OrtEnvironment.getEnvironment()
+            val options =
+                OrtSession.SessionOptions().apply {
+                    setIntraOpNumThreads(2)
+                    setOptimizationLevel(OrtSession.SessionOptions.OptLevel.BASIC_OPT)
+                }
+            val session =
+                try {
+                    env.createSession(modelFile.path, options)
+                } finally {
+                    options.close()
+                }
+            val fresh = LoadedModel(spec.id, spec, config, session)
+            slot.installAndAcquire(spec.id, fresh, loadEpoch)
+        }
+    }
 
     suspend fun render(
         context: Context,
@@ -203,10 +293,12 @@ internal object NeuralSpeech {
     ): RenderedSpeech {
         val spec =
             NeuralVoiceCatalog.forLanguage(language) ?: throw OfflineVoiceUnavailable(language)
-        val model = ensureLoaded(context, spec)
+        val espeakVoice = mutex.withLock {
+            acquireModelLocked(context, spec).use { it.value.config.espeakVoice }
+        }
         val sentences =
             try {
-                SwahiliSpeech.phonemize(context, text, model.config.espeakVoice)
+                SwahiliSpeech.phonemize(context, text, espeakVoice)
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (_: Exception) {
@@ -216,96 +308,105 @@ internal object NeuralSpeech {
 
         return mutex.withLock {
             withContext(Dispatchers.IO) {
-                val env = OrtEnvironment.getEnvironment()
-                val sampleRate = model.config.sampleRate
-                val pauseSamples = (sampleRate * 160L / 1000L).toInt()
-                val pcmOut = ByteArrayOutputStream(sampleRate * 2)
-                var totalFrames = 0
-                val maxFrames = sampleRate * 180
+                acquireModelLocked(context, spec).use { lease ->
+                    val model = lease.value
+                    val env = OrtEnvironment.getEnvironment()
+                    val sampleRate = model.config.sampleRate
+                    val pauseSamples = (sampleRate * 160L / 1000L).toInt()
+                    val pcmOut = ByteArrayOutputStream(sampleRate * 2)
+                    var totalFrames = 0
+                    val maxFrames = sampleRate * 180
 
-                for ((index, ipaSentence) in sentences.withIndex()) {
-                    ensureActive()
-                    val ids = piperPhonemeIds(ipaSentence, model.config.phonemeIdMap)
-                    if (ids.size <= 3) continue
-                    val inputTensor =
-                        OnnxTensor.createTensor(
-                            env,
-                            LongBuffer.wrap(ids),
-                            longArrayOf(1L, ids.size.toLong()),
-                        )
-                    val lengthsTensor =
-                        OnnxTensor.createTensor(
-                            env,
-                            LongBuffer.wrap(longArrayOf(ids.size.toLong())),
-                            longArrayOf(1L),
-                        )
-                    val scalesTensor =
-                        OnnxTensor.createTensor(
-                            env,
-                            FloatBuffer.wrap(
-                                floatArrayOf(
-                                    model.config.noiseScale,
-                                    model.config.lengthScale,
-                                    model.config.noiseW,
+                    for ((index, ipaSentence) in sentences.withIndex()) {
+                        ensureActive()
+                        val ids = piperPhonemeIds(ipaSentence, model.config.phonemeIdMap)
+                        if (ids.size <= 3) continue
+                        var inputTensor: OnnxTensor? = null
+                        var lengthsTensor: OnnxTensor? = null
+                        var scalesTensor: OnnxTensor? = null
+                        var sidTensor: OnnxTensor? = null
+                        try {
+                            inputTensor =
+                                OnnxTensor.createTensor(
+                                    env,
+                                    LongBuffer.wrap(ids),
+                                    longArrayOf(1L, ids.size.toLong()),
                                 )
-                            ),
-                            longArrayOf(3L),
-                        )
-                    val sidTensor =
-                        if ("sid" in model.session.inputNames) {
-                            OnnxTensor.createTensor(
-                                env,
-                                LongBuffer.wrap(longArrayOf(0L)),
-                                longArrayOf(1L),
-                            )
-                        } else null
-                    try {
-                        val inputs =
-                            buildMap<String, OnnxTensor> {
-                                put("input", inputTensor)
-                                put("input_lengths", lengthsTensor)
-                                put("scales", scalesTensor)
-                                if (sidTensor != null) put("sid", sidTensor)
+                            lengthsTensor =
+                                OnnxTensor.createTensor(
+                                    env,
+                                    LongBuffer.wrap(longArrayOf(ids.size.toLong())),
+                                    longArrayOf(1L),
+                                )
+                            scalesTensor =
+                                OnnxTensor.createTensor(
+                                    env,
+                                    FloatBuffer.wrap(
+                                        floatArrayOf(
+                                            model.config.noiseScale,
+                                            model.config.lengthScale,
+                                            model.config.noiseW,
+                                        )
+                                    ),
+                                    longArrayOf(3L),
+                                )
+                            sidTensor =
+                                if ("sid" in model.session.inputNames) {
+                                    OnnxTensor.createTensor(
+                                        env,
+                                        LongBuffer.wrap(longArrayOf(0L)),
+                                        longArrayOf(1L),
+                                    )
+                                } else null
+                            val inputs =
+                                buildMap<String, OnnxTensor> {
+                                    put("input", inputTensor)
+                                    put("input_lengths", lengthsTensor)
+                                    put("scales", scalesTensor)
+                                    if (sidTensor != null) put("sid", sidTensor)
+                                }
+                            model.session.run(inputs).use { result ->
+                                val audioTensor = result[0] as OnnxTensor
+                                val buf = audioTensor.floatBuffer
+                                val count = buf.remaining()
+                                if (totalFrames + count > maxFrames) {
+                                    throw IOException("Neural synthesis exceeded duration limit")
+                                }
+                                val chunk = ByteArray(count * 2)
+                                var outPos = 0
+                                for (i in 0 until count) {
+                                    val sample =
+                                        (buf.get().coerceIn(-1f, 1f) * 32767f).toInt().toShort()
+                                    chunk[outPos++] = (sample.toInt() and 0xFF).toByte()
+                                    chunk[outPos++] = ((sample.toInt() shr 8) and 0xFF).toByte()
+                                }
+                                pcmOut.write(chunk)
+                                totalFrames += count
                             }
-                        model.session.run(inputs).use { result ->
-                            val audioTensor = result[0] as OnnxTensor
-                            val buf = audioTensor.floatBuffer
-                            val count = buf.remaining()
-                            if (totalFrames + count > maxFrames) {
-                                throw IOException("Neural synthesis exceeded duration limit")
-                            }
-                            val chunk = ByteArray(count * 2)
-                            var outPos = 0
-                            for (i in 0 until count) {
-                                val sample =
-                                    (buf.get().coerceIn(-1f, 1f) * 32767f).toInt().toShort()
-                                chunk[outPos++] = (sample.toInt() and 0xFF).toByte()
-                                chunk[outPos++] = ((sample.toInt() shr 8) and 0xFF).toByte()
-                            }
-                            pcmOut.write(chunk)
-                            totalFrames += count
+                        } finally {
+                            sidTensor?.let { runCatching { it.close() } }
+                            scalesTensor?.let { runCatching { it.close() } }
+                            lengthsTensor?.let { runCatching { it.close() } }
+                            inputTensor?.let { runCatching { it.close() } }
                         }
-                    } finally {
-                        inputTensor.close()
-                        lengthsTensor.close()
-                        scalesTensor.close()
-                        sidTensor?.close()
+                        if (
+                            index < sentences.lastIndex && totalFrames + pauseSamples <= maxFrames
+                        ) {
+                            pcmOut.write(ByteArray(pauseSamples * 2))
+                            totalFrames += pauseSamples
+                        }
                     }
-                    if (index < sentences.lastIndex && totalFrames + pauseSamples <= maxFrames) {
-                        pcmOut.write(ByteArray(pauseSamples * 2))
-                        totalFrames += pauseSamples
-                    }
+                    if (totalFrames <= 0) throw IOException("Neural synthesis produced empty audio")
+                    val wave = PcmWave(sampleRate, 1, pcmOut.toByteArray())
+                    wave.write(destination)
+                    RenderedSpeech(
+                        file = destination,
+                        milliseconds = wave.durationMs,
+                        sampleRate = sampleRate,
+                        channels = 1,
+                        marks = estimateWordMarks(text, totalFrames),
+                    )
                 }
-                if (totalFrames <= 0) throw IOException("Neural synthesis produced empty audio")
-                val wave = PcmWave(sampleRate, 1, pcmOut.toByteArray())
-                wave.write(destination)
-                RenderedSpeech(
-                    file = destination,
-                    milliseconds = wave.durationMs,
-                    sampleRate = sampleRate,
-                    channels = 1,
-                    marks = estimateWordMarks(text, totalFrames),
-                )
             }
         }
     }

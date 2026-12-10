@@ -1,29 +1,39 @@
 package co.fallsoft.vipi.media
 
 import android.net.Uri
+import android.os.Looper
 import android.os.ParcelFileDescriptor
 import co.fallsoft.vipi.crypto.MessageVault
+import java.io.Closeable
 import java.io.File
 import java.util.UUID
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.joinAll
-import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
 
 /**
  * An unsent review belongs to exactly one account and conversation. Only a stopped recording enters
  * this store. The encrypted original transfers to the outbox on Send.
  */
-internal class VoiceDrafts(private val vault: MessageVault, val repository: AttachmentRepository) {
+internal class VoiceDrafts(private val vault: MessageVault, val repository: AttachmentRepository) :
+    Closeable {
     init {
         require(vault.account == repository.account)
     }
 
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val commitLock = Any()
     private val saves = mutableMapOf<UUID, Deferred<AttachmentManifest>>()
+    @Volatile private var closed = false
 
     fun current(peer: UUID): AttachmentManifest? = vault.transaction {
         vault.get(RECORD, peer.toString())?.let {
@@ -35,20 +45,25 @@ internal class VoiceDrafts(private val vault: MessageVault, val repository: Atta
 
     @Synchronized
     fun save(peer: UUID, recording: File): Deferred<AttachmentManifest> {
+        check(!closed) { "VoiceDrafts closed" }
         check(peer !in saves && current(peer) == null)
         val task =
-            CoroutineScope(Dispatchers.IO).async(start = CoroutineStart.LAZY) {
+            scope.async(start = CoroutineStart.LAZY) {
                 var prepared: AttachmentManifest? = null
                 try {
                     val item = repository.prepare(Uri.fromFile(recording), AttachmentKind.VOICE)
                     prepared = item
-                    vault.transaction {
-                        check(vault.get(RECORD, peer.toString()) == null)
-                        vault.put(
-                            RECORD,
-                            peer.toString(),
-                            item.json().toString().toByteArray(Charsets.UTF_8),
-                        )
+                    ensureActive()
+                    synchronized(commitLock) {
+                        if (closed) throw CancellationException("VoiceDrafts closed")
+                        vault.transaction {
+                            check(vault.get(RECORD, peer.toString()) == null)
+                            vault.put(
+                                RECORD,
+                                peer.toString(),
+                                item.json().toString().toByteArray(Charsets.UTF_8),
+                            )
+                        }
                     }
                     prepared = null
                     item
@@ -83,11 +98,39 @@ internal class VoiceDrafts(private val vault: MessageVault, val repository: Atta
         }
     }
 
-    // Closing a session may close its SQLite handle. Drain only this account's finite
-    // already-stopped encoder outputs; their complete IO path never waits for the UI thread.
+    /**
+     * Bounded teardown for test/background callers without blocking the UI thread. On the Main
+     * thread, cancels in-flight saves non-blockingly; off-Main, waits up to 2 seconds for pending
+     * saves to settle.
+     */
     fun finishPending() {
         val active = synchronized(this) { saves.values.toList() }
-        if (active.isNotEmpty()) runBlocking { active.joinAll() }
+        if (active.isEmpty()) return
+        val onMain = runCatching { Looper.myLooper() == Looper.getMainLooper() }.getOrDefault(false)
+        if (onMain) {
+            active.forEach { it.cancel() }
+            return
+        }
+        val latch = CountDownLatch(active.size)
+        active.forEach { job -> job.invokeOnCompletion { latch.countDown() } }
+        latch.await(2, TimeUnit.SECONDS)
+    }
+
+    /**
+     * Non-blocking session teardown: cancels the single owned IO scope and prevents any in-flight
+     * save from opening a new SQLite vault transaction once `close()` returns.
+     */
+    override fun close() {
+        val active =
+            synchronized(this) {
+                if (closed) return
+                closed = true
+                saves.values.toList().also { saves.clear() }
+            }
+        active.forEach { it.cancel() }
+        scope.cancel()
+        // Wait only if a save is currently inside its brief vault commit transaction.
+        synchronized(commitLock) {}
     }
 
     companion object {
