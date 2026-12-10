@@ -170,6 +170,7 @@ def main():
         command.append("-PvipiSkipBergamotPacks=true")
     else:
         command.append(f"-PvipiBergamotPacks={args.bergamot_packs}")
+        command.append("-Dorg.gradle.jvmargs=-Xmx8g -Dfile.encoding=UTF-8")
     command.extend((":app:verifyProductionRelease", ":app:bundleRelease"))
     os.umask(0o077)
     os.execve(build, command, {**os.environ, **inputs})
