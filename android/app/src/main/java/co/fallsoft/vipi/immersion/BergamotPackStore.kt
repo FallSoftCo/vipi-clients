@@ -14,11 +14,9 @@ import java.security.MessageDigest
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.SupervisorJob
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
@@ -105,7 +103,7 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
         val packRoot = resolveVerifiedPackRoot(canonical) ?: return null
         val dirKey = if (enToXx) "en_to_xx" else "xx_to_en"
         val dirSpec = if (enToXx) spec.enToXx else spec.xxToEn
-        val dir = File(packRoot, dirKey)
+        val dir = safeChildDir(packRoot, dirKey) ?: return null
         val model = safeChildFile(dir, dirSpec.modelFile.name) ?: return null
         val srcVocab = safeChildFile(dir, dirSpec.srcVocabFile.name) ?: return null
         val trgVocab = safeChildFile(dir, dirSpec.trgVocabFile.name) ?: return null
@@ -144,9 +142,8 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
 
         val packName = spec.packName
         val completion = CompletableDeferred<Unit>()
-        var wifiGuardJob: Job? = null
 
-        fun handleState(state: AssetPackState) {
+        fun handleState(state: AssetPackState, fromFetchResult: Boolean = false) {
             if (state.name() != packName || completion.isCompleted) return
             when (state.status()) {
                 AssetPackStatus.COMPLETED -> completion.complete(Unit)
@@ -172,59 +169,100 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
                         )
                     )
                 }
+                AssetPackStatus.UNKNOWN,
+                AssetPackStatus.NOT_INSTALLED -> {
+                    val codeVal = state.errorCode()
+                    val error =
+                        if (codeVal != AssetPackErrorCode.NO_ERROR) {
+                            mapErrorCode(codeVal, "Play Asset Delivery unavailable for $packName")
+                        } else if (fromFetchResult) {
+                            BergamotPackException(
+                                BergamotPackFailureKind.DISTRIBUTION_UNAVAILABLE,
+                                "Play Asset Delivery returned status ${state.status()} for $packName",
+                            )
+                        } else {
+                            return
+                        }
+                    completion.completeExceptionally(error)
+                }
                 else -> Unit
             }
         }
 
         val listener = AssetPackStateUpdateListener { state -> handleState(state) }
-        manager.registerListener(listener)
-        try {
-            if (!cellularAllowed) {
-                val cm = appContext.getSystemService(ConnectivityManager::class.java)
-                if (cm != null) {
-                    wifiGuardJob =
-                        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
-                            packNetworks(cm).drop(1).collect { current ->
-                                if (!current.wifi && !completion.isCompleted) {
-                                    runCatching { manager.cancel(listOf(packName)) }
-                                    completion.completeExceptionally(
-                                        BergamotPackException(
-                                            BergamotPackFailureKind.WIFI_REQUIRED,
-                                            "Wi-Fi connection lost during download of $packName",
-                                        )
-                                    )
-                                }
-                            }
-                        }
-                }
+        val activeManager =
+            try {
+                manager.also { it.registerListener(listener) }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                throw BergamotPackException(
+                    BergamotPackFailureKind.DISTRIBUTION_UNAVAILABLE,
+                    "Play Asset Delivery unavailable on this device: ${error.message}",
+                    error,
+                )
             }
 
-            val states =
-                try {
-                    manager.fetch(listOf(packName)).await()
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (error: AssetPackException) {
-                    throw mapErrorCode(
-                        error.errorCode,
-                        "Play Asset Delivery fetch failed for $packName",
-                        error,
-                    )
-                } catch (error: Exception) {
-                    throw BergamotPackException(
-                        BergamotPackFailureKind.FAILED,
-                        "Play Asset Delivery fetch error for $packName: ${error.message}",
-                        error,
-                    )
+        coroutineScope {
+            var wifiGuardJob: Job? = null
+            try {
+                if (!cellularAllowed) {
+                    val cm = appContext.getSystemService(ConnectivityManager::class.java)
+                    if (cm != null) {
+                        wifiGuardJob =
+                            launch(Dispatchers.IO) {
+                                packNetworks(cm).collect { current ->
+                                    if (!current.wifi && !completion.isCompleted) {
+                                        runCatching { activeManager.cancel(listOf(packName)) }
+                                        completion.completeExceptionally(
+                                            BergamotPackException(
+                                                BergamotPackFailureKind.WIFI_REQUIRED,
+                                                "Wi-Fi connection lost during download of $packName",
+                                            )
+                                        )
+                                    }
+                                }
+                            }
+                    }
                 }
-            states.packStates()[packName]?.let(::handleState)
-            completion.await()
-        } catch (cancelled: CancellationException) {
-            runCatching { manager.cancel(listOf(packName)) }
-            throw cancelled
-        } finally {
-            wifiGuardJob?.cancel()
-            manager.unregisterListener(listener)
+
+                val states =
+                    try {
+                        activeManager.fetch(listOf(packName)).await()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: AssetPackException) {
+                        throw mapErrorCode(
+                            error.errorCode,
+                            "Play Asset Delivery fetch failed for $packName",
+                            error,
+                        )
+                    } catch (error: Exception) {
+                        throw BergamotPackException(
+                            BergamotPackFailureKind.DISTRIBUTION_UNAVAILABLE,
+                            "Play Asset Delivery fetch unavailable for $packName: ${error.message}",
+                            error,
+                        )
+                    }
+                val initialState = states.packStates()[packName]
+                if (initialState == null) {
+                    completion.completeExceptionally(
+                        BergamotPackException(
+                            BergamotPackFailureKind.DISTRIBUTION_UNAVAILABLE,
+                            "Play Asset Delivery returned no pack state for $packName",
+                        )
+                    )
+                } else {
+                    handleState(initialState, fromFetchResult = true)
+                }
+                completion.await()
+            } catch (cancelled: CancellationException) {
+                runCatching { activeManager.cancel(listOf(packName)) }
+                throw cancelled
+            } finally {
+                wifiGuardJob?.cancel()
+                runCatching { activeManager.unregisterListener(listener) }
+            }
         }
 
         if (!isInstalled(canonical)) {
@@ -239,6 +277,7 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
         withContext(Dispatchers.IO) {
             val canonical = canonicalLanguageTag(code)
             val spec = manifest.languages[canonical] ?: return@withContext
+            runCatching { manager.cancel(listOf(spec.packName)) }
             val padInstalled = runCatching {
                 manager.getPackLocation(spec.packName) != null
             }
@@ -247,10 +286,13 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
                 manager.removePack(spec.packName).await()
             }
             val privateDir = privatePackDir(canonical)
+            val cachePrefix =
+                runCatching { privateDir.canonicalPath }.getOrDefault(privateDir.absolutePath) +
+                    File.separator
             if (privateDir.exists()) {
                 privateDir.deleteRecursively()
             }
-            verifiedPrivateDigests.keys.removeIf { it.startsWith("${privateDir.absolutePath}|") }
+            verifiedPrivateDigests.keys.removeIf { it.startsWith(cachePrefix) }
         }
 
     private fun resolveVerifiedPackRoot(code: String): File? {
@@ -262,15 +304,24 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
         }
             .getOrNull()
         if (!padAssets.isNullOrBlank()) {
-            val candidate = File(padAssets, "bergamot/$canonical")
-            if (verifyPackDirectory(candidate, spec, verifySha256 = false)) {
-                return candidate
+            val padRoot = runCatching { File(padAssets).canonicalFile }.getOrNull()
+            if (padRoot != null) {
+                val candidate = File(padRoot, "bergamot/$canonical")
+                if (verifyPackDirectory(candidate, padRoot, spec, verifySha256 = false)) {
+                    return candidate.canonicalFile
+                }
             }
         }
 
-        val privateDir = privatePackDir(canonical)
-        if (privateDir.isDirectory && verifyPackDirectory(privateDir, spec, verifySha256 = true)) {
-            return privateDir
+        val privateBase = runCatching { appContext.noBackupFilesDir.canonicalFile }.getOrNull()
+        if (privateBase != null) {
+            val privateDir = privatePackDir(canonical)
+            if (
+                privateDir.isDirectory &&
+                    verifyPackDirectory(privateDir, privateBase, spec, verifySha256 = true)
+            ) {
+                return privateDir.canonicalFile
+            }
         }
         return null
     }
@@ -280,20 +331,22 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
 
     private fun verifyPackDirectory(
         packRoot: File,
+        allowedAncestor: File,
         spec: BergamotLanguageSpec,
         verifySha256: Boolean,
     ): Boolean {
         val canonicalRoot = runCatching { packRoot.canonicalFile }.getOrNull() ?: return false
-        if (!canonicalRoot.isDirectory) return false
+        val ancestorPath = allowedAncestor.path + File.separator
+        if (!canonicalRoot.isDirectory || !canonicalRoot.path.startsWith(ancestorPath)) {
+            return false
+        }
         for ((dirKey, dirSpec) in listOf("en_to_xx" to spec.enToXx, "xx_to_en" to spec.xxToEn)) {
-            val dir = File(canonicalRoot, dirKey)
-            if (!dir.isDirectory) return false
+            val dir = safeChildDir(canonicalRoot, dirKey) ?: return false
             for (fileSpec in dirSpec.files) {
                 val target = safeChildFile(dir, fileSpec.name) ?: return false
                 if (!target.isFile || target.length() != fileSpec.decompressedBytes) return false
                 if (verifySha256) {
-                    val cacheKey =
-                        "${target.absolutePath}|${target.length()}|${target.lastModified()}"
+                    val cacheKey = "${target.path}|${target.length()}|${target.lastModified()}"
                     val digest = verifiedPrivateDigests[cacheKey] ?: sha256Hex(target)
                     if (digest != fileSpec.decompressedSha256) return false
                     verifiedPrivateDigests[cacheKey] = digest
@@ -301,6 +354,26 @@ internal class PlayAssetBergamotPackStore(context: Context) : BergamotPackReposi
             }
         }
         return true
+    }
+
+    private fun safeChildDir(parent: File, childName: String): File? {
+        if (
+            childName.isBlank() ||
+                childName.contains('/') ||
+                childName.contains('\\') ||
+                childName == ".."
+        ) {
+            return null
+        }
+        val parentCanonical = runCatching { parent.canonicalFile }.getOrNull() ?: return null
+        val childCanonical =
+            runCatching { File(parentCanonical, childName).canonicalFile }.getOrNull()
+                ?: return null
+        return if (childCanonical.isDirectory && childCanonical.parentFile == parentCanonical) {
+            childCanonical
+        } else {
+            null
+        }
     }
 
     private fun safeChildFile(parent: File, childName: String): File? {

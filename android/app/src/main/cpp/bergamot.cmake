@@ -18,7 +18,7 @@ endif()
 if(NOT VIPI_BERGAMOT_FULL)
     add_library(vipi_bergamot SHARED bergamot_jni.cpp)
     target_compile_options(vipi_bergamot PRIVATE -fvisibility=hidden)
-    target_link_options(vipi_bergamot PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--gc-sections")
+    target_link_options(vipi_bergamot PRIVATE "-Wl,-z,max-page-size=16384" "-Wl,--gc-sections" "-Wl,--exclude-libs,ALL")
     return()
 endif()
 

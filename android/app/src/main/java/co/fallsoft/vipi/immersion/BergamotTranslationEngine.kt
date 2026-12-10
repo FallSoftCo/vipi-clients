@@ -5,6 +5,8 @@ import co.fallsoft.vipi.BuildConfig
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
@@ -34,15 +36,19 @@ internal object RealBergamotNativeRuntime : BergamotNativeRuntime {
 }
 
 /**
- * Persisted two-strike native crash sentinel: if native model loading terminates the process twice
- * on the current app version, Bergamot auto-demotes to ML Kit fallback so Vipi never crash-loops.
+ * Persisted two-strike native crash sentinel: if native model creation or first-inference backend
+ * initialization terminates the process twice on the current app version, Bergamot auto-demotes to
+ * ML Kit fallback so Vipi never crash-loops. Recoverable thrown exceptions clear `in_flight` in
+ * `finally` and never count as process crashes.
  */
 internal interface BergamotHealthStore {
     fun isDemoted(): Boolean
 
-    fun markLoadStarted()
+    fun markNativeCriticalStarted()
 
-    fun markLoadSucceeded()
+    fun clearNativeCriticalInFlight()
+
+    fun markNativeCriticalSucceeded()
 }
 
 internal class SharedPrefsBergamotHealthStore(
@@ -60,21 +66,27 @@ internal class SharedPrefsBergamotHealthStore(
             prefs.getInt(KEY_CRASHES, 0) >= MAX_CONSECUTIVE_CRASHES
         }
 
-    override fun markLoadStarted() {
+    override fun markNativeCriticalStarted() {
         synchronized(lock) {
             reconcileLocked()
             prefs.edit().putInt(KEY_VERSION, versionCode).putBoolean(KEY_IN_FLIGHT, true).commit()
         }
     }
 
-    override fun markLoadSucceeded() {
+    override fun clearNativeCriticalInFlight() {
+        synchronized(lock) {
+            prefs.edit().putInt(KEY_VERSION, versionCode).putBoolean(KEY_IN_FLIGHT, false).commit()
+        }
+    }
+
+    override fun markNativeCriticalSucceeded() {
         synchronized(lock) {
             prefs
                 .edit()
                 .putInt(KEY_VERSION, versionCode)
                 .putBoolean(KEY_IN_FLIGHT, false)
                 .putInt(KEY_CRASHES, 0)
-                .apply()
+                .commit()
         }
     }
 
@@ -123,7 +135,11 @@ internal class BergamotTranslationEngine(
 ) {
     private data class DirectionKey(val languageCode: String, val enToXx: Boolean)
 
-    private data class CachedModel(val handle: Long, val resolved: ResolvedBergamotDirection)
+    private class CachedModel(
+        val handle: Long,
+        val resolved: ResolvedBergamotDirection,
+        var backendVerified: Boolean = false,
+    )
 
     private val engineMutex = Mutex()
     private val lru = LinkedHashMap<DirectionKey, CachedModel>(4, 0.75f, true)
@@ -142,7 +158,13 @@ internal class BergamotTranslationEngine(
 
     suspend fun removeLanguage(code: String) {
         evictLanguage(code)
-        packRepo.remove(code)
+        try {
+            packRepo.remove(code)
+        } finally {
+            // Re-evict after removal so any translateLeg that raced pre-evict cannot leave a stale
+            // handle pointing at removed files.
+            evictLanguage(code)
+        }
     }
 
     /**
@@ -156,6 +178,9 @@ internal class BergamotTranslationEngine(
         require(src != dst && (src == "en" || dst == "en")) {
             "Bergamot leg must be en↔xx, got $src->$dst"
         }
+        require(text.length <= MAX_INPUT_CHARS) {
+            "Bergamot input exceeds $MAX_INPUT_CHARS characters"
+        }
         val enToXx = src == "en"
         val nonEnglish = if (enToXx) dst else src
         require(nonEnglish in BergamotCatalog.SUPPORTED_CODES) {
@@ -166,8 +191,8 @@ internal class BergamotTranslationEngine(
 
         return withContext(Dispatchers.Default) {
             engineMutex.withLock {
-                val handle = ensureLoadedLocked(DirectionKey(nonEnglish, enToXx))
-                translateGuardedLocked(handle, text)
+                val cached = ensureLoadedLocked(DirectionKey(nonEnglish, enToXx))
+                translateGuardedLocked(cached, text)
             }
         }
     }
@@ -195,13 +220,13 @@ internal class BergamotTranslationEngine(
 
     internal fun loadedModelCountForTest(): Int = lru.size
 
-    private fun ensureLoadedLocked(key: DirectionKey): Long {
+    private fun ensureLoadedLocked(key: DirectionKey): CachedModel {
         val resolved =
             packRepo.resolveDirection(key.languageCode, key.enToXx)
                 ?: error("Bergamot pack for '${key.languageCode}' is not installed")
         val existing = lru[key]
         if (existing != null && existing.resolved == resolved) {
-            return existing.handle
+            return existing
         }
         if (existing != null) {
             lru.remove(key)
@@ -219,19 +244,26 @@ internal class BergamotTranslationEngine(
                 trgVocabPath = resolved.trgVocabPath,
                 lexPath = resolved.lexPath,
             )
-        health?.markLoadStarted()
-        val handle = runtime.createModel(yaml)
-        check(handle > 0L) { "Bergamot nativeCreateModel returned invalid handle for $key" }
-        health?.markLoadSucceeded()
-        lru[key] = CachedModel(handle, resolved)
-        return handle
+        health?.markNativeCriticalStarted()
+        val handle =
+            try {
+                runtime.createModel(yaml).also { created ->
+                    check(created > 0L) {
+                        "Bergamot nativeCreateModel returned invalid handle for $key"
+                    }
+                }
+            } finally {
+                health?.clearNativeCriticalInFlight()
+            }
+        return CachedModel(handle, resolved).also { lru[key] = it }
     }
 
-    private fun translateGuardedLocked(handle: Long, text: String): String {
+    private suspend fun translateGuardedLocked(cached: CachedModel, text: String): String {
         val masked = BergamotTextGuard.maskLiterals(text)
         val segments = BergamotTextGuard.splitPreservingLayout(masked.masked, masked.placeholders)
         val translatedCores = segments.map { seg ->
-            if (!seg.needsTranslation) seg.core else translateRawLocked(handle, seg.core)
+            currentCoroutineContext().ensureActive()
+            if (!seg.needsTranslation) seg.core else translateRawLocked(cached, seg.core)
         }
         val reassembled = BergamotTextGuard.reassemble(segments, translatedCores)
         val restored = BergamotTextGuard.restoreLiterals(reassembled, masked.placeholders)
@@ -241,20 +273,42 @@ internal class BergamotTranslationEngine(
         // line-by-line unmasked so Bergamot-only languages never fail or drop user text.
         val unmaskedSegments = BergamotTextGuard.splitPreservingLayout(text, emptyList())
         val unmaskedCores = unmaskedSegments.map { seg ->
-            if (!seg.needsTranslation) seg.core else translateRawLocked(handle, seg.core)
+            currentCoroutineContext().ensureActive()
+            if (!seg.needsTranslation) seg.core else translateRawLocked(cached, seg.core)
         }
         return BergamotTextGuard.reassemble(unmaskedSegments, unmaskedCores)
     }
 
-    private fun translateRawLocked(handle: Long, text: String): String {
+    private fun translateRawLocked(cached: CachedModel, text: String): String {
+        val payload = text.toByteArray(Charsets.UTF_8)
+        if (!cached.backendVerified) {
+            // Marian initializes ExpressionGraph, weight transposition, and SIMD kernels lazily on
+            // the first translateBatch() call; guard that first call with the crash sentinel.
+            health?.markNativeCriticalStarted()
+            var succeeded = false
+            try {
+                val outBytes =
+                    runtime.translate(cached.handle, payload)
+                        ?: error("Bergamot nativeTranslate returned null")
+                cached.backendVerified = true
+                succeeded = true
+                health?.markNativeCriticalSucceeded()
+                return outBytes.toString(Charsets.UTF_8)
+            } finally {
+                if (!succeeded) {
+                    health?.clearNativeCriticalInFlight()
+                }
+            }
+        }
         val outBytes =
-            runtime.translate(handle, text.toByteArray(Charsets.UTF_8))
+            runtime.translate(cached.handle, payload)
                 ?: error("Bergamot nativeTranslate returned null")
         return outBytes.toString(Charsets.UTF_8)
     }
 
     companion object {
         const val DEFAULT_MAX_LOADED_MODELS = 2
+        const val MAX_INPUT_CHARS = 65_536
     }
 }
 

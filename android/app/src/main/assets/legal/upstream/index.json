@@ -147,6 +147,83 @@
       "asset": "legal/upstream/simd-utils-d0793d86-MIT.txt",
       "sha256": "dfaa54b4188ffa0e6298ce7ea27c865d12edcf73d742e2200ce9812db6268c0f",
       "bytes": 1322
+    },
+    {
+      "coordinate": "marian-3p:yaml-cpp:MIT",
+      "url": "https://github.com/mozilla/translations/blob/69c16b73f5e907466799d79e14b8df2241479c41/inference/marian-fork/src/3rd_party/yaml-cpp/LICENSE",
+      "asset": "legal/upstream/bergamot-yaml-cpp-MIT.txt",
+      "sha256": "aa6fcc27be034e41e21dd832f9175bfe694a48491d9e14ff0fa278e19ad14f1b",
+      "bytes": 1061
+    },
+    {
+      "coordinate": "marian-3p:spdlog:MIT",
+      "url": "https://github.com/mozilla/translations/blob/69c16b73f5e907466799d79e14b8df2241479c41/inference/marian-fork/src/3rd_party/spdlog/LICENSE",
+      "asset": "legal/upstream/bergamot-spdlog-MIT.txt",
+      "sha256": "9eb46fbd9cbdb0793e496ab744aa2e290b4e39825a2da5cba3ba6fa36bb25683",
+      "bytes": 1120
+    },
+    {
+      "coordinate": "marian-3p:pathie-cpp:BSD-2-Clause",
+      "url": "https://github.com/mozilla/translations/blob/69c16b73f5e907466799d79e14b8df2241479c41/inference/marian-fork/src/3rd_party/pathie-cpp/LICENSE",
+      "asset": "legal/upstream/bergamot-pathie-cpp-LICENSE.txt",
+      "sha256": "8515fc938185ff3edb2c38b60b3a2f4a92b93644502de2b73fc32d54077e2a61",
+      "bytes": 1289
+    },
+    {
+      "coordinate": "marian-3p:CLI11:BSD-3-Clause",
+      "url": "https://github.com/mozilla/translations/blob/69c16b73f5e907466799d79e14b8df2241479c41/inference/marian-fork/src/3rd_party/CLI/LICENSE",
+      "asset": "legal/upstream/bergamot-cli11-BSD-3-Clause.txt",
+      "sha256": "82b1de8bd2cbd894dc9ef05854e9d8c010d0ae9f6f2dc41370bac498f9bebc7d",
+      "bytes": 1587
+    },
+    {
+      "coordinate": "marian-3p:cnpy:MIT",
+      "url": "https://github.com/mozilla/translations/blob/69c16b73f5e907466799d79e14b8df2241479c41/inference/marian-fork/src/3rd_party/cnpy/LICENSE",
+      "asset": "legal/upstream/bergamot-cnpy-MIT.txt",
+      "sha256": "1ff6fa94ad29d941ceb3bdd5ebfb260ddba4c3e962c50fb7a66c899e769de1ff",
+      "bytes": 1073
+    },
+    {
+      "coordinate": "marian-3p:phf:MIT",
+      "url": "https://github.com/mozilla/translations/blob/69c16b73f5e907466799d79e14b8df2241479c41/inference/marian-fork/src/3rd_party/phf/LICENSE",
+      "asset": "legal/upstream/bergamot-phf-MIT.txt",
+      "sha256": "3f9e948dcc51aab1299dc37a53f9218bf0414c7ea24ee38e310269f74e2eef72",
+      "bytes": 1063
+    },
+    {
+      "coordinate": "marian-3p:mio:MIT",
+      "url": "https://github.com/mozilla/translations/blob/69c16b73f5e907466799d79e14b8df2241479c41/inference/marian-fork/src/3rd_party/mio/LICENSE",
+      "asset": "legal/upstream/bergamot-mio-MIT.txt",
+      "sha256": "1a0fe0714e5fc17741dd880bddf445c4b3c579868df1f198f652129a9fa7c3cc",
+      "bytes": 1086
+    },
+    {
+      "coordinate": "sentencepiece-3p:protobuf-lite:BSD-3-Clause",
+      "url": "https://github.com/browsermt/sentencepiece/blob/ae41b7740d7006596bb9257e83340b2620db9d00/third_party/protobuf-lite/LICENSE",
+      "asset": "legal/upstream/bergamot-protobuf-lite-BSD-3-Clause.txt",
+      "sha256": "6e5e117324afd944dcf67f36cf329843bc1a92229a8cd9bb573d7a83130fea7d",
+      "bytes": 1732
+    },
+    {
+      "coordinate": "sentencepiece-3p:darts_clone:BSD-2-Clause",
+      "url": "https://github.com/browsermt/sentencepiece/blob/ae41b7740d7006596bb9257e83340b2620db9d00/third_party/darts_clone/LICENSE",
+      "asset": "legal/upstream/bergamot-darts-clone-BSD-2-Clause.txt",
+      "sha256": "155f59997298ee336602c49f9c1110f268ac394ca2197eb02647a3555935ad52",
+      "bytes": 1481
+    },
+    {
+      "coordinate": "sentencepiece-3p:esaxx:MIT",
+      "url": "https://github.com/browsermt/sentencepiece/blob/ae41b7740d7006596bb9257e83340b2620db9d00/third_party/esaxx/LICENSE",
+      "asset": "legal/upstream/bergamot-esaxx-MIT.txt",
+      "sha256": "7c28553d1d3312d65fe309f76a22ebaf33a3d76c8c1e3b98a88ee4654ecb53db",
+      "bytes": 1112
+    },
+    {
+      "coordinate": "ruy-3p:clog:BSD-2-Clause",
+      "url": "https://github.com/pytorch/cpuinfo/blob/5916273f79a21551890fd3d56fc5375a78d1598d/deps/clog/LICENSE",
+      "asset": "legal/upstream/bergamot-clog-BSD-2-Clause.txt",
+      "sha256": "68a14c3e79add023eecd83d611e73f05b8bf1d16852efeb7eb4033a96736da9e",
+      "bytes": 1384
     }
   ]
 }

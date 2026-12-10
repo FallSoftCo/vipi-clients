@@ -272,22 +272,26 @@ object BergamotTextGuard {
     private val URL_REGEX = Regex("https?://[\\x21\\x23-\\x26\\x28-\\x3B\\x3D\\x3F-\\x7E]+")
     private val HANDLE_REGEX = Regex("(?<![A-Za-z0-9_])@[A-Za-z0-9_]+")
     private val TRAILING_URL_PUNCT = setOf('.', ',', '!', '?', ';', ':', ')', ']', '}')
+    private val EXISTING_TOKEN_REGEX = Regex("V(?:COD|URL|USR)\\d+V", RegexOption.IGNORE_CASE)
     private val TOKEN_PARTS_REGEX = Regex("^([A-Z]+)(\\d+)([A-Z]+)$")
 
     fun maskLiterals(text: String): MaskedText {
         val placeholders = mutableListOf<MaskedPlaceholder>()
-        val usedTokens = mutableSetOf<String>()
+        val usedTokens =
+            EXISTING_TOKEN_REGEX.findAll(text).mapTo(mutableSetOf()) { it.value.uppercase() }
+        val nextIndexByPrefix = HashMap<String, Int>(4)
 
         fun allocate(prefix: String, original: String): String {
-            var idx = 0
+            var idx = nextIndexByPrefix[prefix] ?: 0
             while (true) {
                 val candidate = "$prefix${idx}V"
-                if (candidate !in usedTokens && !text.contains(candidate, ignoreCase = true)) {
+                idx++
+                if (candidate !in usedTokens) {
+                    nextIndexByPrefix[prefix] = idx
                     usedTokens += candidate
                     placeholders += MaskedPlaceholder(candidate, original)
                     return candidate
                 }
-                idx++
             }
         }
 
@@ -415,30 +419,41 @@ object BergamotTextGuard {
         core: String,
         placeholders: List<MaskedPlaceholder>,
     ): Boolean {
-        var stripped = core
-        for (p in placeholders) {
-            stripped = stripped.replace(p.token, " ")
+        if (placeholders.isEmpty() || !core.contains('V')) {
+            return MessageSegmentation.containsAnyLetter(core)
         }
+        val tokenSet = placeholders.mapTo(HashSet(placeholders.size)) { it.token }
+        val stripped =
+            EXISTING_TOKEN_REGEX.replace(core) { match ->
+                if (match.value in tokenSet) " " else match.value
+            }
         return MessageSegmentation.containsAnyLetter(stripped)
     }
 
     private fun splitTrailingUrlPunctuation(raw: String): Pair<String, String> {
+        var openParens = 0
+        var closeParens = 0
+        var openBrackets = 0
+        var closeBrackets = 0
+        for (i in 0 until raw.length) {
+            when (raw[i]) {
+                '(' -> openParens++
+                ')' -> closeParens++
+                '[' -> openBrackets++
+                ']' -> closeBrackets++
+            }
+        }
         var end = raw.length
         while (end > 0 && raw[end - 1] in TRAILING_URL_PUNCT) {
-            val ch = raw[end - 1]
-            if (
-                ch == ')' &&
-                    raw.substring(0, end).count { it == '(' } >=
-                        raw.substring(0, end).count { it == ')' }
-            ) {
-                break
-            }
-            if (
-                ch == ']' &&
-                    raw.substring(0, end).count { it == '[' } >=
-                        raw.substring(0, end).count { it == ']' }
-            ) {
-                break
+            when (raw[end - 1]) {
+                ')' -> {
+                    if (openParens >= closeParens) break
+                    closeParens--
+                }
+                ']' -> {
+                    if (openBrackets >= closeBrackets) break
+                    closeBrackets--
+                }
             }
             end--
         }

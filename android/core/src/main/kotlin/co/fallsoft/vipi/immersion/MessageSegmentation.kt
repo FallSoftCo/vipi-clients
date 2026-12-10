@@ -24,6 +24,7 @@ enum class ScriptFamily {
     BENGALI,
     GUJARATI,
     KANNADA,
+    MALAYALAM,
     TAMIL,
     TELUGU,
     GREEK,
@@ -58,9 +59,11 @@ object MessageSegmentation {
         setOf(
             "af",
             "ar",
+            "az",
             "be",
             "bg",
             "bn",
+            "bs",
             "ca",
             "cs",
             "cy",
@@ -71,6 +74,7 @@ object MessageSegmentation {
             "eo",
             "es",
             "et",
+            "eu",
             "fa",
             "fi",
             "fr",
@@ -92,6 +96,7 @@ object MessageSegmentation {
             "lt",
             "lv",
             "mk",
+            "ml",
             "mr",
             "ms",
             "mt",
@@ -104,6 +109,7 @@ object MessageSegmentation {
             "sk",
             "sl",
             "sq",
+            "sr",
             "sv",
             "sw",
             "ta",
@@ -111,6 +117,7 @@ object MessageSegmentation {
             "th",
             "tl",
             "tr",
+            "ug",
             "uk",
             "ur",
             "vi",
@@ -142,6 +149,7 @@ object MessageSegmentation {
             in 0x0B80..0x0BFF -> ScriptFamily.TAMIL
             in 0x0C00..0x0C7F -> ScriptFamily.TELUGU
             in 0x0C80..0x0CFF -> ScriptFamily.KANNADA
+            in 0x0D00..0x0D7F -> ScriptFamily.MALAYALAM
             in 0x0E00..0x0E7F -> ScriptFamily.THAI
             in 0x10A0..0x10FF,
             in 0x2D00..0x2D2F -> ScriptFamily.GEORGIAN
@@ -166,17 +174,20 @@ object MessageSegmentation {
         when (canonicalLanguageTag(language)) {
             "ar",
             "fa",
+            "ug",
             "ur" -> ScriptFamily.ARABIC
             "ru",
             "uk",
             "bg",
             "be",
-            "mk" -> ScriptFamily.CYRILLIC
+            "mk",
+            "sr" -> ScriptFamily.CYRILLIC
             "hi",
             "mr" -> ScriptFamily.DEVANAGARI
             "bn" -> ScriptFamily.BENGALI
             "gu" -> ScriptFamily.GUJARATI
             "kn" -> ScriptFamily.KANNADA
+            "ml" -> ScriptFamily.MALAYALAM
             "ta" -> ScriptFamily.TAMIL
             "te" -> ScriptFamily.TELUGU
             "el" -> ScriptFamily.GREEK

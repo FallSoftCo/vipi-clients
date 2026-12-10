@@ -338,7 +338,11 @@ internal suspend fun missingTranslationModels(
     requiredLanguages: Set<String>,
     context: Context? = BergamotRuntimeContext.appContext,
 ): List<String> {
-    val needed = requiredLanguages.filter { it in translationCodes && it != "en" }.distinct()
+    val needed =
+        requiredLanguages
+            .map(::canonicalLanguageTag)
+            .filter { it in translationCodes && it != "en" }
+            .distinct()
     if (needed.isEmpty()) return emptyList()
     val bergamotInstalled =
         BergamotEnginePool.defaultOrNull(context)?.installedLanguages(needed).orEmpty()

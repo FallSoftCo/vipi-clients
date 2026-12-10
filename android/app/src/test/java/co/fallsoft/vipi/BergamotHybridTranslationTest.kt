@@ -94,16 +94,25 @@ class BergamotHybridTranslationTest {
 
     private class FakeHealthStore(var demoted: Boolean = false) : BergamotHealthStore {
         var starts = 0
+        var clears = 0
         var successes = 0
+        var inFlight = false
 
         override fun isDemoted(): Boolean = demoted
 
-        override fun markLoadStarted() {
+        override fun markNativeCriticalStarted() {
             starts++
+            inFlight = true
         }
 
-        override fun markLoadSucceeded() {
+        override fun clearNativeCriticalInFlight() {
+            clears++
+            inFlight = false
+        }
+
+        override fun markNativeCriticalSucceeded() {
             successes++
+            inFlight = false
         }
     }
 
@@ -228,8 +237,12 @@ class BergamotHybridTranslationTest {
         hybrid.translate("Four", "en", "de")
         assertEquals(2, bergamot.loadedModelCountForTest())
         assertEquals(listOf(2L), runtime.destroyedHandles)
-        assertEquals(3, health.starts)
+        // Each of the 3 models guards createModel + first translate (2 starts per model), while the
+        // steady-state 2nd call to fr does not re-arm the sentinel.
+        assertEquals(6, health.starts)
+        assertEquals(3, health.clears)
         assertEquals(3, health.successes)
+        assertFalse(health.inFlight)
 
         // Health demotion routes seamlessly to ML Kit fallback.
         health.demoted = true
@@ -238,6 +251,34 @@ class BergamotHybridTranslationTest {
         bergamot.evictAll()
         assertEquals(0, bergamot.loadedModelCountForTest())
         assertTrue(runtime.liveHandles.isEmpty())
+    }
+
+    @Test
+    fun recoverableNativeExceptionsClearCrashSentinelInFlightWithoutFalseStrike() = runBlocking {
+        val repo = FakePackRepo(mutableSetOf("fr"))
+        val health = FakeHealthStore()
+        val failingRuntime =
+            object : BergamotNativeRuntime {
+                override fun isSupported(): Boolean = true
+
+                override fun createModel(configYaml: String): Long = 1L
+
+                override fun translate(handle: Long, text: ByteArray): ByteArray {
+                    throw RuntimeException("Simulated corrupt model weight failure")
+                }
+
+                override fun destroyModel(handle: Long) = Unit
+            }
+        val bergamot = BergamotTranslationEngine(repo, failingRuntime, health)
+        try {
+            bergamot.translateLeg("Hello", "en", "fr")
+            fail("Expected RuntimeException from failing runtime")
+        } catch (_: RuntimeException) {
+            // Expected.
+        }
+        assertFalse("Normal thrown exception must clear in_flight flag", health.inFlight)
+        assertEquals(0, health.successes)
+        assertEquals(2, health.clears)
     }
 
     @Test

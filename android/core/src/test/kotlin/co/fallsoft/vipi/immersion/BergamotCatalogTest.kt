@@ -233,4 +233,46 @@ class BergamotCatalogTest {
         assertNull(BergamotTextGuard.restoreLiterals("Run nothing", masked.placeholders))
         assertNull(BergamotTextGuard.restoreLiterals("Run VCOD0V VCOD0V", masked.placeholders))
     }
+
+    @Test
+    fun textGuardHandlesAdversarial65KbInputsInLinearTime() {
+        val parensUrl = "https://vipi.app" + ")".repeat(65_000)
+        val start = System.nanoTime()
+        val masked = BergamotTextGuard.maskLiterals(parensUrl)
+        val elapsedMs = (System.nanoTime() - start) / 1_000_000L
+        assertEquals(1, masked.placeholders.size)
+        assertEquals("https://vipi.app", masked.placeholders[0].original)
+        assertTrue(
+            "Expected linear-time masking (< 2000 ms), took ${elapsedMs}ms",
+            elapsedMs < 2_000L,
+        )
+
+        val manyHandles = (1..2_000).joinToString(" ") { "@u$it" }
+        val maskedHandles = BergamotTextGuard.maskLiterals(manyHandles)
+        assertEquals(2_000, maskedHandles.placeholders.size)
+        val segments =
+            BergamotTextGuard.splitPreservingLayout(
+                maskedHandles.masked,
+                maskedHandles.placeholders,
+            )
+        assertEquals(1, segments.size)
+        assertFalse(segments[0].needsTranslation)
+    }
+
+    @Test
+    fun messageSegmentationRecognizesAllSixBergamotOnlyLanguagesAndScripts() {
+        assertEquals(ScriptFamily.MALAYALAM, MessageSegmentation.primaryScript("ml"))
+        assertEquals(ScriptFamily.ARABIC, MessageSegmentation.primaryScript("ug"))
+        assertEquals(ScriptFamily.CYRILLIC, MessageSegmentation.primaryScript("sr"))
+        assertEquals(ScriptFamily.LATIN, MessageSegmentation.primaryScript("az"))
+        assertEquals(ScriptFamily.LATIN, MessageSegmentation.primaryScript("bs"))
+        assertEquals(ScriptFamily.LATIN, MessageSegmentation.primaryScript("eu"))
+
+        assertTrue(MessageSegmentation.hasDistinctScripts("en", "ml"))
+        assertTrue(MessageSegmentation.hasDistinctScripts("en", "ug"))
+        assertTrue(MessageSegmentation.hasDistinctScripts("en", "sr"))
+        assertTrue(MessageSegmentation.containsLetters("നാളെ കാപ്പി കുടിക്കാമോ?", "ml"))
+        assertTrue(MessageSegmentation.containsLetters("ئەتە قەھۋە ئىچەمدۇق؟", "ug"))
+        assertTrue(MessageSegmentation.containsLetters("Кафа сутра?", "sr"))
+    }
 }

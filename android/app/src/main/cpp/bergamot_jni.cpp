@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <cstring>
 #include <exception>
+#include <limits>
 #include <memory>
 #include <mutex>
 #include <string>
@@ -40,12 +41,16 @@ void throwJavaException(JNIEnv* env, const char* className, const char* message)
     }
     jclass cls = env->FindClass(className);
     if (!cls) {
+        env->ExceptionClear();
         cls = env->FindClass("java/lang/RuntimeException");
     }
     if (cls) {
         env->ThrowNew(cls, message ? message : "Native Bergamot error");
+        env->DeleteLocalRef(cls);
     }
 }
+
+constexpr jsize kMaxInputBytes = 1024 * 1024;
 
 #if defined(VIPI_BERGAMOT_ENABLED)
 
@@ -176,8 +181,9 @@ Java_co_fallsoft_vipi_immersion_BergamotNative_nativeTranslate(JNIEnv* env, jcla
     }
 
     const jsize inputSize = env->GetArrayLength(text);
-    if (inputSize < 0) {
-        throwJavaException(env, "java/lang/IllegalArgumentException", "Invalid input length");
+    if (inputSize < 0 || inputSize > kMaxInputBytes) {
+        throwJavaException(env, "java/lang/IllegalArgumentException",
+                           "Bergamot input exceeds allowed byte length");
         return nullptr;
     }
     if (inputSize == 0) {
@@ -216,13 +222,29 @@ Java_co_fallsoft_vipi_immersion_BergamotNative_nativeTranslate(JNIEnv* env, jcla
             responseOptions.HTML = false;
             std::vector<marian::bergamot::ResponseOptions> optionsList{responseOptions};
 
-            auto responses =
-                service.translateMultiple(slot->model, std::move(sources), optionsList);
-            if (!responses.empty()) {
-                translated = responses[0].getTranslatedText();
+            try {
+                auto responses =
+                    service.translateMultiple(slot->model, std::move(sources), optionsList);
+                if (!responses.empty()) {
+                    translated = responses[0].getTranslatedText();
+                }
+            } catch (...) {
+                // Drain leftover queued batches and reset the singleton BlockingService so a
+                // failed request cannot pin slot->model or leave dangling response callbacks in
+                // aggregateQueue_.
+                marian::bergamot::Batch discard;
+                while (slot->model->generateBatch(discard) > 0) {
+                }
+                gService.reset();
+                throw;
             }
         }
 
+        if (translated.size() > static_cast<size_t>(std::numeric_limits<jsize>::max())) {
+            throwJavaException(env, "java/lang/RuntimeException",
+                               "Bergamot translation output exceeds JNI array bounds");
+            return nullptr;
+        }
         const jsize outSize = static_cast<jsize>(translated.size());
         jbyteArray out = env->NewByteArray(outSize);
         if (!out) {
@@ -231,6 +253,10 @@ Java_co_fallsoft_vipi_immersion_BergamotNative_nativeTranslate(JNIEnv* env, jcla
         if (outSize > 0) {
             env->SetByteArrayRegion(out, 0, outSize,
                                     reinterpret_cast<const jbyte*>(translated.data()));
+            if (env->ExceptionCheck()) {
+                env->DeleteLocalRef(out);
+                return nullptr;
+            }
         }
         return out;
     } catch (const std::exception& e) {
