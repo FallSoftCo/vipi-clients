@@ -15,3 +15,7 @@
 }
 # ONNX Runtime Android JNI looks up classes and native entrypoints reflectively.
 -keep class ai.onnxruntime.** { *; }
+# Native Bergamot JNI looks up BergamotNative entrypoints by exact name and signature.
+-keep class co.fallsoft.vipi.immersion.BergamotNative {
+    native <methods>;
+}
