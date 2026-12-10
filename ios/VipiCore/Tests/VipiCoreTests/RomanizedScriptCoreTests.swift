@@ -143,5 +143,47 @@ final class RomanizedScriptCoreTests: XCTestCase {
                 isolatedWordTranslation: "yesterday",
                 fullSentenceTranslation: "Come tomorrow",
                 targetLanguage: "en"))
+        // Native shallow-mode Gate 3 echo-guard and polysemy rejection
+        XCTAssertFalse(
+            TranslationIntegrityGuard.shouldEnforceContextAttestation(
+                sourceSentence: "Hello world",
+                fullSentenceTranslation: nil))
+        XCTAssertFalse(
+            TranslationIntegrityGuard.shouldEnforceContextAttestation(
+                sourceSentence: "Hello world",
+                fullSentenceTranslation: "   "))
+        XCTAssertFalse(
+            TranslationIntegrityGuard.shouldEnforceContextAttestation(
+                sourceSentence: "Hello world",
+                fullSentenceTranslation: "hello world"))
+        XCTAssertTrue(
+            TranslationIntegrityGuard.shouldEnforceContextAttestation(
+                sourceSentence: "I need to make the prompt more obvious",
+                fullSentenceTranslation: "Je dois rendre l'invite plus évidente"))
+        XCTAssertFalse(
+            TranslationIntegrityGuard.isContextuallyAttested(
+                isolatedWordTranslation: "rapide",
+                fullSentenceTranslation: "Je dois rendre l'invite plus évidente",
+                targetLanguage: "fr"))
+        XCTAssertTrue(
+            TranslationIntegrityGuard.isContextuallyAttested(
+                isolatedWordTranslation: "invite",
+                fullSentenceTranslation: "Je dois rendre l'invite plus évidente",
+                targetLanguage: "fr"))
+        XCTAssertTrue(
+            TranslationIntegrityGuard.isContextuallyAttested(
+                isolatedWordTranslation: "évident",
+                fullSentenceTranslation: "Je dois rendre l'invite plus évidente",
+                targetLanguage: "fr"))
+        XCTAssertFalse(
+            TranslationIntegrityGuard.isContextuallyAttested(
+                isolatedWordTranslation: "banco",
+                fullSentenceTranslation: "Caminamos por la orilla del río",
+                targetLanguage: "es"))
+        XCTAssertTrue(
+            TranslationIntegrityGuard.isContextuallyAttested(
+                isolatedWordTranslation: "orilla",
+                fullSentenceTranslation: "Caminamos por la orilla del río",
+                targetLanguage: "es"))
     }
 }

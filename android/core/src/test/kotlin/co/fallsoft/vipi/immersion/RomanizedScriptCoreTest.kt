@@ -147,5 +147,52 @@ class RomanizedScriptCoreTest {
         assertFalse(
             TranslationIntegrityGuard.isContextuallyAttested("yesterday", "Come tomorrow", "en")
         )
+        // Native shallow-mode Gate 3 polysemy & echo-guard checks
+        assertFalse(TranslationIntegrityGuard.shouldEnforceContextAttestation("Hello world", null))
+        assertFalse(TranslationIntegrityGuard.shouldEnforceContextAttestation("Hello world", "   "))
+        assertFalse(
+            TranslationIntegrityGuard.shouldEnforceContextAttestation("Hello world", "hello world")
+        )
+        assertTrue(
+            TranslationIntegrityGuard.shouldEnforceContextAttestation(
+                "I need to make the prompt more obvious",
+                "Je dois rendre l'invite plus évidente",
+            )
+        )
+        assertFalse(
+            TranslationIntegrityGuard.isContextuallyAttested(
+                "rapide",
+                "Je dois rendre l'invite plus évidente",
+                "fr",
+            )
+        )
+        assertTrue(
+            TranslationIntegrityGuard.isContextuallyAttested(
+                "invite",
+                "Je dois rendre l'invite plus évidente",
+                "fr",
+            )
+        )
+        assertTrue(
+            TranslationIntegrityGuard.isContextuallyAttested(
+                "évident",
+                "Je dois rendre l'invite plus évidente",
+                "fr",
+            )
+        )
+        assertFalse(
+            TranslationIntegrityGuard.isContextuallyAttested(
+                "banco",
+                "Caminamos por la orilla del río",
+                "es",
+            )
+        )
+        assertTrue(
+            TranslationIntegrityGuard.isContextuallyAttested(
+                "orilla",
+                "Caminamos por la orilla del río",
+                "es",
+            )
+        )
     }
 }

@@ -529,7 +529,10 @@ class IndependentAutoplayContractDeviceTest {
                 assertTrue(h.ids().isEmpty())
                 assertNull(h.speech.activeMessage)
             }
-            assertEquals(listOf(expectedRequest), h.provider.calls.map { it.first })
+            val expectedCalls =
+                if (mode == ImmersionMode.NEW_WORD) listOf("held model", expectedRequest)
+                else listOf(expectedRequest)
+            assertEquals(expectedCalls, h.provider.calls.map { it.first })
         } finally {
             gate.complete(Unit)
             onMain { h.close() }

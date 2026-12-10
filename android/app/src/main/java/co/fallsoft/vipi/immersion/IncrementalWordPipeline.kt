@@ -5,6 +5,7 @@ import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.withLock
@@ -391,7 +392,14 @@ private suspend fun ConversationTranslation.incrementalRomanizedMessage(
             for (offset in candidates.indices) {
                 val tok = candidates[(start + offset) % candidates.size]
                 val nativeKey = IncrementalWords.normalized(tok.nativeForm, input)
-                val translated = translateWithBoundedRetry(tok.nativeForm, input, target).trim()
+                val translated =
+                    translateWordInContextWithBoundedRetry(
+                            tok.nativeForm,
+                            normalized.normalizedText,
+                            input,
+                            target,
+                        )
+                        .trim()
                 currentCoroutineContext().ensureActive()
                 require(translated.toByteArray(Charsets.UTF_8).size <= 2_097_152) {
                     "Word equivalent exceeds record capacity"
@@ -493,34 +501,50 @@ private suspend fun ConversationTranslation.incrementalNativeTokens(
     var addition: IntroducedWord? = null
     // ICU supplies lexical boundaries, not POS. Randomize only the
     // unfamiliar, literal-safe distinct candidates; old plans bypass this.
+    val distinctTokenCount = tokens.distinctBy { it.key }.size
     val candidates = tokens.distinctBy { it.key }.filterNot { it.key in known }
-    val start =
-        if (candidates.isEmpty()) 0 else IncrementalWords.candidateStart(id, candidates.size)
-    for (offset in candidates.indices) {
-        if (!mayIntroduce) break
-        val token = candidates[(start + offset) % candidates.size]
-        if (!distinctScripts && candidates.size > 1) {
-            val wordHyps = possibleLanguages(token.text)
-            if (MessageSegmentation.matchesShortTarget(token.text, target, input, wordHyps)) {
-                continue
-            }
-        }
-        if (
-            (input != source || translator is LocalTranslation) &&
-                !translator.isReady(input, target)
-        ) {
-            missingInputLanguages = missingInputLanguages + input + target
-            if (input == source) preparationFailed = true
-            error("Required language models are not prepared; no download fallback")
-        }
-        publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
-        val translated = translateWithBoundedRetry(token.text, input, target).trim()
-        currentCoroutineContext().ensureActive()
-        require(translated.toByteArray(Charsets.UTF_8).size <= 2_097_152) {
-            "Word equivalent exceeds record capacity"
-        }
-        if (translated.isBlank() || IncrementalWords.normalized(translated, input) == token.key)
-            continue
+    val selected =
+        selectAttestedNativeCandidate(
+            id = id,
+            text = text,
+            target = target,
+            distinctTokenCount = distinctTokenCount,
+            candidates = candidates,
+            mayIntroduce = mayIntroduce,
+            shouldSkipCandidate = { token ->
+                !distinctScripts &&
+                    candidates.size > 1 &&
+                    MessageSegmentation.matchesShortTarget(
+                        token.text,
+                        target,
+                        input,
+                        possibleLanguages(token.text),
+                    )
+            },
+            ensureReady = {
+                if (
+                    (input != source || translator.requiresStrictPrimaryReadiness) &&
+                        !translator.isReady(input, target)
+                ) {
+                    missingInputLanguages = missingInputLanguages + input + target
+                    if (input == source) preparationFailed = true
+                    error("Required language models are not prepared; no download fallback")
+                }
+            },
+            onTranslating = {
+                publish(key, MessageTranslationState(MessageTranslationPhase.TRANSLATING))
+            },
+            translateFullSentence = {
+                val mixed = distinctScripts && MessageSegmentation.containsLetters(text, target)
+                translateForDirection(text, input, target, mixed)
+            },
+            translateWordInContext = { word ->
+                translateWordInContextWithBoundedRetry(word, text, input, target)
+            },
+            normalizeForInput = { IncrementalWords.normalized(it, input) },
+        )
+    if (selected != null) {
+        val (token, translated) = selected
         val guide = safeReading(translated)
         val allowUnvocalizedArabic =
             target == "ar" && !ArabicReadingGuard.isArabicVocalized(translated)
@@ -530,7 +554,6 @@ private suspend fun ConversationTranslation.incrementalNativeTokens(
         val word = IntroducedWord(input, target, token.key, translated, guide.text, readingPolicy)
         known[token.key] = word
         addition = word
-        break
     }
     val spans = tokens.mapNotNull { token ->
         known[token.key]?.let { word ->
@@ -568,4 +591,77 @@ private suspend fun ConversationTranslation.incrementalNativeTokens(
         "Required word reading unavailable"
     }
     return value to addition
+}
+
+internal data class NativeCandidateResult(
+    val token: IncrementalWords.Token,
+    val translated: String,
+)
+
+/**
+ * Evaluates unfamiliar native-script [candidates] with lazy Gate 3 dual-translation context
+ * attestation. Computes the full-sentence translation at most once (only when [mayIntroduce] is
+ * true, at least one candidate survives pre-checks, and [distinctTokenCount] >= 2).
+ */
+internal suspend fun selectAttestedNativeCandidate(
+    id: String,
+    text: String,
+    target: String,
+    distinctTokenCount: Int,
+    candidates: List<IncrementalWords.Token>,
+    mayIntroduce: Boolean,
+    shouldSkipCandidate: suspend (IncrementalWords.Token) -> Boolean = { false },
+    ensureReady: suspend () -> Unit = {},
+    onTranslating: () -> Unit = {},
+    translateFullSentence: suspend () -> String,
+    translateWordInContext: suspend (String) -> String,
+    normalizeForInput: (String) -> String,
+): NativeCandidateResult? {
+    if (!mayIntroduce || candidates.isEmpty()) return null
+    val start = IncrementalWords.candidateStart(id, candidates.size)
+    var fullSentenceComputed = false
+    var fullSentenceTarget: String? = null
+    for (offset in candidates.indices) {
+        val token = candidates[(start + offset) % candidates.size]
+        if (shouldSkipCandidate(token)) continue
+        ensureReady()
+        onTranslating()
+        if (!fullSentenceComputed && distinctTokenCount >= 2) {
+            fullSentenceComputed = true
+            fullSentenceTarget =
+                try {
+                    translateFullSentence().trim().takeIf {
+                        TranslationIntegrityGuard.shouldEnforceContextAttestation(text, it)
+                    }
+                } catch (_: TimeoutCancellationException) {
+                    currentCoroutineContext().ensureActive()
+                    null
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
+            currentCoroutineContext().ensureActive()
+        }
+        val translated = translateWordInContext(token.text).trim()
+        currentCoroutineContext().ensureActive()
+        require(translated.toByteArray(Charsets.UTF_8).size <= 2_097_152) {
+            "Word equivalent exceeds record capacity"
+        }
+        if (translated.isBlank() || normalizeForInput(translated) == token.key) continue
+        // Gate 3: Dual-Translation Context Attestation — reject wrong polysemous standalone senses
+        // (e.g., "prompt" -> "rapide" when the sentence translates it as "invite").
+        if (
+            fullSentenceTarget != null &&
+                !TranslationIntegrityGuard.isContextuallyAttested(
+                    translated,
+                    fullSentenceTarget,
+                    target,
+                )
+        ) {
+            continue
+        }
+        return NativeCandidateResult(token, translated)
+    }
+    return null
 }

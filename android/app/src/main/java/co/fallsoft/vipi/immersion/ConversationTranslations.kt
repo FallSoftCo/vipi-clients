@@ -157,7 +157,7 @@ internal class ConversationTranslations(
                         translationSource,
                         target,
                         FullMessageTranslationStore(store),
-                        translator = translationFactory?.invoke() ?: LocalTranslation(),
+                        translator = translationFactory?.invoke() ?: HybridLocalTranslation(),
                         mode = mode,
                     )
                     .also { translationOwners[target] = it }

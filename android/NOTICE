@@ -13,9 +13,10 @@ This client uses Signal Messenger LLC’s libsignal, version 0.105.0,
 under AGPL-3.0-only: https://github.com/signalapp/libsignal/tree/v0.105.0
 Vipi is an independent application and is not affiliated with Signal.
 
-On-device language identification and full-message translation use Google ML Kit.
-Its SDKs and platform-managed model preparation are governed by their respective
-terms; inference runs locally.
+On-device language identification and translation use Google ML Kit (including
+the ML Kit GenAI Prompt API via system AICore when locally available, with ML Kit
+Translate as universal offline fallback). Its SDKs and platform-managed model
+preparation are governed by their respective terms; inference runs locally.
 
 Offline Romanized (-Latn) script normalization incorporates:
 - AI4Bharat IndicXlit v1.0 (https://github.com/AI4Bharat/IndicXlit), MIT License,

@@ -289,4 +289,35 @@ extension ConversationImmersion {
         lastOutcome = .init(localTranslationCalls: providerCalls)
         return value
     }
+
+    func resolveContextSentenceForGate3(
+        identity: ImmersionRequestIdentity,
+        direction: TranslationPair,
+        active: UUID,
+        deadline: ContinuousClock.Instant
+    ) async throws -> String? {
+        let remaining = ContinuousClock.now.duration(to: deadline)
+        guard remaining > .zero else { throw ProviderError.timedOut }
+        do {
+            let translated = try await enqueue(
+                identity.text, pair: direction, epoch: active, timeout: remaining,
+                priority: visibleTranslations[identity] != nil
+            ).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard translated.utf8.count <= FullMessageBudget.recordBytes,
+                TranslationIntegrityGuard.shouldEnforceContextAttestation(
+                    sourceSentence: identity.text, fullSentenceTranslation: translated)
+            else {
+                return nil
+            }
+            return translated
+        } catch is CancellationError {
+            throw CancellationError()
+        } catch ProviderError.cancelled {
+            throw ProviderError.cancelled
+        } catch ProviderError.timedOut {
+            throw ProviderError.timedOut
+        } catch {
+            return nil
+        }
+    }
 }

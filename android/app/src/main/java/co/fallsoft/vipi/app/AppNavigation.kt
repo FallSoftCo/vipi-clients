@@ -5,8 +5,8 @@ import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.DeletionTransport
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.HybridLocalTranslation
 import co.fallsoft.vipi.immersion.LanguageTranslation
-import co.fallsoft.vipi.immersion.LocalTranslation
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import java.util.UUID
@@ -47,7 +47,7 @@ internal interface VipiWorkflowBoundary {
 
     fun deletionTransport(authentication: Authentication): DeletionTransport? = null
 
-    fun translationClient(): LanguageTranslation = LocalTranslation()
+    fun translationClient(): LanguageTranslation = HybridLocalTranslation()
 }
 
 internal fun VipiModel.navigateToScreen(requested: Screen) {

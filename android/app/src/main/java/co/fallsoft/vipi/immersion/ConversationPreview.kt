@@ -93,7 +93,7 @@ internal object OnboardingPreviewSource {
         context: Context,
         source: String,
         target: String,
-        translator: LanguageTranslation = LocalTranslation(),
+        translator: LanguageTranslation = HybridLocalTranslation(),
         mode: ImmersionMode = ImmersionMode.NEW_WORD,
     ): ConversationTranslation {
         require(source in greetings)

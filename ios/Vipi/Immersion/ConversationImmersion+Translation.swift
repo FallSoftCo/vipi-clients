@@ -580,8 +580,11 @@ extension ConversationImmersion {
                     }
                     return true
                 }
+            let distinctTokenCount = Set(tokens.map(\.key)).count
             let candidates = IncrementalWords.candidates(unknown, messageID: identity.messageID)
             var introduced: IntroducedWord?
+            var fullSentenceComputed = false
+            var fullSentenceTarget: String?
             for candidate in candidates {
                 let direction = TranslationPair(source: input, target: pair.target)
                 requiredPairs[identity] = direction
@@ -594,6 +597,13 @@ extension ConversationImmersion {
                     }
                     phases[identity] = available == .unsupported ? .unsupported : .needsDownload
                     return nil
+                }
+                if !fullSentenceComputed && distinctTokenCount >= 2 {
+                    fullSentenceComputed = true
+                    providerCalls += 1
+                    fullSentenceTarget = try await resolveContextSentenceForGate3(
+                        identity: identity, direction: direction, active: active, deadline: deadline)
+                    guard valid() else { return nil }
                 }
                 providerCalls += 1
                 let remaining = ContinuousClock.now.duration(to: deadline)
@@ -610,6 +620,14 @@ extension ConversationImmersion {
                 if target.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(
                     candidate.text.precomposedStringWithCanonicalMapping) != .orderedSame
                 {
+                    if let fullSentenceTarget,
+                        !TranslationIntegrityGuard.isContextuallyAttested(
+                            isolatedWordTranslation: target,
+                            fullSentenceTranslation: fullSentenceTarget,
+                            targetLanguage: pair.target)
+                    {
+                        continue
+                    }
                     let resolved = await readings.resolveDetailed(text: target, language: pair.target)
                     guard valid() else { return nil }
                     let state = FullSentenceReadings.state(

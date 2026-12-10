@@ -168,7 +168,10 @@ internal suspend fun ConversationTranslation.classifyGroups(
 
 internal suspend fun ConversationTranslation.ensureDirectionReady(input: String, out: String) {
     if (input == out) return
-    if ((input != source || translator is LocalTranslation) && !translator.isReady(input, out)) {
+    if (
+        (input != source || translator.requiresStrictPrimaryReadiness) &&
+            !translator.isReady(input, out)
+    ) {
         missingInputLanguages = missingInputLanguages + input + out
         if (input == source) preparationFailed = true
         error("Required language models are not prepared")
@@ -185,6 +188,27 @@ internal suspend fun ConversationTranslation.translateWithBoundedRetry(
     while (true) {
         try {
             return withTimeout(30_000L) { translator.translate(text, input, target) }
+        } catch (timeout: TimeoutCancellationException) {
+            if (attempt >= maxAttempts) throw timeout
+            attempt++
+            delay(if (attempt == 2) 250L else 1_000L)
+        }
+    }
+}
+
+internal suspend fun ConversationTranslation.translateWordInContextWithBoundedRetry(
+    word: String,
+    sentence: String,
+    input: String,
+    target: String,
+): String {
+    val maxAttempts = 3
+    var attempt = 1
+    while (true) {
+        try {
+            return withTimeout(30_000L) {
+                translator.translateWordInContext(word, sentence, input, target)
+            }
         } catch (timeout: TimeoutCancellationException) {
             if (attempt >= maxAttempts) throw timeout
             attempt++

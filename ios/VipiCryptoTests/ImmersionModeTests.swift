@@ -61,14 +61,14 @@ import VipiCore
         await owner.configure(pair: pair)
         let restored = await owner.translatedMessage(for: owner.identity(messageID: "one", text: "water bread"))
         XCTAssertEqual(restored, incremental)
-        XCTAssertEqual(calls.count, 2)
+        XCTAssertEqual(calls.count, 3)
         owner.close()
         let reopened = make()
         await reopened.configure(pair: pair, mode: .fullMessages)
         reopened.attachCache(vault)
         let cached = await reopened.translatedMessage(for: reopened.identity(messageID: "one", text: "water bread"))
         XCTAssertEqual(cached, whole)
-        XCTAssertEqual(calls.count, 2)
+        XCTAssertEqual(calls.count, 3)
         reopened.close()
     }
     func testReadyModeFacesAreImmediateAndNeverReactivateOldRequests() async throws {
@@ -189,7 +189,7 @@ import VipiCore
         await owner.configure(pair: pair)
         let restored = await owner.translatedMessage(for: owner.identity(messageID: "one", text: "water bread"))
         XCTAssertEqual(restored, first)
-        XCTAssertEqual(calls, 2)
+        XCTAssertEqual(calls, 3)
         owner.close()
         let vault = try store()
         var reply: CheckedContinuation<String, Never>?

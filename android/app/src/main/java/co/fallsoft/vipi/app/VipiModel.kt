@@ -19,10 +19,10 @@ import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.DownloadPair
+import co.fallsoft.vipi.immersion.HybridLocalTranslation
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageDownloadStore
 import co.fallsoft.vipi.immersion.LanguageTranslation
-import co.fallsoft.vipi.immersion.LocalTranslation
 import co.fallsoft.vipi.immersion.NativeLanguageDownloadStore
 import co.fallsoft.vipi.immersion.OnboardingDownloads
 import co.fallsoft.vipi.immersion.packNetworks
@@ -58,7 +58,7 @@ internal constructor(
     @JvmOverloads
     constructor(
         application: Application,
-        translator: LanguageTranslation = LocalTranslation(),
+        translator: LanguageTranslation = HybridLocalTranslation(),
     ) : this(application, translator, null)
 
     val authentication = Authentication(application)

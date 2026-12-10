@@ -38,7 +38,7 @@ import VipiCore
         var calls: [String] = []
         let value = await owner(vault) { text, _ in
             calls.append(text)
-            return ["water": "agua", "bread": "pan"][text] ?? "mapped"
+            return ["water": "agua", "bread": "pan", "water 🙂 bread": "agua 🙂 pan"][text] ?? "mapped"
         }
         defer { value.close() }
         let first = try await message(value, "one", "water, water!")
@@ -47,7 +47,7 @@ import VipiCore
         XCTAssertEqual(calls, ["water"])
         let second = try await message(value, "two", "water 🙂 bread")
         XCTAssertEqual(second.practiceText, "agua 🙂 pan")
-        XCTAssertEqual(calls, ["water", "bread"])
+        XCTAssertEqual(calls, ["water", "water 🙂 bread", "bread"])
         XCTAssertEqual(try vault.transaction { try vault.ids("introduced-word").count }, 2)
         XCTAssertEqual(second.practiceSpeech.map(\.text), ["agua", "pan"])
         XCTAssertTrue(second.practiceSpeech.allSatisfy { $0.language == "es" })
@@ -66,8 +66,9 @@ import VipiCore
         let b = Task { try await self.message(value, "two", "water bread") }
         let first = try await a.value, same = try await duplicate.value, second = try await b.value
         XCTAssertEqual(first, same)
-        XCTAssertEqual(calls.count, 2)
-        XCTAssertEqual(Set(calls), Set(["water", "bread"]))
+        let wordCalls = calls.filter { $0 != "water bread" }
+        XCTAssertEqual(wordCalls.count, 2)
+        XCTAssertEqual(Set(wordCalls), Set(["water", "bread"]))
         XCTAssertEqual(first.words?.count, 1)
         XCTAssertEqual(second.words?.count, 2)
     }
@@ -167,7 +168,7 @@ import VipiCore
         }
         defer { value.close() }
         let result = try await message(value, "fallback-1", "taxi bread")
-        XCTAssertEqual(calls, ["taxi", "bread"])
+        XCTAssertEqual(calls, ["taxi bread", "taxi", "bread"])
         XCTAssertEqual(result.practiceText, "taxi pan")
         XCTAssertEqual(try vault.transaction { try vault.ids("introduced-word").count }, 1)
     }
@@ -350,5 +351,52 @@ import VipiCore
         XCTAssertEqual(hola.practiceText, "Hola")
         XCTAssertEqual(hola.meaningText, "mean(Hola)")
         XCTAssertEqual(hola.practiceSpeech.map(\.text), ["Hola"])
+    }
+
+    func testGate3RejectsPolysemousMistranslationAndDegradesCleanlyOnStubs() async throws {
+        let vault = try store()
+        let sentence = "prompt obvious"
+        let tokens = IncrementalWords.tokens(sentence, language: "en")
+        let idPickingPromptFirst = try XCTUnwrap(
+            (0..<100).map { "gate3-ios-\($0)" }.first {
+                IncrementalWords.candidates(tokens, messageID: $0).first?.text == "prompt"
+            })
+        var calls: [String] = []
+        let value = await owner(vault, target: "fr") { text, _ in
+            calls.append(text)
+            switch text {
+            case sentence: return "l'invite évidente"
+            case "prompt": return "rapide"
+            case "obvious": return "évident"
+            default: return text
+            }
+        }
+        defer { value.close() }
+        let result = try await message(value, idPickingPromptFirst, sentence)
+        XCTAssertEqual(result.practiceText, "prompt évident")
+        XCTAssertEqual(result.words?.map(\.source), ["obvious"])
+        XCTAssertEqual(calls, [sentence, "prompt", "obvious"])
+        XCTAssertEqual(try vault.transaction { try vault.ids("introduced-word").count }, 1)
+
+        // When no candidate attests, abstain cleanly without poisoning vocabulary
+        let abstainVault = try store()
+        let abstainer = await owner(abstainVault, target: "fr") { text, _ in
+            text == sentence ? "l'invite évidente" : "rapide"
+        }
+        defer { abstainer.close() }
+        let abstained = try await message(abstainer, idPickingPromptFirst, sentence)
+        XCTAssertEqual(abstained.practiceText, sentence)
+        XCTAssertTrue(abstained.words?.isEmpty == true)
+        XCTAssertEqual(try abstainVault.transaction { try abstainVault.ids("introduced-word").count }, 0)
+
+        // Echoing or throwing full-sentence stub degrades cleanly without stalling progression
+        let echoVault = try store()
+        let echoOwner = await owner(echoVault, target: "fr") { text, _ in
+            text == sentence ? text : "rapide"
+        }
+        defer { echoOwner.close() }
+        let echoed = try await message(echoOwner, idPickingPromptFirst, sentence)
+        XCTAssertEqual(echoed.words?.map(\.source), ["prompt"])
+        XCTAssertEqual(echoed.words?.map(\.target), ["rapide"])
     }
 }
