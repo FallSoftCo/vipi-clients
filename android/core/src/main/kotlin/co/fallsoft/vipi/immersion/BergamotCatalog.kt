@@ -312,6 +312,9 @@ object BergamotTextGuard {
         placeholders: List<MaskedPlaceholder>,
     ): List<BergamotLineSegment> {
         val segments = mutableListOf<BergamotLineSegment>()
+        val tokenSet =
+            if (placeholders.isEmpty()) emptySet()
+            else placeholders.mapTo(HashSet(placeholders.size)) { it.token }
         var cursor = 0
         val n = maskedText.length
         while (cursor <= n) {
@@ -335,8 +338,7 @@ object BergamotTextGuard {
             val prefix = line.substring(0, lead)
             val core = line.substring(lead, trail)
             val suffix = line.substring(trail)
-            val needsTranslation =
-                core.isNotEmpty() && containsTranslatableLetter(core, placeholders)
+            val needsTranslation = core.isNotEmpty() && containsTranslatableLetter(core, tokenSet)
             segments +=
                 BergamotLineSegment(
                     prefixWhitespace = prefix,
@@ -366,17 +368,22 @@ object BergamotTextGuard {
 
     /**
      * Restores every placeholder in [placeholders] inside [text] via a single non-overlapping pass.
-     * Tries exact match first, then case-insensitive match, then whitespace-split SentencePiece
-     * fallback (`V COD 0 V`). Returns `null` if any placeholder is missing, duplicated, or
-     * overlaps.
+     * Indexes contiguous tokens in one O(N) pass (exact-case preferred, then case-insensitive),
+     * falling back to whitespace-split SentencePiece matching (`V COD 0 V`) only when missing.
+     * Returns `null` if any placeholder is missing, duplicated, or overlaps.
      */
     fun restoreLiterals(text: String, placeholders: List<MaskedPlaceholder>): String? {
         if (placeholders.isEmpty()) return text
+        val indexed = HashMap<String, MutableList<IntRange>>(placeholders.size)
+        for (match in EXISTING_TOKEN_REGEX.findAll(text)) {
+            indexed.getOrPut(match.value.uppercase()) { mutableListOf() }.add(match.range)
+        }
+
         data class Hit(val start: Int, val end: Int, val original: String)
         val hits = ArrayList<Hit>(placeholders.size)
 
         for (p in placeholders) {
-            val match = findUniqueOccurrence(text, p.token) ?: return null
+            val match = findUniqueOccurrence(text, p.token, indexed) ?: return null
             hits += Hit(match.first, match.last + 1, p.original)
         }
         hits.sortBy { it.start }
@@ -394,16 +401,18 @@ object BergamotTextGuard {
         return out.toString()
     }
 
-    private fun findUniqueOccurrence(text: String, token: String): IntRange? {
-        val exactFirst = text.indexOf(token)
-        if (exactFirst >= 0) {
-            val exactSecond = text.indexOf(token, exactFirst + token.length)
-            return if (exactSecond >= 0) null else exactFirst until (exactFirst + token.length)
-        }
-        val ciFirst = text.indexOf(token, ignoreCase = true)
-        if (ciFirst >= 0) {
-            val ciSecond = text.indexOf(token, ciFirst + token.length, ignoreCase = true)
-            return if (ciSecond >= 0) null else ciFirst until (ciFirst + token.length)
+    private fun findUniqueOccurrence(
+        text: String,
+        token: String,
+        indexed: Map<String, List<IntRange>>,
+    ): IntRange? {
+        val candidates = indexed[token.uppercase()]
+        if (candidates != null) {
+            if (candidates.size == 1) return candidates[0]
+            val exact = candidates.filter { range ->
+                text.regionMatches(range.first, token, 0, token.length)
+            }
+            return if (exact.size == 1) exact[0] else null
         }
         val parts = TOKEN_PARTS_REGEX.matchEntire(token) ?: return null
         val loose =
@@ -417,12 +426,11 @@ object BergamotTextGuard {
 
     private fun containsTranslatableLetter(
         core: String,
-        placeholders: List<MaskedPlaceholder>,
+        tokenSet: Set<String>,
     ): Boolean {
-        if (placeholders.isEmpty() || !core.contains('V')) {
+        if (tokenSet.isEmpty() || !core.contains('V')) {
             return MessageSegmentation.containsAnyLetter(core)
         }
-        val tokenSet = placeholders.mapTo(HashSet(placeholders.size)) { it.token }
         val stripped =
             EXISTING_TOKEN_REGEX.replace(core) { match ->
                 if (match.value in tokenSet) " " else match.value

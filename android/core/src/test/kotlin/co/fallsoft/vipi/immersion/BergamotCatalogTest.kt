@@ -247,16 +247,25 @@ class BergamotCatalogTest {
             elapsedMs < 2_000L,
         )
 
-        val manyHandles = (1..2_000).joinToString(" ") { "@u$it" }
+        val manyHandles = (1..16_000).joinToString("\n") { "@a" }
+        val multiStart = System.nanoTime()
         val maskedHandles = BergamotTextGuard.maskLiterals(manyHandles)
-        assertEquals(2_000, maskedHandles.placeholders.size)
+        assertEquals(16_000, maskedHandles.placeholders.size)
         val segments =
             BergamotTextGuard.splitPreservingLayout(
                 maskedHandles.masked,
                 maskedHandles.placeholders,
             )
-        assertEquals(1, segments.size)
-        assertFalse(segments[0].needsTranslation)
+        assertEquals(16_000, segments.size)
+        assertTrue(segments.none { it.needsTranslation })
+        val reassembled = BergamotTextGuard.reassemble(segments, segments.map { it.core })
+        val restored = BergamotTextGuard.restoreLiterals(reassembled, maskedHandles.placeholders)
+        val multiElapsedMs = (System.nanoTime() - multiStart) / 1_000_000L
+        assertEquals(manyHandles, restored)
+        assertTrue(
+            "Expected linear-time multi-line guard (< 2000 ms), took ${multiElapsedMs}ms",
+            multiElapsedMs < 2_000L,
+        )
     }
 
     @Test

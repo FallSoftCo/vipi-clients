@@ -291,8 +291,8 @@ internal class BergamotTranslationEngine(
                     runtime.translate(cached.handle, payload)
                         ?: error("Bergamot nativeTranslate returned null")
                 cached.backendVerified = true
-                succeeded = true
                 health?.markNativeCriticalSucceeded()
+                succeeded = true
                 return outBytes.toString(Charsets.UTF_8)
             } finally {
                 if (!succeeded) {
