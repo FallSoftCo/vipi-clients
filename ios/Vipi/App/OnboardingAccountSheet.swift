@@ -1,8 +1,11 @@
+import AuthenticationServices
 import SwiftUI
+import UIKit
 
-/// Shared signed-out account sheet with pre-sign-in Terms consent, direct OAuth
-/// provider handoffs (skipping the generic AuthKit chooser), and native in-app
-/// WorkOS Magic Auth (email + 6-digit code) with automatic browser fallback.
+/// Shared signed-out account sheet with pre-sign-in Terms consent, native Apple
+/// Sign in button + direct OAuth provider handoffs (skipping the generic AuthKit
+/// chooser), and native in-app WorkOS Magic Auth (email + 6-digit code) with
+/// automatic browser fallback.
 struct OnboardingAccountSheet: View {
     private enum Step { case chooser, email, code }
 
@@ -10,6 +13,7 @@ struct OnboardingAccountSheet: View {
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthenticationManager.self) private var authentication
     @Environment(\.dynamicTypeSize) private var typeSize
+    @Environment(\.colorScheme) private var colorScheme
     @State private var acceptedTerms = false
     @State private var step: Step = .chooser
     @State private var email = ""
@@ -78,11 +82,16 @@ struct OnboardingAccountSheet: View {
 
     private var chooserActions: some View {
         VStack(spacing: 12) {
-            PrimaryButton(title: "Continue with Apple", busy: authentication.busy) {
+            AppleSignInButton(
+                style: colorScheme == .dark ? .white : .black,
+                isEnabled: acceptedTerms && !authentication.busy
+            ) {
                 authentication.signIn(provider: .apple)
             }
+            .id(colorScheme)
+            .frame(maxWidth: .infinity)
+            .frame(height: typeSize.isAccessibilitySize ? 60 : 54)
             .disabled(!acceptedTerms || authentication.busy)
-            .accessibilityIdentifier("mambo-sign-in-apple")
 
             secondaryProviderButton(title: "Continue with Google", systemImage: "globe") {
                 authentication.signIn(provider: .google)
@@ -96,6 +105,12 @@ struct OnboardingAccountSheet: View {
             }
             .disabled(!acceptedTerms || authentication.busy)
             .accessibilityIdentifier("mambo-create-account")
+
+            if authentication.busy {
+                ProgressView()
+                    .frame(maxWidth: .infinity)
+                    .padding(.top, 4)
+            }
         }
     }
 
@@ -226,5 +241,50 @@ struct OnboardingAccountSheet: View {
                     .contentShape(Rectangle())
             }
         }.font(.subheadline)
+    }
+}
+
+/// Official Sign in with Apple control from AuthenticationServices so typography,
+/// localization, proportions, and high-contrast appearance match Apple HIG.
+private struct AppleSignInButton: UIViewRepresentable {
+    let style: ASAuthorizationAppleIDButton.Style
+    let isEnabled: Bool
+    let action: @MainActor () -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(action: action) }
+
+    func makeUIView(context: Context) -> ASAuthorizationAppleIDButton {
+        let button = ASAuthorizationAppleIDButton(type: .continue, style: style)
+        button.cornerRadius = 16
+        button.accessibilityIdentifier = "mambo-sign-in-apple"
+        button.addTarget(context.coordinator, action: #selector(Coordinator.tapped), for: .touchUpInside)
+        applyState(to: button, environmentEnabled: context.environment.isEnabled)
+        return button
+    }
+
+    func updateUIView(_ uiView: ASAuthorizationAppleIDButton, context: Context) {
+        context.coordinator.action = action
+        uiView.accessibilityIdentifier = "mambo-sign-in-apple"
+        applyState(to: uiView, environmentEnabled: context.environment.isEnabled)
+    }
+
+    func sizeThatFits(
+        _ proposal: ProposedViewSize, uiView: ASAuthorizationAppleIDButton, context: Context
+    ) -> CGSize? {
+        let width = proposal.width.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 280
+        let height = proposal.height.flatMap { $0.isFinite && $0 > 0 ? $0 : nil } ?? 54
+        return CGSize(width: width, height: height)
+    }
+
+    private func applyState(to button: ASAuthorizationAppleIDButton, environmentEnabled: Bool) {
+        let enabled = isEnabled && environmentEnabled
+        button.isEnabled = enabled
+        button.alpha = enabled ? 1.0 : 0.45
+    }
+
+    @MainActor final class Coordinator: NSObject {
+        var action: @MainActor () -> Void
+        init(action: @escaping @MainActor () -> Void) { self.action = action }
+        @objc func tapped() { action() }
     }
 }

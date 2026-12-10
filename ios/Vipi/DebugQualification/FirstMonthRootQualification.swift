@@ -29,6 +29,7 @@ import VipiCore
         var visibleReadRequests: Int?
         var polishBacklogSeeded: Bool?
         var pendingHash: String?, verifierHash: String?, callback: String?
+        var createdUsername: String?, createdDisplayName: String?
         var device: DeviceCredential?
         var acceptedIDs = Set<String>(), expiredIDs = Set<String>(), receipts = Set<String>()
         var inbox: [Data] = []
@@ -65,6 +66,9 @@ import VipiCore
     private(set) static var cleaned = false
     static let access = "synthetic-first-month-access-never-transmitted"
     static let refresh = "synthetic-first-month-refresh-never-transmitted"
+    static var siwaWithNameEnabled: Bool { ProcessInfo.processInfo.arguments.contains("-vipi-siwa-name-qa") }
+    static var siwaNilNameEnabled: Bool { ProcessInfo.processInfo.arguments.contains("-vipi-siwa-nil-name-qa") }
+    static var siwaEnabled: Bool { siwaWithNameEnabled || siwaNilNameEnabled }
 
     static func hash(_ data: Data) -> String {
         SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
@@ -114,7 +118,8 @@ import VipiCore
         }
         if let bytes = try KeychainStore.read(account: "profile-" + value.user) {
             let profile = try JSONDecoder().decode(ChatProfile.self, from: bytes)
-            guard profile.id == value.account, profile.username == "firstmonth_qa" else {
+            let expectedUsername = value.createdUsername ?? "firstmonth_qa"
+            guard profile.id == value.account, profile.username == expectedUsername else {
                 throw ServiceFailure(status: 0, code: "preserve_unknown_first_month_profile")
             }
         }
@@ -216,10 +221,13 @@ import VipiCore
                 throw CancellationError()
             }
             let pending = try JSONDecoder().decode(PendingSignIn.self, from: bytes)
+            let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
             guard pending.authority == .vipiStaging, pending.expectedUser == nil, pending.link == nil,
                 pending.sourceLink == nil,
-                URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "state" }
-                )?.value == pending.state
+                queryItems?.first(where: { $0.name == "state" })?.value == pending.state,
+                !Self.siwaEnabled
+                    || (pending.provider == .apple
+                        && queryItems?.first(where: { $0.name == "provider" })?.value == SignInProvider.apple.rawValue)
             else {
                 throw ServiceFailure(status: 0, code: "first_month_auth_boundary_changed")
             }
@@ -240,6 +248,16 @@ import VipiCore
             else { throw ServiceFailure(status: 0, code: "invalid_first_month_code") }
             self.ledger.exchanges += 1
             try self.save()
+            if Self.siwaWithNameEnabled {
+                return VipiSession(
+                    userID: self.ledger.user, accessToken: Self.access, refreshToken: Self.refresh,
+                    authority: authority, signInMethod: .apple, suggestedDisplayName: "Jane Doe")
+            }
+            if Self.siwaNilNameEnabled {
+                return VipiSession(
+                    userID: self.ledger.user, accessToken: Self.access, refreshToken: Self.refresh,
+                    authority: authority, signInMethod: .apple, suggestedDisplayName: nil)
+            }
             return VipiSession(
                 userID: self.ledger.user, accessToken: Self.access, refreshToken: Self.refresh, authority: authority)
         }
@@ -311,7 +329,14 @@ import VipiCore
             makeChat: { [self] authentication, user in
                 try Self.validate(ledger)
                 guard user == ledger.user, authentication.session?.userID == user else { throw CancellationError() }
-                let chat = try ChatSession(api: self, userID: user)
+                let chat = try ChatSession(
+                    api: self, userID: user,
+                    signInSeedProvider: { [weak authentication] in
+                        let session = authentication?.session?.userID == user ? authentication?.session : nil
+                        return SignInProfileSeed(
+                            method: session?.signInMethod,
+                            suggestedDisplayName: session?.suggestedDisplayName)
+                    })
                 chats.append(chat)
                 return chat
             })

@@ -1,5 +1,20 @@
 import Observation
 import UIKit
+import VipiCore
+
+struct SignInProfileSeed: Sendable, Equatable {
+    let method: SignInAuthMethod?
+    let suggestedDisplayName: String?
+
+    init(method: SignInAuthMethod? = nil, suggestedDisplayName: String? = nil) {
+        self.method = method
+        self.suggestedDisplayName = SignInProfilePolicy.sanitizeDisplayName(suggestedDisplayName)
+    }
+
+    var shouldAutoProvision: Bool {
+        SignInProfilePolicy.shouldAutoProvisionProfile(method: method)
+    }
+}
 
 struct ChatProfile: Codable, Identifiable, Hashable {
     let id: UUID
@@ -63,6 +78,9 @@ struct AuthenticatedChatProfile: Decodable {
     struct BlockStatus: Decodable { let blocked: Bool }
     let userID: String
     let api: any ChatTransport
+    private let signInSeedProvider: @MainActor () -> SignInProfileSeed
+    var signInSeed: SignInProfileSeed { signInSeedProvider() }
+    var suggestedDisplayName: String? { signInSeed.suggestedDisplayName }
     var advertisedMediaDevice: UUID?
     var advertisedChatDevice: UUID?
     var lastChatAdvertisement = Date.distantPast
@@ -134,11 +152,23 @@ struct AuthenticatedChatProfile: Decodable {
     var nameLookupAfter: [UUID: Date] = [:]
     var cacheKey: String { "profile-" + userID }
     convenience init(authentication: AuthenticationManager, userID: String) throws {
-        try self.init(api: ServiceClient(authentication: authentication, userID: userID), userID: userID)
+        try self.init(
+            api: ServiceClient(authentication: authentication, userID: userID), userID: userID,
+            signInSeedProvider: { [weak authentication] in
+                let session = authentication?.session?.userID == userID ? authentication?.session : nil
+                return SignInProfileSeed(
+                    method: session?.signInMethod,
+                    suggestedDisplayName: session?.suggestedDisplayName)
+            })
     }
-    init(api: any ChatTransport, userID: String, media: CiphertextTransport? = nil) throws {
+    init(
+        api: any ChatTransport, userID: String, media: CiphertextTransport? = nil,
+        signInSeed: SignInProfileSeed = SignInProfileSeed(),
+        signInSeedProvider: (@MainActor () -> SignInProfileSeed)? = nil
+    ) throws {
         self.userID = userID
         self.api = api
+        self.signInSeedProvider = signInSeedProvider ?? { signInSeed }
         mediaOverride = media
         if let data = try KeychainStore.read(account: cacheKey) {
             let value = try JSONDecoder().decode(ChatProfile.self, from: data)
@@ -149,10 +179,12 @@ struct AuthenticatedChatProfile: Decodable {
     /// Isolated transport qualification: no account/keychain/vault is opened.
     init(
         qualificationAPI: any ChatTransport, userID: String, ready: Bool = false, profile: ChatProfile? = nil,
-        vault: MessageVault? = nil
+        vault: MessageVault? = nil, signInSeed: SignInProfileSeed = SignInProfileSeed(),
+        signInSeedProvider: (@MainActor () -> SignInProfileSeed)? = nil
     ) {
         self.userID = userID
         self.api = qualificationAPI
+        self.signInSeedProvider = signInSeedProvider ?? { signInSeed }
         self.ready = ready
         self.profile = profile
         self.vault = vault

@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 extension ChatSession {
     func openGroups(_ vault: MessageVault, core: MessagingCore) throws {
@@ -111,10 +112,75 @@ extension ChatSession {
             try await provision()
         } catch let error as ServiceFailure where error.code == "profile_required" {
             closeGroups()
-            needsProfile = true
+            if signInSeed.shouldAutoProvision {
+                needsProfile = false
+                await autoProvisionAppleProfile()
+            } else {
+                needsProfile = true
+            }
         } catch is CancellationError {} catch { notice = Self.explanation(error) }
         busy = false
         if ready { await synchronize() }
+    }
+
+    /// Provisions a new profile automatically after Sign in with Apple using the
+    /// Apple-provided name (or a safe handle-derived fallback when Apple omits the
+    /// name) and an allowlisted generated handle, avoiding any mandatory post-SIWA
+    /// name or email form (App Store Guideline 4).
+    private func autoProvisionAppleProfile() async {
+        var username = HandleGenerator.generate()
+        var preferredName = signInSeed.suggestedDisplayName
+        for attempt in 0..<4 {
+            let displayName = SignInProfilePolicy.resolveAutomaticDisplayName(
+                preferredName: preferredName,
+                generatedUsername: username)
+            var profileSaved = false
+            do {
+                let value: AuthenticatedChatProfile = try await request(
+                    "PUT", "/v1/me",
+                    body: body([
+                        "username": username,
+                        "display_name": displayName
+                    ]))
+                profileSaved = true
+                try openAuthenticatedProfile(value)
+                authenticationRecovery.authenticated()
+                try await provision()
+                return
+            } catch is CancellationError {
+                return
+            } catch let failure as ServiceFailure
+                where !profileSaved && failure.status == 409 && failure.code == "profile_already_exists"
+            {
+                do {
+                    let existing: AuthenticatedChatProfile = try await request("GET", "/v1/me")
+                    try openAuthenticatedProfile(existing)
+                    authenticationRecovery.authenticated()
+                    try await provision()
+                } catch is CancellationError {} catch {
+                    notice = Self.explanation(error)
+                }
+                return
+            } catch let failure as ServiceFailure
+                where !profileSaved && attempt < 3
+                && (failure.code == "username_unavailable" || failure.code == "username_taken"
+                    || (failure.status == 409 && failure.code == "service_unavailable"))
+            {
+                username = HandleGenerator.generate(excluding: username)
+                continue
+            } catch let failure as ServiceFailure
+                where !profileSaved && attempt < 3 && preferredName != nil
+                && (failure.status == 422
+                    || failure.code == "invalid_display_name"
+                    || failure.code == "display_name_too_long")
+            {
+                preferredName = nil
+                continue
+            } catch {
+                notice = Self.explanation(error)
+                return
+            }
+        }
     }
     func clearProfileNotice() {
         notice = nil

@@ -289,13 +289,19 @@ struct ProfileSetupView: View {
     private static let nameServerCodes: Set<String> = ["invalid_display_name", "display_name_too_long"]
 
     let chat: ChatSession
-    @State private var name = ""
-    @State private var username = HandleGenerator.generate()
+    @State private var name: String
+    @State private var username: String
     @State private var nameBlurred = false
     @State private var usernameBlurred = false
     @State private var submittedUsername: String?
     @State private var showDelete = false
     @FocusState private var focusedField: Field?
+
+    init(chat: ChatSession) {
+        self.chat = chat
+        _name = State(initialValue: chat.suggestedDisplayName ?? "")
+        _username = State(initialValue: HandleGenerator.generate())
+    }
 
     private var nameValid: Bool {
         !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && name.count <= Self.maximumNameLength

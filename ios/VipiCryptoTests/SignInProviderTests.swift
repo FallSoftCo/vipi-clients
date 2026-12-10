@@ -1,3 +1,4 @@
+import VipiCore
 import XCTest
 @testable import Vipi
 
@@ -140,6 +141,32 @@ final class IdentityAuthorityTests: XCTestCase {
         XCTAssertTrue(session.isBound(to: .vipiProduction, subject: session.userID))
         XCTAssertFalse(session.isBound(to: .vipiStaging, subject: session.userID))
         XCTAssertFalse(session.isBound(to: .vipiProduction, subject: "user_other_fixture"))
+    }
+
+    func testSessionAndPendingPersistSignInMethodAndAppleDisplayNameSafely() throws {
+        let appleSession = VipiSession(
+            userID: "user_apple_fixture", accessToken: "synthetic-access", refreshToken: "synthetic-refresh",
+            authority: .fallsoftVipiProduction, signInMethod: .apple, suggestedDisplayName: "  Jane\nDoe ")
+        let encoded = try JSONEncoder().encode(appleSession)
+        let decoded = try JSONDecoder().decode(VipiSession.self, from: encoded)
+        XCTAssertEqual(decoded.signInMethod, .apple)
+        XCTAssertTrue(decoded.isAppleSignIn)
+        XCTAssertEqual(decoded.suggestedDisplayName, "Jane Doe")
+
+        let pending = PendingSignIn(
+            state: "synthetic-state", verifier: "synthetic-verifier",
+            createdAt: Date(timeIntervalSinceReferenceDate: 456), expectedUser: nil,
+            authority: .fallsoftVipiProduction, provider: .apple)
+        let restoredPending = try JSONDecoder().decode(PendingSignIn.self, from: JSONEncoder().encode(pending))
+        XCTAssertEqual(restoredPending.provider, .apple)
+
+        var future = oldSession
+        future["signInMethod"] = "FutureBiometricMethod"
+        future["suggestedDisplayName"] = "hidden@privaterelay.appleid.com"
+        let futureDecoded = try JSONDecoder().decode(VipiSession.self, from: data(future))
+        XCTAssertNil(futureDecoded.signInMethod)
+        XCTAssertFalse(futureDecoded.isAppleSignIn)
+        XCTAssertNil(futureDecoded.suggestedDisplayName)
     }
 }
 

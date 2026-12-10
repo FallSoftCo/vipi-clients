@@ -1,5 +1,6 @@
 #if DEBUG
 import Foundation
+import VipiCore
 
 extension FirstMonthRootQualification {
     var directoryFixtureEnabled: Bool {
@@ -52,8 +53,9 @@ extension FirstMonthRootQualification {
     }
     var profile: [String: Any] {
         var value: [String: Any] = [
-            "id": ledger.account.uuidString, "username": "firstmonth_qa",
-            "display_name": Self.marketingEnabled ? "Alex" : "First Month QA"
+            "id": ledger.account.uuidString,
+            "username": ledger.createdUsername ?? "firstmonth_qa",
+            "display_name": ledger.createdDisplayName ?? (Self.marketingEnabled ? "Alex" : "First Month QA")
         ]
         if directoryFixtureEnabled || Self.illustrationGroupsFixture { value["group_protocol_version"] = 1 }
         return value
@@ -130,11 +132,28 @@ extension FirstMonthRootQualification {
             guard ledger.profiles == 1 else { throw ServiceFailure(status: 404, code: "profile_required") }
             value = profile
         case ("PUT", "/v1/me"):
-            guard ledger.profiles == 0, input["username"] as? String == "firstmonth_qa",
-                input["display_name"] as? String == (Self.marketingEnabled ? "Alex" : "First Month QA")
-            else { throw ServiceFailure(status: 0, code: "unexpected_first_month_profile") }
-            ledger.profiles += 1
-            value = profile
+            if Self.siwaEnabled {
+                guard ledger.profiles == 0,
+                    let username = input["username"] as? String, HandleGenerator.isValid(username),
+                    let displayName = input["display_name"] as? String, !displayName.isEmpty,
+                    displayName.unicodeScalars.count <= SignInProfilePolicy.maximumDisplayNameScalars
+                else { throw ServiceFailure(status: 0, code: "unexpected_first_month_profile") }
+                if Self.siwaWithNameEnabled {
+                    guard displayName == "Jane Doe" else {
+                        throw ServiceFailure(status: 0, code: "unexpected_first_month_profile")
+                    }
+                }
+                ledger.createdUsername = username
+                ledger.createdDisplayName = displayName
+                ledger.profiles += 1
+                value = profile
+            } else {
+                guard ledger.profiles == 0, input["username"] as? String == "firstmonth_qa",
+                    input["display_name"] as? String == (Self.marketingEnabled ? "Alex" : "First Month QA")
+                else { throw ServiceFailure(status: 0, code: "unexpected_first_month_profile") }
+                ledger.profiles += 1
+                value = profile
+            }
         case ("POST", "/v1/devices"):
             guard ledger.registrations == 0, let raw = input["device_id"] as? String, let id = UUID(uuidString: raw),
                 let secret = input["secret"] as? String
@@ -142,6 +161,15 @@ extension FirstMonthRootQualification {
             ledger.device = DeviceCredential(id: id, secret: secret)
             ledger.registrations += 1
             value = ["id": id.uuidString, "active": true]
+        case ("PUT", "/v1/devices/chat-features"):
+            guard let device, device.id == ledger.device?.id, device.secret == ledger.device?.secret,
+                input["version"] as? Int == 1
+            else {
+                ledger.unexpected += 1
+                try save()
+                throw ServiceFailure(status: 0, code: "unexpected_chat_features")
+            }
+            value = ["version": 1, "device_id": device.id.uuidString]
         case ("GET", "/v1/keys"): value = ["revision": 1, "remaining": 20]
         case ("GET", "/v1/people/alex"), ("GET", "/v1/people/by-id/" + ledger.peer.uuidString.lowercased()):
             if path == "/v1/people/alex" {

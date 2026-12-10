@@ -503,12 +503,17 @@ extension FirstMonthRootTests {
             XCTAssertGreaterThanOrEqual(link.frame.width, minimumLegalTarget)
             XCTAssertGreaterThanOrEqual(link.frame.height, minimumLegalTarget)
         }
-        let signIn = app.buttons["mambo-sign-in-apple"]
+        let appleSignIn = app.buttons["mambo-sign-in-apple"]
+        reveal(appleSignIn)
+        XCTAssertFalse(appleSignIn.isEnabled, "Sign in must stay disabled until Terms are accepted")
+        let signIn = app.buttons["mambo-sign-in-google"]
         reveal(signIn)
         XCTAssertFalse(signIn.isEnabled, "Sign in must stay disabled until Terms are accepted")
         reveal(accountTerms, hit: CGVector(dx: 0.9, dy: 0.5))
         accountTerms.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         XCTAssertEqual(accountTerms.value as? String, "1")
+        reveal(appleSignIn)
+        XCTAssertTrue(appleSignIn.isEnabled && appleSignIn.isHittable)
         reveal(signIn)
         XCTAssertTrue(signIn.isEnabled && signIn.isHittable)
         signIn.tap()
