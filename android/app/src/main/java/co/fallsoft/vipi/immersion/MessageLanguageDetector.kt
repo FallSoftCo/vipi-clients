@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.immersion
 
-import com.google.mlkit.nl.translate.TranslateLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.currentCoroutineContext
@@ -54,7 +53,7 @@ internal suspend fun ConversationTranslation.classifyGroups(
     text: String,
     forcedInput: String?,
 ): List<ClassifiedSegmentGroup> {
-    val allowed = TranslateLanguage.getAllLanguages().toSet()
+    val allowed = translationCodes
     if (forcedInput != null) {
         if (
             RomanizedScriptShield.tierFor(forcedInput) != null &&

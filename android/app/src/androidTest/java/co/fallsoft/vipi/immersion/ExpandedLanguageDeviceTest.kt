@@ -3,10 +3,13 @@ package co.fallsoft.vipi
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.test.platform.app.InstrumentationRegistry
+import co.fallsoft.vipi.immersion.BergamotCatalog
+import co.fallsoft.vipi.immersion.BergamotNative
 import co.fallsoft.vipi.immersion.OnboardingPreviewSource
 import co.fallsoft.vipi.immersion.PracticeOptions
 import co.fallsoft.vipi.immersion.installedPracticeCode
 import co.fallsoft.vipi.immersion.installedPracticeVoices
+import co.fallsoft.vipi.immersion.mlKitTranslationCodes
 import co.fallsoft.vipi.immersion.restoredLanguagePair
 import co.fallsoft.vipi.immersion.translationCode
 import co.fallsoft.vipi.immersion.translationCodes
@@ -38,10 +41,13 @@ class ExpandedLanguageDeviceTest {
         assertEquals("no" to "tl", restoredLanguagePair("nb", "fil", "es-MX"))
         val bundled = BundledVoiceData.voices(context)
         val installed = withContext(Dispatchers.Main) { installedPracticeVoices(context) }
-        val held = setOf("he", "fa", "ur", "th")
-        val systemOnly = setOf("gl", "tl")
-        assertEquals(59, translationCodes.size)
-        assertEquals(translationCodes - systemOnly, bundled.keys)
+        val bergamotExtras =
+            if (BergamotNative.isAvailable) BergamotCatalog.BERGAMOT_ONLY_CODES else emptySet()
+        val held =
+            setOf("he", "fa", "ur", "th") + (bergamotExtras intersect setOf("ml", "sr", "ug"))
+        val systemOnly = setOf("gl", "tl") + (bergamotExtras intersect setOf("az", "bs", "eu"))
+        assertEquals(59 + bergamotExtras.size, translationCodes.size)
+        assertEquals(mlKitTranslationCodes - setOf("gl", "tl"), bundled.keys)
         assertEquals("cmn", bundled["zh"])
         assertEquals("nb", bundled["no"])
         assertEquals(
@@ -75,7 +81,10 @@ class ExpandedLanguageDeviceTest {
                 options.targets(source, saved).any { it.code == saved }
             )
         }
-        assertEquals(55, PracticeOptions(bundled.keys, systemOnly).targets(null, null).size)
+        assertEquals(
+            55 + (bergamotExtras intersect setOf("az", "bs", "eu")).size,
+            PracticeOptions(bundled.keys, systemOnly).targets(null, null).size,
+        )
         File(context.filesDir, "expanded-language-picker.json")
             .writeText(
                 JSONObject()

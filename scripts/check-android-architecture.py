@@ -195,6 +195,30 @@ def check_abi_and_jni_parity(errors: list[str]) -> None:
             "proguard-rules.pro missing keep rule for co.fallsoft.vipi.speech.SwahiliSpeech$Job"
         )
 
+    bergamot_kt = APP_MAIN_JAVA / "immersion/BergamotNative.kt"
+    bergamot_cpp = ANDROID_ROOT / "app/src/main/cpp/bergamot_jni.cpp"
+    b_kt_text = bergamot_kt.read_text(encoding="utf-8")
+    b_cpp_text = bergamot_cpp.read_text(encoding="utf-8")
+    b_pkg_m = re.search(r"^package\s+([\w.]+)\s*$", b_kt_text, re.MULTILINE)
+    if not b_pkg_m:
+        errors.append("BergamotNative.kt missing package declaration")
+    else:
+        b_prefix = "Java_" + b_pkg_m.group(1).replace(".", "_") + "_BergamotNative_"
+        b_externals = set(re.findall(r"\bexternal\s+fun\s+(\w+)\s*\(", b_kt_text))
+        b_expected = {f"{b_prefix}{name}" for name in b_externals}
+        b_actual = set(re.findall(r"\b(Java_co_fallsoft_vipi_\w+)\s*\(", b_cpp_text))
+        if not b_externals:
+            errors.append("No external fun declarations found in BergamotNative.kt")
+        if b_expected != b_actual:
+            errors.append(
+                f"JNI symbol mismatch between BergamotNative.kt and bergamot_jni.cpp: "
+                f"expected={sorted(b_expected)}, actual={sorted(b_actual)}"
+            )
+    if "co.fallsoft.vipi.immersion.BergamotNative" not in proguard_text:
+        errors.append(
+            "proguard-rules.pro missing keep rule for co.fallsoft.vipi.immersion.BergamotNative"
+        )
+
     manifest_text = manifest.read_text(encoding="utf-8")
     for required in (
         'android:name=".MainActivity"',

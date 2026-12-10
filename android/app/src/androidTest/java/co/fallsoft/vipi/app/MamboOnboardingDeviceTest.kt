@@ -10,6 +10,8 @@ import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.app.VIPI_HOME_URL
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.app.mamboShareMessage
+import co.fallsoft.vipi.immersion.BergamotCatalog
+import co.fallsoft.vipi.immersion.BergamotNative
 import co.fallsoft.vipi.immersion.CoffeeLesson
 import co.fallsoft.vipi.immersion.DownloadPair
 import co.fallsoft.vipi.immersion.ImmersionMode
@@ -265,7 +267,9 @@ class MamboOnboardingDeviceTest {
     @Test
     fun authoredLessonMatchesAllAvailablePairs() {
         val lesson = CoffeeLesson(InstrumentationRegistry.getInstrumentation().targetContext)
-        assertEquals(59, translationCodes.size)
+        val expectedCount =
+            59 + if (BergamotNative.isAvailable) BergamotCatalog.BERGAMOT_ONLY_CODES.size else 0
+        assertEquals(expectedCount, translationCodes.size)
         for (source in translationCodes) for (target in translationCodes - source) {
             val shallow = lesson.face(source, target, ImmersionMode.NEW_WORD)
             val deep = lesson.face(source, target, ImmersionMode.FULL_MESSAGES)

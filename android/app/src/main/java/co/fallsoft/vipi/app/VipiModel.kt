@@ -53,12 +53,14 @@ internal constructor(
     application: Application,
     private val translator: LanguageTranslation,
     private val workflow: VipiWorkflowBoundary?,
-    private val tourStore: () -> LanguageDownloadStore = { NativeLanguageDownloadStore() },
+    private val tourStore: () -> LanguageDownloadStore = {
+        NativeLanguageDownloadStore(application.applicationContext)
+    },
 ) : AndroidViewModel(application) {
     @JvmOverloads
     constructor(
         application: Application,
-        translator: LanguageTranslation = HybridLocalTranslation(),
+        translator: LanguageTranslation = HybridLocalTranslation(application.applicationContext),
     ) : this(application, translator, null)
 
     val authentication = Authentication(application)

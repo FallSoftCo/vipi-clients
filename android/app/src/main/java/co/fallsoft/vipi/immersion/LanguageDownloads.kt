@@ -6,7 +6,6 @@ import android.net.Network
 import android.net.NetworkCapabilities
 import androidx.compose.runtime.*
 import co.fallsoft.vipi.R
-import com.google.mlkit.common.model.DownloadConditions
 import com.google.mlkit.common.model.RemoteModelManager
 import com.google.mlkit.nl.languageid.LanguageIdentification
 import com.google.mlkit.nl.languageid.LanguageIdentificationOptions
@@ -37,31 +36,51 @@ internal interface LanguageDownloadStore : AutoCloseable {
     suspend fun remove(pair: DownloadPair)
 }
 
-internal class NativeLanguageDownloadStore : LanguageDownloadStore {
+internal class NativeLanguageDownloadStore(context: Context? = BergamotRuntimeContext.appContext) :
+    LanguageDownloadStore {
     private val manager = RemoteModelManager.getInstance()
     private val translator = LocalTranslation()
+    private val bergamot = BergamotEnginePool.defaultOrNull(context)
+    private val hybrid =
+        HybridLocalTranslation(fallback = translator, genAi = null, bergamot = bergamot)
 
     override suspend fun installed(pair: DownloadPair): Set<String> {
         require(pair.valid)
-        return pair.models
-            .filter { manager.isModelDownloaded(TranslateRemoteModel.Builder(it).build()).await() }
-            .toSet()
+        val bergamotReady = bergamot?.installedLanguages(pair.models).orEmpty()
+        val mlKitReady =
+            (pair.models - bergamotReady)
+                .filter { code ->
+                    code in mlKitTranslationCodes &&
+                        manager
+                            .isModelDownloaded(TranslateRemoteModel.Builder(code).build())
+                            .await()
+                }
+                .toSet()
+        return bergamotReady + mlKitReady
     }
 
     override suspend fun download(pair: DownloadPair, cellular: Boolean) {
         require(pair.valid)
-        translator.prepare(pair.source, pair.target, cellular)
+        hybrid.prepare(pair.source, pair.target, cellular)
     }
 
     override suspend fun remove(pair: DownloadPair) {
         require(pair.valid)
         translator.close()
-        for (code in installed(pair)) manager
-            .deleteDownloadedModel(TranslateRemoteModel.Builder(code).build())
-            .await()
+        for (code in pair.models) {
+            if (bergamot != null && code in BergamotCatalog.SUPPORTED_CODES) {
+                bergamot.removeLanguage(code)
+            }
+            if (code in mlKitTranslationCodes) {
+                val model = TranslateRemoteModel.Builder(code).build()
+                if (manager.isModelDownloaded(model).await()) {
+                    manager.deleteDownloadedModel(model).await()
+                }
+            }
+        }
     }
 
-    override fun close() = translator.close()
+    override fun close() = hybrid.close()
 }
 
 internal enum class DownloadOperation(val label: Int) {
@@ -315,32 +334,44 @@ internal suspend fun detectLanguagesForTexts(texts: List<String>): Set<String> {
     }
 }
 
-internal suspend fun missingTranslationModels(requiredLanguages: Set<String>): List<String> {
-    val needed = requiredLanguages.filter { it in translationCodes && it != "en" }.distinct()
+internal suspend fun missingTranslationModels(
+    requiredLanguages: Set<String>,
+    context: Context? = BergamotRuntimeContext.appContext,
+): List<String> {
+    val needed =
+        requiredLanguages
+            .map(::canonicalLanguageTag)
+            .filter { it in translationCodes && it != "en" }
+            .distinct()
     if (needed.isEmpty()) return emptyList()
+    val bergamotInstalled =
+        BergamotEnginePool.defaultOrNull(context)?.installedLanguages(needed).orEmpty()
+    val remaining = needed.filter { it !in bergamotInstalled }
+    if (remaining.isEmpty()) return emptyList()
     val manager = RemoteModelManager.getInstance()
-    val downloaded =
+    val mlKitDownloaded =
         manager
             .getDownloadedModels(TranslateRemoteModel::class.java)
             .await()
             .map { it.language }
             .toSet()
-    return needed.filter { it !in downloaded }
+    return remaining.filter { it !in mlKitDownloaded || it !in mlKitTranslationCodes }
 }
 
 internal suspend fun downloadTranslationModels(
     models: List<String>,
     allowCellular: Boolean,
+    context: Context? = BergamotRuntimeContext.appContext,
 ) {
     if (models.isEmpty()) return
-    val manager = RemoteModelManager.getInstance()
-    val conditions =
-        DownloadConditions.Builder().apply { if (!allowCellular) requireWifi() }.build()
-    for (code in models) {
-        if (code == "en" || code !in translationCodes) continue
-        val model = TranslateRemoteModel.Builder(code).build()
-        if (!manager.isModelDownloaded(model).await()) {
-            manager.download(model, conditions).await()
+    val bergamot = BergamotEnginePool.defaultOrNull(context)
+    HybridLocalTranslation(fallback = LocalTranslation(), genAi = null, bergamot = bergamot).use {
+        translator ->
+        for (code in models) {
+            if (code == "en" || code !in translationCodes) continue
+            if (!translator.isReady("en", code)) {
+                translator.prepare("en", code, allowCellular)
+            }
         }
     }
 }

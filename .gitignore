@@ -19,6 +19,7 @@ build/
 .gradle/
 android/.kotlin/
 android/app/.cxx/
+android/assetpacks/*/src/main/assets/bergamot/
 local.properties
 DerivedData/
 *.xcuserstate

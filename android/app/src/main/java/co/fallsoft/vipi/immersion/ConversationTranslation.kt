@@ -8,7 +8,6 @@ import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import co.fallsoft.vipi.readings.FullMessageReadings
-import com.google.mlkit.nl.translate.TranslateLanguage
 import java.io.IOException
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -41,7 +40,8 @@ internal class ConversationTranslation(
     val source: String,
     val target: String,
     internal val store: FullMessageTranslationStore? = null,
-    internal val translator: LanguageTranslation = HybridLocalTranslation(),
+    internal val translator: LanguageTranslation =
+        HybridLocalTranslation(context.applicationContext),
     internal val language: MessageTranslationLanguage = NativeMessageTranslationLanguage(),
     internal val reading: suspend (String, String) -> FullMessageReading = { text, code ->
         FullMessageReadings.read(context.applicationContext, text, code)
@@ -247,11 +247,7 @@ internal class ConversationTranslation(
 
     init {
         require(cacheByteLimit > 0)
-        require(
-            source != target &&
-                source in TranslateLanguage.getAllLanguages() &&
-                target in TranslateLanguage.getAllLanguages()
-        )
+        require(source != target && source in translationCodes && target in translationCodes)
         refreshAvailability()
     }
 

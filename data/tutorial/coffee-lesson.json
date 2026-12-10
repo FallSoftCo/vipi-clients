@@ -295,6 +295,36 @@
       "text": "Mai uống cà phê nhé?",
       "coffee": "cà phê",
       "tomorrow": "Mai"
+    },
+    "az": {
+      "text": "Sabah qəhvə?",
+      "coffee": "qəhvə",
+      "tomorrow": "Sabah"
+    },
+    "bs": {
+      "text": "Kafa sutra?",
+      "coffee": "Kafa",
+      "tomorrow": "sutra"
+    },
+    "eu": {
+      "text": "Kafea bihar?",
+      "coffee": "Kafea",
+      "tomorrow": "bihar"
+    },
+    "ml": {
+      "text": "നാളെ കാപ്പി കുടിക്കാമോ?",
+      "coffee": "കാപ്പി",
+      "tomorrow": "നാളെ"
+    },
+    "sr": {
+      "text": "Кафа сутра?",
+      "coffee": "Кафа",
+      "tomorrow": "сутра"
+    },
+    "ug": {
+      "text": "ئەتە قەھۋە ئىچەمدۇق؟",
+      "coffee": "قەھۋە",
+      "tomorrow": "ئەتە"
     }
   }
 }

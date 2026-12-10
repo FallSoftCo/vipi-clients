@@ -29,3 +29,37 @@ dependencyResolutionManagement {
 rootProject.name = "Vipi"
 
 include(":app", ":core")
+
+// Opt-in Play Asset Delivery language packs (-PvipiBergamotPacks=all or comma-separated Vipi codes
+// such as -PvipiBergamotPacks=fr,es). Omitted in default debug builds for fast local iteration.
+val requestedBergamotPacks = providers.gradleProperty("vipiBergamotPacks").orNull?.trim().orEmpty()
+
+if (requestedBergamotPacks.isNotEmpty()) {
+    val manifestFile = file("../data/translation/bergamot-v3-manifest.json")
+    require(manifestFile.isFile) {
+        "Missing Bergamot manifest required for vipiBergamotPacks: ${manifestFile.path}"
+    }
+    @Suppress("UNCHECKED_CAST")
+    val manifest = groovy.json.JsonSlurper().parse(manifestFile) as Map<String, Any>
+    @Suppress("UNCHECKED_CAST") val entries = manifest["languages"] as List<Map<String, Any>>
+    val packByCode = entries.associate { it["vipi_code"].toString() to it["pack_name"].toString() }
+    val selectedCodes =
+        if (requestedBergamotPacks.equals("all", ignoreCase = true)) {
+            packByCode.keys.sorted()
+        } else {
+            requestedBergamotPacks
+                .split(",")
+                .map { it.trim().lowercase() }
+                .filter { it.isNotEmpty() }
+                .distinct()
+        }
+    for (code in selectedCodes) {
+        val packName =
+            packByCode[code]
+                ?: error(
+                    "Unknown vipiBergamotPacks language code '$code'. " +
+                        "Valid codes: ${packByCode.keys.sorted().joinToString(",")}"
+                )
+        include(":assetpacks:$packName")
+    }
+}

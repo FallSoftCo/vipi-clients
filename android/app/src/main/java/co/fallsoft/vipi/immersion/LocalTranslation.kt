@@ -42,41 +42,49 @@ class LocalTranslation : LanguageTranslation {
     private var direction: Pair<String, String>? = null
 
     private fun client(source: String, target: String): Translator {
-        require(source != target)
-        require(source in translationCodes && target in translationCodes)
-        if (direction != source to target) {
+        val src = canonicalLanguageTag(source)
+        val dst = canonicalLanguageTag(target)
+        require(src != dst)
+        require(src in mlKitTranslationCodes && dst in mlKitTranslationCodes)
+        if (direction != src to dst) {
             close()
             client =
                 Translation.getClient(
                     TranslatorOptions.Builder()
-                        .setSourceLanguage(source)
-                        .setTargetLanguage(target)
+                        .setSourceLanguage(src)
+                        .setTargetLanguage(dst)
                         .build()
                 )
-            direction = source to target
+            direction = src to dst
         }
         return checkNotNull(client)
     }
 
     override suspend fun prepare(source: String, target: String, cellularAllowed: Boolean): Unit =
         mutex.withLock {
+            val src = canonicalLanguageTag(source)
+            val dst = canonicalLanguageTag(target)
+            require(src in mlKitTranslationCodes && dst in mlKitTranslationCodes)
             // A locally installed pair can translate offline without starting the
             // SDK download workflow or waiting for its remote configuration.
-            if (isReady(source, target)) return@withLock
+            if (isReady(src, dst)) return@withLock
             val conditions =
                 DownloadConditions.Builder().apply { if (!cellularAllowed) requireWifi() }.build()
-            client(source, target).downloadModelIfNeeded(conditions).await()
+            client(src, dst).downloadModelIfNeeded(conditions).await()
         }
 
     override suspend fun isReady(source: String, target: String): Boolean {
-        if (source == target) return true
+        val src = canonicalLanguageTag(source)
+        val dst = canonicalLanguageTag(target)
+        if (src == dst) return true
+        if (src !in mlKitTranslationCodes || dst !in mlKitTranslationCodes) return false
         val installed =
             RemoteModelManager.getInstance()
                 .getDownloadedModels(TranslateRemoteModel::class.java)
                 .await()
                 .map { it.language }
                 .toSet()
-        return (source == "en" || source in installed) && (target == "en" || target in installed)
+        return (src == "en" || src in installed) && (dst == "en" || dst in installed)
     }
 
     override suspend fun translate(text: String, source: String, target: String): String =
