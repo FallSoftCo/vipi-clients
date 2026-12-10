@@ -518,29 +518,7 @@ struct FriendConversationView: View {
             if !usesAppTranslationServices { immersion.close() }
             speech.close()
         }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
-                clearConversationActivity()
-                copyOriginal.abandon()
-                autoplay.stop(speech: speech)
-                state.chatReading.cancelInteractions()
-                cancelPageRestoration()
-                speech.stop()
-            } else {
-                if restoreNotificationFocus {
-                    composing = true
-                    restoreNotificationFocus = false
-                }
-                reportVisibleMessages()
-                Task {
-                    await PushNotifications.shared.refresh()
-                    if PushNotifications.shared.canShowAlerts { notificationPrompt = nil }
-                    await immersion.refreshAvailability()
-                    immersion.retryTransientTimeouts()
-                    prepareVoices()
-                }
-            }
-        }
+        .onChange(of: scenePhase) { _, phase in handleScenePhaseChange(phase) }
         .onChange(of: canReportVisible) { _, _ in reportVisibleMessages() }
         .onChange(of: composing) { _, focused in if !focused { chat.composerActivity(peer, active: false) } }
         .onChange(of: state.chatReading.showingMeaning) { _, meaning in
@@ -555,18 +533,7 @@ struct FriendConversationView: View {
                 autoplay.voicesReady()
             }
         }
-        .task {
-            refresh()
-            blockBusy = true
-            do { try await chat.refreshBlock(peer) } catch is CancellationError {
-                blockBusy = false
-                return
-            } catch {
-                self.error = String(localized: "Block status couldn’t be checked. Your last confirmed choice is saved.")
-            }
-            blockBusy = false
-            await chat.synchronize()
-        }
+        .task { await loadConversationState() }
         .onChange(of: chat.revision) { _, _ in refresh() }
         .onChange(of: chat.changedIdentities.contains(peer)) { _, changed in
             if !changed { error = nil }
@@ -578,6 +545,43 @@ struct FriendConversationView: View {
                     localized: "This draft couldn’t be saved. Keep this conversation open and try again.")
             }
         }
+    }
+
+    private func handleScenePhaseChange(_ phase: ScenePhase) {
+        if phase != .active {
+            clearConversationActivity()
+            copyOriginal.abandon()
+            autoplay.stop(speech: speech)
+            state.chatReading.cancelInteractions()
+            cancelPageRestoration()
+            speech.stop()
+        } else {
+            if restoreNotificationFocus {
+                composing = true
+                restoreNotificationFocus = false
+            }
+            reportVisibleMessages()
+            Task {
+                await PushNotifications.shared.refresh()
+                if PushNotifications.shared.canShowAlerts { notificationPrompt = nil }
+                await immersion.refreshAvailability()
+                immersion.retryTransientTimeouts()
+                prepareVoices()
+            }
+        }
+    }
+
+    private func loadConversationState() async {
+        refresh()
+        blockBusy = true
+        do { try await chat.refreshBlock(peer) } catch is CancellationError {
+            blockBusy = false
+            return
+        } catch {
+            self.error = String(localized: "Block status couldn’t be checked. Your last confirmed choice is saved.")
+        }
+        blockBusy = false
+        await chat.synchronize()
     }
     var conversationOptions: some View {
         Menu {
