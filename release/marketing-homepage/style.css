@@ -1742,6 +1742,16 @@ mark {
   margin-top: 0.55rem;
   font-weight: 650;
 }
+.privacy-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.2rem 1.6rem;
+  margin-top: 0.55rem;
+}
+.privacy-links .text-link {
+  margin-top: 0;
+}
 .languages,
 .english-hub {
   border-top: 1px solid var(--rule);

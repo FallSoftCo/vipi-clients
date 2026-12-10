@@ -2,7 +2,9 @@
 
 **Free, end-to-end encrypted messaging with on-device language immersion.**
 
-Use **Immersion** in the chat header to learn one new word at a time (**Shallow** mode) or read entire messages in your target language (**Deep** mode). Tap any message to hear practice-language speech with word-level highlighting, hold to reveal the authenticated original text, and double-tap to switch between native script and transliteration guides (Pinyin, Romaji, Korean, Arabic, Hindi, Russian).
+Website: [mambovipi.app](https://mambovipi.app) · Android: [Google Play](https://play.google.com/store/apps/details?id=co.fallsoft.vipi)
+
+Use **Immersion** in the chat header to learn one new word at a time (**Shallow** mode) or read entire messages in your target language (**Deep** mode). Tap any message to hear practice-language speech with word-level highlighting, hold to reveal the authenticated original text, and double-tap to switch between native script and transliteration guides (Pinyin, Romaji, Korean, Arabic, Hindi, Russian). Received photos also support on-device **Photo Vision** object labels with tap-to-hear pronunciation.
 
 Licensed under **AGPL-3.0-only** (see [LICENSE](LICENSE), [ios/LICENSE](ios/LICENSE), and [android/LICENSE](android/LICENSE)).
 
@@ -21,7 +23,7 @@ Vipi ships **two independent, 100% native clients** — **Swift 6 / SwiftUI** fo
 | **Direct Chat** | `Chat/` (`MessageVault`, `MessageJournal`, `ChatSession`) | `chat/` (`MessageJournal`, `ChatSession`, screens) |
 | **Group Chat** | `Groups/` (authenticated roster + pairwise/sender-key E2EE) | `groups/` (authenticated roster + pairwise/sender-key E2EE) |
 | **Encrypted Media** | `Media/` (photos, video, inline voice notes) | `media/` (photos, video, inline voice notes) |
-| **Immersion** | `Immersion/` (Apple Translation + ML Kit Swahili) | `immersion/` (Google ML Kit Translate) |
+| **Immersion** | `Immersion/` (Apple Translation, ML Kit Swahili, Vision photo labels) | `immersion/` (3-tier offline: ML Kit GenAI Prompt API, 56 Mozilla Bergamot v3.0 PAD packs, ML Kit Translate; Vision photo labels) |
 | **Readings** | `Readings/` (Pinyin, Romaji, Korean, Arabic, Hindi, Russian) | `readings/` (Pinyin, Kuromoji Romaji, Korean, etc.) |
 | **Speech** | `Speech/` (`AVSpeech` + eSpeak NG fallback) | `speech/` + `cpp/` (Android TTS + JNI eSpeak NG/Sonic) |
 | **Backups** | `Backup/` (`.vipihistory` encrypted local archives) | `backup/` (`.vipihistory` encrypted local archives) |

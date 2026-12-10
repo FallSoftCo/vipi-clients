@@ -9,6 +9,7 @@ import re
 from i18n.any_pair import ANY_PAIR_UI
 from i18n.availability import ANDROID_ONLY_TITLE, AVAILABILITY_UI
 from i18n.name_origin import NAME_ORIGIN_COPY
+from i18n.open_source import OPEN_SOURCE_COPY
 from i18n.roles import ROLE_LABELS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -21,6 +22,7 @@ ANDROID_AVAILABLE = True
 WAITLIST_OPEN = False
 IOS_STORE_URL = "https://apps.apple.com/app/id6832624092"
 ANDROID_STORE_URL = "https://play.google.com/store/apps/details?id=co.fallsoft.vipi"
+CLIENT_SOURCE_REPO_URL = "https://github.com/FallSoftCo/vipi-clients"
 
 SITE = ROOT / "release" / "marketing-homepage"
 DATA = json.loads((ROOT / "data" / "marketing-languages.json").read_text())["languages"]
@@ -756,8 +758,10 @@ EN_DEFAULT_UI = {
             "message text, and you can export password-protected encrypted history backups "
             "locally."
         ),
+        OPEN_SOURCE_COPY["en"][0],
     ],
     "privacyLink": "Read the Vipi privacy notice",
+    "sourceLink": OPEN_SOURCE_COPY["en"][1],
     "securityHead": "Auntie · Security number",
     "verified": "✓ Verified",
     "securityNote": (
@@ -826,6 +830,7 @@ EN_DEFAULT_UI = {
     "footerAppPrivacy": "App privacy",
     "footerWebPrivacy": "Website privacy",
     "footerTerms": "Terms",
+    "footerSource": OPEN_SOURCE_COPY["en"][2],
     "footerDelete": "Delete account",
 }
 
@@ -1557,10 +1562,20 @@ def render_target_page(active_lang, is_root=False):
               message text, and you can export password-protected encrypted history backups
               locally.</li
             >
+            <li>{EN_DEFAULT_UI["privacyBullets"][3]}</li>
           </ul>
           <div class="privacy-links">
             <a class="text-link" href="/privacy.html"
               ><span data-i18n="privacyLink">Read the Vipi privacy notice</span>
+              <svg class="ui-icon" aria-hidden="true" focusable="false">
+                <use href="#i-arrow-right" /></svg
+            ></a>
+            <a
+              class="text-link"
+              href="{CLIENT_SOURCE_REPO_URL}"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><span data-i18n="sourceLink">{esc(EN_DEFAULT_UI["sourceLink"])}</span>
               <svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-arrow-right" /></svg
             ></a>
@@ -1675,6 +1690,11 @@ def render_target_page(active_lang, is_root=False):
     }</a><a href="/terms.html" data-i18n="footerTerms">{
         esc(ui.get("footerTerms", "Terms"))
     }</a
+        ><a href="{
+        CLIENT_SOURCE_REPO_URL
+    }" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">{
+        esc(ui.get("footerSource", EN_DEFAULT_UI["footerSource"]))
+    }</a
         ><a href="https://api.mambovipi.app/delete-account" data-i18n="footerDelete">{
         esc(ui.get("footerDelete", "Delete account"))
     }</a></nav
@@ -1690,9 +1710,13 @@ def ui_for_source(src):
     name = src["name"]
     native = src["nativeName"]
     avail = availability_ui(code)
+    os_bullet, os_link, os_footer = OPEN_SOURCE_COPY.get(code, OPEN_SOURCE_COPY["en"])
     if code in FULL_LOCALES:
         ui = dict(FULL_LOCALES[code])
         ui.update(avail)
+        ui["privacyBullets"] = [*ui["privacyBullets"], os_bullet]
+        ui["sourceLink"] = os_link
+        ui["footerSource"] = os_footer
         ui["inspirationP3"] = NAME_ORIGIN_COPY.get(code, NAME_ORIGIN_COPY["en"])
         if is_waitlist_mode():
             ui["cta"] = FULL_LOCALES[code]["cta"]
@@ -1747,8 +1771,11 @@ def ui_for_source(src):
             "<strong>On-device translation &amp; speech:</strong> Translations and English voices run on your phone so messages never go to a cloud translator.",
             "<strong>No address-book upload:</strong> Connect by username or personal invite link; picking a friend from contacts stays on your device.",
             "<strong>Zero-body push &amp; local backups:</strong> Push alerts carry no names or text, and you can export password-protected encrypted backups locally.",
+            os_bullet,
         ],
         "privacyLink": "Read the Vipi privacy notice",
+        "sourceLink": os_link,
+        "footerSource": os_footer,
         "securityNote": "Compare all 12 groups in person or over a trusted call to confirm your encryption keys match.",
         "verified": "✓ Verified",
         "zuckerFree": "<strong>Certified Zucker Free.</strong> No advertising pixels, no behavioral profiling, and no third-party analytics cookies.",
@@ -2230,6 +2257,17 @@ def render_english_from_page(src):
               <svg class="ui-icon" aria-hidden="true" focusable="false">
                 <use href="#i-arrow-right" /></svg
             ></a>
+            <a
+              class="text-link"
+              href="{CLIENT_SOURCE_REPO_URL}"
+              target="_blank"
+              rel="noopener noreferrer"
+              ><span data-i18n="sourceLink">{
+        esc(ui.get("sourceLink", EN_DEFAULT_UI["sourceLink"]))
+    }</span>
+              <svg class="ui-icon" aria-hidden="true" focusable="false">
+                <use href="#i-arrow-right" /></svg
+            ></a>
           </div>
         </div>
         <div class="privacy-visual" dir="ltr">
@@ -2351,6 +2389,11 @@ def render_english_from_page(src):
         esc(ui.get("footerWebPrivacy", "Website privacy"))
     }</a><a href="/terms.html" data-i18n="footerTerms">{
         esc(ui.get("footerTerms", "Terms"))
+    }</a
+        ><a href="{
+        CLIENT_SOURCE_REPO_URL
+    }" target="_blank" rel="noopener noreferrer" data-i18n="footerSource">{
+        esc(ui.get("footerSource", EN_DEFAULT_UI["footerSource"]))
     }</a
         ><a href="https://api.mambovipi.app/delete-account" data-i18n="footerDelete">{
         esc(ui.get("footerDelete", "Delete account"))
@@ -2734,14 +2777,21 @@ export const uiStrings = localeUI[initial.fromCode] || localeUI.en;
     )
     (SITE / "demo-conversation.js").write_text(demo_js)
 
+    def clean_html(content):
+        return "\n".join(line.rstrip() for line in content.splitlines()) + "\n"
+
     # Root index + 55 /learn/<slug>/ pages
-    (SITE / "index.html").write_text(render_target_page(BY_CODE["es"], is_root=True))
+    (SITE / "index.html").write_text(
+        clean_html(render_target_page(BY_CODE["es"], is_root=True))
+    )
     learn_dir = SITE / "learn"
     learn_dir.mkdir(exist_ok=True)
     for lang in DATA:
         dest = learn_dir / lang["slug"]
         dest.mkdir(parents=True, exist_ok=True)
-        (dest / "index.html").write_text(render_target_page(lang, is_root=False))
+        (dest / "index.html").write_text(
+            clean_html(render_target_page(lang, is_root=False))
+        )
 
     # 58 /learn/english/from/<slug>/ pages
     en_from_dir = learn_dir / "english" / "from"
@@ -2749,7 +2799,7 @@ export const uiStrings = localeUI[initial.fromCode] || localeUI.en;
     for src in EN_SOURCES:
         dest = en_from_dir / src["slug"]
         dest.mkdir(parents=True, exist_ok=True)
-        (dest / "index.html").write_text(render_english_from_page(src))
+        (dest / "index.html").write_text(clean_html(render_english_from_page(src)))
 
     urls = (
         ["https://mambovipi.app/"]

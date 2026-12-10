@@ -18,10 +18,20 @@ introduced words; in Deep mode, full messages are translated. The authenticated
 original text stays intact in encrypted local storage, and learning history
 belongs to the account and language pair on that device.
 
-Android uses Google ML Kit and iOS uses Apple Translation (with the iOS ML Kit
-adapter for Swahili). The platform providers manage language model downloads.
-This repository contains no separately distributed translation model or custom
-dictionary catalog.
+On Android, Vipi runs a strictly offline three-tier translation stack across 65
+languages: ML Kit GenAI Prompt API (system AICore / Gemini Nano) when already
+available on supported devices, 56 SHA-256-verified Mozilla Firefox Translations
+v3.0 (Bergamot, MPL-2.0) neural language packs delivered on demand via Google
+Play Asset Delivery, and Google ML Kit Translate fallback. On iOS, Vipi uses
+Apple Translation (with the iOS ML Kit adapter for Swahili). The repository pins
+upstream Mozilla model URLs and SHA-256 checksums in
+`data/translation/bergamot-v3-manifest.json` without committing large binary
+model weights or custom dictionary catalogs.
+
+- `data/translation/bergamot-v3-manifest.json` pins the 56 Mozilla Bergamot v3.0
+  packs (`bergamot_af`..`bergamot_zh`). `scripts/fetch-bergamot-packs.py` fetches
+  and SHA-256-verifies those packs into Play Asset Delivery modules when
+  assembling a release bundle.
 
 - `data/readings/` supplies live Chinese Pinyin data (`chinese-ordinary.json`),
   its provenance (`chinese-ordinary.provenance.json`), reviewed overrides, and
@@ -57,11 +67,13 @@ scripts/build-android.sh -PvipiQaAbi=arm64-v8a \
 ```
 
 eSpeak NG and Sonic sources are in `android/vendor/`, with pinned revisions
-recorded in `android/vendor/speech-provenance.json`. JNI/CMake sources are in
-`android/app/src/main/cpp/`. `scripts/build-android-speech-data.py` regenerates
-the compiled speech assets (`android/app/src/main/assets/speech/`, shared by
-both Android and iOS) from those pinned sources. Full third-party notices live
-under `android/app/src/main/assets/legal/`.
+recorded in `android/vendor/speech-provenance.json`. JNI/CMake sources (including
+eSpeak NG, Sonic, and the Bergamot native translation runtime configured in
+`bergamot.cmake`) are in `android/app/src/main/cpp/`.
+`scripts/build-android-speech-data.py` regenerates the compiled speech assets
+(`android/app/src/main/assets/speech/`, shared by both Android and iOS) from
+those pinned sources. Full third-party notices live under
+`android/app/src/main/assets/legal/`.
 
 Production release bundles require `VIPI_WORKOS_CLIENT_ID`,
 `VIPI_FIREBASE_CONFIG_FILE`, `VIPI_UPLOAD_STORE_FILE`,
@@ -69,7 +81,8 @@ Production release bundles require `VIPI_WORKOS_CLIENT_ID`,
 `VIPI_UPLOAD_KEY_PASSWORD` supplied via private environment/files:
 
 ```sh
-scripts/build-android.sh :app:verifyProductionRelease :app:bundleRelease
+python3 scripts/fetch-bergamot-packs.py
+python3 scripts/build-android-release.py --with-bergamot-packs
 ```
 
 ## Apple
