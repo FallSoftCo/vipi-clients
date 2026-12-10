@@ -5,14 +5,13 @@ import html
 import json
 from pathlib import Path
 import re
-import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 from i18n.any_pair import ANY_PAIR_UI
 from i18n.availability import ANDROID_ONLY_TITLE, AVAILABILITY_UI
 from i18n.name_origin import NAME_ORIGIN_COPY
 from i18n.roles import ROLE_LABELS
+
+ROOT = Path(__file__).resolve().parents[1]
 
 # Release switches:
 # - Flip IOS_AVAILABLE / ANDROID_AVAILABLE independently as each store launches.
@@ -934,7 +933,6 @@ def render_target_page(active_lang, is_root=False):
     code = active_lang["code"]
     name = active_lang["name"]
     slug = active_lang["slug"]
-    counterpart = active_lang["counterpart"]
     rtl = active_lang["rtl"]
     dir_attr = ' dir="rtl"' if rtl else ""
     is_english_hub = (not is_root) and code == "en"
@@ -1776,7 +1774,6 @@ def ui_for_source(src):
 
 def render_english_from_page(src):
     code = src["code"]
-    name = src["name"]
     native = src["nativeName"]
     slug = src["slug"]
     src_rtl = src["rtl"]

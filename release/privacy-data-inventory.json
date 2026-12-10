@@ -1,8 +1,8 @@
 {
   "schema": "vipi-release-data-inventory-1",
   "status": "review_draft_not_submitted",
-  "reviewed_at": "2026-11-08",
-  "scope": "Source inspection and pinned dependency declarations. This is not a completed store questionnaire, release-binary network audit, or legal approval.",
+  "reviewed_at": "2026-12-10",
+  "scope": "Client source inspection and pinned dependency declarations reconciled against vipi-clients main (c0af4edb). Historical 2026-11-08 baseline hashes (including backend and ops files outside this repository) are preserved in source_files below; current client file hashes are recorded in the 2026-12-10 incremental_reviews entry. This is not a completed store questionnaire, release-binary network audit, or legal approval.",
   "local_detector_update_20261110": {
     "source_commit": "1df6368b4553e58c3200dba0b9d4810bbfd59d50",
     "component": "Pinned CLD2 with local model tables, compiled into both clients",
@@ -14,7 +14,8 @@
   },
   "policy_url": "https://api.mambovipi.app/privacy",
   "deletion_url": "https://api.mambovipi.app/delete-account",
-  "source_commit": "759764a487f6fe52c3dfe2a0525c1ceb06b343f5",
+  "source_commit": "c0af4edb7875cdced4be1b1d0c9815e97330c76a",
+  "historical_baseline_source_commit": "759764a487f6fe52c3dfe2a0525c1ceb06b343f5",
   "source_files": [
     {
       "path": "android/app/build.gradle.kts",
@@ -246,7 +247,9 @@
     {
       "id": "identity_and_profile",
       "data": [
-        "email for hosted authentication",
+        "email for hosted authentication or in-app Magic Auth 6-digit code",
+        "Sign in with Apple identity and optional name claims (AppleOAuth via AuthenticationServices/WorkOS PKCE)",
+        "optional Google OAuth identity claims",
         "WorkOS subject",
         "Vipi account ID",
         "username",
@@ -255,6 +258,8 @@
       ],
       "recipients": [
         "WorkOS",
+        "Apple (Sign in with Apple / AuthenticationServices)",
+        "Google (optional Google OAuth)",
         "Fallible Software, Co. on Hetzner"
       ],
       "purpose": [
@@ -264,7 +269,13 @@
       ],
       "linked": true,
       "required_for": "Account-based chat; the introductory local preview does not establish that every account field is optional.",
-      "retention": "Reviewed shared-identity candidate: Vipi-only deletion removes the Vipi profile and app records while preserving the shared Fallsoft sign-in and other apps. Seven-day completion receipts, keyed identity/free-trial eligibility and keyed billing-ownership records have separately disclosed retention. No WorkOS deletion is dispatched by Vipi-only deletion. Global Fallsoft deletion is a separate privacy request; the automatic multi-app coordinator remains disabled until application coverage is qualified.",
+      "retention": "Reviewed shared-identity candidate: Vipi-only deletion removes the Vipi profile and app records while preserving the shared Fallsoft sign-in and other apps. Seven-day completion receipts have separately disclosed retention (current free friend-chat clients collect no purchases and create no billing/trial records). No WorkOS deletion is dispatched by Vipi-only deletion. Global Fallsoft deletion is a separate privacy request; the automatic multi-app coordinator remains disabled until application coverage is qualified.",
+      "sign_in_with_apple": {
+        "ios_presentation": "OnboardingAccountSheet renders native ASAuthorizationAppleIDButton (AuthenticationServices) and routes SignInProvider.apple (AppleOAuth) through ASWebAuthenticationSession and WorkOS PKCE (AuthenticationManager.swift).",
+        "android_presentation": "MamboAccountSheet also offers SignInProvider.APPLE via WorkOS OAuth browser PKCE alongside Google OAuth and in-app Magic Auth.",
+        "claims_and_auto_provisioning": "On iOS, AuthenticationManager.exchangeCode extracts optional firstName, lastName, and name claims returned by the Apple identity exchange, sanitizes them through SignInProfilePolicy, and ChatSession.autoProvisionAppleProfile() automatically creates the profile (PUT /v1/me) with an allowlisted generated handle and either the Apple-provided display name or a safe handle-derived fallback when Apple omits the name. No mandatory post-sign-in name or email form is shown (App Store Guideline 4).",
+        "private_relay": "Apple Hide My Email / Private Relay addresses are handled through WorkOS authentication; Vipi does not require a secondary email address."
+      },
       "apple_candidates": [
         "Name",
         "Email Address",
@@ -278,8 +289,13 @@
       "evidence": [
         "backend/vipi/db.py:User",
         "backend/vipi/api.py:create_profile",
-        "ios/Vipi/Authentication.swift:AuthenticationManager",
-        "android/app/src/main/java/co/fallsoft/vipi/Authentication.kt:Authentication"
+        "ios/Vipi/Auth/AuthenticationManager.swift",
+        "ios/Vipi/Auth/AuthenticationManager+MagicAuth.swift",
+        "ios/Vipi/App/OnboardingAccountSheet.swift",
+        "ios/Vipi/Chat/ChatSession+Lifecycle.swift:autoProvisionAppleProfile",
+        "ios/VipiCore/Sources/VipiCore/SignInProfilePolicy.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/auth/Authentication.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/app/MamboAccountSheet.kt"
       ]
     },
     {
@@ -317,8 +333,11 @@
     {
       "id": "human_message_ciphertext_and_metadata",
       "data": [
-        "ciphertext",
+        "direct and pairwise-fanout group message ciphertext",
+        "AES-GCM encrypted photo, video, and voice-note attachment blobs",
+        "client-encrypted group titles and group invite-link previews",
         "sender/recipient account and device IDs",
+        "group ID, membership roster/epoch, and invite-link claim-token hashes",
         "message ID",
         "timing",
         "delivery state",
@@ -326,14 +345,14 @@
       ],
       "recipients": [
         "Fallible Software, Co. relay on Hetzner",
-        "intended recipient device"
+        "intended direct or group recipient devices"
       ],
       "purpose": [
         "app functionality",
         "security"
       ],
       "linked": true,
-      "retention": "Ciphertext is cleared on receipt, cancellation or expiry cleanup. Delivery window is 72 hours from message creation; metadata expires seven days after the window. Cleanup outages can delay deletion.",
+      "retention": "Ciphertext is cleared on receipt, cancellation or expiry cleanup. Delivery window is 72 hours from message creation; metadata expires seven days after the window. Cleanup outages can delay deletion. Optional HTTPS link previews are fetched directly by the sender's device before encryption (SenderLinkPreview).",
       "apple_candidates": [
         "Emails or Text Messages",
         "User ID",
@@ -345,12 +364,19 @@
         "Device or other IDs",
         "App interactions"
       ],
-      "google_content_boundary": "Apply Google's E2EE exclusion only to content unreadable by every intermediary. It does not exclude readable routing/timing metadata or separately reported messages.",
+      "google_content_boundary": "Apply Google's E2EE exclusion only to content unreadable by every intermediary. It does not exclude readable routing/timing/group-membership metadata or separately reported messages.",
       "evidence": [
         "backend/vipi/db.py:PendingMessage",
         "backend/vipi/delivery.py",
         "backend/vipi/maintenance.py",
-        "backend/vipi/inbox.py"
+        "backend/vipi/inbox.py",
+        "ios/Vipi/Groups/GroupsCrypto.swift",
+        "ios/Vipi/Groups/GroupsAPI.swift",
+        "ios/Vipi/Media/AttachmentRepository.swift",
+        "ios/Vipi/Transport/SenderLinkPreview.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsCrypto.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/groups/GroupsAPI.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/media/AttachmentRepository.kt"
       ]
     },
     {
@@ -358,8 +384,9 @@
       "data": [
         "human-message translation input/output",
         "immersion matches",
-        "ordinary readings",
-        "synthesized speech",
+        "ordinary readings and IndicXlit script transliteration",
+        "on-device Photo Vision object/OCR labels cached in encrypted MessageVault",
+        "synthesized speech (system voices, bundled eSpeak-NG, and Android on-device Piper neural VITS)",
         "learning preferences",
         "account-local word/phrase exposure-day counters and keyed identifiers"
       ],
@@ -369,14 +396,19 @@
       "purpose": [
         "app functionality"
       ],
-      "collection_candidate": "Local content is outside store collection definitions while it stays on device. SDK operational data and model downloads are separate flows below.",
+      "collection_candidate": "Local content is outside store collection definitions while it stays on device. SDK operational data and opt-in model/asset-pack downloads are separate flows below.",
       "evidence": [
-        "ios/Vipi/SwahiliTranslation.swift",
-        "ios/Vipi/MessageLanguage.swift",
-        "android/app/src/main/java/co/fallsoft/vipi/LocalTranslation.kt",
-        "android/app/src/main/java/co/fallsoft/vipi/MessageLanguage.kt",
-        "ios/Vipi/VocabularyFamiliarityStore.swift",
-        "android/app/src/main/java/co/fallsoft/vipi/VocabularyFamiliarityStore.kt"
+        "ios/Vipi/Immersion/SwahiliTranslation.swift",
+        "ios/Vipi/Immersion/MessageLanguage.swift",
+        "ios/Vipi/Immersion/LocalPhotoVision.swift",
+        "ios/Vipi/Immersion/PhotoVisionStore.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/LocalTranslation.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/BergamotTranslationEngine.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/MessageLanguageDetector.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/LocalPhotoVision.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/speech/NeuralSpeech.kt",
+        "ios/Vipi/Immersion/IncrementalWords.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/IntroducedWords.kt"
       ],
       "open": [
         "Complete final release-device network observations, including installed system voices; source review is not proof of every third-party runtime behavior."
@@ -390,6 +422,74 @@
         "identity": "Reviewed frame identities preserve exact source/target/meaning/reading boundaries. Guarded starter identities preserve catalog entry/concept/POS/guard/canonical source/target/reading. Unrelated catalog edits do not reset those identities.",
         "backup": "The existing VIPIHST1 chat export contains neither exposure namespaces nor their HMAC identifier key. No learning-history backup/restore claim."
       }
+    },
+    {
+      "id": "opt_in_ml_model_downloads_huggingface",
+      "data": [
+        "standard HTTPS GET request metadata (client IP, TLS/HTTP headers, requested public model artifact path)",
+        "SHA-256 verified public ONNX model and config artifacts downloaded to local no-backup storage"
+      ],
+      "recipients": [
+        "HuggingFace (huggingface.co CDN/storage for static public model files)"
+      ],
+      "purpose": [
+        "app functionality"
+      ],
+      "linked": false,
+      "optional": true,
+      "content_boundary": "Opt-in on-device ML model downloads only. Zero user chat content, message text, photos, audio, or Vipi account identifiers are transmitted to HuggingFace. All inference runs strictly on device after SHA-256 verification.",
+      "artifacts": {
+        "android_photo_vision": "Optional ~76 MB pack (dfine-siglip2-v1): Apache-2.0 D-FINE-S Objects365 FP16 (onnx-community/dfine_s_obj365-ONNX, 21.3 MB) + SigLIP2-base-patch32-256 Q4F16 (onnx-community/siglip2-base-patch32-256-ONNX, 58.0 MB), pinned by SHA-256 in data/vision/provenance.json and stored under noBackupFilesDir/vision/dfine-siglip2-v1/. Plaintext photos never leave the device.",
+        "android_piper_neural_voices": "Optional ~63 MB per-language curated single-speaker Piper VITS ONNX voice packs across 26 languages from https://huggingface.co/rhasspy/piper-voices/resolve/main/, pinned by SHA-256 in NeuralVoiceCatalog.kt and stored under noBackupFilesDir/speech/neural/<voiceId>/. Synthesized message text never leaves the device.",
+        "ios_status": "iOS Photo Vision uses Apple's 0 MB built-in Vision framework plus bundled SigLIP2 FP16 word packs; PhotoVisionStore.hasDownloadableCoreMLPack is false on c0af4edb, so iOS performs zero HuggingFace network requests."
+      },
+      "retention": "Models remain in local app-private no-backup storage until the user removes them or uninstalls the app. HuggingFace CDN/server transport log retention is provider-controlled.",
+      "apple_candidates": [],
+      "google_candidates": [],
+      "classification": "Static public model artifact fetch with no user content or Vipi account linkage; verify whether any store disclosure requires noting third-party CDN IP receipt in the privacy policy.",
+      "evidence": [
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoVisionStore.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/speech/NeuralVoiceStore.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/speech/NeuralVoiceCatalog.kt",
+        "data/vision/provenance.json",
+        "ios/Vipi/Immersion/PhotoVisionStore.swift"
+      ],
+      "open": [
+        "Remediate 2026-12-10 audit findings H-1 and H-10 on Android before release so Piper Neural Voice downloads require explicit user opt-in (default autoDownloadNeuralVoice = false), Photo Vision honors cellular/Wi-Fi consent, and OkHttp disables HTTPS-to-HTTP SSL downgrade redirects."
+      ]
+    },
+    {
+      "id": "play_asset_delivery_bergamot_packs",
+      "data": [
+        "Google Play Asset Delivery on-demand pack request (pack_name, e.g., bergamot_es)",
+        "Google Play Store standard delivery and installation operational metadata"
+      ],
+      "recipients": [
+        "Google Play (Play Asset Delivery on Android)"
+      ],
+      "purpose": [
+        "app functionality"
+      ],
+      "linked": false,
+      "optional": true,
+      "content_boundary": "On-demand delivery of 56 bidirectional Mozilla Firefox Translations v3.0 (Bergamot, MPL-2.0) translation packs bundled into the Android App Bundle at build time from SHA-256 pinned Mozilla records (data/translation/bergamot-v3-manifest.json). Devices fetch packs exclusively via com.google.android.play:asset-delivery:2.3.0 honoring user Wi-Fi vs. cellular choice, never from Mozilla at runtime. Zero user chat text or translation inputs are transmitted to Google Play or Mozilla; translation runs locally in native JNI (bergamot_jni.cpp).",
+      "retention": "Packs remain managed by Google Play Asset Delivery on device until removed by the user (AssetPackManager.removePack) or app uninstall. Google Play delivery metadata follows Google Play terms.",
+      "apple_candidates": [],
+      "google_candidates": [
+        "Diagnostics",
+        "Device or other IDs"
+      ],
+      "classification": "Google Play infrastructure delivers static language packs with zero message content; reconcile Play Core / Play Asset Delivery operational metadata under Google Play Data Safety guidance.",
+      "evidence": [
+        "android/app/build.gradle.kts",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/BergamotPackStore.kt",
+        "android/core/src/main/kotlin/co/fallsoft/vipi/immersion/BergamotCatalog.kt",
+        "data/translation/bergamot-v3-manifest.json",
+        "scripts/fetch-bergamot-packs.py"
+      ],
+      "open": [
+        "Verify Play Asset Delivery on-demand fetch, Wi-Fi loss cancellation, and removal on a Play-signed internal test track release."
+      ]
     },
     {
       "id": "language_sdk_operations",
@@ -424,13 +524,17 @@
         "Other app performance data"
       ],
       "apple_linkage": "Pinned ML Kit manifests declare their SDK data unlinked and not used for tracking. App account/device identifiers are separately linked; final console aggregation must preserve these distinct purposes.",
+      "current_sdk_scope": "Android links com.google.mlkit:translate:17.0.3, com.google.mlkit:language-id:17.0.6, com.google.mlkit:genai-prompt:1.0.0 (on-device AICore/Gemini Nano where supported), and com.google.android.gms:play-services-mlkit-text-recognition* (Latin, Chinese, Japanese, Korean, Devanagari OCR for Photo Vision). iOS links GoogleMLKit/Translate 8.0.0 and GoogleMLKit/LanguageID 8.0.0 for device Debug/Release builds only.",
       "evidence": [
+        "ios/Podfile",
         "ios/Podfile.lock",
         "android/app/build.gradle.kts",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/GenAiTranslationEngine.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoTextRecognizer.kt",
         "pinned_dependency_privacy"
       ],
       "open": [
-        "Map exact Android dependency versions and final release configuration to current SDK disclosures.",
+        "Map exact Android dependency versions (including ML Kit Text Recognition v2 and GenAI Prompt) and final release configuration to current SDK disclosures.",
         "Confirm manifests are included in the actual signed Apple archive. Simulator excludes the ML Kit binary adapters.",
         "Do not equate disabled Firebase Analytics with absence of ML Kit operational analytics."
       ]
@@ -462,10 +566,10 @@
       ],
       "evidence": [
         "backend/vipi/push.py",
-        "ios/Vipi/PushNotifications.swift",
-        "android/app/src/main/java/co/fallsoft/vipi/PushDelivery.kt",
-        "android/app/src/main/java/co/fallsoft/vipi/NotificationSetup.kt",
-        "android/app/src/main/java/co/fallsoft/vipi/VipiModel.kt"
+        "ios/Vipi/Notifications/PushNotifications.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/notifications/PushDelivery.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/notifications/NotificationSetup.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/app/VipiModel.kt"
       ],
       "open": [
         "Published notice read back November 11. Reconcile per-installation SDK retention separately from Vipi account-token deletion and qualify actual final delivery behavior.",
@@ -476,89 +580,58 @@
     },
     {
       "id": "subscriptions",
-      "data": [
-        "product",
-        "store transaction/purchase references",
-        "expiry/trial/revocation status",
-        "account binding",
-        "notification ID and fingerprint"
-      ],
-      "recipients": [
-        "Apple or Google",
-        "Fallible Software, Co. on Hetzner"
-      ],
-      "purpose": [
-        "app functionality",
-        "account management",
-        "fraud prevention"
-      ],
-      "linked": true,
-      "retention": "Entitlement records until account deletion; duplicate-notification receipts expire after 30 days. Store payment records follow provider requirements.",
-      "apple_candidates": [
-        "Purchase History",
-        "User ID"
-      ],
-      "google_candidates": [
-        "Purchase history",
-        "User IDs"
-      ],
-      "excluded_claim": "Vipi does not receive payment card details through the implemented store verification path. Do not infer that it receives no purchase data.",
+      "status": "obsolete_removed_in_free_client",
+      "active_in_clients": false,
+      "obsolete_note": "Removed for the free friend-chat release (vipi-clients main c0af4edb). Neither iOS nor Android ships StoreKit in-app purchases, Google Play Billing, or subscription paywalls. On iOS, StoreKit is imported solely for @Environment(\\.requestReview) in HomeView.swift and App Clip SKOverlay in InvitationClip.swift. Remove the obsolete NSPrivacyCollectedDataTypePurchaseHistory declaration from ios/Vipi/PrivacyInfo.xcprivacy and App Store Connect/Play Data Safety forms unless paid subscriptions are reintroduced.",
+      "data": [],
+      "recipients": [],
+      "purpose": [],
+      "linked": false,
+      "retention": "Not collected by current free friend-chat clients. Historical backend billing/entitlement code is unused by c0af4edb clients.",
+      "apple_candidates": [],
+      "google_candidates": [],
       "evidence": [
-        "backend/vipi/db.py:Entitlement, BillingNotification",
-        "backend/vipi/store_providers.py",
-        "backend/vipi/store_notifications.py"
+        "ios/Vipi/App/HomeView.swift",
+        "ios/VipiClip/InvitationClip.swift",
+        "android/app/build.gradle.kts",
+        "release/free-launch-review-en-US.md"
       ],
       "open": [
-        "Actual production products, sandbox transactions and store notifications remain unqualified."
+        "Confirm NSPrivacyCollectedDataTypePurchaseHistory is removed from ios/Vipi/PrivacyInfo.xcprivacy and omitted from App Store / Play Console disclosures for the free launch."
       ]
     },
     {
       "id": "optional_vbot_content",
+      "status": "obsolete_removed_in_free_client",
+      "active_in_clients": false,
+      "obsolete_note": "vBot chat UI and remote DeepSeek gateway calls are absent from the free friend-chat clients on vipi-clients main (c0af4edb). Historical assessment is retained below only in case an optional hosted assistant is reintroduced.",
       "data": [
-        "up to 12 recent vBot messages",
-        "generated reply",
-        "request and usage/cost records"
+        "up to 12 recent vBot messages (historical, inactive)",
+        "generated reply (historical, inactive)",
+        "request and usage/cost records (historical, inactive)"
       ],
-      "recipients": [
-        "Fallible Software, Co. on Hetzner",
-        "DeepSeek API"
-      ],
-      "purpose": [
-        "app functionality",
-        "usage limits and billing controls"
-      ],
-      "linked": true,
+      "recipients": [],
+      "purpose": [],
+      "linked": false,
       "optional": true,
-      "retention": "Vipi keeps usage/request records, not normal prompt/reply text. API-provider retention and processing terms require account-specific verification; do not mark the entire flow ephemeral based only on Vipi's transient text handling.",
-      "apple_candidates": [
-        "Emails or Text Messages",
-        "Other User Content",
-        "Product Interaction",
-        "User ID"
-      ],
-      "google_candidates": [
-        "Other in-app messages",
-        "Other user-generated content",
-        "App interactions",
-        "User IDs"
-      ],
+      "retention": "Not active in c0af4edb free friend-chat clients.",
+      "apple_candidates": [],
+      "google_candidates": [],
       "evidence": [
-        "backend/vipi/bot.py:BotGateway.reply",
-        "ios/Vipi/BotConversation.swift",
-        "android/app/src/main/java/co/fallsoft/vipi/BotConversationScreen.kt"
+        "release/free-launch-review-en-US.md"
       ],
       "open": [
-        "Verify the existing company API account's applicable processing terms before customer activation. DeepSeek's general February 2026 privacy policy expressly excludes downstream apps from its scope.",
-        "Evaluate Google sharing exceptions from actual contract/consent, not from the provider's name or TLS."
+        "If vBot is ever re-enabled, verify API-provider processing terms and explicit consent before activation."
       ]
     },
     {
       "id": "selected_reports_and_blocks",
       "data": [
-        "selected original message or vBot reply",
+        "explicit user-initiated direct or group message report payload (report_id, reported_user_id, message_id, reason, authoritative original selected_text from local MessageVault, consent_version=report-v1)",
+        "explicit user-initiated person or group member report payload (report_id, reported_user_id, message_id=null, reason, selected_text=null, consent_version=report-v1)",
         "report IDs/reason/timing",
         "reporter/reported account IDs",
-        "block relationships",
+        "block relationships (PUT /v1/blocks/<peer>) and shared-group auto-leave transitions",
         "restriction/review records"
       ],
       "recipients": [
@@ -570,6 +643,11 @@
       ],
       "linked": true,
       "optional": true,
+      "group_chat_safety": {
+        "trigger": "Explicit user-initiated action only after disclosure confirmation in HumanReportView. Never submits translated renderings; HumanReportStore.prepareGroupMessage reads the authoritative original plaintext from the encrypted local group-message vault record.",
+        "surfaces": "Direct chat conversation menu and message options (Report message, Report person, Block); iOS Group chat message options menu (GroupMessageOptionsMenu) and Group info member controls (GroupInfoView) for Report message, Report person, and Block; Settings > Blocked people list for reviewing and unblocking.",
+        "blocking_effect": "Blocking sends PUT /v1/blocks/<peer> (blocked=true), stops direct messages, hides/filters the blocked peer, and leaves shared groups (GroupMemberBlockModifier)."
+      },
       "retention": "Reports expire after 30 days or relevant account deletion. Other block/restriction records have account-lifecycle retention. Server encryption is readable by authorized reviewers and is not human-chat E2EE.",
       "apple_candidates": [
         "Emails or Text Messages",
@@ -585,9 +663,17 @@
       ],
       "evidence": [
         "backend/vipi/reports.py",
-        "backend/vipi/bot.py:BotGateway.report",
         "backend/vipi/moderation.py",
-        "backend/vipi/accounts.py:set_block"
+        "backend/vipi/accounts.py:set_block",
+        "ios/Vipi/Chat/HumanReport.swift",
+        "ios/Vipi/Chat/ChatSession+Contacts.swift",
+        "ios/Vipi/Groups/GroupSafetyControls.swift",
+        "ios/Vipi/Groups/GroupConversationView.swift",
+        "ios/Vipi/Groups/GroupInfoView.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/chat/ChatContactsAndInvitations.kt"
+      ],
+      "open": [
+        "Android group-chat safety/moderation reporting and Settings Blocked People unblock parity are tracked in 2026-12-10 audit finding H-2."
       ]
     },
     {
@@ -611,12 +697,12 @@
         "Restored services must reconcile later deletions and restrictions before reopening; this final disaster-recovery gate is not yet qualified."
       ],
       "evidence": [
-        "ios/Vipi/HistoryBackupCodec.swift",
-        "ios/Vipi/HistoryBackupStore.swift",
-        "ios/Vipi/HistoryBackupView.swift",
-        "android/app/src/main/java/co/fallsoft/vipi/HistoryBackupCodec.kt",
-        "android/app/src/main/java/co/fallsoft/vipi/HistoryBackupStore.kt",
-        "android/app/src/main/java/co/fallsoft/vipi/HistoryBackupScreen.kt"
+        "ios/Vipi/Backup/HistoryBackupCodec.swift",
+        "ios/Vipi/Backup/HistoryBackupStore.swift",
+        "ios/Vipi/Backup/HistoryBackupView.swift",
+        "android/app/src/main/java/co/fallsoft/vipi/backup/HistoryBackupCodec.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/backup/HistoryBackupStore.kt",
+        "android/app/src/main/java/co/fallsoft/vipi/backup/HistoryBackupScreen.kt"
       ]
     },
     {
@@ -658,8 +744,15 @@
       "READ_CONTACTS",
       "INTERNET",
       "ACCESS_NETWORK_STATE",
-      "POST_NOTIFICATIONS"
+      "POST_NOTIFICATIONS",
+      "CAMERA",
+      "RECORD_AUDIO"
     ],
+    "ios_source_usage_descriptions": {
+      "NSCameraUsageDescription": "Take a photo or video to share with a friend.",
+      "NSMicrophoneUsageDescription": "Record audio for a voice message or video.",
+      "NSContactsUsageDescription": "Choose a phone contact to invite. Names, numbers and email addresses stay on this device."
+    },
     "android_source_flags": {
       "allowBackup": false,
       "usesCleartextTraffic": false,
@@ -667,7 +760,28 @@
       "firebase_messaging_auto_init_enabled": false,
       "firebase_messaging_installation_id_enabled": false
     },
-    "caveat": "These are source-manifest flags, not the final merged release manifest or proof that runtime never changes a setting. Android 1.0.21 requests optional READ_CONTACTS after an in-app explanation for local, user-selected invitations. The source manifest includes no microphone or location permission. Final dependency merge must be inspected. Apple APNs integration does not use Firebase Messaging.",
+    "android_ml_and_delivery_dependencies": [
+      "com.google.android.play:asset-delivery:2.3.0 (Mozilla Bergamot v3.0 on-demand language packs)",
+      "com.google.mlkit:translate:17.0.3",
+      "com.google.mlkit:language-id:17.0.6",
+      "com.google.mlkit:genai-prompt:1.0.0",
+      "com.google.android.gms:play-services-mlkit-text-recognition:19.0.1 (+ chinese/japanese/korean/devanagari 16.0.1)",
+      "com.microsoft.onnxruntime:onnxruntime-android:1.24.3 (local IndicXlit, Photo Vision, and Piper Neural Speech)",
+      "com.google.android.play:review:2.0.2",
+      "com.android.installreferrer:installreferrer:2.2",
+      "com.google.firebase:firebase-messaging:26.0.1",
+      "com.workos:workos-android:0.4.0",
+      "org.signal:libsignal-android:0.105.0"
+    ],
+    "ios_dependencies": [
+      "GoogleMLKit/Translate 8.0.0 (Debug/Release device builds only)",
+      "GoogleMLKit/LanguageID 8.0.0 (Debug/Release device builds only)",
+      "WorkOS 0.8.0",
+      "ESpeakNG (local speech synthesis)",
+      "LibSignalClient",
+      "Apple AuthenticationServices (Sign in with Apple), Vision, CoreML, and StoreKit (requestReview and App Clip SKOverlay only; no in-app purchases)"
+    ],
+    "caveat": "These are source-manifest flags and declarations on c0af4edb, not the final merged release manifest or proof that runtime never changes a setting. Both platforms declare optional contacts (local invitations), camera (photo/video attachments), and microphone (voice notes/video) permissions, with no location permission; captured media attachments are encrypted end-to-end before upload. Note: ios/Vipi/PrivacyInfo.xcprivacy on c0af4edb still contains an obsolete NSPrivacyCollectedDataTypePurchaseHistory entry that must be removed for the free friend-chat release (audit M-10). Final dependency merge must be inspected. Apple APNs integration does not use Firebase Messaging.",
     "packaging_qualification": {
       "date": "2026-11-09",
       "receipt": "qa/release/mlkit-privacy-packaging-r01/receipt.json",
@@ -678,25 +792,26 @@
     }
   },
   "submission_gates": [
-    "Aggregate exact signed-release privacy manifests and inspect Android's final merged manifest/dependency graph.",
-    "Reconcile all SDK/provider purposes, linkage, optionality, retention and sharing classification with actual release configuration.",
-    "Published notice distinguishes Android background registration from optional visible alerts; verify final release behavior against it.",
-    "Verify vBot API processing terms and real consent path before offering the optional plan.",
-    "Exercise final release network behavior with owned synthetic accounts, including initial setup, model download, background delivery, report, subscription, deletion and backup flows.",
+    "Aggregate exact signed-release privacy manifests, confirm removal of obsolete NSPrivacyCollectedDataTypePurchaseHistory from ios/Vipi/PrivacyInfo.xcprivacy, and inspect Android's final merged manifest/dependency graph.",
+    "Reconcile all SDK/provider purposes, linkage, optionality, retention and sharing classification with actual release configuration (including ML Kit Text Recognition/GenAI Prompt, Play Asset Delivery, Sign in with Apple, and opt-in HuggingFace model downloads).",
+    "Published notice distinguishes Android background registration from optional visible alerts; verify final release behavior and updated privacy notice disclosures for Photo Vision, Piper voices, Bergamot PAD, Sign in with Apple, and Group Chat moderation reporting.",
+    "Verify Android Piper Neural Voice and Photo Vision downloads are strictly opt-in over HTTPS honoring cellular/Wi-Fi consent (remediate audit H-1 and H-10) before release.",
+    "Exercise final release network behavior with owned synthetic accounts, including Sign in with Apple auto-provisioning, opt-in model/pack downloads, group chat safety reporting/blocking, background delivery, deletion, and backup flows.",
     "Enter and retain actual company-console answers only after reconciliation. No form has been submitted by this inventory."
   ],
   "primary_references": [
     "https://developer.apple.com/app-store/app-privacy-details/",
+    "https://developer.apple.com/documentation/authenticationservices/implementing-user-authentication-with-sign-in-with-apple",
     "https://support.google.com/googleplay/android-developer/answer/10787469?hl=en",
+    "https://developer.android.com/guide/playcore/asset-delivery",
     "https://developers.google.com/ml-kit/android-data-disclosure",
     "https://developers.google.com/ml-kit/ios-data-disclosure",
     "https://firebase.google.com/docs/android/play-data-disclosure",
     "https://firebase.google.com/docs/ios/app-store-data-collection",
     "https://workos.com/legal/privacy",
-    "https://cdn.deepseek.com/policies/en-US/deepseek-privacy-policy.html",
-    "https://cdn.deepseek.com/policies/en-US/deepseek-terms-of-use.html"
+    "https://huggingface.co/privacy"
   ],
-  "working_tree_note": "Hash list binds the inspected bytes; backend/vipi/public_pages.py includes the pending notice correction beyond source_commit. Unrelated team edits are outside this inventory.",
+  "working_tree_note": "Top-level source_files preserves the historical 2026-11-08 monorepo baseline hashes (759764a4, including backend and ops files outside vipi-clients). Current vipi-clients main (c0af4edb) file hashes are recorded in the 2026-12-10 entry of incremental_reviews.",
   "incremental_reviews": [
     {
       "reviewed_at": "2026-11-10",
@@ -840,6 +955,79 @@
       "device_contacts": "Optional in-context OS permission after the Vipi explainer. Granted display names, phone numbers and email addresses are read on device for searching and composing invitations. No persistent address-book copy, contact uploads, contact hashes, discovery endpoint, analytics fields or backup export.",
       "user_directed_invitation": "Only the selected number or email address is passed to an operating-system composer with the inviter’s Vipi link. The person reviews and sends using the chosen messaging or mail provider.",
       "release_verification": "Inspect the final signed permission declarations, purpose text, revocation behavior and invitation drafts on both platforms. No new store-form submission in this review."
+    },
+    {
+      "reviewed_at": "2026-12-10",
+      "source_commit": "c0af4edb7875cdced4be1b1d0c9815e97330c76a",
+      "scope": "Reconciliation of privacy data inventory against vipi-clients main (c0af4edb) for free friend-chat clients (iOS Build 23 / Android 1.0.48). Documents opt-in HuggingFace ML model downloads (Photo Vision & Piper Neural Voices), Google Play Asset Delivery (Mozilla Bergamot v3.0 packs), Sign in with Apple (AuthenticationServices identity/name claims and auto-provisioning), Group Chat E2EE and explicit user-initiated safety/moderation reporting, updated camera/microphone permissions for E2EE media attachments, and removal/obsolescence of subscription/StoreKit paywall and vBot claims. No store forms submitted in this review.",
+      "files": [
+        {
+          "path": "ios/Vipi/PrivacyInfo.xcprivacy",
+          "sha256": "f68801e54eefb64f27e2b06e7fb8c59e547f7fccb53e85d7ffc93b892569c50c"
+        },
+        {
+          "path": "ios/project.yml",
+          "sha256": "bdf522d4f26349fd3e5dc33aeeb081938f3f8a4096b8992c006677cac1acfbba"
+        },
+        {
+          "path": "ios/Podfile",
+          "sha256": "b1b714b3fe797b2686c96377f441ddc723a573e3368b500495f68a7c6170f937"
+        },
+        {
+          "path": "ios/Vipi/Auth/AuthenticationManager.swift",
+          "sha256": "95a4a117e8762eaa144f6df77de5b9ae4eb4d91a6767a9de38fe603e4ed4cfd2"
+        },
+        {
+          "path": "ios/Vipi/App/OnboardingAccountSheet.swift",
+          "sha256": "b729c18da9c22798f5a960f92dbad333b9ad671fc784c6fbe4fb229095e771f6"
+        },
+        {
+          "path": "ios/Vipi/Chat/ChatSession+Lifecycle.swift",
+          "sha256": "7990d325497e2907d3e73ff66b161105f166b6b0cbcd023fcd4f3bba9185c02d"
+        },
+        {
+          "path": "ios/Vipi/Chat/HumanReport.swift",
+          "sha256": "b1bbd64c047a1abe20607ae0786efb2aca8b1d90129c619b2c5c4df7c21c3ba5"
+        },
+        {
+          "path": "ios/Vipi/Groups/GroupSafetyControls.swift",
+          "sha256": "bd6f00d96161707d391c7a7cdde88cc70aad8232a8da4f83ef6fec5f97db0639"
+        },
+        {
+          "path": "ios/Vipi/Immersion/PhotoVisionStore.swift",
+          "sha256": "a28b518d9b31fb7b49ec22383235a425b86daf047ee6cf49ea390e069401a00a"
+        },
+        {
+          "path": "android/app/src/main/AndroidManifest.xml",
+          "sha256": "7c9dd5f079e4e81b5aa3c235cbacc194020b3c0e513ed503951a3b3d3b836f96"
+        },
+        {
+          "path": "android/app/build.gradle.kts",
+          "sha256": "abddb600493378713aac786aa672999d35c1625c93ace3cd0b2c8d19578fc439"
+        },
+        {
+          "path": "android/app/src/main/java/co/fallsoft/vipi/immersion/BergamotPackStore.kt",
+          "sha256": "037113f32bbd023c45e2940500ec048bcebd8320e675d10e3235576a744285e9"
+        },
+        {
+          "path": "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoVisionStore.kt",
+          "sha256": "56fa471e00f30c75c270b19e6a30542ec946bff8d3d54cceae67b5bfe4f9594c"
+        },
+        {
+          "path": "android/app/src/main/java/co/fallsoft/vipi/speech/NeuralVoiceStore.kt",
+          "sha256": "6a9c054ca301c0613fe1185703b9b4772be5ba8a7116ae9ab3a948ae48ff4c32"
+        },
+        {
+          "path": "android/app/src/main/java/co/fallsoft/vipi/speech/NeuralVoiceCatalog.kt",
+          "sha256": "b96d5d0b527acbaa3186a9b3b67d8bf7e181076641c6d14f1579dd2f27824231"
+        }
+      ],
+      "store_forms_submitted": false,
+      "open_followups": [
+        "Remove obsolete NSPrivacyCollectedDataTypePurchaseHistory from ios/Vipi/PrivacyInfo.xcprivacy (audit M-10).",
+        "Enforce opt-in only Piper Neural Voice downloads and HTTPS-only redirects on Android (audit H-1 and H-10).",
+        "Complete Android group-chat safety/moderation reporting and Blocked People unblock parity (audit H-2)."
+      ]
     }
   ],
   "candidate_voluntary_pricing_question_20261121": {

@@ -1,5 +1,9 @@
-import json, math, os, time, hashlib
+import math
+import os
+import time
 import numpy as np
+import onnxruntime as ort
+from onnxruntime.quantization import QuantType, quantize_dynamic
 import torch
 import torch.nn as nn
 import torch.nn.functional as F
@@ -410,8 +414,6 @@ torch.onnx.export(
     dynamo=False,
 )
 
-from onnxruntime.quantization import quantize_dynamic, QuantType
-
 quantize_dynamic(
     f"{WORK}/indicxlit-encoder.fp32.onnx",
     f"{WORK}/indicxlit-encoder.int8.onnx",
@@ -431,8 +433,6 @@ for fn in [
 ]:
     sz = os.path.getsize(f"{WORK}/{fn}")
     print(f"  {fn}: {sz / 1e6:.2f} MB")
-
-import onnxruntime as ort
 
 sess_e = ort.InferenceSession(
     f"{WORK}/indicxlit-encoder.int8.onnx", providers=["CPUExecutionProvider"]

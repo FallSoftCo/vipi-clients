@@ -136,9 +136,14 @@ if [[ "$SWAHILI_CORPUS" -eq 1 ]]; then
   ENV_VARS+=(TEST_RUNNER_VIPI_SWAHILI_CORPUS=1)
 fi
 
+CMD=(xcodebuild "${ARGS[@]}")
+if [[ ${#ENV_VARS[@]} -gt 0 ]]; then
+  CMD=(env "${ENV_VARS[@]}" "${CMD[@]}")
+fi
+
 if [[ -n "$LOG_PATH" ]]; then
   mkdir -p "$(dirname "$LOG_PATH")"
-  env "${ENV_VARS[@]}" xcodebuild "${ARGS[@]}" 2>&1 | tee "$LOG_PATH"
+  "${CMD[@]}" 2>&1 | tee "$LOG_PATH"
 else
-  env "${ENV_VARS[@]}" xcodebuild "${ARGS[@]}"
+  "${CMD[@]}"
 fi
