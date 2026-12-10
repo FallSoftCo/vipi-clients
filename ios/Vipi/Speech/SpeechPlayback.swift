@@ -14,11 +14,16 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
 @MainActor @Observable final class SpeechPlayback: NSObject {
     private var pair: (any PreparedSpeechPair)?
     private let pairFactory: (String, String, URL) throws -> any PreparedSpeechPair
+    private let autoDownloadNeuralVoice: Bool
+    private var autoDownloadTask: Task<Void, Never>?
+    private var autoDownloadRequestedLanguages: Set<String> = []
     init(
+        autoDownloadNeuralVoice: Bool = false,
         pairFactory: @escaping (String, String, URL) throws -> any PreparedSpeechPair = {
             try LocalSpeechPair(source: $0, target: $1, root: $2)
         }
     ) {
+        self.autoDownloadNeuralVoice = autoDownloadNeuralVoice
         self.pairFactory = pairFactory
         super.init()
     }
@@ -84,6 +89,8 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         didSet { if state == .unavailable { onUnavailable?() } }
     }
     private(set) var error: String?
+    private(set) var usingBundledFallback = false
+    private(set) var needsBetterVoice = false
     private(set) var activeMessage: String?
     private(set) var activeFace: ImmersionTextFace?
     private(set) var activePracticeWordID: Int?
@@ -114,6 +121,11 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         let next = try pairFactory(source, target, MessageSpeechCache.directory)
         pair = next
         try await next.prepare(warmups: warmups)
+    }
+
+    func reloadVoice(source: String, target: String, warmups: [String: String]) {
+        close()
+        prepare(source: source, target: target, warmups: warmups)
     }
 
     func prepare(source: String, target: String, warmups: [String: String]) {
@@ -163,7 +175,22 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                 try Task.checkCancellation()
                 guard self.preparationID == preparationID else { return }
                 self.ready = true
+                self.usingBundledFallback = self.pair?.usingBundledFallback ?? false
+                self.needsBetterVoice = self.pair?.needsBetterVoice ?? false
                 self.state = .ready
+                if self.autoDownloadNeuralVoice, self.needsBetterVoice {
+                    let targetCode = LocalLanguageCatalog.canonicalCode(target)
+                    if NeuralVoiceCatalog.forLanguage(targetCode) != nil,
+                        !self.autoDownloadRequestedLanguages.contains(targetCode)
+                    {
+                        self.autoDownloadRequestedLanguages.insert(targetCode)
+                        self.autoDownloadTask?.cancel()
+                        self.autoDownloadTask = Task { @MainActor in
+                            await NeuralVoiceStore.shared.autoDownloadIfNeeded(
+                                language: targetCode, allowCellular: false)
+                        }
+                    }
+                }
                 self.drainPrewarm()
             } catch is CancellationError {
                 guard self.preparationID == preparationID, !Task.isCancelled else { return }
@@ -456,9 +483,13 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         preparationID = UUID()
         preparation?.cancel()
         preparation = nil
+        autoDownloadTask?.cancel()
+        autoDownloadTask = nil
         pair?.stop()
         pair = nil
         ready = false
+        usingBundledFallback = false
+        needsBetterVoice = false
         observers.forEach(NotificationCenter.default.removeObserver)
         observers.removeAll()
     }

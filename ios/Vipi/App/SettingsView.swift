@@ -82,6 +82,7 @@ struct SettingsView: View {
                             VipiDesign.secondary)
                     }
                 }.accessibilityIdentifier("language-settings-link")
+                NeuralVoiceSettingsRow(target: state.targetLanguage)
                 NavigationLink {
                     NativeHelpView()
                 } label: {

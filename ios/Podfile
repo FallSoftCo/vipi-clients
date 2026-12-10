@@ -10,6 +10,9 @@ target 'Vipi' do
   # unsupported. Translation execution is qualified on the attached iPad.
   pod 'GoogleMLKit/Translate', '8.0.0', :configurations => ['Debug', 'Release']
   pod 'GoogleMLKit/LanguageID', '8.0.0', :configurations => ['Debug', 'Release']
+  # ONNX Runtime executes optional SHA-256-verified Piper VITS neural voices on-device.
+  # Its XCFramework ships arm64 device + arm64/x86_64 simulator slices for all configurations.
+  pod 'onnxruntime-objc', '~> 1.20.0'
 
   target 'VipiCryptoTests' do
     inherit! :search_paths

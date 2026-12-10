@@ -112,27 +112,123 @@ final class BundledSpeech: @unchecked Sendable {
         }
     }
 
+    /// Converts UTF-8 text into newline-separated IPA phoneme clauses using the bundled eSpeak-NG
+    /// phonemizer (no audio synthesis), serialized on the same single queue that owns process-global
+    /// eSpeak state so fallback synthesis and neural phonemization never race.
+    func phonemize(_ text: String, voice: String, job: Job = Job()) async throws -> [String] {
+        try await withTaskCancellationHandler {
+            try await withCheckedThrowingContinuation { continuation in
+                queue.async {
+                    do {
+                        continuation.resume(returning: try self.phonemizeLocked(text, voice: voice, job: job))
+                    } catch {
+                        continuation.resume(throwing: error)
+                    }
+                }
+            }
+        } onCancel: {
+            job.cancel()
+        }
+    }
+
+    private func ensureInitializedLocked() throws {
+        if initialized { return }
+        // This resource is compiled from the exact eSpeak revision linked by
+        // the app and verified during every build. It is read-only in the app
+        // bundle, avoiding stale or incomplete installed-data caches.
+        guard let root = Self.packagedRoot else { throw LocalSpeechError.unavailable }
+        root.path.withCString { espeak_ng_InitializePath($0) }
+        guard espeak_ng_Initialize(nil) == ENS_OK,
+            espeak_ng_InitializeOutput(ENOUTPUT_MODE_SYNCHRONOUS, 0, nil) == ENS_OK
+        else {
+            throw LocalSpeechError.unavailable
+        }
+        espeak_SetSynthCallback { samples, count, events in
+            guard let pointer = events?.pointee.user_data else { return 1 }
+            let job = Unmanaged<Job>.fromOpaque(pointer).takeUnretainedValue()
+            job.acceptEvents(events)
+            return job.accept(samples, count: count)
+        }
+        initialized = true
+    }
+
+    private func phonemizeLocked(_ text: String, voice: String, job: Job) throws -> [String] {
+        guard !job.isCancelled else { throw CancellationError() }
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty, text.utf8.count <= 65_536, !text.unicodeScalars.contains("\0") else {
+            throw LocalSpeechError.unavailable
+        }
+        let validVoice =
+            voice.count >= 2 && voice.count <= 24
+            && voice.unicodeScalars.allSatisfy { scalar in
+                (scalar >= "a" && scalar <= "z")
+                    || (scalar >= "A" && scalar <= "Z")
+                    || (scalar >= "0" && scalar <= "9")
+                    || scalar == "-" || scalar == "_"
+            }
+        guard validVoice else { throw LocalSpeechError.missingVoice(voice) }
+        try ensureInitializedLocked()
+        guard !job.isCancelled else { throw CancellationError() }
+        guard espeak_ng_SetVoiceByName(voice) == ENS_OK else { throw LocalSpeechError.missingVoice(voice) }
+
+        // Clause terminator masks matching espeak-ng translate.h and Piper VITS training format.
+        let intonationMask: Int32 = 0x0000_7000
+        let intonationFullStop: Int32 = 0x0000_0000
+        let intonationComma: Int32 = 0x0000_1000
+        let intonationQuestion: Int32 = 0x0000_2000
+        let intonationExclamation: Int32 = 0x0000_3000
+        let typeSentence: Int32 = 0x0008_0000
+        let typeEof: Int32 = 0x0001_0000
+
+        return try text.utf8CString.withUnsafeBufferPointer { buffer in
+            guard let base = buffer.baseAddress else { throw LocalSpeechError.unavailable }
+            var cursor: UnsafeRawPointer? = UnsafeRawPointer(base)
+            var output = ""
+            output.reserveCapacity(buffer.count * 2)
+            var safety = 0
+            while let current = cursor, current.load(as: CChar.self) != 0, safety < 4096 {
+                if job.isCancelled { throw CancellationError() }
+                safety += 1
+                let before = current
+                var terminator: Int32 = 0
+                let clause = espeak_TextToPhonemesWithTerminator(
+                    &cursor, Int32(espeakCHARS_UTF8), Int32(espeakPHONEMES_IPA), &terminator)
+                if let clause, clause.pointee != 0 {
+                    output.append(String(cString: clause))
+                }
+                let intonation = terminator & intonationMask
+                let pause = terminator & 0xFF
+                if intonation == intonationExclamation {
+                    output.append("!")
+                } else if intonation == intonationQuestion {
+                    output.append("?")
+                } else if intonation == intonationComma {
+                    output.append(pause >= 30 ? ";" : ",")
+                } else if intonation == intonationFullStop {
+                    if (terminator & typeSentence) != 0 && (terminator & typeEof) == 0 {
+                        output.append(".")
+                    } else if (terminator & typeSentence) == 0 && pause >= 30 {
+                        output.append(":")
+                    }
+                }
+                let atEnd = cursor.map { $0.load(as: CChar.self) == 0 } ?? true
+                if (terminator & typeSentence) != 0 || atEnd {
+                    output.append("\n")
+                } else {
+                    output.append(" ")
+                }
+                if cursor == before { break }
+            }
+            return output
+                .split(separator: "\n", omittingEmptySubsequences: true)
+                .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
+                .filter { !$0.isEmpty }
+        }
+    }
+
     private func synthesize(_ text: String, voice: String, to url: URL, job: Job) throws -> RenderedSpeech {
         guard !job.isCancelled else { throw CancellationError() }
-        if !initialized {
-            // This resource is compiled from the exact eSpeak revision linked by
-            // the app and verified during every build. It is read-only in the app
-            // bundle, avoiding stale or incomplete installed-data caches.
-            guard let root = Self.packagedRoot else { throw LocalSpeechError.unavailable }
-            root.path.withCString { espeak_ng_InitializePath($0) }
-            guard espeak_ng_Initialize(nil) == ENS_OK,
-                espeak_ng_InitializeOutput(ENOUTPUT_MODE_SYNCHRONOUS, 0, nil) == ENS_OK
-            else {
-                throw LocalSpeechError.unavailable
-            }
-            espeak_SetSynthCallback { samples, count, events in
-                guard let pointer = events?.pointee.user_data else { return 1 }
-                let job = Unmanaged<Job>.fromOpaque(pointer).takeUnretainedValue()
-                job.acceptEvents(events)
-                return job.accept(samples, count: count)
-            }
-            initialized = true
-        }
+        try ensureInitializedLocked()
         guard !job.isCancelled else { throw CancellationError() }
         guard espeak_ng_SetVoiceByName(voice) == ENS_OK else { throw LocalSpeechError.missingVoice(voice) }
         _ = espeak_ng_SetParameter(espeakRATE, 155, 0)

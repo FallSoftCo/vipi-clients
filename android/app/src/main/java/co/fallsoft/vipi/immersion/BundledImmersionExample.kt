@@ -96,8 +96,14 @@ internal fun BundledImmersionExample(
     val scope = rememberCoroutineScope()
     val gestures = remember(face) { FullMessageGestures().apply { this.mode = mode } }
     val speech =
-        remember(target) {
-            SpeechPlayback(context, target, scope, autoDownloadNeuralVoice = downloadsEnabled)
+        remember(target, downloadsEnabled) {
+            SpeechPlayback(
+                context,
+                target,
+                scope,
+                autoDownloadNeuralVoice = downloadsEnabled,
+                allowCellularNeuralVoice = false,
+            )
         }
     val warmup = remember(target) { mapOf(target to "1") }
     RememberNeuralVoiceHotReload(target, speech, warmup)

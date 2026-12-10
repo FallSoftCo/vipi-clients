@@ -42,6 +42,19 @@ On-device photo object tagging and OCR incorporate:
   on-demand CoreML object detector converted from onnx-community/dfine_s_obj365-ONNX.
 - Apple Vision framework for local on-device OCR.
 
+Optional offline neural speech synthesis incorporates:
+- Microsoft ONNX Runtime (onnxruntime-objc, https://github.com/microsoft/onnxruntime),
+  MIT License, Copyright (c) Microsoft Corporation.
+- Optional on-device Piper VITS neural voice models from
+  https://huggingface.co/rhasspy/piper-voices and
+  https://github.com/FallSoftCo/vipi-clients/releases/tag/neural-voices-v1,
+  pinned by SHA-256 in data/speech/neural-voices.json, each retaining its
+  individual permissive license (CC0, Public Domain, Unlicense, CC-BY 4.0,
+  CC-BY-SA 3.0 ES, CC-BY-SA 4.0, Apache-2.0, MIT, or Open RAIL-D 1.0), including
+  ozgurguler/piper-tr-antalia-medium (CC-BY 4.0), Proxecto Nós Celtia Galician
+  VITS (Apache-2.0 / CC-BY 4.0 corpus), Open.Bible Haitian Creole VITS
+  (CC-BY-SA 4.0), and IISc SPIRE Lab SYSPIN Hindi Female VITS (MIT / CC-BY 4.0).
+
 Complete dependency notice texts, including libsignal's Rust acknowledgments,
 are included in Vipi/ThirdPartyNotices and shown in Settings. CLIENT_SOURCE.md
 at the source archive root records the native preparation instructions. The

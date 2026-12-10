@@ -75,6 +75,7 @@ import SwiftUI
             .onReceive(
                 NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
             ) { _ in
+                NeuralSpeech.shared.clear()
                 Task { await LocalPhotoVision.shared.handleMemoryWarning() }
             }
             .onOpenURL { url in

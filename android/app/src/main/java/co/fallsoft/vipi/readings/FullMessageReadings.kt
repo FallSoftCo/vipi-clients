@@ -102,6 +102,8 @@ internal object FullMessageReadings {
         return chinese
     }
 
+    internal fun chineseReadings(context: Context): ChineseReadings? = chinese(context)
+
     // Generic literal protection only; these ranges never authorize or prevent
     // translation. Actual @ anchors avoid rescanning long non-email identifiers.
     private val literals =

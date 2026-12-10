@@ -141,8 +141,14 @@ internal fun GroupConversationScreen(
     val holdEducation = remember(session) { HoldEducation(session.store.vault) }
     val context = LocalContext.current
     val speech =
-        remember(session, groupID, source, target) {
-            SpeechPlayback(context, target, scope, autoDownloadNeuralVoice = false)
+        remember(session, groupID, source, target, downloadsEnabled) {
+            SpeechPlayback(
+                context,
+                target,
+                scope,
+                autoDownloadNeuralVoice = downloadsEnabled,
+                allowCellularNeuralVoice = false,
+            )
         }
     var voiceHelp by remember(speech) { mutableStateOf(false) }
     val audio =

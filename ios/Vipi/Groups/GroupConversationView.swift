@@ -16,7 +16,7 @@ struct GroupConversationView: View {
     @State var text = ""
     @FocusState var composing: Bool
     @State var immersion: ConversationImmersion
-    @State var speech = SpeechPlayback()
+    @State var speech = SpeechPlayback(autoDownloadNeuralVoice: true)
     @State var autoplay = ChatAutoplay()
     @State var showInfo = false
     @State private var arrivalObserver: UUID?
@@ -76,6 +76,8 @@ struct GroupConversationView: View {
         VStack(spacing: 0) {
             VStack(spacing: 6) {
                 LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
+                    .padding(.horizontal, 18)
+                ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
                     .padding(.horizontal, 18)
                 if let notice = groups.notice {
                     VStack(alignment: .leading, spacing: 10) {
@@ -218,6 +220,7 @@ struct GroupConversationView: View {
                 speech.prepare(
                     source: language, target: language, warmups: [language: VipiLanguage.named(language).localName])
             }
+            .neuralVoiceHotReload(target: languageSelection.target, speech: speech)
             .task {
                 text = groups.preferences(groupID).draft
                 actionDraft.restore(

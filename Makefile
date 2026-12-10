@@ -15,6 +15,7 @@ check-source:
 	git diff --check
 	git diff --cached --check
 	$(PYTHON) scripts/check-client-reading-data.py
+	$(PYTHON) scripts/check-neural-voices.py
 	$(PYTHON) scripts/test-client-source-selection.py
 
 check-architecture:

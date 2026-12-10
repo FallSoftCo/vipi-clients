@@ -7,7 +7,7 @@ struct FriendConversationView: View {
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.dynamicTypeSize) var typeSize
     @State var immersion: ConversationImmersion
-    @State var speech = SpeechPlayback()
+    @State var speech = SpeechPlayback(autoDownloadNeuralVoice: true)
     @State var voice = InlineVoiceComposer()
     @State var autoplay = ChatAutoplay()
     @State var messageObserver: UUID?
@@ -546,6 +546,7 @@ struct FriendConversationView: View {
                     autoplay.voicesReady()
                 }
             }
+            .neuralVoiceHotReload(target: languageSelection.target, speech: speech)
             .task { await loadConversationState() }
             .onChange(of: chat.revision) { _, _ in refresh() }
             .onChange(of: chat.changedIdentities.contains(peer)) { _, changed in

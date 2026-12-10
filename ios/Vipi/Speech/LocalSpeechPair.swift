@@ -12,6 +12,8 @@ import VipiCore
 /// SDK seam retains the production native synthesizer/file pipeline. Tests can
 /// forward through a pair in their own directory without altering user audio.
 @MainActor protocol PreparedSpeechPair: AnyObject {
+    var usingBundledFallback: Bool { get }
+    var needsBetterVoice: Bool { get }
     func prepare(warmups: [String: String]) async throws
     func render(_ spans: [(text: String, language: String)]) async throws -> RenderedSpeech
     func stop()
@@ -20,6 +22,8 @@ import VipiCore
 }
 
 extension PreparedSpeechPair {
+    var usingBundledFallback: Bool { false }
+    var needsBetterVoice: Bool { false }
     func isCached(_ spans: [(text: String, language: String)]) -> Bool { false }
     func prewarm(_ spans: [(text: String, language: String)]) async {}
 }
@@ -28,6 +32,8 @@ extension PreparedSpeechPair {
     private let root: URL
     private let languages: [String]
     private var voices: [String: LocalVoice] = [:]
+    var usingBundledFallback: Bool { voices.values.contains { $0.usingBundledFallback } }
+    var needsBetterVoice: Bool { voices.values.contains { $0.needsBetterVoice } }
     private var prepared = false
     private var busy = false
     private var memoryCache: [String: RenderedSpeech] = [:]

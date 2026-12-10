@@ -133,8 +133,14 @@ internal fun FriendConversationScreen(
             FullMessageGestures().also { it.mode = translation?.mode ?: ImmersionMode.NEW_WORD }
         }
     val speech =
-        remember(chat, peer, source, target) {
-            SpeechPlayback(context, target, scope, autoDownloadNeuralVoice = false)
+        remember(chat, peer, source, target, downloadsEnabled) {
+            SpeechPlayback(
+                context,
+                target,
+                scope,
+                autoDownloadNeuralVoice = downloadsEnabled,
+                allowCellularNeuralVoice = false,
+            )
         }
     val warmups = remember(source, target) { mapOf(source to "1", target to "1") }
     RememberNeuralVoiceHotReload(target, speech, warmups)

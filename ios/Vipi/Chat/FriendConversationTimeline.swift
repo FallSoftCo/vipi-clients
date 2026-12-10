@@ -48,6 +48,8 @@ extension FriendConversationView {
             }
             LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
                 .padding(.horizontal, 18)
+            ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
+                .padding(.horizontal, 18)
         }
         .frame(maxWidth: .infinity)
     }

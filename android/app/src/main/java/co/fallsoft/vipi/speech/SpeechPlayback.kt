@@ -210,12 +210,15 @@ internal class SpeechPlayback(
                                 NeuralVoiceStore.isInstalled(context, target)
                             }
                     ) {
-                        autoDownloadRequested = true
-                        NeuralVoiceStore.startDownload(
-                            context,
-                            target,
-                            allowCellular = allowCellularNeuralVoice,
-                        )
+                        if (
+                            NeuralVoiceStore.startDownload(
+                                context,
+                                target,
+                                allowCellular = allowCellularNeuralVoice,
+                            )
+                        ) {
+                            autoDownloadRequested = true
+                        }
                     }
                     drainPrewarm()
                 } catch (_: TimeoutCancellationException) {

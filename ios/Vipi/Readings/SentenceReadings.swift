@@ -190,6 +190,7 @@ struct FullSentenceReadings: Sendable {
         else { return .init(chinese: nil) }
         return .init(chinese: reader)
     }()
+    static var chineseReader: ChineseFullReading? { current.chinese }
     static func resolve(_ text: String, language: String) -> FullReading? { current.reading(text, language: language) }
     static func resolveDetailed(_ text: String, language: String) -> FullReading? {
         current.detailedReading(text, language: language)

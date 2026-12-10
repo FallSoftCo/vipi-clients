@@ -267,10 +267,35 @@ val stageClientResources =
         into(clientResourceOutput)
     }
 
+abstract class StageSpeechResourcesTask : DefaultTask() {
+    @get:InputFile
+    @get:PathSensitive(PathSensitivity.RELATIVE)
+    abstract val manifestFile: RegularFileProperty
+
+    @get:OutputDirectory abstract val outputDir: DirectoryProperty
+
+    @TaskAction
+    fun stage() {
+        val target = outputDir.file("speech/neural-voices.json").get().asFile
+        target.parentFile.mkdirs()
+        manifestFile.get().asFile.copyTo(target, overwrite = true)
+    }
+}
+
+val stageSpeechResources =
+    tasks.register<StageSpeechResourcesTask>("stageSpeechResources") {
+        manifestFile.set(rootProject.file("../data/speech/neural-voices.json"))
+        outputDir.set(layout.buildDirectory.dir("generated/speechResources"))
+    }
+
 androidComponents.onVariants { variant ->
     variant.sources.assets?.addGeneratedSourceDirectory(stageClientResources) {
         clientResourceOutput
     }
+    variant.sources.resources?.addGeneratedSourceDirectory(
+        stageSpeechResources,
+        StageSpeechResourcesTask::outputDir,
+    )
 }
 
 val verifyBergamotAssetPacks =
@@ -326,7 +351,7 @@ val verifyBergamotAssetPacks =
     }
 
 tasks.named("preBuild") {
-    dependsOn(stageClientResources)
+    dependsOn(stageClientResources, stageSpeechResources)
     if (enabledBergamotLanguages.isNotEmpty()) {
         dependsOn(verifyBergamotAssetPacks)
     }

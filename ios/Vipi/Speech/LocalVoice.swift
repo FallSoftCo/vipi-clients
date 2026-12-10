@@ -2,24 +2,45 @@ import AVFoundation
 import Foundation
 import VipiCore
 
+enum VoiceQualityTier: Equatable, Sendable {
+    case neural
+    case applePremiumOrEnhanced
+    case appleDefault
+    case bundledFallback
+}
+
 /// One prepared local synthesizer per language. It speaks the original script.
 @MainActor final class LocalVoice {
     let language: String
     private enum Provider {
+        case neural(NeuralVoiceSpec)
         case system(AVSpeechSynthesisVoice)
         case bundled(String)
     }
-    private let provider: Provider
+    private var provider: Provider
+    private let systemFallback: AVSpeechSynthesisVoice?
     private let bundledFallback: String?
     var identifier: String {
         switch provider {
+        case .neural(let spec): NeuralSpeech.identifier(for: spec)
         case .system(let voice): voice.identifier
         case .bundled(let voice): BundledSpeech.identifier(for: voice)
         }
     }
+    var qualityTier: VoiceQualityTier {
+        switch provider {
+        case .neural: .neural
+        case .system(let voice): voice.quality == .default ? .appleDefault : .applePremiumOrEnhanced
+        case .bundled: .bundledFallback
+        }
+    }
+    var usingBundledFallback: Bool { qualityTier == .bundledFallback }
+    var needsBetterVoice: Bool { usingBundledFallback }
+
     private let synth = AVSpeechSynthesizer()
     private var active: SpeechFileWriter?
     private var bundledJob: BundledSpeech.Job?
+    private var neuralJob: NeuralSpeech.Job?
     private var renderID = UUID()
     #if DEBUG
     /// Controlled stalled callback qualification; never enabled by app UI.
@@ -28,8 +49,16 @@ import VipiCore
 
     private static var warmedIdentifiers: Set<String> = []
     private static var failedSystemIdentifiers: Set<String> = []
+    private static var failedNeuralIdentifiers: Set<String> = []
     static func isVoiceWarmed(_ identifier: String) -> Bool { warmedIdentifiers.contains(identifier) }
     static func markVoiceWarmed(_ identifier: String) { warmedIdentifiers.insert(identifier) }
+    static func invalidateVoice(identifier: String) {
+        warmedIdentifiers.remove(identifier)
+        failedNeuralIdentifiers.remove(identifier)
+    }
+    static func clearFailedNeuralIdentifiers() {
+        failedNeuralIdentifiers.removeAll()
+    }
 
     /// Passively warms voice discovery and synthesis on Home so opening the first chat is instant.
     static func warmDefault(language: String) async {
@@ -68,45 +97,65 @@ import VipiCore
     static func availableLanguageCodes() async -> Set<String> {
         let voices = await installedVoices()
         let codes = Set(voices.compactMap { LocalLanguageCatalog.practiceVoiceCode($0.language) })
-        return codes.union(BundledSpeech.availableLanguages).intersection(LocalLanguageCatalog.codes)
+        let storage = NeuralVoiceStore.shared.storage
+        let neural = await Task.detached(priority: .utility) { storage.installedLanguages() }.value
+        return codes.union(BundledSpeech.availableLanguages).union(neural).intersection(LocalLanguageCatalog.codes)
     }
     convenience init(language: String) async throws {
-        let available = language.components(separatedBy: "-")[0] == "sw" ? [] : await Self.installedVoices()
+        let available = LocalLanguageCatalog.canonicalCode(language) == "sw" ? [] : await Self.installedVoices()
         try Task.checkCancellation()
         try self.init(language: language, available: available)
     }
-    init(language: String, available: [AVSpeechSynthesisVoice]) throws {
+    init(
+        language: String,
+        available: [AVSpeechSynthesisVoice],
+        neuralStorage: NeuralVoiceStorage = NeuralVoiceStore.shared.storage,
+        neuralRuntimeAvailable: Bool = NeuralSpeech.isRuntimeAvailable
+    ) throws {
         self.language = language
         let code = LocalLanguageCatalog.canonicalCode(language)
         let fallback = BundledSpeech.voice(for: code)
         self.bundledFallback = fallback
-        if code == "sw", let fallback {
-            provider = .bundled(fallback)
-            return
-        }
+
         let preferred =
             [
                 "en": "en-US", "es": "es-ES", "fr": "fr-FR", "de": "de-DE", "it": "it-IT", "pt": "pt-BR",
                 "ar": "ar-001", "zh": "zh-CN", "ja": "ja-JP", "ko": "ko-KR"
             ][language] ?? language
-        let matching = available.filter {
-            LocalLanguageCatalog.practiceVoiceCode($0.language) == code
-                && (!Self.failedSystemIdentifiers.contains($0.identifier) || fallback == nil)
-        }.sorted {
-            // An explicitly selected dialect takes precedence. For a language
-            // without a region, prefer its best installed natural voice.
-            if language.contains("-"), ($0.language == preferred) != ($1.language == preferred) {
-                return $0.language == preferred
+        let matching =
+            code == "sw"
+            ? []
+            : available.filter {
+                LocalLanguageCatalog.practiceVoiceCode($0.language) == code
+                    && (!Self.failedSystemIdentifiers.contains($0.identifier) || fallback == nil)
+            }.sorted {
+                // An explicitly selected dialect takes precedence. For a language
+                // without a region, prefer its best installed natural voice.
+                if language.contains("-"), ($0.language == preferred) != ($1.language == preferred) {
+                    return $0.language == preferred
+                }
+                if $0.quality != $1.quality { return $0.quality.rawValue > $1.quality.rawValue }
+                if ($0.language == preferred) != ($1.language == preferred) { return $0.language == preferred }
+                if $0.identifier.hasPrefix("com.apple.voice.") != $1.identifier.hasPrefix("com.apple.voice.") {
+                    return $0.identifier.hasPrefix("com.apple.voice.")
+                }
+                return $0.identifier < $1.identifier
             }
-            if $0.quality != $1.quality { return $0.quality.rawValue > $1.quality.rawValue }
-            if ($0.language == preferred) != ($1.language == preferred) { return $0.language == preferred }
-            if $0.identifier.hasPrefix("com.apple.voice.") != $1.identifier.hasPrefix("com.apple.voice.") {
-                return $0.identifier.hasPrefix("com.apple.voice.")
-            }
-            return $0.identifier < $1.identifier
+        self.systemFallback = matching.first
+
+        // Priority 1: Installed Vipi Neural VITS voice (Swahili, any language without a native
+        // Apple voice, or any language where the user explicitly installed the neural pack).
+        if neuralRuntimeAvailable,
+            let installedNeural = neuralStorage.installedFiles(for: code),
+            !Self.failedNeuralIdentifiers.contains(NeuralSpeech.identifier(for: installedNeural.spec))
+        {
+            provider = .neural(installedNeural.spec)
+            return
         }
+        // Priority 2: Installed Apple AVSpeechSynthesisVoice (Premium > Enhanced > Default).
         if let voice = matching.first {
             provider = .system(voice)
+        // Priority 3: Bundled eSpeak-NG as last-resort fallback.
         } else if let fallback {
             provider = .bundled(fallback)
         } else {
@@ -116,10 +165,13 @@ import VipiCore
 
     func render(_ text: String, to url: URL) async throws -> RenderedSpeech {
         try Task.checkCancellation()
-        guard active == nil, bundledJob == nil, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+        guard active == nil, bundledJob == nil, neuralJob == nil,
+            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             text.utf8.count <= FullMessageBudget.recordBytes
         else { throw LocalSpeechError.unavailable }
         switch provider {
+        case .neural(let spec):
+            return try await renderNeuralWithFallback(text, spec: spec, to: url, fallbackURL: url)
         case .bundled(let voice):
             return try await renderBundled(text, voice: voice, to: url)
         case .system(let voice):
@@ -129,14 +181,41 @@ import VipiCore
 
     func renderToMemory(_ text: String, fallbackURL: URL) async throws -> RenderedSpeech {
         try Task.checkCancellation()
-        guard active == nil, bundledJob == nil, !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+        guard active == nil, bundledJob == nil, neuralJob == nil,
+            !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             text.utf8.count <= FullMessageBudget.recordBytes
         else { throw LocalSpeechError.unavailable }
         switch provider {
+        case .neural(let spec):
+            return try await renderNeuralWithFallback(text, spec: spec, to: nil, fallbackURL: fallbackURL)
         case .bundled(let voice):
             return try await renderBundled(text, voice: voice, to: fallbackURL)
         case .system(let voice):
             return try await renderSystemWithFallback(text, voice: voice, to: nil, fallbackURL: fallbackURL)
+        }
+    }
+
+    private func renderNeuralWithFallback(
+        _ text: String, spec: NeuralVoiceSpec, to url: URL?, fallbackURL: URL
+    ) async throws -> RenderedSpeech {
+        let job = NeuralSpeech.Job()
+        neuralJob = job
+        defer { neuralJob = nil }
+        do {
+            return try await NeuralSpeech.shared.render(text, language: spec.language, to: url, job: job)
+        } catch let error {
+            guard !(error is CancellationError), !Task.isCancelled else { throw error }
+            Self.failedNeuralIdentifiers.insert(NeuralSpeech.identifier(for: spec))
+            if let systemFallback {
+                provider = .system(systemFallback)
+                return try await renderSystemWithFallback(
+                    text, voice: systemFallback, to: url, fallbackURL: fallbackURL)
+            }
+            if let bundledFallback {
+                provider = .bundled(bundledFallback)
+                return try await renderBundled(text, voice: bundledFallback, to: fallbackURL)
+            }
+            throw error
         }
     }
 
@@ -156,6 +235,7 @@ import VipiCore
         let allowFallback = true
         #endif
         if allowFallback, Self.failedSystemIdentifiers.contains(voice.identifier), let bundledFallback {
+            provider = .bundled(bundledFallback)
             return try await renderBundled(text, voice: bundledFallback, to: fallbackURL)
         }
         do {
@@ -165,6 +245,7 @@ import VipiCore
                 throw error
             }
             Self.failedSystemIdentifiers.insert(voice.identifier)
+            provider = .bundled(bundledFallback)
             return try await renderBundled(text, voice: bundledFallback, to: fallbackURL)
         }
     }
@@ -233,6 +314,7 @@ import VipiCore
         synth.stopSpeaking(at: .immediate)
     }
     func stop() {
+        neuralJob?.cancel()
         bundledJob?.cancel()
         finish(request: renderID, error: CancellationError())
     }

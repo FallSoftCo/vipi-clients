@@ -1,8 +1,12 @@
 package co.fallsoft.vipi.speech
 
+import org.json.JSONObject
+
 /**
- * Verified, commercially permissible (CC0 / Public Domain / Unlicense / CC-BY / Apache-2.0 / MIT)
- * single-speaker Piper VITS neural ONNX voice specification with pinned SHA-256 digests.
+ * Verified, commercially permissible (CC0 / Public Domain / Unlicense / CC-BY / CC-BY-SA /
+ * Apache-2.0 / MIT / Open RAIL-D 1.0) Piper VITS neural ONNX voice specification with pinned
+ * SHA-256 digests. Supports single-speaker and multi-speaker (`speakerId`) voices as well as custom
+ * HTTPS `baseUrl` mirrors.
  */
 internal data class NeuralVoiceSpec(
     val language: String,
@@ -16,18 +20,25 @@ internal data class NeuralVoiceSpec(
     val configBytes: Long,
     val configSha256: String,
     val license: String,
+    val speakerId: Int? = null,
+    val baseUrl: String? = null,
 ) {
     val totalBytes: Long
         get() = onnxBytes + configBytes
 
     val onnxUrl: String
-        get() = BASE_URL + onnxPath
+        get() = resolveUrl(onnxPath)
 
     val configUrl: String
-        get() = BASE_URL + configPath
+        get() = resolveUrl(configPath)
 
     val approximateMegabytes: Int
         get() = ((totalBytes + 500_000L) / 1_000_000L).toInt().coerceAtLeast(1)
+
+    private fun resolveUrl(path: String): String {
+        val root = (baseUrl ?: BASE_URL).trimEnd('/')
+        return "$root/${path.trimStart('/')}"
+    }
 
     companion object {
         const val BASE_URL = "https://huggingface.co/rhasspy/piper-voices/resolve/main/"
@@ -35,354 +46,63 @@ internal data class NeuralVoiceSpec(
 }
 
 /**
- * Curated catalog of high-quality offline neural VITS voices (22.05 kHz) backed by Vipi's bundled
- * ONNX Runtime and eSpeak-NG IPA phonemizer. Every entry is pinned by SHA-256 and verified to carry
- * a permissive commercial license.
+ * Curated catalog of high-quality offline neural VITS voices (22.05 kHz) loaded from the shared
+ * canonical manifest `data/speech/neural-voices.json` packaged on the classpath at
+ * `speech/neural-voices.json`. Every entry is pinned by SHA-256 and verified to carry a
+ * commercially permissible license.
  */
 internal object NeuralVoiceCatalog {
-    val all: List<NeuralVoiceSpec> =
-        listOf(
-            NeuralVoiceSpec(
-                language = "en",
-                id = "en_US-kristin-medium",
-                espeakVoice = "en",
-                sampleRate = 22050,
-                onnxPath = "en/en_US/kristin/medium/en_US-kristin-medium.onnx",
-                onnxBytes = 63531379L,
-                onnxSha256 = "5849957f929cbf720c258f8458692d6103fff2f0e3d3b19c8259474bb06a18d4",
-                configPath = "en/en_US/kristin/medium/en_US-kristin-medium.onnx.json",
-                configBytes = 4968L,
-                configSha256 = "5681426d4aead22195de70531eeeeddb46493cfaffc5764b2ea3db73428b651c",
-                license = "Public Domain",
-            ),
-            NeuralVoiceSpec(
-                language = "es",
-                id = "es_MX-ald-medium",
-                espeakVoice = "es-419",
-                sampleRate = 22050,
-                onnxPath = "es/es_MX/ald/medium/es_MX-ald-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "6ca4b9bc22b3fa19792c212822186fa0f34cb73c1bdced6be83e4038aa946e10",
-                configPath = "es/es_MX/ald/medium/es_MX-ald-medium.onnx.json",
-                configBytes = 6173L,
-                configSha256 = "94bd0137c7736b2b13ec5c04943e4a0a121b2793ad4bf20c64d625365839edc9",
-                license = "Unlicense",
-            ),
-            NeuralVoiceSpec(
-                language = "fr",
-                id = "fr_FR-siwis-medium",
-                espeakVoice = "fr",
-                sampleRate = 22050,
-                onnxPath = "fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "b1d946fd68d0347155fa59bce0a018924abbef3c1561181db45ca463d83963ef",
-                configPath = "fr/fr_FR/siwis/medium/fr_FR-siwis-medium.onnx.json",
-                configBytes = 6369L,
-                configSha256 = "3b3efdbcdcae930c40d8255527170ec5c87bf05e510b67f53d75fd028df40f43",
-                license = "CC-BY 4.0",
-            ),
-            NeuralVoiceSpec(
-                language = "de",
-                id = "de_DE-thorsten-medium",
-                espeakVoice = "de",
-                sampleRate = 22050,
-                onnxPath = "de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "fd270eb3d1ebf91d763f8a0f949b1b1bebdfefaea18c3aaf8577dd34536e064f",
-                configPath = "de/de_DE/thorsten/medium/de_DE-thorsten-medium.onnx.json",
-                configBytes = 6455L,
-                configSha256 = "e5bb7410dcbbcc0be6f4544f6bc66612b315ab5cb3099ec44bb46d860bc7cca9",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "it",
-                id = "it_IT-paola-medium",
-                espeakVoice = "it",
-                sampleRate = 22050,
-                onnxPath = "it/it_IT/paola/medium/it_IT-paola-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "f9b8658aa8c01f8280aa88488f6e7643a639b6225a81514c40440a01f6364a20",
-                configPath = "it/it_IT/paola/medium/it_IT-paola-medium.onnx.json",
-                configBytes = 6114L,
-                configSha256 = "10e46e8534dd2d4051f1534ba6542f189f854454acea44a6d45ff464a83260fa",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "pt",
-                id = "pt_BR-faber-medium",
-                espeakVoice = "pt-BR",
-                sampleRate = 22050,
-                onnxPath = "pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "75e913eb463db0b6ac7ddf68d3e4c9ac19ace36dc3b710a81039b448352b8ffc",
-                configPath = "pt/pt_BR/faber/medium/pt_BR-faber-medium.onnx.json",
-                configBytes = 6257L,
-                configSha256 = "6b6801319e5a70aa4d75c63343515f55d1cd671ecd1ac511586bc16216812261",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "ar",
-                id = "ar_JO-clartts-medium",
-                espeakVoice = "ar",
-                sampleRate = 22050,
-                onnxPath = "ar/ar_JO/clartts/medium/ar_JO-clartts-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "51b34b7b88800a6c76ec6e7ea9a6f968b7c8a76803ca7cf4410b0fc801bc8a09",
-                configPath = "ar/ar_JO/clartts/medium/ar_JO-clartts-medium.onnx.json",
-                configBytes = 6064L,
-                configSha256 = "45a33261eefcb92547bda8a2dd3b3071dc3be1b55a9bdaed266a0dd2deb189bd",
-                license = "CC-BY 4.0",
-            ),
-            NeuralVoiceSpec(
-                language = "ru",
-                id = "ru_RU-denis-medium",
-                espeakVoice = "ru",
-                sampleRate = 22050,
-                onnxPath = "ru/ru_RU/denis/medium/ru_RU-denis-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "879bc365cb14d1380e3f5ed6044162ccf54c99f6161871569b7f830aec3ce841",
-                configPath = "ru/ru_RU/denis/medium/ru_RU-denis-medium.onnx.json",
-                configBytes = 6196L,
-                configSha256 = "5891b94580ae739a8cdc5d17591db6800333f85164d13599aca893883d99b9eb",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "nl",
-                id = "nl_NL-pim-medium",
-                espeakVoice = "nl",
-                sampleRate = 22050,
-                onnxPath = "nl/nl_NL/pim/medium/nl_NL-pim-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "1e1ed370c3b60ca734e525bdcd1f05f71b42bfb0a15693f1e89c012d72052d2a",
-                configPath = "nl/nl_NL/pim/medium/nl_NL-pim-medium.onnx.json",
-                configBytes = 6288L,
-                configSha256 = "eaf09475a6b62191e2f3045202d63b9eb77d5f9769cf2de2f12d4d3c046bf3ac",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "pl",
-                id = "pl_PL-gosia-medium",
-                espeakVoice = "pl",
-                sampleRate = 22050,
-                onnxPath = "pl/pl_PL/gosia/medium/pl_PL-gosia-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "d322ded1f1daffeab41bbacd43d6f62ac83a4a5d4d63a297aa39f345f506b358",
-                configPath = "pl/pl_PL/gosia/medium/pl_PL-gosia-medium.onnx.json",
-                configBytes = 6131L,
-                configSha256 = "f0cc2f4f53d60274a79bf6ec9d8d17c02e188ae3c7cc170f6d308a97526c351b",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "uk",
-                id = "uk_UA-lada-medium",
-                espeakVoice = "uk",
-                sampleRate = 22050,
-                onnxPath = "uk/uk_UA/lada/medium/uk_UA-lada-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "12a880820fa1088643a46c8d483624ca7df7bdca945c3496f5f9fa4386c75317",
-                configPath = "uk/uk_UA/lada/medium/uk_UA-lada-medium.onnx.json",
-                configBytes = 6159L,
-                configSha256 = "75fd595669f0777880f9a0d9d6548151ffe827e799fb67a069ce50af90a1993a",
-                license = "Apache-2.0",
-            ),
-            NeuralVoiceSpec(
-                language = "el",
-                id = "el_GR-rapunzelina-medium",
-                espeakVoice = "el",
-                sampleRate = 22050,
-                onnxPath = "el/el_GR/rapunzelina/medium/el_GR-rapunzelina-medium.onnx",
-                onnxBytes = 62950044L,
-                onnxSha256 = "3ca9fb3092215ee92edfc019b43feb0115ff4dfe638eb34474833ab1de840952",
-                configPath = "el/el_GR/rapunzelina/medium/el_GR-rapunzelina-medium.onnx.json",
-                configBytes = 4973L,
-                configSha256 = "3a6182ec7c7550e14ef15e5d9badbb18f973a434086ac9658a1b10991fd192f8",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "da",
-                id = "da_DK-talesyntese-medium",
-                espeakVoice = "da",
-                sampleRate = 22050,
-                onnxPath = "da/da_DK/talesyntese/medium/da_DK-talesyntese-medium.onnx",
-                onnxBytes = 63201294L,
-                onnxSha256 = "b9271efd25f7b8494bbd28d48dd675c8c119daa284f3ee488008935f515f1241",
-                configPath = "da/da_DK/talesyntese/medium/da_DK-talesyntese-medium.onnx.json",
-                configBytes = 4878L,
-                configSha256 = "89fe13bd251406cc0088570d103ea7ac35823211d8466faf913268ab8506f41b",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "fi",
-                id = "fi_FI-harri-medium",
-                espeakVoice = "fi",
-                sampleRate = 22050,
-                onnxPath = "fi/fi_FI/harri/medium/fi_FI-harri-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "315cd970fc5e3dbae98998cbe9926527196c0a3ebdc7e02e21bd9e7325fd085b",
-                configPath = "fi/fi_FI/harri/medium/fi_FI-harri-medium.onnx.json",
-                configBytes = 6079L,
-                configSha256 = "716ad6fd8cadcdf2f926e76d6f5ce757a93a3fe55e78077319006ea27e60777f",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "hu",
-                id = "hu_HU-anna-medium",
-                espeakVoice = "hu",
-                sampleRate = 22050,
-                onnxPath = "hu/hu_HU/anna/medium/hu_HU-anna-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "134086669d0c0565672a4d9db812d8a8578d8dfc8f675a3f730456cf535bd1f2",
-                configPath = "hu/hu_HU/anna/medium/hu_HU-anna-medium.onnx.json",
-                configBytes = 6106L,
-                configSha256 = "29471452aad97f5d6143c2fe346bf205cb0e42acdb7b6595413695d792efe5e5",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "ro",
-                id = "ro_RO-mihai-medium",
-                espeakVoice = "ro",
-                sampleRate = 22050,
-                onnxPath = "ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "ac9e1be65c059279c53500f11e8c276657c7e48a2d33b733add35dbe75748e29",
-                configPath = "ro/ro_RO/mihai/medium/ro_RO-mihai-medium.onnx.json",
-                configBytes = 6164L,
-                configSha256 = "676076b40563fd494fca394265b0a90f9a984f2949b89ed3c83447917b3e8f3a",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "cs",
-                id = "cs_CZ-jirka-medium",
-                espeakVoice = "cs",
-                sampleRate = 22050,
-                onnxPath = "cs/cs_CZ/jirka/medium/cs_CZ-jirka-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "9bc0b76bb8f26e1d542bf7ed2ce8a6c764605a5f6edcc7663bd637d0b684c5d9",
-                configPath = "cs/cs_CZ/jirka/medium/cs_CZ-jirka-medium.onnx.json",
-                configBytes = 6154L,
-                configSha256 = "0f3e02a631b1c17b4d6bb2fda7f113d5d52788c6494884f4e376b4b6f50cea1e",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "sk",
-                id = "sk_SK-lili-medium",
-                espeakVoice = "sk",
-                sampleRate = 22050,
-                onnxPath = "sk/sk_SK/lili/medium/sk_SK-lili-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "5e157712483b66d99289e663ca5728bceb4b4e48d84d837c58796b2f9690de16",
-                configPath = "sk/sk_SK/lili/medium/sk_SK-lili-medium.onnx.json",
-                configBytes = 6151L,
-                configSha256 = "3dd2ed090b681d8ddd9117c8413d9c8a5b56e6845b7bdcae8e2269447917e464",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "no",
-                id = "no_NO-talesyntese-medium",
-                espeakVoice = "nb",
-                sampleRate = 22050,
-                onnxPath = "no/no_NO/talesyntese/medium/no_NO-talesyntese-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "f5f33d4e2a67cbef7cc5bab6d4b773a815e6a5cb02438509ea9b7493696f539f",
-                configPath = "no/no_NO/talesyntese/medium/no_NO-talesyntese-medium.onnx.json",
-                configBytes = 6256L,
-                configSha256 = "373bcab7364e99f8ab9d4ffc79dfb7599171000e62c010d4354a3268bd2d404c",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "ca",
-                id = "ca_ES-upc_ona-medium",
-                espeakVoice = "ca",
-                sampleRate = 22050,
-                onnxPath = "ca/ca_ES/upc_ona/medium/ca_ES-upc_ona-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "d210b23fe4752d116136c34c47fe4777ddb78d79dd5076a50a483034d5df0e1d",
-                configPath = "ca/ca_ES/upc_ona/medium/ca_ES-upc_ona-medium.onnx.json",
-                configBytes = 6173L,
-                configSha256 = "b3c310d1a0dacf092ffdf3f2fd7b797ce18d33ebe70e34cf9033a91c9053741d",
-                license = "CC-BY-SA 3.0 ES",
-            ),
-            NeuralVoiceSpec(
-                language = "bg",
-                id = "bg_BG-dimitar-medium",
-                espeakVoice = "bg",
-                sampleRate = 22050,
-                onnxPath = "bg/bg_BG/dimitar/medium/bg_BG-dimitar-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "2305bc55def71c799fbfc866d15415f57a3465097b7bf9be41a14a26574ad6f3",
-                configPath = "bg/bg_BG/dimitar/medium/bg_BG-dimitar-medium.onnx.json",
-                configBytes = 6107L,
-                configSha256 = "5e604812cfc68864643ae2b76bdfaea24142afb21f1830f099f2362a3280d514",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "fa",
-                id = "fa_IR-amir-medium",
-                espeakVoice = "fa",
-                sampleRate = 22050,
-                onnxPath = "fa/fa_IR/amir/medium/fa_IR-amir-medium.onnx",
-                onnxBytes = 63221984L,
-                onnxSha256 = "e8c2f4c8381bec787bec81cedf6d0b32ddeb5eaeb136cc1c554014614eefe443",
-                configPath = "fa/fa_IR/amir/medium/fa_IR-amir-medium.onnx.json",
-                configBytes = 6067L,
-                configSha256 = "fd8f253ea8b1233416d13fecc224ac72aede19e6eaf10a8ec9002dae46969130",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "lv",
-                id = "lv_LV-aivars-medium",
-                espeakVoice = "lv",
-                sampleRate = 22050,
-                onnxPath = "lv/lv_LV/aivars/medium/lv_LV-aivars-medium.onnx",
-                onnxBytes = 63511038L,
-                onnxSha256 = "9d855a47c22e2b94795be9e0eb9e8c4c02ce251dc89461dede94de20ff08bd8e",
-                configPath = "lv/lv_LV/aivars/medium/lv_LV-aivars-medium.onnx.json",
-                configBytes = 7242L,
-                configSha256 = "08ae2c297be8aa04f15f3f97b7ffeae0146b30b0bd8f7baebcdc46bc2c2f33dc",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "sq",
-                id = "sq_AL-edon-medium",
-                espeakVoice = "sq",
-                sampleRate = 22050,
-                onnxPath = "sq/sq_AL/edon/medium/sq_AL-edon-medium.onnx",
-                onnxBytes = 63511038L,
-                onnxSha256 = "5d0ae8af36a00ac6813517b2af47bc4cda42e88ece04f6076ae3b0f5479c57c8",
-                configPath = "sq/sq_AL/edon/medium/sq_AL-edon-medium.onnx.json",
-                configBytes = 4961L,
-                configSha256 = "e9ee77beea52d8042bca589448bb48033ac0f7c1d86daee84ad1d5692d1270f7",
-                license = "CC0",
-            ),
-            NeuralVoiceSpec(
-                language = "te",
-                id = "te_IN-padmavathi-medium",
-                espeakVoice = "te",
-                sampleRate = 22050,
-                onnxPath = "te/te_IN/padmavathi/medium/te_IN-padmavathi-medium.onnx",
-                onnxBytes = 63516050L,
-                onnxSha256 = "414aa5960d91ceb6e45bbdf8c27fdc71af09f205130d7be4e99470f3c2cfa57d",
-                configPath = "te/te_IN/padmavathi/medium/te_IN-padmavathi-medium.onnx.json",
-                configBytes = 4974L,
-                configSha256 = "6c86e4ee99d379815f78a75f23cdad62ccf50370062dd915c233d6e22de7109f",
-                license = "CC-BY 4.0",
-            ),
-            NeuralVoiceSpec(
-                language = "ur",
-                id = "ur_PK-aegis_female-medium",
-                espeakVoice = "ur",
-                sampleRate = 22050,
-                onnxPath = "ur/ur_PK/aegis_female/medium/ur_PK-aegis_female-medium.onnx",
-                onnxBytes = 63515589L,
-                onnxSha256 = "3ec306035cfd0bbc22342fee5890450708a16dd231809522731678aa583c961f",
-                configPath = "ur/ur_PK/aegis_female/medium/ur_PK-aegis_female-medium.onnx.json",
-                configBytes = 5236L,
-                configSha256 = "a8385c217a7e276acf5234bf01dbd0adb007a57c32ffbcc57d2db7eac3979bb6",
-                license = "MIT",
-            ),
-        )
+    internal const val MANIFEST_RESOURCE = "speech/neural-voices.json"
 
-    private val byLanguage: Map<String, NeuralVoiceSpec> = all.associateBy { it.language }
+    val all: List<NeuralVoiceSpec> by lazy { loadBundledManifest() }
+
+    private val byLanguage: Map<String, NeuralVoiceSpec> by lazy { all.associateBy { it.language } }
 
     fun forLanguage(language: String): NeuralVoiceSpec? = byLanguage[language]
+
+    private fun loadBundledManifest(): List<NeuralVoiceSpec> {
+        val stream =
+            NeuralVoiceCatalog::class.java.classLoader?.getResourceAsStream(MANIFEST_RESOURCE)
+                ?: throw IllegalStateException(
+                    "Missing bundled neural voice catalog resource: $MANIFEST_RESOURCE"
+                )
+        val jsonText = stream.bufferedReader(Charsets.UTF_8).use { it.readText() }
+        return parse(jsonText)
+    }
+
+    internal fun parse(jsonText: String): List<NeuralVoiceSpec> {
+        val root = JSONObject(jsonText)
+        val version = root.getInt("version")
+        require(version == 1) { "Unsupported neural-voices.json schema version: $version" }
+        val defaultBaseUrl = root.getString("defaultBaseUrl")
+        val voicesArray = root.getJSONArray("voices")
+        return List(voicesArray.length()) { index ->
+            val item = voicesArray.getJSONObject(index)
+            val entryBaseUrl =
+                if (item.has("baseUrl") && !item.isNull("baseUrl")) {
+                    item.getString("baseUrl").takeIf { it.isNotBlank() }
+                } else null
+            val effectiveBaseUrl =
+                entryBaseUrl ?: defaultBaseUrl.takeIf { it != NeuralVoiceSpec.BASE_URL }
+            val speakerId =
+                if (item.has("speakerId") && !item.isNull("speakerId")) {
+                    item.getInt("speakerId")
+                } else null
+            NeuralVoiceSpec(
+                language = item.getString("language"),
+                id = item.getString("id"),
+                espeakVoice = item.getString("espeakVoice"),
+                sampleRate = item.getInt("sampleRate"),
+                onnxPath = item.getString("onnxPath"),
+                onnxBytes = item.getLong("onnxBytes"),
+                onnxSha256 = item.getString("onnxSha256"),
+                configPath = item.getString("configPath"),
+                configBytes = item.getLong("configBytes"),
+                configSha256 = item.getString("configSha256"),
+                license = item.getString("license"),
+                speakerId = speakerId,
+                baseUrl = effectiveBaseUrl,
+            )
+        }
+    }
 }

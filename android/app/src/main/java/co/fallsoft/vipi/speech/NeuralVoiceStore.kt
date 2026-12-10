@@ -29,6 +29,7 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import okhttp3.Call
+import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -65,6 +66,8 @@ internal object NeuralVoiceStore {
 
     private val _statesFlow = MutableStateFlow<Map<String, NeuralVoiceState>>(emptyMap())
     val statesFlow: StateFlow<Map<String, NeuralVoiceState>> = _statesFlow.asStateFlow()
+
+    internal fun isSafeVoiceUrl(url: String): Boolean = url.toHttpUrlOrNull()?.isHttps == true
 
     internal fun createHttpClient(): OkHttpClient =
         OkHttpClient.Builder()
@@ -376,6 +379,9 @@ internal object NeuralVoiceStore {
                 return@withContext
             }
             val temp = File(target.parentFile, "${target.name}.partial")
+            if (!isSafeVoiceUrl(url)) {
+                throw IOException("Refusing non-HTTPS neural voice URL")
+            }
             val req = Request.Builder().url(url).get().build()
             if (!req.url.isHttps) {
                 throw IOException("Refusing non-HTTPS neural voice URL")

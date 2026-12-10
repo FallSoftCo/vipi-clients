@@ -70,6 +70,7 @@ struct LanguageDownloadView: View {
                     .accessibilityIdentifier("language-download-check")
                 }
             }
+            NeuralVoiceSettingsSection(target: pair.target)
             Section {
                 if preparation.provider == .mlKit {
                     if preparation.availability == .installed {

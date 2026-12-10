@@ -1,0 +1,34 @@
+Piper VITS Neural Voice Models (Optional On-Device Downloads)
+
+Vipi allows users to download optional offline Piper VITS neural voice models
+from Hugging Face (https://huggingface.co/rhasspy/piper-voices) and Vipi's
+neural-voices-v1 release archive
+(https://github.com/FallSoftCo/vipi-clients/releases/tag/neural-voices-v1) for
+on-device speech synthesis. No voice model weights are bundled in the app
+binary; each optional download is pinned by exact byte count and SHA-256
+checksum in data/speech/neural-voices.json and verified locally before
+activation.
+
+The Piper project (https://github.com/rhasspy/piper) is licensed under the MIT
+License. Individual voice checkpoints retain their own upstream permissive
+licenses as recorded per entry in neural-voices.json, including:
+- Public Domain / CC0 / Unlicense
+- Creative Commons Attribution 4.0 (CC-BY 4.0)
+- Creative Commons Attribution-ShareAlike 3.0 ES / 4.0 (CC-BY-SA)
+- Apache License 2.0
+- MIT License
+- Open RAIL-D 1.0
+
+Community-exported voices hosted in Vipi neural-voices-v1:
+- Turkish (tr_TR-antalia-medium): ozgurguler/piper-tr-antalia-medium,
+  trained on cloud0day3/antalia-voice-corpus (CC-BY 4.0).
+- Galician (gl_ES-celtia-medium): Proxecto Nós Celtia VITS graphemes
+  (University of Santiago de Compostela, Apache-2.0 weights / CC-BY 4.0 corpus).
+- Haitian Creole (ht_HT-openbible-medium): multilingual-tts/VITS-OpenBible-Haitian-Creole
+  (Open.Bible Haitian Creole corpus, CC-BY-SA 4.0).
+- Hindi (hi_IN-syspin_female-medium): SYSPIN/vits_Hindi_Female
+  (IISc SPIRE Lab / Bhashini SYSPIN corpus, MIT weights / CC-BY 4.0 corpus).
+
+See https://huggingface.co/rhasspy/piper-voices and
+https://github.com/FallSoftCo/vipi-clients/releases/tag/neural-voices-v1 for
+per-voice model cards and full upstream attribution details.

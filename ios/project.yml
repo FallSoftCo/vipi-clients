@@ -15,7 +15,7 @@ settings:
       'EXCLUDED_ARCHS[sdk=iphonesimulator*]': ''
       # No ML Kit simulator-arm64 binary exists. This UI-only configuration
       # compiles the explicit unavailable adapter, not a substitute translator.
-      OTHER_LDFLAGS: '-lsqlite3 -lc++'
+      OTHER_LDFLAGS: '$(inherited) -lsqlite3 -lc++'
   base:
     SWIFT_VERSION: '6.0'
     SWIFT_STRICT_CONCURRENCY: complete
@@ -50,6 +50,8 @@ targets:
         type: folder
         buildPhase: resources
       - path: ../data/readings/chinese-ordinary.json
+        buildPhase: resources
+      - path: ../data/speech/neural-voices.json
         buildPhase: resources
       - path: ../data/tutorial/coffee-lesson.json
         buildPhase: resources
@@ -160,7 +162,7 @@ targets:
         Simulator:
           WORKOS_CLIENT_ID: client_01M5S2CDSQ8F7FEX26G3CY9VS1
           'EXCLUDED_ARCHS[sdk=iphonesimulator*]': ''
-          OTHER_LDFLAGS: '-lsqlite3 -lc++'
+          OTHER_LDFLAGS: '$(inherited) -lsqlite3 -lc++'
         Release:
           WORKOS_CLIENT_ID: ''
           VIPI_PUSH_ENVIRONMENT: production
@@ -282,7 +284,7 @@ targets:
       configs:
         Simulator:
           'EXCLUDED_ARCHS[sdk=iphonesimulator*]': ''
-          OTHER_LDFLAGS: '-lsqlite3 -lc++'
+          OTHER_LDFLAGS: '$(inherited) -lsqlite3 -lc++'
       base:
         GENERATE_INFOPLIST_FILE: YES
         'LIBRARY_SEARCH_PATHS[sdk=iphonesimulator*]': $(inherited) $(SRCROOT)/../vendor/libsignal/target/aarch64-apple-ios-sim/release

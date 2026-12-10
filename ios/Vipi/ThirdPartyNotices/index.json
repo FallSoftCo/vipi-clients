@@ -1391,5 +1391,19 @@
     "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
     "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
     "origin": "https://huggingface.co/ustc-community/dfine-small-obj365"
+  },
+  {
+    "id": "microsoft-onnxruntime",
+    "title": "Microsoft ONNX Runtime — onnxruntime-objc (MIT License)",
+    "file": "license-2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c.txt",
+    "sha256": "2f07c72751aed99790b8a4869cf2311df85a860b22ded05fa22803587a48922c",
+    "origin": "https://github.com/microsoft/onnxruntime/blob/main/LICENSE"
+  },
+  {
+    "id": "rhasspy-piper-voices",
+    "title": "Piper Neural Voices — optional on-device voice models (CC0 / CC-BY / Apache-2.0 / MIT)",
+    "file": "license-a09e125acf709a45e8f53e2e8160ef4f73f03305f7eb0fcd47eb6b9e4bb4d8a9.txt",
+    "sha256": "a09e125acf709a45e8f53e2e8160ef4f73f03305f7eb0fcd47eb6b9e4bb4d8a9",
+    "origin": "https://huggingface.co/rhasspy/piper-voices"
   }
 ]

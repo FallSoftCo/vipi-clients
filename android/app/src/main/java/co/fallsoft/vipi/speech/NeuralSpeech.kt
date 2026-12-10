@@ -4,6 +4,7 @@ import ai.onnxruntime.OnnxTensor
 import ai.onnxruntime.OrtEnvironment
 import ai.onnxruntime.OrtSession
 import android.content.Context
+import co.fallsoft.vipi.readings.FullMessageReadings
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
@@ -25,6 +26,9 @@ internal data class PiperVoiceConfig(
     val lengthScale: Float,
     val noiseW: Float,
     val phonemeIdMap: Map<String, List<Int>>,
+    val phonemeType: String = "espeak",
+    val numSpeakers: Int = 1,
+    val defaultSpeakerId: Int? = null,
 ) {
     companion object {
         fun parse(jsonText: String): PiperVoiceConfig {
@@ -41,6 +45,15 @@ internal data class PiperVoiceConfig(
                 val ids = List(arr.length()) { idx -> arr.getInt(idx) }
                 map[symbol] = ids
             }
+            val phonemeType =
+                if (root.has("phoneme_type") && !root.isNull("phoneme_type")) {
+                    root.optString("phoneme_type", "").trim().lowercase().ifBlank { "espeak" }
+                } else "espeak"
+            val numSpeakers = root.optInt("num_speakers", 1).coerceAtLeast(1)
+            val defaultSpeakerId =
+                if (root.has("default_speaker_id") && !root.isNull("default_speaker_id")) {
+                    root.getInt("default_speaker_id")
+                } else null
             return PiperVoiceConfig(
                 sampleRate = audio.getInt("sample_rate"),
                 espeakVoice = espeak?.optString("voice", "")?.ifBlank { "en" } ?: "en",
@@ -48,24 +61,34 @@ internal data class PiperVoiceConfig(
                 lengthScale = inference?.optDouble("length_scale", 1.0)?.toFloat() ?: 1.0f,
                 noiseW = inference?.optDouble("noise_w", 0.8)?.toFloat() ?: 0.8f,
                 phonemeIdMap = map,
+                phonemeType = phonemeType,
+                numSpeakers = numSpeakers,
+                defaultSpeakerId = defaultSpeakerId,
             )
         }
     }
 }
 
+internal fun resolveSpeakerId(spec: NeuralVoiceSpec, config: PiperVoiceConfig): Long {
+    val raw = spec.speakerId ?: config.defaultSpeakerId ?: 0
+    val maxSpeakerId = (config.numSpeakers - 1).coerceAtLeast(0)
+    return raw.coerceIn(0, maxSpeakerId).toLong()
+}
+
 /**
- * Pure Piper VITS phoneme-to-ID encoder matching `piper-phonemize`: NFD-normalizes the IPA clause,
- * prepends BOS (`^`) + PAD (`_`), interleaves every mapped symbol with PAD (`_`), and ends with EOS
- * (`$`).
+ * Pure Piper VITS phoneme-to-ID encoder matching `piper-phonemize`: normalizes the clause (NFD for
+ * eSpeak IPA, NFC for grapheme `"text"` models), prepends BOS (`^`) + PAD (`_`), interleaves every
+ * mapped symbol with PAD (`_`), and ends with EOS (`$`).
  */
 internal fun piperPhonemeIds(
     ipaSentence: String,
     phonemeIdMap: Map<String, List<Int>>,
+    normalizeForm: Normalizer.Form = Normalizer.Form.NFD,
 ): LongArray {
     val bos = phonemeIdMap["^"] ?: listOf(1)
     val eos = phonemeIdMap["$"] ?: listOf(2)
     val pad = phonemeIdMap["_"] ?: listOf(0)
-    val normalized = Normalizer.normalize(ipaSentence, Normalizer.Form.NFD)
+    val normalized = Normalizer.normalize(ipaSentence, normalizeForm)
     val ids = ArrayList<Long>(normalized.length * 2 + 4)
     bos.forEach { ids.add(it.toLong()) }
     pad.forEach { ids.add(it.toLong()) }
@@ -85,7 +108,12 @@ internal fun piperPhonemeIds(
     return LongArray(ids.size) { ids[it] }
 }
 
-private val wordTokenPattern = Regex("[^\\s.,!?;:。！？、؛،]+")
+internal fun piperEmptyEncodedCount(phonemeIdMap: Map<String, List<Int>>): Int =
+    (phonemeIdMap["^"] ?: listOf(1)).size +
+        (phonemeIdMap["_"] ?: listOf(0)).size +
+        (phonemeIdMap["$"] ?: listOf(2)).size
+
+private val wordTokenPattern = Regex("[^\\s.,!?;:。！？、؛،।॥]+")
 
 /**
  * Computes proportional word-level speech timing marks for neural audio so highlight tracking
@@ -285,6 +313,15 @@ internal object NeuralSpeech {
         }
     }
 
+    private sealed interface PhonemizedSentence {
+        data class Symbols(
+            val text: String,
+            val normalizeForm: Normalizer.Form = Normalizer.Form.NFD,
+        ) : PhonemizedSentence
+
+        data class Tokens(val tokens: List<String>) : PhonemizedSentence
+    }
+
     suspend fun render(
         context: Context,
         text: String,
@@ -293,16 +330,32 @@ internal object NeuralSpeech {
     ): RenderedSpeech {
         val spec =
             NeuralVoiceCatalog.forLanguage(language) ?: throw OfflineVoiceUnavailable(language)
-        val espeakVoice = mutex.withLock {
-            acquireModelLocked(context, spec).use { it.value.config.espeakVoice }
+        val configSnapshot = mutex.withLock {
+            acquireModelLocked(context, spec).use { it.value.config }
         }
-        val sentences =
-            try {
-                SwahiliSpeech.phonemize(context, text, espeakVoice)
-            } catch (cancel: CancellationException) {
-                throw cancel
-            } catch (_: Exception) {
-                SwahiliSpeech.phonemize(context, text, spec.espeakVoice)
+        val sentences: List<PhonemizedSentence> =
+            when (configSnapshot.phonemeType) {
+                "pinyin" -> {
+                    val readings =
+                        withContext(Dispatchers.IO) {
+                            FullMessageReadings.chineseReadings(context)
+                        } ?: throw IOException("Chinese pinyin dictionary unavailable")
+                    PiperPhonemizer.pinyinSentences(readings, text, configSnapshot.phonemeIdMap)
+                        .map { PhonemizedSentence.Tokens(it) }
+                }
+                "text" ->
+                    PiperPhonemizer.splitSentences(text).map {
+                        PhonemizedSentence.Symbols(it, Normalizer.Form.NFC)
+                    }
+                else ->
+                    try {
+                            SwahiliSpeech.phonemize(context, text, configSnapshot.espeakVoice)
+                        } catch (cancel: CancellationException) {
+                            throw cancel
+                        } catch (_: Exception) {
+                            SwahiliSpeech.phonemize(context, text, spec.espeakVoice)
+                        }
+                        .map { PhonemizedSentence.Symbols(it) }
             }
         if (sentences.isEmpty()) throw IOException("No phonemes produced for $language")
 
@@ -316,11 +369,22 @@ internal object NeuralSpeech {
                     val pcmOut = ByteArrayOutputStream(sampleRate * 2)
                     var totalFrames = 0
                     val maxFrames = sampleRate * 180
+                    val emptyIdsCount = piperEmptyEncodedCount(model.config.phonemeIdMap)
 
-                    for ((index, ipaSentence) in sentences.withIndex()) {
+                    for ((index, sentence) in sentences.withIndex()) {
                         ensureActive()
-                        val ids = piperPhonemeIds(ipaSentence, model.config.phonemeIdMap)
-                        if (ids.size <= 3) continue
+                        val ids =
+                            when (sentence) {
+                                is PhonemizedSentence.Symbols ->
+                                    piperPhonemeIds(
+                                        sentence.text,
+                                        model.config.phonemeIdMap,
+                                        sentence.normalizeForm,
+                                    )
+                                is PhonemizedSentence.Tokens ->
+                                    piperTokenIds(sentence.tokens, model.config.phonemeIdMap)
+                            }
+                        if (ids.size <= emptyIdsCount) continue
                         var inputTensor: OnnxTensor? = null
                         var lengthsTensor: OnnxTensor? = null
                         var scalesTensor: OnnxTensor? = null
@@ -352,9 +416,10 @@ internal object NeuralSpeech {
                                 )
                             sidTensor =
                                 if ("sid" in model.session.inputNames) {
+                                    val speakerId = resolveSpeakerId(model.spec, model.config)
                                     OnnxTensor.createTensor(
                                         env,
-                                        LongBuffer.wrap(longArrayOf(0L)),
+                                        LongBuffer.wrap(longArrayOf(speakerId)),
                                         longArrayOf(1L),
                                     )
                                 } else null
