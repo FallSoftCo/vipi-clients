@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
 """Generate native adaptive roles from the reviewed design matrix, no runtime IO."""
 
+import json
 from pathlib import Path
-import json, re
+import re
 
 root = Path(__file__).resolve().parents[1]
 v = json.loads((root / "design/palette.json").read_text())

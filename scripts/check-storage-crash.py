@@ -67,7 +67,9 @@ try:
         def call(*values):
             return command(adb, "-s", device, *values)
 
-        stop = lambda: call("shell", "am", "force-stop", bundle)
+        def stop():
+            return call("shell", "am", "force-stop", bundle)
+
         apk = args.apk or (root / "android/app/build/outputs/apk/debug/app-debug.apk")
         result["artifactSHA256"] = hashlib.sha256(apk.read_bytes()).hexdigest()
         assert "Success" in call("install", "-r", str(apk))
@@ -136,9 +138,11 @@ try:
         def call(*values):
             return command("xcrun", "simctl", *values)
 
-        stop = lambda: subprocess.run(
-            ["xcrun", "simctl", "terminate", device, bundle], capture_output=True
-        )
+        def stop():
+            return subprocess.run(
+                ["xcrun", "simctl", "terminate", device, bundle], capture_output=True
+            )
+
         app = args.app or (
             root / "build/ios/Build/Products/Debug-iphonesimulator/Vipi.app"
         )

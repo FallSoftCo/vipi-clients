@@ -3,15 +3,14 @@
 
 import json
 from pathlib import Path
-import sys
 
-ROOT = Path(__file__).resolve().parents[1]
-sys.path.insert(0, str(ROOT / "scripts"))
 from i18n.meta_extra import META_EXTRA
 from i18n.group1 import GROUP_1
 from i18n.group2 import GROUP_2
 from i18n.group3 import GROUP_3
 from i18n.group4 import GROUP_4
+
+ROOT = Path(__file__).resolve().parents[1]
 
 BASE_LANGS = json.loads((ROOT / "data" / "marketing-languages.json").read_text())[
     "languages"
@@ -1151,8 +1150,8 @@ def build_source(lang):
     }
 
 
-sources = [build_source(l) for l in BASE_LANGS if l["code"] != "en"]
-sources.extend(build_source(l) for l in EXTRA_FAMILIAR)
+sources = [build_source(lang) for lang in BASE_LANGS if lang["code"] != "en"]
+sources.extend(build_source(lang) for lang in EXTRA_FAMILIAR)
 sources.sort(key=lambda x: x["name"])
 assert len(sources) == 58, f"Expected 58 source languages, got {len(sources)}"
 
