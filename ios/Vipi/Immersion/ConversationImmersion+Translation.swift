@@ -583,68 +583,17 @@ extension ConversationImmersion {
             let distinctTokenCount = Set(tokens.map(\.key)).count
             let candidates = IncrementalWords.candidates(unknown, messageID: identity.messageID)
             var introduced: IntroducedWord?
-            var fullSentenceComputed = false
-            var fullSentenceTarget: String?
-            for candidate in candidates {
-                let direction = TranslationPair(source: input, target: pair.target)
-                requiredPairs[identity] = direction
-                let available = await modelStatus(direction)
-                guard valid() else { return nil }
-                availability = available
-                guard available == .installed else {
-                    if available == .downloadable, !missingPairs.contains(direction) {
-                        missingPairs.append(direction)
-                    }
-                    phases[identity] = available == .unsupported ? .unsupported : .needsDownload
-                    return nil
-                }
-                if !fullSentenceComputed && distinctTokenCount >= 2 {
-                    fullSentenceComputed = true
-                    providerCalls += 1
-                    fullSentenceTarget = try await resolveContextSentenceForGate3(
-                        identity: identity, direction: direction, active: active, deadline: deadline)
-                    guard valid() else { return nil }
-                }
-                providerCalls += 1
-                let remaining = ContinuousClock.now.duration(to: deadline)
-                guard remaining > .zero else { throw ProviderError.timedOut }
-                let target = try await enqueue(
-                    candidate.text, pair: direction, epoch: active, timeout: remaining,
-                    priority: visibleTranslations[identity] != nil
-                )
-                .trimmingCharacters(in: .whitespacesAndNewlines)
-                guard valid() else { return nil }
-                guard !target.isEmpty, target.utf8.count <= FullMessageBudget.recordBytes else {
-                    throw ProviderError.unavailable
-                }
-                if target.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(
-                    candidate.text.precomposedStringWithCanonicalMapping) != .orderedSame
-                {
-                    if let fullSentenceTarget,
-                        !TranslationIntegrityGuard.isContextuallyAttested(
-                            isolatedWordTranslation: target,
-                            fullSentenceTranslation: fullSentenceTarget,
-                            targetLanguage: pair.target)
-                    {
-                        continue
-                    }
-                    let resolved = await readings.resolveDetailed(text: target, language: pair.target)
-                    guard valid() else { return nil }
-                    let state = FullSentenceReadings.state(
-                        text: target, language: pair.target, reading: resolved.value, failure: resolved.failure)
-                    // A mandatory guide must actually exist before introducing
-                    // the word, except unvocalized Arabic where consonant soup is forbidden.
-                    let allowUnvocalizedArabic =
-                        pair.target == "ar" && !RomanizedScriptShield.isArabicVocalized(target)
-                    guard state.status != .unavailable || allowUnvocalizedArabic else {
-                        throw ProviderError.unavailable
-                    }
-                    let word = IntroducedWord(
-                        source: input, target: pair.target, key: candidate.key,
-                        translation: target, reading: state.status == .available ? resolved.value?.text : nil)
-                    known[candidate.key] = word
+            switch try await selectAttestedNativeWord(
+                identity: identity, input: input, distinctTokenCount: distinctTokenCount,
+                candidates: candidates, active: active, deadline: deadline)
+            {
+            case .aborted:
+                return nil
+            case .selected(let word, let calls):
+                providerCalls += calls
+                if let word {
+                    known[word.key] = word
                     introduced = word
-                    break
                 }
             }
             let words: [WordReplacement] = tokens.compactMap { token in
@@ -666,7 +615,19 @@ extension ConversationImmersion {
             readingRevision += 1
             lastOutcome = .init(localTranslationCalls: providerCalls)
             return value
-        } catch is CancellationError { return nil } catch ProviderError.cancelled { return nil } catch {
+        } catch is CancellationError { return nil } catch ProviderError.cancelled { return nil } catch ProviderError
+            .modelNotReady
+        {
+            guard valid() else { return nil }
+            phases[identity] = .needsDownload
+            touchResident(identity)
+            return nil
+        } catch ProviderError.unsupported {
+            guard valid() else { return nil }
+            phases[identity] = .unsupported
+            touchResident(identity)
+            return nil
+        } catch {
             guard valid() else { return nil }
             let phase: Phase = (error as? ProviderError) == .timedOut ? .timedOut : .failed
             phases[identity] = phase

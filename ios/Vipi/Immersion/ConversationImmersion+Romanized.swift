@@ -290,12 +290,98 @@ extension ConversationImmersion {
         return value
     }
 
+    enum NativeCandidateOutcome {
+        case selected(IntroducedWord?, calls: Int)
+        case aborted
+    }
+
+    func selectAttestedNativeWord(
+        identity: ImmersionRequestIdentity,
+        input: String,
+        distinctTokenCount: Int,
+        candidates: [IncrementalWords.Token],
+        active: UUID,
+        deadline: ContinuousClock.Instant
+    ) async throws -> NativeCandidateOutcome {
+        func valid() -> Bool {
+            !closed && active == epoch && !Task.isCancelled
+                && identity == self.identity(messageID: identity.messageID, text: identity.text)
+        }
+        guard !candidates.isEmpty else { return .selected(nil, calls: 0) }
+        let direction = TranslationPair(source: input, target: pair.target)
+        requiredPairs[identity] = direction
+        let available = await modelStatus(direction)
+        guard valid() else { return .aborted }
+        availability = available
+        guard available == .installed else {
+            if available == .downloadable, !missingPairs.contains(direction) {
+                missingPairs.append(direction)
+            }
+            phases[identity] = available == .unsupported ? .unsupported : .needsDownload
+            return .aborted
+        }
+        var calls = 0
+        var fullSentenceTarget: String?
+        if distinctTokenCount >= 2 {
+            let (sentence, called) = try await resolveContextSentenceForGate3(
+                identity: identity, direction: direction, active: active, deadline: deadline)
+            if called { calls += 1 }
+            guard valid() else { return .aborted }
+            fullSentenceTarget = sentence
+        }
+        var gate3Rejections = 0
+        for candidate in candidates {
+            let remaining = ContinuousClock.now.duration(to: deadline)
+            guard remaining > .zero else { throw ProviderError.timedOut }
+            calls += 1
+            let target = try await enqueue(
+                candidate.text, pair: direction, epoch: active, timeout: remaining,
+                priority: visibleTranslations[identity] != nil
+            )
+            .trimmingCharacters(in: .whitespacesAndNewlines)
+            guard valid() else { return .aborted }
+            guard !target.isEmpty, target.utf8.count <= FullMessageBudget.recordBytes else {
+                throw ProviderError.unavailable
+            }
+            if target.precomposedStringWithCanonicalMapping.caseInsensitiveCompare(
+                candidate.text.precomposedStringWithCanonicalMapping) != .orderedSame
+            {
+                if let fullSentenceTarget,
+                    !TranslationIntegrityGuard.isContextuallyAttested(
+                        isolatedWordTranslation: target,
+                        fullSentenceTranslation: fullSentenceTarget,
+                        targetLanguage: pair.target)
+                {
+                    gate3Rejections += 1
+                    if gate3Rejections >= 6 { break }
+                    continue
+                }
+                let resolved = await readings.resolveDetailed(text: target, language: pair.target)
+                guard valid() else { return .aborted }
+                let state = FullSentenceReadings.state(
+                    text: target, language: pair.target, reading: resolved.value, failure: resolved.failure)
+                // A mandatory guide must actually exist before introducing
+                // the word, except unvocalized Arabic where consonant soup is forbidden.
+                let allowUnvocalizedArabic =
+                    pair.target == "ar" && !RomanizedScriptShield.isArabicVocalized(target)
+                guard state.status != .unavailable || allowUnvocalizedArabic else {
+                    throw ProviderError.unavailable
+                }
+                let word = IntroducedWord(
+                    source: input, target: pair.target, key: candidate.key,
+                    translation: target, reading: state.status == .available ? resolved.value?.text : nil)
+                return .selected(word, calls: calls)
+            }
+        }
+        return .selected(nil, calls: calls)
+    }
+
     func resolveContextSentenceForGate3(
         identity: ImmersionRequestIdentity,
         direction: TranslationPair,
         active: UUID,
         deadline: ContinuousClock.Instant
-    ) async throws -> String? {
+    ) async throws -> (text: String?, called: Bool) {
         let remaining = ContinuousClock.now.duration(to: deadline)
         guard remaining > .zero else { throw ProviderError.timedOut }
         do {
@@ -307,17 +393,21 @@ extension ConversationImmersion {
                 TranslationIntegrityGuard.shouldEnforceContextAttestation(
                     sourceSentence: identity.text, fullSentenceTranslation: translated)
             else {
-                return nil
+                return (nil, true)
             }
-            return translated
+            return (translated, true)
         } catch is CancellationError {
             throw CancellationError()
         } catch ProviderError.cancelled {
             throw ProviderError.cancelled
         } catch ProviderError.timedOut {
             throw ProviderError.timedOut
+        } catch ProviderError.modelNotReady {
+            throw ProviderError.modelNotReady
+        } catch ProviderError.unsupported {
+            throw ProviderError.unsupported
         } catch {
-            return nil
+            return (nil, true)
         }
     }
 }

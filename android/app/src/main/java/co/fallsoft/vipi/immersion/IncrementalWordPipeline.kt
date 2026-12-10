@@ -598,10 +598,14 @@ internal data class NativeCandidateResult(
     val translated: String,
 )
 
+internal const val MAX_GATE3_CANDIDATE_REJECTIONS = 6
+
 /**
  * Evaluates unfamiliar native-script [candidates] with lazy Gate 3 dual-translation context
- * attestation. Computes the full-sentence translation at most once (only when [mayIntroduce] is
- * true, at least one candidate survives pre-checks, and [distinctTokenCount] >= 2).
+ * attestation. Verifies readiness once before probing, computes the full-sentence translation at
+ * most once (only when [mayIntroduce] is true, at least one candidate survives pre-checks, and
+ * [distinctTokenCount] >= 2), and caps rejected Gate 3 probes at [maxGate3Rejections] so idiomatic
+ * long messages abstain quickly.
  */
 internal suspend fun selectAttestedNativeCandidate(
     id: String,
@@ -616,15 +620,21 @@ internal suspend fun selectAttestedNativeCandidate(
     translateFullSentence: suspend () -> String,
     translateWordInContext: suspend (String) -> String,
     normalizeForInput: (String) -> String,
+    maxGate3Rejections: Int = MAX_GATE3_CANDIDATE_REJECTIONS,
 ): NativeCandidateResult? {
     if (!mayIntroduce || candidates.isEmpty()) return null
     val start = IncrementalWords.candidateStart(id, candidates.size)
+    var readinessChecked = false
     var fullSentenceComputed = false
     var fullSentenceTarget: String? = null
+    var gate3Rejections = 0
     for (offset in candidates.indices) {
         val token = candidates[(start + offset) % candidates.size]
         if (shouldSkipCandidate(token)) continue
-        ensureReady()
+        if (!readinessChecked) {
+            ensureReady()
+            readinessChecked = true
+        }
         onTranslating()
         if (!fullSentenceComputed && distinctTokenCount >= 2) {
             fullSentenceComputed = true
@@ -659,6 +669,8 @@ internal suspend fun selectAttestedNativeCandidate(
                     target,
                 )
         ) {
+            gate3Rejections++
+            if (gate3Rejections >= maxGate3Rejections) return null
             continue
         }
         return NativeCandidateResult(token, translated)

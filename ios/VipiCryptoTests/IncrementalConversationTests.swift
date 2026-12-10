@@ -188,7 +188,9 @@ import VipiCore
     }
     func testClearingDerivativeCacheKeepsExactOriginalPlanAfterLaterLearning() async throws {
         let vault = try store()
-        let first = await owner(vault) { text, _ in text == "water" ? "agua" : "pan" }
+        let first = await owner(vault) { text, _ in
+            text == "water bread" ? "agua pan" : text == "water" ? "agua" : "pan"
+        }
         let original = try await message(first, "one", "water bread")
         XCTAssertEqual(original.words?.count, 1)
         _ = try await message(first, "two", "water bread")
@@ -398,5 +400,30 @@ import VipiCore
         let echoed = try await message(echoOwner, idPickingPromptFirst, sentence)
         XCTAssertEqual(echoed.words?.map(\.source), ["prompt"])
         XCTAssertEqual(echoed.words?.map(\.target), ["rapide"])
+
+        // Idiomatic long message caps Gate 3 rejected probes at 6 and checks modelStatus once
+        let capVault = try store()
+        var statusChecks = 0
+        var probeCalls: [String] = []
+        let longSentence = "alpha bravo charlie delta echo foxtrot golf hotel india juliet"
+        let cappedOwner = ConversationImmersion(
+            modelStatus: { _ in
+                statusChecks += 1
+                return .installed
+            },
+            memoryCacheLimit: 2,
+            identify: { _ in nil },
+            nativeTranslation: { text, _ in
+                probeCalls.append(text)
+                return text == longSentence ? "une expression tout à fait différente" : "inexistant"
+            })
+        await cappedOwner.configure(pair: .init(source: "en", target: "fr"))
+        cappedOwner.attachCache(capVault)
+        defer { cappedOwner.close() }
+        let capped = try await message(cappedOwner, "idiomatic-cap", longSentence)
+        XCTAssertTrue(capped.words?.isEmpty == true)
+        XCTAssertEqual(statusChecks, 1)
+        // 1 full-sentence call + at most 6 rejected word probes
+        XCTAssertEqual(probeCalls.count, 7)
     }
 }

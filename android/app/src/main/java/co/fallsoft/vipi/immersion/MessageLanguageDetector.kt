@@ -3,7 +3,9 @@ package co.fallsoft.vipi.immersion
 import com.google.mlkit.nl.translate.TranslateLanguage
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.TimeoutCancellationException
+import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withTimeout
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -189,6 +191,7 @@ internal suspend fun ConversationTranslation.translateWithBoundedRetry(
         try {
             return withTimeout(30_000L) { translator.translate(text, input, target) }
         } catch (timeout: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
             if (attempt >= maxAttempts) throw timeout
             attempt++
             delay(if (attempt == 2) 250L else 1_000L)
@@ -210,6 +213,7 @@ internal suspend fun ConversationTranslation.translateWordInContextWithBoundedRe
                 translator.translateWordInContext(word, sentence, input, target)
             }
         } catch (timeout: TimeoutCancellationException) {
+            currentCoroutineContext().ensureActive()
             if (attempt >= maxAttempts) throw timeout
             attempt++
             delay(if (attempt == 2) 250L else 1_000L)

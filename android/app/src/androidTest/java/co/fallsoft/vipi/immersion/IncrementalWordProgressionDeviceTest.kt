@@ -131,7 +131,13 @@ class IncrementalWordProgressionDeviceTest {
         Fixture().use { f ->
             val owner =
                 f.owner(
-                    Provider { word, _, _ -> if (word.equals("hello", true)) "hola" else "amigo" }
+                    Provider { word, _, _ ->
+                        when {
+                            word.equals("hello friend!", true) -> "hola amigo"
+                            word.equals("hello", true) -> "hola"
+                            else -> "amigo"
+                        }
+                    }
                 )
             val first = owner.resolve("m1", "Hello friend!")
             owner.resolve("m2", "Hello friend!")

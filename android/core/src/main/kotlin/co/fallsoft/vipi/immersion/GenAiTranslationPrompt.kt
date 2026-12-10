@@ -12,20 +12,32 @@ data class MaskedText(val masked: String, val placeholders: List<MaskedPlacehold
  * 0 on-device GenAI translation (ML Kit GenAI Prompt API / Gemini Nano).
  *
  * Untrusted chat text is always wrapped inside `<msg>...</msg>` anti-injection framing after
- * masking inline code, URLs, `@handles`, and literal XML tag tokens into opaque alphanumeric
- * placeholders (`VCOD0V`, `VURL0V`, `VUSR0V`, `VTAG0V`). Any suspicious, chatty, corrupted, or
- * wrong-script model output returns `null` so the hybrid engine falls back seamlessly to ML Kit NMT
- * without ever polluting user messages or vocabulary ledgers.
+ * masking fenced code blocks, inline code, ASCII URLs, `@handles`, and XML wrapper tag breakouts
+ * into opaque alphanumeric placeholders (`VCOD0V`, `VURL0V`, `VUSR0V`, `VTAG0V`). Any suspicious,
+ * chatty, corrupted, or wrong-script model output returns `null` so the hybrid engine falls back
+ * seamlessly to ML Kit NMT without ever polluting user messages or vocabulary ledgers.
  */
 object GenAiTranslationPrompt {
     const val MAX_INPUT_CHARS = 1_200
+    const val MAX_WORD_CHARS = 64
     const val WORD_MAX_OUTPUT_TOKENS = 24
 
+    /**
+     * Explicit verified allowlist of high-resource languages supported reliably by on-device Gemini
+     * Nano via Android AICore. Languages outside this set route directly to ML Kit NMT.
+     */
+    val VERIFIED_LANGUAGES: Set<String> =
+        setOf("en", "es", "fr", "de", "it", "pt", "ja", "ko", "zh", "hi", "ar", "ru")
+
+    private val FENCED_CODE_REGEX = Regex("```[\\s\\S]*?```")
     private val INLINE_CODE_REGEX = Regex("`[^`\\r\\n]+`")
-    private val URL_REGEX = Regex("https?://[^\\s<>\"']+")
+    // Printable ASCII URL characters excluding `<`, `>`, `"`, `'` so CJK/Thai clauses glued after a
+    // URL (e.g. "https://vipi.appを見て") are never swallowed into VURL0V.
+    private val URL_REGEX = Regex("https?://[\\x21\\x23-\\x26\\x28-\\x3B\\x3D\\x3F-\\x7E]+")
     private val HANDLE_REGEX = Regex("(?<![A-Za-z0-9_])@[A-Za-z0-9_]+")
-    private val WRAPPER_TAG_REGEX = Regex("</?(?:msg|word)\\b[^>]*>", RegexOption.IGNORE_CASE)
-    private val LEAKED_TAG_REGEX = Regex("</?(?:msg|word)\\b", RegexOption.IGNORE_CASE)
+    private val WRAPPER_TAG_REGEX = Regex("</?\\s*(?:msg|word)\\b[^>]*>?", RegexOption.IGNORE_CASE)
+    private val LEAKED_TAG_REGEX = Regex("</?\\s*(?:msg|word)\\b", RegexOption.IGNORE_CASE)
+    private val CONTROL_CHARS_REGEX = Regex("[\\p{Cc}\\r\\n]+")
 
     private val UNCONDITIONAL_CHATTER_PREFIX =
         Regex(
@@ -36,10 +48,12 @@ object GenAiTranslationPrompt {
                 "as an ai\\b|" +
                 "i(?:'m| am)\\s+(?:sorry|unable),?\\s+(?:but\\s+)?i\\s+can(?:'t|not)\\s+" +
                 "(?:translate|fulfill|comply|assist)|" +
-                "i\\s+can(?:'t|not)\\s+(?:translate|fulfill|comply|assist)\\b|" +
-                "note\\s*:|explanation\\s*:)",
+                "i\\s+can(?:'t|not)\\s+(?:translate|fulfill|comply|assist)\\b)",
             RegexOption.IGNORE_CASE,
         )
+
+    private val LEADING_NOTE_PREFIX = Regex("^(?:note|explanation)\\s*:", RegexOption.IGNORE_CASE)
+    private val SOURCE_LABEL_COLON_PREFIX = Regex("^\\p{L}+\\s*:")
 
     private val NON_ENGLISH_CHATTER_PREFIX =
         Regex(
@@ -49,11 +63,17 @@ object GenAiTranslationPrompt {
         )
 
     private val TRAILING_NOTE_REGEX =
-        Regex("(?:\\r?\\n)+\\s*(?:note|explanation|translation note)\\s*:", RegexOption.IGNORE_CASE)
+        Regex(
+            "(?:\\r?\\n)+\\s*(?:note|explanation|translation note)\\s*:",
+            RegexOption.IGNORE_CASE,
+        )
 
     private val WORD_CHATTER_REGEX =
         Regex(
-            "^(?:here(?:'s| is)|translation|translated|sure|certainly|the\\s+word|means?\\b|in\\s+[a-z]+\\s*:)",
+            "^(?:here(?:'s| is)\\s+|translation\\s*:|translated\\s*:|" +
+                "sure[,!:]\\s+|certainly[,!:]\\s+|of course[,!:]\\s+|" +
+                "the\\s+word\\b|means?\\s+(?:in|is|to|that|the|a)\\b|" +
+                "in\\s+[a-z]+\\s*:)",
             RegexOption.IGNORE_CASE,
         )
 
@@ -130,6 +150,12 @@ object GenAiTranslationPrompt {
 
     private val NO_SPACE_SCRIPTS = setOf("zh", "ja", "th")
 
+    fun isVerifiedLanguagePair(sourceLanguage: String, targetLanguage: String): Boolean {
+        val src = canonicalLanguageTag(sourceLanguage)
+        val dst = canonicalLanguageTag(targetLanguage)
+        return src != dst && src in VERIFIED_LANGUAGES && dst in VERIFIED_LANGUAGES
+    }
+
     fun displayLanguageName(code: String): String {
         val canonical = canonicalLanguageTag(code)
         return LANGUAGE_NAMES[canonical]
@@ -151,9 +177,17 @@ object GenAiTranslationPrompt {
         return MessageSegmentation.containsAnyLetter(withoutPlaceholders)
     }
 
+    fun sanitizeWordForPrompt(word: String): String? {
+        val cleaned = WRAPPER_TAG_REGEX.replace(CONTROL_CHARS_REGEX.replace(word, " "), "").trim()
+        if (cleaned.isEmpty() || cleaned.length > MAX_WORD_CHARS) return null
+        if (!MessageSegmentation.containsAnyLetter(cleaned)) return null
+        return cleaned
+    }
+
     /**
-     * Masks inline code, URLs, `@handles`, and literal `<msg>`/`<word>` XML wrapper tags into
-     * collision-free opaque alphanumeric tokens (`VCOD0V`, `VURL0V`, `VUSR0V`, `VTAG0V`).
+     * Masks fenced code blocks, inline code, printable-ASCII URLs, `@handles`, and XML wrapper tag
+     * breakouts (including whitespace/unclosed variants) into collision-free opaque alphanumeric
+     * tokens (`VCOD0V`, `VURL0V`, `VUSR0V`, `VTAG0V`).
      */
     fun maskTechnicalLiterals(text: String): MaskedText {
         val placeholders = mutableListOf<MaskedPlaceholder>()
@@ -172,7 +206,9 @@ object GenAiTranslationPrompt {
             }
         }
 
-        var working = INLINE_CODE_REGEX.replace(text) { match -> allocate("VCOD", match.value) }
+        var working = FENCED_CODE_REGEX.replace(text) { match -> allocate("VCOD", match.value) }
+
+        working = INLINE_CODE_REGEX.replace(working) { match -> allocate("VCOD", match.value) }
 
         working =
             URL_REGEX.replace(working) { match ->
@@ -252,7 +288,7 @@ object GenAiTranslationPrompt {
     ): String {
         val srcName = displayLanguageName(sourceLanguage)
         val dstName = displayLanguageName(targetLanguage)
-        val safeWord = WRAPPER_TAG_REGEX.replace(word, "")
+        val safeWord = sanitizeWordForPrompt(word).orEmpty()
         return buildString {
             append("Translate ONLY the ")
             append(srcName)
@@ -295,6 +331,12 @@ object GenAiTranslationPrompt {
 
         if (UNCONDITIONAL_CHATTER_PREFIX.containsMatchIn(cleaned)) return null
         if (
+            LEADING_NOTE_PREFIX.containsMatchIn(cleaned) &&
+                !SOURCE_LABEL_COLON_PREFIX.containsMatchIn(originalText.trim())
+        ) {
+            return null
+        }
+        if (
             Regex("^in\\s+${Regex.escape(dstName)}\\s*:", RegexOption.IGNORE_CASE)
                 .containsMatchIn(cleaned)
         ) {
@@ -308,17 +350,18 @@ object GenAiTranslationPrompt {
             return null
         }
 
-        val maxAllowedChars = maxOf(masked.masked.length * 4 + 80, 200)
+        // Accommodate CJK -> Latin character expansion cleanly without allowing runaway essays.
+        val maxAllowedChars = maxOf(masked.masked.length * 6 + 120, 240)
         if (cleaned.length > maxAllowedChars) return null
 
         val sourceCore = stripPlaceholders(masked.masked, masked.placeholders).trim()
-        if (sourceCore.length >= 30 && cleaned.length < 2) return null
+        val outputCore = stripPlaceholders(cleaned, masked.placeholders).trim()
+        if (sourceCore.length >= 30 && outputCore.length < 2) return null
 
         if (hasDisallowedRepetition(cleaned, sourceCore)) return null
 
         val restored = restoreTechnicalLiterals(cleaned, masked.placeholders) ?: return null
 
-        val outputCore = stripPlaceholders(cleaned, masked.placeholders).trim()
         if (MessageSegmentation.containsAnyLetter(sourceCore)) {
             if (!MessageSegmentation.containsAnyLetter(outputCore)) return null
             val targetScript = MessageSegmentation.primaryScript(dstCode)
@@ -337,6 +380,8 @@ object GenAiTranslationPrompt {
     /**
      * Strictly validates a contextual single-word translation: 1–4 words, single line, no quotes,
      * XML tags, markdown, or explanations, matching the target script for non-Latin languages.
+     * Valid same-script cognates (e.g., `"taxi"` -> `"taxi"`) are returned cleanly so callers can
+     * skip unchanged equivalents without treating them as engine errors.
      */
     fun validateWordInContext(
         rawOutput: String,
@@ -378,7 +423,7 @@ object GenAiTranslationPrompt {
 
         val srcCode = canonicalLanguageTag(sourceLanguage)
         val dstCode = canonicalLanguageTag(targetLanguage)
-        val maxLen = if (dstCode in NO_SPACE_SCRIPTS) 16 else maxOf(sourceWord.length * 4 + 16, 48)
+        val maxLen = if (dstCode in NO_SPACE_SCRIPTS) 24 else maxOf(sourceWord.length * 4 + 16, 48)
         if (cleaned.length > maxLen) return null
 
         if (WORD_TOKEN_LOOP_REGEX.containsMatchIn(cleaned)) return null
@@ -388,7 +433,7 @@ object GenAiTranslationPrompt {
         if (targetScript != ScriptFamily.LATIN) {
             if (!MessageSegmentation.containsLetters(cleaned, dstCode)) return null
         }
-        if (srcCode != dstCode) {
+        if (srcCode != dstCode && MessageSegmentation.hasDistinctScripts(srcCode, dstCode)) {
             val normSrc = Normalizer.normalize(sourceWord.trim(), Normalizer.Form.NFC)
             val normOut = Normalizer.normalize(cleaned, Normalizer.Form.NFC)
             if (normSrc.equals(normOut, ignoreCase = true)) return null

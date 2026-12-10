@@ -1,6 +1,8 @@
 package co.fallsoft.vipi.immersion
 
 import com.google.mlkit.genai.common.FeatureStatus
+import com.google.mlkit.genai.common.GenAiException
+import com.google.mlkit.genai.prompt.Candidate
 import com.google.mlkit.genai.prompt.Generation
 import com.google.mlkit.genai.prompt.GenerativeModel
 import com.google.mlkit.genai.prompt.TextPart
@@ -14,7 +16,7 @@ import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeout
 
 /**
- * Abstraction for Tier 0 on-device GenAI translation (zero app storage via Android AICore).
+ * Abstraction for Tier 0 on-device GenAI translation (zero extra app storage via Android AICore).
  *
  * Implementations MUST NEVER trigger an implicit model download when AICore reports
  * [FeatureStatus.DOWNLOADABLE] or [FeatureStatus.DOWNLOADING].
@@ -32,10 +34,12 @@ internal interface GenAiTranslator : AutoCloseable {
     ): String?
 }
 
+internal data class GenAiGeneration(val text: String, val truncated: Boolean = false)
+
 internal interface GenAiBackend : AutoCloseable {
     suspend fun checkStatus(): Int
 
-    suspend fun generate(prompt: String, maxOutputTokens: Int): String?
+    suspend fun generate(prompt: String, maxOutputTokens: Int): GenAiGeneration?
 }
 
 private class MlKitGenAiBackend : GenAiBackend {
@@ -67,8 +71,12 @@ private class MlKitGenAiBackend : GenAiBackend {
         }
     }
 
-    override suspend fun generate(prompt: String, maxOutputTokens: Int): String? {
+    override suspend fun generate(prompt: String, maxOutputTokens: Int): GenAiGeneration? {
         val client = clientOrNull() ?: return null
+        // Defense-in-depth: Generation.getClient() enables autoDownloadEnabled=true internally, so
+        // re-verify FeatureStatus.AVAILABLE immediately before calling generateContent to guarantee
+        // an AVAILABLE -> DOWNLOADABLE transition can NEVER trigger a silent AICore download.
+        if (client.checkStatus() != FeatureStatus.AVAILABLE) return null
         val request =
             generateContentRequest(TextPart(prompt)) {
                 temperature = 0.0f
@@ -78,7 +86,11 @@ private class MlKitGenAiBackend : GenAiBackend {
                 enableThinking = false
             }
         val response = client.generateContent(request)
-        return response.candidates.firstOrNull()?.text
+        val candidate = response.candidates.firstOrNull() ?: return null
+        return GenAiGeneration(
+            text = candidate.text,
+            truncated = candidate.finishReason == Candidate.FinishReason.MAX_TOKENS,
+        )
     }
 
     override fun close() {
@@ -97,19 +109,21 @@ private class MlKitGenAiBackend : GenAiBackend {
  * On-device ML Kit GenAI Prompt API translation engine backed by system AICore (Gemini Nano).
  *
  * Enforces:
+ * - Explicit verified high-resource language allowlist
+ *   ([GenAiTranslationPrompt.VERIFIED_LANGUAGES]).
  * - Strictly passive availability checks (`FeatureStatus.AVAILABLE` only; never invokes download).
- * - Bounded TTL availability caching so unsupported devices pay zero repeated IPC overhead.
+ * - Negative-only TTL caching so unsupported devices avoid repeated IPC while positive availability
+ *   is ALWAYS re-verified live immediately before every `generateContent` call.
+ * - Rejection of `MAX_TOKENS`-truncated outputs.
  * - Bounded per-call inference timeout and serialized execution.
- * - Consecutive-failure circuit breaker with automatic cooldown recovery.
- * - Hardened `<msg>...</msg>` framing, literal masking, and strict output validation via
- *   [GenAiTranslationPrompt].
+ * - Consecutive-failure circuit breaker with automatic cooldown recovery, never tripped by
+ *   `BACKGROUND_USE_BLOCKED` (30) or a single transient `BUSY` (9).
  */
 internal class GenAiTranslationEngine(
     private val backendFactory: () -> GenAiBackend = { MlKitGenAiBackend() },
     private val nowMs: () -> Long = { System.nanoTime() / 1_000_000L },
     private val statusCheckTimeoutMs: Long = 2_000L,
     private val inferenceTimeoutMs: Long = 9_000L,
-    private val availableCacheTtlMs: Long = 300_000L,
     private val unavailableCacheTtlMs: Long = 60_000L,
     private val failureThreshold: Int = 3,
     private val circuitCooldownMs: Long = 120_000L,
@@ -120,9 +134,12 @@ internal class GenAiTranslationEngine(
 
     @Volatile private var closed = false
     private var backend: GenAiBackend? = null
-    private var cachedStatus: Int? = null
-    private var cachedStatusExpiryMs: Long = Long.MIN_VALUE
+    // Only negative statuses (UNAVAILABLE / DOWNLOADABLE / DOWNLOADING) are cached with TTL;
+    // AVAILABLE is never served from stale cache before inference.
+    private var cachedUnavailableStatus: Int? = null
+    private var cachedUnavailableExpiryMs: Long = Long.MIN_VALUE
     private var consecutiveFailures: Int = 0
+    private var consecutiveBusyCount: Int = 0
     private var circuitOpenUntilMs: Long = Long.MIN_VALUE
 
     private fun activeBackend(): GenAiBackend? =
@@ -138,11 +155,33 @@ internal class GenAiTranslationEngine(
             if (now < circuitOpenUntilMs) return true
             circuitOpenUntilMs = Long.MIN_VALUE
             consecutiveFailures = 0
+            consecutiveBusyCount = 0
             false
         }
 
+    private fun hasFreshNegativeCache(): Boolean =
+        synchronized(stateLock) {
+            cachedUnavailableStatus != null && nowMs() < cachedUnavailableExpiryMs
+        }
+
+    private fun cacheStatusIfNegative(observed: Int) {
+        synchronized(stateLock) {
+            if (closed) return
+            if (observed == FeatureStatus.AVAILABLE) {
+                cachedUnavailableStatus = null
+                cachedUnavailableExpiryMs = Long.MIN_VALUE
+            } else {
+                cachedUnavailableStatus = observed
+                cachedUnavailableExpiryMs = nowMs() + unavailableCacheTtlMs
+            }
+        }
+    }
+
     private fun recordFailure() {
         synchronized(stateLock) {
+            if (closed) return
+            cachedUnavailableStatus = null
+            cachedUnavailableExpiryMs = Long.MIN_VALUE
             consecutiveFailures++
             if (consecutiveFailures >= failureThreshold) {
                 circuitOpenUntilMs = nowMs() + circuitCooldownMs
@@ -153,69 +192,77 @@ internal class GenAiTranslationEngine(
     private fun recordSuccess() {
         synchronized(stateLock) {
             consecutiveFailures = 0
+            consecutiveBusyCount = 0
             circuitOpenUntilMs = Long.MIN_VALUE
         }
     }
 
-    override suspend fun isAvailableFor(source: String, target: String): Boolean {
-        if (closed) return false
-        val src = canonicalLanguageTag(source)
-        val dst = canonicalLanguageTag(target)
-        if (src.isBlank() || dst.isBlank() || src == dst) return false
-        if (isCircuitOpen()) return false
-
-        val now = nowMs()
-        synchronized(stateLock) {
-            val cached = cachedStatus
-            if (cached != null && now < cachedStatusExpiryMs) {
-                return cached == FeatureStatus.AVAILABLE
+    private fun recordBackendException(error: Throwable) {
+        if (error is GenAiException) {
+            when (error.errorCode) {
+                GenAiException.ErrorCode.BACKGROUND_USE_BLOCKED -> {
+                    // Background push delivery cannot invoke AICore; never trip circuit breaker.
+                    return
+                }
+                GenAiException.ErrorCode.BUSY -> {
+                    val shouldCountAsFailure =
+                        synchronized(stateLock) {
+                            consecutiveBusyCount++
+                            consecutiveBusyCount > 1
+                        }
+                    if (shouldCountAsFailure) recordFailure()
+                    return
+                }
             }
         }
+        synchronized(stateLock) { consecutiveBusyCount = 0 }
+        recordFailure()
+    }
+
+    private suspend fun probeStatusLive(client: GenAiBackend): Int {
+        val observed =
+            try {
+                withTimeout(statusCheckTimeoutMs) { client.checkStatus() }
+            } catch (_: TimeoutCancellationException) {
+                currentCoroutineContext().ensureActive()
+                FeatureStatus.UNAVAILABLE
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Throwable) {
+                FeatureStatus.UNAVAILABLE
+            }
+        cacheStatusIfNegative(observed)
+        return observed
+    }
+
+    override suspend fun isAvailableFor(source: String, target: String): Boolean {
+        if (closed) return false
+        if (!GenAiTranslationPrompt.isVerifiedLanguagePair(source, target)) return false
+        if (isCircuitOpen()) return false
+        if (hasFreshNegativeCache()) return false
 
         return statusMutex.withLock {
-            if (closed || isCircuitOpen()) return@withLock false
-            val lockedNow = nowMs()
-            synchronized(stateLock) {
-                val cached = cachedStatus
-                if (cached != null && lockedNow < cachedStatusExpiryMs) {
-                    return@withLock cached == FeatureStatus.AVAILABLE
-                }
-            }
-            val observed =
-                try {
-                    val client = activeBackend() ?: return@withLock false
-                    withTimeout(statusCheckTimeoutMs) { client.checkStatus() }
-                } catch (_: TimeoutCancellationException) {
-                    currentCoroutineContext().ensureActive()
-                    FeatureStatus.UNAVAILABLE
-                } catch (cancelled: CancellationException) {
-                    throw cancelled
-                } catch (_: Throwable) {
-                    FeatureStatus.UNAVAILABLE
-                }
-            val ttl =
-                if (observed == FeatureStatus.AVAILABLE) availableCacheTtlMs
-                else unavailableCacheTtlMs
-            synchronized(stateLock) {
-                cachedStatus = observed
-                cachedStatusExpiryMs = nowMs() + ttl
-            }
-            observed == FeatureStatus.AVAILABLE
+            if (closed || isCircuitOpen() || hasFreshNegativeCache()) return@withLock false
+            val client = activeBackend() ?: return@withLock false
+            probeStatusLive(client) == FeatureStatus.AVAILABLE
         }
     }
 
     override suspend fun translateOrNull(text: String, source: String, target: String): String? {
         if (closed) return null
+        if (!GenAiTranslationPrompt.isVerifiedLanguagePair(source, target)) return null
         if (!GenAiTranslationPrompt.isEligibleInput(text, source, target)) return null
-        if (!isAvailableFor(source, target)) return null
+        if (isCircuitOpen() || hasFreshNegativeCache()) return null
 
         val masked = GenAiTranslationPrompt.maskTechnicalLiterals(text)
         val prompt = GenAiTranslationPrompt.buildSentencePrompt(masked.masked, source, target)
         val maxTokens = GenAiTranslationPrompt.recommendedMaxOutputTokens(masked.masked)
-        val raw = runInference(prompt, maxTokens) ?: return null
+        val generation = runInference(prompt, maxTokens) ?: return null
+        if (generation.truncated) return null
+
         val validated =
             GenAiTranslationPrompt.validateAndRestoreSentence(
-                rawOutput = raw,
+                rawOutput = generation.text,
                 originalText = text,
                 masked = masked,
                 sourceLanguage = source,
@@ -232,25 +279,27 @@ internal class GenAiTranslationEngine(
         target: String,
     ): String? {
         if (closed) return null
-        val trimmedWord = word.trim()
-        if (trimmedWord.isEmpty() || sentence.length > GenAiTranslationPrompt.MAX_INPUT_CHARS) {
-            return null
-        }
-        if (!isAvailableFor(source, target)) return null
+        if (!GenAiTranslationPrompt.isVerifiedLanguagePair(source, target)) return null
+        val sanitizedWord = GenAiTranslationPrompt.sanitizeWordForPrompt(word) ?: return null
+        if (sentence.length > GenAiTranslationPrompt.MAX_INPUT_CHARS) return null
+        if (isCircuitOpen() || hasFreshNegativeCache()) return null
 
         val maskedSentence = GenAiTranslationPrompt.maskTechnicalLiterals(sentence)
         val prompt =
             GenAiTranslationPrompt.buildWordInContextPrompt(
-                word = trimmedWord,
+                word = sanitizedWord,
                 maskedSentence = maskedSentence.masked,
                 sourceLanguage = source,
                 targetLanguage = target,
             )
-        val raw = runInference(prompt, GenAiTranslationPrompt.WORD_MAX_OUTPUT_TOKENS) ?: return null
+        val generation =
+            runInference(prompt, GenAiTranslationPrompt.WORD_MAX_OUTPUT_TOKENS) ?: return null
+        if (generation.truncated) return null
+
         val validated =
             GenAiTranslationPrompt.validateWordInContext(
-                rawOutput = raw,
-                sourceWord = trimmedWord,
+                rawOutput = generation.text,
+                sourceWord = sanitizedWord,
                 sourceLanguage = source,
                 targetLanguage = target,
             )
@@ -258,25 +307,32 @@ internal class GenAiTranslationEngine(
         return validated
     }
 
-    private suspend fun runInference(prompt: String, maxOutputTokens: Int): String? =
+    private suspend fun runInference(prompt: String, maxOutputTokens: Int): GenAiGeneration? =
         inferenceMutex.withLock {
-            if (closed || isCircuitOpen()) return@withLock null
+            if (closed || isCircuitOpen() || hasFreshNegativeCache()) return@withLock null
             val client = activeBackend() ?: return@withLock null
+            // Always verify FeatureStatus.AVAILABLE live immediately before calling generate so
+            // AICore transitioning AVAILABLE -> DOWNLOADABLE can NEVER trigger an implicit
+            // download.
+            if (probeStatusLive(client) != FeatureStatus.AVAILABLE) return@withLock null
             try {
-                val raw =
+                val result =
                     withTimeout(inferenceTimeoutMs) { client.generate(prompt, maxOutputTokens) }
-                if (raw == null) {
+                if (result == null) {
                     recordFailure()
+                } else {
+                    synchronized(stateLock) { consecutiveBusyCount = 0 }
                 }
-                raw
+                result
             } catch (_: TimeoutCancellationException) {
                 currentCoroutineContext().ensureActive()
+                synchronized(stateLock) { consecutiveBusyCount = 0 }
                 recordFailure()
                 null
             } catch (cancelled: CancellationException) {
                 throw cancelled
-            } catch (_: Throwable) {
-                recordFailure()
+            } catch (error: Throwable) {
+                recordBackendException(error)
                 null
             }
         }
@@ -285,8 +341,8 @@ internal class GenAiTranslationEngine(
         val toClose =
             synchronized(stateLock) {
                 closed = true
-                cachedStatus = null
-                cachedStatusExpiryMs = Long.MIN_VALUE
+                cachedUnavailableStatus = null
+                cachedUnavailableExpiryMs = Long.MIN_VALUE
                 val current = backend
                 backend = null
                 current
