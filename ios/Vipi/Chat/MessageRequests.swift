@@ -129,10 +129,12 @@ enum MessageRequests {
             if peer == vault.account || accepted.contains(peer) { continue }
             if try isTrustedInTransaction(vault, peer: peer, memoize: true) {
                 accepted.insert(peer)
-            } else if !blocked.contains(peer),
-                thread.latest != nil || (try hasHistoryInTransaction(vault, peer: peer))
-            {
-                pending.insert(peer)
+            } else if !blocked.contains(peer) {
+                if thread.latest != nil {
+                    pending.insert(peer)
+                } else if try hasHistoryInTransaction(vault, peer: peer) {
+                    pending.insert(peer)
+                }
             }
         }
         return (accepted, pending)
