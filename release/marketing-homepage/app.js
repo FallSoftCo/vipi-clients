@@ -7,8 +7,11 @@ import {
   localeUI,
   localeUrls,
   pathForPair,
+  photoVisionLabels,
+  photoVisionObjects,
+  photoVisionReadings,
   uiStrings as initialUiStrings,
-} from './demo-conversation.js?v=de55b5a10c7e';
+} from './demo-conversation.js?v=ded02d4a8377';
 import { initializeWaitlist } from './waitlist.js?v=479ccfe41269';
 
 function escapeHtml(text) {
@@ -1064,6 +1067,418 @@ function initializeReadingDemo(firstUi) {
   };
 }
 
+function initializePhotoVisionDemo(firstPair, firstUi) {
+  const root = document.getElementById('photo-vision-demo');
+  if (!root) return { setPair() {}, setUi() {} };
+
+  const tabsWrap = root.querySelector('.photo-vision-tabs');
+  const canvas = document.getElementById('photo-vision-canvas');
+  const toggleBtn = document.getElementById('photo-vision-toggle');
+  const readingToggleBtn = document.getElementById('photo-vision-reading-toggle');
+  const speakBtn = document.getElementById('photo-vision-speak');
+  const dockTarget = document.getElementById('photo-dock-target');
+  const dockReading = document.getElementById('photo-dock-reading');
+  const dockGloss = document.getElementById('photo-dock-gloss');
+  const peekCard = document.getElementById('photo-vision-peek');
+  const peekTarget = document.getElementById('photo-peek-target');
+  const peekReading = document.getElementById('photo-peek-reading');
+  const peekGloss = document.getElementById('photo-peek-gloss');
+  const hintEl = document.getElementById('photo-vision-hint');
+  const feedbackEl = document.getElementById('photo-vision-feedback');
+  const boxes = [...root.querySelectorAll('[data-pv-box]')];
+  const pins = [...root.querySelectorAll('[data-pv-pin]')];
+
+  if (!canvas || !toggleBtn || !pins.length || !dockTarget || !dockGloss) {
+    return { setPair() {}, setUi() {} };
+  }
+
+  const PRESETS = ['es', 'ja', 'fr', 'ar', 'ko', 'de'];
+  const SPANISH_MP3 = {
+    1: '/assets/voice/coffee-word.mp3',
+    2: '/assets/voice/pan-8d37837e74.mp3',
+  };
+
+  let pair = firstPair;
+  let ui = firstUi;
+  let sampleCode = photoVisionLabels[pair.to.c] ? pair.to.c : 'es';
+  let labelsOn = true;
+  let activeIdx = 1;
+  let hoveredIdx = null;
+  let peekingIdx = null;
+  let speakingIdx = null;
+  const readingSet = new Set();
+  let currentAudio = null;
+  let speechTimer = 0;
+
+  function knownCode() {
+    const fromCode = pair.from?.c || 'en';
+    if (fromCode !== sampleCode && photoVisionLabels[fromCode]) return fromCode;
+    return sampleCode === 'en' ? 'es' : 'en';
+  }
+
+  function hasReading() {
+    return Boolean(photoVisionReadings[sampleCode]);
+  }
+
+  function clearFeedback() {
+    if (feedbackEl) feedbackEl.textContent = '';
+  }
+
+  function stopPlayback() {
+    if (speechTimer) {
+      clearTimeout(speechTimer);
+      speechTimer = 0;
+    }
+    if (currentAudio) {
+      currentAudio.pause();
+      currentAudio = null;
+    }
+    if ('speechSynthesis' in window) window.speechSynthesis.cancel();
+    if (speakingIdx !== null) {
+      speakingIdx = null;
+      render();
+    }
+  }
+
+  function rebuildTabs() {
+    if (!tabsWrap) return;
+    const fromCode = pair.from?.c || 'en';
+    const primary = photoVisionLabels[pair.to.c] ? pair.to.c : 'es';
+    const codes = [primary];
+    for (const c of PRESETS) {
+      if (!codes.includes(c) && c !== fromCode && allLangs[c]) codes.push(c);
+      if (codes.length === 5) break;
+    }
+    if (codes.length < 5) {
+      for (const c of PRESETS) {
+        if (!codes.includes(c) && allLangs[c]) codes.push(c);
+        if (codes.length === 5) break;
+      }
+    }
+    tabsWrap.innerHTML = codes
+      .map((c) => {
+        const active = c === sampleCode;
+        const name = allLangs[c]?.n || c;
+        return `<button type="button" class="script-tab${active ? ' is-active' : ''}" data-vision-lang="${escapeHtml(c)}" aria-pressed="${active}">${escapeHtml(name)}</button>`;
+      })
+      .join('');
+    for (const btn of tabsWrap.querySelectorAll('[data-vision-lang]')) {
+      btn.addEventListener('click', () => {
+        const nextCode = btn.dataset.visionLang;
+        if (!nextCode || nextCode === sampleCode) return;
+        stopPlayback();
+        clearFeedback();
+        sampleCode = nextCode;
+        peekingIdx = null;
+        readingSet.clear();
+        if (!labelsOn) labelsOn = true;
+        render();
+      });
+    }
+  }
+
+  function render() {
+    const targetLabels = photoVisionLabels[sampleCode] || photoVisionLabels.es;
+    const targetReadings = photoVisionReadings[sampleCode] || null;
+    const srcCode = knownCode();
+    const sourceLabels = photoVisionLabels[srcCode] || photoVisionLabels.en;
+    const targetRtl = Boolean(allLangs[sampleCode]?.rt);
+    const sourceRtl = Boolean(allLangs[srcCode]?.rt);
+    const allReadingOn =
+      Boolean(targetReadings) && photoVisionObjects.every((_, idx) => readingSet.has(idx));
+
+    canvas.dataset.labelsOn = String(labelsOn);
+    toggleBtn.classList.toggle('is-on', labelsOn);
+    toggleBtn.setAttribute('aria-pressed', String(labelsOn));
+
+    if (readingToggleBtn) {
+      readingToggleBtn.hidden = !targetReadings || !labelsOn;
+      readingToggleBtn.classList.toggle('is-on', allReadingOn);
+      readingToggleBtn.setAttribute('aria-pressed', String(allReadingOn));
+    }
+
+    if (tabsWrap) {
+      for (const btn of tabsWrap.querySelectorAll('[data-vision-lang]')) {
+        const active = btn.dataset.visionLang === sampleCode;
+        btn.classList.toggle('is-active', active);
+        btn.setAttribute('aria-pressed', String(active));
+      }
+    }
+
+    pins.forEach((pin, idx) => {
+      const isActive = labelsOn && activeIdx === idx;
+      const isPeeking = labelsOn && peekingIdx === idx;
+      const isSpeaking = labelsOn && speakingIdx === idx;
+      const showReading = Boolean(targetReadings) && readingSet.has(idx);
+      const textEl = pin.querySelector('.photo-pin-text');
+      if (textEl) {
+        if (isPeeking) {
+          textEl.textContent = sourceLabels[idx];
+          textEl.lang = srcCode;
+          textEl.dir = sourceRtl ? 'rtl' : 'ltr';
+        } else if (showReading) {
+          textEl.textContent = targetReadings[idx];
+          textEl.lang = 'en';
+          textEl.dir = 'ltr';
+        } else {
+          textEl.textContent = targetLabels[idx];
+          textEl.lang = sampleCode;
+          textEl.dir = targetRtl ? 'rtl' : 'ltr';
+        }
+      }
+      pin.classList.toggle('is-active', isActive);
+      pin.classList.toggle('is-peeking', isPeeking);
+      pin.classList.toggle('is-speaking', isSpeaking);
+      pin.setAttribute('aria-pressed', String(isActive));
+      pin.tabIndex = labelsOn ? 0 : -1;
+      const desc = `${targetLabels[idx]} (${sourceLabels[idx]})`;
+      pin.setAttribute('aria-label', desc);
+    });
+
+    boxes.forEach((box, idx) => {
+      box.classList.toggle('is-active', labelsOn && activeIdx === idx);
+      box.classList.toggle('is-hovered', labelsOn && hoveredIdx === idx);
+      box.classList.toggle('is-peeking', labelsOn && peekingIdx === idx);
+      box.classList.toggle('is-speaking', labelsOn && speakingIdx === idx);
+    });
+
+    const shownIdx = activeIdx !== null ? activeIdx : 1;
+    const activeTargetWord = targetLabels[shownIdx];
+    const activeReading = targetReadings ? targetReadings[shownIdx] : '';
+    const activeGloss = sourceLabels[shownIdx];
+
+    dockTarget.textContent = activeTargetWord;
+    dockTarget.lang = sampleCode;
+    dockTarget.dir = targetRtl ? 'rtl' : 'ltr';
+    if (dockReading) {
+      dockReading.textContent = activeReading;
+      dockReading.hidden = !activeReading;
+    }
+    dockGloss.textContent = activeGloss;
+    dockGloss.lang = srcCode;
+    dockGloss.dir = sourceRtl ? 'rtl' : 'ltr';
+
+    if (speakBtn) {
+      speakBtn.classList.toggle('is-speaking', speakingIdx === shownIdx);
+      speakBtn.setAttribute('aria-label', `Listen to ${activeTargetWord}`);
+    }
+
+    if (peekCard && peekTarget && peekGloss) {
+      if (labelsOn && peekingIdx !== null) {
+        const pIdx = peekingIdx;
+        peekTarget.textContent = targetLabels[pIdx];
+        peekTarget.lang = sampleCode;
+        peekTarget.dir = targetRtl ? 'rtl' : 'ltr';
+        if (peekReading) {
+          const r = targetReadings ? targetReadings[pIdx] : '';
+          peekReading.textContent = r;
+          peekReading.hidden = !r;
+        }
+        peekGloss.textContent = `= ${sourceLabels[pIdx]}`;
+        peekGloss.lang = srcCode;
+        peekGloss.dir = sourceRtl ? 'rtl' : 'ltr';
+        peekCard.hidden = false;
+      } else {
+        peekCard.hidden = true;
+      }
+    }
+
+    if (hintEl) {
+      const hintKey = targetReadings ? 'photoVisionHintScript' : 'photoVisionHint';
+      hintEl.dataset.i18n = hintKey;
+      hintEl.textContent = targetReadings
+        ? ui.photoVisionHintScript || 'Tap a label to hear · 2× tap for script · Hold to peek'
+        : ui.photoVisionHint || 'Tap a label to hear · Hold to peek';
+    }
+  }
+
+  async function speakPin(idx) {
+    const wasSame = speakingIdx === idx;
+    stopPlayback();
+    clearFeedback();
+    activeIdx = idx;
+    if (wasSame) {
+      render();
+      return;
+    }
+
+    const targetLabels = photoVisionLabels[sampleCode] || photoVisionLabels.es;
+    const spoken = targetLabels[idx];
+    const targetCode = sampleCode.toLowerCase();
+
+    let voiceMatch = null;
+    let voices = [];
+    if ('speechSynthesis' in window) {
+      voices = window.speechSynthesis.getVoices();
+      voiceMatch = voices.find((v) => v.lang && v.lang.toLowerCase().startsWith(targetCode));
+    }
+
+    if (targetCode === 'es' && SPANISH_MP3[idx] && !voiceMatch) {
+      const audio = new Audio(SPANISH_MP3[idx]);
+      currentAudio = audio;
+      speakingIdx = idx;
+      render();
+      const finish = () => {
+        if (currentAudio === audio) {
+          currentAudio = null;
+          if (speakingIdx === idx) speakingIdx = null;
+          render();
+        }
+      };
+      audio.addEventListener('pause', finish);
+      audio.addEventListener('ended', finish);
+      try {
+        await audio.play();
+      } catch (error) {
+        finish();
+        if (error.name !== 'AbortError' && feedbackEl) {
+          feedbackEl.textContent = 'Couldn’t play the sample. Try again.';
+        }
+      }
+      return;
+    }
+
+    if ('speechSynthesis' in window && (targetCode === 'en' || voiceMatch || voices.length === 0)) {
+      const utterance = new SpeechSynthesisUtterance(spoken);
+      if (voiceMatch) utterance.voice = voiceMatch;
+      utterance.lang = voiceMatch?.lang || (targetCode === 'en' ? 'en-US' : sampleCode);
+      speakingIdx = idx;
+      render();
+      const done = () => {
+        if (speechTimer) {
+          clearTimeout(speechTimer);
+          speechTimer = 0;
+        }
+        if (speakingIdx === idx) {
+          speakingIdx = null;
+          render();
+        }
+      };
+      utterance.onend = done;
+      utterance.onerror = done;
+      window.speechSynthesis.speak(utterance);
+      speechTimer = setTimeout(() => {
+        if (!window.speechSynthesis.speaking) done();
+      }, 2200);
+      return;
+    }
+
+    render();
+    if (feedbackEl) {
+      const targetName = allLangs[sampleCode]?.n || sampleCode;
+      feedbackEl.textContent = (
+        ui.unavailableVoiceTpl ||
+        'Browser speech is unavailable for {target} here — Vipi speaks all 55 languages locally on your phone (try Spanish here).'
+      ).replace('{target}', targetName);
+    }
+  }
+
+  toggleBtn.addEventListener('click', () => {
+    labelsOn = !labelsOn;
+    if (!labelsOn) {
+      peekingIdx = null;
+      hoveredIdx = null;
+      stopPlayback();
+      clearFeedback();
+    }
+    render();
+  });
+
+  if (readingToggleBtn) {
+    readingToggleBtn.addEventListener('click', () => {
+      if (!hasReading()) return;
+      const allOn = photoVisionObjects.every((_, idx) => readingSet.has(idx));
+      readingSet.clear();
+      if (!allOn) {
+        photoVisionObjects.forEach((_, idx) => readingSet.add(idx));
+      }
+      peekingIdx = null;
+      render();
+    });
+  }
+
+  if (speakBtn) {
+    speakBtn.addEventListener('click', () => {
+      const idx = activeIdx !== null ? activeIdx : 1;
+      if (!labelsOn) labelsOn = true;
+      speakPin(idx);
+    });
+  }
+
+  pins.forEach((pin, idx) => {
+    pin.addEventListener('mouseenter', () => {
+      hoveredIdx = idx;
+      render();
+    });
+    pin.addEventListener('mouseleave', () => {
+      if (hoveredIdx === idx) {
+        hoveredIdx = null;
+        render();
+      }
+    });
+    pin.addEventListener('focus', () => {
+      hoveredIdx = idx;
+      render();
+    });
+    pin.addEventListener('blur', () => {
+      if (hoveredIdx === idx) {
+        hoveredIdx = null;
+        render();
+      }
+    });
+
+    bindChatGestures(pin, pin, {
+      hasDoubleTap: hasReading,
+      onTap: () => {
+        peekingIdx = null;
+        speakPin(idx);
+      },
+      onDoubleTap: () => {
+        clearFeedback();
+        peekingIdx = null;
+        activeIdx = idx;
+        if (readingSet.has(idx)) readingSet.delete(idx);
+        else readingSet.add(idx);
+        render();
+      },
+      onHoldStart: () => {
+        clearFeedback();
+        activeIdx = idx;
+        peekingIdx = idx;
+        render();
+      },
+      onHoldEnd: () => {
+        if (peekingIdx === idx) {
+          peekingIdx = null;
+          render();
+        }
+      },
+    });
+  });
+
+  rebuildTabs();
+  render();
+
+  return {
+    setPair(nextPair, nextUi) {
+      stopPlayback();
+      clearFeedback();
+      pair = nextPair;
+      ui = nextUi;
+      sampleCode = photoVisionLabels[pair.to.c] ? pair.to.c : 'es';
+      peekingIdx = null;
+      hoveredIdx = null;
+      readingSet.clear();
+      rebuildTabs();
+      render();
+    },
+    setUi(nextUi) {
+      ui = nextUi;
+      render();
+    },
+  };
+}
+
 function setBubbleReading(bubbleEl, readingText) {
   let readingEl = bubbleEl.querySelector('.bubble-reading');
   if (!readingText) {
@@ -1291,6 +1706,7 @@ const conversationCtrls = [...document.querySelectorAll('.native-demo')].map((pa
 );
 const immersionCtrl = initializeImmersionDemos(initialPair, initialUiStrings);
 const readingCtrl = initializeReadingDemo(initialUiStrings);
+const photoVisionCtrl = initializePhotoVisionDemo(initialPair, initialUiStrings);
 const waitlistCtrl = initializeWaitlist(initialUiStrings);
 
 const localeCache = new Map();
@@ -1339,6 +1755,7 @@ async function applyPair(nextFrom, nextTo, nextRoot, options = {}) {
   for (const ctrl of conversationCtrls) ctrl.setPair(pair, immediateUi);
   immersionCtrl.setPair(pair, immediateUi);
   readingCtrl.setUi(immediateUi);
+  photoVisionCtrl.setPair(pair, immediateUi);
   waitlistCtrl?.setI18n?.(immediateUi);
 
   if (hash) {
@@ -1353,6 +1770,7 @@ async function applyPair(nextFrom, nextTo, nextRoot, options = {}) {
   for (const ctrl of conversationCtrls) ctrl.setUi(fullLocale);
   immersionCtrl.setUi(fullLocale);
   readingCtrl.setUi(fullLocale);
+  photoVisionCtrl.setUi(fullLocale);
   waitlistCtrl?.setI18n?.(fullLocale);
 }
 

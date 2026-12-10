@@ -10,6 +10,12 @@ from i18n.any_pair import ANY_PAIR_UI
 from i18n.availability import ANDROID_ONLY_TITLE, AVAILABILITY_UI
 from i18n.name_origin import NAME_ORIGIN_COPY
 from i18n.open_source import OPEN_SOURCE_COPY
+from i18n.photo_vision import (
+    PHOTO_VISION_COPY,
+    PHOTO_VISION_LABELS,
+    PHOTO_VISION_OBJECTS,
+    PHOTO_VISION_READINGS,
+)
 from i18n.roles import ROLE_LABELS
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -33,6 +39,7 @@ FULL_LOCALES = EN_DATA["locales"]
 BY_CODE = {lang["code"]: lang for lang in DATA}
 EN_BY_CODE = {src["code"]: src for src in EN_SOURCES}
 READING_CODES = ["ja", "zh", "ar", "ko", "ru", "hi"]
+PHOTO_VISION_PRESET_CODES = ["es", "ja", "fr", "ar", "ko"]
 
 WORD_READINGS = {
     "ar": [
@@ -341,6 +348,214 @@ def render_reading_tabs(active_code):
     first_turn = first["thread"][4]
     dir_attr = ' dir="rtl"' if first["rtl"] else ""
     return "\n            ".join(tabs), first, first_turn, dir_attr
+
+
+def _photo_vision_ui_dict(code):
+    (
+        title,
+        body,
+        detail,
+        labels_btn,
+        hint,
+        hint_script,
+        private_pill,
+        reading_btn,
+    ) = PHOTO_VISION_COPY.get(code, PHOTO_VISION_COPY["en"])
+    return {
+        "photoVisionTitle": title,
+        "photoVisionBody": body,
+        "photoVisionDetail": detail,
+        "photoVisionLabelsBtn": labels_btn,
+        "photoVisionHint": hint,
+        "photoVisionHintScript": hint_script,
+        "photoVisionPrivatePill": private_pill,
+        "photoVisionReadingBtn": reading_btn,
+    }
+
+
+def render_photo_vision_section(target_code, source_code, ui):
+    active_target = (
+        target_code
+        if target_code in PHOTO_VISION_LABELS and target_code in BY_CODE
+        else "es"
+    )
+    codes = [active_target]
+    for preset in PHOTO_VISION_PRESET_CODES:
+        if preset not in codes and preset != source_code:
+            codes.append(preset)
+        if len(codes) == 5:
+            break
+    if len(codes) < 5:
+        for preset in ("es", "ja", "fr", "ar", "ko", "de"):
+            if preset not in codes:
+                codes.append(preset)
+            if len(codes) == 5:
+                break
+
+    tabs_html = "\n            ".join(
+        f'<button type="button" class="script-tab{" is-active" if idx == 0 else ""}" '
+        f'data-vision-lang="{esc(c)}" aria-pressed="{"true" if idx == 0 else "false"}">'
+        f"{esc(BY_CODE[c]['name'])}</button>"
+        for idx, c in enumerate(codes)
+    )
+
+    target_labels = PHOTO_VISION_LABELS.get(active_target, PHOTO_VISION_LABELS["es"])
+    target_readings = PHOTO_VISION_READINGS.get(active_target)
+    source_labels = PHOTO_VISION_LABELS.get(source_code, PHOTO_VISION_LABELS["en"])
+    target_rtl = bool(BY_CODE.get(active_target, {}).get("rtl"))
+    source_rtl = bool(
+        (EN_BY_CODE.get(source_code) or BY_CODE.get(source_code) or {}).get("rtl")
+    )
+    target_dir_attr = ' dir="rtl"' if target_rtl else ""
+    source_dir_attr = ' dir="rtl"' if source_rtl else ""
+    active_idx = 1  # Pre-highlight Coffee on initial render
+
+    boxes_html = "\n                ".join(
+        f'<div class="photo-box{" is-active" if idx == active_idx else ""}" '
+        f'data-pv-box="{esc(obj["id"])}" '
+        f'style="left:{obj["bx"]}%;top:{obj["by"]}%;width:{obj["bw"]}%;height:{obj["bh"]}%"></div>'
+        for idx, obj in enumerate(PHOTO_VISION_OBJECTS)
+    )
+
+    pins_parts = []
+    for idx, obj in enumerate(PHOTO_VISION_OBJECTS):
+        is_active = idx == active_idx
+        active_cls = " is-active" if is_active else ""
+        pressed = "true" if is_active else "false"
+        label = target_labels[idx]
+        pins_parts.append(
+            f'<button type="button" class="photo-pin{active_cls}" '
+            f'data-pv-pin="{esc(obj["id"])}" data-pv-idx="{idx}" '
+            f'style="left:{obj["px"]}%;top:{obj["py"]}%;--pin-delay:{idx}" '
+            f'aria-pressed="{pressed}">'
+            '<span class="photo-pin-pill">'
+            '<span class="photo-pin-speaker" aria-hidden="true">'
+            '<svg viewBox="0 0 16 16" focusable="false">'
+            '<path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor" />'
+            '<path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4" '
+            'fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" />'
+            "</svg></span>"
+            f'<span class="photo-pin-text" lang="{esc(active_target)}"{target_dir_attr}>'
+            f"{esc(label)}</span>"
+            "</span></button>"
+        )
+    pins_html = "\n                ".join(pins_parts)
+
+    active_target_word = target_labels[active_idx]
+    active_reading = target_readings[active_idx] if target_readings else ""
+    active_source_word = source_labels[active_idx]
+    reading_btn_hidden = "" if target_readings else " hidden"
+    dock_reading_hidden = "" if active_reading else " hidden"
+    hint_key = "photoVisionHintScript" if target_readings else "photoVisionHint"
+    hint_text = ui.get(hint_key, EN_DEFAULT_UI[hint_key])
+
+    return f"""      <section class="photo-vision shell" id="photo-vision" aria-labelledby="photo-vision-title">
+        <div class="photo-vision-stage-wrap" id="photo-vision-demo" dir="ltr">
+          <div class="script-tabs photo-vision-tabs" role="group" aria-label="Sample photo language">
+            {tabs_html}
+          </div>
+          <div class="photo-viewer">
+            <div class="photo-viewer-bar">
+              <div class="photo-viewer-sender">
+                <span class="avatar avatar-m" aria-hidden="true">M</span>
+                <span class="photo-viewer-meta">
+                  <strong>Maya</strong>
+                  <span>2:08 PM</span>
+                </span>
+              </div>
+              <div class="photo-viewer-actions">
+                <button
+                  type="button"
+                  class="photo-viewer-pill photo-viewer-reading"
+                  id="photo-vision-reading-toggle"
+                  aria-pressed="false"{reading_btn_hidden}
+                >
+                  <span class="pv-pill-glyph" aria-hidden="true">Aa</span>
+                  <span data-i18n="photoVisionReadingBtn">{esc(ui.get("photoVisionReadingBtn", EN_DEFAULT_UI["photoVisionReadingBtn"]))}</span>
+                </button>
+                <button
+                  type="button"
+                  class="photo-viewer-pill photo-viewer-labels is-on"
+                  id="photo-vision-toggle"
+                  aria-pressed="true"
+                >
+                  <svg class="pv-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <path
+                      d="M10.8 2.6H4.6a2 2 0 0 0-2 2v6.2a2 2 0 0 0 .59 1.41l5.6 5.6a2 2 0 0 0 2.82 0l5.2-5.2a2 2 0 0 0 0-2.82l-5.6-5.6a2 2 0 0 0-1.41-.59Z"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linejoin="round"
+                    />
+                    <circle cx="6.75" cy="6.75" r="1.25" fill="currentColor" />
+                  </svg>
+                  <span data-i18n="photoVisionLabelsBtn">{esc(ui.get("photoVisionLabelsBtn", EN_DEFAULT_UI["photoVisionLabelsBtn"]))}</span>
+                </button>
+              </div>
+            </div>
+            <div class="photo-canvas" id="photo-vision-canvas" data-labels-on="true">
+              <img
+                class="photo-canvas-img"
+                src="/assets/photo-vision-demo.webp?v=000000000000"
+                alt="Sunlit wooden café table with a potted plant, cup of latte coffee, sliced sourdough bread, bowl of oranges, and an open book"
+                width="960"
+                height="720"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="photo-boxes" aria-hidden="true">
+                {boxes_html}
+              </div>
+              <div class="photo-pins" role="group" aria-label="Detected objects in photo">
+                {pins_html}
+              </div>
+              <div class="photo-peek-card" id="photo-vision-peek" hidden aria-live="polite">
+                <span class="photo-peek-badge" data-i18n="originalBadge">{esc(ui.get("originalBadge", EN_DEFAULT_UI["originalBadge"]))}</span>
+                <strong class="photo-peek-target" id="photo-peek-target"></strong>
+                <span class="photo-peek-reading" id="photo-peek-reading" hidden></span>
+                <span class="photo-peek-gloss" id="photo-peek-gloss"></span>
+              </div>
+            </div>
+            <div class="photo-viewer-dock">
+              <button
+                type="button"
+                class="photo-dock-main"
+                id="photo-vision-speak"
+                aria-label="Listen to {esc(active_target_word)}"
+              >
+                <span class="photo-dock-icon" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" focusable="false">
+                    <path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor" />
+                    <path
+                      d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </span>
+                <span class="photo-dock-words">
+                  <strong class="photo-dock-target" id="photo-dock-target" lang="{esc(active_target)}"{target_dir_attr}>{esc(active_target_word)}</strong>
+                  <span class="photo-dock-reading" id="photo-dock-reading"{dock_reading_hidden}>{esc(active_reading)}</span>
+                  <span class="photo-dock-sep" aria-hidden="true">·</span>
+                  <span class="photo-dock-gloss" id="photo-dock-gloss" lang="{esc(source_code)}"{source_dir_attr}>{esc(active_source_word)}</span>
+                </span>
+              </button>
+              <span class="photo-dock-privacy" data-i18n="photoVisionPrivatePill">{esc(ui.get("photoVisionPrivatePill", EN_DEFAULT_UI["photoVisionPrivatePill"]))}</span>
+            </div>
+          </div>
+          <div class="photo-vision-foot">
+            <span class="gesture-hint" id="photo-vision-hint" data-i18n="{hint_key}">{esc(hint_text)}</span>
+            <p class="audio-feedback" id="photo-vision-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="photo-vision-copy">
+          <h2 id="photo-vision-title" data-i18n="photoVisionTitle">{esc(ui.get("photoVisionTitle", EN_DEFAULT_UI["photoVisionTitle"]))}</h2>
+          <p data-i18n="photoVisionBody">{esc(ui.get("photoVisionBody", EN_DEFAULT_UI["photoVisionBody"]))}</p>
+          <p class="readings-detail" data-i18n="photoVisionDetail">{esc(ui.get("photoVisionDetail", EN_DEFAULT_UI["photoVisionDetail"]))}</p>
+        </div>
+      </section>"""
 
 
 def _source_option_label(src):
@@ -717,6 +932,7 @@ EN_DEFAULT_UI = {
     ),
     "showGuide": "Show reading guide",
     "showScriptTpl": "Show {lang} script",
+    **_photo_vision_ui_dict("en"),
     "featuresTitle": "Everything you expect from everyday chat.",
     "featuresLead": (
         "Streaks, group chats, quoted replies, emoji reactions, link previews, photos, videos, "
@@ -1391,6 +1607,8 @@ def render_target_page(active_lang, is_root=False):
         </div>
       </section>
 
+{render_photo_vision_section(code, "es" if is_english_hub else "en", ui)}
+
       <section class="features shell" id="features" aria-labelledby="features-title">
         <div class="section-intro">
           <h2 id="features-title" data-i18n="featuresTitle">Everything you expect from everyday chat.</h2>
@@ -1710,10 +1928,12 @@ def ui_for_source(src):
     name = src["name"]
     native = src["nativeName"]
     avail = availability_ui(code)
+    pv_ui = _photo_vision_ui_dict(code)
     os_bullet, os_link, os_footer = OPEN_SOURCE_COPY.get(code, OPEN_SOURCE_COPY["en"])
     if code in FULL_LOCALES:
         ui = dict(FULL_LOCALES[code])
         ui.update(avail)
+        ui.update(pv_ui)
         ui["privacyBullets"] = [*ui["privacyBullets"], os_bullet]
         ui["sourceLink"] = os_link
         ui["footerSource"] = os_footer
@@ -1757,6 +1977,7 @@ def ui_for_source(src):
         "readingsTitle": "Read any script with double-tap reading guides.",
         "readingsBody": "Learning another non-Latin language too? Double-tap a message in Vipi to switch between the native script and a Latin reading guide on your phone.",
         "readingsDetail": "Built-in reading guides support Japanese, Chinese, Korean, Arabic, Cyrillic, Greek, Devanagari, Bengali, Gujarati, Georgian, Kannada, Tamil, and Telugu.",
+        **pv_ui,
         "featuresTitle": "Everything you expect from everyday chat.",
         "featuresLead": "Streaks, group chats, quoted replies, emoji reactions, link previews, photos, videos, and voice notes.",
         "feat1Title": "Daily streaks & per-chat languages",
@@ -2108,6 +2329,8 @@ def render_english_from_page(src):
           </div>
         </div>
       </section>
+
+{render_photo_vision_section("en", code, ui)}
 
       <section class="features shell" id="features" aria-labelledby="features-title">
         <div class="section-intro">
@@ -2600,12 +2823,17 @@ def build():
         "downloadTitle",
         "iosMeta",
         "androidMeta",
+        "photoVisionLabelsBtn",
+        "photoVisionHint",
+        "photoVisionHintScript",
+        "photoVisionPrivatePill",
+        "photoVisionReadingBtn",
     )
     locale_ui_payload = {
         "en": {k: EN_DEFAULT_UI[k] for k in ui_keys if k in EN_DEFAULT_UI}
     }
     for code, loc in FULL_LOCALES.items():
-        merged = {**loc, **availability_ui(code)}
+        merged = {**loc, **availability_ui(code), **_photo_vision_ui_dict(code)}
         if is_waitlist_mode():
             merged["cta"] = loc["cta"]
         locale_ui_payload[code] = {k: merged[k] for k in ui_keys if k in merged}
@@ -2620,6 +2848,9 @@ def build():
             f"export const allLangs = {json.dumps(all_langs, ensure_ascii=False, separators=(',', ':'))};",
             f"export const targetData = {json.dumps(target_data, ensure_ascii=False, separators=(',', ':'))};",
             f"export const sourceData = {json.dumps(source_data, ensure_ascii=False, separators=(',', ':'))};",
+            f"export const photoVisionObjects = {json.dumps(PHOTO_VISION_OBJECTS, ensure_ascii=False, separators=(',', ':'))};",
+            f"export const photoVisionLabels = {json.dumps(PHOTO_VISION_LABELS, ensure_ascii=False, separators=(',', ':'))};",
+            f"export const photoVisionReadings = {json.dumps(PHOTO_VISION_READINGS, ensure_ascii=False, separators=(',', ':'))};",
             f"export const localeUrls = {json.dumps(locale_urls, ensure_ascii=False, separators=(',', ':'))};",
             f"export const localeUI = {json.dumps(locale_ui_payload, ensure_ascii=False, separators=(',', ':'))};",
             """const slugIndex = Object.fromEntries(Object.values(allLangs).map((l) => [l.s, l.c]));

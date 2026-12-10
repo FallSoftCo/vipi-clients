@@ -17,14 +17,14 @@
       href="/assets/icon.png?v=eba796ece22b"
     /><link
       rel="stylesheet"
-      href="/style.css?v=3a36963b6586"
+      href="/style.css?v=59ad2c18d665"
     /><link
       rel="modulepreload"
-      href="/demo-conversation.js?v=de55b5a10c7e"
+      href="/demo-conversation.js?v=ded02d4a8377"
     /><link
       rel="modulepreload"
       href="/waitlist.js?v=479ccfe41269"
-    /><script type="module" src="/app.js?v=a69e8cc70942"></script>
+    /><script type="module" src="/app.js?v=fdd65663f63e"></script>
   </head>
   <body>
     <svg class="ui-sprite" aria-hidden="true" focusable="false">
@@ -314,6 +314,126 @@
               </div>
             </div>
           </div>
+        </div>
+      </section>
+
+      <section class="photo-vision shell" id="photo-vision" aria-labelledby="photo-vision-title">
+        <div class="photo-vision-stage-wrap" id="photo-vision-demo" dir="ltr">
+          <div class="script-tabs photo-vision-tabs" role="group" aria-label="Sample photo language">
+            <button type="button" class="script-tab is-active" data-vision-lang="en" aria-pressed="true">English</button>
+            <button type="button" class="script-tab" data-vision-lang="es" aria-pressed="false">Spanish</button>
+            <button type="button" class="script-tab" data-vision-lang="ja" aria-pressed="false">Japanese</button>
+            <button type="button" class="script-tab" data-vision-lang="fr" aria-pressed="false">French</button>
+            <button type="button" class="script-tab" data-vision-lang="ar" aria-pressed="false">Arabic</button>
+          </div>
+          <div class="photo-viewer">
+            <div class="photo-viewer-bar">
+              <div class="photo-viewer-sender">
+                <span class="avatar avatar-m" aria-hidden="true">M</span>
+                <span class="photo-viewer-meta">
+                  <strong>Maya</strong>
+                  <span>2:08 PM</span>
+                </span>
+              </div>
+              <div class="photo-viewer-actions">
+                <button
+                  type="button"
+                  class="photo-viewer-pill photo-viewer-reading"
+                  id="photo-vision-reading-toggle"
+                  aria-pressed="false" hidden
+                >
+                  <span class="pv-pill-glyph" aria-hidden="true">Aa</span>
+                  <span data-i18n="photoVisionReadingBtn">Okunuş</span>
+                </button>
+                <button
+                  type="button"
+                  class="photo-viewer-pill photo-viewer-labels is-on"
+                  id="photo-vision-toggle"
+                  aria-pressed="true"
+                >
+                  <svg class="pv-icon" viewBox="0 0 20 20" aria-hidden="true" focusable="false">
+                    <path
+                      d="M10.8 2.6H4.6a2 2 0 0 0-2 2v6.2a2 2 0 0 0 .59 1.41l5.6 5.6a2 2 0 0 0 2.82 0l5.2-5.2a2 2 0 0 0 0-2.82l-5.6-5.6a2 2 0 0 0-1.41-.59Z"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.7"
+                      stroke-linejoin="round"
+                    />
+                    <circle cx="6.75" cy="6.75" r="1.25" fill="currentColor" />
+                  </svg>
+                  <span data-i18n="photoVisionLabelsBtn">Etiketler</span>
+                </button>
+              </div>
+            </div>
+            <div class="photo-canvas" id="photo-vision-canvas" data-labels-on="true">
+              <img
+                class="photo-canvas-img"
+                src="/assets/photo-vision-demo.webp?v=5ecc90a31d27"
+                alt="Sunlit wooden café table with a potted plant, cup of latte coffee, sliced sourdough bread, bowl of oranges, and an open book"
+                width="960"
+                height="720"
+                loading="lazy"
+                decoding="async"
+              />
+              <div class="photo-boxes" aria-hidden="true">
+                <div class="photo-box" data-pv-box="plant" style="left:11.5%;top:4.0%;width:31.0%;height:33.0%"></div>
+                <div class="photo-box is-active" data-pv-box="coffee" style="left:15.0%;top:47.0%;width:22.0%;height:24.5%"></div>
+                <div class="photo-box" data-pv-box="bread" style="left:38.0%;top:37.0%;width:26.0%;height:22.5%"></div>
+                <div class="photo-box" data-pv-box="orange" style="left:65.5%;top:30.0%;width:18.8%;height:20.5%"></div>
+                <div class="photo-box" data-pv-box="book" style="left:53.0%;top:59.0%;width:39.0%;height:34.0%"></div>
+              </div>
+              <div class="photo-pins" role="group" aria-label="Detected objects in photo">
+                <button type="button" class="photo-pin" data-pv-pin="plant" data-pv-idx="0" style="left:26.8%;top:21.5%;--pin-delay:0" aria-pressed="false"><span class="photo-pin-pill"><span class="photo-pin-speaker" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor" /><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></span><span class="photo-pin-text" lang="en">Plant</span></span></button>
+                <button type="button" class="photo-pin is-active" data-pv-pin="coffee" data-pv-idx="1" style="left:25.5%;top:60.5%;--pin-delay:1" aria-pressed="true"><span class="photo-pin-pill"><span class="photo-pin-speaker" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor" /><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></span><span class="photo-pin-text" lang="en">Coffee</span></span></button>
+                <button type="button" class="photo-pin" data-pv-pin="bread" data-pv-idx="2" style="left:50.8%;top:46.5%;--pin-delay:2" aria-pressed="false"><span class="photo-pin-pill"><span class="photo-pin-speaker" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor" /><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></span><span class="photo-pin-text" lang="en">Bread</span></span></button>
+                <button type="button" class="photo-pin" data-pv-pin="orange" data-pv-idx="3" style="left:75.0%;top:40.5%;--pin-delay:3" aria-pressed="false"><span class="photo-pin-pill"><span class="photo-pin-speaker" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor" /><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></span><span class="photo-pin-text" lang="en">Orange</span></span></button>
+                <button type="button" class="photo-pin" data-pv-pin="book" data-pv-idx="4" style="left:72.5%;top:76.0%;--pin-delay:4" aria-pressed="false"><span class="photo-pin-pill"><span class="photo-pin-speaker" aria-hidden="true"><svg viewBox="0 0 16 16" focusable="false"><path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor" /><path d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" /></svg></span><span class="photo-pin-text" lang="en">Book</span></span></button>
+              </div>
+              <div class="photo-peek-card" id="photo-vision-peek" hidden aria-live="polite">
+                <span class="photo-peek-badge" data-i18n="originalBadge">Original</span>
+                <strong class="photo-peek-target" id="photo-peek-target"></strong>
+                <span class="photo-peek-reading" id="photo-peek-reading" hidden></span>
+                <span class="photo-peek-gloss" id="photo-peek-gloss"></span>
+              </div>
+            </div>
+            <div class="photo-viewer-dock">
+              <button
+                type="button"
+                class="photo-dock-main"
+                id="photo-vision-speak"
+                aria-label="Listen to Coffee"
+              >
+                <span class="photo-dock-icon" aria-hidden="true">
+                  <svg viewBox="0 0 16 16" focusable="false">
+                    <path d="M2.5 6.2h2.7l3.3-2.8v9.2L5.2 9.8H2.5V6.2Z" fill="currentColor" />
+                    <path
+                      d="M11 5.6a3.4 3.4 0 0 1 0 4.8M12.9 3.8a6 6 0 0 1 0 8.4"
+                      fill="none"
+                      stroke="currentColor"
+                      stroke-width="1.5"
+                      stroke-linecap="round"
+                    />
+                  </svg>
+                </span>
+                <span class="photo-dock-words">
+                  <strong class="photo-dock-target" id="photo-dock-target" lang="en">Coffee</strong>
+                  <span class="photo-dock-reading" id="photo-dock-reading" hidden></span>
+                  <span class="photo-dock-sep" aria-hidden="true">·</span>
+                  <span class="photo-dock-gloss" id="photo-dock-gloss" lang="tr">Kahve</span>
+                </span>
+              </button>
+              <span class="photo-dock-privacy" data-i18n="photoVisionPrivatePill">Cihaz içinde · Gizli</span>
+            </div>
+          </div>
+          <div class="photo-vision-foot">
+            <span class="gesture-hint" id="photo-vision-hint" data-i18n="photoVisionHint">Dinlemek için etikete dokun · Anlam için basılı tut</span>
+            <p class="audio-feedback" id="photo-vision-feedback" role="status" aria-live="polite"></p>
+          </div>
+        </div>
+        <div class="photo-vision-copy">
+          <h2 id="photo-vision-title" data-i18n="photoVisionTitle">Arkadaşlarının gönderdiği fotoğraflardan öğren.</h2>
+          <p data-i18n="photoVisionBody">Vipi’de herhangi bir fotoğrafı açıp Etiketler’e dokunarak sahnedeki günlük nesneleri ve metinleri işaretle — bulut yapay zekâsına hiçbir şey göndermeden telefonunda yerel olarak çevrilir ve seslendirilir.</p>
+          <p class="readings-detail" data-i18n="photoVisionDetail">Telaffuzu dinlemek için etikete dokun, anlamını görmek için basılı tut veya Latin dışı alfabelerde okuma kılavuzu için çift dokun. iPhone ve Android’de cihaz içinde çalışır.</p>
         </div>
       </section>
 
