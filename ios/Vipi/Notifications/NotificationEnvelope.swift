@@ -74,7 +74,8 @@ struct NotificationEnvelope: Decodable {
             let repeated = try vault.get("notification-shown", peerKey) == fingerprint
             if !repeated { try vault.put("notification-shown", peerKey, fingerprint) }
             let trusted = try MessageRequests.isTrustedInTransaction(vault, peer: targetPeer, memoize: true)
-            if !trusted && !(try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer)) {
+            let blocked = try MessageRequests.isBlockedInTransaction(vault, peer: targetPeer)
+            if !trusted && !blocked {
                 return (
                     String(localized: "Vipi"),
                     String(localized: "New message request"),

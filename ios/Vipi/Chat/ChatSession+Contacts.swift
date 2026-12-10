@@ -196,8 +196,18 @@ extension ChatSession {
         }
     }
     func report(peer: UUID, message: ChatItem?, reason: HumanReportReason) async throws {
+        guard ready, let vault else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        let saved = try HumanReportStore.prepare(vault: vault, peer: peer, message: message, reason: reason)
+        try await submitReport(saved)
+    }
+    func report(peer: UUID, groupMessage: GroupMessage, reason: HumanReportReason) async throws {
+        guard ready, let vault else { throw ServiceFailure(status: 0, code: "device_not_ready") }
+        let saved = try HumanReportStore.prepareGroupMessage(
+            vault: vault, peer: peer, message: groupMessage, reason: reason)
+        try await submitReport(saved)
+    }
+    private func submitReport(_ report: SavedHumanReport) async throws {
         guard ready, let core, let vault else { throw ServiceFailure(status: 0, code: "device_not_ready") }
-        let report = try HumanReportStore.prepare(vault: vault, peer: peer, message: message, reason: reason)
         if report.reported { return }
         let reply: HumanReportReply = try await request(
             "POST", "/v1/reports", body: JSONEncoder().encode(report.body), device: core.device)

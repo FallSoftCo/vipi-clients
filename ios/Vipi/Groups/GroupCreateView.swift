@@ -35,7 +35,7 @@ struct GroupCreateView: View {
                 Text("Group name").modifier(ScreenSpot(asset: "SpotNewGroup", editing: editingName))
             }
             Section {
-                if groups == nil { Text("Group chats are coming soon. You can save a draft on this phone.") }
+                if groups == nil { Text("Reconnect to start a group chat.") }
                 Text("Maximum 16 people").font(.body)
                 Text("\(selected.count + 1) of 16 people selected, including you").font(.headline)
                     .accessibilityIdentifier("group-selection-count")

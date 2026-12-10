@@ -63,9 +63,17 @@ import XCTest
         XCTAssertTrue(terms.waitForExistence(timeout: 10))
         let appleButton = app.buttons["mambo-sign-in-apple"]
         XCTAssertTrue(appleButton.waitForExistence(timeout: 10))
-        XCTAssertFalse(appleButton.isEnabled, "Apple sign-in stays disabled until Terms are accepted")
+        for _ in 0..<4 where !appleButton.isHittable { app.swipeUp() }
+        XCTAssertTrue(appleButton.isEnabled && appleButton.isHittable, "Apple sign-in stays non-dimmed and responsive")
+        appleButton.tap()
+        let termsPrompt = app.staticTexts["mambo-terms-prompt"]
+        XCTAssertTrue(termsPrompt.waitForExistence(timeout: 5), "Tapping Apple sign-in before Terms must show prompt")
+        XCTAssertEqual(proof()["auth_launches"] as? Int, 0)
+        XCTAssertEqual(proof()["pending_auth"] as? Bool, false)
+        for _ in 0..<4 where !terms.isHittable { app.swipeDown() }
         terms.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         XCTAssertEqual(terms.value as? String, "1")
+        XCTAssertFalse(termsPrompt.exists)
         for _ in 0..<4 where !appleButton.isHittable { app.swipeUp() }
         XCTAssertTrue(appleButton.isEnabled && appleButton.isHittable)
         appleButton.tap()

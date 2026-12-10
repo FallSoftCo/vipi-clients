@@ -37,7 +37,17 @@ struct NativeMediaPicker: UIViewControllerRepresentable {
     var finished: (Result<ChosenMedia?, Error>) -> Void
     func makeCoordinator() -> Coordinator { Coordinator(self) }
     func makeUIViewController(context: Context) -> UIViewController {
-        if camera && UIImagePickerController.isSourceTypeAvailable(.camera) {
+        if camera {
+            let status = AVCaptureDevice.authorizationStatus(for: .video)
+            guard UIImagePickerController.isSourceTypeAvailable(.camera),
+                status == .authorized || status == .notDetermined
+            else {
+                let fallback = UIViewController()
+                fallback.view.backgroundColor = VipiPalette.uiColor(.canvas)
+                let coordinator = context.coordinator
+                Task { @MainActor in coordinator.owner.finished(.success(nil)) }
+                return fallback
+            }
             let picker = UIImagePickerController()
             picker.sourceType = .camera
             picker.mediaTypes =

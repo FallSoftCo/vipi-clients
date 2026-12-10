@@ -163,7 +163,8 @@ actor LocalPhotoVision {
     }
 
     private static func sanitizeOCRText(_ raw: String) -> String {
-        let collapsed = raw
+        let collapsed =
+            raw
             .components(separatedBy: .whitespacesAndNewlines)
             .filter { !$0.isEmpty }
             .joined(separator: " ")
@@ -308,7 +309,8 @@ actor LocalPhotoVision {
     }
 
     private static func cleanVisionIdentifier(_ identifier: String) -> String? {
-        let cleaned = identifier
+        let cleaned =
+            identifier
             .replacingOccurrences(of: "_", with: " ")
             .trimmingCharacters(in: .whitespacesAndNewlines)
             .lowercased()

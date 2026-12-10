@@ -117,7 +117,8 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                             .scaleEffect(viewport.scale, anchor: .center)
                             .offset(
                                 x: viewport.offset.width,
-                                y: viewport.offset.height + viewport.dismissDragY)
+                                y: viewport.offset.height + viewport.dismissDragY
+                            )
                             .accessibilityIdentifier("verified-photo-image")
                     }
                     .frame(width: size.width, height: size.height)
@@ -227,8 +228,9 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
             LinearGradient(
                 colors: [Color.black.opacity(0.68), Color.black.opacity(0.32), .clear],
                 startPoint: .top,
-                endPoint: .bottom)
-                .ignoresSafeArea(edges: .top)
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .top)
         )
     }
 
@@ -249,10 +251,13 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
             LinearGradient(
                 colors: [.clear, Color.black.opacity(0.42), Color.black.opacity(0.72)],
                 startPoint: .top,
-                endPoint: .bottom)
-                .ignoresSafeArea(edges: .bottom)
+                endPoint: .bottom
+            )
+            .ignoresSafeArea(edges: .bottom)
         )
-        .onGeometryChange(for: CGFloat.self) { $0.size.height } action: { height in
+        .onGeometryChange(for: CGFloat.self) {
+            $0.size.height
+        } action: { height in
             if abs(captionHeight - height) > 0.5 {
                 captionHeight = height
                 viewport.captionHeight = height

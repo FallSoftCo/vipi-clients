@@ -6,26 +6,27 @@ struct GroupConversationView: View {
     let people: [ChatProfile]
     let chat: ChatSession
     let reviewIdentity: (UUID) -> Void
-    @Environment(AppState.self) private var state
-    @Environment(\.scenePhase) private var scenePhase
+    @Environment(AppState.self) var state
+    @Environment(\.dismiss) private var dismiss
+    @Environment(\.scenePhase) var scenePhase
     @Environment(\.openURL) private var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var text = ""
-    @FocusState private var composing: Bool
-    @State private var immersion: ConversationImmersion
-    @State private var speech = SpeechPlayback()
-    @State private var autoplay = ChatAutoplay()
-    @State private var showInfo = false
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
+    @State var text = ""
+    @FocusState var composing: Bool
+    @State var immersion: ConversationImmersion
+    @State var speech = SpeechPlayback()
+    @State var autoplay = ChatAutoplay()
+    @State var showInfo = false
     @State private var arrivalObserver: UUID?
-    @State private var visibleMessages = Set<UUID>()
-    @State private var actionDraft = MessageActionDraft()
-    @State private var selectedActions: UUID?
-    @State private var overlayRegistry = MessageOverlayRegistry()
-    @State private var downloadCoordinator = LanguageSwitchDownloadCoordinator()
+    @State var visibleMessages = Set<UUID>()
+    @State var actionDraft = MessageActionDraft()
+    @State var selectedActions: UUID?
+    @State var overlayRegistry = MessageOverlayRegistry()
+    @State var downloadCoordinator = LanguageSwitchDownloadCoordinator()
     @State private var autoRequestedPairs: Set<TranslationPair> = []
-    @State private var highlightedMessage: UUID?
-    @State private var voiceHelp = false
+    @State var highlightedMessage: UUID?
+    @State var voiceHelp = false
     @State private var showGesturesGuide = false
     @State private var gesturesGuideDismissed = false
     @State private var translationHelp: TranslationPair?
@@ -35,8 +36,14 @@ struct GroupConversationView: View {
     @State private var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
     @State private var notificationTask: Task<Void, Never>?
     @State private var restoreNotificationFocus = false
-    private var group: GroupSnapshot? { groups.snapshot(groupID) }
-    private var messages: [GroupMessage] { groups.messages(groupID) }
+    @State var reporting: HumanReportSelection?
+    @State var blockingMember: GroupMemberBlockTarget?
+    @State private var blockBusy = false
+    @State private var dismissAfterBlock = false
+    var group: GroupSnapshot? { groups.snapshot(groupID) }
+    var messages: [GroupMessage] {
+        groups.messages(groupID).filter { !chat.blockedPeers.contains($0.sender) }
+    }
     private var isActiveMember: Bool { groups.isActive(groupID) && group?.role(for: groups.account) != nil }
     private var hasReceivedMessages: Bool {
         isActiveMember && messages.contains { $0.delivery == .received && $0.sender != groups.account }
@@ -119,13 +126,40 @@ struct GroupConversationView: View {
                     showGesturesGuide = false
                 }
             }
-            .sheet(isPresented: $showInfo) {
+            .sheet(
+                isPresented: $showInfo,
+                onDismiss: {
+                    if dismissAfterBlock {
+                        dismissAfterBlock = false
+                        dismiss()
+                    }
+                }
+            ) {
                 if let group {
                     NavigationStack {
-                        GroupInfoView(groups: groups, groupID: group.id, people: people, reviewIdentity: reviewIdentity)
+                        GroupInfoView(
+                            groups: groups, groupID: group.id, people: people, chat: chat,
+                            reviewIdentity: reviewIdentity
+                        ) {
+                            dismissAfterBlock = true
+                        }
                     }
                 }
             }
+            .sheet(item: $reporting) { selection in
+                if let targetPeer = selection.peer {
+                    HumanReportView(
+                        chat: chat, peer: targetPeer, peerName: selection.peerName,
+                        evidence: selection.evidence, isGroupContext: true)
+                }
+            }
+            .modifier(
+                GroupMemberBlockModifier(
+                    chat: chat, groups: groups, target: $blockingMember, busy: $blockBusy
+                ) {
+                    dismiss()
+                }
+            )
             .alert("Speech isn’t available", isPresented: $voiceHelp) {
                 Button("OK", role: .cancel) {}
             } message: {
@@ -244,7 +278,9 @@ struct GroupConversationView: View {
                             .font(.caption).foregroundStyle(VipiDesign.secondary)
                         }.padding(.vertical, 24)
                     }
-                    ForEach(groups.heldMessages(groupID), id: \.id) { item in
+                    ForEach(
+                        groups.heldMessages(groupID).filter { !chat.blockedPeers.contains($0.sender_id) }, id: \.id
+                    ) { item in
                         heldMessageRow(item)
                     }
                     ForEach(messages) { message in messageRow(message, proxy: proxy) }
@@ -413,224 +449,5 @@ struct GroupConversationView: View {
         autoplay.toggle(
             snapshot: messages.map { .init(id: $0.renderID, text: $0.text) },
             immersion: immersion, speech: speech)
-    }
-    private func authorName(_ id: UUID) -> String {
-        id == groups.account
-            ? String(localized: "You")
-            : (group?.members.first { $0.id == id }?.display_name ?? groups.savedSenderName(groupID, person: id)
-                ?? String(localized: "Group member"))
-    }
-    private func startReply(_ message: GroupMessage) {
-        guard message.delivery != .withheld else { return }
-        actionDraft.reply = .quoting(id: message.id, sender: message.sender, text: message.text)
-        composing = true
-    }
-    private func actionMetadata(_ message: GroupMessage) -> some View {
-        let target = MessageActionTarget(
-            id: message.id, sender: message.sender,
-            quote: .quoting(id: message.id, sender: message.sender, text: message.text))
-        let entries =
-            (try? MessageReactions.entries(
-                groups.store.vault, scope: .group, conversation: groupID, target: message.id, author: message.sender))
-            ?? []
-        return MessageActionFooter(
-            target: target, account: groups.account, entries: entries,
-            allowReaction: groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
-                && group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 })
-                    == true,
-            metadataLabel: status(message), name: authorName,
-            outgoing: message.sender == groups.account, copyText: message.text,
-            overlayRegistry: overlayRegistry,
-            reply: { startReply(message) },
-            react: { emoji in
-                guard let group else { throw GroupsFailure.notMember }
-                _ = try await groups.sendReaction(group, target: message, emoji: emoji)
-            }, selected: $selectedActions
-        ) { Text(status(message)).font(.caption).foregroundStyle(VipiDesign.secondary) }
-    }
-    @ViewBuilder private func replyDecoration(
-        _ message: GroupMessage, reply: ChatFeatures.Reply, proxy: ScrollViewProxy
-    ) -> some View {
-        let original = messages.first {
-            $0.id == reply.message_id && $0.sender == reply.sender_id && $0.delivery != .withheld
-        }
-        let cached = original.flatMap { immersion.cached($0.text, messageID: $0.renderID) }
-        let text =
-            (state.immersionMode == .fullMessages
-                ? cached?.translation
-                : cached?.speech(source: state.knownLanguage, target: state.targetLanguage).map(\.text).joined())
-            ?? original?.text ?? reply.excerpt
-        let jump: (() -> Void)? = original.map { orig in
-            {
-                highlightedMessage = orig.id
-                proxy.scrollTo(orig.id, anchor: .center)
-                Task {
-                    try? await Task.sleep(for: .seconds(1))
-                    if highlightedMessage == orig.id { highlightedMessage = nil }
-                }
-            }
-        }
-        BubbleQuotedReplyCard(author: authorName(reply.sender_id), excerpt: text)
-            .contentShape(RoundedRectangle(cornerRadius: 9, style: .continuous))
-            .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .global)
-            } action: {
-                state.chatReading.setQuoteFrame($0, for: message.renderID, onTap: jump)
-            }
-            .accessibilityElement(children: .combine)
-            .accessibilityAddTraits(jump != nil ? .isButton : [])
-            .accessibilityAction { jump?() }
-            .padding(.horizontal, 6).padding(.top, 4)
-    }
-
-    @ViewBuilder private func linkDecoration(_ message: GroupMessage) -> some View {
-        if let preview = message.features?.link_preview, let url = URL(string: preview.url) {
-            Link(destination: url) { EmbeddedLinkCard(preview: preview) }.buttonStyle(.plain)
-                .padding(.horizontal, 6)
-        }
-    }
-    private func messageReactions(_ message: GroupMessage) -> [MessageReactions.Entry] {
-        (try? MessageReactions.entries(
-            groups.store.vault, scope: .group, conversation: groupID, target: message.id, author: message.sender)) ?? []
-    }
-
-    private func messageRow(_ message: GroupMessage, proxy: ScrollViewProxy) -> some View {
-        let outgoing = message.sender == groups.account
-        let reactionEntries = messageReactions(message)
-        let hasReactions = reactionEntries.contains(where: { $0.emoji != nil })
-        let allowReaction =
-            groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
-            && group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 }) == true
-        return VStack(alignment: .leading, spacing: 4) {
-            Text(sender(message)).font(.headline).accessibilityAddTraits(.isHeader)
-                .padding(.horizontal, 12).padding(.top, 10)
-            if message.delivery == .withheld {
-                if message.withheldReason == "changed" {
-                    Text(
-                        "The people in this group changed before this message arrived. Ask \(sender(message)) to send it again."
-                    ).font(.body).padding(.horizontal, 12)
-                    Button("Ask sender to resend") {
-                        text = "\(sender(message)), could you send your last message again?"
-                        groups.saveDraft(groupID, text)
-                    }.padding(.horizontal, 12).padding(.bottom, 10)
-                } else {
-                    Text(
-                        "An admin needs to confirm who’s in this group before this message can open. It is saved securely on this device."
-                    ).font(.body).padding(.horizontal, 12)
-                    Button("Review group approval") { showInfo = true }
-                        .padding(.horizontal, 12).padding(.bottom, 10)
-                }
-            } else {
-                BubbleFooterColumnLayout(outgoing: outgoing, spacing: 2) {
-                    if let reply = message.features?.reply {
-                        replyDecoration(message, reply: reply, proxy: proxy)
-                            .layoutValue(key: BubbleStretchesWidthKey.self, value: true)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        linkDecoration(message)
-                        ConversationImmersionText(
-                            text: message.text, id: message.renderID, immersion: immersion, speech: speech,
-                            paused: scenePhase != .active, metadata: nil,
-                            onVoiceHelp: { voiceHelp = true },
-                            onTranslationSetup: { pair in
-                                downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
-                                downloadCoordinator.request(pairs: [pair])
-                            }, playback: autoplay,
-                            accessibilityMessageContext: sender(message) + ". " + status(message)
-                        )
-                        .environment(\.vipiOutgoingMessage, outgoing)
-                    }
-                    actionMetadata(message)
-                        .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
-                }
-            }
-            if message.sender == groups.account && [.queued, .failed].contains(message.delivery) {
-                Button("Retry sending to everyone") { Task { await groups.retry(message) } }.font(.body).disabled(
-                    groups.busy
-                ).padding(.horizontal, 12).padding(.bottom, 8)
-            }
-            if [.membershipChanged, .identityChanged].contains(message.delivery) {
-                Text("This message wasn’t sent. Review Group info, then copy it into a new message when you’re ready.")
-                    .font(.body).padding(.horizontal, 12)
-                Button("Copy to draft") {
-                    text = message.text
-                    groups.saveDraft(groupID, text)
-                }.padding(.horizontal, 12).padding(.bottom, 8)
-            }
-        }
-        .frame(maxWidth: 600, alignment: .leading)
-        .background(
-            outgoing ? VipiDesign.outgoing : VipiDesign.surface,
-            in: RoundedRectangle(cornerRadius: 18)
-        )
-        .overlay {
-            let highlighted = highlightedMessage == message.id
-            let shape = RoundedRectangle(cornerRadius: 18)
-            ZStack {
-                shape.fill(VipiDesign.focus.opacity(highlighted ? 0.12 : 0))
-                shape.strokeBorder(VipiDesign.focus.opacity(highlighted ? 0.42 : 0), lineWidth: 1.5)
-            }
-            .allowsHitTesting(false)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: highlighted)
-        }
-        .modifier(
-            TopOuterReactionOverlay(
-                outgoing: outgoing,
-                badge: hasReactions
-                    ? AnyView(
-                        AppliedReactionsBadge(
-                            targetID: message.id, account: groups.account,
-                            entries: reactionEntries, allowReaction: allowReaction, name: authorName,
-                            onOpenBar: { selectedActions = message.id })) : nil)
-        )
-        .padding(.top, 4)
-        .modifier(
-            MessageSwipeActions(
-                outgoing: outgoing,
-                reply: { startReply(message) },
-                actions: { if message.delivery != .withheld { selectedActions = message.id } })
-        )
-        .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .global)
-        } action: { frame in
-            state.chatReading.setBubbleFrame(frame, for: message.renderID)
-            if message.delivery != .withheld {
-                state.chatReading.registerBubbleAction(
-                    .init(id: message.id, frame: frame, outgoing: outgoing) {
-                        selectedActions = message.id
-                    })
-            }
-        }
-        .id(message.id)
-        .onScrollVisibilityChange(threshold: 0.5) { visible in
-            if visible { visibleMessages.insert(message.id) } else { visibleMessages.remove(message.id) }
-            if visible && scenePhase == .active { groups.markRead(groupID, visible: [message.id]) }
-        }
-        .onDisappear {
-            state.chatReading.removeBubbleAction(message.id)
-            state.chatReading.removeBubbleFrame(for: message.renderID)
-            state.chatReading.removeQuoteFrame(for: message.renderID)
-            overlayRegistry.items.removeValue(forKey: message.id)
-        }
-    }
-    private func sender(_ message: GroupMessage) -> String {
-        if message.sender == groups.account { return "You" }
-        return group?.members.first { $0.id == message.sender }?.display_name ?? people.first {
-            $0.id == message.sender
-        }?.display_name ?? groups.savedSenderName(groupID, person: message.sender) ?? "Group member"
-    }
-    private func status(_ message: GroupMessage) -> String {
-        switch message.delivery {
-        case .queued, .sending: return "Saved on this device · Waiting to send"
-        case .accepted: return "Sent to the group"
-        case .failed: return "Couldn’t send to everyone"
-        case .expired: return "Not sent · Message expired"
-        case .membershipChanged: return "Not sent · Group changed"
-        case .identityChanged: return "Not sent · Encryption review needed"
-        case .withheld: return "Held · Membership confirmation needed"
-        case .received:
-            return Date(timeIntervalSince1970: Double(message.createdAt) / 1000).formatted(
-                date: .omitted, time: .shortened)
-        }
     }
 }

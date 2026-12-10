@@ -2,15 +2,17 @@
 
 ## Apple App Review notes
 
-Choose a language you know and a practice language. English and Spanish work for the example. Continue to sign in with the existing review account supplied in the secure sign-in fields. Chatting with friends requires no purchase.
+Choose a language you know and a practice language. English and Spanish work for the example. Continue to sign in with the existing review account supplied in the secure sign-in fields, or use Sign in with Apple—after accepting the Terms of Service and Privacy Policy, Sign in with Apple creates your account automatically without a post-sign-in name or email prompt and takes you straight to Chats. Chatting with friends requires no purchase.
 
 Open Chats and select an existing conversation, or choose New to start one. For a first connection, enter an exact Vipi username or choose Invite a friend. The optional contacts flow explains how Vipi uses your address book before the system asks for access. You can cancel any invitation draft. You can try immersion during setup before contacting anyone.
 
-Choose Shallow at the top of the chat to see a practice word. Switch to Deep to read the whole message in the practice language. Tap the message to hear it, or press and hold the chat to reveal the original. A language or voice download may be needed. Settings contains history backup and Vipi account deletion.
+Choose Shallow at the top of the chat to see a practice word. Switch to Deep to read the whole message in the practice language. Tap the message to hear it, or press and hold the chat to reveal the original. A language or voice download may be needed. Settings contains history backup, Blocked people management, and Vipi account deletion.
 
-For group chat, open New from Chats, choose New group, and invite the review peer. Joined groups appear in Chats. In either chat, tap the three dots beside a message’s time to choose Reply or an emoji. Paste an HTTPS link and choose Add preview. You can remove the preview before sending. On the second device, tap the quoted reply to return to the original message or tap the emoji below the message to see who reacted.
+For group chat, open New from Chats, choose New group, and invite the review peer. Joined groups appear in Chats. In either chat, swipe a message inward to reply or hold its top-outer corner to react with an emoji. Paste an HTTPS link and choose Add preview. You can remove the preview before sending. On the second device, tap the quoted reply to return to the original message or tap the emoji badge to see who reacted.
 
-In a direct chat, open the camera control to send a photo or video, or hold the microphone to record a voice note. Settings explains when notification previews can display message text. Use two test devices to review delivery and notifications.
+In a direct chat, open the camera control to send a photo or video, or hold the microphone to record a voice note. When viewing a received photo, on-device Photo Vision places floating practice labels on recognized objects: tap any label to hear its pronunciation, press and hold a label to see its meaning in your known language, or toggle Labels to show or hide the overlay. Settings explains when notification previews can display message text. Use two test devices to review delivery and notifications.
+
+To test moderation and safety controls: in a direct chat, open the conversation menu (`...`) to Report a message, Report person, or Block—blocking immediately hides the conversation from Chats and returns you to Chats, and you can review or unblock blocked people anytime in Settings > Blocked people. In a group chat, tap the options menu (`...`) on any received message to Report message, Report person, or Block the sender, or open Group info to Report or Block any member (blocking stops messages and automatically leaves shared groups).
 
 ## Google Play app access
 

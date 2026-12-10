@@ -15,6 +15,7 @@ struct OnboardingAccountSheet: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var colorScheme
     @State private var acceptedTerms = false
+    @State private var termsPromptVisible = false
     @State private var step: Step = .chooser
     @State private var email = ""
     @State private var code = ""
@@ -38,10 +39,32 @@ struct OnboardingAccountSheet: View {
                     .foregroundStyle(VipiDesign.secondary)
                     .fixedSize(horizontal: false, vertical: true)
 
-                    Toggle("I agree to the Terms of Service and have read the Privacy Policy.", isOn: $acceptedTerms)
+                    let highlightTerms = termsPromptVisible && !acceptedTerms
+                    VStack(alignment: .leading, spacing: 8) {
+                        Toggle(
+                            "I agree to the Terms of Service and have read the Privacy Policy.",
+                            isOn: $acceptedTerms
+                        )
                         .font(.subheadline)
                         .tint(VipiDesign.accent)
                         .accessibilityIdentifier("mambo-terms")
+                        if highlightTerms {
+                            Text("Accept the Terms of Service and Privacy Policy to continue.")
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(VipiDesign.destructive)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("mambo-terms-prompt")
+                        }
+                    }
+                    .padding(highlightTerms ? 12 : 0)
+                    .background(
+                        highlightTerms ? VipiDesign.destructive.opacity(0.08) : .clear,
+                        in: RoundedRectangle(cornerRadius: 14)
+                    )
+                    .overlay(
+                        RoundedRectangle(cornerRadius: 14)
+                            .strokeBorder(highlightTerms ? VipiDesign.destructive : .clear, lineWidth: 1.5)
+                    )
                     legalLinks
 
                     if let error = authentication.errorMessage {
@@ -77,33 +100,46 @@ struct OnboardingAccountSheet: View {
             .toolbar { ToolbarItem(placement: .cancellationAction) { Button("Close") { dismiss() } } }
         }
         .presentationDetents(typeSize.isAccessibilitySize ? [.large] : [.large])
+        .onChange(of: acceptedTerms) { _, accepted in if accepted { termsPromptVisible = false } }
         .onChange(of: authentication.session?.userID) { _, user in if user != nil { dismiss() } }
+    }
+
+    private func requireTermsAccepted() -> Bool {
+        guard acceptedTerms else {
+            termsPromptVisible = true
+            return false
+        }
+        termsPromptVisible = false
+        return true
     }
 
     private var chooserActions: some View {
         VStack(spacing: 12) {
             AppleSignInButton(
                 style: colorScheme == .dark ? .white : .black,
-                isEnabled: acceptedTerms && !authentication.busy
+                isEnabled: !authentication.busy
             ) {
+                guard requireTermsAccepted() else { return }
                 authentication.signIn(provider: .apple)
             }
             .id(colorScheme)
             .frame(maxWidth: .infinity)
             .frame(height: typeSize.isAccessibilitySize ? 60 : 54)
-            .disabled(!acceptedTerms || authentication.busy)
+            .disabled(authentication.busy)
 
             secondaryProviderButton(title: "Continue with Google", systemImage: "globe") {
+                guard requireTermsAccepted() else { return }
                 authentication.signIn(provider: .google)
             }
-            .disabled(!acceptedTerms || authentication.busy)
+            .disabled(authentication.busy)
             .accessibilityIdentifier("mambo-sign-in-google")
 
             secondaryProviderButton(title: "Continue with Email", systemImage: "envelope") {
+                guard requireTermsAccepted() else { return }
                 authentication.errorMessage = nil
                 step = .email
             }
-            .disabled(!acceptedTerms || authentication.busy)
+            .disabled(authentication.busy)
             .accessibilityIdentifier("mambo-create-account")
 
             if authentication.busy {
@@ -279,7 +315,7 @@ private struct AppleSignInButton: UIViewRepresentable {
     private func applyState(to button: ASAuthorizationAppleIDButton, environmentEnabled: Bool) {
         let enabled = isEnabled && environmentEnabled
         button.isEnabled = enabled
-        button.alpha = enabled ? 1.0 : 0.45
+        button.alpha = 1.0
     }
 
     @MainActor final class Coordinator: NSObject {

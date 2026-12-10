@@ -83,15 +83,17 @@ final class MessageRequestsTests: XCTestCase {
         XCTAssertTrue(try MessageRequests.isTrusted(vault, peer: stranger))
     }
 
-    func testBlockedAcceptedChatRemainsVisibleWhileBlockedUntrustedIsHidden() throws {
-        let account = UUID(), stranger = UUID(), friend = UUID()
+    func testBlockedAcceptedAndUntrustedChatsAreBothHiddenFromInbox() throws {
+        let account = UUID(), stranger = UUID(), friend = UUID(), activeFriend = UUID()
         let (vault, root) = try makeVault(account: account)
         defer { cleanup(account: account, root: root) }
         let history = try ConversationHistory(vault: vault)
 
         _ = try seedIncoming(vault: vault, peer: stranger, text: "Spam")
         _ = try seedIncoming(vault: vault, peer: friend, text: "Old friend")
+        _ = try seedIncoming(vault: vault, peer: activeFriend, text: "Still talking")
         try MessageRequests.accept(vault, peer: friend)
+        try MessageRequests.accept(vault, peer: activeFriend)
         try vault.transaction {
             try vault.put("blocked", stranger.uuidString.lowercased(), Data([1]))
             try vault.put("blocked", friend.uuidString.lowercased(), Data([1]))
@@ -105,8 +107,35 @@ final class MessageRequestsTests: XCTestCase {
         let partitioned = MessageRequests.partitionThreads(
             threads, blockedPeers: blocked, acceptedPeers: classified.accepted,
             pendingRequestPeers: classified.pending)
-        XCTAssertEqual(partitioned.accepted.map(\.peer), [friend])
+        XCTAssertEqual(partitioned.accepted.map(\.peer), [activeFriend])
         XCTAssertTrue(partitioned.requests.isEmpty)
+        XCTAssertEqual(Set(partitioned.blocked.map(\.peer)), Set([stranger, friend]))
+    }
+
+    func testBlockingAcceptedPeerImmediatelyRemovesThreadFromAccepted() throws {
+        let account = UUID(), friend = UUID()
+        let (vault, root) = try makeVault(account: account)
+        defer { cleanup(account: account, root: root) }
+        let history = try ConversationHistory(vault: vault)
+
+        _ = try seedIncoming(vault: vault, peer: friend, text: "Coffee tomorrow?")
+        try MessageRequests.accept(vault, peer: friend)
+        let threads = try history.threads()
+        let classified = try vault.transaction {
+            try MessageRequests.classifyPeersInTransaction(vault, threads: threads, blocked: [])
+        }
+        let beforeBlock = MessageRequests.partitionThreads(
+            threads, blockedPeers: [], acceptedPeers: classified.accepted,
+            pendingRequestPeers: classified.pending)
+        XCTAssertEqual(beforeBlock.accepted.map(\.peer), [friend])
+        XCTAssertTrue(beforeBlock.blocked.isEmpty)
+
+        let afterBlock = MessageRequests.partitionThreads(
+            threads, blockedPeers: [friend], acceptedPeers: classified.accepted,
+            pendingRequestPeers: classified.pending)
+        XCTAssertTrue(afterBlock.accepted.isEmpty)
+        XCTAssertTrue(afterBlock.requests.isEmpty)
+        XCTAssertEqual(afterBlock.blocked.map(\.peer), [friend])
     }
 
     func testOutgoingAndInvitedThreadsAreAutoTrustedAndMemoizedOnUpgrade() throws {

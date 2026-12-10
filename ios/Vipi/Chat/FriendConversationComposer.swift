@@ -145,18 +145,34 @@ extension FriendConversationView {
                         }
                     }.padding(.horizontal, 14)
                 }
+                if let cameraNotice {
+                    HStack {
+                        Text(cameraNotice.message).font(.footnote).foregroundStyle(VipiDesign.secondary)
+                            .fixedSize(horizontal: false, vertical: true)
+                        if cameraNotice.showSettings {
+                            Link("Open Settings", destination: URL(string: UIApplication.openSettingsURLString)!)
+                                .font(.footnote.weight(.semibold))
+                        }
+                    }
+                    .padding(.horizontal, 14)
+                    .accessibilityIdentifier("camera-permission-notice")
+                }
                 HStack(alignment: .bottom, spacing: 6) {
                     if voice.active {
                         InlineVoiceStatus(voice: voice)
                     } else {
                         AttachmentComposeButton(chat: chat, peer: peer) {
+                            cameraNotice = nil
                             composing = false
                             speech.stop()
                         } onCommitted: {
+                            cameraNotice = nil
                             followingLatest = true
                             refresh()
                             offerReplyNotificationsAfterSend()
                             Task { await chat.synchronize() }
+                        } onCameraDenied: { message, showSettings in
+                            cameraNotice = (message, showSettings)
                         }
                         MessageEditor(
                             text: editableDraft, placeholder: String(localized: "Message"), focus: $composing,
@@ -216,7 +232,14 @@ extension FriendConversationView {
                     voice.interruption()
                 }
             }
-            .onChange(of: scenePhase) { _, value in if value == .background { voice.interruption() } }
+            .onChange(of: scenePhase) { _, value in
+                if value == .background { voice.interruption() }
+                if value == .active, cameraNotice != nil,
+                    AVCaptureDevice.authorizationStatus(for: .video) == .authorized
+                {
+                    cameraNotice = nil
+                }
+            }
             .onGeometryChange(for: CGRect.self) {
                 $0.frame(in: .global)
             } action: { value in

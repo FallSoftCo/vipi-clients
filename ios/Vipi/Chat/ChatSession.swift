@@ -279,7 +279,7 @@ struct AuthenticatedChatProfile: Decodable {
             case "own_username":
                 return String(localized: "That’s your username. Enter your friend’s username to start a conversation.")
             case "service_not_available":
-                return String(localized: "Vipi is being prepared for launch. This account isn’t in the preview yet.")
+                return String(localized: "Vipi isn’t available for this account right now. Please try again later.")
             case "device_replacement_confirmation_required":
                 return String(
                     localized:

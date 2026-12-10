@@ -110,7 +110,10 @@ final class ImmersionTutorialTests: XCTestCase {
         XCTAssertTrue(terms.waitForExistence(timeout: 10))
         let account = app.buttons["mambo-create-account"]
         XCTAssertTrue(account.waitForExistence(timeout: 10))
-        XCTAssertFalse(account.isEnabled)
+        XCTAssertTrue(account.isEnabled)
+        account.tap()
+        XCTAssertTrue(app.staticTexts["mambo-terms-prompt"].waitForExistence(timeout: 5))
+        XCTAssertFalse(app.textFields["mambo-magic-email"].exists)
         XCTAssertTrue(
             app.staticTexts.containing(NSPredicate(format: "label CONTAINS %@", "messagerie Vipi est gratuite"))
                 .firstMatch.exists)

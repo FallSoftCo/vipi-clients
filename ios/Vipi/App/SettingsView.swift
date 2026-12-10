@@ -111,6 +111,9 @@ struct SettingsView: View {
                 Section {
                     NavigationLink("Notifications") { NotificationSettingsView(chat: chat) }
                 }
+                if !chat.blockedPeers.isEmpty {
+                    BlockedPeopleSection(chat: chat)
+                }
             }
             Section("Privacy") {
                 Button {
@@ -129,7 +132,7 @@ struct SettingsView: View {
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
-                .accessibilityValue("Certified Zucker Free, FallSoft’s privacy mark")
+                .accessibilityValue("FallSoft’s privacy mark")
                 .accessibilityIdentifier("settings-privacy-promise")
             }
             Section {
@@ -179,6 +182,87 @@ struct SettingsView: View {
             .navigationDestination(isPresented: $showingPrivacy) { PrivacyPromiseView(vault: chat?.feedbackVault) }
             .toolbarBackground(VipiDesign.canvas, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
+    }
+}
+
+private struct BlockedPeopleSection: View {
+    let chat: ChatSession
+    @State private var confirmUnblock: UUID?
+    @State private var busyPeer: UUID?
+    @State private var notice: String?
+
+    private var sortedPeers: [UUID] {
+        chat.blockedPeers.sorted { lhs, rhs in
+            let left = displayName(for: lhs)
+            let right = displayName(for: rhs)
+            let order = left.localizedStandardCompare(right)
+            return order == .orderedSame ? lhs.uuidString < rhs.uuidString : order == .orderedAscending
+        }
+    }
+
+    var body: some View {
+        Section("Blocked people") {
+            ForEach(sortedPeers, id: \.self) { peer in
+                HStack(spacing: 12) {
+                    VStack(alignment: .leading, spacing: 2) {
+                        Text(displayName(for: peer)).font(.body)
+                        if let username = chat.contacts[peer]?.username {
+                            Text(verbatim: "@" + username)
+                                .font(.footnote)
+                                .foregroundStyle(VipiDesign.secondary)
+                        }
+                    }
+                    Spacer(minLength: 8)
+                    if busyPeer == peer {
+                        ProgressView()
+                    } else {
+                        Button("Unblock") {
+                            notice = nil
+                            confirmUnblock = peer
+                        }
+                        .disabled(busyPeer != nil || !chat.ready)
+                        .accessibilityIdentifier("settings-unblock-" + peer.uuidString.lowercased())
+                    }
+                }
+                .frame(minHeight: 44)
+            }
+            if let notice {
+                Text(notice)
+                    .font(.footnote)
+                    .foregroundStyle(VipiDesign.destructive)
+            }
+        }
+        .alert(
+            confirmUnblock.map { String(localized: "Unblock \(displayName(for: $0))?") } ?? "",
+            isPresented: Binding(get: { confirmUnblock != nil }, set: { if !$0 { confirmUnblock = nil } }),
+            presenting: confirmUnblock
+        ) { peer in
+            Button("Cancel", role: .cancel) { confirmUnblock = nil }
+            Button("Unblock") { unblock(peer) }
+        } message: { _ in
+            Text("You can exchange new messages again. Stopped messages won’t be resent.")
+        }
+    }
+
+    private func displayName(for peer: UUID) -> String {
+        if let contact = chat.contacts[peer] { return contact.display_name }
+        if let imported = chat.importedPeers[peer]?.displayName, !imported.isEmpty { return imported }
+        return String(localized: "Blocked person")
+    }
+
+    private func unblock(_ peer: UUID) {
+        guard busyPeer == nil else { return }
+        confirmUnblock = nil
+        busyPeer = peer
+        notice = nil
+        Task {
+            defer { busyPeer = nil }
+            do {
+                try await chat.setBlocked(false, peer: peer)
+            } catch is CancellationError {} catch {
+                notice = String(localized: "Couldn’t confirm the change. Check your connection and try again.")
+            }
+        }
     }
 }
 

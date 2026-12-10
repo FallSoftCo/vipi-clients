@@ -1377,5 +1377,19 @@
     "file": "license-e08d916cc953f85f7dfa0df530f6d7931f14ce804d053602662d8649b5fac829.txt",
     "sha256": "e08d916cc953f85f7dfa0df530f6d7931f14ce804d053602662d8649b5fac829",
     "origin": "https://raw.githubusercontent.com/hermitdave/FrequencyWords/master/LICENSE"
+  },
+  {
+    "id": "google-siglip2-base-patch32-256",
+    "title": "Google SigLIP2 — google/siglip2-base-patch32-256 (Apache License 2.0)",
+    "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "origin": "https://huggingface.co/google/siglip2-base-patch32-256"
+  },
+  {
+    "id": "ustc-dfine-small-obj365",
+    "title": "D-FINE-S Objects365 — ustc-community/dfine-small-obj365 (Apache License 2.0)",
+    "file": "license-cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30.txt",
+    "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+    "origin": "https://huggingface.co/ustc-community/dfine-small-obj365"
   }
 ]

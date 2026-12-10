@@ -9,10 +9,16 @@ struct DeleteAccountView: View {
         Form {
             Section {
                 Text(
-                    "Your profile and messages waiting for delivery will be removed from Vipi. Saved chats on this device will also be erased."
+                    "Your profile, sign-in session on this device, and messages waiting for delivery will be permanently removed from Vipi. Saved chats on this device will also be erased."
                 )
-                Text("Your Fallsoft sign-in and accounts in other Fallsoft apps will remain.")
+                Text(
+                    "If you signed in with Apple, you can also remove Vipi under iOS Settings > Apple Account > Sign in with Apple after deleting."
+                )
                 Text("This won’t erase friends’ copies or backups you saved elsewhere.")
+                Link(
+                    "Manage FallSoft account deletion online",
+                    destination: URL(string: "https://api.mambovipi.app/delete-account")!
+                )
             } header: {
                 Text("What will be deleted")
             }
@@ -91,8 +97,10 @@ struct AccountDeletionProgressView: View {
                         Button(accepted ? "Check status" : "Continue deletion") { Task { await deletion.resume() } }
                             .buttonStyle(.bordered).accessibilityIdentifier("deletion-retry")
                     }
-                    Text("Your Fallsoft sign-in and accounts in other Fallsoft apps will remain.")
-                        .font(.body).foregroundStyle(VipiDesign.secondary)
+                    Text(
+                        "If you signed in with Apple, you can also remove Vipi under iOS Settings > Apple Account > Sign in with Apple."
+                    )
+                    .font(.body).foregroundStyle(VipiDesign.secondary)
                     Text("Friends’ copies and backups saved elsewhere remain.")
                         .font(.body).foregroundStyle(VipiDesign.secondary)
                 }.padding(28).frame(maxWidth: 560).frame(maxWidth: .infinity)

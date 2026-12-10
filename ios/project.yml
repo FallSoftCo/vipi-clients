@@ -135,7 +135,6 @@ targets:
         NSContactsUsageDescription: Choose a phone contact to invite. Names, numbers and email addresses stay on this device.
         WorkOSClientID: $(WORKOS_CLIENT_ID)
         VipiPushEnvironment: $(VIPI_PUSH_ENVIRONMENT)
-        ITSAppUsesNonExemptEncryption: false
         UIBackgroundModes: [remote-notification]
     settings:
       base:

@@ -59,31 +59,61 @@ enum HumanReportStore {
                 let original = try JSONDecoder().decode(StoredChat.self, from: bytes)
                 guard original.envelope.id == message.id, original.envelope.sender == peer,
                     original.envelope.recipient == vault.account, original.text == message.text,
-                    !original.text.isEmpty, original.text.utf8.count <= 32768
+                    !original.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                    original.text.utf8.count <= 32768
                 else { throw MessageJournal.Failure.invalidMessage }
                 text = original.text
             }
-            // Excludes the random request ID, so reopening/retrying the same
-            // confirmed report reuses its durable body after an uncertain POST.
-            let semantic = HumanReportBody(
-                report_id: UUID(uuidString: "00000000-0000-0000-0000-000000000000")!,
-                reported_user_id: peer, message_id: message?.id, reason: reason, selected_text: text,
-                consent_version: "report-v1")
-            let encoder = JSONEncoder()
-            encoder.outputFormatting = [.sortedKeys]
-            let key = SHA256.hash(data: try encoder.encode(semantic)).map { String(format: "%02x", $0) }.joined()
-            if let bytes = try vault.get("human-report", key) {
-                return try JSONDecoder().decode(SavedHumanReport.self, from: bytes)
-            }
-            let value = SavedHumanReport(
-                key: key,
-                body: HumanReportBody(
-                    report_id: UUID(), reported_user_id: peer,
-                    message_id: message?.id, reason: reason, selected_text: text, consent_version: "report-v1"),
-                createdAt: Date(), reported: false)
-            try vault.put("human-report", key, encoder.encode(value))
-            return value
+            return try saveInTransaction(
+                vault: vault, peer: peer, messageID: message?.id, text: text, reason: reason)
         }
+    }
+
+    static func prepareGroupMessage(
+        vault: MessageVault, peer: UUID, message: GroupMessage, reason: HumanReportReason
+    ) throws -> SavedHumanReport {
+        try vault.transaction {
+            guard peer != vault.account, message.sender == peer, message.delivery == .received,
+                message.features?.reaction == nil
+            else { throw MessageJournal.Failure.invalidMessage }
+            let storageKey = message.groupID.uuidString.lowercased() + "/" + message.id.uuidString.lowercased()
+            guard let bytes = try vault.get("group-message", storageKey) else {
+                throw MessageJournal.Failure.invalidMessage
+            }
+            let original = try JSONDecoder().decode(GroupMessage.self, from: bytes)
+            guard original.id == message.id, original.groupID == message.groupID, original.sender == peer,
+                original.delivery == .received, original.features?.reaction == nil, original.text == message.text,
+                !original.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                original.text.utf8.count <= 32768
+            else { throw MessageJournal.Failure.invalidMessage }
+            return try saveInTransaction(
+                vault: vault, peer: peer, messageID: message.id, text: original.text, reason: reason)
+        }
+    }
+
+    private static func saveInTransaction(
+        vault: MessageVault, peer: UUID, messageID: UUID?, text: String?, reason: HumanReportReason
+    ) throws -> SavedHumanReport {
+        // Excludes the random request ID, so reopening/retrying the same
+        // confirmed report reuses its durable body after an uncertain POST.
+        let semantic = HumanReportBody(
+            report_id: UUID(uuidString: "00000000-0000-0000-0000-000000000000")!,
+            reported_user_id: peer, message_id: messageID, reason: reason, selected_text: text,
+            consent_version: "report-v1")
+        let encoder = JSONEncoder()
+        encoder.outputFormatting = [.sortedKeys]
+        let key = SHA256.hash(data: try encoder.encode(semantic)).map { String(format: "%02x", $0) }.joined()
+        if let bytes = try vault.get("human-report", key) {
+            return try JSONDecoder().decode(SavedHumanReport.self, from: bytes)
+        }
+        let value = SavedHumanReport(
+            key: key,
+            body: HumanReportBody(
+                report_id: UUID(), reported_user_id: peer,
+                message_id: messageID, reason: reason, selected_text: text, consent_version: "report-v1"),
+            createdAt: Date(), reported: false)
+        try vault.put("human-report", key, encoder.encode(value))
+        return value
     }
     static func complete(vault: MessageVault, report: SavedHumanReport) throws {
         try vault.transaction {
@@ -98,31 +128,95 @@ enum HumanReportStore {
     }
 }
 
+enum HumanReportEvidence {
+    case person
+    case direct(ChatItem)
+    case group(GroupMessage)
+
+    var originalText: String? {
+        switch self {
+        case .person: nil
+        case .direct(let item): item.text
+        case .group(let message): message.text
+        }
+    }
+
+    var isMessage: Bool {
+        if case .person = self { return false }
+        return true
+    }
+}
+
 struct HumanReportSelection: Identifiable {
     let id = UUID()
-    let message: ChatItem?
+    let peer: UUID?
+    let peerName: String?
+    let evidence: HumanReportEvidence
+
+    init(message: ChatItem?) {
+        self.peer = nil
+        self.peerName = nil
+        self.evidence = message.map(HumanReportEvidence.direct) ?? .person
+    }
+
+    init(peer: UUID, peerName: String? = nil, groupMessage: GroupMessage? = nil) {
+        self.peer = peer
+        self.peerName = peerName
+        self.evidence = groupMessage.map(HumanReportEvidence.group) ?? .person
+    }
 }
 struct HumanReportView: View {
     @Environment(\.dismiss) private var dismiss
     let chat: ChatSession
     let peer: UUID
-    let message: ChatItem?
+    let peerName: String?
+    let evidence: HumanReportEvidence
+    let isGroupContext: Bool
     @State private var reason = HumanReportReason.spam
     @State private var attempted = false
     @State private var busy = false
     @State private var reported = false
     @State private var notice: String?
+
+    init(chat: ChatSession, peer: UUID, message: ChatItem?) {
+        self.chat = chat
+        self.peer = peer
+        self.peerName = nil
+        self.evidence = message.map(HumanReportEvidence.direct) ?? .person
+        self.isGroupContext = false
+    }
+
+    init(
+        chat: ChatSession, peer: UUID, peerName: String? = nil, evidence: HumanReportEvidence,
+        isGroupContext: Bool = false
+    ) {
+        self.chat = chat
+        self.peer = peer
+        self.peerName = peerName
+        self.evidence = evidence
+        self.isGroupContext = isGroupContext
+    }
+
+    private var displayedName: String { peerName ?? chat.name(peer) }
+
     var body: some View {
         NavigationStack {
             Form {
                 if reported {
                     Section { Label("Report received", systemImage: "checkmark.circle") }
-                    Section { Text("You can also block this person from the conversation menu.") }
+                    Section {
+                        Text(
+                            LocalizedStringKey(
+                                isGroupContext
+                                    ? "You can also block this person from Group info."
+                                    : "You can also block this person from the conversation menu."
+                            ))
+                    }
                 } else {
-                    Section(message == nil ? "Person to report" : "Original message to share") {
-                        Text(chat.name(peer))
-                        if let message {
-                            Text(message.text).textSelection(.enabled).accessibilityIdentifier("human-report-original")
+                    Section(evidence.isMessage ? "Original message to share" : "Person to report") {
+                        Text(displayedName)
+                        if let originalText = evidence.originalText {
+                            Text(originalText).textSelection(.enabled).accessibilityIdentifier("human-report-original")
                         }
                     }
                     Section("Reason") {
@@ -133,9 +227,9 @@ struct HumanReportView: View {
                     Section {
                         Text(
                             LocalizedStringKey(
-                                message == nil
-                                    ? "Send this person’s account identifier and your reason to Fallible Software, Co. (FallSoft) for review. No messages are shared."
-                                    : "Send only the original message shown above, the account identifiers and your reason to Fallible Software, Co. (FallSoft) for review. This shares the selected text outside your encrypted chat."
+                                evidence.isMessage
+                                    ? "Send only the original message shown above, the account identifiers and your reason to Fallible Software, Co. (FallSoft) for review. This shares the selected text outside your encrypted chat."
+                                    : "Send this person’s account identifier and your reason to Fallible Software, Co. (FallSoft) for review. No messages are shared."
                             ))
                         Text(
                             "Reports are stored encrypted for up to 30 days. A report does not automatically block anyone or guarantee a response."
@@ -151,7 +245,7 @@ struct HumanReportView: View {
                 }
                 if let notice { Section { Text(notice).accessibilityIdentifier("human-report-notice") } }
             }.scrollContentBackground(.hidden).background(VipiDesign.canvas).navigationTitle(
-                message == nil ? "Report person" : "Report message"
+                evidence.isMessage ? "Report message" : "Report person"
             ).navigationBarTitleDisplayMode(.inline)
                 .toolbar {
                     ToolbarItem(placement: .cancellationAction) {
@@ -169,7 +263,14 @@ struct HumanReportView: View {
         Task {
             defer { busy = false }
             do {
-                try await chat.report(peer: peer, message: message, reason: reason)
+                switch evidence {
+                case .person:
+                    try await chat.report(peer: peer, message: nil, reason: reason)
+                case .direct(let message):
+                    try await chat.report(peer: peer, message: message, reason: reason)
+                case .group(let message):
+                    try await chat.report(peer: peer, groupMessage: message, reason: reason)
+                }
                 reported = true
             } catch {
                 notice = String(

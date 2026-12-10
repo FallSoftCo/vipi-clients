@@ -156,17 +156,17 @@ final class PhotoVisionTests: XCTestCase {
         // dim = 4: [e0, e1, e2, e3]
         let coreLabels = ["person", "woman", "jacket", "bicycle", "dog", "potted plant"]
         let coreMatrix: [Float] = [
-            1, 0, 0, 0, // person
-            0, 1, 0, 0, // woman
-            0, 0, 1, 0, // jacket
-            0, 0, 0, 1, // bicycle
-            0.9, 0.43589, 0, 0, // dog (unit norm)
-            0, 0, 0.6, 0.8 // potted plant (unit norm)
+            1, 0, 0, 0,  // person
+            0, 1, 0, 0,  // woman
+            0, 0, 1, 0,  // jacket
+            0, 0, 0, 1,  // bicycle
+            0.9, 0.43589, 0, 0,  // dog (unit norm)
+            0, 0, 0.6, 0.8  // potted plant (unit norm)
         ]
         let animalLabels = ["golden retriever", "beagle"]
         let animalMatrix: [Float] = [
-            0.98, 0.198997, 0, 0, // golden retriever
-            0.2, 0.979796, 0, 0 // beagle
+            0.98, 0.198997, 0, 0,  // golden retriever
+            0.2, 0.979796, 0, 0  // beagle
         ]
         let core = PhotoVisionPackMatrix(name: "core", labels: coreLabels, embeddings: coreMatrix, dim: 4)
         let animals = PhotoVisionPackMatrix(
@@ -240,8 +240,8 @@ final class PhotoVisionTests: XCTestCase {
             name: "core",
             labels: ["bicycle", "scooter"],
             embeddings: [
-                0.125, 0, 0, 0, // own sim = 0.125
-                0.135, 0, 0, 0 // alt sim = 0.135 (margin = 0.010 < 0.015)
+                0.125, 0, 0, 0,  // own sim = 0.125
+                0.135, 0, 0, 0  // alt sim = 0.135 (margin = 0.010 < 0.015)
             ],
             dim: 4)
         let packs = PhotoVisionWordPacks(
@@ -276,8 +276,8 @@ final class PhotoVisionTests: XCTestCase {
             name: "core",
             labels: ["dog", "potted plant", "monstera"],
             embeddings: [
-                0.120, 0, 0, 0, // dog base sim = 0.120
-                0.105, 0, 0, 0, // potted plant (coarse: >= 0.102 passes!)
+                0.120, 0, 0, 0,  // dog base sim = 0.120
+                0.105, 0, 0, 0,  // potted plant (coarse: >= 0.102 passes!)
                 0.080, 0, 0, 0
             ],
             dim: 4)
@@ -285,7 +285,7 @@ final class PhotoVisionTests: XCTestCase {
             name: "animals_nature",
             labels: ["golden retriever", "labrador retriever"],
             embeddings: [
-                0.135, 0, 0, 0, // subSim = 0.135 (>= 0.120 + 0.008, >= 0.115, margin vs 2nd = 0.010 >= 0.004)
+                0.135, 0, 0, 0,  // subSim = 0.135 (>= 0.120 + 0.008, >= 0.115, margin vs 2nd = 0.010 >= 0.004)
                 0.125, 0, 0, 0
             ],
             dim: 4,
@@ -308,7 +308,7 @@ final class PhotoVisionTests: XCTestCase {
             labels: ["golden retriever", "labrador retriever"],
             embeddings: [
                 0.135, 0, 0, 0,
-                0.133, 0, 0, 0 // margin 0.002 < 0.004
+                0.133, 0, 0, 0  // margin 0.002 < 0.004
             ],
             dim: 4,
             triggerCore: ["dog"],

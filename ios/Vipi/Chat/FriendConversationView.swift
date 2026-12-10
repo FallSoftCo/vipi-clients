@@ -24,6 +24,7 @@ struct FriendConversationView: View {
     @State var supportsReactions = false
     @State var text = ""
     @State var error: String?
+    @State var cameraNotice: (message: String, showSettings: Bool)?
     @State var earlierAvailable = false
     @State var loaded = false
     @State var confirmBlock = false
@@ -210,13 +211,20 @@ struct FriendConversationView: View {
             do {
                 try await chat.setBlocked(desired, peer: peer)
                 error = nil
-                refresh()
+                if desired {
+                    dismiss()
+                    if let groups = chat.groups {
+                        Task { await groups.refresh() }
+                    }
+                } else {
+                    refresh()
+                }
             } catch is CancellationError {} catch {
                 self.error = String(localized: "Couldn’t confirm the change. Check your connection and try again.")
             }
         }
     }
-    var body: some View {
+    private var presentedConversation: some View {
         VStack(spacing: 0) {
             topStatusBanner
             ZStack(alignment: .top) {
@@ -312,7 +320,8 @@ struct FriendConversationView: View {
                 LocalizedStringKey(
                     blocked
                         ? "You can exchange new messages again. Stopped messages won’t be resent."
-                        : "Messages between you will stop. Your chat stays on this device. You can unblock anytime."))
+                        : "Messages between you will stop and this conversation will be hidden from Chats. You can manage blocked people in Settings."
+                ))
         }
         .alert("Delete chat?", isPresented: $confirmDeleteChat) {
             Button("Cancel", role: .cancel) {}
@@ -364,7 +373,9 @@ struct FriendConversationView: View {
                 }
             }
         }
-        .sheet(item: $reporting) { selection in HumanReportView(chat: chat, peer: peer, message: selection.message) }
+        .sheet(item: $reporting) { selection in
+            HumanReportView(chat: chat, peer: peer, evidence: selection.evidence)
+        }
         .sheet(isPresented: $showMessageStatus) {
             NavigationStack {
                 ScrollView {
@@ -410,163 +421,170 @@ struct FriendConversationView: View {
             }.presentationDetents([.medium, .large])
         }
         .safeAreaInset(edge: .bottom) { composer }
-        .task(id: "\(peer)-\(isMessageRequest)") { supportsReactions = await chat.reactionSupport(peer) }
-        .onChange(of: selectedActions) { _, selection in
-            if selection != nil { Task { supportsReactions = await chat.reactionSupport(peer) } }
-        }
-        .task(
-            id:
-                "\(state.knownLanguage)-\(state.targetLanguage)-\(chat.translationGeneration)-\(state.immersionMode.rawValue)-\(chat.translationOwner.map{String(describing:ObjectIdentifier($0))} ?? "local")"
-        ) {
-            copyOriginal.abandon()
-            speech.close()
-            autoplay.stop(speech: speech)
-            if usesAppTranslationServices {
-                chat.activateConversation(conversationRef)
-                await chat.configureTranslation(
-                    pair: .init(source: state.knownLanguage, target: state.targetLanguage),
-                    mode: state.immersionMode, services: state.translationServices)
-                guard let owner = chat.translationFor(conversationRef) else { return }
-                immersion = owner
-            } else {
-                await immersion.configure(
-                    pair: .init(source: state.knownLanguage, target: languageSelection.target),
-                    mode: state.immersionMode)
+    }
+    var body: some View {
+        presentedConversation
+            .task(id: "\(peer)-\(isMessageRequest)") { supportsReactions = await chat.reactionSupport(peer) }
+            .onChange(of: selectedActions) { _, selection in
+                if selection != nil { Task { supportsReactions = await chat.reactionSupport(peer) } }
             }
-            prepareVoices()
-            immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
-        }
-        .onAppear {
-            downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
-            gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(chat.feedbackVault)
-            conversationActive = true
-            chat.visibleMessages(peer, incoming: [], outgoing: [])
-            reportVisibleMessages()
-            state.chatReading.bindPlayback(owner: autoplay.ownerID) { identity, displayed in
-                autoplay.manual(
-                    identity, displayed: displayed, immersion: immersion, speech: speech,
-                    onModels: {
-                        translationHelpPair = $0
-                        showTranslationHelp = true
-                    }, onVoiceHelp: { showVoiceHelp = true })
+            .task(
+                id:
+                    "\(state.knownLanguage)-\(state.targetLanguage)-\(chat.translationGeneration)-\(state.immersionMode.rawValue)-\(chat.translationOwner.map{String(describing:ObjectIdentifier($0))} ?? "local")"
+            ) {
+                copyOriginal.abandon()
+                speech.close()
+                autoplay.stop(speech: speech)
+                if usesAppTranslationServices {
+                    chat.activateConversation(conversationRef)
+                    await chat.configureTranslation(
+                        pair: .init(source: state.knownLanguage, target: state.targetLanguage),
+                        mode: state.immersionMode, services: state.translationServices)
+                    guard let owner = chat.translationFor(conversationRef) else { return }
+                    immersion = owner
+                } else {
+                    await immersion.configure(
+                        pair: .init(source: state.knownLanguage, target: languageSelection.target),
+                        mode: state.immersionMode)
+                }
+                prepareVoices()
+                immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
             }
-            if messageObserver == nil {
-                messageObserver = chat.observeNewMessages { event in
-                    guard event.peer == peer else { return }
-                    autoplay.arrived(
-                        .init(id: event.id, load: event.load), immersion: immersion, speech: speech,
-                        foreground: scenePhase == .active)
+            .onAppear {
+                downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
+                gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(chat.feedbackVault)
+                conversationActive = true
+                chat.visibleMessages(peer, incoming: [], outgoing: [])
+                reportVisibleMessages()
+                state.chatReading.bindPlayback(owner: autoplay.ownerID) { identity, displayed in
+                    autoplay.manual(
+                        identity, displayed: displayed, immersion: immersion, speech: speech,
+                        onModels: {
+                            translationHelpPair = $0
+                            showTranslationHelp = true
+                        }, onVoiceHelp: { showVoiceHelp = true })
+                }
+                if messageObserver == nil {
+                    messageObserver = chat.observeNewMessages { event in
+                        guard event.peer == peer else { return }
+                        autoplay.arrived(
+                            .init(id: event.id, load: event.load), immersion: immersion, speech: speech,
+                            foreground: scenePhase == .active)
+                    }
                 }
             }
-        }
-        .onChange(of: messages.map(\.id), initial: true) { _, _ in
-            immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
-        }
-        .onChange(of: loaded && hasReceivedMessages, initial: true) { _, readyWithReceived in
-            if readyWithReceived { offerReplyNotificationsForReceivedMessage() }
-        }
-        .onChange(of: blocked || isMessageRequest) { _, suppressed in
-            if suppressed {
+            .onChange(of: messages.map(\.id), initial: true) { _, _ in
+                immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
+            }
+            .onChange(of: loaded && hasReceivedMessages, initial: true) { _, readyWithReceived in
+                if readyWithReceived { offerReplyNotificationsForReceivedMessage() }
+            }
+            .onChange(of: blocked || isMessageRequest) { _, suppressed in
+                if suppressed {
+                    notificationTask?.cancel()
+                    notificationTask = nil
+                    notificationPrompt = nil
+                }
+            }
+            .onChange(of: immersion.missingPairs) { _, missing in
+                let fresh = missing.filter { !autoRequestedPairs.contains($0) }
+                guard !fresh.isEmpty else { return }
+                autoRequestedPairs.formUnion(fresh)
+                downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
+                downloadCoordinator.request(pairs: missing)
+            }
+            .onChange(of: immersion.revision) { _, _ in
+                immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
+                autoplay.resume(immersion: immersion, speech: speech, foreground: scenePhase == .active)
+            }
+            .onDisappear {
+                quoteJump?.cancel()
+                quoteJump = nil
+                conversationActive = false
+                clearConversationActivity()
                 notificationTask?.cancel()
                 notificationTask = nil
                 notificationPrompt = nil
-            }
-        }
-        .onChange(of: immersion.missingPairs) { _, missing in
-            let fresh = missing.filter { !autoRequestedPairs.contains($0) }
-            guard !fresh.isEmpty else { return }
-            autoRequestedPairs.formUnion(fresh)
-            downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
-            downloadCoordinator.request(pairs: missing)
-        }
-        .onChange(of: immersion.revision) { _, _ in
-            immersion.warm(messages.map { (id: $0.id.uuidString, text: $0.text) })
-            autoplay.resume(immersion: immersion, speech: speech, foreground: scenePhase == .active)
-        }
-        .onDisappear {
-            quoteJump?.cancel()
-            quoteJump = nil
-            conversationActive = false
-            clearConversationActivity()
-            notificationTask?.cancel()
-            notificationTask = nil
-            notificationPrompt = nil
-            restoreNotificationFocus = false
-            if let messageObserver { chat.removeMessageObserver(messageObserver) }
-            messageObserver = nil
-            state.chatReading.unbindPlayback(owner: autoplay.ownerID)
-            autoplay.stop(speech: speech)
-            state.chatReading.cancelInteractions()
-            copyOriginal.abandon()
-            cancelPageRestoration()
-            viewportRestore?.cancel()
-            viewportRestore = nil
-            textSizeRestore?.cancel()
-            textSizeRestore = nil
-            textSizeAnchorID = nil
-            if !usesAppTranslationServices { immersion.close() }
-            speech.close()
-        }
-        .onChange(of: scenePhase) { _, phase in
-            if phase != .active {
-                clearConversationActivity()
-                copyOriginal.abandon()
+                restoreNotificationFocus = false
+                if let messageObserver { chat.removeMessageObserver(messageObserver) }
+                messageObserver = nil
+                state.chatReading.unbindPlayback(owner: autoplay.ownerID)
                 autoplay.stop(speech: speech)
                 state.chatReading.cancelInteractions()
+                copyOriginal.abandon()
                 cancelPageRestoration()
-                speech.stop()
-            } else {
-                if restoreNotificationFocus {
-                    composing = true
-                    restoreNotificationFocus = false
+                viewportRestore?.cancel()
+                viewportRestore = nil
+                textSizeRestore?.cancel()
+                textSizeRestore = nil
+                textSizeAnchorID = nil
+                if !usesAppTranslationServices { immersion.close() }
+                speech.close()
+            }
+            .onChange(of: scenePhase) { _, phase in handleScenePhaseChange(phase) }
+            .onChange(of: canReportVisible) { _, _ in reportVisibleMessages() }
+            .onChange(of: composing) { _, focused in if !focused { chat.composerActivity(peer, active: false) } }
+            .onChange(of: state.chatReading.showingMeaning) { _, meaning in
+                if meaning {
+                    state.chatReading.cancelPendingPlayback()
+                    autoplay.stop(speech: speech)
                 }
-                reportVisibleMessages()
-                Task {
-                    await PushNotifications.shared.refresh()
-                    if PushNotifications.shared.canShowAlerts { notificationPrompt = nil }
-                    await immersion.refreshAvailability()
-                    immersion.retryTransientTimeouts()
-                    prepareVoices()
+            }
+            .onChange(of: speech.state) { _, value in
+                if value == .ready {
+                    showVoiceHelp = false
+                    autoplay.voicesReady()
                 }
             }
-        }
-        .onChange(of: canReportVisible) { _, _ in reportVisibleMessages() }
-        .onChange(of: composing) { _, focused in if !focused { chat.composerActivity(peer, active: false) } }
-        .onChange(of: state.chatReading.showingMeaning) { _, meaning in
-            if meaning {
-                state.chatReading.cancelPendingPlayback()
-                autoplay.stop(speech: speech)
+            .task { await loadConversationState() }
+            .onChange(of: chat.revision) { _, _ in refresh() }
+            .onChange(of: chat.changedIdentities.contains(peer)) { _, changed in
+                if !changed { error = nil }
+            }
+            .onChange(of: text) { _, value in
+                guard loaded else { return }
+                do { try chat.saveCompose(value, peer: peer) } catch {
+                    self.error = String(
+                        localized: "This draft couldn’t be saved. Keep this conversation open and try again.")
+                }
+            }
+    }
+
+    private func handleScenePhaseChange(_ phase: ScenePhase) {
+        if phase != .active {
+            clearConversationActivity()
+            copyOriginal.abandon()
+            autoplay.stop(speech: speech)
+            state.chatReading.cancelInteractions()
+            cancelPageRestoration()
+            speech.stop()
+        } else {
+            if restoreNotificationFocus {
+                composing = true
+                restoreNotificationFocus = false
+            }
+            reportVisibleMessages()
+            Task {
+                await PushNotifications.shared.refresh()
+                if PushNotifications.shared.canShowAlerts { notificationPrompt = nil }
+                await immersion.refreshAvailability()
+                immersion.retryTransientTimeouts()
+                prepareVoices()
             }
         }
-        .onChange(of: speech.state) { _, value in
-            if value == .ready {
-                showVoiceHelp = false
-                autoplay.voicesReady()
-            }
-        }
-        .task {
-            refresh()
-            blockBusy = true
-            do { try await chat.refreshBlock(peer) } catch is CancellationError {
-                blockBusy = false
-                return
-            } catch {
-                self.error = String(localized: "Block status couldn’t be checked. Your last confirmed choice is saved.")
-            }
+    }
+
+    private func loadConversationState() async {
+        refresh()
+        blockBusy = true
+        do { try await chat.refreshBlock(peer) } catch is CancellationError {
             blockBusy = false
-            await chat.synchronize()
+            return
+        } catch {
+            self.error = String(localized: "Block status couldn’t be checked. Your last confirmed choice is saved.")
         }
-        .onChange(of: chat.revision) { _, _ in refresh() }
-        .onChange(of: chat.changedIdentities.contains(peer)) { _, changed in
-            if !changed { error = nil }
-        }
-        .onChange(of: text) { _, value in
-            guard loaded else { return }
-            do { try chat.saveCompose(value, peer: peer) } catch {
-                self.error = String(
-                    localized: "This draft couldn’t be saved. Keep this conversation open and try again.")
-            }
-        }
+        blockBusy = false
+        await chat.synchronize()
     }
     var conversationOptions: some View {
         Menu {

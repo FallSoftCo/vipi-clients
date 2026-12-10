@@ -4,15 +4,69 @@ struct GroupInfoView: View {
     let groups: GroupsSession
     let groupID: UUID
     let people: [ChatProfile]
+    let chat: ChatSession
     let reviewIdentity: (UUID) -> Void
+    var onMemberBlocked: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
     @State private var adding = false
     @State private var showGesturesGuide = false
     @State private var confirmation: GroupConfirmation?
     @State private var bootstrap: GroupPendingControl?
+    @State private var reporting: HumanReportSelection?
+    @State private var choosingReport = false
+    @State private var chosenReportMessage: GroupMessage?
+    @State private var blockingMember: GroupMemberBlockTarget?
+    @State private var blockBusy = false
     private var group: GroupSnapshot? { groups.snapshot(groupID) }
+    private var reportableMessages: [GroupMessage] {
+        groups.messages(groupID).filter {
+            $0.sender != groups.account && $0.delivery == .received && $0.features?.reaction == nil
+                && !chat.blockedPeers.contains($0.sender)
+                && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        }
+    }
+    private func memberDisplayName(_ id: UUID) -> String {
+        group?.members.first { $0.id == id }?.display_name
+            ?? people.first { $0.id == id }?.display_name
+            ?? groups.savedSenderName(groupID, person: id)
+            ?? String(localized: "Group member")
+    }
     var body: some View {
+        groupInfoList
+            .sheet(
+                isPresented: $choosingReport,
+                onDismiss: {
+                    if let selected = chosenReportMessage {
+                        chosenReportMessage = nil
+                        reporting = HumanReportSelection(
+                            peer: selected.sender, peerName: memberDisplayName(selected.sender),
+                            groupMessage: selected)
+                    }
+                }
+            ) {
+                ReportMessagePicker(
+                    choices: reportableMessages.map { .init(id: $0.id.uuidString, original: $0.text) }
+                ) { id in
+                    chosenReportMessage = reportableMessages.first { $0.id.uuidString == id }
+                }
+            }
+            .sheet(item: $reporting) { selection in
+                if let targetPeer = selection.peer {
+                    HumanReportView(
+                        chat: chat, peer: targetPeer, peerName: selection.peerName,
+                        evidence: selection.evidence, isGroupContext: true)
+                }
+            }
+            .modifier(
+                GroupMemberBlockModifier(
+                    chat: chat, groups: groups, target: $blockingMember, busy: $blockBusy
+                ) {
+                    onMemberBlocked()
+                    dismiss()
+                })
+    }
+    private var groupInfoList: some View {
         List {
             if let group {
                 if !groups.isActive(groupID) {
@@ -70,6 +124,10 @@ struct GroupInfoView: View {
                     ).font(.body)
                     Button("Message gestures", systemImage: "hand.tap") { showGesturesGuide = true }
                         .accessibilityIdentifier("conversation-gestures-guide")
+                    if !reportableMessages.isEmpty {
+                        Button("Report a message", systemImage: "flag") { choosingReport = true }
+                            .accessibilityIdentifier("group-report-message-picker")
+                    }
                 }
                 ForEach(groups.heldControls(groupID), id: \.id) { item in
                     Section("Group approval waiting for encryption review") {
@@ -112,6 +170,21 @@ struct GroupInfoView: View {
                             Text("@\(member.username) · \(member.role.rawValue.capitalized)").font(.body)
                             if member.id != groups.account {
                                 Button("Encryption details") { reviewIdentity(member.id) }.font(.body)
+                                Button("Report", systemImage: "flag") {
+                                    reporting = HumanReportSelection(
+                                        peer: member.id, peerName: member.display_name, groupMessage: nil)
+                                }
+                                .font(.body)
+                                .accessibilityIdentifier("group-member-report-" + member.id.uuidString.lowercased())
+                                if !chat.blockedPeers.contains(member.id) {
+                                    Button("Block", systemImage: "nosign", role: .destructive) {
+                                        blockingMember = GroupMemberBlockTarget(
+                                            id: member.id, name: member.display_name)
+                                    }
+                                    .font(.body)
+                                    .disabled(blockBusy)
+                                    .accessibilityIdentifier("group-member-block-" + member.id.uuidString.lowercased())
+                                }
                             }
                             if !groups.approved(groupID, person: member.id) && groups.isActive(groupID)
                                 && group.canManage(groups.account) && member.id != groups.account

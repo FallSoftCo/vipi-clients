@@ -20,7 +20,7 @@ struct NewChatView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Form {
-                if chat?.groupDraftStore != nil {
+                if chat?.groupComposeSession != nil {
                     Section {
                         Button {
                             savedDraft = false
@@ -35,17 +35,15 @@ struct NewChatView: View {
                         if savedDraft {
                             Text("Draft saved on this phone.").accessibilityIdentifier("group-draft-saved")
                         }
-                        if chat?.groupComposeSession != nil {
-                            Button {
-                                path.append(.directory)
-                            } label: {
-                                HStack(spacing: 5) {
-                                    Text("Groups and invitations")
-                                    Image(systemName: "chevron.forward").font(.caption.bold()).accessibilityHidden(true)
-                                }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
-                            }.buttonStyle(.plain).foregroundStyle(VipiDesign.accent).accessibilityIdentifier(
-                                "open-groups")
-                        }
+                        Button {
+                            path.append(.directory)
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text("Groups and invitations")
+                                Image(systemName: "chevron.forward").font(.caption.bold()).accessibilityHidden(true)
+                            }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
+                        }.buttonStyle(.plain).foregroundStyle(VipiDesign.accent).accessibilityIdentifier(
+                            "open-groups")
                     }
                 }
                 Section {
@@ -194,11 +192,35 @@ struct NewChatView: View {
 struct PrivacyPromiseMark: View {
     let maxWidth: CGFloat
     var body: some View {
-        Image("PrivacyMarkFull")
-            .resizable().scaledToFit()
-            .frame(maxWidth: maxWidth)
-            .accessibilityLabel("Certified Zucker Free, FallSoft’s privacy mark")
-            .frame(maxWidth: .infinity)
+        HStack(spacing: 12) {
+            Image(systemName: "lock.shield.fill")
+                .font(.title2.weight(.semibold))
+                .foregroundStyle(VipiDesign.accent)
+            VStack(alignment: .leading, spacing: 2) {
+                Text("End-to-end encrypted")
+                    .font(.subheadline.weight(.semibold))
+                    .foregroundStyle(VipiDesign.ink)
+                Text("No ads · No tracking · On-device translation")
+                    .font(.caption)
+                    .foregroundStyle(VipiDesign.secondary)
+            }
+        }
+        .padding(.horizontal, 16)
+        .padding(.vertical, 12)
+        .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        .frame(maxWidth: maxWidth)
+        .background(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .fill(VipiDesign.surface)
+        )
+        .overlay(
+            RoundedRectangle(cornerRadius: 16, style: .continuous)
+                .stroke(VipiDesign.accent.opacity(0.28), lineWidth: 1)
+        )
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel("FallSoft’s privacy mark")
+        .accessibilityAddTraits(.isImage)
+        .frame(maxWidth: .infinity)
     }
 }
 

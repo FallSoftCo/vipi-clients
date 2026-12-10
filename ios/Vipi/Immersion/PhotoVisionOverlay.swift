@@ -133,8 +133,9 @@ private struct PhotoVisionOverlayHost: View {
                     image: image,
                     viewport: viewport,
                     model: activeModel,
-                    labelsVisible: labelsVisible)
-                    .background { ConversationTranslationTask(immersion: activeModel.photoImmersion) }
+                    labelsVisible: labelsVisible
+                )
+                .background { ConversationTranslationTask(immersion: activeModel.photoImmersion) }
             }
         }
         .task(id: "\(attachmentID)-\(knownLanguage)-\(targetLanguage)") {
@@ -296,8 +297,9 @@ struct PhotoVisionOverlay: View {
                     PhotoTagPeekCard(
                         resolved: resolved,
                         pillPlacement: placement,
-                        safeBounds: safeBounds)
-                        .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                        safeBounds: safeBounds
+                    )
+                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
                 }
             }
         }
@@ -447,9 +449,14 @@ private struct PhotoTagPillView: View {
         .overlay(
             Capsule().strokeBorder(
                 isActive ? PhotoVisionStyle.warmAccent : PhotoVisionStyle.pillBorder,
-                lineWidth: isActive ? 1.75 : 0.75))
+                lineWidth: isActive ? 1.75 : 0.75)
+        )
         .shadow(color: Color.black.opacity(0.32), radius: 6, y: 2)
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { onMeasureVisualSize($0) }
+        .onGeometryChange(for: CGSize.self) {
+            $0.size
+        } action: {
+            onMeasureVisualSize($0)
+        }
         .scaleEffect(isHolding ? 1.05 : 1.0)
         .animation(.easeOut(duration: 0.14), value: isHolding)
         .frame(minWidth: 44, minHeight: 44)
@@ -459,7 +466,8 @@ private struct PhotoTagPillView: View {
                 hasReading: resolved.hasReading,
                 shouldIgnoreTap: { Date().timeIntervalSince(lastHoldEndedAt) <= 0.2 },
                 onTap: onTap,
-                onDoubleTap: onDoubleTap))
+                onDoubleTap: onDoubleTap)
+        )
         .simultaneousGesture(holdPeekGesture)
         .onChange(of: isHolding) { old, holding in
             if old && !holding { lastHoldEndedAt = Date() }
@@ -563,9 +571,10 @@ private struct PhotoTagPeekCard: View {
                 Text(
                     resolved.tag.kind == .text
                         ? String(localized: "Text in photo")
-                        : String(localized: "Detected object"))
-                    .font(.caption)
-                    .foregroundStyle(.white.opacity(0.68))
+                        : String(localized: "Detected object")
+                )
+                .font(.caption)
+                .foregroundStyle(.white.opacity(0.68))
             }
         }
         .padding(.horizontal, 14)
@@ -573,7 +582,8 @@ private struct PhotoTagPeekCard: View {
         .frame(
             minWidth: 140,
             maxWidth: CGFloat(min(260.0, max(160.0, safeBounds.width - 24.0))),
-            alignment: .leading)
+            alignment: .leading
+        )
         .background {
             ZStack {
                 RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.ultraThinMaterial)
@@ -582,9 +592,12 @@ private struct PhotoTagPeekCard: View {
         }
         .overlay(
             RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.75))
+                .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.75)
+        )
         .shadow(color: Color.black.opacity(0.42), radius: 12, y: 4)
-        .onGeometryChange(for: CGSize.self) { $0.size } action: { newSize in
+        .onGeometryChange(for: CGSize.self) {
+            $0.size
+        } action: { newSize in
             if abs(measuredSize.width - newSize.width) > 0.5 || abs(measuredSize.height - newSize.height) > 0.5 {
                 measuredSize = newSize
             }

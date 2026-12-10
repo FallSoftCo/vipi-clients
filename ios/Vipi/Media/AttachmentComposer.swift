@@ -1,20 +1,25 @@
-import SwiftUI
-import ImageIO
+import AVFoundation
 import AVKit
+import ImageIO
+import SwiftUI
+import UIKit
 
 struct AttachmentComposeButton: View {
     let chat: ChatSession
     let peer: UUID
     let onOpen: () -> Void
     let onCommitted: () -> Void
+    var onCameraDenied: ((String, Bool) -> Void)? = nil
     private enum Sheet: String, Identifiable {
         case library, camera
         var id: Self { self }
     }
+    @Environment(\.openURL) private var openURL
     @State private var sheet: Sheet?
     @State private var picked: ChosenMedia?
     @State private var selected: ChosenMedia?
     @State private var notice: String?
+    @State private var offerSettings = false
     @State private var work: Task<Void, Never>?
     @State private var busy = false
     var body: some View {
@@ -69,9 +74,17 @@ struct AttachmentComposeButton: View {
             }
             .alert(
                 "Attachment unavailable",
-                isPresented: Binding(get: { notice != nil && selected == nil }, set: { if !$0 { notice = nil } })
+                isPresented: Binding(get: { notice != nil && selected == nil }, set: { if !$0 { clearNotice() } })
             ) {
-                Button("OK") { notice = nil }
+                if offerSettings, let settingsURL = URL(string: UIApplication.openSettingsURLString) {
+                    Button("Open Settings") {
+                        clearNotice()
+                        openURL(settingsURL)
+                    }
+                    Button("Cancel", role: .cancel) { clearNotice() }
+                } else {
+                    Button("OK") { clearNotice() }
+                }
             } message: {
                 Text(notice ?? "")
             }
@@ -90,18 +103,61 @@ struct AttachmentComposeButton: View {
                 kCGImageSourceCreateThumbnailWithTransform: true, kCGImageSourceThumbnailMaxPixelSize: 1024
             ] as CFDictionary)
     }
+    private func clearNotice() {
+        notice = nil
+        offerSettings = false
+    }
+    private func reportCameraDenied(_ message: String, showSettings: Bool) {
+        if let onCameraDenied {
+            onCameraDenied(message, showSettings)
+        } else {
+            offerSettings = showSettings
+            notice = message
+        }
+    }
     private func choose(_ target: Sheet) {
         onOpen()
-        notice = nil
+        clearNotice()
         busy = true
         work = Task { @MainActor in
             defer { busy = false }
             do {
                 try await chat.confirmMediaCapability(peer)
                 try Task.checkCancellation()
-                if target == .camera && !UIImagePickerController.isSourceTypeAvailable(.camera) {
-                    notice = String(localized: "This device has no available camera.")
-                    return
+                if target == .camera {
+                    guard UIImagePickerController.isSourceTypeAvailable(.camera) else {
+                        notice = String(localized: "This device has no available camera.")
+                        return
+                    }
+                    let status = AVCaptureDevice.authorizationStatus(for: .video)
+                    switch status {
+                    case .authorized:
+                        break
+                    case .notDetermined:
+                        let granted = await AVCaptureDevice.requestAccess(for: .video)
+                        try Task.checkCancellation()
+                        guard granted else {
+                            reportCameraDenied(
+                                String(localized: "Allow camera access in Settings to take a photo or video."),
+                                showSettings: true)
+                            return
+                        }
+                    case .denied:
+                        reportCameraDenied(
+                            String(localized: "Allow camera access in Settings to take a photo or video."),
+                            showSettings: true)
+                        return
+                    case .restricted:
+                        reportCameraDenied(
+                            String(localized: "Camera access is restricted on this device."),
+                            showSettings: false)
+                        return
+                    @unknown default:
+                        reportCameraDenied(
+                            String(localized: "Camera access isn’t available right now."),
+                            showSettings: false)
+                        return
+                    }
                 }
                 sheet = target
             } catch {
