@@ -5,6 +5,8 @@ import android.icu.util.ULocale
 import android.speech.tts.TextToSpeech
 import android.speech.tts.Voice
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
@@ -43,16 +45,15 @@ val initialLanguages =
     )
 
 fun languageName(code: String): String =
-    if (code in translationCodes)
+    if (code in allKnownTranslationCodes)
         Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
     else code
 
 internal val mlKitTranslationCodes: Set<String> = TranslateLanguage.getAllLanguages().toSet()
 
-internal val translationLanguages: List<VipiLanguage> =
+private fun buildLanguageList(codes: Set<String>): List<VipiLanguage> =
     initialLanguages +
-        (mlKitTranslationCodes +
-                if (BergamotNative.isAvailable) BergamotCatalog.BERGAMOT_ONLY_CODES else emptySet())
+        codes
             .filterNot { code -> initialLanguages.any { it.code == code } }
             .map { code ->
                 val locale = Locale.forLanguageTag(code)
@@ -64,7 +65,48 @@ internal val translationLanguages: List<VipiLanguage> =
             }
             .sortedBy { it.name }
 
-internal val translationCodes = translationLanguages.mapTo(mutableSetOf()) { it.code }
+private val mlKitOnlyTranslationLanguages: List<VipiLanguage> by lazy {
+    buildLanguageList(mlKitTranslationCodes)
+}
+
+private val bergamotEnabledTranslationLanguages: List<VipiLanguage> by lazy {
+    buildLanguageList(mlKitTranslationCodes + BergamotCatalog.BERGAMOT_ONLY_CODES)
+}
+
+private val mlKitOnlyTranslationCodes: Set<String> by lazy {
+    mlKitOnlyTranslationLanguages.mapTo(mutableSetOf()) { it.code }
+}
+
+private val allKnownTranslationCodes: Set<String> by lazy {
+    bergamotEnabledTranslationLanguages.mapTo(mutableSetOf()) { it.code }
+}
+
+@Volatile internal var bergamotAbiSupportedProviderForTest: (() -> Boolean)? = null
+
+/**
+ * Returns `true` when Bergamot-only languages (`az, bs, eu, ml, sr, ug`) are usable on this device:
+ * 64-bit ABI (checked without eager `System.loadLibrary` on Main) and NOT auto-demoted by
+ * [BergamotHealthStore.isDemoted].
+ */
+internal fun isBergamotLanguagesEnabled(
+    demoted: Boolean = BergamotDemotionState.isDemoted()
+): Boolean {
+    val abiSupported =
+        bergamotAbiSupportedProviderForTest?.invoke() ?: BergamotNative.isAbiSupported
+    return abiSupported && !demoted
+}
+
+internal fun availableTranslationLanguages(
+    bergamotEnabled: Boolean = isBergamotLanguagesEnabled()
+): List<VipiLanguage> =
+    if (bergamotEnabled) bergamotEnabledTranslationLanguages else mlKitOnlyTranslationLanguages
+
+internal val translationLanguages: List<VipiLanguage>
+    get() = availableTranslationLanguages()
+
+internal val translationCodes: Set<String>
+    get() =
+        if (isBergamotLanguagesEnabled()) allKnownTranslationCodes else mlKitOnlyTranslationCodes
 
 internal fun translationCode(tag: String): String? =
     canonicalLanguageTag(tag).takeIf { it in translationCodes }
@@ -136,22 +178,37 @@ internal suspend fun installedPracticeVoices(context: Context): Set<String> {
 internal class PracticeOptions(
     private val bundled: Set<String>,
     private val installed: Set<String>?,
+    private val bergamotEnabled: Boolean = isBergamotLanguagesEnabled(),
 ) {
     fun missingVoice(code: String) = installed != null && code !in bundled && code !in installed
 
-    fun targets(source: String?, saved: String?) = translationLanguages.filter { language ->
-        val code = language.code
-        code != source &&
-            (code == saved ||
-                (code in readableCodes && (code in bundled || code in installed.orEmpty())))
+    fun targets(source: String?, saved: String?): List<VipiLanguage> {
+        val languages = availableTranslationLanguages(bergamotEnabled)
+        val readable = readableCodesFor(bergamotEnabled)
+        return languages.filter { language ->
+            val code = language.code
+            code != source &&
+                (code == saved ||
+                    (code in readable && (code in bundled || code in installed.orEmpty())))
+        }
     }
 
     private companion object {
-        val readableCodes =
-            translationCodes.filterTo(mutableSetOf()) {
+        private val mlKitReadableCodes: Set<String> by lazy {
+            computeReadableCodes(mlKitOnlyTranslationCodes)
+        }
+        private val allReadableCodes: Set<String> by lazy {
+            computeReadableCodes(allKnownTranslationCodes)
+        }
+
+        private fun computeReadableCodes(codes: Set<String>): Set<String> =
+            codes.filterTo(mutableSetOf()) {
                 FullMessageReadings.supports(it) ||
                     ULocale.addLikelySubtags(ULocale.forLanguageTag(it)).script == "Latn"
             }
+
+        fun readableCodesFor(bergamotEnabled: Boolean): Set<String> =
+            if (bergamotEnabled) allReadableCodes else mlKitReadableCodes
     }
 }
 
@@ -160,12 +217,17 @@ internal fun rememberPracticeOptions(): PracticeOptions {
     val context = LocalContext.current.applicationContext
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val bundled = remember(context) { BundledVoiceData.voices(context).keys }
+    val bergamotDemoted by BergamotDemotionState.demotedFlow.collectAsState()
     val installed =
         produceState<Set<String>?>(null, context, lifecycle) {
                 lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+                    BergamotDemotionState.refresh(context)
                     value = installedPracticeVoices(context)
                 }
             }
             .value
-    return remember(bundled, installed) { PracticeOptions(bundled, installed) }
+    val bergamotEnabled = isBergamotLanguagesEnabled(demoted = bergamotDemoted)
+    return remember(bundled, installed, bergamotEnabled) {
+        PracticeOptions(bundled, installed, bergamotEnabled)
+    }
 }

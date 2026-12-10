@@ -13,7 +13,9 @@ import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -21,10 +23,15 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import okhttp3.Call
 import okhttp3.OkHttpClient
 import okhttp3.Request
 
@@ -75,16 +82,28 @@ internal object PhotoVisionStore {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val jobLock = Any()
     private val stateEpoch = AtomicLong(0L)
+    private val hydrated = AtomicBoolean(false)
     private var activeJob: Job? = null
 
-    private val http: OkHttpClient by lazy {
+    internal fun buildHttpClient(): OkHttpClient =
         OkHttpClient.Builder()
             .followRedirects(true)
-            .followSslRedirects(true)
+            .followSslRedirects(false)
+            .addNetworkInterceptor { chain ->
+                val request = chain.request()
+                if (!request.isHttps) {
+                    throw IOException("Refusing non-HTTPS vision model request")
+                }
+                chain.proceed(request)
+            }
             .connectTimeout(15, TimeUnit.SECONDS)
             .readTimeout(60, TimeUnit.SECONDS)
             .build()
-    }
+
+    private val http: OkHttpClient by lazy { buildHttpClient() }
+
+    private val _stateFlow = MutableStateFlow<PhotoVisionPackState>(PhotoVisionPackState.Idle)
+    val stateFlow: StateFlow<PhotoVisionPackState> = _stateFlow.asStateFlow()
 
     var revision by mutableIntStateOf(0)
         private set
@@ -108,11 +127,43 @@ internal object PhotoVisionStore {
         return if (saved == MARKER_VALUE) PhotoVisionModelFiles(dfine, siglip2) else null
     }
 
+    /**
+     * Hydrates the cached pack state from disk asynchronously on `Dispatchers.IO` at most once
+     * (subsequent state transitions are maintained in memory on download/cancel/remove).
+     */
+    fun ensureHydrated(context: Context) {
+        if (!hydrated.compareAndSet(false, true)) return
+        val app = context.applicationContext
+        scope.launch(Dispatchers.IO) { refreshInstalledState(app) }
+    }
+
+    suspend fun refreshInstalledState(context: Context) {
+        val app = context.applicationContext
+        val epochBefore = stateEpoch.get()
+        val installed = withContext(Dispatchers.IO) { isInstalled(app) }
+        val next =
+            synchronized(jobLock) {
+                if (activeJob?.isActive == true || stateEpoch.get() != epochBefore) return
+                hydrated.set(true)
+                val current = _stateFlow.value
+                when {
+                    installed -> PhotoVisionPackState.Installed
+                    current is PhotoVisionPackState.Failed -> PhotoVisionPackState.Failed
+                    else -> PhotoVisionPackState.Idle
+                }
+            }
+        if (_stateFlow.value != next) {
+            updateStateForEpoch(epochBefore, next, bumpRevision = installed)
+        }
+    }
+
+    /**
+     * Pure in-memory read safe for 60-120 Hz Compose composition. Never touches the filesystem on
+     * the calling thread; kicks off one-shot `Dispatchers.IO` hydration if not yet hydrated.
+     */
     fun currentState(context: Context): PhotoVisionPackState {
-        val current = state
-        if (current is PhotoVisionPackState.Downloading) return current
-        if (isInstalled(context)) return PhotoVisionPackState.Installed
-        return current
+        ensureHydrated(context)
+        return _stateFlow.value
     }
 
     fun canDownloadOnNetwork(context: Context, allowCellular: Boolean): Boolean {
@@ -122,11 +173,9 @@ internal object PhotoVisionStore {
         return allowCellular || caps.hasTransport(NetworkCapabilities.TRANSPORT_WIFI)
     }
 
-    fun startDownload(context: Context, allowCellular: Boolean = true): Boolean {
+    fun startDownload(context: Context, allowCellular: Boolean = false): Boolean {
         val app = context.applicationContext
-        if (isInstalled(app)) {
-            val epoch = stateEpoch.incrementAndGet()
-            updateStateForEpoch(epoch, PhotoVisionPackState.Installed)
+        if (_stateFlow.value is PhotoVisionPackState.Installed) {
             return false
         }
         if (!canDownloadOnNetwork(app, allowCellular)) {
@@ -140,15 +189,26 @@ internal object PhotoVisionStore {
             lateinit var launched: Job
             launched =
                 scope.launch(start = CoroutineStart.LAZY) {
+                    if (isInstalled(app)) {
+                        hydrated.set(true)
+                        updateStateIfJobActive(
+                            launched,
+                            epoch,
+                            PhotoVisionPackState.Installed,
+                            bumpRevision = true,
+                        )
+                        return@launch
+                    }
                     updateStateIfJobActive(launched, epoch, PhotoVisionPackState.Downloading(0f))
                     try {
-                        downloadPack(app) { progress ->
+                        downloadPack(app, allowCellular) { progress ->
                             updateStateIfJobActive(
                                 launched,
                                 epoch,
                                 PhotoVisionPackState.Downloading(progress),
                             )
                         }
+                        hydrated.set(true)
                         updateStateIfJobActive(
                             launched,
                             epoch,
@@ -196,6 +256,7 @@ internal object PhotoVisionStore {
         jobToCancel?.cancelAndJoin()
         LocalPhotoVision.evict()
         withContext(Dispatchers.IO) { packDir(app).deleteRecursively() }
+        hydrated.set(true)
         updateStateForEpoch(epoch, PhotoVisionPackState.Idle, bumpRevision = true)
     }
 
@@ -215,6 +276,8 @@ internal object PhotoVisionStore {
         next: PhotoVisionPackState,
         bumpRevision: Boolean = false,
     ) {
+        if (stateEpoch.get() != epoch) return
+        _stateFlow.value = next
         scope.launch(Dispatchers.Main.immediate) {
             if (stateEpoch.get() != epoch) return@launch
             state = next
@@ -222,7 +285,11 @@ internal object PhotoVisionStore {
         }
     }
 
-    private suspend fun downloadPack(context: Context, onProgress: (Float) -> Unit) =
+    private suspend fun downloadPack(
+        context: Context,
+        allowCellular: Boolean,
+        onProgress: (Float) -> Unit,
+    ) =
         withContext(Dispatchers.IO) {
             val dir = packDir(context).apply { check(isDirectory || mkdirs()) }
             cleanupStalePartials(dir)
@@ -239,30 +306,63 @@ internal object PhotoVisionStore {
                 }
             }
 
-            downloadVerifiedFile(
-                url = DFINE_URL,
-                target = dfineTarget,
-                expectedBytes = DFINE_BYTES,
-                expectedSha256 = DFINE_SHA256,
-                onBytes = { read -> reportTotal(read) },
-            )
-            downloadVerifiedFile(
-                url = SIGLIP2_URL,
-                target = siglip2Target,
-                expectedBytes = SIGLIP2_BYTES,
-                expectedSha256 = SIGLIP2_SHA256,
-                onBytes = { read -> reportTotal(DFINE_BYTES + read) },
-            )
-
-            val markerTemp = File(dir, "$MARKER_FILE.${UUID.randomUUID()}.partial")
-            try {
-                markerTemp.writeText(MARKER_VALUE)
-                if (!markerTemp.renameTo(marker)) {
-                    marker.writeText(MARKER_VALUE)
-                    markerTemp.delete()
+            coroutineScope {
+                val wifiLost = AtomicBoolean(false)
+                val activeCall = AtomicReference<Call?>(null)
+                var wifiGuardJob: Job? = null
+                if (!allowCellular) {
+                    val cm = context.getSystemService(ConnectivityManager::class.java)
+                    if (cm != null) {
+                        wifiGuardJob =
+                            launch(Dispatchers.IO) {
+                                packNetworks(cm).collect { current ->
+                                    if (!current.wifi) {
+                                        wifiLost.set(true)
+                                        activeCall.get()?.cancel()
+                                    }
+                                }
+                            }
+                    }
                 }
-            } finally {
-                if (markerTemp.exists()) markerTemp.delete()
+                fun ensureWifiIfRequired() {
+                    if (!allowCellular && wifiLost.get()) {
+                        throw IOException("Wi-Fi connection lost during vision model download")
+                    }
+                }
+                try {
+                    downloadVerifiedFile(
+                        url = DFINE_URL,
+                        target = dfineTarget,
+                        expectedBytes = DFINE_BYTES,
+                        expectedSha256 = DFINE_SHA256,
+                        activeCall = activeCall,
+                        ensureWifi = ::ensureWifiIfRequired,
+                        onBytes = { read -> reportTotal(read) },
+                    )
+                    downloadVerifiedFile(
+                        url = SIGLIP2_URL,
+                        target = siglip2Target,
+                        expectedBytes = SIGLIP2_BYTES,
+                        expectedSha256 = SIGLIP2_SHA256,
+                        activeCall = activeCall,
+                        ensureWifi = ::ensureWifiIfRequired,
+                        onBytes = { read -> reportTotal(DFINE_BYTES + read) },
+                    )
+
+                    val markerTemp = File(dir, "$MARKER_FILE.${UUID.randomUUID()}.partial")
+                    try {
+                        markerTemp.writeText(MARKER_VALUE)
+                        if (!markerTemp.renameTo(marker)) {
+                            marker.writeText(MARKER_VALUE)
+                            markerTemp.delete()
+                        }
+                    } finally {
+                        if (markerTemp.exists()) markerTemp.delete()
+                    }
+                } finally {
+                    activeCall.set(null)
+                    wifiGuardJob?.cancel()
+                }
             }
         }
 
@@ -279,6 +379,8 @@ internal object PhotoVisionStore {
         target: File,
         expectedBytes: Long,
         expectedSha256: String,
+        activeCall: AtomicReference<Call?>,
+        ensureWifi: () -> Unit,
         onBytes: (Long) -> Unit,
     ) =
         withContext(Dispatchers.IO) {
@@ -290,15 +392,18 @@ internal object PhotoVisionStore {
                 onBytes(expectedBytes)
                 return@withContext
             }
+            ensureWifi()
             val temp = File(target.parentFile, "${target.name}.${UUID.randomUUID()}.partial")
             val req = Request.Builder().url(url).get().build()
             val call = http.newCall(req)
+            activeCall.set(call)
             val cancelHandle =
                 currentCoroutineContext()[Job]?.invokeOnCompletion { cause ->
                     if (cause != null) call.cancel()
                 }
             try {
                 ensureActive()
+                ensureWifi()
                 call.execute().use { response ->
                     if (!response.isSuccessful) {
                         throw IOException("Vision model download HTTP ${response.code}")
@@ -311,6 +416,7 @@ internal object PhotoVisionStore {
                             val buffer = ByteArray(65_536)
                             while (true) {
                                 ensureActive()
+                                ensureWifi()
                                 val n = input.read(buffer)
                                 if (n < 0) break
                                 total += n
@@ -339,6 +445,7 @@ internal object PhotoVisionStore {
                     throw IOException("Could not publish verified vision model file")
                 }
             } finally {
+                activeCall.compareAndSet(call, null)
                 cancelHandle?.dispose()
                 if (temp.exists()) temp.delete()
             }

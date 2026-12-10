@@ -1,6 +1,6 @@
 {
   "schema": "vipi-vendor-provenance-1",
-  "source": "Minimal CPU inference subset of Mozilla translations/inference (Bergamot + Marian + SentencePiece + Ruy/cpuinfo + intgemm + simd_utils + ssplit-cpp headers); unmodified upstream source files with tests/wasm/training/bloat stripped and all LICENSE/NOTICE/COPYING files preserved.",
+  "source": "Minimal CPU inference subset of Mozilla translations/inference (Bergamot + Marian + SentencePiece + Ruy/cpuinfo + intgemm + simd_utils + ssplit-cpp headers); upstream source files with tests/wasm/training/bloat stripped, all LICENSE/NOTICE/COPYING files preserved, and local Android safety patches listed in local_patches.",
   "licenses": [
     "MPL-2.0",
     "MIT",
@@ -58,9 +58,15 @@
       "license": "MIT"
     }
   ],
+  "local_patches": [
+    {
+      "path": "bergamot/marian-fork/src/common/logging.cpp",
+      "summary": "Guard Marian setErrorHandlers() (SIGSEGV/SIGFPE/std::set_terminate) with #ifndef __ANDROID__ so ART signal and terminate handlers are never clobbered on Android."
+    }
+  ],
   "file_count": 1125,
-  "total_bytes": 18797444,
-  "tree_sha256": "a506e3e415a3054eb7269880d1e21faa4ae1cbd2dbe96aeae3e6b7dc960ee59a",
+  "total_bytes": 18797498,
+  "tree_sha256": "d3abef5174ded87e33915c0b3b1c0b808a9540e86be70e567d85922b0b2774c4",
   "files": [
     {
       "path": "bergamot/3rd_party/CMakeLists.txt",
@@ -4324,8 +4330,8 @@
     },
     {
       "path": "bergamot/marian-fork/src/common/logging.cpp",
-      "bytes": 5302,
-      "sha256": "bcaea77533d2e0d77e76e44ddc722485c360d8ade7d8d2ca171215f23ffecd3b"
+      "bytes": 5356,
+      "sha256": "21066fb92c5bfe6603c61ac69059f88bd57876235f4bc938dcbdc16cf4c8561a"
     },
     {
       "path": "bergamot/marian-fork/src/common/logging.h",

@@ -51,13 +51,14 @@ internal data class FullMessageReading(
  * text remains audio authority; authored original remains copy authority.
  */
 internal object FullMessageReadings {
-    private val scriptTransforms =
+    internal val scriptTransforms =
         mapOf(
             "ar" to "Arabic-Latin",
             "be" to "Belarusian-Latin/BGN",
             "bg" to "Bulgarian-Latin/BGN",
             "mk" to "Macedonian-Latin/BGN",
             "ru" to "Russian-Latin/BGN",
+            "sr" to "Serbian-Latin/BGN",
             "uk" to "Ukrainian-Latin/BGN",
             "bn" to "Bengali-Latin",
             "el" to "Greek-Latin/BGN",
@@ -66,8 +67,10 @@ internal object FullMessageReadings {
             "mr" to "Devanagari-Latin",
             "ka" to "Georgian-Latin",
             "kn" to "Kannada-Latin",
+            "ml" to "Malayalam-Latin",
             "ta" to "Tamil-Latin",
             "te" to "Telugu-Latin",
+            "ug" to "Arabic-Latin; Latin-ASCII",
         )
     private val dedicatedReaders = setOf("ja", "ko", "zh")
 
@@ -203,16 +206,46 @@ internal object FullMessageReadings {
             Character.ENCLOSING_MARK.toInt(),
         )
 
-    private fun platform(text: String, id: String, protected: List<IntRange>): String {
+    private fun platform(
+        text: String,
+        id: String,
+        protected: List<IntRange>,
+        language: String? = null,
+    ): String {
         val converter = Transliterator.getInstance(id)
+        fun convertSlice(slice: String): String {
+            val base = converter.transliterate(slice)
+            // ICU's Malayalam-Latin converts 5 of 6 chillu letters but leaves chillu-k (U+0D7F).
+            return if (language == "ml") base.replace("\u0D7F", "k") else base
+        }
         val output = StringBuilder()
         var offset = 0
         for (range in protected) {
-            output.append(converter.transliterate(text.substring(offset, range.first)))
+            output.append(convertSlice(text.substring(offset, range.first)))
             output.append(text, range.first, range.last + 1)
             offset = range.last + 1
         }
-        output.append(converter.transliterate(text.substring(offset)))
+        output.append(convertSlice(text.substring(offset)))
+        return output.toString()
+    }
+
+    private fun uyghur(text: String, protected: List<IntRange>): String {
+        fun convertSlice(slice: String): String {
+            val uly = UyghurReadings.resolve(slice).reading
+            return if (UyghurReadings.containsRemainingArabicLetters(uly)) {
+                Transliterator.getInstance(scriptTransforms.getValue("ug")).transliterate(uly)
+            } else {
+                uly
+            }
+        }
+        val output = StringBuilder()
+        var offset = 0
+        for (range in protected) {
+            output.append(convertSlice(text.substring(offset, range.first)))
+            output.append(text, range.first, range.last + 1)
+            offset = range.last + 1
+        }
+        output.append(convertSlice(text.substring(offset)))
         return output.toString()
     }
 
@@ -267,7 +300,8 @@ internal object FullMessageReadings {
                     literalIndex++
                 } else {
                     end = minOf(words.following(offset), literal?.first ?: text.length)
-                    rendered = converter.transliterate(text.substring(offset, end))
+                    val base = converter.transliterate(text.substring(offset, end))
+                    rendered = if (language == "ml") base.replace("\u0D7F", "k") else base
                 }
                 add((offset until end) to rendered)
                 offset = end
@@ -293,6 +327,10 @@ internal object FullMessageReadings {
                     JapaneseReadings.read(text).pieces.map { (it.start until it.end) to it.value }
                 "ko" ->
                     KoreanReadings.resolve(text).pieces.map {
+                        (it.startUTF16 until it.endUTF16) to it.rendered
+                    }
+                "ug" ->
+                    UyghurReadings.resolve(text).pieces.map {
                         (it.startUTF16 until it.endUTF16) to it.rendered
                     }
                 in IndoAryanReadings.supportedLanguages ->
@@ -366,9 +404,13 @@ internal object FullMessageReadings {
                     if (!ArabicReadingGuard.isArabicVocalized(text))
                         FullMessageReading.unavailable(FullMessageReadingFailure.UNRESOLVED)
                     else complete(platform(text, scriptTransforms.getValue(language), protected))
+                "ug" -> complete(uyghur(text, protected))
                 in IndoAryanReadings.supportedLanguages ->
                     complete(indoAryan(text, language, protected))
-                else -> complete(platform(text, scriptTransforms.getValue(language), protected))
+                else ->
+                    complete(
+                        platform(text, scriptTransforms.getValue(language), protected, language)
+                    )
             }
         } catch (cancelled: CancellationException) {
             throw cancelled

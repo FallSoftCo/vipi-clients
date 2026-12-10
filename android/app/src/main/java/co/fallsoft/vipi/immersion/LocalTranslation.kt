@@ -6,6 +6,7 @@ import com.google.mlkit.nl.translate.TranslateRemoteModel
 import com.google.mlkit.nl.translate.Translation
 import com.google.mlkit.nl.translate.Translator
 import com.google.mlkit.nl.translate.TranslatorOptions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.tasks.await
@@ -36,41 +37,103 @@ interface LanguageTranslation : AutoCloseable {
 internal val LanguageTranslation.requiresStrictPrimaryReadiness: Boolean
     get() = this is LocalTranslation || this is HybridLocalTranslation
 
-class LocalTranslation : LanguageTranslation {
+class LocalTranslation
+internal constructor(
+    private val clientFactory: (String, String) -> Translator = { src, dst ->
+        Translation.getClient(
+            TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(dst).build()
+        )
+    },
+    private val installedModelsProvider: suspend () -> Set<String> = {
+        RemoteModelManager.getInstance()
+            .getDownloadedModels(TranslateRemoteModel::class.java)
+            .await()
+            .map { it.language }
+            .toSet()
+    },
+) : LanguageTranslation {
+    constructor() : this(clientFactory = defaultClientFactory)
+
     private val mutex = Mutex()
+    private val stateLock = Any()
+    private var closed = false
+    private var inUse = false
     private var client: Translator? = null
     private var direction: Pair<String, String>? = null
 
-    private fun client(source: String, target: String): Translator {
+    private suspend fun <T> withClientLock(block: suspend () -> T): T = mutex.withLock {
+        synchronized(stateLock) {
+            if (closed) throw CancellationException("LocalTranslation closed")
+            inUse = true
+        }
+        try {
+            block()
+        } finally {
+            val toClose =
+                synchronized(stateLock) {
+                    inUse = false
+                    if (closed) {
+                        val current = client
+                        client = null
+                        direction = null
+                        current
+                    } else {
+                        null
+                    }
+                }
+            toClose?.close()
+        }
+    }
+
+    /** Must be invoked only while [mutex] is held and [inUse] is `true`. */
+    private fun acquireClientLocked(source: String, target: String): Translator {
         val src = canonicalLanguageTag(source)
         val dst = canonicalLanguageTag(target)
         require(src != dst)
         require(src in mlKitTranslationCodes && dst in mlKitTranslationCodes)
-        if (direction != src to dst) {
-            close()
-            client =
-                Translation.getClient(
-                    TranslatorOptions.Builder()
-                        .setSourceLanguage(src)
-                        .setTargetLanguage(dst)
-                        .build()
-                )
-            direction = src to dst
+        val existing =
+            synchronized(stateLock) {
+                if (closed) throw CancellationException("LocalTranslation closed")
+                if (direction == src to dst) client else null
+            }
+        if (existing != null) return existing
+        val previous =
+            synchronized(stateLock) {
+                val old = client
+                client = null
+                direction = null
+                old
+            }
+        previous?.close()
+        val created = clientFactory(src, dst)
+        val shouldDiscard =
+            synchronized(stateLock) {
+                if (closed) {
+                    true
+                } else {
+                    client = created
+                    direction = src to dst
+                    false
+                }
+            }
+        if (shouldDiscard) {
+            created.close()
+            throw CancellationException("LocalTranslation closed")
         }
-        return checkNotNull(client)
+        return created
     }
 
     override suspend fun prepare(source: String, target: String, cellularAllowed: Boolean): Unit =
-        mutex.withLock {
+        withClientLock {
             val src = canonicalLanguageTag(source)
             val dst = canonicalLanguageTag(target)
             require(src in mlKitTranslationCodes && dst in mlKitTranslationCodes)
             // A locally installed pair can translate offline without starting the
             // SDK download workflow or waiting for its remote configuration.
-            if (isReady(src, dst)) return@withLock
+            if (isReady(src, dst)) return@withClientLock
             val conditions =
                 DownloadConditions.Builder().apply { if (!cellularAllowed) requireWifi() }.build()
-            client(src, dst).downloadModelIfNeeded(conditions).await()
+            acquireClientLocked(src, dst).downloadModelIfNeeded(conditions).await()
         }
 
     override suspend fun isReady(source: String, target: String): Boolean {
@@ -78,26 +141,39 @@ class LocalTranslation : LanguageTranslation {
         val dst = canonicalLanguageTag(target)
         if (src == dst) return true
         if (src !in mlKitTranslationCodes || dst !in mlKitTranslationCodes) return false
-        val installed =
-            RemoteModelManager.getInstance()
-                .getDownloadedModels(TranslateRemoteModel::class.java)
-                .await()
-                .map { it.language }
-                .toSet()
+        val installed = installedModelsProvider()
         return (src == "en" || src in installed) && (dst == "en" || dst in installed)
     }
 
     override suspend fun translate(text: String, source: String, target: String): String =
-        mutex.withLock {
+        withClientLock {
             // Callers pass complete selected lexical units. The SDK output is
             // preserved intact; no word/phrase dictionary or truncation is used.
             require(text.length <= 65_536)
-            client(source, target).translate(text).await()
+            acquireClientLocked(source, target).translate(text).await()
         }
 
     override fun close() {
-        client?.close()
-        client = null
-        direction = null
+        val toClose =
+            synchronized(stateLock) {
+                closed = true
+                if (!inUse) {
+                    val current = client
+                    client = null
+                    direction = null
+                    current
+                } else {
+                    null
+                }
+            }
+        toClose?.close()
+    }
+
+    private companion object {
+        val defaultClientFactory: (String, String) -> Translator = { src, dst ->
+            Translation.getClient(
+                TranslatorOptions.Builder().setSourceLanguage(src).setTargetLanguage(dst).build()
+            )
+        }
     }
 }

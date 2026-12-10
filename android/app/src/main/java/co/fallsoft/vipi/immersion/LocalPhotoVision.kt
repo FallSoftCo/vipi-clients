@@ -78,15 +78,16 @@ internal object LocalPhotoVision {
             return PhotoVisionDetectResult.Failed
         }
         val app = context.applicationContext
-        val modelFiles =
-            PhotoVisionStore.installedFiles(app) ?: return PhotoVisionDetectResult.Unavailable
+        if (withContext(Dispatchers.IO) { PhotoVisionStore.installedFiles(app) } == null) {
+            return PhotoVisionDetectResult.Unavailable
+        }
         return withContext(Dispatchers.Default) {
             inferenceMutex.withLock {
                 if (bitmap.isRecycled || bitmap.width <= 0 || bitmap.height <= 0) {
                     return@withLock PhotoVisionDetectResult.Failed
                 }
                 val verifiedFiles =
-                    PhotoVisionStore.installedFiles(app)
+                    withContext(Dispatchers.IO) { PhotoVisionStore.installedFiles(app) }
                         ?: return@withLock PhotoVisionDetectResult.Unavailable
                 try {
                     val bundle = loadVocabBundle(app.assets)
@@ -164,12 +165,20 @@ internal object LocalPhotoVision {
         evictScope.launch { evict() }
     }
 
-    private fun closeSessionsLocked() {
+    private fun closeOrtSessionsLocked() {
         runCatching { dfineSession?.close() }
         runCatching { siglip2Session?.close() }
         dfineSession = null
         siglip2Session = null
         loadedModelPaths = null
+    }
+
+    private fun closeSessionsLocked() {
+        closeOrtSessionsLocked()
+        synchronized(vocabLock) {
+            vocabBundle = null
+            loadedSubPacks.clear()
+        }
     }
 
     private fun ensureSessionsLocked(
@@ -187,7 +196,7 @@ internal object LocalPhotoVision {
         ) {
             return Triple(existingEnv, existingDfine, existingSiglip)
         }
-        closeSessionsLocked()
+        closeOrtSessionsLocked()
         val env = existingEnv ?: OrtEnvironment.getEnvironment()
         val opts =
             OrtSession.SessionOptions().apply {
@@ -387,10 +396,16 @@ internal object LocalPhotoVision {
         val inputName =
             session.inputNames.firstOrNull { it == "pixel_values" } ?: session.inputNames.first()
 
-        val batched = runCatching {
-            runSiglip2Tensor(env, session, inputName, batchFloats, count, dim)
-        }
-            .getOrNull()
+        val batched =
+            try {
+                runSiglip2Tensor(env, session, inputName, batchFloats, count, dim)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Only fall back to single-crop execution on runtime Exceptions; let
+                // OutOfMemoryError propagate directly to the outer OOM recovery handler.
+                null
+            }
         if (batched != null && batched.size == count) return batched
         if (count == 1) return batched
 

@@ -23,13 +23,18 @@ internal class IntroducedWords(private val vault: MessageVault?) : AutoCloseable
         transientPlans.putIfAbsent(key, value)
     }
 
-    private val indexKey = vault?.transaction {
-        vault.get("word-index", "key-v1")
-            ?: ByteArray(32).also {
-                SecureRandom().nextBytes(it)
-                vault.put("word-index", "key-v1", it)
-            }
+    private val indexKeyLazy = lazy {
+        vault?.transaction {
+            vault.get("word-index", "key-v1")
+                ?: ByteArray(32).also {
+                    SecureRandom().nextBytes(it)
+                    vault.put("word-index", "key-v1", it)
+                }
+        }
     }
+    private val indexKey: ByteArray?
+        get() = indexKeyLazy.value
+
     val progression: Mutex = if (vault == null) Mutex() else accountMutex(vault.account.toString())
 
     fun reference(source: String, target: String, key: String): String =
@@ -113,7 +118,7 @@ internal class IntroducedWords(private val vault: MessageVault?) : AutoCloseable
     override fun close() {
         transient.clear()
         transientPlans.clear()
-        indexKey?.fill(0)
+        if (indexKeyLazy.isInitialized()) indexKeyLazy.value?.fill(0)
     }
 
     companion object {

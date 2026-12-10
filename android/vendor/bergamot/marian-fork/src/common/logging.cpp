@@ -109,6 +109,7 @@ std::vector<Logger> createLoggers(const marian::Config* config) {
   return loggers;
 }
 
+#ifndef __ANDROID__
 static void unhandledException() {
   if(std::current_exception()) {
     try {
@@ -122,8 +123,10 @@ static void unhandledException() {
     std::abort();
   }
 }
+#endif
 
 static void setErrorHandlers() {
+#ifndef __ANDROID__
   // call stack for unhandled exceptions
   std::set_terminate(unhandledException);
 #ifdef __unix__
@@ -135,6 +138,7 @@ static void setErrorHandlers() {
   sigaction(SIGSEGV, &sa, NULL);
   sa.sa_sigaction = [](int /*signal*/, siginfo_t*, void*) { ABORT("Floating-point exception"); };
   sigaction(SIGFPE, &sa, NULL);
+#endif
 #endif
 }
 

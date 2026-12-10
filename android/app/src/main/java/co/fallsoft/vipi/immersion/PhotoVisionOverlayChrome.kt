@@ -19,6 +19,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.AutoAwesome
 import androidx.compose.material.icons.outlined.CheckCircle
 import androidx.compose.material.icons.outlined.Close
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -30,7 +31,13 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -228,15 +235,82 @@ internal fun PhotoVisionDownloadPromptCard(
     }
 }
 
+/**
+ * Enforces Wi-Fi-first consent for the ~76 MB photo vision pack download. On Wi-Fi, starts
+ * immediately with `allowCellular = false` (aborting if Wi-Fi drops); on metered/cellular or
+ * offline networks, prompts explicitly before permitting mobile-data usage.
+ */
+@Composable
+internal fun rememberPhotoVisionDownloadRequester(): () -> Unit {
+    val app = LocalContext.current.applicationContext
+    var pendingOffline by remember { mutableStateOf<Boolean?>(null) }
+    val dialogOffline = pendingOffline
+    if (dialogOffline != null) {
+        val label =
+            "${stringResource(R.string.photo_vision_settings_title)} (~${PhotoVisionStore.APPROXIMATE_MEGABYTES} MB)"
+        AlertDialog(
+            onDismissRequest = { pendingOffline = null },
+            title = { Text(stringResource(R.string.download_languages_prompt_title, label)) },
+            text = {
+                Text(
+                    stringResource(
+                        if (dialogOffline) R.string.download_languages_prompt_offline
+                        else R.string.download_languages_prompt_cellular,
+                        label,
+                    )
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        pendingOffline = null
+                        if (dialogOffline) {
+                            val net = currentPackNetwork(app)
+                            if (net.wifi) {
+                                PhotoVisionStore.startDownload(app, allowCellular = false)
+                            } else {
+                                pendingOffline = !net.connected
+                            }
+                        } else {
+                            PhotoVisionStore.startDownload(app, allowCellular = true)
+                        }
+                    }
+                ) {
+                    Text(
+                        stringResource(
+                            if (dialogOffline) R.string.try_again
+                            else R.string.languages_allow_mobile_data
+                        )
+                    )
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingOffline = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+    return {
+        val network = currentPackNetwork(app)
+        if (network.wifi) {
+            PhotoVisionStore.startDownload(app, allowCellular = false)
+        } else {
+            pendingOffline = !network.connected
+        }
+    }
+}
+
 /** On-demand download & removal card shown in Language Downloads alongside Neural Voices. */
 @Composable
 internal fun PhotoVisionSettingsCard() {
     val context = LocalContext.current
     val app = context.applicationContext
     val scope = rememberCoroutineScope()
-    PhotoVisionStore.revision
-    val state = PhotoVisionStore.currentState(app)
+    LaunchedEffect(app) { PhotoVisionStore.refreshInstalledState(app) }
+    val state = PhotoVisionStore.stateFlow.collectAsState().value
     val installed = state is PhotoVisionPackState.Installed
+    val requestDownload = rememberPhotoVisionDownloadRequester()
 
     Surface(
         shape = MaterialTheme.shapes.large,
@@ -301,7 +375,7 @@ internal fun PhotoVisionSettingsCard() {
                 is PhotoVisionPackState.Idle,
                 is PhotoVisionPackState.Failed -> {
                     Button(
-                        onClick = { PhotoVisionStore.startDownload(app, allowCellular = true) },
+                        onClick = requestDownload,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
                         Text(

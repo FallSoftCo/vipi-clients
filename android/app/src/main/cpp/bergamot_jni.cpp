@@ -13,7 +13,9 @@
 #include <vector>
 
 #if defined(VIPI_BERGAMOT_ENABLED)
+#if !defined(__ANDROID__)
 #include <signal.h>
+#endif
 
 #include "common/logging.h"
 #include "sentencepiece/src/sentencepiece_trainer.h"
@@ -71,17 +73,20 @@ marian::bergamot::BlockingService& ensureServiceLocked() {
     if (!gService) {
         marian::setThrowExceptionOnAbort(true);
 
-        // Marian's createLoggers() installs process-wide SIGSEGV/SIGFPE/terminate
-        // handlers; preserve Android ART's handlers across initialization.
+        marian::bergamot::BlockingService::Config config;
+        config.cacheSize = 0;
+        config.logger.level = "off";
+#if defined(__ANDROID__)
+        // Vendored Marian's setErrorHandlers() is guarded with #ifndef __ANDROID__ so
+        // BlockingService construction never clobbers ART's SIGSEGV/SIGFPE/terminate handlers.
+        gService = std::make_unique<marian::bergamot::BlockingService>(config);
+#else
         const std::terminate_handler savedTerminate = std::get_terminate();
         struct sigaction savedSegv{};
         struct sigaction savedFpe{};
         const bool hasSegv = (sigaction(SIGSEGV, nullptr, &savedSegv) == 0);
         const bool hasFpe = (sigaction(SIGFPE, nullptr, &savedFpe) == 0);
 
-        marian::bergamot::BlockingService::Config config;
-        config.cacheSize = 0;
-        config.logger.level = "off";
         try {
             gService = std::make_unique<marian::bergamot::BlockingService>(config);
         } catch (...) {
@@ -98,6 +103,7 @@ marian::bergamot::BlockingService& ensureServiceLocked() {
             sigaction(SIGSEGV, &savedSegv, nullptr);
         if (hasFpe)
             sigaction(SIGFPE, &savedFpe, nullptr);
+#endif
     }
     return *gService;
 }
@@ -136,13 +142,16 @@ extern "C" JNIEXPORT jlong JNICALL Java_co_fallsoft_vipi_immersion_BergamotNativ
     env->ReleaseStringUTFChars(configYaml, rawConfig);
 
     try {
+        auto slot = std::make_shared<ModelSlot>();
         {
+            // Serialize TranslationModel creation with gService lifecycle so global spdlog
+            // loggers cannot be torn down concurrently by gService.reset().
             std::lock_guard<std::mutex> serviceLock(gServiceMutex);
             (void)ensureServiceLocked();
+            auto options = marian::bergamot::parseOptionsFromString(yaml, /*validate=*/false);
+            slot->model =
+                std::make_shared<marian::bergamot::TranslationModel>(options, /*replicas=*/1);
         }
-        auto options = marian::bergamot::parseOptionsFromString(yaml, /*validate=*/false);
-        auto slot = std::make_shared<ModelSlot>();
-        slot->model = std::make_shared<marian::bergamot::TranslationModel>(options, /*replicas=*/1);
 
         std::lock_guard<std::mutex> lock(gRegistryMutex);
         const jlong handle = gNextHandle++;
@@ -212,6 +221,9 @@ Java_co_fallsoft_vipi_immersion_BergamotNative_nativeTranslate(JNIEnv* env, jcla
         std::string translated;
         {
             std::lock_guard<std::mutex> serviceLock(gServiceMutex);
+            // Move slot inside the gServiceMutex scope so if nativeDestroyModel erased it from
+            // gModels concurrently, TranslationModel destruction still runs under gServiceMutex.
+            std::shared_ptr<ModelSlot> localSlot = std::move(slot);
             auto& service = ensureServiceLocked();
             std::vector<std::string> sources;
             sources.push_back(std::move(input));
@@ -224,16 +236,19 @@ Java_co_fallsoft_vipi_immersion_BergamotNative_nativeTranslate(JNIEnv* env, jcla
 
             try {
                 auto responses =
-                    service.translateMultiple(slot->model, std::move(sources), optionsList);
+                    service.translateMultiple(localSlot->model, std::move(sources), optionsList);
                 if (!responses.empty()) {
                     translated = responses[0].getTranslatedText();
                 }
             } catch (...) {
                 // Drain leftover queued batches and reset the singleton BlockingService so a
-                // failed request cannot pin slot->model or leave dangling response callbacks in
-                // aggregateQueue_.
-                marian::bergamot::Batch discard;
-                while (slot->model->generateBatch(discard) > 0) {
+                // failed request cannot pin localSlot->model or leave dangling response callbacks
+                // in aggregateQueue_.
+                try {
+                    marian::bergamot::Batch discard;
+                    while (localSlot->model->generateBatch(discard) > 0) {
+                    }
+                } catch (...) {
                 }
                 gService.reset();
                 throw;
@@ -289,8 +304,12 @@ extern "C" JNIEXPORT void JNICALL Java_co_fallsoft_vipi_immersion_BergamotNative
                 gModels.erase(it);
             }
         }
-        // Destroy model outside registry lock; in-flight translations hold their own shared_ptr.
-        doomed.reset();
+        // Destroy model under gServiceMutex (outside registry lock) so TranslationModel
+        // teardown cannot race with gService.reset() tearing down global spdlog loggers.
+        if (doomed) {
+            std::lock_guard<std::mutex> serviceLock(gServiceMutex);
+            doomed.reset();
+        }
     } catch (const std::exception& e) {
         throwJavaException(env, "java/lang/RuntimeException", e.what());
     } catch (...) {

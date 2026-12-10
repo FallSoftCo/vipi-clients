@@ -136,8 +136,9 @@ internal object PhotoTagImmersion {
                         safeTranslate(tag.label, sourceLang, targetLanguage)
                     val (knownText, knownTranslated) =
                         safeTranslate(tag.label, sourceLang, knownLanguage)
+                    val speakLanguage = if (targetTranslated) targetLanguage else sourceLang
                     val reading = runCatching {
-                        readingProvider(targetText, targetLanguage)
+                        readingProvider(targetText, speakLanguage)
                     }
                         .getOrNull()
                     val readingText =

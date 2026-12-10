@@ -1,3 +1,5 @@
+import java.security.MessageDigest
+
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
@@ -107,8 +109,8 @@ android {
         applicationId = "co.fallsoft.vipi"
         minSdk = 29
         targetSdk = 36
-        versionCode = 49
-        versionName = "1.0.48"
+        versionCode = 50
+        versionName = "1.0.49"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
         externalNativeBuild { cmake { arguments += "-DANDROID_STL=c++_static" } }
         buildConfigField("boolean", "GROUPS_QUALIFICATION", "false")
@@ -291,11 +293,31 @@ val verifyBergamotAssetPacks =
                     for (fileSpec in files) {
                         val fileName = fileSpec["name"].toString()
                         val expectedBytes = (fileSpec["decompressed_bytes"] as Number).toLong()
+                        val expectedSha256 =
+                            fileSpec["decompressed_sha256"].toString().trim().lowercase()
+                        require(expectedSha256.length == 64) {
+                            "Invalid manifest SHA-256 for Bergamot PAD file $code/$dirKey/$fileName"
+                        }
                         val target = packAssets.resolve("$dirKey/$fileName")
                         check(target.isFile && target.length() == expectedBytes) {
                             "Missing or incomplete Bergamot PAD file ${target.path} " +
                                 "(expected $expectedBytes bytes). Run " +
                                 "scripts/fetch-bergamot-packs.py --fetch --languages $code first."
+                        }
+                        val digest = MessageDigest.getInstance("SHA-256")
+                        target.inputStream().use { input ->
+                            val buffer = ByteArray(64 * 1024)
+                            while (true) {
+                                val read = input.read(buffer)
+                                if (read <= 0) break
+                                digest.update(buffer, 0, read)
+                            }
+                        }
+                        val actualSha256 = digest.digest().joinToString("") { "%02x".format(it) }
+                        check(actualSha256 == expectedSha256) {
+                            "Corrupt Bergamot PAD file ${target.path}: SHA-256 mismatch " +
+                                "(expected $expectedSha256, actual $actualSha256). Re-run " +
+                                "scripts/fetch-bergamot-packs.py --fetch --languages $code."
                         }
                     }
                 }

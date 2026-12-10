@@ -1,39 +1,30 @@
 package co.fallsoft.vipi.immersion
 
 import android.content.Context
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateMapOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.readings.FullMessageReading
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
 import co.fallsoft.vipi.readings.FullMessageReadings
-import java.io.IOException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.TimeoutCancellationException
 import kotlinx.coroutines.async
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeout
-import kotlinx.coroutines.yield
 
 /**
  * Session-owned single-flight local translation owner for one `(source, target, mode)` triple.
- * Threading: shared maps and bounded LRU cache synchronize under [lock]; local ML Kit execution
- * serializes under [modelExecution] on `Dispatchers.Default`, and encrypted store I/O runs on
- * `Dispatchers.IO`. Closing cancels all in-flight tasks without mutating authenticated message
- * records.
+ * Threading: shared maps and bounded LRU cache synchronize briefly under [lock] (never across disk
+ * I/O); local model execution serializes under [modelExecution] on `Dispatchers.Default`; encrypted
+ * store I/O runs on `Dispatchers.IO`; Compose snapshot state publishes exclusively on
+ * [mainDispatcher]. Closing cancels all in-flight tasks without mutating authenticated records.
  */
 internal class ConversationTranslation(
     context: Context,
@@ -50,200 +41,71 @@ internal class ConversationTranslation(
     val mode: ImmersionMode = ImmersionMode.NEW_WORD,
     internal val romanizedNormalizer: RomanizedNormalizer? =
         RomanizedNormalizer.shared(context.applicationContext),
+    mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
 ) : AutoCloseable {
     internal val lock = Any()
     internal val readingPolicy = FullMessageReadings.policy(target)
     internal val vocabulary = store?.vocabulary() ?: IntroducedWords(null)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     internal val modelExecution = Mutex()
-    private val durablePending = linkedMapOf<String, () -> String?>()
-    private var durableJob: Job? = null
-    private var durableGeneration = 0L
-    private var durableInFlight: String? = null
-    internal val durableActive: Boolean
-        get() =
-            synchronized(lock) { durableJob?.let { !it.isCompleted && !it.isCancelled } == true }
-
-    internal val pendingDurableCount: Int
-        get() = synchronized(lock) { durablePending.size }
-
-    internal val activeTaskCount: Int
-        get() = synchronized(lock) { tasks.size }
+    internal val uiState = ConversationTranslationUiState(lock, mainDispatcher)
 
     private val tasks = mutableMapOf<String, Deferred<FullMessageTranslation>>()
     private val completed = linkedMapOf<String, FullMessageTranslation>()
     private val inputLanguageOverrides = mutableMapOf<String, String?>()
+    private val hydratingOverrides = mutableSetOf<String>()
     private var completedBytes = 0L
+    private val visibleByMessage = mutableMapOf<String, Int>()
+    private val keyToOverrideKey = mutableMapOf<String, String>()
+    private val foreground = mutableMapOf<String, Int>()
+    internal var closed = false
 
-    private fun retainedBytes(value: FullMessageTranslation): Long =
-        256L +
-            2L *
-                (value.original.length.toLong() +
-                    value.practiceText.length +
-                    value.meaningText.length +
-                    (value.practiceReading?.length ?: 0) +
-                    (value.readingPolicy?.length ?: 0) +
-                    (value.readingStatus?.name?.length ?: 0) +
-                    (value.readingFailure?.name?.length ?: 0) +
-                    value.inputLanguage.length +
-                    value.practiceLanguage.length +
-                    value.meaningLanguage.length) +
-            (value.words?.sumOf {
-                96L + 2L * (it.source.length + it.target.length + (it.reading?.length ?: 0))
-            } ?: 0L)
+    private val queues =
+        ConversationTranslationQueues(
+            lock = lock,
+            scope = scope,
+            uiState = uiState,
+            isClosed = { closed },
+            hasForegroundRequests = { synchronized(lock) { foreground.isNotEmpty() } },
+            resolveBackground = { id, text ->
+                resolveObserved(id, text, retry = false, foregroundRequest = false)
+            },
+        )
+
+    data class SavedMessage(val id: String, val text: String)
+
+    internal val durableActive: Boolean
+        get() = queues.durableActive
+
+    internal val pendingDurableCount: Int
+        get() = queues.pendingDurableCount
+
+    internal val activeTaskCount: Int
+        get() = synchronized(lock) { tasks.size }
 
     val cachedBytes: Long
         get() = synchronized(lock) { completedBytes }
 
-    val states = mutableStateMapOf<String, MessageTranslationState>()
-    internal var closed = false
-    private val stateOrder = linkedSetOf<String>()
-    private val visible = mutableMapOf<String, Int>()
-    private val foreground = mutableMapOf<String, Int>()
-    private var replayJob: Job? = null
-    private var replayRevision = 0L
-    private var replayGeneration = 0L
-    private var replaySource: (() -> Sequence<SavedMessage>)? = null
-
-    data class SavedMessage(val id: String, val text: String)
-
     val replayActive: Boolean
-        get() = synchronized(lock) { replayJob?.let { !it.isCompleted && !it.isCancelled } == true }
+        get() = queues.replayActive
 
-    var replayFailure by mutableStateOf<String?>(null)
-        private set
+    val states
+        get() = uiState.states
 
-    private fun observed(key: String) = (visible[key] ?: 0) > 0 || (foreground[key] ?: 0) > 0
+    val replayFailure: String?
+        get() = uiState.replayFailure
 
-    private fun trimStates() {
-        // READY values outside the128-entry cache survive only while actually
-        // observed. Failure metadata stays bounded separately and contains no
-        // translated paragraph; a visible failed row keeps its retry state.
-        for (key in
-            stateOrder.filter {
-                !observed(it) && it !in tasks && it !in completed && states[it]?.value != null
-            }) {
-            states.remove(key)
-            stateOrder.remove(key)
-        }
-        val failures = stateOrder.filter {
-            !observed(it) && it !in tasks && states[it]?.phase == MessageTranslationPhase.FAILED
-        }
-        for (key in failures.take((failures.size - 128).coerceAtLeast(0))) {
-            states.remove(key)
-            stateOrder.remove(key)
-        }
-    }
+    val preparationFailed: Boolean
+        get() = uiState.preparationFailed
 
-    private fun recordState(key: String, state: MessageTranslationState) {
-        states[key] = state
-        stateOrder.remove(key)
-        stateOrder.add(key)
-    }
+    val modelRevision: Int
+        get() = uiState.modelRevision
 
-    internal fun publish(key: String, state: MessageTranslationState) =
-        synchronized(lock) {
-            if (!closed && (observed(key) || states.containsKey(key))) recordState(key, state)
-        }
+    val missingInputLanguages: Set<String>
+        get() = uiState.missingInputLanguages
 
-    fun retain(id: String, text: String) =
-        synchronized(lock) {
-            val key = key(id, text)
-            if (closed) return@synchronized
-            visible[key] = (visible[key] ?: 0) + 1
-            completed[key]?.let {
-                recordState(key, MessageTranslationState(MessageTranslationPhase.READY, it))
-            }
-        }
-
-    fun release(id: String, text: String) =
-        synchronized(lock) {
-            val key = key(id, text)
-            if ((visible[key] ?: 0) <= 1) visible.remove(key)
-            else visible[key] = visible.getValue(key) - 1
-            trimStates()
-        }
-
-    /**
-     * Disk-backed warming: one old record in flight, no eager per-history coroutine queue.
-     * Visible/live requests preempt the next old record. A restarted scan replaces its iterator
-     * after the current record finishes.
-     */
-    fun replaySaved(source: () -> Sequence<SavedMessage>) {
-        val job =
-            synchronized(lock) {
-                if (closed) return
-                replaySource = source
-                replayRevision++
-                replayFailure = null
-                if (replayJob?.let { !it.isCompleted && !it.isCancelled } == true) return
-                val generation = ++replayGeneration
-                scope
-                    .launch(start = CoroutineStart.LAZY) {
-                        try {
-                            while (true) {
-                                val (revision, input) =
-                                    synchronized(lock) {
-                                        replayRevision to requireNotNull(replaySource)
-                                    }
-                                val iterator = input().iterator()
-                                while (true) {
-                                    currentCoroutineContext().ensureActive()
-                                    if (synchronized(lock) { revision != replayRevision }) break
-                                    if (!iterator.hasNext()) break
-                                    val message = iterator.next()
-                                    while (synchronized(lock) { foreground.isNotEmpty() }) delay(10)
-                                    try {
-                                        resolveObserved(
-                                            message.id,
-                                            message.text,
-                                            retry = false,
-                                            foregroundRequest = false,
-                                        )
-                                    } catch (cancelled: CancellationException) {
-                                        throw cancelled
-                                    } catch (_: Exception) {
-                                        /* A visible request exposes its own failure/retry state. */
-                                    }
-                                    yield()
-                                }
-                                val finished =
-                                    synchronized(lock) {
-                                        if (revision == replayRevision) {
-                                            replayJob = null
-                                            true
-                                        } else false
-                                    }
-                                if (finished) return@launch
-                            }
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (failure: Exception) {
-                            synchronized(lock) {
-                                if (!closed) replayFailure = failure.javaClass.simpleName
-                            }
-                        } finally {
-                            synchronized(lock) {
-                                if (generation == replayGeneration) replayJob = null
-                            }
-                        }
-                    }
-                    .also { replayJob = it }
-            }
-        job.start()
-    }
-
-    var preparationFailed by mutableStateOf(false)
-        internal set
-
-    var modelRevision by mutableStateOf(0)
-        private set
-
-    var missingInputLanguages by mutableStateOf<Set<String>>(emptySet())
-        internal set
-
-    var overrideRevision by mutableStateOf(0)
-        private set
+    val overrideRevision: Int
+        get() = uiState.overrideRevision
 
     init {
         require(cacheByteLimit > 0)
@@ -251,27 +113,221 @@ internal class ConversationTranslation(
         refreshAvailability()
     }
 
+    private fun observedLocked(key: String): Boolean {
+        val oKey = keyToOverrideKey[key]
+        return (oKey != null && (visibleByMessage[oKey] ?: 0) > 0) || (foreground[key] ?: 0) > 0
+    }
+
+    private fun trimStatesLocked() {
+        val removed = uiState.trimStatesLocked(tasks.keys, completed.keys, ::observedLocked)
+        for (key in removed) {
+            if (key !in tasks && key !in completed && key !in foreground) {
+                keyToOverrideKey.remove(key)
+            }
+        }
+    }
+
+    internal fun publish(key: String, state: MessageTranslationState) {
+        val syncNow =
+            synchronized(lock) {
+                if (!closed && (observedLocked(key) || uiState.hasStateLocked(key))) {
+                    uiState.recordStateLocked(key, state)
+                    uiState.scheduleSyncLocked()
+                } else {
+                    false
+                }
+            }
+        if (syncNow) uiState.applyPendingUiUpdates()
+    }
+
+    internal suspend fun recordMissingLanguages(input: String, out: String) {
+        synchronized(lock) {
+            if (closed) return
+            uiState.addMissingInputLanguagesLocked(
+                input,
+                out,
+                markPreparationFailed = (input == source),
+            )
+        }
+        uiState.flushOnMain()
+    }
+
+    internal fun completeTaskSuccess(key: String, value: FullMessageTranslation) {
+        synchronized(lock) {
+            if (closed) throw CancellationException("Translation owner closed")
+            completed.remove(key)?.let { completedBytes -= retainedTranslationBytes(it) }
+            completed[key] = value
+            completedBytes += retainedTranslationBytes(value)
+            while (completed.size > 128 || completedBytes > cacheByteLimit) {
+                val evictedKey = completed.keys.first()
+                completed.remove(evictedKey)?.let { completedBytes -= retainedTranslationBytes(it) }
+            }
+            if (observedLocked(key) || uiState.hasStateLocked(key)) {
+                uiState.recordStateLocked(
+                    key,
+                    MessageTranslationState(MessageTranslationPhase.READY, value),
+                )
+            }
+            trimStatesLocked()
+        }
+    }
+
+    internal fun recordTaskFailure(key: String, failureName: String) {
+        synchronized(lock) {
+            if (!closed && (observedLocked(key) || uiState.hasStateLocked(key))) {
+                uiState.recordStateLocked(
+                    key,
+                    MessageTranslationState(MessageTranslationPhase.FAILED, failure = failureName),
+                )
+            }
+        }
+    }
+
+    internal fun finishTask(key: String) {
+        synchronized(lock) {
+            tasks.remove(key)
+            trimStatesLocked()
+        }
+    }
+
+    fun retain(id: String, text: String) {
+        val oKey = overrideKey(id, text)
+        val override = inputLanguageOverride(id, text)
+        val key = FullMessageTranslation.key(id, text, source, target, mode, override)
+        val syncNow =
+            synchronized(lock) {
+                if (closed) return
+                visibleByMessage[oKey] = (visibleByMessage[oKey] ?: 0) + 1
+                keyToOverrideKey[key] = oKey
+                completed[key]?.let {
+                    uiState.recordStateLocked(
+                        key,
+                        MessageTranslationState(MessageTranslationPhase.READY, it),
+                    )
+                    uiState.scheduleSyncLocked()
+                } ?: false
+            }
+        if (syncNow) uiState.applyPendingUiUpdates()
+    }
+
+    fun release(id: String, text: String) {
+        val oKey = overrideKey(id, text)
+        val syncNow =
+            synchronized(lock) {
+                if ((visibleByMessage[oKey] ?: 0) <= 1) visibleByMessage.remove(oKey)
+                else visibleByMessage[oKey] = visibleByMessage.getValue(oKey) - 1
+                trimStatesLocked()
+                uiState.scheduleSyncLocked()
+            }
+        if (syncNow) uiState.applyPendingUiUpdates()
+    }
+
+    /**
+     * Disk-backed warming: one old record in flight, no eager per-history coroutine queue.
+     * Visible/live requests preempt the next old record. A restarted scan replaces its iterator
+     * after the current record finishes.
+     */
+    fun replaySaved(source: () -> Sequence<SavedMessage>) = queues.replaySaved(source)
+
+    /**
+     * Catch-up retains opaque committed IDs and weak journal loaders, never one text-bearing
+     * coroutine per inbox item. At most one durable record is loaded here; visible/manual requests
+     * run before the next queued record.
+     */
+    fun enqueueStored(id: String, load: () -> String?) = queues.enqueueStored(id, load)
+
     private fun overrideKey(id: String, text: String) =
         FullMessageTranslation.overrideKey(id, text, source, target)
 
+    /**
+     * Non-blocking override lookup safe for Main/Compose composition. Never performs synchronous
+     * encrypted disk I/O: on a cache miss when [store] is present, kicks off asynchronous
+     * `Dispatchers.IO` hydration and returns `null` until hydrated.
+     */
     fun inputLanguageOverride(id: String, text: String): String? {
+        val oKey = overrideKey(id, text)
+        var shouldHydrate = false
+        synchronized(lock) {
+            if (inputLanguageOverrides.containsKey(oKey)) return inputLanguageOverrides[oKey]
+            if (store != null && !closed && hydratingOverrides.add(oKey)) {
+                shouldHydrate = true
+            }
+        }
+        if (shouldHydrate) {
+            scope.launch(Dispatchers.IO) { hydrateInputLanguageOverride(id, text, oKey) }
+        }
+        return null
+    }
+
+    private suspend fun hydrateInputLanguageOverride(id: String, text: String, oKey: String) {
+        val persisted =
+            try {
+                store?.inputLanguage(oKey)?.takeIf { code -> code == source || code == target }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                null
+            }
+        val changed =
+            synchronized(lock) {
+                hydratingOverrides.remove(oKey)
+                if (closed || inputLanguageOverrides.containsKey(oKey)) {
+                    false
+                } else {
+                    inputLanguageOverrides[oKey] = persisted
+                    if (persisted != null) {
+                        val key =
+                            FullMessageTranslation.key(id, text, source, target, mode, persisted)
+                        keyToOverrideKey[key] = oKey
+                        if ((visibleByMessage[oKey] ?: 0) > 0) {
+                            completed[key]?.let {
+                                uiState.recordStateLocked(
+                                    key,
+                                    MessageTranslationState(MessageTranslationPhase.READY, it),
+                                )
+                            }
+                        }
+                        uiState.bumpOverrideRevisionLocked()
+                        true
+                    } else false
+                }
+            }
+        if (changed) uiState.flushOnMain()
+    }
+
+    private suspend fun resolveInputLanguageOverride(id: String, text: String): String? {
         val oKey = overrideKey(id, text)
         synchronized(lock) {
             if (inputLanguageOverrides.containsKey(oKey)) return inputLanguageOverrides[oKey]
         }
-        val persisted = store?.let {
-            try {
-                it.inputLanguage(oKey)?.takeIf { code -> code == source || code == target }
-            } catch (_: Exception) {
-                null
+        val persisted = store?.let { vaultStore ->
+            withContext(Dispatchers.IO) {
+                try {
+                    vaultStore.inputLanguage(oKey)?.takeIf { code ->
+                        code == source || code == target
+                    }
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    null
+                }
             }
         }
-        synchronized(lock) {
-            if (!inputLanguageOverrides.containsKey(oKey)) {
-                inputLanguageOverrides[oKey] = persisted
+        var shouldFlush = false
+        val resolved =
+            synchronized(lock) {
+                hydratingOverrides.remove(oKey)
+                if (!inputLanguageOverrides.containsKey(oKey)) {
+                    inputLanguageOverrides[oKey] = persisted
+                    if (persisted != null && !closed) {
+                        uiState.bumpOverrideRevisionLocked()
+                        shouldFlush = true
+                    }
+                }
+                inputLanguageOverrides[oKey]
             }
-            return inputLanguageOverrides[oKey]
-        }
+        if (shouldFlush) uiState.flushOnMain()
+        return resolved
     }
 
     fun key(id: String, text: String) =
@@ -279,11 +335,11 @@ internal class ConversationTranslation(
 
     fun toggleInputLanguage(id: String, text: String) {
         val currentOverride = inputLanguageOverride(id, text)
-        val currentKey = key(id, text)
+        val currentKey = FullMessageTranslation.key(id, text, source, target, mode, currentOverride)
         val next =
             synchronized(lock) {
                 if (closed) return
-                val existing = completed[currentKey] ?: states[currentKey]?.value
+                val existing = completed[currentKey] ?: uiState.shadowStateLocked(currentKey)?.value
                 val current = currentOverride ?: existing?.inputLanguage ?: source
                 if (current == source) target else source
             }
@@ -294,12 +350,18 @@ internal class ConversationTranslation(
         require(language == null || language == source || language == target)
         val oKey = overrideKey(id, text)
         val oldKey = key(id, text)
-        synchronized(lock) {
-            if (closed) return
-            inputLanguageOverrides[oKey] = language
-            tasks.remove(oldKey)?.cancel()
-            overrideRevision++
-        }
+        val newKey = FullMessageTranslation.key(id, text, source, target, mode, language)
+        val syncNow =
+            synchronized(lock) {
+                if (closed) return
+                inputLanguageOverrides[oKey] = language
+                hydratingOverrides.remove(oKey)
+                keyToOverrideKey[newKey] = oKey
+                tasks.remove(oldKey)?.cancel()
+                uiState.bumpOverrideRevisionLocked()
+                uiState.scheduleSyncLocked()
+            }
+        if (syncNow) uiState.applyPendingUiUpdates()
         scope.launch {
             try {
                 withContext(Dispatchers.IO) { store?.saveInputLanguage(oKey, language) }
@@ -317,109 +379,46 @@ internal class ConversationTranslation(
         val key = key(id, text)
         val state = states[key]
         if (state?.value != null) return state
-        // A canceled/disposed observer does not cancel the account-owned model
-        // task. Its genuine cached completion remains observable without adding
-        // every replayed paragraph to Compose state.
         return synchronized(lock) {
             completed[key]?.let { MessageTranslationState(MessageTranslationPhase.READY, it) }
         } ?: state
     }
 
     fun onModelsDownloaded() {
-        synchronized(lock) {
-            if (closed) return
-            val staleFailures =
-                states.entries
-                    .filter { it.value.phase == MessageTranslationPhase.FAILED }
-                    .map { it.key }
-            staleFailures.forEach { states.remove(it) }
-        }
-        preparationFailed = false
-        missingInputLanguages = emptySet()
-        modelRevision++
+        val syncNow =
+            synchronized(lock) {
+                if (closed) return
+                uiState.removeFailedStatesLocked()
+                uiState.markModelsDownloadedLocked()
+                uiState.scheduleSyncLocked()
+            }
+        if (syncNow) uiState.applyPendingUiUpdates()
     }
 
     fun refreshAvailability() {
         scope.launch {
             try {
                 val ready = withTimeout(8_000) { translator.isReady(source, target) }
-                if (ready) {
-                    onModelsDownloaded()
-                } else {
-                    preparationFailed = true
+                synchronized(lock) {
+                    if (closed) return@launch
+                    if (ready) {
+                        uiState.removeFailedStatesLocked()
+                        uiState.markModelsDownloadedLocked()
+                    } else {
+                        uiState.setPreparationFailedLocked(true)
+                    }
                 }
+                uiState.flushOnMain()
             } catch (_: TimeoutCancellationException) {
-                preparationFailed = true
+                synchronized(lock) { if (!closed) uiState.setPreparationFailedLocked(true) }
+                uiState.flushOnMain()
             } catch (cancelled: CancellationException) {
                 throw cancelled
             } catch (_: Exception) {
-                preparationFailed = true
+                synchronized(lock) { if (!closed) uiState.setPreparationFailedLocked(true) }
+                uiState.flushOnMain()
             }
         }
-    }
-
-    /**
-     * Catch-up retains opaque committed IDs and weak journal loaders, never one text-bearing
-     * coroutine per inbox item. At most one durable record is loaded here; visible/manual requests
-     * run before the next queued record.
-     */
-    fun enqueueStored(id: String, load: () -> String?) {
-        val job =
-            synchronized(lock) {
-                if (closed || id == durableInFlight || id in durablePending) return
-                durablePending[id] = load
-                if (durableJob?.let { !it.isCompleted && !it.isCancelled } == true) return
-                val generation = ++durableGeneration
-                scope
-                    .launch(start = CoroutineStart.LAZY) {
-                        try {
-                            while (true) {
-                                currentCoroutineContext().ensureActive()
-                                while (synchronized(lock) { foreground.isNotEmpty() }) delay(10)
-                                val next =
-                                    synchronized(lock) {
-                                        durablePending.entries.firstOrNull()?.let { (id, loader) ->
-                                            durablePending.remove(id)
-                                            durableInFlight = id
-                                            id to loader
-                                        }
-                                            ?: run {
-                                                durableJob = null
-                                                null
-                                            }
-                                    } ?: break
-                                try {
-                                    val text = withContext(Dispatchers.IO) { next.second() }
-                                    if (text != null)
-                                        resolveObserved(
-                                            next.first,
-                                            text,
-                                            retry = false,
-                                            foregroundRequest = false,
-                                        )
-                                } catch (cancelled: CancellationException) {
-                                    throw cancelled
-                                } catch (_: Exception) {
-                                    /* Existing visible state exposes retry; no auto replay. */
-                                } finally {
-                                    synchronized(lock) {
-                                        if (generation == durableGeneration) durableInFlight = null
-                                    }
-                                }
-                                yield()
-                            }
-                        } finally {
-                            synchronized(lock) {
-                                if (generation == durableGeneration) {
-                                    durableJob = null
-                                    durableInFlight = null
-                                }
-                            }
-                        }
-                    }
-                    .also { durableJob = it }
-            }
-        job.start()
     }
 
     fun enqueue(id: String, text: String, retry: Boolean = false) {
@@ -437,23 +436,32 @@ internal class ConversationTranslation(
     suspend fun resolve(id: String, text: String, retry: Boolean = false): FullMessageTranslation =
         resolveObserved(id, text, retry, foregroundRequest = true)
 
-    private suspend fun resolveObserved(
+    internal suspend fun resolveObserved(
         id: String,
         text: String,
         retry: Boolean,
         foregroundRequest: Boolean,
     ): FullMessageTranslation {
-        val key = key(id, text)
-        if (foregroundRequest) synchronized(lock) { foreground[key] = (foreground[key] ?: 0) + 1 }
+        val inputOverride = resolveInputLanguageOverride(id, text)
+        val oKey = overrideKey(id, text)
+        val key = FullMessageTranslation.key(id, text, source, target, mode, inputOverride)
+        if (foregroundRequest) {
+            synchronized(lock) {
+                keyToOverrideKey[key] = oKey
+                foreground[key] = (foreground[key] ?: 0) + 1
+            }
+        }
         try {
-            return resolveTask(id, text, retry)
+            return resolveTask(id, text, retry, inputOverride, oKey, key)
         } finally {
-            if (foregroundRequest)
+            if (foregroundRequest) {
                 synchronized(lock) {
                     if ((foreground[key] ?: 0) <= 1) foreground.remove(key)
                     else foreground[key] = foreground.getValue(key) - 1
-                    trimStates()
+                    trimStatesLocked()
                 }
+                uiState.flushOnMain()
+            }
         }
     }
 
@@ -461,194 +469,119 @@ internal class ConversationTranslation(
         id: String,
         text: String,
         retry: Boolean,
+        inputOverride: String?,
+        oKey: String,
+        key: String,
     ): FullMessageTranslation {
-        val inputOverride = inputLanguageOverride(id, text)
-        val key = FullMessageTranslation.key(id, text, source, target, mode, inputOverride)
-        val planKey = vocabulary.planKey(id, text, source, target, inputOverride)
+        var residentHit: FullMessageTranslation? = null
+        var flushResident = false
         val task =
             synchronized(lock) {
                 if (closed) throw CancellationException("Translation owner closed")
-                val resident = completed[key] ?: states[key]?.value
+                keyToOverrideKey[key] = oKey
+                val resident = completed[key] ?: uiState.shadowStateLocked(key)?.value
                 resident?.let {
                     if (!(retry && it.readingStatus == FullMessageReadingStatus.UNAVAILABLE)) {
-                        if (observed(key))
-                            recordState(
+                        if (observedLocked(key)) {
+                            uiState.recordStateLocked(
                                 key,
                                 MessageTranslationState(MessageTranslationPhase.READY, it),
                             )
-                        return it
+                            flushResident = true
+                        }
+                        residentHit = it
+                        return@synchronized null
                     }
                 }
                 tasks[key]
                     ?: run {
-                        if (!retry && states[key]?.phase == MessageTranslationPhase.FAILED)
+                        if (
+                            !retry &&
+                                uiState.shadowStateLocked(key)?.phase ==
+                                    MessageTranslationPhase.FAILED
+                        ) {
                             throw IllegalStateException("Explicit retry required")
+                        }
                         scope
                             .async(start = CoroutineStart.LAZY) {
-                                try {
-                                    if (resident == null)
-                                        publish(
-                                            key,
-                                            MessageTranslationState(
-                                                MessageTranslationPhase.PREPARING
-                                            ),
-                                        )
-                                    // This is derived cache, never authenticated source.
-                                    // A damaged/old entry is replaced by fresh model output;
-                                    // retry must not loop forever on the same bad cache row.
-                                    val translated =
-                                        if (mode == ImmersionMode.FULL_MESSAGES)
-                                            resolveFullMessage(text, key, resident, inputOverride)
-                                        else
-                                            resolveIncrementalMessage(
-                                                id,
-                                                text,
-                                                key,
-                                                planKey,
-                                                resident,
-                                                inputOverride,
-                                            )
-                                    // Old translation output remains valid when a reading
-                                    // producer changes. Regenerate only this derived face,
-                                    // never the authenticated source or model translation.
-                                    val retryReading =
-                                        retry &&
-                                            translated.readingStatus ==
-                                                FullMessageReadingStatus.UNAVAILABLE
-                                    val value =
-                                        if (
-                                            translated.readingPolicy == readingPolicy &&
-                                                translated.readingStatus != null &&
-                                                !retryReading
-                                        )
-                                            translated
-                                        else {
-                                            if (translated.words != null)
-                                                refreshWordReading(translated)
-                                            else {
-                                                val current = safeReading(translated.practiceText)
-                                                translated.copy(
-                                                    practiceReading = current.text,
-                                                    readingPolicy = readingPolicy,
-                                                    readingStatus = current.status,
-                                                    readingFailure = current.failure,
-                                                )
-                                            }
-                                        }
-                                    currentCoroutineContext().ensureActive()
-                                    withContext(Dispatchers.IO) {
-                                        synchronized(lock) {
-                                            if (closed)
-                                                throw CancellationException(
-                                                    "Translation owner closed"
-                                                )
-                                            if (resident == null || resident != value)
-                                                store?.write(key, value)
-                                            completed.remove(key)?.let {
-                                                completedBytes -= retainedBytes(it)
-                                            }
-                                            completed[key] = value
-                                            completedBytes += retainedBytes(value)
-                                            while (
-                                                completed.size > 128 ||
-                                                    completedBytes > cacheByteLimit
-                                            ) {
-                                                completed.remove(completed.keys.first())?.let {
-                                                    completedBytes -= retainedBytes(it)
-                                                }
-                                            }
-                                            if (observed(key) || states.containsKey(key))
-                                                recordState(
-                                                    key,
-                                                    MessageTranslationState(
-                                                        MessageTranslationPhase.READY,
-                                                        value,
-                                                    ),
-                                                )
-                                            trimStates()
-                                        }
-                                    }
-                                    value
-                                } catch (timeout: TimeoutCancellationException) {
-                                    val failure =
-                                        IOException("Local translation timed out", timeout)
-                                    publish(
-                                        key,
-                                        MessageTranslationState(
-                                            MessageTranslationPhase.FAILED,
-                                            failure = failure.javaClass.simpleName,
-                                        ),
-                                    )
-                                    throw failure
-                                } catch (error: Exception) {
-                                    if (error !is CancellationException)
-                                        synchronized(lock) {
-                                            publish(
-                                                key,
-                                                MessageTranslationState(
-                                                    MessageTranslationPhase.FAILED,
-                                                    failure = error.javaClass.simpleName,
-                                                ),
-                                            )
-                                        }
-                                    throw error
-                                } finally {
-                                    synchronized(lock) {
-                                        tasks.remove(key)
-                                        trimStates()
-                                    }
-                                }
+                                executeTranslationTask(
+                                    id,
+                                    text,
+                                    key,
+                                    retry,
+                                    resident,
+                                    inputOverride,
+                                )
                             }
                             .also { tasks[key] = it }
                     }
             }
-        task.start()
-        return task.await()
+        residentHit?.let {
+            if (flushResident) uiState.flushOnMain()
+            return it
+        }
+        val activeTask = requireNotNull(task)
+        activeTask.start()
+        return activeTask.await()
     }
 
     fun forgetMessages(removedTexts: Map<String, String>) {
         if (removedTexts.isEmpty()) return
-        synchronized(lock) {
-            if (closed) return
-            val candidateKeys = linkedSetOf<String>()
-            for ((id, text) in removedTexts) {
-                durablePending.remove(id)
-                inputLanguageOverrides.remove(overrideKey(id, text))
-                for (inputOverride in listOf(null, source, target)) {
-                    candidateKeys +=
-                        FullMessageTranslation.key(id, text, source, target, mode, inputOverride)
+        val syncNow =
+            synchronized(lock) {
+                if (closed) return
+                val candidateKeys = linkedSetOf<String>()
+                queues.forgetLocked(removedTexts.keys)
+                for ((id, text) in removedTexts) {
+                    val oKey = overrideKey(id, text)
+                    inputLanguageOverrides.remove(oKey)
+                    hydratingOverrides.remove(oKey)
+                    visibleByMessage.remove(oKey)
+                    for (inputOverride in listOf(null, source, target)) {
+                        candidateKeys +=
+                            FullMessageTranslation.key(
+                                id,
+                                text,
+                                source,
+                                target,
+                                mode,
+                                inputOverride,
+                            )
+                    }
                 }
+                for (cacheKey in candidateKeys) {
+                    tasks.remove(cacheKey)?.cancel()
+                    completed.remove(cacheKey)?.let {
+                        completedBytes -= retainedTranslationBytes(it)
+                    }
+                    uiState.removeStateLocked(cacheKey)
+                    foreground.remove(cacheKey)
+                    keyToOverrideKey.remove(cacheKey)
+                }
+                uiState.bumpOverrideRevisionLocked()
+                uiState.scheduleSyncLocked()
             }
-            for (cacheKey in candidateKeys) {
-                tasks.remove(cacheKey)?.cancel()
-                completed.remove(cacheKey)?.let { completedBytes -= retainedBytes(it) }
-                states.remove(cacheKey)
-                stateOrder.remove(cacheKey)
-                visible.remove(cacheKey)
-                foreground.remove(cacheKey)
-            }
-            if (durableInFlight in removedTexts.keys) durableGeneration++
-            overrideRevision++
-        }
+        if (syncNow) uiState.applyPendingUiUpdates()
     }
 
     override fun close() {
-        synchronized(lock) {
-            if (closed) return
-            closed = true
-            tasks.clear()
-            completed.clear()
-            inputLanguageOverrides.clear()
-            completedBytes = 0
-            states.clear()
-            stateOrder.clear()
-            visible.clear()
-            foreground.clear()
-            replaySource = null
-            durablePending.clear()
-            durableInFlight = null
-            durableGeneration++
-        }
+        val syncNow =
+            synchronized(lock) {
+                if (closed) return
+                closed = true
+                tasks.clear()
+                completed.clear()
+                inputLanguageOverrides.clear()
+                hydratingOverrides.clear()
+                completedBytes = 0
+                uiState.clearStatesLocked()
+                visibleByMessage.clear()
+                keyToOverrideKey.clear()
+                foreground.clear()
+                queues.clearLocked()
+                uiState.scheduleSyncLocked()
+            }
+        if (syncNow) uiState.applyPendingUiUpdates()
         scope.cancel()
         translator.close()
         language.close()

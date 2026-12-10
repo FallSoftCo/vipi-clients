@@ -173,8 +173,7 @@ internal suspend fun ConversationTranslation.ensureDirectionReady(input: String,
         (input != source || translator.requiresStrictPrimaryReadiness) &&
             !translator.isReady(input, out)
     ) {
-        missingInputLanguages = missingInputLanguages + input + out
-        if (input == source) preparationFailed = true
+        recordMissingLanguages(input, out)
         error("Required language models are not prepared")
     }
 }

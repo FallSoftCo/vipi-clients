@@ -97,7 +97,8 @@ uint32_t decodeUtf8(const char* ptr, const char* end, size_t* bytesConsumed) {
 }
 
 bool isFullWidthSentenceEnd(uint32_t cp) {
-    return cp == 0x3002 || cp == 0xFF01 || cp == 0xFF1F || cp == 0x0589;
+    return cp == 0x3002 || cp == 0xFF01 || cp == 0xFF1F || cp == 0x0589 || cp == 0x0964 ||
+           cp == 0x061F || cp == 0x06D4;
 }
 
 bool isAsciiSentenceEnd(uint32_t cp) { return cp == '.' || cp == '?' || cp == '!'; }
