@@ -18,6 +18,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -26,6 +27,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,14 +48,22 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChangeUsernameDialog
+import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ContactAvatar
+import co.fallsoft.vipi.chat.HumanReportStore
 import co.fallsoft.vipi.chat.ProfileAvatarEditor
 import co.fallsoft.vipi.chat.autoLinks
 import co.fallsoft.vipi.immersion.languageName
 import co.fallsoft.vipi.notifications.NotificationSetup
 import co.fallsoft.vipi.ui.Appearance
 import co.fallsoft.vipi.ui.ScreenSpot
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun SettingsView(model: VipiModel) {
@@ -218,19 +228,56 @@ internal fun SettingsView(model: VipiModel) {
                 color = secondary,
             )
         }
+    if (chat != null && chat.blockedPeers.isNotEmpty()) {
+        BlockedPeopleSection(chat)
+    }
     chat?.streakVault?.let { vault ->
         SettingsGroup(stringResource(R.string.message_auto_links)) {
-            var auto by remember(vault) { mutableStateOf(vault.autoLinks()) }
+            val autoLinksScope = rememberCoroutineScope()
+            val writeMutex = remember(vault) { Mutex() }
+            var auto by remember(vault) { mutableStateOf(false) }
+            var autoLinksError by remember(vault) { mutableStateOf(false) }
+            LaunchedEffect(vault) {
+                auto =
+                    withContext(Dispatchers.IO) {
+                        runCatching { vault.autoLinks() }.getOrDefault(false)
+                    }
+            }
             SettingsSwitch(
                 stringResource(R.string.message_auto_links),
                 auto,
                 "settings-auto-links",
             ) { value ->
-                vault.transaction {
-                    vault.put("local", "auto-link-preview", byteArrayOf(if (value) 1 else 0))
-                }
+                val previous = auto
                 auto = value
+                autoLinksError = false
+                autoLinksScope.launch {
+                    val saved = writeMutex.withLock {
+                        withContext(Dispatchers.IO) {
+                            runCatching {
+                                vault.transaction {
+                                    vault.put(
+                                        "local",
+                                        "auto-link-preview",
+                                        byteArrayOf(if (value) 1 else 0),
+                                    )
+                                }
+                            }
+                                .isSuccess
+                        }
+                    }
+                    if (!saved) {
+                        auto = previous
+                        autoLinksError = true
+                    }
+                }
             }
+            if (autoLinksError)
+                Text(
+                    stringResource(R.string.settings_save_failed),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             Text(
                 stringResource(R.string.message_link_consent),
                 style = MaterialTheme.typography.bodySmall,
@@ -277,6 +324,97 @@ internal fun SettingsView(model: VipiModel) {
                 model.navigate(Screen.DELETE_ACCOUNT)
             }
         }
+}
+
+@Composable
+private fun BlockedPeopleSection(chat: ChatSession) {
+    val context = LocalContext.current
+    val scope = rememberCoroutineScope()
+    val secondary = MaterialTheme.colorScheme.onSurfaceVariant
+    var confirmUnblock by remember(chat) { mutableStateOf<UUID?>(null) }
+    var busyPeer by remember(chat) { mutableStateOf<UUID?>(null) }
+    var notice by remember(chat) { mutableStateOf<String?>(null) }
+    val sortedPeers =
+        HumanReportStore.sortBlockedPeers(chat.blockedPeers) { peer -> chat.blockedPeerName(peer) }
+
+    SettingsGroup(stringResource(R.string.settings_blocked_people)) {
+        sortedPeers.forEach { peer ->
+            val name = chat.blockedPeerName(peer)
+            val username = chat.blockedPeerUsername(peer)
+            Row(
+                Modifier.fillMaxWidth().heightIn(min = 52.dp).padding(vertical = 8.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Column(Modifier.weight(1f)) {
+                    Text(name, style = MaterialTheme.typography.bodyLarge)
+                    username?.let {
+                        Text("@$it", style = MaterialTheme.typography.bodySmall, color = secondary)
+                    }
+                }
+                if (busyPeer == peer) {
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                } else {
+                    TextButton(
+                        onClick = {
+                            notice = null
+                            confirmUnblock = peer
+                        },
+                        enabled = busyPeer == null && chat.ready,
+                        modifier =
+                            Modifier.testTag("settings-unblock-${peer.toString().lowercase()}"),
+                    ) {
+                        Text(stringResource(R.string.chat_unblock_action))
+                    }
+                }
+            }
+        }
+        notice?.let { message ->
+            Text(
+                message,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+            )
+        }
+    }
+
+    confirmUnblock?.let { peer ->
+        AlertDialog(
+            onDismissRequest = { confirmUnblock = null },
+            title = {
+                Text(stringResource(R.string.unblock_person_question, chat.blockedPeerName(peer)))
+            },
+            text = { Text(stringResource(R.string.chat_unblock_detail)) },
+            dismissButton = {
+                TextButton(onClick = { confirmUnblock = null }) {
+                    Text(stringResource(R.string.cancel_action))
+                }
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        if (busyPeer != null) return@TextButton
+                        confirmUnblock = null
+                        busyPeer = peer
+                        notice = null
+                        scope.launch {
+                            try {
+                                chat.setBlocked(false, peer)
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
+                                notice = context.getString(R.string.chat_change_unconfirmed)
+                            } finally {
+                                busyPeer = null
+                            }
+                        }
+                    }
+                ) {
+                    Text(stringResource(R.string.chat_unblock_action))
+                }
+            },
+        )
+    }
 }
 
 @Composable

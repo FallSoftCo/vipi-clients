@@ -31,7 +31,9 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.MessageTranslationPhase
 import java.util.UUID
 import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 
 /**
@@ -129,38 +131,58 @@ internal object PushDelivery {
     // Wait briefly for the same account-owned tasks as chat. Notification delivery
     // never prepares a translation model. Rebuild eligibility after any suspension.
     internal suspend fun awaitNotificationImmersion(context: Context, chat: ChatSession) {
-        if (
-            !allowed(context) ||
-                !chat.notificationPreviews ||
-                ProcessLifecycleOwner.get()
-                    .lifecycle
-                    .currentState
-                    .isAtLeast(Lifecycle.State.STARTED) ||
-                !context.getSystemService(UserManager::class.java).isUserUnlocked
-        )
+        if (!allowed(context) || !context.getSystemService(UserManager::class.java).isUserUnlocked)
             return
-        withTimeoutOrNull(1500) {
-            for (thread in chat.threads.asSequence().filter { it.unread > 0 }.take(4)) {
-                if (chat.contacts[thread.peer] == null) continue
-                val delivery =
-                    runCatching { chat.notificationDelivery(thread.peer, true) }.getOrNull()
-                        ?: continue
-                val original = delivery.originalForImmersion ?: continue
-                if (!delivery.pending) continue
-                val owner = chat.translationFor(ConversationRef.Direct(thread.peer)) ?: continue
-                // The receive path has already queued this immutable message for chat. Observe
-                // that work without starting another lesson or changing its vocabulary order.
-                owner.retain(delivery.id, original)
-                try {
-                    snapshotFlow { owner.state(delivery.id, original)?.phase }
-                        .first {
-                            it == MessageTranslationPhase.READY ||
-                                it == MessageTranslationPhase.FAILED
-                        }
-                } finally {
-                    owner.release(delivery.id, original)
+        withContext(Dispatchers.Main.immediate) {
+            if (
+                !chat.notificationPreviews ||
+                    ProcessLifecycleOwner.get()
+                        .lifecycle
+                        .currentState
+                        .isAtLeast(Lifecycle.State.STARTED)
+            )
+                return@withContext
+            withTimeoutOrNull(1500) {
+                for (thread in chat.threads.asSequence().filter { it.unread > 0 }.take(4)) {
+                    if (chat.contacts[thread.peer] == null) continue
+                    val delivery =
+                        runCatching { chat.notificationDelivery(thread.peer, true) }.getOrNull()
+                            ?: continue
+                    val original = delivery.originalForImmersion ?: continue
+                    if (!delivery.pending) continue
+                    val owner = chat.translationFor(ConversationRef.Direct(thread.peer)) ?: continue
+                    // The receive path has already queued this immutable message for chat. Observe
+                    // that work without starting another lesson or changing its vocabulary order.
+                    owner.retain(delivery.id, original)
+                    try {
+                        snapshotFlow { owner.state(delivery.id, original)?.phase }
+                            .first {
+                                it == MessageTranslationPhase.READY ||
+                                    it == MessageTranslationPhase.FAILED
+                            }
+                    } finally {
+                        owner.release(delivery.id, original)
+                    }
                 }
             }
+        }
+    }
+
+    internal suspend fun notifyAsync(context: Context, chat: ChatSession) {
+        withContext(Dispatchers.IO) {
+            if (!allowed(context)) return@withContext
+            val foreground =
+                withContext(Dispatchers.Main.immediate) {
+                    ProcessLifecycleOwner.get()
+                        .lifecycle
+                        .currentState
+                        .isAtLeast(Lifecycle.State.STARTED)
+                }
+            if (foreground) return@withContext
+            val protectedStorageAvailable =
+                context.getSystemService(UserManager::class.java).isUserUnlocked
+            val alerts = buildNotifications(context, chat, protectedStorageAvailable)
+            postAlerts(context, chat, alerts)
         }
     }
 
@@ -176,6 +198,10 @@ internal object PushDelivery {
         val protectedStorageAvailable =
             context.getSystemService(UserManager::class.java).isUserUnlocked
         val alerts = buildNotifications(context, chat, protectedStorageAvailable)
+        postAlerts(context, chat, alerts)
+    }
+
+    private fun postAlerts(context: Context, chat: ChatSession, alerts: List<Alert>) {
         val manager = NotificationManagerCompat.from(context)
         val current = alerts.map { it.tag }.toSet()
         posted(context).filter { it.tag !in current }.forEach { manager.cancel(it.tag, it.id) }

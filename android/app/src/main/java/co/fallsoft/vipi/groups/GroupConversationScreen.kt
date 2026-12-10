@@ -50,6 +50,7 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.BottomAnchoredTimeline
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ConversationHeader
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageReactionOverlayHost
@@ -77,6 +78,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 
 @Composable
 internal fun GroupConversationScreen(
+    chat: ChatSession,
     session: GroupsSession,
     groupID: UUID,
     people: List<ChatProfile>,
@@ -97,7 +99,10 @@ internal fun GroupConversationScreen(
 ) {
     val revision = session.revision
     val group = session.group(groupID)
-    val messages = session.messages(groupID)
+    val blockedPeers = chat.blockedPeers
+    val messages = GroupSafetyFilter.visibleMessages(session.messages(groupID), blockedPeers)
+    val heldMessages =
+        GroupSafetyFilter.visibleHeldMessages(session.heldMessages(groupID), blockedPeers)
     var text by
         remember(session.account, groupID) { mutableStateOf(session.preferences(groupID).draft) }
     val ref = remember(groupID) { ConversationRef.Group(groupID) }
@@ -106,6 +111,10 @@ internal fun GroupConversationScreen(
     val self = stringResource(R.string.message_self)
     val unknown = stringResource(R.string.message_unknown_author)
     var actionError by remember(groupID) { mutableStateOf(false) }
+    var reportTarget by remember(groupID) { mutableStateOf<GroupReportTarget?>(null) }
+    var blockTarget by remember(groupID) { mutableStateOf<GroupMemberBlockTarget?>(null) }
+    var blockBusy by remember(groupID) { mutableStateOf(false) }
+    var safetyNotice by remember(groupID) { mutableStateOf<String?>(null) }
     var highlight by remember(groupID) { mutableStateOf<UUID?>(null) }
     LaunchedEffect(highlight) {
         if (highlight != null) {
@@ -133,7 +142,7 @@ internal fun GroupConversationScreen(
     val context = LocalContext.current
     val speech =
         remember(session, groupID, source, target) {
-            SpeechPlayback(context, target, scope, autoDownloadNeuralVoice = downloadsEnabled)
+            SpeechPlayback(context, target, scope, autoDownloadNeuralVoice = false)
         }
     var voiceHelp by remember(speech) { mutableStateOf(false) }
     val audio =
@@ -190,10 +199,12 @@ internal fun GroupConversationScreen(
             notificationPrompts?.offerForReceivedMessage(group?.title.orEmpty(), isGroup = true)
         },
     )
-    DisposableEffect(lifecycle, audio, session, groupID) {
+    DisposableEffect(lifecycle, audio, session, groupID, chat) {
         val owner = Any()
         session.observe(owner) { message ->
-            if (message.group == groupID && foreground) {
+            if (
+                GroupSafetyFilter.shouldAutoplay(message, groupID, chat.blockedPeers) && foreground
+            ) {
                 val id = message.id
                 audio.offerStored(message.renderID) { session.messageOriginal(groupID, id) }
             }
@@ -292,7 +303,10 @@ internal fun GroupConversationScreen(
                     overflow = {
                         Row {
                             IconButton(onClick = { showGesturesGuide = true }) {
-                                Icon(Icons.Outlined.TouchApp, "Message gestures")
+                                Icon(
+                                    Icons.Outlined.TouchApp,
+                                    stringResource(R.string.group_message_gestures),
+                                )
                             }
                             IconButton(onClick = onInfo) {
                                 Icon(
@@ -309,6 +323,14 @@ internal fun GroupConversationScreen(
                 Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
             ) {
                 GroupNotice(session)
+                safetyNotice?.let { notice ->
+                    Text(
+                        notice,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                    )
+                }
                 switcher.downloadingNames?.let { names ->
                     Row(
                         Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
@@ -386,7 +408,7 @@ internal fun GroupConversationScreen(
                                     }
                                 }
                             items(
-                                session.heldMessages(groupID),
+                                heldMessages,
                                 key = { "held:${it.routed.envelope.id}" },
                             ) {
                                 Column(
@@ -435,6 +457,27 @@ internal fun GroupConversationScreen(
                                     onInfo = onInfo,
                                     onActionError = { actionError = it },
                                     scope = scope,
+                                    heldCount = heldMessages.size,
+                                    onReportMessage = { selected ->
+                                        reportTarget =
+                                            GroupReportTarget(
+                                                peer = selected.sender,
+                                                peerName = author(selected.sender),
+                                                message = selected,
+                                            )
+                                    },
+                                    onReportPerson = { senderId, senderName ->
+                                        reportTarget =
+                                            GroupReportTarget(
+                                                peer = senderId,
+                                                peerName = senderName,
+                                                message = null,
+                                            )
+                                    },
+                                    onBlockSender = { senderId, senderName ->
+                                        audio.stopPlayback()
+                                        blockTarget = GroupMemberBlockTarget(senderId, senderName)
+                                    },
                                 )
                             }
                         }
@@ -513,5 +556,27 @@ internal fun GroupConversationScreen(
                 ChatGesturesGuideStore.dismiss(session.store.vault)
                 showGesturesGuide = false
             }
+        reportTarget?.let { targetReport ->
+            GroupHumanReportDialog(
+                chat = chat,
+                target = targetReport,
+                onDismiss = { reportTarget = null },
+                onReported = { safetyNotice = it },
+                scope = scope,
+            )
+        }
+        GroupMemberBlockDialogs(
+            chat = chat,
+            session = session,
+            target = blockTarget,
+            busy = blockBusy,
+            onBusyChange = { blockBusy = it },
+            onDismiss = { blockTarget = null },
+            onBlocked = {
+                audio.stopPlayback()
+                onBack()
+            },
+            scope = scope,
+        )
     }
 }

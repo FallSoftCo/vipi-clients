@@ -134,7 +134,7 @@ internal fun FriendConversationScreen(
         }
     val speech =
         remember(chat, peer, source, target) {
-            SpeechPlayback(context, target, scope, autoDownloadNeuralVoice = downloadsEnabled)
+            SpeechPlayback(context, target, scope, autoDownloadNeuralVoice = false)
         }
     val warmups = remember(source, target) { mapOf(source to "1", target to "1") }
     RememberNeuralVoiceHotReload(target, speech, warmups)

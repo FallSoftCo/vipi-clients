@@ -282,6 +282,7 @@ internal fun VipiApp(model: VipiModel) {
                 chat.userID == model.authentication.userID
         ) {
             GroupsNavigator(
+                chat,
                 groups,
                 chat.contacts.values.filter {
                     it.id !in chat.blockedPeers && it.id !in chat.pendingRequestPeers

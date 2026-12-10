@@ -2,6 +2,7 @@ package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.auth.FriendInvitationLink
+import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
@@ -157,65 +158,44 @@ internal fun ChatSession.applyLocalBlock(blocked: Boolean, peer: UUID) {
     reloadSession()
 }
 
-internal fun ChatSession.savedReportReason(item: ChatItem): String? = sessionVault?.transaction {
-    requireNotNull(sessionVault).get("human-report", item.id.toString())?.let {
-        JSONObject(it.toString(Charsets.UTF_8)).getJSONObject("request").getString("reason")
-    }
+internal fun ChatSession.savedReportReason(item: ChatItem): String? = sessionVault?.let {
+    HumanReportStore.savedDirectReason(it, item)
 }
+
+internal fun ChatSession.savedGroupReportReason(message: GroupMessage): String? =
+    sessionVault?.let {
+        HumanReportStore.savedGroupReason(it, message)
+    }
 
 internal suspend fun ChatSession.submitMessageReport(item: ChatItem, reason: String) {
     val store = requireNotNull(sessionVault)
+    val report = HumanReportStore.prepareDirectMessage(store, item, reason)
+    dispatchPreparedReport(report)
+}
+
+internal suspend fun ChatSession.submitGroupMessageReport(
+    peer: UUID,
+    message: GroupMessage,
+    reason: String,
+) {
+    val store = requireNotNull(sessionVault)
+    val report = HumanReportStore.prepareGroupMessage(store, peer, message, reason)
+    dispatchPreparedReport(report)
+}
+
+internal suspend fun ChatSession.submitPersonReport(peer: UUID, reason: String) {
+    val store = requireNotNull(sessionVault)
+    val report = HumanReportStore.preparePerson(store, peer, reason)
+    dispatchPreparedReport(report)
+}
+
+private suspend fun ChatSession.dispatchPreparedReport(report: HumanReportStore.SavedReport) {
+    val store = requireNotNull(sessionVault)
     val activeCore = requireNotNull(sessionCore)
-    require(
-        !item.outgoing &&
-            item.state != "imported" &&
-            reason in setOf("spam", "harassment", "harmful", "other")
-    )
-    val report = store.transaction {
-        val original = StoredChat.parse(requireNotNull(store.get("incoming", item.id.toString())))
-        require(
-            original.envelope.sender == item.peer &&
-                original.text == item.text &&
-                item.text.toByteArray(Charsets.UTF_8).size <= 32768
-        )
-        store.get("human-report", item.id.toString())?.let {
-            JSONObject(it.toString(Charsets.UTF_8))
-        }
-            ?: JSONObject()
-                .put("state", "pending")
-                .put(
-                    "request",
-                    JSONObject()
-                        .put("report_id", UUID.randomUUID().toString())
-                        .put("reported_user_id", item.peer.toString())
-                        .put("message_id", item.id.toString())
-                        .put("reason", reason)
-                        .put("selected_text", original.text)
-                        .put("consent_version", "report-v1"),
-                )
-                .also {
-                    store.put(
-                        "human-report",
-                        item.id.toString(),
-                        it.toString().toByteArray(Charsets.UTF_8),
-                    )
-                }
-    }
-    if (report.getString("state") == "reported") return
-    val body = report.getJSONObject("request")
-    require(body.getString("reason") == reason)
-    val result = sessionRequest("POST", "/v1/reports", body, activeCore.device)
-    check(
-        result.getBoolean("reported") &&
-            result.getString("report_id") == body.getString("report_id")
-    )
-    store.transaction {
-        store.put(
-            "human-report",
-            item.id.toString(),
-            report.put("state", "reported").toString().toByteArray(Charsets.UTF_8),
-        )
-    }
+    if (report.isReported) return
+    val result = sessionRequest("POST", "/v1/reports", report.request, activeCore.device)
+    check(result.getBoolean("reported") && result.getString("report_id") == report.reportId)
+    HumanReportStore.complete(store, report)
 }
 
 internal suspend fun ChatSession.checkFundingSurveyAvailable(session: String): Boolean {

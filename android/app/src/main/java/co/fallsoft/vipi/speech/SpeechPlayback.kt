@@ -82,7 +82,8 @@ internal class SpeechPlayback(
     context: Context,
     private val target: String,
     private val scope: CoroutineScope,
-    private val autoDownloadNeuralVoice: Boolean = true,
+    private val autoDownloadNeuralVoice: Boolean = false,
+    private val allowCellularNeuralVoice: Boolean = false,
 ) : AutoCloseable, ConversationSpeech {
     private val context = context.applicationContext
     private var pair = LocalSpeechPair(context, target, target)
@@ -205,10 +206,16 @@ internal class SpeechPlayback(
                             needsBetterVoice &&
                             !autoDownloadRequested &&
                             NeuralVoiceCatalog.forLanguage(target) != null &&
-                            !NeuralVoiceStore.isInstalled(context, target)
+                            !withContext(Dispatchers.IO) {
+                                NeuralVoiceStore.isInstalled(context, target)
+                            }
                     ) {
                         autoDownloadRequested = true
-                        NeuralVoiceStore.startDownload(context, target, allowCellular = true)
+                        NeuralVoiceStore.startDownload(
+                            context,
+                            target,
+                            allowCellular = allowCellularNeuralVoice,
+                        )
                     }
                     drainPrewarm()
                 } catch (_: TimeoutCancellationException) {

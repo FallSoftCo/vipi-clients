@@ -18,7 +18,7 @@ class VipiMessagingService : FirebaseMessagingService() {
     override fun onMessageReceived(message: RemoteMessage) {
         if (message.data != mapOf("kind" to "inbox_changed")) return
         val delivered = runCatching {
-            runBlocking(Dispatchers.Main) {
+            runBlocking(Dispatchers.IO) {
                 syncInboxAndNotify(applicationContext, timeoutMs = 12_000)
             }
         }

@@ -88,6 +88,9 @@
     <string name="privacy_claim_chat_sale">We don’t sell your chat content.</string>
     <string name="privacy_policy">Privacy Policy</string>
     <string name="privacy_promise_fallsoft">FallSoft’s privacy promise</string>
+    <string name="privacy_mark_title" formatted="false">End-to-end encrypted</string>
+    <string name="privacy_mark_subtitle" formatted="false">No ads · No tracking · On-device translation</string>
+    <string name="privacy_mark_description" formatted="false">FallSoft’s privacy mark</string>
     <string name="speak_concise">I speak</string>
     <string name="terms_service">Terms of Service</string>
     <string name="tutorial_deep_description">The whole message</string>
@@ -699,4 +702,21 @@
     <string name="photo_vision_action_speak" formatted="false">Speak label</string>
     <string name="photo_vision_action_peek" formatted="false">Show meaning</string>
     <string name="photo_vision_action_toggle_reading" formatted="false">Switch script and reading</string>
+
+    <!-- Group Safety & Blocked People -->
+    <string name="settings_blocked_people" formatted="false">Blocked people</string>
+    <string name="blocked_person_fallback" formatted="false">Blocked person</string>
+    <string name="group_message_options" formatted="false">Message options</string>
+    <string name="group_report_message_action" formatted="false">Report message</string>
+    <string name="group_report_person_action" formatted="false">Report person</string>
+    <string name="group_member_report_action" formatted="false">Report</string>
+    <string name="group_block_sender_action">Block %1$s</string>
+    <string name="group_block_detail" formatted="false">Messages between you will stop and you will leave groups you share with them. You can manage blocked people in Settings.</string>
+    <string name="group_block_failed_title" formatted="false">Couldn’t block person</string>
+    <string name="group_report_person_title" formatted="false">Report person</string>
+    <string name="group_report_person_explanation" formatted="false">Send this person’s account identifier and your reason to Fallible Software, Co. (FallSoft) for review. No messages are shared. Reports are kept for up to 30 days.</string>
+    <string name="group_report_received" formatted="false">Report received. You can also block this person from Group info.</string>
+    <string name="group_member_fallback" formatted="false">Group member</string>
+    <string name="group_message_gestures" formatted="false">Message gestures</string>
+    <string name="group_encryption_details" formatted="false">Encryption details</string>
 </resources>

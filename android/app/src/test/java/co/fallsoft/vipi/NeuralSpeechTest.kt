@@ -2,13 +2,22 @@ package co.fallsoft.vipi
 
 import co.fallsoft.vipi.speech.NeuralVoiceCatalog
 import co.fallsoft.vipi.speech.NeuralVoiceSpec
+import co.fallsoft.vipi.speech.NeuralVoiceStore
 import co.fallsoft.vipi.speech.PiperVoiceConfig
+import co.fallsoft.vipi.speech.RefCountedSlot
 import co.fallsoft.vipi.speech.estimateWordMarks
 import co.fallsoft.vipi.speech.piperPhonemeIds
+import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CountDownLatch
+import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.atomic.AtomicInteger
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
@@ -109,5 +118,139 @@ class NeuralSpeechTest {
         for (core in listOf("en", "es", "fr", "de", "it", "pt", "ar", "ru")) {
             assertNotNull("Expected neural voice for $core", NeuralVoiceCatalog.forLanguage(core))
         }
+    }
+
+    private class FakeNativeSession : AutoCloseable {
+        val closeCount = AtomicInteger(0)
+        val closed: Boolean
+            get() = closeCount.get() > 0
+
+        override fun close() {
+            closeCount.incrementAndGet()
+        }
+    }
+
+    @Test
+    fun refCountedSlotDefersCloseUntilInFlightLeaseReleasesOnEvictAndClear() {
+        val slot = RefCountedSlot<FakeNativeSession>()
+        val first = FakeNativeSession()
+        val lease1 = slot.installAndAcquire("es-voice", first, slot.epoch())
+
+        // Synchronous evict while lease1 is in flight must not close native handle prematurely.
+        slot.evict("es-voice")
+        assertFalse(first.closed)
+        assertNull(slot.acquireIfMatching("es-voice"))
+
+        // Releasing the lease closes the retired handle exactly once (and close() is idempotent).
+        lease1.close()
+        lease1.close()
+        assertEquals(1, first.closeCount.get())
+
+        // Same invariant holds for clear() and replacement.
+        val second = FakeNativeSession()
+        val lease2 = slot.installAndAcquire("fr-voice", second, slot.epoch())
+        val third = FakeNativeSession()
+        val lease3 = slot.installAndAcquire("de-voice", third, slot.epoch())
+        assertFalse("Replaced handle must remain open while lease2 is active", second.closed)
+        lease2.close()
+        assertEquals(1, second.closeCount.get())
+
+        slot.clear()
+        assertFalse("Cleared handle must remain open while lease3 is active", third.closed)
+        lease3.close()
+        assertEquals(1, third.closeCount.get())
+    }
+
+    @Test
+    fun refCountedSlotDoesNotCacheResourceLoadedBeforeEvictionEpoch() {
+        val slot = RefCountedSlot<FakeNativeSession>()
+        val staleEpoch = slot.epoch()
+        // Simulate onTrimMemory / remove happening while createSession() is running on IO.
+        slot.clear()
+
+        val stale = FakeNativeSession()
+        val lease = slot.installAndAcquire("es-voice", stale, staleEpoch)
+        assertFalse(stale.closed)
+        assertNull(
+            "Stale load must not repopulate evicted cache",
+            slot.acquireIfMatching("es-voice"),
+        )
+        lease.close()
+        assertEquals(1, stale.closeCount.get())
+    }
+
+    @Test
+    fun refCountedSlotConcurrentEvictClearAndUseNeverClosesInUseHandle() {
+        val slot = RefCountedSlot<FakeNativeSession>()
+        val created = CopyOnWriteArrayList<FakeNativeSession>()
+        val prematureClose = AtomicBoolean(false)
+        val done = AtomicBoolean(false)
+        val started = CountDownLatch(4)
+        val workersDone = CountDownLatch(2)
+        val pool = Executors.newFixedThreadPool(4)
+
+        try {
+            // Two render/loader threads repeatedly acquiring/installing and asserting liveness.
+            repeat(2) { worker ->
+                pool.execute {
+                    started.countDown()
+                    try {
+                        val ids = listOf("voice-a", "voice-b")
+                        for (i in 0 until 400) {
+                            val id = ids[(i + worker) % ids.size]
+                            val lease =
+                                slot.acquireIfMatching(id)
+                                    ?: run {
+                                        val epoch = slot.epoch()
+                                        val fresh = FakeNativeSession().also { created.add(it) }
+                                        slot.installAndAcquire(id, fresh, epoch)
+                                    }
+                            lease.use { active ->
+                                if (active.value.closed) prematureClose.set(true)
+                                Thread.yield()
+                                if (active.value.closed) prematureClose.set(true)
+                            }
+                        }
+                    } finally {
+                        workersDone.countDown()
+                    }
+                }
+            }
+            // Two eviction/trim threads hammering evict() and clear() concurrently.
+            repeat(2) { evictor ->
+                pool.execute {
+                    started.countDown()
+                    while (!done.get()) {
+                        if (evictor == 0) slot.evict("voice-a") else slot.clear()
+                        Thread.yield()
+                    }
+                }
+            }
+            assertTrue(started.await(5, TimeUnit.SECONDS))
+            assertTrue(workersDone.await(10, TimeUnit.SECONDS))
+            done.set(true)
+            pool.shutdown()
+            assertTrue(pool.awaitTermination(10, TimeUnit.SECONDS))
+        } finally {
+            done.set(true)
+            pool.shutdownNow()
+        }
+
+        slot.clear()
+        assertFalse(
+            "Observed use-after-free: native session closed while leased",
+            prematureClose.get(),
+        )
+        assertTrue("Expected concurrent sessions to be created", created.isNotEmpty())
+        for (session in created) {
+            assertEquals("Every session must be closed exactly once", 1, session.closeCount.get())
+        }
+    }
+
+    @Test
+    fun neuralVoiceStoreHttpClientBlocksSslDowngradeRedirects() {
+        val client = NeuralVoiceStore.createHttpClient()
+        assertTrue(client.followRedirects)
+        assertFalse(client.followSslRedirects)
     }
 }

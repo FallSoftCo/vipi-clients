@@ -17,6 +17,7 @@ import co.fallsoft.vipi.immersion.BergamotRuntimeContext
 import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.notifications.InboxWorker
 import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.speech.NeuralSpeech
 import com.google.firebase.FirebaseApp
 import com.google.firebase.FirebaseOptions
 
@@ -83,6 +84,7 @@ class VipiApplication : Application(), Configuration.Provider {
         ) {
             LocalPhotoVision.evictAsync()
             BergamotEnginePool.evictAsync()
+            NeuralSpeech.clear()
         }
     }
 
