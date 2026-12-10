@@ -1550,6 +1550,36 @@ mark {
     0 0 0 3px rgba(249, 219, 135, 0.34),
     0 8px 24px rgba(0, 0, 0, 0.28);
 }
+.photo-box[data-pv-box='plant'] {
+  left: 11.5%;
+  top: 4%;
+  width: 31%;
+  height: 33%;
+}
+.photo-box[data-pv-box='coffee'] {
+  left: 15%;
+  top: 47%;
+  width: 22%;
+  height: 24.5%;
+}
+.photo-box[data-pv-box='bread'] {
+  left: 38%;
+  top: 37%;
+  width: 26%;
+  height: 22.5%;
+}
+.photo-box[data-pv-box='orange'] {
+  left: 65.5%;
+  top: 30%;
+  width: 18.8%;
+  height: 20.5%;
+}
+.photo-box[data-pv-box='book'] {
+  left: 53%;
+  top: 59%;
+  width: 39%;
+  height: 34%;
+}
 .photo-pin {
   position: absolute;
   transform: translate(-50%, -50%) scale(1);
@@ -1587,6 +1617,31 @@ mark {
   transform: translate(-50%, -50%) scale(0.8);
   pointer-events: none;
   transition-delay: 0ms;
+}
+.photo-pin[data-pv-pin='plant'] {
+  left: 26.8%;
+  top: 21.5%;
+  --pin-delay: 0;
+}
+.photo-pin[data-pv-pin='coffee'] {
+  left: 25.5%;
+  top: 60.5%;
+  --pin-delay: 1;
+}
+.photo-pin[data-pv-pin='bread'] {
+  left: 50.8%;
+  top: 46.5%;
+  --pin-delay: 2;
+}
+.photo-pin[data-pv-pin='orange'] {
+  left: 75%;
+  top: 40.5%;
+  --pin-delay: 3;
+}
+.photo-pin[data-pv-pin='book'] {
+  left: 72.5%;
+  top: 76%;
+  --pin-delay: 4;
 }
 .photo-pin-pill {
   display: inline-flex;

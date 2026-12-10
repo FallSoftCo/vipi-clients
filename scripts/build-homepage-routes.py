@@ -412,8 +412,7 @@ def render_photo_vision_section(target_code, source_code, ui):
 
     boxes_html = "\n                ".join(
         f'<div class="photo-box{" is-active" if idx == active_idx else ""}" '
-        f'data-pv-box="{esc(obj["id"])}" '
-        f'style="left:{obj["bx"]}%;top:{obj["by"]}%;width:{obj["bw"]}%;height:{obj["bh"]}%"></div>'
+        f'data-pv-box="{esc(obj["id"])}"></div>'
         for idx, obj in enumerate(PHOTO_VISION_OBJECTS)
     )
 
@@ -426,7 +425,6 @@ def render_photo_vision_section(target_code, source_code, ui):
         pins_parts.append(
             f'<button type="button" class="photo-pin{active_cls}" '
             f'data-pv-pin="{esc(obj["id"])}" data-pv-idx="{idx}" '
-            f'style="left:{obj["px"]}%;top:{obj["py"]}%;--pin-delay:{idx}" '
             f'aria-pressed="{pressed}">'
             '<span class="photo-pin-pill">'
             '<span class="photo-pin-speaker" aria-hidden="true">'
