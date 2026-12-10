@@ -113,6 +113,7 @@ extension ChatSession {
         } catch let error as ServiceFailure where error.code == "profile_required" {
             closeGroups()
             if signInSeed.shouldAutoProvision {
+                needsProfile = false
                 await autoProvisionAppleProfile()
             } else {
                 needsProfile = true
@@ -149,6 +150,18 @@ extension ChatSession {
             } catch is CancellationError {
                 return
             } catch let failure as ServiceFailure
+                where !profileSaved && failure.status == 409 && failure.code == "profile_already_exists"
+            {
+                do {
+                    let existing: AuthenticatedChatProfile = try await request("GET", "/v1/me")
+                    try openAuthenticatedProfile(existing)
+                    authenticationRecovery.authenticated()
+                    try await provision()
+                } catch is CancellationError {} catch {
+                    notice = Self.explanation(error)
+                }
+                return
+            } catch let failure as ServiceFailure
                 where !profileSaved && attempt < 3
                 && (failure.code == "username_unavailable" || failure.code == "username_taken"
                     || (failure.status == 409 && failure.code == "service_unavailable"))
@@ -157,7 +170,9 @@ extension ChatSession {
                 continue
             } catch let failure as ServiceFailure
                 where !profileSaved && attempt < 3 && preferredName != nil
-                && (failure.code == "invalid_display_name" || failure.code == "display_name_too_long")
+                && (failure.status == 422
+                    || failure.code == "invalid_display_name"
+                    || failure.code == "display_name_too_long")
             {
                 preferredName = nil
                 continue

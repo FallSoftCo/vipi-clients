@@ -79,6 +79,20 @@ final class SignInProfilePolicyTests: XCTestCase {
             SignInProfilePolicy.extractDisplayName(firstName: "   ", lastName: "\n\t", fullName: "\u{0007}"))
     }
 
+    func testSanitizeDisplayNameStripsAllUnicodeCategoryCScalars() {
+        XCTAssertEqual(
+            SignInProfilePolicy.sanitizeDisplayName("Jane\u{200E} \u{200D}Doe\u{F8FF}"),
+            "Jane Doe")
+        XCTAssertEqual(
+            SignInProfilePolicy.sanitizeDisplayName("Alex\u{200C}\u{200F}"),
+            "Alex")
+        XCTAssertNil(SignInProfilePolicy.sanitizeDisplayName("\u{F8FF}\u{200D}\u{200E}"))
+        XCTAssertEqual(
+            SignInProfilePolicy.resolveAutomaticDisplayName(
+                preferredName: "\u{F8FF}\u{200D}", generatedUsername: "calm_otter_48291"),
+            "Calm Otter")
+    }
+
     func testSanitizeDisplayNameBoundsLengthWithoutSplittingGraphemes() {
         let longASCII = String(repeating: "a", count: 100)
         let boundedASCII = SignInProfilePolicy.sanitizeDisplayName(longASCII)

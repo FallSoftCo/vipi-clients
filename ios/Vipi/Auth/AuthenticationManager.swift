@@ -107,12 +107,14 @@ import WorkOS
     ) throws {
         let client = PublicClient(clientID: authority.clientID)
         let authorization = try client.getAuthorizationUrlWithPKCE(redirectUri: callback, provider: "authkit")
+        let reauthenticate = expectedUser != nil || link != nil
         let pending = PendingSignIn(
             state: authorization.state, verifier: authorization.codeVerifier, createdAt: Date(),
-            expectedUser: expectedUser, authority: authority, link: link, sourceLink: sourceLink, provider: provider)
+            expectedUser: expectedUser, authority: authority, link: link, sourceLink: sourceLink,
+            provider: reauthenticate ? nil : provider)
         try KeychainStore.save(JSONEncoder().encode(pending), account: "pending-sign-in")
         let url = try signInAuthorizationURL(
-            authorization.url, provider: provider, reauthenticate: expectedUser != nil || link != nil)
+            authorization.url, provider: provider, reauthenticate: reauthenticate)
         busy = true
         #if DEBUG
         if let qualificationSignInLaunch {

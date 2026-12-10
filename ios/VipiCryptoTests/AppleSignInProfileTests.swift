@@ -125,24 +125,94 @@ import XCTest
     }
 
     func testAppleSignInFallsBackToSafeDisplayNameIfServerRejectsProviderName() async throws {
+        for failure in [
+            ServiceFailure(status: 422, code: "invalid_request"),
+            ServiceFailure(status: 422, code: "invalid_display_name")
+        ] {
+            let account = UUID()
+            let userID = "siwa-name-fallback-" + UUID().uuidString
+            let api = ProfileProvisionTransport(account: account)
+            api.putFailures = [failure]
+            let chat = try ChatSession(
+                api: api, userID: userID,
+                signInSeed: SignInProfileSeed(method: .apple, suggestedDisplayName: "Custom Name"))
+            defer { cleanup(account: account, userID: userID, chat: chat) }
+
+            await chat.start()
+
+            XCTAssertFalse(chat.needsProfile)
+            XCTAssertTrue(chat.ready)
+            XCTAssertEqual(api.putPayloads.count, 2)
+            XCTAssertEqual(api.putPayloads[0].displayName, "Custom Name")
+            XCTAssertEqual(
+                api.putPayloads[1].displayName,
+                SignInProfilePolicy.fallbackDisplayName(forUsername: api.putPayloads[1].username))
+        }
+    }
+
+    func testAppleSignInRecoversFromConcurrentProfileAlreadyExists() async throws {
         let account = UUID()
-        let userID = "siwa-name-fallback-" + UUID().uuidString
+        let userID = "siwa-concurrent-" + UUID().uuidString
         let api = ProfileProvisionTransport(account: account)
-        api.putFailures = [ServiceFailure(status: 422, code: "invalid_display_name")]
+        let concurrent = ChatProfile(id: account, username: "concurrent_otter_12345", display_name: "Jane Doe")
+        api.putFailures = [ServiceFailure(status: 409, code: "profile_already_exists")]
+        // After PUT returns 409 profile_already_exists, GET /v1/me returns the concurrent profile.
+        let racingAPI = ConcurrentProfileTransport(
+            inner: api, concurrentProfile: concurrent)
         let chat = try ChatSession(
-            api: api, userID: userID,
-            signInSeed: SignInProfileSeed(method: .apple, suggestedDisplayName: "Custom Name"))
+            api: racingAPI, userID: userID,
+            signInSeed: SignInProfileSeed(method: .apple, suggestedDisplayName: "Jane Doe"))
         defer { cleanup(account: account, userID: userID, chat: chat) }
 
         await chat.start()
 
         XCTAssertFalse(chat.needsProfile)
         XCTAssertTrue(chat.ready)
-        XCTAssertEqual(api.putPayloads.count, 2)
-        XCTAssertEqual(api.putPayloads[0].displayName, "Custom Name")
-        XCTAssertEqual(
-            api.putPayloads[1].displayName,
-            SignInProfilePolicy.fallbackDisplayName(forUsername: api.putPayloads[1].username))
+        XCTAssertEqual(chat.profile, concurrent)
+        XCTAssertEqual(api.getMeCount, 2)
+        XCTAssertEqual(api.putPayloads.count, 1)
+    }
+
+    func testLiveSignInSeedProviderUpdatesAndClearsNeedsProfileOnAppleRefresh() async throws {
+        let account = UUID()
+        let userID = "siwa-live-seed-" + UUID().uuidString
+        let api = ProfileProvisionTransport(account: account)
+        var currentSeed = SignInProfileSeed(method: nil, suggestedDisplayName: nil)
+        let chat = try ChatSession(api: api, userID: userID, signInSeedProvider: { currentSeed })
+        defer { cleanup(account: account, userID: userID, chat: chat) }
+
+        await chat.start()
+        XCTAssertTrue(chat.needsProfile)
+        XCTAssertTrue(api.putPayloads.isEmpty)
+
+        currentSeed = SignInProfileSeed(method: .apple, suggestedDisplayName: "Jane Doe")
+        await chat.start()
+        XCTAssertFalse(chat.needsProfile)
+        XCTAssertTrue(chat.ready)
+        XCTAssertEqual(chat.profile?.display_name, "Jane Doe")
+        XCTAssertEqual(api.putPayloads.count, 1)
+    }
+
+    private final class ConcurrentProfileTransport: ChatTransport {
+        let inner: ProfileProvisionTransport
+        let concurrentProfile: ChatProfile
+        init(inner: ProfileProvisionTransport, concurrentProfile: ChatProfile) {
+            self.inner = inner
+            self.concurrentProfile = concurrentProfile
+        }
+        func request<T: Decodable>(
+            _ method: String, _ path: String, body: Data?, device: DeviceCredential?, query: [String: String],
+            as type: T.Type
+        ) async throws -> T {
+            do {
+                return try await inner.request(method, path, body: body, device: device, query: query, as: type)
+            } catch let failure as ServiceFailure
+                where method == "PUT" && path == "/v1/me" && failure.code == "profile_already_exists"
+            {
+                inner.createdProfile = concurrentProfile
+                throw failure
+            }
+        }
     }
 
     func testAppleSignInNetworkErrorDoesNotFallbackToMandatoryNameForm() async throws {

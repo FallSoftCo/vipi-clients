@@ -1,5 +1,6 @@
 import AuthenticationServices
 import SwiftUI
+import UIKit
 
 /// Shared signed-out account sheet with pre-sign-in Terms consent, native Apple
 /// Sign in button + direct OAuth provider handoffs (skipping the generic AuthKit
@@ -249,9 +250,6 @@ private struct AppleSignInButton: UIViewRepresentable {
     let style: ASAuthorizationAppleIDButton.Style
     let isEnabled: Bool
     let action: @MainActor () -> Void
-    @Environment(\.isEnabled) private var environmentEnabled
-
-    private var effectiveEnabled: Bool { isEnabled && environmentEnabled }
 
     func makeCoordinator() -> Coordinator { Coordinator(action: action) }
 
@@ -260,14 +258,14 @@ private struct AppleSignInButton: UIViewRepresentable {
         button.cornerRadius = 16
         button.accessibilityIdentifier = "mambo-sign-in-apple"
         button.addTarget(context.coordinator, action: #selector(Coordinator.tapped), for: .touchUpInside)
-        applyState(to: button)
+        applyState(to: button, environmentEnabled: context.environment.isEnabled)
         return button
     }
 
     func updateUIView(_ uiView: ASAuthorizationAppleIDButton, context: Context) {
         context.coordinator.action = action
         uiView.accessibilityIdentifier = "mambo-sign-in-apple"
-        applyState(to: uiView)
+        applyState(to: uiView, environmentEnabled: context.environment.isEnabled)
     }
 
     func sizeThatFits(
@@ -278,9 +276,10 @@ private struct AppleSignInButton: UIViewRepresentable {
         return CGSize(width: width, height: height)
     }
 
-    private func applyState(to button: ASAuthorizationAppleIDButton) {
-        button.isEnabled = effectiveEnabled
-        button.alpha = effectiveEnabled ? 1.0 : 0.45
+    private func applyState(to button: ASAuthorizationAppleIDButton, environmentEnabled: Bool) {
+        let enabled = isEnabled && environmentEnabled
+        button.isEnabled = enabled
+        button.alpha = enabled ? 1.0 : 0.45
     }
 
     @MainActor final class Coordinator: NSObject {

@@ -221,10 +221,13 @@ import VipiCore
                 throw CancellationError()
             }
             let pending = try JSONDecoder().decode(PendingSignIn.self, from: bytes)
+            let queryItems = URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems
             guard pending.authority == .vipiStaging, pending.expectedUser == nil, pending.link == nil,
                 pending.sourceLink == nil,
-                URLComponents(url: url, resolvingAgainstBaseURL: false)?.queryItems?.first(where: { $0.name == "state" }
-                )?.value == pending.state
+                queryItems?.first(where: { $0.name == "state" })?.value == pending.state,
+                !Self.siwaEnabled
+                    || (pending.provider == .apple
+                        && queryItems?.first(where: { $0.name == "provider" })?.value == SignInProvider.apple.rawValue)
             else {
                 throw ServiceFailure(status: 0, code: "first_month_auth_boundary_changed")
             }
@@ -326,10 +329,14 @@ import VipiCore
             makeChat: { [self] authentication, user in
                 try Self.validate(ledger)
                 guard user == ledger.user, authentication.session?.userID == user else { throw CancellationError() }
-                let seed = SignInProfileSeed(
-                    method: authentication.session?.signInMethod,
-                    suggestedDisplayName: authentication.session?.suggestedDisplayName)
-                let chat = try ChatSession(api: self, userID: user, signInSeed: seed)
+                let chat = try ChatSession(
+                    api: self, userID: user,
+                    signInSeedProvider: { [weak authentication] in
+                        let session = authentication?.session?.userID == user ? authentication?.session : nil
+                        return SignInProfileSeed(
+                            method: session?.signInMethod,
+                            suggestedDisplayName: session?.suggestedDisplayName)
+                    })
                 chats.append(chat)
                 return chat
             })

@@ -70,17 +70,18 @@ public enum SignInProfilePolicy: Sendable {
         }
     }
 
-    /// Sanitizes a display name for the `/v1/me` contract: strips control characters,
-    /// normalizes whitespace/newlines, rejects raw email addresses (including Apple
-    /// Private Relay addresses), and bounds length to `<= 80` Unicode scalars without
-    /// splitting extended grapheme clusters.
+    /// Sanitizes a display name for the `/v1/me` contract: maps whitespace and
+    /// newlines to spaces, strips all Unicode `C*` scalars (control, format such as
+    /// ZWJ/LRM, surrogate, private-use such as U+F8FF, and unassigned), rejects raw
+    /// email addresses (including Apple Private Relay addresses), and bounds length
+    /// to `<= 80` Unicode scalars without splitting extended grapheme clusters.
     public static func sanitizeDisplayName(_ raw: String?) -> String? {
         guard let raw else { return nil }
         let scalars = raw.unicodeScalars.compactMap { scalar -> UnicodeScalar? in
             if CharacterSet.newlines.contains(scalar) || CharacterSet.whitespaces.contains(scalar) {
                 return " "
             }
-            if CharacterSet.controlCharacters.contains(scalar) {
+            if isDisallowedScalar(scalar) {
                 return nil
             }
             return scalar
@@ -137,6 +138,15 @@ public enum SignInProfilePolicy: Sendable {
             }
         }
         return defaultFallbackDisplayName
+    }
+
+    private static func isDisallowedScalar(_ scalar: UnicodeScalar) -> Bool {
+        switch scalar.properties.generalCategory {
+        case .control, .format, .surrogate, .privateUse, .unassigned:
+            return true
+        default:
+            return false
+        }
     }
 
     private static func looksLikeEmailAddress(_ value: String) -> Bool {

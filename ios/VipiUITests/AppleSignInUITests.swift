@@ -65,6 +65,7 @@ import XCTest
         XCTAssertTrue(appleButton.waitForExistence(timeout: 10))
         XCTAssertFalse(appleButton.isEnabled, "Apple sign-in stays disabled until Terms are accepted")
         terms.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
+        XCTAssertEqual(terms.value as? String, "1")
         for _ in 0..<4 where !appleButton.isHittable { app.swipeUp() }
         XCTAssertTrue(appleButton.isEnabled && appleButton.isHittable)
         appleButton.tap()

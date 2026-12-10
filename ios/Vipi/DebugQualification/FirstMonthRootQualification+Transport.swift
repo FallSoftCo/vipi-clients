@@ -161,6 +161,15 @@ extension FirstMonthRootQualification {
             ledger.device = DeviceCredential(id: id, secret: secret)
             ledger.registrations += 1
             value = ["id": id.uuidString, "active": true]
+        case ("PUT", "/v1/devices/chat-features"):
+            guard let device, device.id == ledger.device?.id, device.secret == ledger.device?.secret,
+                input["version"] as? Int == 1
+            else {
+                ledger.unexpected += 1
+                try save()
+                throw ServiceFailure(status: 0, code: "unexpected_chat_features")
+            }
+            value = ["version": 1, "device_id": device.id.uuidString]
         case ("GET", "/v1/keys"): value = ["revision": 1, "remaining": 20]
         case ("GET", "/v1/people/alex"), ("GET", "/v1/people/by-id/" + ledger.peer.uuidString.lowercased()):
             if path == "/v1/people/alex" {
