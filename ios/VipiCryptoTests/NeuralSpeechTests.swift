@@ -53,8 +53,9 @@ final class NeuralSpeechTests: XCTestCase {
     }
 
     func testBundledNeuralVoiceCatalogLoadsSwahiliAndCanonicalCodes() {
+        XCTAssertTrue(NeuralSpeech.isRuntimeAvailable, "onnxruntime-objc should be linked in Vipi")
         let catalog = NeuralVoiceCatalog.shared
-        XCTAssertGreaterThanOrEqual(catalog.all.count, 40)
+        XCTAssertGreaterThanOrEqual(catalog.all.count, 46)
         let swahili = catalog.voice(for: "sw")
         XCTAssertNotNil(swahili)
         XCTAssertEqual(swahili?.id, "sw_CD-lanfrica-medium")
@@ -62,6 +63,9 @@ final class NeuralSpeechTests: XCTestCase {
         XCTAssertEqual(swahili?.configURL?.scheme, "https")
         XCTAssertEqual(catalog.voice(for: "nb")?.language, "no")
         XCTAssertEqual(catalog.voice(for: "en_US")?.language, "en")
+        XCTAssertNotNil(catalog.voice(for: "zh"))
+        XCTAssertNotNil(catalog.voice(for: "hi"))
+        XCTAssertNotNil(catalog.voice(for: "tr"))
     }
 
     func testCatalogParsesCustomBaseURLAndRejectsInsecureEntries() throws {
@@ -264,5 +268,16 @@ final class NeuralSpeechTests: XCTestCase {
         XCTAssertEqual(sentences.count, 2)
         XCTAssertEqual(sentences[0], ["n", "i", "3", "h", "ao", "3", "！"])
         XCTAssertEqual(sentences[1], ["m", "ing", "2", "t", "ian", "1", "j", "ian", "4", "。"])
+    }
+
+    func testBundledEspeakPhonemizerProducesIPAForSwahiliAndEnglish() async throws {
+        let swahili = try await BundledSpeech.shared.phonemize("Habari! Karibu.", voice: "sw")
+        XCTAssertEqual(swahili.count, 2)
+        XCTAssertTrue(swahili[0].hasSuffix("!"))
+        XCTAssertTrue(swahili[1].hasSuffix("."))
+        let english = try await BundledSpeech.shared.phonemize("Hello, world?", voice: "en")
+        XCTAssertEqual(english.count, 1)
+        XCTAssertTrue(english[0].contains(","))
+        XCTAssertTrue(english[0].hasSuffix("?"))
     }
 }

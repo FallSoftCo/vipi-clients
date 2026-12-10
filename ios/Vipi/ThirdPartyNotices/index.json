@@ -1402,8 +1402,8 @@
   {
     "id": "rhasspy-piper-voices",
     "title": "Piper Neural Voices — optional on-device voice models (CC0 / CC-BY / Apache-2.0 / MIT)",
-    "file": "license-a09e125acf709a45e8f53e2e8160ef4f73f03305f7eb0fcd47eb6b9e4bb4d8a9.txt",
-    "sha256": "a09e125acf709a45e8f53e2e8160ef4f73f03305f7eb0fcd47eb6b9e4bb4d8a9",
+    "file": "license-4d4e69ccdab37ebf3217f5f90b8aff31f68880378280519960f8b07fd857bd11.txt",
+    "sha256": "4d4e69ccdab37ebf3217f5f90b8aff31f68880378280519960f8b07fd857bd11",
     "origin": "https://huggingface.co/rhasspy/piper-voices"
   }
 ]

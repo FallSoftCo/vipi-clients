@@ -22,6 +22,7 @@ licenses as recorded per entry in neural-voices.json, including:
 Community-exported voices hosted in Vipi neural-voices-v1:
 - Turkish (tr_TR-antalia-medium): ozgurguler/piper-tr-antalia-medium,
   trained on cloud0day3/antalia-voice-corpus (CC-BY 4.0).
+- Croatian (hr_HR-f1-medium): joehope/hr_HR-f1-medium (CC-BY-SA 4.0).
 - Galician (gl_ES-celtia-medium): Proxecto Nós Celtia VITS graphemes
   (University of Santiago de Compostela, Apache-2.0 weights / CC-BY 4.0 corpus).
 - Haitian Creole (ht_HT-openbible-medium): multilingual-tts/VITS-OpenBible-Haitian-Creole

@@ -61,9 +61,10 @@ Optional offline neural speech synthesis incorporates:
   No voice weights are bundled in the app binary; each optional voice retains
   its upstream permissive license (Public Domain, CC0, Unlicense, CC-BY 4.0,
   CC-BY-SA 3.0 ES, CC-BY-SA 4.0, Apache-2.0, MIT, or Open RAIL-D 1.0), including
-  ozgurguler/piper-tr-antalia-medium (CC-BY 4.0), Proxecto Nós Celtia Galician
-  VITS (Apache-2.0 / CC-BY 4.0 corpus), Open.Bible Haitian Creole VITS
-  (CC-BY-SA 4.0), and IISc SPIRE Lab SYSPIN Hindi Female VITS (MIT / CC-BY 4.0).
+  ozgurguler/piper-tr-antalia-medium (CC-BY 4.0), joehope/hr_HR-f1-medium
+  (CC-BY-SA 4.0), Proxecto Nós Celtia Galician VITS (Apache-2.0 / CC-BY 4.0
+  corpus), Open.Bible Haitian Creole VITS (CC-BY-SA 4.0), and IISc SPIRE Lab
+  SYSPIN Hindi Female VITS (MIT / CC-BY 4.0).
 
 Mandarin pronunciation data in Vipi’s compiled eSpeak NG dictionary incorporates
 Unihan kMandarin readings from the Unicode Consortium and compound readings from

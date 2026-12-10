@@ -12,7 +12,17 @@ target 'Vipi' do
   pod 'GoogleMLKit/LanguageID', '8.0.0', :configurations => ['Debug', 'Release']
   # ONNX Runtime executes optional SHA-256-verified Piper VITS neural voices on-device.
   # Its XCFramework ships arm64 device + arm64/x86_64 simulator slices for all configurations.
-  pod 'onnxruntime-objc', '~> 1.20.0'
+  # If Microsoft's download.onnxruntime.ai CDN has a TLS outage (microsoft/onnxruntime#34408),
+  # `python3 ios/prepare-onnxruntime.py --fetch` stages the exact SHA-256-verified 1.20.0 pods
+  # from official Microsoft NuGet + GitHub releases into ../vendor/onnxruntime.
+  ort_vendor = File.expand_path('../vendor/onnxruntime', __dir__)
+  if File.directory?(File.join(ort_vendor, 'onnxruntime-c')) &&
+     File.directory?(File.join(ort_vendor, 'onnxruntime-objc'))
+    pod 'onnxruntime-c', :path => '../vendor/onnxruntime/onnxruntime-c'
+    pod 'onnxruntime-objc', :path => '../vendor/onnxruntime/onnxruntime-objc'
+  else
+    pod 'onnxruntime-objc', '~> 1.20.0'
+  end
 
   target 'VipiCryptoTests' do
     inherit! :search_paths

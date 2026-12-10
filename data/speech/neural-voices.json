@@ -633,6 +633,21 @@
       "license": "CC-BY 4.0"
     },
     {
+      "language": "hr",
+      "id": "hr_HR-f1-medium",
+      "espeakVoice": "hr",
+      "sampleRate": 22050,
+      "speakerId": null,
+      "baseUrl": "https://github.com/FallSoftCo/vipi-clients/releases/download/neural-voices-v1/",
+      "onnxPath": "hr_HR-f1-medium.onnx",
+      "onnxBytes": 63516051,
+      "onnxSha256": "e777d4d4fb147a4af6c34a66762c22a9a5869829f959247e83f9828bc02e96ee",
+      "configPath": "hr_HR-f1-medium.onnx.json",
+      "configBytes": 5033,
+      "configSha256": "a153f75eacc107eb42cdd899396f8ff8036315ca106c9549e89a22b3b75c1922",
+      "license": "CC-BY-SA 4.0"
+    },
+    {
       "language": "gl",
       "id": "gl_ES-celtia-medium",
       "phonemeType": "text",

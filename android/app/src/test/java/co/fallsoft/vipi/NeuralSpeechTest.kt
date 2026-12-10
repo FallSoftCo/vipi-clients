@@ -331,6 +331,7 @@ class NeuralSpeechTest {
                 "fa",
                 "ur",
                 "tr",
+                "hr",
                 "gl",
                 "ht",
                 "hi",

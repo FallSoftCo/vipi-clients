@@ -219,7 +219,8 @@ final class BundledSpeech: @unchecked Sendable {
                 }
                 if cursor == before { break }
             }
-            return output
+            return
+                output
                 .split(separator: "\n", omittingEmptySubsequences: true)
                 .map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }
                 .filter { !$0.isEmpty }

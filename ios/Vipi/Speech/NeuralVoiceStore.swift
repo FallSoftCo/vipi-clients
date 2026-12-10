@@ -48,7 +48,8 @@ struct NeuralVoiceStorage: Sendable {
         } else {
             throw NeuralVoiceStoreError.storageUnavailable
         }
-        return base
+        return
+            base
             .appendingPathComponent("speech", isDirectory: true)
             .appendingPathComponent("neural", isDirectory: true)
     }

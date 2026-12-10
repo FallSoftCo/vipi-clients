@@ -155,8 +155,8 @@ enum VoiceQualityTier: Equatable, Sendable {
         // Priority 2: Installed Apple AVSpeechSynthesisVoice (Premium > Enhanced > Default).
         if let voice = matching.first {
             provider = .system(voice)
-        // Priority 3: Bundled eSpeak-NG as last-resort fallback.
         } else if let fallback {
+            // Priority 3: Bundled eSpeak-NG as last-resort fallback.
             provider = .bundled(fallback)
         } else {
             throw LocalSpeechError.missingVoice(language)
