@@ -2,6 +2,7 @@ import AuthenticationServices
 import Foundation
 import Observation
 import UIKit
+import VipiCore
 import WorkOS
 
 /// Ownership: Primary authentication state machine owning WorkOS PKCE sign-in,
@@ -27,7 +28,7 @@ import WorkOS
 
     func commitVerifiedSession(
         userID: String, accessToken: String, refreshToken: String, clientID: String, expectedUser: String?,
-        startedGeneration: UUID
+        startedGeneration: UUID, signInMethod: SignInAuthMethod? = nil, suggestedDisplayName: String? = nil
     ) throws -> Bool {
         guard startedGeneration == sessionGeneration else { throw SessionFailure.accountChanged }
         let authority = try IdentityAuthority.configured(clientID)
@@ -48,7 +49,9 @@ import WorkOS
             return false
         }
         let value = VipiSession(
-            userID: userID, accessToken: accessToken, refreshToken: refreshToken, authority: authority)
+            userID: userID, accessToken: accessToken, refreshToken: refreshToken, authority: authority,
+            signInMethod: signInMethod ?? session?.signInMethod,
+            suggestedDisplayName: suggestedDisplayName ?? session?.suggestedDisplayName)
         try KeychainStore.save(JSONEncoder().encode(value), account: "session")
         sessionGeneration = UUID()
         refreshID = UUID()
@@ -106,7 +109,7 @@ import WorkOS
         let authorization = try client.getAuthorizationUrlWithPKCE(redirectUri: callback, provider: "authkit")
         let pending = PendingSignIn(
             state: authorization.state, verifier: authorization.codeVerifier, createdAt: Date(),
-            expectedUser: expectedUser, authority: authority, link: link, sourceLink: sourceLink)
+            expectedUser: expectedUser, authority: authority, link: link, sourceLink: sourceLink, provider: provider)
         try KeychainStore.save(JSONEncoder().encode(pending), account: "pending-sign-in")
         let url = try signInAuthorizationURL(
             authorization.url, provider: provider, reauthenticate: expectedUser != nil || link != nil)
@@ -197,17 +200,31 @@ import WorkOS
             errorMessage = String(localized: "We couldn’t start a secure sign-in. Please try again.")
         }
     }
-    private func exchangeCode(_ code: String, verifier: String, authority: IdentityAuthority) async throws
-        -> VipiSession
-    {
+    private func exchangeCode(
+        _ code: String, verifier: String, authority: IdentityAuthority, requestedProvider: SignInProvider?
+    ) async throws -> VipiSession {
         #if DEBUG
-        if let qualificationCodeExchange { return try await qualificationCodeExchange(code, verifier, authority) }
+        if let qualificationCodeExchange {
+            let session = try await qualificationCodeExchange(code, verifier, authority)
+            if session.signInMethod != nil { return session }
+            return VipiSession(
+                userID: session.userID, accessToken: session.accessToken, refreshToken: session.refreshToken,
+                authority: session.authority, signInMethod: requestedProvider?.authMethod,
+                suggestedDisplayName: session.suggestedDisplayName)
+        }
         #endif
         let result = try await PublicClient(clientID: authority.clientID).authenticateWithCode(
             code: code, codeVerifier: verifier)
+        let method = SignInAuthMethod.resolve(
+            reportedMethod: result.authenticationMethod?.rawValue,
+            requestedProvider: requestedProvider?.rawValue)
+        let displayName = SignInProfilePolicy.extractDisplayName(
+            firstName: result.user.firstName,
+            lastName: result.user.lastName,
+            fullName: result.user.name)
         return VipiSession(
             userID: result.user.id, accessToken: result.accessToken, refreshToken: result.refreshToken,
-            authority: authority)
+            authority: authority, signInMethod: method, suggestedDisplayName: displayName)
     }
     private func consumeSignIn(_ url: URL) async -> IdentityLinkIntent? {
         guard url.scheme == "co.fallsoft.vipi", url.host == "auth", url.path == "/callback",
@@ -242,7 +259,8 @@ import WorkOS
             }
             KeychainStore.delete(account: "pending-sign-in")
             let generation = sessionGeneration
-            let result = try await exchangeCode(code, verifier: pending.verifier, authority: pending.authority)
+            let result = try await exchangeCode(
+                code, verifier: pending.verifier, authority: pending.authority, requestedProvider: pending.provider)
             guard result.authority == pending.authority else { throw SessionFailure.accountChanged }
             guard generation == sessionGeneration else { throw SessionFailure.accountChanged }
             if let intent = pending.link {
@@ -251,7 +269,8 @@ import WorkOS
                 }
                 let candidate = VipiSession(
                     userID: result.userID, accessToken: result.accessToken, refreshToken: result.refreshToken,
-                    authority: pending.authority)
+                    authority: pending.authority, signInMethod: result.signInMethod,
+                    suggestedDisplayName: result.suggestedDisplayName)
                 let journal = try IdentityLinkJournal(intent: intent, candidate: candidate)
                 try KeychainStore.save(JSONEncoder().encode(journal), account: "pending-identity-link")
                 try await finishFallsoftLink(journal, generation: generation)
@@ -267,7 +286,9 @@ import WorkOS
             }
             let value = VipiSession(
                 userID: result.userID, accessToken: result.accessToken, refreshToken: result.refreshToken,
-                authority: pending.authority)
+                authority: pending.authority,
+                signInMethod: result.signInMethod ?? session?.signInMethod,
+                suggestedDisplayName: result.suggestedDisplayName ?? session?.suggestedDisplayName)
             try KeychainStore.save(JSONEncoder().encode(value), account: "session")
             sessionGeneration = UUID()
             session = value
@@ -411,9 +432,15 @@ import WorkOS
             guard sessionGeneration == generation, session?.refreshToken == current.refreshToken,
                 result.user.id == userID
             else { throw SessionFailure.accountChanged }
+            let refreshedName = SignInProfilePolicy.extractDisplayName(
+                firstName: result.user.firstName, lastName: result.user.lastName, fullName: result.user.name)
             let value = VipiSession(
                 userID: userID, accessToken: result.accessToken, refreshToken: result.refreshToken,
-                authority: current.authority)
+                authority: current.authority,
+                signInMethod: current.signInMethod
+                    ?? SignInAuthMethod.resolve(
+                        reportedMethod: result.authenticationMethod?.rawValue, requestedProvider: nil),
+                suggestedDisplayName: current.suggestedDisplayName ?? refreshedName)
             try KeychainStore.save(JSONEncoder().encode(value), account: "session")
             session = value
             return value.accessToken

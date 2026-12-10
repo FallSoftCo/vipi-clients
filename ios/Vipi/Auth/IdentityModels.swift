@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 /// A stored verifier/token may only be sent to an explicitly reviewed client.
 enum IdentityAuthority: String, Codable, Sendable, CaseIterable {
@@ -59,28 +60,44 @@ struct VipiSession: Codable, Sendable {
     let accessToken: String
     let refreshToken: String
     let authority: IdentityAuthority
-    init(userID: String, accessToken: String, refreshToken: String, authority: IdentityAuthority = .legacy) {
+    let signInMethod: SignInAuthMethod?
+    let suggestedDisplayName: String?
+    init(
+        userID: String, accessToken: String, refreshToken: String, authority: IdentityAuthority = .legacy,
+        signInMethod: SignInAuthMethod? = nil, suggestedDisplayName: String? = nil
+    ) {
         self.userID = userID
         self.accessToken = accessToken
         self.refreshToken = refreshToken
         self.authority = authority
+        self.signInMethod = signInMethod
+        self.suggestedDisplayName = SignInProfilePolicy.sanitizeDisplayName(suggestedDisplayName)
     }
+    var isAppleSignIn: Bool { SignInProfilePolicy.shouldAutoProvisionProfile(method: signInMethod) }
     func isBound(to authority: IdentityAuthority, subject: String) -> Bool {
         self.authority == authority && userID == subject
     }
-    private enum Keys: String, CodingKey { case userID, accessToken, refreshToken }
+    private enum Keys: String, CodingKey {
+        case userID, accessToken, refreshToken, signInMethod, suggestedDisplayName
+    }
     init(from decoder: any Decoder) throws {
         let record = try decoder.container(keyedBy: Keys.self)
         userID = try record.decode(String.self, forKey: .userID)
         accessToken = try record.decode(String.self, forKey: .accessToken)
         refreshToken = try record.decode(String.self, forKey: .refreshToken)
         authority = try IdentityAuthority.read(from: decoder)
+        let rawMethod = try record.decodeIfPresent(String.self, forKey: .signInMethod)
+        signInMethod = SignInAuthMethod.resolve(reportedMethod: rawMethod, requestedProvider: nil)
+        suggestedDisplayName = SignInProfilePolicy.sanitizeDisplayName(
+            try record.decodeIfPresent(String.self, forKey: .suggestedDisplayName))
     }
     func encode(to encoder: any Encoder) throws {
         var record = encoder.container(keyedBy: Keys.self)
         try record.encode(userID, forKey: .userID)
         try record.encode(accessToken, forKey: .accessToken)
         try record.encode(refreshToken, forKey: .refreshToken)
+        try record.encodeIfPresent(signInMethod?.rawValue, forKey: .signInMethod)
+        try record.encodeIfPresent(suggestedDisplayName, forKey: .suggestedDisplayName)
         try authority.write(to: encoder)
     }
 }
@@ -92,9 +109,10 @@ struct PendingSignIn: Codable {
     let authority: IdentityAuthority
     let link: IdentityLinkIntent?
     let sourceLink: IdentityLinkIntent?
+    let provider: SignInProvider?
     init(
         state: String, verifier: String, createdAt: Date, expectedUser: String?, authority: IdentityAuthority,
-        link: IdentityLinkIntent? = nil, sourceLink: IdentityLinkIntent? = nil
+        link: IdentityLinkIntent? = nil, sourceLink: IdentityLinkIntent? = nil, provider: SignInProvider? = nil
     ) {
         self.state = state
         self.verifier = verifier
@@ -103,8 +121,11 @@ struct PendingSignIn: Codable {
         self.authority = authority
         self.link = link
         self.sourceLink = sourceLink
+        self.provider = provider
     }
-    private enum Keys: String, CodingKey { case state, verifier, createdAt, expectedUser, link, sourceLink }
+    private enum Keys: String, CodingKey {
+        case state, verifier, createdAt, expectedUser, link, sourceLink, provider
+    }
     init(from decoder: any Decoder) throws {
         let record = try decoder.container(keyedBy: Keys.self)
         state = try record.decode(String.self, forKey: .state)
@@ -114,6 +135,8 @@ struct PendingSignIn: Codable {
         authority = try IdentityAuthority.read(from: decoder)
         link = try record.decodeIfPresent(IdentityLinkIntent.self, forKey: .link)
         sourceLink = try record.decodeIfPresent(IdentityLinkIntent.self, forKey: .sourceLink)
+        let rawProvider = try record.decodeIfPresent(String.self, forKey: .provider)
+        provider = rawProvider.flatMap(SignInProvider.init(rawValue:))
         guard link == nil || sourceLink == nil else { throw URLError(.userAuthenticationRequired) }
         if let sourceLink {
             try sourceLink.validate()
@@ -134,6 +157,7 @@ struct PendingSignIn: Codable {
         try record.encodeIfPresent(expectedUser, forKey: .expectedUser)
         try record.encodeIfPresent(link, forKey: .link)
         try record.encodeIfPresent(sourceLink, forKey: .sourceLink)
+        try record.encodeIfPresent(provider?.rawValue, forKey: .provider)
         try authority.write(to: encoder)
     }
 }
@@ -203,8 +227,16 @@ struct IdentityLinkReceipt: Decodable {
 }
 
 /// Email opens hosted AuthKit, which also offers the environment's enabled providers.
-enum SignInProvider: String, CaseIterable {
+enum SignInProvider: String, CaseIterable, Codable, Sendable {
     case email = "authkit", google = "GoogleOAuth", apple = "AppleOAuth"
+
+    var authMethod: SignInAuthMethod {
+        switch self {
+        case .email: .email
+        case .google: .google
+        case .apple: .apple
+        }
+    }
 }
 
 func signInAuthorizationURL(_ start: URL, provider: SignInProvider, reauthenticate: Bool) throws -> URL {

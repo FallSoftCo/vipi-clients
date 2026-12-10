@@ -198,6 +198,10 @@ extension FirstMonthRootQualification {
                     ?? [:],
                 "speech_last_input": speechObservations.last { $0["event"] as? String == "speech_input" } ?? [:]
             ]
+            if Self.siwaEnabled {
+                value["created_username"] = ledger.createdUsername ?? ""
+                value["created_display_name"] = ledger.createdDisplayName ?? ""
+            }
             if Self.marketingEnabled {
                 value["marketing"] = [
                     "controlled_screenshot_data": true, "model_inference_proof": false,

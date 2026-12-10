@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 enum MagicAuthStartResult: Sendable {
     case codeSent
@@ -69,7 +70,8 @@ extension AuthenticationManager {
                 refreshToken: result.refresh_token,
                 clientID: result.client_id,
                 expectedUser: expectedUser ?? session?.userID,
-                startedGeneration: started)
+                startedGeneration: started,
+                signInMethod: .email)
         } catch is CancellationError {
             return false
         } catch let failure as ServiceFailure {
