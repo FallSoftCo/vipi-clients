@@ -1,0 +1,292 @@
+package co.fallsoft.vipi.immersion
+
+import android.content.Context
+import co.fallsoft.vipi.BuildConfig
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withContext
+
+/** Low-level native binding seam allowing deterministic JVM unit tests without `.so` loading. */
+internal interface BergamotNativeRuntime {
+    fun isSupported(): Boolean
+
+    fun createModel(configYaml: String): Long
+
+    fun translate(handle: Long, text: ByteArray): ByteArray?
+
+    fun destroyModel(handle: Long)
+}
+
+internal object RealBergamotNativeRuntime : BergamotNativeRuntime {
+    override fun isSupported(): Boolean = BergamotNative.isAvailable
+
+    override fun createModel(configYaml: String): Long =
+        BergamotNative.nativeCreateModel(configYaml)
+
+    override fun translate(handle: Long, text: ByteArray): ByteArray? =
+        BergamotNative.nativeTranslate(handle, text)
+
+    override fun destroyModel(handle: Long) = BergamotNative.nativeDestroyModel(handle)
+}
+
+/**
+ * Persisted two-strike native crash sentinel: if native model loading terminates the process twice
+ * on the current app version, Bergamot auto-demotes to ML Kit fallback so Vipi never crash-loops.
+ */
+internal interface BergamotHealthStore {
+    fun isDemoted(): Boolean
+
+    fun markLoadStarted()
+
+    fun markLoadSucceeded()
+}
+
+internal class SharedPrefsBergamotHealthStore(
+    context: Context,
+    private val versionCode: Int = BuildConfig.VERSION_CODE,
+) : BergamotHealthStore {
+    private val prefs =
+        context.applicationContext.getSharedPreferences(PREFS_NAME, Context.MODE_PRIVATE)
+    private val lock = Any()
+    private var reconciled = false
+
+    override fun isDemoted(): Boolean =
+        synchronized(lock) {
+            reconcileLocked()
+            prefs.getInt(KEY_CRASHES, 0) >= MAX_CONSECUTIVE_CRASHES
+        }
+
+    override fun markLoadStarted() {
+        synchronized(lock) {
+            reconcileLocked()
+            prefs.edit().putInt(KEY_VERSION, versionCode).putBoolean(KEY_IN_FLIGHT, true).commit()
+        }
+    }
+
+    override fun markLoadSucceeded() {
+        synchronized(lock) {
+            prefs
+                .edit()
+                .putInt(KEY_VERSION, versionCode)
+                .putBoolean(KEY_IN_FLIGHT, false)
+                .putInt(KEY_CRASHES, 0)
+                .apply()
+        }
+    }
+
+    private fun reconcileLocked() {
+        if (reconciled) return
+        reconciled = true
+        val recordedVersion = prefs.getInt(KEY_VERSION, -1)
+        if (recordedVersion != versionCode) {
+            prefs
+                .edit()
+                .putInt(KEY_VERSION, versionCode)
+                .putBoolean(KEY_IN_FLIGHT, false)
+                .putInt(KEY_CRASHES, 0)
+                .commit()
+            return
+        }
+        if (prefs.getBoolean(KEY_IN_FLIGHT, false)) {
+            val crashes = prefs.getInt(KEY_CRASHES, 0) + 1
+            prefs.edit().putBoolean(KEY_IN_FLIGHT, false).putInt(KEY_CRASHES, crashes).commit()
+        }
+    }
+
+    private companion object {
+        const val PREFS_NAME = "vipi_bergamot_health"
+        const val KEY_VERSION = "version_code"
+        const val KEY_IN_FLIGHT = "load_in_flight"
+        const val KEY_CRASHES = "consecutive_crashes"
+        const val MAX_CONSECUTIVE_CRASHES = 2
+    }
+}
+
+/**
+ * Tier 1 on-device neural machine translation engine backed by Mozilla Firefox Translations v3.0
+ * (`libvipi_bergamot.so` + Play Asset Delivery packs).
+ *
+ * Ownership: Maintains a bounded LRU-2 pool of native directional handles (`<= 2` loaded models in
+ * RAM), serializes all native lifecycle & inference calls under [engineMutex], applies
+ * [BergamotTextGuard] to preserve fenced/inline code, URLs, `@handles`, and newlines, and exposes
+ * memory-trim eviction for [co.fallsoft.vipi.app.VipiApplication.onTrimMemory].
+ */
+internal class BergamotTranslationEngine(
+    private val packRepo: BergamotPackRepository,
+    private val runtime: BergamotNativeRuntime = RealBergamotNativeRuntime,
+    private val health: BergamotHealthStore? = null,
+    private val maxLoadedModels: Int = DEFAULT_MAX_LOADED_MODELS,
+) {
+    private data class DirectionKey(val languageCode: String, val enToXx: Boolean)
+
+    private data class CachedModel(val handle: Long, val resolved: ResolvedBergamotDirection)
+
+    private val engineMutex = Mutex()
+    private val lru = LinkedHashMap<DirectionKey, CachedModel>(4, 0.75f, true)
+
+    val isSupported: Boolean
+        get() = runtime.isSupported() && (health?.isDemoted() != true)
+
+    fun isLanguageInstalled(code: String): Boolean = isSupported && packRepo.isInstalled(code)
+
+    fun installedLanguages(candidates: Collection<String>): Set<String> =
+        if (!isSupported) emptySet() else packRepo.installedCodes(candidates)
+
+    suspend fun downloadLanguage(code: String, cellularAllowed: Boolean) {
+        packRepo.download(code, cellularAllowed)
+    }
+
+    suspend fun removeLanguage(code: String) {
+        evictLanguage(code)
+        packRepo.remove(code)
+    }
+
+    /**
+     * Translates a single directional leg (`en -> xx` or `xx -> en`) strictly offline using the
+     * installed Bergamot pack. Throws [IllegalStateException] if the pack is missing or Bergamot is
+     * unavailable/demoted.
+     */
+    suspend fun translateLeg(text: String, source: String, target: String): String {
+        val src = canonicalLanguageTag(source)
+        val dst = canonicalLanguageTag(target)
+        require(src != dst && (src == "en" || dst == "en")) {
+            "Bergamot leg must be en↔xx, got $src->$dst"
+        }
+        val enToXx = src == "en"
+        val nonEnglish = if (enToXx) dst else src
+        require(nonEnglish in BergamotCatalog.SUPPORTED_CODES) {
+            "Language '$nonEnglish' is not in Bergamot catalog"
+        }
+        check(isSupported) { "Bergamot native engine is unavailable or demoted on this device" }
+        if (!MessageSegmentation.containsAnyLetter(text)) return text
+
+        return withContext(Dispatchers.Default) {
+            engineMutex.withLock {
+                val handle = ensureLoadedLocked(DirectionKey(nonEnglish, enToXx))
+                translateGuardedLocked(handle, text)
+            }
+        }
+    }
+
+    suspend fun evictLanguage(code: String) {
+        val canonical = canonicalLanguageTag(code)
+        engineMutex.withLock {
+            for (enToXx in listOf(true, false)) {
+                lru.remove(DirectionKey(canonical, enToXx))?.let {
+                    runCatching { runtime.destroyModel(it.handle) }
+                }
+            }
+        }
+    }
+
+    suspend fun evictAll() {
+        engineMutex.withLock {
+            val handles = lru.values.map { it.handle }
+            lru.clear()
+            for (handle in handles) {
+                runCatching { runtime.destroyModel(handle) }
+            }
+        }
+    }
+
+    internal fun loadedModelCountForTest(): Int = lru.size
+
+    private fun ensureLoadedLocked(key: DirectionKey): Long {
+        val resolved =
+            packRepo.resolveDirection(key.languageCode, key.enToXx)
+                ?: error("Bergamot pack for '${key.languageCode}' is not installed")
+        val existing = lru[key]
+        if (existing != null && existing.resolved == resolved) {
+            return existing.handle
+        }
+        if (existing != null) {
+            lru.remove(key)
+            runCatching { runtime.destroyModel(existing.handle) }
+        }
+        while (lru.size >= maxLoadedModels) {
+            val eldest = lru.entries.iterator().next()
+            lru.remove(eldest.key)
+            runCatching { runtime.destroyModel(eldest.value.handle) }
+        }
+        val yaml =
+            BergamotCatalog.buildMarianConfigYaml(
+                modelPath = resolved.modelPath,
+                srcVocabPath = resolved.srcVocabPath,
+                trgVocabPath = resolved.trgVocabPath,
+                lexPath = resolved.lexPath,
+            )
+        health?.markLoadStarted()
+        val handle = runtime.createModel(yaml)
+        check(handle > 0L) { "Bergamot nativeCreateModel returned invalid handle for $key" }
+        health?.markLoadSucceeded()
+        lru[key] = CachedModel(handle, resolved)
+        return handle
+    }
+
+    private fun translateGuardedLocked(handle: Long, text: String): String {
+        val masked = BergamotTextGuard.maskLiterals(text)
+        val segments = BergamotTextGuard.splitPreservingLayout(masked.masked, masked.placeholders)
+        val translatedCores = segments.map { seg ->
+            if (!seg.needsTranslation) seg.core else translateRawLocked(handle, seg.core)
+        }
+        val reassembled = BergamotTextGuard.reassemble(segments, translatedCores)
+        val restored = BergamotTextGuard.restoreLiterals(reassembled, masked.placeholders)
+        if (restored != null) return restored
+
+        // Safe fallback if SentencePiece dropped/mangled an opaque placeholder token: translate
+        // line-by-line unmasked so Bergamot-only languages never fail or drop user text.
+        val unmaskedSegments = BergamotTextGuard.splitPreservingLayout(text, emptyList())
+        val unmaskedCores = unmaskedSegments.map { seg ->
+            if (!seg.needsTranslation) seg.core else translateRawLocked(handle, seg.core)
+        }
+        return BergamotTextGuard.reassemble(unmaskedSegments, unmaskedCores)
+    }
+
+    private fun translateRawLocked(handle: Long, text: String): String {
+        val outBytes =
+            runtime.translate(handle, text.toByteArray(Charsets.UTF_8))
+                ?: error("Bergamot nativeTranslate returned null")
+        return outBytes.toString(Charsets.UTF_8)
+    }
+
+    companion object {
+        const val DEFAULT_MAX_LOADED_MODELS = 2
+    }
+}
+
+/**
+ * Process-shared Tier 1 Bergamot engine pool hooked into [co.fallsoft.vipi.app.VipiApplication].
+ */
+internal object BergamotEnginePool {
+    private val evictScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+    @Volatile private var shared: BergamotTranslationEngine? = null
+
+    fun defaultOrNull(
+        context: Context? = BergamotRuntimeContext.appContext
+    ): BergamotTranslationEngine? {
+        val app = context?.applicationContext ?: return null
+        BergamotRuntimeContext.init(app)
+        return shared
+            ?: synchronized(this) {
+                shared
+                    ?: PlayAssetBergamotPackStore.defaultOrNull(app)
+                        ?.let { repo ->
+                            BergamotTranslationEngine(
+                                packRepo = repo,
+                                runtime = RealBergamotNativeRuntime,
+                                health = SharedPrefsBergamotHealthStore(app),
+                            )
+                        }
+                        ?.also { shared = it }
+            }
+    }
+
+    fun evictAsync() {
+        val engine = shared ?: return
+        evictScope.launch { engine.evictAll() }
+    }
+}

@@ -41,7 +41,8 @@ internal class ConversationTranslation(
     val source: String,
     val target: String,
     internal val store: FullMessageTranslationStore? = null,
-    internal val translator: LanguageTranslation = HybridLocalTranslation(),
+    internal val translator: LanguageTranslation =
+        HybridLocalTranslation(context.applicationContext),
     internal val language: MessageTranslationLanguage = NativeMessageTranslationLanguage(),
     internal val reading: suspend (String, String) -> FullMessageReading = { text, code ->
         FullMessageReadings.read(context.applicationContext, text, code)

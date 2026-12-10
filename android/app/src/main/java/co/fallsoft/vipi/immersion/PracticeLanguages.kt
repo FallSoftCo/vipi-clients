@@ -47,9 +47,12 @@ fun languageName(code: String): String =
         Locale.forLanguageTag(code).getDisplayLanguage(Locale.getDefault())
     else code
 
+internal val mlKitTranslationCodes: Set<String> = TranslateLanguage.getAllLanguages().toSet()
+
 internal val translationLanguages: List<VipiLanguage> =
     initialLanguages +
-        TranslateLanguage.getAllLanguages()
+        (mlKitTranslationCodes +
+                if (BergamotNative.isAvailable) BergamotCatalog.BERGAMOT_ONLY_CODES else emptySet())
             .filterNot { code -> initialLanguages.any { it.code == code } }
             .map { code ->
                 val locale = Locale.forLanguageTag(code)

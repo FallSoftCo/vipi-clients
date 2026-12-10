@@ -43,7 +43,7 @@ class LocalTranslation : LanguageTranslation {
 
     private fun client(source: String, target: String): Translator {
         require(source != target)
-        require(source in translationCodes && target in translationCodes)
+        require(source in mlKitTranslationCodes && target in mlKitTranslationCodes)
         if (direction != source to target) {
             close()
             client =
@@ -60,6 +60,7 @@ class LocalTranslation : LanguageTranslation {
 
     override suspend fun prepare(source: String, target: String, cellularAllowed: Boolean): Unit =
         mutex.withLock {
+            require(source in mlKitTranslationCodes && target in mlKitTranslationCodes)
             // A locally installed pair can translate offline without starting the
             // SDK download workflow or waiting for its remote configuration.
             if (isReady(source, target)) return@withLock
@@ -70,6 +71,7 @@ class LocalTranslation : LanguageTranslation {
 
     override suspend fun isReady(source: String, target: String): Boolean {
         if (source == target) return true
+        if (source !in mlKitTranslationCodes || target !in mlKitTranslationCodes) return false
         val installed =
             RemoteModelManager.getInstance()
                 .getDownloadedModels(TranslateRemoteModel::class.java)

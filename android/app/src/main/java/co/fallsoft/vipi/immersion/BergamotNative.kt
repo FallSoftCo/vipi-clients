@@ -14,9 +14,16 @@ import androidx.annotation.Keep
  */
 @Keep
 internal object BergamotNative {
-    init {
-        System.loadLibrary("vipi_bergamot")
-    }
+    private val libraryLoaded: Boolean =
+        try {
+            System.loadLibrary("vipi_bergamot")
+            true
+        } catch (_: UnsatisfiedLinkError) {
+            false
+        }
+
+    val isAvailable: Boolean
+        get() = libraryLoaded && runCatching { nativeIsSupported() }.getOrDefault(false)
 
     @JvmStatic external fun nativeIsSupported(): Boolean
 

@@ -30,7 +30,9 @@ import kotlinx.coroutines.launch
 
 @Composable
 internal fun LanguageDownloadsScreen(model: VipiModel) {
-    val downloads = remember { LanguageDownloads() }
+    val context = androidx.compose.ui.platform.LocalContext.current.applicationContext
+    BergamotRuntimeContext.init(context)
+    val downloads = remember(context) { LanguageDownloads(NativeLanguageDownloadStore(context)) }
     DisposableEffect(downloads) { onDispose { downloads.close() } }
     Text(
         stringResource(R.string.immersion_mode_title),
@@ -301,7 +303,7 @@ internal class PracticeLanguageSwitcher(
         errorNotice = null
         activeJob = scope.launch {
             try {
-                val missing = missingTranslationModels(languages)
+                val missing = missingTranslationModels(languages, context)
                 if (missing.isEmpty()) {
                     onReady()
                     return@launch
@@ -325,7 +327,7 @@ internal class PracticeLanguageSwitcher(
         downloadingNames = models.joinToString(", ") { languageName(it) }
         errorNotice = null
         try {
-            downloadTranslationModels(models, allowCellular)
+            downloadTranslationModels(models, allowCellular, context)
             onReady()
         } catch (cancel: CancellationException) {
             throw cancel

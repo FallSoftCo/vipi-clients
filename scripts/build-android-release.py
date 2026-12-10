@@ -7,6 +7,8 @@ import os
 from pathlib import Path
 import re
 import stat
+import subprocess
+import sys
 
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -97,6 +99,21 @@ def main():
         "--offline", action="store_true", help="Use an existing Gradle cache"
     )
     parser.add_argument(
+        "--bergamot-packs",
+        default="all",
+        help="Bergamot Play Asset Delivery packs to bundle ('all' or comma-separated codes)",
+    )
+    parser.add_argument(
+        "--fetch-bergamot-packs",
+        action="store_true",
+        help="Fetch missing Bergamot packs from Mozilla Remote Settings before bundling",
+    )
+    parser.add_argument(
+        "--skip-bergamot-packs",
+        action="store_true",
+        help="Omit Bergamot Play Asset Delivery packs (sets -PvipiSkipBergamotPacks=true)",
+    )
+    parser.add_argument(
         "--signing-manifest",
         type=Path,
         default=Path(
@@ -133,10 +150,26 @@ def main():
         )
         return
 
+    if not args.skip_bergamot_packs:
+        if args.offline and args.fetch_bergamot_packs:
+            parser.exit(2, "Cannot combine --offline with --fetch-bergamot-packs.\n")
+        fetcher = [
+            sys.executable,
+            str(ROOT / "scripts/fetch-bergamot-packs.py"),
+            "--fetch" if args.fetch_bergamot_packs else "--verify-only",
+            "--languages",
+            args.bergamot_packs,
+        ]
+        subprocess.run(fetcher, check=True)
+
     build = str(ROOT / "scripts/build-android.sh")
     command = [build]
     if args.offline:
         command.append("--offline")
+    if args.skip_bergamot_packs:
+        command.append("-PvipiSkipBergamotPacks=true")
+    else:
+        command.append(f"-PvipiBergamotPacks={args.bergamot_packs}")
     command.extend((":app:verifyProductionRelease", ":app:bundleRelease"))
     os.umask(0o077)
     os.execve(build, command, {**os.environ, **inputs})

@@ -18,11 +18,12 @@ import shutil
 import subprocess
 import tarfile
 
-TREES = ("android", "ios", "data/readings", "data/tutorial")
+TREES = ("android", "ios", "data/readings", "data/tutorial", "data/translation")
 FILES = (
     "CLIENT_SOURCE.md",
     "scripts/build-android.sh",
     "scripts/build-android-speech-data.py",
+    "scripts/fetch-bergamot-packs.py",
     "scripts/android-dependency-inventory.gradle",
     "scripts/collect-android-notices.py",
     "scripts/check-client-reading-data.py",

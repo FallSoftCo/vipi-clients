@@ -13,10 +13,22 @@ This client uses Signal Messenger LLC’s libsignal, version 0.105.0,
 under AGPL-3.0-only: https://github.com/signalapp/libsignal/tree/v0.105.0
 Vipi is an independent application and is not affiliated with Signal.
 
-On-device language identification and translation use Google ML Kit (including
-the ML Kit GenAI Prompt API via system AICore when locally available, with ML Kit
-Translate as universal offline fallback). Its SDKs and platform-managed model
-preparation are governed by their respective terms; inference runs locally.
+On-device language identification and translation use:
+- Mozilla Firefox Translations v3.0 (Bergamot, MPL-2.0) on-demand Play Asset
+  Delivery language packs (56 bidirectional languages, manifest pinned in
+  data/translation/bergamot-v3-manifest.json) executed locally by the vendored
+  mozilla/translations inference engine (commit 69c16b73f5e907466799d79e14b8df2241479c41,
+  MPL-2.0) and its retained third-party libraries in android/vendor/bergamot:
+  Marian (MIT), Google ruy (Apache-2.0), SentencePiece (Apache-2.0), intgemm
+  (Apache-2.0), cpuinfo (BSD-2-Clause), ssplit-cpp (MIT), and simd_utils (MIT).
+  Original source, licenses, and provenance are retained in android/vendor/bergamot
+  and android/vendor/bergamot-provenance.json.
+- Google Play Asset Delivery (com.google.android.play:asset-delivery:2.3.0,
+  Apache-2.0) for on-demand delivery of local Bergamot translation packs.
+- Google ML Kit (including the ML Kit GenAI Prompt API via system AICore when
+  locally available, and ML Kit Translate as universal offline fallback for
+  non-Bergamot languages and 32-bit devices). Its SDKs and platform-managed
+  model preparation are governed by their respective terms; inference runs locally.
 
 Offline Romanized (-Latn) script normalization incorporates:
 - AI4Bharat IndicXlit v1.0 (https://github.com/AI4Bharat/IndicXlit), MIT License,

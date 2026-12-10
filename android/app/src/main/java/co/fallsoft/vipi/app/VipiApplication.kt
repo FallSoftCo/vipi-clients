@@ -12,6 +12,8 @@ import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.immersion.BergamotEnginePool
+import co.fallsoft.vipi.immersion.BergamotRuntimeContext
 import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.notifications.InboxWorker
 import co.fallsoft.vipi.notifications.PushDelivery
@@ -45,6 +47,7 @@ class VipiApplication : Application(), Configuration.Provider {
 
     override fun onCreate() {
         super.onCreate()
+        BergamotRuntimeContext.init(this)
         if (BuildConfig.FIREBASE_CONFIGURED && FirebaseApp.getApps(this).isEmpty()) {
             FirebaseApp.initializeApp(
                 this,
@@ -79,6 +82,7 @@ class VipiApplication : Application(), Configuration.Provider {
                 level >= ComponentCallbacks2.TRIM_MEMORY_RUNNING_LOW
         ) {
             LocalPhotoVision.evictAsync()
+            BergamotEnginePool.evictAsync()
         }
     }
 

@@ -18,6 +18,37 @@ val qualifyGroups =
         .gradleProperty("vipiGroupsQualification")
         .map { it.toBooleanStrict() }
         .getOrElse(false)
+val skipBergamotPacks =
+    providers.gradleProperty("vipiSkipBergamotPacks").map { it.toBooleanStrict() }.getOrElse(false)
+val bergamotManifestFile = rootProject.file("../data/translation/bergamot-v3-manifest.json")
+val requestedBergamotPacks = providers.gradleProperty("vipiBergamotPacks").orNull?.trim().orEmpty()
+@Suppress("UNCHECKED_CAST")
+val bergamotManifestLanguages: List<Map<String, Any>> =
+    if (bergamotManifestFile.isFile) {
+        (groovy.json.JsonSlurper().parse(bergamotManifestFile) as Map<String, Any>)["languages"]
+            as List<Map<String, Any>>
+    } else emptyList()
+val enabledBergamotLanguages: List<Map<String, Any>> =
+    if (requestedBergamotPacks.isEmpty()) emptyList()
+    else {
+        val byCode = bergamotManifestLanguages.associateBy { it["vipi_code"].toString() }
+        val selected =
+            if (requestedBergamotPacks.equals("all", ignoreCase = true)) {
+                byCode.keys.sorted()
+            } else {
+                requestedBergamotPacks
+                    .split(",")
+                    .map { it.trim().lowercase() }
+                    .filter { it.isNotEmpty() }
+                    .distinct()
+            }
+        selected.map { code ->
+            byCode[code] ?: error("Unknown vipiBergamotPacks code '$code'")
+        }
+    }
+val enabledBergamotPackPaths: List<String> = enabledBergamotLanguages.map {
+    ":assetpacks:${it["pack_name"]}"
+}
 
 require(!qualifyGroups || qualifySourceContext) {
     "Groups qualification requires isolated debug configuration."
@@ -164,6 +195,9 @@ android {
         }
     }
     sourceSets.getByName("androidTest").assets.srcDir("../../qa/backup")
+    if (enabledBergamotPackPaths.isNotEmpty()) {
+        assetPacks += enabledBergamotPackPaths
+    }
     packaging {
         // Upstream ships JNI testing binaries and desktop natives alongside the
         // mobile implementation. They are not part of the Android runtime.
@@ -222,6 +256,10 @@ val stageClientResources =
             )
             into("vision")
         }
+        from("../../data/translation") {
+            include("bergamot-v3-manifest.json")
+            into("translation")
+        }
         from(rootProject.file("LICENSE")) { into("licenses/vipi") }
         from(rootProject.file("NOTICE")) { into("licenses/vipi") }
         into(clientResourceOutput)
@@ -233,7 +271,44 @@ androidComponents.onVariants { variant ->
     }
 }
 
-tasks.named("preBuild") { dependsOn(stageClientResources) }
+val verifyBergamotAssetPacks =
+    tasks.register("verifyBergamotAssetPacks") {
+        group = "verification"
+        description =
+            "Verify every enabled Play Asset Delivery Bergamot pack contains its manifest files."
+        doLast {
+            if (enabledBergamotLanguages.isEmpty()) return@doLast
+            for (entry in enabledBergamotLanguages) {
+                val code = entry["vipi_code"].toString()
+                val packName = entry["pack_name"].toString()
+                val packAssets =
+                    rootProject.file("assetpacks/$packName/src/main/assets/bergamot/$code")
+                @Suppress("UNCHECKED_CAST")
+                val directions = entry["directions"] as Map<String, Map<String, Any>>
+                for ((dirKey, dirSpec) in directions) {
+                    @Suppress("UNCHECKED_CAST")
+                    val files = dirSpec["files"] as List<Map<String, Any>>
+                    for (fileSpec in files) {
+                        val fileName = fileSpec["name"].toString()
+                        val expectedBytes = (fileSpec["decompressed_bytes"] as Number).toLong()
+                        val target = packAssets.resolve("$dirKey/$fileName")
+                        check(target.isFile && target.length() == expectedBytes) {
+                            "Missing or incomplete Bergamot PAD file ${target.path} " +
+                                "(expected $expectedBytes bytes). Run " +
+                                "scripts/fetch-bergamot-packs.py --fetch --languages $code first."
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+tasks.named("preBuild") {
+    dependsOn(stageClientResources)
+    if (enabledBergamotLanguages.isNotEmpty()) {
+        dependsOn(verifyBergamotAssetPacks)
+    }
+}
 
 val verifyProductionRelease =
     tasks.register("verifyProductionRelease") {
@@ -270,6 +345,16 @@ val verifyProductionRelease =
             ) {
                 "Supply the production upload keystore password, key alias and key password through the release environment."
             }
+            if (!skipBergamotPacks) {
+                check(
+                    enabledBergamotLanguages.size == bergamotManifestLanguages.size &&
+                        bergamotManifestLanguages.isNotEmpty()
+                ) {
+                    "Production release bundles must include all ${bergamotManifestLanguages.size} " +
+                        "Bergamot Play Asset Delivery packs (-PvipiBergamotPacks=all), or explicitly " +
+                        "pass -PvipiSkipBergamotPacks=true."
+                }
+            }
         }
     }
 
@@ -278,6 +363,7 @@ tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verify
 dependencies {
     implementation("com.android.installreferrer:installreferrer:2.2")
     implementation("com.google.android.play:review:2.0.2")
+    implementation("com.google.android.play:asset-delivery:2.3.0")
     implementation("com.google.firebase:firebase-messaging:26.0.1")
     implementation("androidx.work:work-runtime-ktx:2.12.0")
     implementation("androidx.lifecycle:lifecycle-process:2.10.0")

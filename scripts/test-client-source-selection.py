@@ -44,6 +44,8 @@ class SourceSelectionTest(unittest.TestCase):
             "data/readings/chinese-ordinary.json",
             "data/readings/chinese-reviewed-words.json",
             "data/tutorial/coffee-lesson.json",
+            "data/translation/bergamot-v3-manifest.json",
+            "scripts/fetch-bergamot-packs.py",
             "scripts/export-marked-chinese-readings.mjs",
             "qa/immersion/chinese-reading-upstream-r01/pinyin-pro-3.29.5.tgz",
             "qa/immersion/chinese-reading-upstream-r01/LICENSE.upstream",

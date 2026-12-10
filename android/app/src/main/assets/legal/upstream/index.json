@@ -91,6 +91,62 @@
       "asset": "legal/upstream/apache-2.0-LICENSE.txt",
       "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
       "bytes": 11358
+    },
+    {
+      "coordinate": "mozilla:translations-bergamot:69c16b73:MPL-2.0",
+      "url": "https://github.com/mozilla/translations/blob/69c16b73f5e907466799d79e14b8df2241479c41/LICENSE",
+      "asset": "legal/upstream/mozilla-translations-69c16b73-MPL-2.0.txt",
+      "sha256": "1f256ecad192880510e84ad60474eab7589218784b9a50bc7ceee34c2b91f1d5",
+      "bytes": 16725
+    },
+    {
+      "coordinate": "marian-nmt:marian-fork:MIT",
+      "url": "https://github.com/mozilla/translations/blob/69c16b73f5e907466799d79e14b8df2241479c41/inference/marian-fork/LICENSE.md",
+      "asset": "legal/upstream/marian-fork-MIT-LICENSE.txt",
+      "sha256": "fb3e48be2f3c9c85f3acf32d4ff115a803208e51ecab694000415c8bf1dd712b",
+      "bytes": 1138
+    },
+    {
+      "coordinate": "google:ruy:2d950b3b:Apache-2.0",
+      "url": "https://github.com/google/ruy/blob/2d950b3bfa7ebfbe7a97ecb44b1cc4da5ac1d6f0/LICENSE",
+      "asset": "legal/upstream/apache-2.0-LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
+    },
+    {
+      "coordinate": "google:sentencepiece:ae41b774:Apache-2.0",
+      "url": "https://github.com/browsermt/sentencepiece/blob/ae41b7740d7006596bb9257e83340b2620db9d00/LICENSE",
+      "asset": "legal/upstream/apache-2.0-LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
+    },
+    {
+      "coordinate": "kpu:intgemm:f7401513:Apache-2.0",
+      "url": "https://github.com/kpu/intgemm/blob/f7401513da71758dacce52fed1c7855549abee59/LICENSE",
+      "asset": "legal/upstream/apache-2.0-LICENSE.txt",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "bytes": 11358
+    },
+    {
+      "coordinate": "pytorch:cpuinfo:5916273f:BSD-2-Clause",
+      "url": "https://github.com/pytorch/cpuinfo/blob/5916273f79a21551890fd3d56fc5375a78d1598d/LICENSE",
+      "asset": "legal/upstream/cpuinfo-5916273f-BSD-2-Clause.txt",
+      "sha256": "8e7e60636c3aa0cb03571a1a841ce5697f9551ff92b3c426c2561613d15ade70",
+      "bytes": 1424
+    },
+    {
+      "coordinate": "browsermt:ssplit-cpp:a311f986:MIT",
+      "url": "https://github.com/browsermt/ssplit-cpp/blob/a311f9865ade34db1e8e080e6cc146f55dafb067/LICENSE.md",
+      "asset": "legal/upstream/ssplit-cpp-a311f986-MIT.txt",
+      "sha256": "4ced746a9cab1b6b6762bd6c1999c6d65e2d45de0bab19a3902514147bbff16a",
+      "bytes": 1232
+    },
+    {
+      "coordinate": "browsermt:simd_utils:d0793d86:MIT",
+      "url": "https://github.com/browsermt/simd_utils/blob/d0793d86aea9036a5bc77b9ca7791dff024168ca/LICENSE",
+      "asset": "legal/upstream/simd-utils-d0793d86-MIT.txt",
+      "sha256": "dfaa54b4188ffa0e6298ce7ea27c865d12edcf73d742e2200ce9812db6268c0f",
+      "bytes": 1322
     }
   ]
 }
