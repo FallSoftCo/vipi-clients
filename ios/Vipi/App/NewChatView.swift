@@ -20,7 +20,7 @@ struct NewChatView: View {
     var body: some View {
         NavigationStack(path: $path) {
             Form {
-                if chat?.groupDraftStore != nil {
+                if chat?.groupComposeSession != nil {
                     Section {
                         Button {
                             savedDraft = false
@@ -35,17 +35,15 @@ struct NewChatView: View {
                         if savedDraft {
                             Text("Draft saved on this phone.").accessibilityIdentifier("group-draft-saved")
                         }
-                        if chat?.groupComposeSession != nil {
-                            Button {
-                                path.append(.directory)
-                            } label: {
-                                HStack(spacing: 5) {
-                                    Text("Groups and invitations")
-                                    Image(systemName: "chevron.forward").font(.caption.bold()).accessibilityHidden(true)
-                                }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
-                            }.buttonStyle(.plain).foregroundStyle(VipiDesign.accent).accessibilityIdentifier(
-                                "open-groups")
-                        }
+                        Button {
+                            path.append(.directory)
+                        } label: {
+                            HStack(spacing: 5) {
+                                Text("Groups and invitations")
+                                Image(systemName: "chevron.forward").font(.caption.bold()).accessibilityHidden(true)
+                            }.font(.subheadline.weight(.medium)).frame(minHeight: 44)
+                        }.buttonStyle(.plain).foregroundStyle(VipiDesign.accent).accessibilityIdentifier(
+                            "open-groups")
                     }
                 }
                 Section {

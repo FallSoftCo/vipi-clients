@@ -141,20 +141,21 @@ enum MessageRequests {
     static func partitionThreads(
         _ threads: [ChatThread], blockedPeers: Set<UUID>, acceptedPeers: Set<UUID>,
         pendingRequestPeers: Set<UUID>
-    ) -> (accepted: [ChatThread], requests: [ChatThread]) {
+    ) -> (accepted: [ChatThread], requests: [ChatThread], blocked: [ChatThread]) {
         var accepted: [ChatThread] = []
         var requests: [ChatThread] = []
+        var blocked: [ChatThread] = []
         for thread in threads {
             let peer = thread.peer
             if blockedPeers.contains(peer) {
-                if acceptedPeers.contains(peer) { accepted.append(thread) }
+                blocked.append(thread)
             } else if pendingRequestPeers.contains(peer) {
                 requests.append(thread)
             } else {
                 accepted.append(thread)
             }
         }
-        return (accepted, requests)
+        return (accepted, requests, blocked)
     }
 
     @discardableResult

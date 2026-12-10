@@ -505,13 +505,19 @@ extension FirstMonthRootTests {
         }
         let appleSignIn = app.buttons["mambo-sign-in-apple"]
         reveal(appleSignIn)
-        XCTAssertFalse(appleSignIn.isEnabled, "Sign in must stay disabled until Terms are accepted")
+        XCTAssertTrue(appleSignIn.isEnabled, "Apple sign-in must stay non-dimmed and responsive")
         let signIn = app.buttons["mambo-sign-in-google"]
         reveal(signIn)
-        XCTAssertFalse(signIn.isEnabled, "Sign in must stay disabled until Terms are accepted")
+        XCTAssertTrue(signIn.isEnabled, "Google sign-in must stay responsive before Terms are accepted")
+        signIn.tap()
+        let termsPrompt = app.staticTexts["mambo-terms-prompt"]
+        XCTAssertTrue(termsPrompt.waitForExistence(timeout: 5), "Tapping sign-in before Terms must display prompt")
+        XCTAssertEqual(proof()["auth_launches"] as? Int, 0)
+        XCTAssertEqual(proof()["pending_auth"] as? Bool, false)
         reveal(accountTerms, hit: CGVector(dx: 0.9, dy: 0.5))
         accountTerms.coordinate(withNormalizedOffset: CGVector(dx: 0.9, dy: 0.5)).tap()
         XCTAssertEqual(accountTerms.value as? String, "1")
+        XCTAssertFalse(termsPrompt.exists)
         reveal(appleSignIn)
         XCTAssertTrue(appleSignIn.isEnabled && appleSignIn.isHittable)
         reveal(signIn)
@@ -592,42 +598,13 @@ extension FirstMonthRootTests {
                     add(shot)
                 }
                 let new = app.buttons["home-compose"], group = app.buttons["new-chat-new-group"]
-                let name = app.textFields["group-name"], save = app.buttons["group-create"]
-                let cancel = app.buttons["Cancel"].firstMatch
                 XCTAssertTrue(new.waitForExistence(timeout: 8))
                 capture("chats")
                 new.tap()
-                XCTAssertTrue(group.waitForExistence(timeout: 6))
+                XCTAssertTrue(app.navigationBars["New chat"].waitForExistence(timeout: 6))
+                XCTAssertFalse(group.exists, "New group stays hidden when groups are unavailable")
                 XCTAssertFalse(app.buttons["open-groups"].exists)
                 capture("picker")
-                group.tap()
-                XCTAssertTrue(name.waitForExistence(timeout: 5))
-                XCTAssertEqual(save.label, "Save draft")
-                XCTAssertFalse(save.isEnabled)
-                capture("draft-form")
-                name.tap()
-                name.typeText("Weekend friends\n")
-                XCTAssertTrue(save.isEnabled, "A named draft may be saved before choosing anyone")
-                let form = try XCTUnwrap(app.collectionViews.allElementsBoundByIndex.last)
-                let friend = form.buttons["Maya Johnson, @inbox_qa_0"]
-                reveal(friend, scrollContainer: form)
-                friend.tap()
-                capture("draft-selected")
-                save.tap()
-                XCTAssertTrue(app.staticTexts["group-draft-saved"].waitForExistence(timeout: 5))
-                XCTAssertEqual(proof()["group_requests"] as? Int, 0)
-                app.terminate()
-                app.launchArguments = arguments
-                app.launch()
-                XCTAssertTrue(new.waitForExistence(timeout: 15))
-                new.tap()
-                group.tap()
-                XCTAssertTrue(name.waitForExistence(timeout: 5))
-                XCTAssertEqual(name.value as? String, "Weekend friends")
-                XCTAssertTrue(app.staticTexts["group-selection-count"].label.contains("2 of 16"))
-                capture("draft-reopened")
-                cancel.tap()
-                XCTAssertTrue(app.navigationBars["New chat"].waitForExistence(timeout: 5))
                 let invite = app.buttons["new-chat-invite-friend"]
                 reveal(invite, scrollContainer: try XCTUnwrap(app.collectionViews.allElementsBoundByIndex.last))
                 invite.tap()

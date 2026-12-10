@@ -1,5 +1,5 @@
-import SwiftUI
 import StoreKit
+import SwiftUI
 
 @main
 struct InvitationClip: App {
@@ -14,33 +14,48 @@ struct InvitationClipView: View {
     @State private var showStore = false
 
     var body: some View {
-        VStack(alignment: .leading, spacing: 18) {
-            Image("VipiWordmark").resizable().scaledToFit().frame(width: 88, height: 75)
-                .accessibilityLabel("Vipi")
-            Spacer()
-            Image(systemName: saved ? "checkmark.circle.fill" : (kind == .group ? "person.3.fill" : "person.2.fill"))
+        ScrollView {
+            VStack(alignment: .leading, spacing: 18) {
+                Image("VipiWordmark").resizable().scaledToFit().frame(width: 88, height: 75)
+                    .accessibilityLabel("Vipi")
+                Image(
+                    systemName: saved
+                        ? "checkmark.circle.fill" : (kind == .group ? "person.3.fill" : "person.2.fill")
+                )
                 .font(.largeTitle).foregroundStyle(.tint).accessibilityHidden(true)
-            Text(saved ? "Invitation saved" : (kind == .group ? "Join group on Vipi" : "Chat on Vipi"))
-                .font(.largeTitle.bold())
-            if saved {
-                Text(
-                    kind == .group
-                        ? "Install Vipi on this device and sign in to review and join the group."
-                        : "Install Vipi on this device and sign in to open your conversation."
-                )
-            } else if token != nil {
-                Text(
-                    kind == .group
-                        ? "Save this group invitation, then install Vipi to join the group. You can write in your own language."
-                        : "Save this invitation, then install Vipi to chat with your friend. You can write in your own language."
-                )
-            } else {
-                Text("Open the invitation link your friend shared.")
+                Text(saved ? "Invitation saved" : (kind == .group ? "Join group on Vipi" : "Chat on Vipi"))
+                    .font(.largeTitle.bold())
+                    .fixedSize(horizontal: false, vertical: true)
+                if saved {
+                    Text(
+                        kind == .group
+                            ? "Install Vipi on this device and sign in to review and join the group."
+                            : "Install Vipi on this device and sign in to open your conversation."
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                } else if token != nil {
+                    Text(
+                        kind == .group
+                            ? "Save this group invitation, then install Vipi to join the group. You can write in your own language."
+                            : "Save this invitation, then install Vipi to chat with your friend. You can write in your own language."
+                    )
+                    .fixedSize(horizontal: false, vertical: true)
+                } else {
+                    Text("Open the invitation link your friend shared.")
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                if failed {
+                    Text("Couldn’t save the invitation. Try again or reopen the original link after installing Vipi.")
+                        .foregroundStyle(VipiPalette.color(.failed))
+                        .fixedSize(horizontal: false, vertical: true)
+                }
+                ClipImmersionPreviewCard()
             }
-            if failed {
-                Text("Couldn’t save the invitation. Try again or reopen the original link after installing Vipi.")
-            }
-            Spacer()
+            .frame(maxWidth: 500, alignment: .leading)
+            .padding(28)
+            .frame(maxWidth: .infinity)
+        }
+        .safeAreaInset(edge: .bottom, spacing: 0) {
             if let token {
                 Button {
                     if !saved {
@@ -60,11 +75,13 @@ struct InvitationClipView: View {
                 }
                 .buttonStyle(.borderedProminent).foregroundStyle(VipiPalette.color(.onAction))
                 .buttonBorderShape(.capsule)
+                .frame(maxWidth: 500)
+                .padding(.horizontal, 28)
+                .padding(.vertical, 14)
+                .frame(maxWidth: .infinity)
+                .background(VipiPalette.color(.canvas))
             }
         }
-        .frame(maxWidth: 500, maxHeight: .infinity, alignment: .leading)
-        .padding(28)
-        .frame(maxWidth: .infinity)
         .foregroundStyle(VipiPalette.color(.ink))
         .tint(VipiPalette.color(.action))
         .background(VipiPalette.color(.canvas).ignoresSafeArea())
@@ -84,6 +101,140 @@ struct InvitationClipView: View {
             saved = false
             failed = false
             showStore = false
+        }
+    }
+}
+
+private struct ClipImmersionPreviewCard: View {
+    private enum Mode: String, CaseIterable {
+        case shallow = "Shallow"
+        case deep = "Deep"
+    }
+
+    @State private var mode: Mode = .shallow
+    @State private var revealing = false
+    @State private var revealTask: Task<Void, Never>?
+
+    private var displayedText: AttributedString {
+        if revealing {
+            return AttributedString("Coffee tomorrow?")
+        }
+        switch mode {
+        case .shallow:
+            var word = AttributedString("Café")
+            word.backgroundColor = VipiPalette.color(.practiceFill)
+            word.foregroundColor = VipiPalette.color(.practiceInk)
+            word.font = .title3.weight(.semibold)
+            return word + AttributedString(" tomorrow?")
+        case .deep:
+            return AttributedString("¿Café mañana?")
+        }
+    }
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 12) {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 8) {
+                    headerTitle
+                    Spacer(minLength: 8)
+                    modeButtons
+                }
+                VStack(alignment: .leading, spacing: 8) {
+                    headerTitle
+                    modeButtons
+                }
+            }
+            VStack(alignment: .leading, spacing: 6) {
+                Text(displayedText)
+                    .font(.title3)
+                    .foregroundStyle(VipiPalette.color(.ink))
+                    .fixedSize(horizontal: false, vertical: true)
+                    .accessibilityIdentifier("clip-immersion-sample")
+                Text(revealing ? "Original · English" : (mode == .shallow ? "Shallow · Spanish" : "Deep · Spanish"))
+                    .font(.caption.weight(.medium))
+                    .foregroundStyle(VipiPalette.color(.secondary))
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 12)
+            .frame(maxWidth: .infinity, alignment: .leading)
+            .background(VipiPalette.color(.incoming), in: RoundedRectangle(cornerRadius: 16))
+            .overlay(
+                RoundedRectangle(cornerRadius: 16).strokeBorder(VipiPalette.color(.incomingEdge), lineWidth: 1)
+            )
+            .contentShape(RoundedRectangle(cornerRadius: 16))
+            .onTapGesture {
+                guard !revealing else { return }
+                mode = mode == .shallow ? .deep : .shallow
+            }
+            .onLongPressGesture(
+                minimumDuration: 0.25, maximumDistance: 16,
+                pressing: { pressing in
+                    revealTask?.cancel()
+                    revealTask = nil
+                    if pressing {
+                        revealTask = Task { @MainActor in
+                            try? await Task.sleep(for: .milliseconds(180))
+                            guard !Task.isCancelled else { return }
+                            revealing = true
+                        }
+                    } else {
+                        revealing = false
+                    }
+                }, perform: {}
+            )
+            .accessibilityElement(children: .combine)
+            .accessibilityAction(named: "Switch Shallow or Deep") {
+                mode = mode == .shallow ? .deep : .shallow
+            }
+            .accessibilityAction(named: revealing ? "Show practice text" : "Reveal original") {
+                revealing.toggle()
+            }
+            Text("Tap to switch Shallow and Deep · Press and hold to reveal original")
+                .font(.footnote)
+                .foregroundStyle(VipiPalette.color(.secondary))
+                .fixedSize(horizontal: false, vertical: true)
+        }
+        .padding(16)
+        .background(VipiPalette.color(.surface), in: RoundedRectangle(cornerRadius: 18))
+        .overlay(RoundedRectangle(cornerRadius: 18).strokeBorder(VipiPalette.color(.separator), lineWidth: 1))
+        .onDisappear {
+            revealTask?.cancel()
+            revealTask = nil
+            revealing = false
+        }
+    }
+
+    private var headerTitle: some View {
+        Text("Try immersion")
+            .font(.subheadline.weight(.semibold))
+            .foregroundStyle(VipiPalette.color(.secondary))
+            .fixedSize(horizontal: false, vertical: true)
+    }
+
+    private var modeButtons: some View {
+        HStack(spacing: 6) {
+            ForEach(Mode.allCases, id: \.self) { option in
+                Button {
+                    revealing = false
+                    mode = option
+                } label: {
+                    Text(option.rawValue)
+                        .font(.footnote.weight(.semibold))
+                        .padding(.horizontal, 12)
+                        .frame(minHeight: 34)
+                        .foregroundStyle(
+                            mode == option ? VipiPalette.color(.onAction) : VipiPalette.color(.ink)
+                        )
+                        .background(
+                            mode == option ? VipiPalette.color(.action) : VipiPalette.color(.subdued),
+                            in: Capsule()
+                        )
+                }
+                .buttonStyle(.plain)
+                .accessibilityAddTraits(mode == option ? .isSelected : [])
+                .accessibilityIdentifier("clip-immersion-" + option.rawValue.lowercased())
+            }
         }
     }
 }

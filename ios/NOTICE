@@ -34,6 +34,14 @@ Offline Romanized (-Latn) script normalization incorporates:
 - HermitDave FrequencyWords (https://github.com/hermitdave/FrequencyWords), MIT License, Copyright (c) 2016 Hermit Dave,
   for Slavic, Greek, and Urdu native frequency lexicons.
 
+On-device photo object tagging and OCR incorporate:
+- Google SigLIP2 (google/siglip2-base-patch32-256, Apache License 2.0): bundled
+  FP16 vocabulary text embeddings (data/vision/*.fp16.bin) and on-demand CoreML
+  vision encoder converted from onnx-community/siglip2-base-patch32-256-ONNX.
+- D-FINE-S Objects365 (ustc-community/dfine-small-obj365, Apache License 2.0):
+  on-demand CoreML object detector converted from onnx-community/dfine_s_obj365-ONNX.
+- Apple Vision framework for local on-device OCR.
+
 Complete dependency notice texts, including libsignal's Rust acknowledgments,
 are included in Vipi/ThirdPartyNotices and shown in Settings. CLIENT_SOURCE.md
 at the source archive root records the native preparation instructions. The

@@ -24,6 +24,7 @@ struct FriendConversationView: View {
     @State var supportsReactions = false
     @State var text = ""
     @State var error: String?
+    @State var cameraNotice: (message: String, showSettings: Bool)?
     @State var earlierAvailable = false
     @State var loaded = false
     @State var confirmBlock = false
@@ -210,7 +211,14 @@ struct FriendConversationView: View {
             do {
                 try await chat.setBlocked(desired, peer: peer)
                 error = nil
-                refresh()
+                if desired {
+                    dismiss()
+                    if let groups = chat.groups {
+                        Task { await groups.refresh() }
+                    }
+                } else {
+                    refresh()
+                }
             } catch is CancellationError {} catch {
                 self.error = String(localized: "Couldn’t confirm the change. Check your connection and try again.")
             }
@@ -312,7 +320,8 @@ struct FriendConversationView: View {
                 LocalizedStringKey(
                     blocked
                         ? "You can exchange new messages again. Stopped messages won’t be resent."
-                        : "Messages between you will stop. Your chat stays on this device. You can unblock anytime."))
+                        : "Messages between you will stop and this conversation will be hidden from Chats. You can manage blocked people in Settings."
+                ))
         }
         .alert("Delete chat?", isPresented: $confirmDeleteChat) {
             Button("Cancel", role: .cancel) {}
@@ -364,7 +373,9 @@ struct FriendConversationView: View {
                 }
             }
         }
-        .sheet(item: $reporting) { selection in HumanReportView(chat: chat, peer: peer, message: selection.message) }
+        .sheet(item: $reporting) { selection in
+            HumanReportView(chat: chat, peer: peer, evidence: selection.evidence)
+        }
         .sheet(isPresented: $showMessageStatus) {
             NavigationStack {
                 ScrollView {

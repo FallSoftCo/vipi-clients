@@ -54,4 +54,58 @@ final class HumanReportTests: XCTestCase {
         XCTAssertTrue(profileBody["selected_text"] is NSNull)
         XCTAssertThrowsError(try HumanReportStore.prepare(vault: vault, peer: account, message: nil, reason: .other))
     }
+
+    func testGroupMessageReportUsesOriginalStoredTextAndIsIdempotent() throws {
+        let account = UUID(), peer = UUID(), groupID = UUID(), messageID = UUID()
+        let directory = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "group-report-test-" + UUID().uuidString)
+        let vault = try MessageVault(account: account, directory: directory)
+        defer {
+            try? vault.close()
+            try? FileManager.default.removeItem(at: directory)
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+        let stored = GroupMessage(
+            id: messageID, groupID: groupID, epoch: 1, membershipRevision: 1, sender: peer,
+            text: "Original group message text", createdAt: 1000, delivery: .received)
+        try GroupsStore(vault: vault).saveMessage(stored)
+
+        let first = try HumanReportStore.prepareGroupMessage(
+            vault: vault, peer: peer, message: stored, reason: .harmful)
+        let retry = try HumanReportStore.prepareGroupMessage(
+            vault: vault, peer: peer, message: stored, reason: .harmful)
+        XCTAssertEqual(first.body, retry.body)
+        XCTAssertEqual(first.body.reported_user_id, peer)
+        XCTAssertEqual(first.body.message_id, messageID)
+        XCTAssertEqual(first.body.selected_text, stored.text)
+        XCTAssertEqual(first.body.consent_version, "report-v1")
+        XCTAssertFalse(retry.reported)
+
+        try HumanReportStore.complete(vault: vault, report: first)
+        XCTAssertTrue(
+            try HumanReportStore.prepareGroupMessage(
+                vault: vault, peer: peer, message: stored, reason: .harmful
+            ).reported)
+
+        let tampered = GroupMessage(
+            id: messageID, groupID: groupID, epoch: 1, membershipRevision: 1, sender: peer,
+            text: "Translated text", createdAt: 1000, delivery: .received)
+        XCTAssertThrowsError(
+            try HumanReportStore.prepareGroupMessage(vault: vault, peer: peer, message: tampered, reason: .spam))
+
+        let ownMessage = GroupMessage(
+            id: UUID(), groupID: groupID, epoch: 1, membershipRevision: 1, sender: account,
+            text: "My own message", createdAt: 1001, delivery: .accepted)
+        try GroupsStore(vault: vault).saveMessage(ownMessage)
+        XCTAssertThrowsError(
+            try HumanReportStore.prepareGroupMessage(
+                vault: vault, peer: account, message: ownMessage, reason: .spam))
+
+        let withheld = GroupMessage(
+            id: UUID(), groupID: groupID, epoch: 1, membershipRevision: 1, sender: peer,
+            text: "Held message", createdAt: 1002, delivery: .withheld)
+        try GroupsStore(vault: vault).saveMessage(withheld)
+        XCTAssertThrowsError(
+            try HumanReportStore.prepareGroupMessage(vault: vault, peer: peer, message: withheld, reason: .spam))
+    }
 }
