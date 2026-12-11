@@ -430,20 +430,21 @@
         "SHA-256 verified public ONNX model and config artifacts downloaded to local no-backup storage"
       ],
       "recipients": [
-        "HuggingFace (huggingface.co CDN/storage for static public model files)"
+        "HuggingFace (huggingface.co CDN/storage for static public model files)",
+        "GitHub Releases (github.com / release-assets.githubusercontent.com for static public neural-voices-v1 model files)"
       ],
       "purpose": [
         "app functionality"
       ],
       "linked": false,
       "optional": true,
-      "content_boundary": "Opt-in on-device ML model downloads only. Zero user chat content, message text, photos, audio, or Vipi account identifiers are transmitted to HuggingFace. All inference runs strictly on device after SHA-256 verification.",
+      "content_boundary": "Opt-in on-device ML model downloads only. Zero user chat content, message text, photos, audio, or Vipi account identifiers are transmitted to HuggingFace or GitHub. All inference runs strictly on device after SHA-256 verification.",
       "artifacts": {
         "android_photo_vision": "Optional ~76 MB pack (dfine-siglip2-v1): Apache-2.0 D-FINE-S Objects365 FP16 (onnx-community/dfine_s_obj365-ONNX, 21.3 MB) + SigLIP2-base-patch32-256 Q4F16 (onnx-community/siglip2-base-patch32-256-ONNX, 58.0 MB), pinned by SHA-256 in data/vision/provenance.json and stored under noBackupFilesDir/vision/dfine-siglip2-v1/. Plaintext photos never leave the device.",
-        "android_piper_neural_voices": "Optional ~63 MB per-language curated single-speaker Piper VITS ONNX voice packs across 26 languages from https://huggingface.co/rhasspy/piper-voices/resolve/main/, pinned by SHA-256 in NeuralVoiceCatalog.kt and stored under noBackupFilesDir/speech/neural/<voiceId>/. Synthesized message text never leaves the device.",
-        "ios_status": "iOS Photo Vision uses Apple's 0 MB built-in Vision framework plus bundled SigLIP2 FP16 word packs; PhotoVisionStore.hasDownloadableCoreMLPack is false on c0af4edb, so iOS performs zero HuggingFace network requests."
+        "piper_neural_voices": "Optional ~61–131 MB per-language curated Piper VITS ONNX voice packs across 52 commercially clean languages (41 from https://huggingface.co/rhasspy/piper-voices/resolve/main/ and 11 from https://github.com/FallSoftCo/vipi-clients/releases/download/neural-voices-v1/), pinned by exact byte size and SHA-256 in data/speech/neural-voices.json and stored in app-private no-backup storage on Android and iOS. Synthesized message text never leaves the device.",
+        "ios_status": "iOS Photo Vision uses Apple's 0 MB built-in Vision framework plus bundled SigLIP2 FP16 word packs; iOS neural speech uses optional on-demand Piper VITS ONNX packs from data/speech/neural-voices.json verified over HTTPS-only with SHA-256."
       },
-      "retention": "Models remain in local app-private no-backup storage until the user removes them or uninstalls the app. HuggingFace CDN/server transport log retention is provider-controlled.",
+      "retention": "Models remain in local app-private no-backup storage until the user removes them or uninstalls the app. Static CDN transport log retention is provider-controlled.",
       "apple_candidates": [],
       "google_candidates": [],
       "classification": "Static public model artifact fetch with no user content or Vipi account linkage; verify whether any store disclosure requires noting third-party CDN IP receipt in the privacy policy.",
@@ -451,8 +452,11 @@
         "android/app/src/main/java/co/fallsoft/vipi/immersion/PhotoVisionStore.kt",
         "android/app/src/main/java/co/fallsoft/vipi/speech/NeuralVoiceStore.kt",
         "android/app/src/main/java/co/fallsoft/vipi/speech/NeuralVoiceCatalog.kt",
+        "data/speech/neural-voices.json",
         "data/vision/provenance.json",
-        "ios/Vipi/Immersion/PhotoVisionStore.swift"
+        "ios/Vipi/Immersion/PhotoVisionStore.swift",
+        "ios/Vipi/Speech/NeuralVoiceStore.swift",
+        "ios/Vipi/Speech/NeuralVoiceDownloader.swift"
       ],
       "open": [
         "Remediate 2026-12-10 audit findings H-1 and H-10 on Android before release so Piper Neural Voice downloads require explicit user opt-in (default autoDownloadNeuralVoice = false), Photo Vision honors cellular/Wi-Fi consent, and OkHttp disables HTTPS-to-HTTP SSL downgrade redirects."

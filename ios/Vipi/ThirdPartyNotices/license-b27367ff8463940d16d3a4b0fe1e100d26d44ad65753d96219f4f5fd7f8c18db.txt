@@ -30,6 +30,14 @@ Community-exported voices hosted in Vipi neural-voices-v1:
 - Hindi (hi_IN-syspin_female-medium): SYSPIN/vits_Hindi_Female
   (IISc SPIRE Lab / Bhashini SYSPIN corpus, MIT weights / CC-BY 4.0 corpus).
 
+Vipi fine-tuned low-resource voices hosted in Vipi neural-voices-v1:
+- Belarusian (be_BY-vipi-medium), Esperanto (eo-vipi-medium), Georgian
+  (ka_GE-vipi-medium), Macedonian (mk_MK-vipi-medium), Maltese (mt_MT-vipi-medium):
+  Mozilla Common Voice CC0-1.0 single-speaker datasets fine-tuned from CC0 Piper
+  checkpoints (nl_BE-rdh-medium, pl_PL-gosia-medium, it_IT-paola-medium).
+- Irish (ga_IE-vipi-medium): Living Audio Irish (Idlak/Living-Audio-Dataset,
+  Apache-2.0) fine-tuned from CC0 nl_BE-rdh-medium.
+
 See https://huggingface.co/rhasspy/piper-voices and
 https://github.com/FallSoftCo/vipi-clients/releases/tag/neural-voices-v1 for
 per-voice model cards and full upstream attribution details.

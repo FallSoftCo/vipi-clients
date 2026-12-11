@@ -240,8 +240,8 @@ class NeuralSpeechTest {
                 "Open RAIL-D 1.0",
             )
         assertTrue(
-            "Catalog must contain at least 41 curated voices",
-            NeuralVoiceCatalog.all.size >= 41,
+            "Catalog must contain at least 52 curated voices",
+            NeuralVoiceCatalog.all.size >= 52,
         )
         val languages = mutableSetOf<String>()
         val ids = mutableSetOf<String>()
@@ -335,6 +335,12 @@ class NeuralSpeechTest {
                 "gl",
                 "ht",
                 "hi",
+                "be",
+                "eo",
+                "ga",
+                "ka",
+                "mk",
+                "mt",
             )
         for (lang in expectedLanguages) {
             assertNotNull("Expected neural voice for $lang", NeuralVoiceCatalog.forLanguage(lang))

@@ -55,7 +55,7 @@ final class NeuralSpeechTests: XCTestCase {
     func testBundledNeuralVoiceCatalogLoadsSwahiliAndCanonicalCodes() {
         XCTAssertTrue(NeuralSpeech.isRuntimeAvailable, "onnxruntime-objc should be linked in Vipi")
         let catalog = NeuralVoiceCatalog.shared
-        XCTAssertGreaterThanOrEqual(catalog.all.count, 46)
+        XCTAssertGreaterThanOrEqual(catalog.all.count, 52)
         let swahili = catalog.voice(for: "sw")
         XCTAssertNotNil(swahili)
         XCTAssertEqual(swahili?.id, "sw_CD-lanfrica-medium")
@@ -63,9 +63,9 @@ final class NeuralSpeechTests: XCTestCase {
         XCTAssertEqual(swahili?.configURL?.scheme, "https")
         XCTAssertEqual(catalog.voice(for: "nb")?.language, "no")
         XCTAssertEqual(catalog.voice(for: "en_US")?.language, "en")
-        XCTAssertNotNil(catalog.voice(for: "zh"))
-        XCTAssertNotNil(catalog.voice(for: "hi"))
-        XCTAssertNotNil(catalog.voice(for: "tr"))
+        for code in ["zh", "hi", "tr", "hr", "gl", "ht", "be", "eo", "ga", "ka", "mk", "mt"] {
+            XCTAssertNotNil(catalog.voice(for: code), "Missing neural voice for \(code)")
+        }
     }
 
     func testCatalogParsesCustomBaseURLAndRejectsInsecureEntries() throws {
