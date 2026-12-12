@@ -1,11 +1,14 @@
 package co.fallsoft.vipi.groups
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -13,6 +16,10 @@ import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.ui.ScreenSpot
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiPressScale
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -36,6 +43,14 @@ internal fun GroupCreateScreen(
     var created by remember(session) { mutableStateOf(draft?.createdGroup) }
     var error by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val view = LocalView.current
+    val motionEnabled = rememberVipiMotionEnabled()
+    val activeError = error ?: session.notice
+    var lastError by remember { mutableStateOf(activeError) }
+    if (activeError != null) lastError = activeError
+    LaunchedEffect(session.notice) {
+        if (session.notice != null) VipiHaptics.actionReject(view)
+    }
     GroupFrame(
         stringResource(R.string.new_group_action),
         onBack,
@@ -96,13 +111,19 @@ internal fun GroupCreateScreen(
                 )
             }
             Column(Modifier.fillMaxWidth().padding(horizontal = 18.dp, vertical = 6.dp)) {
-                (error ?: session.notice)?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
-                    )
+                AnimatedVisibility(
+                    visible = activeError != null,
+                    enter = VipiMotion.bannerEnter(motionEnabled),
+                    exit = VipiMotion.bannerExit(motionEnabled),
+                ) {
+                    (activeError ?: lastError)?.let { errorText ->
+                        Text(
+                            errorText,
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    }
                 }
                 if (!session.remoteAvailable) {
                     Text(
@@ -112,6 +133,8 @@ internal fun GroupCreateScreen(
                         style = MaterialTheme.typography.bodyMedium,
                         modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
                     )
+                    val draftEnabled = !saved && (name.isNotBlank() || selected.isNotEmpty())
+                    val draftInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = {
                             session.store.saveCreationDraft(
@@ -119,12 +142,25 @@ internal fun GroupCreateScreen(
                             )
                             saved = true
                         },
-                        enabled = !saved && (name.isNotBlank() || selected.isNotEmpty()),
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        enabled = draftEnabled,
+                        interactionSource = draftInteraction,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .vipiPressScale(
+                                    draftInteraction,
+                                    enabled = draftEnabled,
+                                    motionEnabled = motionEnabled,
+                                ),
                     ) {
                         Text(stringResource(R.string.group_draft_save))
                     }
-                } else
+                } else {
+                    val createEnabled =
+                        !session.busy &&
+                            (created != null || selected.isNotEmpty()) &&
+                            runCatching { GroupSelection.name(name) }.isSuccess
+                    val createInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = {
                             scope.launch {
@@ -155,11 +191,16 @@ internal fun GroupCreateScreen(
                                 onCreated(current.id)
                             }
                         },
-                        enabled =
-                            !session.busy &&
-                                (created != null || selected.isNotEmpty()) &&
-                                runCatching { GroupSelection.name(name) }.isSuccess,
-                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                        enabled = createEnabled,
+                        interactionSource = createInteraction,
+                        modifier =
+                            Modifier.fillMaxWidth()
+                                .heightIn(min = 48.dp)
+                                .vipiPressScale(
+                                    createInteraction,
+                                    enabled = createEnabled,
+                                    motionEnabled = motionEnabled,
+                                ),
                     ) {
                         Text(
                             when {
@@ -170,6 +211,7 @@ internal fun GroupCreateScreen(
                             }
                         )
                     }
+                }
             }
         }
     }

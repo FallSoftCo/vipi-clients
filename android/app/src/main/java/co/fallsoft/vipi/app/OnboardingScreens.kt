@@ -2,6 +2,7 @@ package co.fallsoft.vipi.app
 
 import android.content.Intent
 import android.net.Uri
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -25,6 +26,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -35,6 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -46,6 +49,9 @@ import co.fallsoft.vipi.immersion.LanguageDownloadsScreen
 import co.fallsoft.vipi.immersion.rememberPracticeOptions
 import co.fallsoft.vipi.immersion.translationLanguages
 import co.fallsoft.vipi.ui.PrimaryButton
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.Locale
 
 @Composable
@@ -175,7 +181,13 @@ internal fun AccountView() {
 internal fun OnboardingAction(model: VipiModel, inScroll: Boolean = false) {
     var accepted by rememberSaveable { mutableStateOf(false) }
     val context = LocalContext.current
+    val view = LocalView.current
+    val motionEnabled = rememberVipiMotionEnabled()
     val largeText = LocalDensity.current.fontScale >= 1.5f
+    val authError = if (model.screen == Screen.ACCOUNT) model.authentication.error else null
+    var lastAuthError by remember { mutableStateOf(authError) }
+    if (authError != null) lastAuthError = authError
+    LaunchedEffect(authError) { if (authError != null) VipiHaptics.actionReject(view) }
     Box(
         Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter,
@@ -194,7 +206,10 @@ internal fun OnboardingAction(model: VipiModel, inScroll: Boolean = false) {
                         .toggleable(
                             value = accepted,
                             role = Role.Checkbox,
-                            onValueChange = { accepted = it },
+                            onValueChange = {
+                                VipiHaptics.selectionTick(view)
+                                accepted = it
+                            },
                         ),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
@@ -235,12 +250,18 @@ internal fun OnboardingAction(model: VipiModel, inScroll: Boolean = false) {
                 if (largeText)
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) { legalLinks() }
                 else Row(horizontalArrangement = Arrangement.spacedBy(14.dp)) { legalLinks() }
-                model.authentication.error?.let {
-                    Text(
-                        it,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                    )
+                AnimatedVisibility(
+                    visible = authError != null,
+                    enter = VipiMotion.bannerEnter(motionEnabled),
+                    exit = VipiMotion.bannerExit(motionEnabled),
+                ) {
+                    lastAuthError?.let { errorText ->
+                        Text(
+                            errorText,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                        )
+                    }
                 }
             }
             PrimaryButton(

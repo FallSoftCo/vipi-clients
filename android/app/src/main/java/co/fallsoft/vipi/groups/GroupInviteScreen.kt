@@ -1,15 +1,22 @@
 package co.fallsoft.vipi.groups
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiPressScale
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -23,6 +30,14 @@ internal fun GroupInviteScreen(
     var selected by remember { mutableStateOf(emptySet<UUID>()) }
     var notice by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val view = LocalView.current
+    val motionEnabled = rememberVipiMotionEnabled()
+    val activeNotice = notice ?: session.notice
+    var lastNotice by remember { mutableStateOf(activeNotice) }
+    if (activeNotice != null) lastNotice = activeNotice
+    LaunchedEffect(session.notice) {
+        if (session.notice != null) VipiHaptics.actionReject(view)
+    }
     var search by remember { mutableStateOf("") }
     GroupFrame(stringResource(R.string.group_field_invite), onBack) { padding ->
         LazyColumn(
@@ -56,15 +71,23 @@ internal fun GroupInviteScreen(
                     { notice = it },
                 )
                 item {
-                    (notice ?: session.notice)?.let {
-                        Text(
-                            it,
-                            style = MaterialTheme.typography.bodyLarge,
-                            color = MaterialTheme.colorScheme.error,
-                        )
+                    AnimatedVisibility(
+                        visible = activeNotice != null,
+                        enter = VipiMotion.bannerEnter(motionEnabled),
+                        exit = VipiMotion.bannerExit(motionEnabled),
+                    ) {
+                        (activeNotice ?: lastNotice)?.let { errorText ->
+                            Text(
+                                errorText,
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        }
                     }
                 }
                 item {
+                    val inviteEnabled = !session.busy && selected.isNotEmpty()
+                    val inviteInteraction = remember { MutableInteractionSource() }
                     Button(
                         onClick = {
                             scope.launch {
@@ -76,7 +99,14 @@ internal fun GroupInviteScreen(
                                 onBack()
                             }
                         },
-                        enabled = !session.busy && selected.isNotEmpty(),
+                        enabled = inviteEnabled,
+                        interactionSource = inviteInteraction,
+                        modifier =
+                            Modifier.vipiPressScale(
+                                inviteInteraction,
+                                enabled = inviteEnabled,
+                                motionEnabled = motionEnabled,
+                            ),
                     ) {
                         Text("Invite ${selected.size} people")
                     }

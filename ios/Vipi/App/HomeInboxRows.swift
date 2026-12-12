@@ -58,15 +58,19 @@ struct HomeGroupInboxRow: View {
                     .font(.subheadline).foregroundStyle(VipiDesign.secondary)
                     .lineLimit(textSize.isAccessibilitySize ? 3 : 2)
                     .frame(maxWidth: .infinity, alignment: .leading)
+                    .contentTransition(.opacity)
+                    .vipiAnimation(
+                        VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: summary?.latest?.line
+                    )
                     if unread > 0 {
-                        Text(unread.formatted()).font(.caption.weight(.semibold)).monospacedDigit()
-                            .foregroundStyle(VipiDesign.onHighlight).padding(.horizontal, 7).frame(
-                                minWidth: 24, minHeight: 24
-                            )
-                            .background(VipiDesign.highlight, in: Capsule())
-                            .accessibilityLabel(String(localized: "\(unread) unread messages"))
+                        InboxUnreadBadge(
+                            count: unread,
+                            accessibilityLabelText: String(localized: "\(unread) unread messages")
+                        )
+                        .vipiBadgePopTransition()
                     }
                 }
+                .vipiBadgePopAnimation(visible: unread > 0, value: unread)
             }
         }.padding(.vertical, 14).contentShape(Rectangle()).accessibilityElement(children: .combine)
     }
@@ -108,14 +112,14 @@ struct HomeConversationRow: View {
                         Text("Start a conversation").font(.subheadline).foregroundStyle(VipiDesign.secondary)
                     }
                     if thread.unread > 0 {
-                        Text(thread.unread.formatted()).font(.caption.weight(.semibold)).monospacedDigit()
-                            .foregroundStyle(VipiDesign.onHighlight).padding(.horizontal, 7).frame(
-                                minWidth: 24, minHeight: 24
-                            )
-                            .background(VipiDesign.highlight, in: Capsule())
-                            .accessibilityLabel(String(localized: "\(thread.unread) unread messages"))
+                        InboxUnreadBadge(
+                            count: thread.unread,
+                            accessibilityLabelText: String(localized: "\(thread.unread) unread messages")
+                        )
+                        .vipiBadgePopTransition()
                     }
                 }
+                .vipiBadgePopAnimation(visible: thread.unread > 0, value: thread.unread)
             }
         }.padding(.vertical, 14).contentShape(Rectangle())
             .accessibilityElement(children: .combine)
@@ -136,10 +140,13 @@ struct HomeMessagePreview: View {
                 VisibleHomeMessagePreview(owner: owner, identity: identity).id(identity)
             } else {
                 Text(message.text)
+                    .contentTransition(.opacity)
             }
-        }.lineLimit(2).font(.subheadline.weight(unread ? .medium : .regular))
-            .foregroundStyle(unread ? VipiDesign.ink : VipiDesign.secondary)
-            .accessibilityIdentifier("chat-preview-" + message.id.uuidString.lowercased())
+        }
+        .vipiAnimation(VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: owner?.pair == expectedPair)
+        .lineLimit(2).font(.subheadline.weight(unread ? .medium : .regular))
+        .foregroundStyle(unread ? VipiDesign.ink : VipiDesign.secondary)
+        .accessibilityIdentifier("chat-preview-" + message.id.uuidString.lowercased())
     }
 }
 
@@ -161,6 +168,8 @@ private struct VisibleHomeMessagePreview: View {
     }
     var body: some View {
         Text(displayed)
+            .contentTransition(.opacity)
+            .vipiAnimation(VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: displayed)
             .onScrollVisibilityChange(threshold: 0.01) { onScreen in
                 visible = onScreen
                 if onScreen, !pinned {
@@ -214,7 +223,7 @@ struct HomeInviteCard: View {
             .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VipiPressStyle(scale: 0.98))
         .accessibilityIdentifier("inbox-invite-card")
     }
 }

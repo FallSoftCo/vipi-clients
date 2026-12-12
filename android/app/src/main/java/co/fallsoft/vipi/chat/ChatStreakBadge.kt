@@ -4,6 +4,11 @@ import android.content.BroadcastReceiver
 import android.content.Context
 import android.content.Intent
 import android.content.IntentFilter
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
@@ -24,6 +29,8 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.text.NumberFormat
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -100,8 +107,11 @@ internal fun streakNumeral(count: Int): String {
 
 @Composable
 internal fun ChatStreakBadge(count: Int, group: Boolean = false, explain: Boolean = false) {
-    if (count < 2) return
-    val number = streakNumeral(count)
+    val motionEnabled = rememberVipiMotionEnabled()
+    var latestQualifying by remember { mutableIntStateOf(count.coerceAtLeast(2)) }
+    if (count >= 2) latestQualifying = count
+    val shownCount = if (count >= 2) count else latestQualifying
+    val number = streakNumeral(shownCount)
     val label = stringResource(R.string.streak_days, number)
     val rule =
         stringResource(if (group) R.string.streak_group_rule else R.string.streak_direct_rule)
@@ -111,33 +121,46 @@ internal fun ChatStreakBadge(count: Int, group: Boolean = false, explain: Boolea
             Modifier.clickable(role = Role.Button) { showing = true }
                 .sizeIn(minWidth = 48.dp, minHeight = 48.dp)
         else Modifier
-    Row(
-        Modifier.testTag("chat-streak").then(action).semantics(mergeDescendants = true) {
-            contentDescription = label
-        },
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+    AnimatedVisibility(
+        visible = count >= 2,
+        enter =
+            scaleIn(VipiMotion.bouncyMicroSpec(motionEnabled), initialScale = 0.7f) +
+                fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+        exit =
+            scaleOut(VipiMotion.exitFastSpec(motionEnabled), targetScale = 0.7f) +
+                fadeOut(VipiMotion.fadeSpec(motionEnabled)),
     ) {
-        Icon(
-            painterResource(R.drawable.vipi_friend_streak_wave),
-            null,
-            Modifier.size(20.dp),
-            tint = MaterialTheme.colorScheme.primary,
-        )
-        Text(
-            number,
-            Modifier.clearAndSetSemantics {},
-            softWrap = false,
-            maxLines = 1,
-            style =
-                MaterialTheme.typography.titleSmall.copy(
-                    fontFeatureSettings = "tnum",
-                    fontWeight = FontWeight.Bold,
-                ),
-            color = MaterialTheme.colorScheme.onSurface,
-        )
+        Row(
+            Modifier.testTag("chat-streak").then(action).semantics(mergeDescendants = true) {
+                contentDescription = label
+            },
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp, Alignment.CenterHorizontally),
+        ) {
+            Icon(
+                painterResource(R.drawable.vipi_friend_streak_wave),
+                null,
+                Modifier.size(20.dp),
+                tint = MaterialTheme.colorScheme.primary,
+            )
+            RollingCountText(
+                count = shownCount,
+                modifier = Modifier.clearAndSetSemantics {},
+                softWrap = false,
+                maxLines = 1,
+                style =
+                    MaterialTheme.typography.titleSmall.copy(
+                        fontFeatureSettings = "tnum",
+                        fontWeight = FontWeight.Bold,
+                    ),
+                color = MaterialTheme.colorScheme.onSurface,
+                motionEnabled = motionEnabled,
+                label = "streak-count",
+                format = { streakNumeral(it) },
+            )
+        }
     }
-    if (showing)
+    if (showing && count >= 2)
         AlertDialog(
             onDismissRequest = { showing = false },
             title = { Text(label) },

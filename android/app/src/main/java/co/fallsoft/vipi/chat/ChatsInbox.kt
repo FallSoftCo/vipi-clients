@@ -1,9 +1,9 @@
 package co.fallsoft.vipi.chat
 
 import android.content.Intent
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,11 +26,9 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.AccountCircle
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Forum
 import androidx.compose.material.icons.outlined.PersonAdd
-import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FabPosition
@@ -56,7 +54,6 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.disabled
 import androidx.compose.ui.semantics.semantics
@@ -77,8 +74,12 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.notifications.EmptyInboxNotificationCard
 import co.fallsoft.vipi.notifications.PopulatedInboxNotificationBanner
 import co.fallsoft.vipi.ui.ConversationWaterScene
+import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiAnimateItem
+import co.fallsoft.vipi.ui.vipiPressScale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
@@ -171,6 +172,7 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
         }
     }
     val newChatLabel = stringResource(R.string.nav_new_chat)
+    val motionEnabled = rememberVipiMotionEnabled()
     // The action belongs to the conversation pane on expanded/folded widths.
     // The outer canvas still covers the complete edge-to-edge window.
     Box(
@@ -191,10 +193,12 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
             contentWindowInsets = WindowInsets.safeDrawing,
             floatingActionButtonPosition = FabPosition.End,
             floatingActionButton = {
-                if (canCompose) NewChatFab(newChat)
-                else if (rows.isNotEmpty())
+                if (canCompose) NewChatFab(newChat, motionEnabled = motionEnabled)
+                else if (rows.isNotEmpty()) {
+                    val fabInteraction = remember { MutableInteractionSource() }
                     FloatingActionButton(
                         onClick = { if (ready) newChat() },
+                        interactionSource = fabInteraction,
                         containerColor =
                             if (ready) MaterialTheme.colorScheme.primary
                             else MaterialTheme.colorScheme.surfaceVariant,
@@ -202,13 +206,20 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                             if (ready) MaterialTheme.colorScheme.onPrimary
                             else MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier =
-                            Modifier.testTag("inbox-compose").semantics {
-                                contentDescription = newChatLabel
-                                if (!ready) disabled()
-                            },
+                            Modifier.vipiPressScale(
+                                    fabInteraction,
+                                    enabled = ready,
+                                    motionEnabled = motionEnabled,
+                                )
+                                .testTag("inbox-compose")
+                                .semantics {
+                                    contentDescription = newChatLabel
+                                    if (!ready) disabled()
+                                },
                     ) {
                         Icon(Icons.Outlined.Edit, null)
                     }
+                }
             },
         ) { insets ->
             Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.TopCenter) {
@@ -224,13 +235,17 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                     HorizontalDivider(
                         color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = .65f)
                     )
-                    if (
+                    val showPopulatedPrompt =
                         !showingFeedbackSurvey &&
                             requestThreads.isEmpty() &&
                             model.notificationPrompts.shouldShowPopulatedInboxPrompt(
                                 signedInReady = canCompose,
                                 hasConversations = rows.isNotEmpty(),
                             )
+                    AnimatedVisibility(
+                        visible = showPopulatedPrompt,
+                        enter = VipiMotion.bannerEnter(motionEnabled),
+                        exit = VipiMotion.bannerExit(motionEnabled),
                     ) {
                         PopulatedInboxNotificationBanner(
                             coordinator = model.notificationPrompts,
@@ -303,7 +318,12 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                         else {
                             if (model.waitingForInviter && model.pendingInvitation != null) {
                                 item("invitation-waiting") {
-                                    Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp)) {
+                                    Column(
+                                        vipiAnimateItem(
+                                            motionEnabled,
+                                            Modifier.padding(horizontal = 20.dp, vertical = 12.dp),
+                                        )
+                                    ) {
                                         Text(
                                             stringResource(R.string.invitation_waiting_for_friend),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -332,26 +352,32 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                     item("notice") {
                                         Text(
                                             notice,
-                                            Modifier.padding(20.dp),
+                                            vipiAnimateItem(motionEnabled, Modifier.padding(20.dp)),
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
                                     }
                                 }
                             if (chat != null && requestThreads.isNotEmpty()) {
                                 item("message-requests-banner") {
-                                    MessageRequestsBanner(chat, requestThreads) {
+                                    MessageRequestsBanner(
+                                        chat,
+                                        requestThreads,
+                                        modifier = vipiAnimateItem(motionEnabled),
+                                    ) {
                                         requestsSheet = true
                                     }
                                 }
                             }
                             if (rows.isNotEmpty() && chat != null) {
                                 items(rows, key = { it.key }) { row ->
+                                    val rowModifier = vipiAnimateItem(motionEnabled)
                                     when (row) {
                                         is InboxEntry.Direct ->
                                             InboxConversationRow(
                                                 chat,
                                                 row.thread,
                                                 streaks[row.thread.peer] ?: 0,
+                                                modifier = rowModifier,
                                             ) {
                                                 model.openConversation(row.thread.peer)
                                             }
@@ -364,6 +390,7 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                                 groupStreaks[row.group.id] ?: 0,
                                                 true,
                                                 { model.openInboxGroup(row.group.id) },
+                                                modifier = rowModifier,
                                             ) {
                                                 row.latest?.let { message ->
                                                     InboxMessagePreview(
@@ -388,13 +415,17 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                         InboxInviteCard(
                                             busy = inviteBusy,
                                             error = inviteError,
+                                            motionEnabled = motionEnabled,
+                                            modifier = vipiAnimateItem(motionEnabled),
                                             onInvite = ::shareInvite,
                                         )
                                     }
                                 }
                             } else if (model.authentication.userID == null)
                                 item("account") {
-                                    InboxSignedOutPrompt(model) { accountSheet = true }
+                                    InboxSignedOutPrompt(model, motionEnabled) {
+                                        accountSheet = true
+                                    }
                                 }
                             else if (!needsRecovery && !needsSignIn && requestThreads.isEmpty())
                                 item("empty") {
@@ -407,6 +438,7 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                         onInvite = ::shareInvite,
                                         ready = ready,
                                         newChatLabel = newChatLabel,
+                                        motionEnabled = motionEnabled,
                                         onNewChat = newChat,
                                     )
                                 }
@@ -415,6 +447,8 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                     InboxInviteCard(
                                         busy = inviteBusy,
                                         error = inviteError,
+                                        motionEnabled = motionEnabled,
+                                        modifier = vipiAnimateItem(motionEnabled),
                                         onInvite = ::shareInvite,
                                     )
                                 }
@@ -469,117 +503,6 @@ internal data class InboxGroup(
 }
 
 @Composable
-private fun androidx.compose.foundation.lazy.LazyItemScope.InboxSignedOutPrompt(
-    model: VipiModel,
-    onSignIn: () -> Unit,
-) {
-    Column(
-        Modifier.fillParentMaxSize().testTag("inbox-account").padding(24.dp),
-        verticalArrangement = Arrangement.Center,
-        horizontalAlignment = Alignment.CenterHorizontally,
-    ) {
-        Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-            Icon(
-                Icons.Outlined.AccountCircle,
-                null,
-                Modifier.padding(18.dp).size(32.dp),
-                tint = MaterialTheme.colorScheme.primary,
-            )
-        }
-        Spacer(Modifier.height(18.dp))
-        val invited = model.invitationUsername
-        val heading =
-            if (model.pendingInvitation != null) stringResource(R.string.invitation_sign_in)
-            else if (invited == null) stringResource(R.string.inbox_account_required)
-            else stringResource(R.string.inbox_invited_account, invited)
-        Text(
-            heading,
-            textAlign = TextAlign.Center,
-            fontSize = 23.sp,
-            lineHeight = 29.sp,
-            fontWeight = FontWeight.SemiBold,
-        )
-        Spacer(Modifier.height(10.dp))
-        Text(
-            stringResource(R.string.inbox_account_detail),
-            textAlign = TextAlign.Center,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-        Spacer(Modifier.height(20.dp))
-        Button(
-            onClick = onSignIn,
-            modifier = Modifier.heightIn(min = 48.dp).testTag("inbox-sign-in"),
-        ) {
-            Text(
-                stringResource(R.string.inbox_sign_in),
-                style = MaterialTheme.typography.titleMedium,
-            )
-        }
-    }
-}
-
-@Composable
-private fun InboxInviteCard(busy: Boolean, error: Boolean, onInvite: () -> Unit) {
-    Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp)) {
-        Surface(
-            shape = RoundedCornerShape(18.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerLow,
-            border =
-                BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)),
-            modifier =
-                Modifier.fillMaxWidth()
-                    .testTag("inbox-invite-card")
-                    .clickable(enabled = !busy, role = Role.Button, onClick = onInvite),
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer) {
-                    Icon(
-                        Icons.Outlined.PersonAdd,
-                        null,
-                        Modifier.padding(10.dp).size(22.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        stringResource(R.string.nav_invite),
-                        style = MaterialTheme.typography.titleSmall,
-                        fontWeight = FontWeight.SemiBold,
-                    )
-                    Text(
-                        stringResource(R.string.inbox_invite_subtitle),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
-                if (busy) {
-                    CircularProgressIndicator(Modifier.size(18.dp), strokeWidth = 2.dp)
-                } else {
-                    Icon(
-                        Icons.Outlined.Share,
-                        null,
-                        Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                }
-            }
-        }
-        if (error) {
-            Text(
-                stringResource(R.string.invitation_share_failed),
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(top = 6.dp, start = 4.dp),
-            )
-        }
-    }
-}
-
-@Composable
 private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
     model: VipiModel,
     canCompose: Boolean,
@@ -589,6 +512,7 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
     onInvite: () -> Unit,
     ready: Boolean,
     newChatLabel: String,
+    motionEnabled: Boolean,
     onNewChat: () -> Unit,
 ) {
     val showNotificationCard =
@@ -636,14 +560,21 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
         )
         if (canInvite) {
             Spacer(Modifier.height(20.dp))
+            val inviteInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = onInvite,
                 enabled = !inviteBusy,
+                interactionSource = inviteInteraction,
                 shape = RoundedCornerShape(18.dp),
                 modifier =
                     Modifier.fillMaxWidth()
                         .widthIn(max = 320.dp)
                         .heightIn(min = 52.dp)
+                        .vipiPressScale(
+                            inviteInteraction,
+                            enabled = !inviteBusy,
+                            motionEnabled = motionEnabled,
+                        )
                         .testTag("inbox-invite-friend"),
             ) {
                 Icon(Icons.Outlined.PersonAdd, null, Modifier.size(20.dp))
@@ -653,28 +584,40 @@ private fun androidx.compose.foundation.lazy.LazyItemScope.InboxEmptyPrompt(
                     style = MaterialTheme.typography.titleMedium,
                 )
             }
-            if (inviteError) {
-                Spacer(Modifier.height(8.dp))
+            AnimatedVisibility(
+                visible = inviteError,
+                enter = VipiMotion.bannerEnter(motionEnabled),
+                exit = VipiMotion.bannerExit(motionEnabled),
+            ) {
                 Text(
                     stringResource(R.string.invitation_share_failed),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.error,
                     textAlign = TextAlign.Center,
+                    modifier = Modifier.padding(top = 8.dp),
                 )
             }
         }
         if (!canCompose) Spacer(Modifier.height(16.dp))
-        if (!canCompose)
+        if (!canCompose) {
+            val composeInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = onNewChat,
                 enabled = ready,
+                interactionSource = composeInteraction,
                 modifier =
-                    Modifier.heightIn(min = 48.dp).testTag("inbox-compose").semantics {
-                        contentDescription = newChatLabel
-                    },
+                    Modifier.heightIn(min = 48.dp)
+                        .vipiPressScale(
+                            composeInteraction,
+                            enabled = ready,
+                            motionEnabled = motionEnabled,
+                        )
+                        .testTag("inbox-compose")
+                        .semantics { contentDescription = newChatLabel },
             ) {
                 Text(newChatLabel, style = MaterialTheme.typography.titleMedium)
             }
+        }
         Spacer(Modifier.height(8.dp))
         TextButton(
             onClick = { model.openGuide() },

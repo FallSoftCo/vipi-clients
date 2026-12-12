@@ -40,11 +40,15 @@ internal object VipiHaptics {
     }
 
     fun voiceDiscard(view: View) {
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            view.performHapticFeedback(HapticFeedbackConstants.REJECT)
-        } else if (!tryPredefinedVibration(view, VibrationEffect.EFFECT_HEAVY_CLICK)) {
-            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
-        }
+        performReject(view)
+    }
+
+    fun selectionTick(view: View) {
+        view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    fun actionReject(view: View) {
+        performReject(view)
     }
 
     fun immersionRevealHold(view: View) {
@@ -53,6 +57,14 @@ internal object VipiHaptics {
 
     fun scriptSwitchDoubleTap(view: View) {
         view.performHapticFeedback(HapticFeedbackConstants.CLOCK_TICK)
+    }
+
+    private fun performReject(view: View) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+            view.performHapticFeedback(HapticFeedbackConstants.REJECT)
+        } else if (!tryPredefinedVibration(view, VibrationEffect.EFFECT_HEAVY_CLICK)) {
+            view.performHapticFeedback(HapticFeedbackConstants.LONG_PRESS)
+        }
     }
 
     private fun tryPredefinedVibration(view: View, effectId: Int): Boolean {

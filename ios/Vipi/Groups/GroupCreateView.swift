@@ -1,4 +1,5 @@
 import SwiftUI
+import VipiCore
 
 struct GroupCreateView: View {
     let groups: GroupsSession?
@@ -26,6 +27,7 @@ struct GroupCreateView: View {
         return "Create group and invite \(selected.count)"
     }
     var body: some View {
+        let activeNotice = selectionNotice ?? groups?.notice
         List {
             Section {
                 TextField("For example, Weekend friends", text: $title)
@@ -38,6 +40,9 @@ struct GroupCreateView: View {
                 if groups == nil { Text("Reconnect to start a group chat.") }
                 Text("Maximum 16 people").font(.body)
                 Text("\(selected.count + 1) of 16 people selected, including you").font(.headline)
+                    .monospacedDigit()
+                    .contentTransition(.numericText(value: Double(selected.count + 1)))
+                    .vipiAnimation(VipiMotion.bouncyMicro, reduced: VipiMotion.reducedFade, value: selected.count)
                     .accessibilityIdentifier("group-selection-count")
             } footer: {
                 if groups != nil {
@@ -46,10 +51,15 @@ struct GroupCreateView: View {
             }
             GroupPeoplePicker(
                 people: people, account: drafts.vault.account, selected: $selected, notice: $selectionNotice)
-            if let notice = selectionNotice ?? groups?.notice {
-                Section { Text(notice).font(.body).foregroundStyle(VipiDesign.destructive) }
+            if let notice = activeNotice {
+                Section {
+                    Text(notice).font(.body).foregroundStyle(VipiDesign.destructive)
+                        .vipiValidationErrorTransition()
+                }
             }
         }
+        .vipiValidationErrorAnimation(hasError: activeNotice != nil, value: activeNotice)
+        .vipiValidationErrorFeedback(trigger: activeNotice) { $0 != nil }
         .safeAreaInset(edge: .bottom, spacing: 0) {
             Button {
                 Task { await submit() }
@@ -57,7 +67,7 @@ struct GroupCreateView: View {
                 Text(actionTitle).font(.headline).fixedSize(horizontal: false, vertical: true)
                     .frame(maxWidth: .infinity, minHeight: 30)
             }
-            .buttonStyle(.borderedProminent).controlSize(.large)
+            .buttonStyle(VipiProminentButtonStyle(cornerRadius: 14, verticalPadding: 11))
             .disabled(!canCreate).accessibilityIdentifier("group-create")
             .padding(.horizontal, 20).padding(.vertical, 8)
             .background(.bar)
@@ -129,7 +139,9 @@ struct GroupPeoplePicker: View {
     var occupied = Set<UUID>()
     @Binding var selected: Set<UUID>
     @Binding var notice: String?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var search = ""
+    @State private var selectionTrigger = 0
     private var matches: [ChatProfile] {
         people.filter {
             $0.id != account && !occupied.contains($0.id)
@@ -149,11 +161,13 @@ struct GroupPeoplePicker: View {
                 ).font(.body)
             }
             ForEach(matches) { person in
+                let isSelected = selected.contains(person.id)
                 Button {
                     do {
                         selected = try GroupSelection.toggled(
                             person.id, in: selected, account: account, occupied: occupied)
                         notice = nil
+                        selectionTrigger += 1
                     } catch { notice = GroupsSession.explanation(error) }
                 } label: {
                     HStack(alignment: .center, spacing: 12) {
@@ -162,14 +176,20 @@ struct GroupPeoplePicker: View {
                             Text("@" + person.username).font(.body).foregroundStyle(VipiDesign.secondary)
                         }
                         Spacer()
-                        Image(systemName: selected.contains(person.id) ? "checkmark.circle.fill" : "circle").font(
-                            .title2)
+                        Image(systemName: isSelected ? "checkmark.circle.fill" : "circle")
+                            .font(.title2)
+                            .foregroundStyle(isSelected ? VipiDesign.highlight : VipiDesign.secondary)
+                            .contentTransition(.symbolEffect(.replace))
+                            .scaleEffect(isSelected || reduceMotion ? 1.0 : 0.90)
+                            .animation(
+                                reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: isSelected)
                     }.padding(.vertical, 6).frame(minHeight: 48)
                 }.accessibilityLabel("\(person.display_name), @\(person.username)").accessibilityValue(
-                    selected.contains(person.id) ? "Selected" : "Not selected"
+                    isSelected ? "Selected" : "Not selected"
                 )
-                .accessibilityAddTraits(selected.contains(person.id) ? .isSelected : [])
+                .accessibilityAddTraits(isSelected ? .isSelected : [])
             }
         }
+        .sensoryFeedback(VipiHaptics.selection, trigger: selectionTrigger)
     }
 }

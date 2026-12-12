@@ -8,6 +8,9 @@ struct GroupsHomeView: View {
     let openCreatedGroup: (UUID) -> Void
     let reviewIdentity: (UUID) -> Void
     @State private var creating = false
+    private var sortedGroups: [GroupSnapshot] {
+        groups.groups.sorted(by: { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending })
+    }
     var body: some View {
         List {
             if let notice = groups.notice {
@@ -15,6 +18,7 @@ struct GroupsHomeView: View {
                     Text(notice).font(.body)
                     Button("Try again") { Task { await groups.refresh() } }
                 }
+                .vipiBannerTransition()
             }
             if !groups.invitations.isEmpty {
                 Section("Invitations") {
@@ -33,6 +37,7 @@ struct GroupsHomeView: View {
                         }.padding(.vertical, 8)
                     }
                 }
+                .vipiBannerTransition()
             }
             Section {
                 if groups.busy && !groups.loaded { ProgressView("Loading groups") }
@@ -45,10 +50,7 @@ struct GroupsHomeView: View {
                         ).font(.body)
                     }.padding(.vertical, 18)
                 }
-                ForEach(
-                    groups.groups.sorted(by: { $0.title.localizedCaseInsensitiveCompare($1.title) == .orderedAscending }
-                    )
-                ) { group in
+                ForEach(sortedGroups) { group in
                     NavigationLink {
                         GroupConversationView(
                             groups: groups, groupID: group.id, people: people, chat: chat,
@@ -66,11 +68,16 @@ struct GroupsHomeView: View {
                             }
                             HStack {
                                 Text("\(group.members.count) people").font(.body)
-                                if groups.unread(group.id) > 0 {
-                                    Text("\(groups.unread(group.id)) unread").font(.body.bold()).foregroundStyle(
-                                        VipiDesign.accent)
+                                let unread = groups.unread(group.id)
+                                if unread > 0 {
+                                    InboxUnreadBadge(
+                                        count: unread,
+                                        accessibilityLabelText: String(localized: "\(unread) unread messages")
+                                    )
+                                    .vipiBadgePopTransition()
                                 }
                             }
+                            .vipiBadgePopAnimation(visible: groups.unread(group.id) > 0, value: groups.unread(group.id))
                         }.padding(.vertical, 6)
                     }
                 }
@@ -96,15 +103,18 @@ struct GroupsHomeView: View {
                     }
                 }
             }
-        }.navigationTitle("Groups")
-            .toolbar {
-                ToolbarItem(placement: .primaryAction) { Button("New group", systemImage: "plus") { creating = true } }
+        }
+        .vipiInboxReorderAnimation(ids: sortedGroups.map(\.id))
+        .vipiBannerAnimation(isPresented: groups.notice != nil, value: groups.notice)
+        .navigationTitle("Groups")
+        .toolbar {
+            ToolbarItem(placement: .primaryAction) { Button("New group", systemImage: "plus") { creating = true } }
+        }
+        .refreshable { await groups.refresh() }.task { await groups.refresh() }
+        .sheet(isPresented: $creating) {
+            NavigationStack {
+                GroupCreateView(groups: groups, drafts: groups.store, people: people, onCreated: openCreatedGroup)
             }
-            .refreshable { await groups.refresh() }.task { await groups.refresh() }
-            .sheet(isPresented: $creating) {
-                NavigationStack {
-                    GroupCreateView(groups: groups, drafts: groups.store, people: people, onCreated: openCreatedGroup)
-                }
-            }
+        }
     }
 }

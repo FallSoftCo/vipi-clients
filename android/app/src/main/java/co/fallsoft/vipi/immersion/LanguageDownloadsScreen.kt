@@ -1,5 +1,10 @@
 package co.fallsoft.vipi.immersion
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.selectable
 import androidx.compose.material.icons.Icons
@@ -11,6 +16,7 @@ import androidx.compose.runtime.*
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -24,6 +30,9 @@ import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.VipiModel
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
@@ -470,6 +479,8 @@ internal fun LanguageChoiceItem(
     onClick: () -> Unit,
 ) {
     val active = language.code == current
+    val view = LocalView.current
+    val motionEnabled = rememberVipiMotionEnabled()
     DropdownMenuItem(
         text = {
             Text(
@@ -477,10 +488,22 @@ internal fun LanguageChoiceItem(
             )
         },
         modifier = modifier.semantics { selected = active },
-        trailingIcon =
-            if (active) {
-                { Icon(Icons.Outlined.CheckCircle, null) }
-            } else null,
-        onClick = onClick,
+        trailingIcon = {
+            AnimatedVisibility(
+                visible = active,
+                enter =
+                    scaleIn(VipiMotion.bouncyMicroSpec(motionEnabled), initialScale = 0.6f) +
+                        fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+                exit =
+                    scaleOut(VipiMotion.exitFastSpec(motionEnabled), targetScale = 0.6f) +
+                        fadeOut(VipiMotion.fadeSpec(motionEnabled)),
+            ) {
+                Icon(Icons.Outlined.CheckCircle, null)
+            }
+        },
+        onClick = {
+            VipiHaptics.selectionTick(view)
+            onClick()
+        },
     )
 }

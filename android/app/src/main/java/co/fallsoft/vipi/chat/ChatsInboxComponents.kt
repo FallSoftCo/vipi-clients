@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,7 +9,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
@@ -43,7 +43,6 @@ import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
-import androidx.compose.ui.res.pluralStringResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -65,8 +64,8 @@ import co.fallsoft.vipi.immersion.LanguageChoiceMenu
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
 import co.fallsoft.vipi.immersion.rememberPracticeOptions
 import co.fallsoft.vipi.ui.VipiMark
-import co.fallsoft.vipi.ui.vipiPalette
-import java.text.NumberFormat
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.time.Instant
 import java.time.LocalDate
 import java.time.ZoneId
@@ -101,6 +100,7 @@ internal fun ChatsHeader(model: VipiModel) {
             enabled = model.translationFactory == null,
             translation = model.chat?.translations,
         )
+    val motionEnabled = rememberVipiMotionEnabled()
     val colors = MaterialTheme.colorScheme
     val languageControl: @Composable () -> Unit = {
         Box(contentAlignment = Alignment.Center) {
@@ -182,27 +182,47 @@ internal fun ChatsHeader(model: VipiModel) {
                     }
             }
             if (!inline) Box(Modifier.padding(bottom = 8.dp)) { languageControl() }
-            switcher.downloadingNames?.let { names ->
-                Row(
-                    Modifier.padding(bottom = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                    Text(
-                        stringResource(R.string.downloading_named_languages, names),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = colors.onSurfaceVariant,
-                    )
+            var lastDownloading by remember { mutableStateOf<String?>(null) }
+            switcher.downloadingNames?.let { lastDownloading = it }
+            AnimatedVisibility(
+                visible = switcher.downloadingNames != null,
+                enter = VipiMotion.bannerEnter(motionEnabled),
+                exit = VipiMotion.bannerExit(motionEnabled),
+            ) {
+                lastDownloading?.let { names ->
+                    Row(
+                        Modifier.padding(bottom = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                        Text(
+                            stringResource(R.string.downloading_named_languages, names),
+                            style = MaterialTheme.typography.labelSmall,
+                            color = colors.onSurfaceVariant,
+                        )
+                    }
                 }
             }
-            switcher.errorNotice?.let { notice ->
-                TextButton(
-                    onClick = {
-                        switcher.requestModels(setOf(model.knownLanguage, model.targetLanguage))
+            var lastErrorNotice by remember { mutableStateOf<String?>(null) }
+            switcher.errorNotice?.let { lastErrorNotice = it }
+            AnimatedVisibility(
+                visible = switcher.errorNotice != null,
+                enter = VipiMotion.bannerEnter(motionEnabled),
+                exit = VipiMotion.bannerExit(motionEnabled),
+            ) {
+                lastErrorNotice?.let { notice ->
+                    TextButton(
+                        onClick = {
+                            switcher.requestModels(setOf(model.knownLanguage, model.targetLanguage))
+                        }
+                    ) {
+                        Text(
+                            notice,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = colors.error,
+                        )
                     }
-                ) {
-                    Text(notice, style = MaterialTheme.typography.labelMedium, color = colors.error)
                 }
             }
         }
@@ -214,6 +234,7 @@ internal fun InboxConversationRow(
     chat: ChatSession,
     thread: ChatThread,
     streak: Int,
+    modifier: Modifier = Modifier,
     open: () -> Unit,
 ) {
     InboxRow(
@@ -224,6 +245,7 @@ internal fun InboxConversationRow(
         streak,
         false,
         open,
+        modifier = modifier,
     ) {
         val latest = thread.latest
         if (latest == null) Text(stringResource(R.string.invitation_empty_thread))
@@ -243,10 +265,11 @@ internal fun InboxRow(
     streak: Int,
     group: Boolean,
     open: () -> Unit,
+    modifier: Modifier = Modifier,
     preview: @Composable () -> Unit,
 ) {
     val unread = unreadCount > 0
-    val locale = LocalConfiguration.current.locales[0]
+    val motionEnabled = rememberVipiMotionEnabled()
     val largeText = LocalDensity.current.fontScale >= 1.5f
     val context = LocalContext.current
     val date = time?.let { timestampMs ->
@@ -267,7 +290,8 @@ internal fun InboxRow(
         DateUtils.formatDateTime(context, timestampMs, dateFlags)
     }
     Row(
-        Modifier.fillMaxWidth()
+        modifier
+            .fillMaxWidth()
             .testTag(if (group) "inbox-group-row-$id" else "inbox-row-$id")
             .clickable(role = Role.Button, onClick = open)
             .heightIn(min = 80.dp)
@@ -333,32 +357,7 @@ internal fun InboxRow(
                 ) {
                     preview()
                 }
-                if (unread) {
-                    val count = NumberFormat.getIntegerInstance(locale).format(unreadCount)
-                    val spoken = pluralStringResource(R.plurals.inbox_unread, unreadCount, count)
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary,
-                        modifier =
-                            Modifier.testTag("inbox-unread-$id").semantics {
-                                contentDescription = spoken
-                            },
-                    ) {
-                        Box(
-                            Modifier.defaultMinSize(minWidth = 23.dp, minHeight = 23.dp)
-                                .padding(horizontal = 6.dp),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(
-                                count,
-                                Modifier.clearAndSetSemantics {},
-                                fontSize = 13.sp,
-                                lineHeight = 17.sp,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
-                    }
-                }
+                InboxUnreadBadge(id, unreadCount, motionEnabled = motionEnabled)
             }
             if (largeText) timestamp()
         }
@@ -405,18 +404,12 @@ internal fun InboxMessagePreview(
     val state = owner?.state(id, text)
     val value = state?.value
     val preview = value?.let { it.practiceReading ?: it.practiceText } ?: text
-    Text(
-        preview,
-        maxLines = 2,
-        overflow = TextOverflow.Ellipsis,
-        fontSize = 16.sp,
-        lineHeight = 21.sp,
-        fontWeight = if (unread) FontWeight.Medium else FontWeight.Normal,
-        color = if (unread) vipiPalette().ink else vipiPalette().secondary,
-        modifier =
-            Modifier.testTag("home-message-preview-$id").onGloballyPositioned {
-                val bounds = it.boundsInWindow()
-                visible = bounds.width > 0f && bounds.height > 0f
-            },
-    )
+    Box(
+        Modifier.fillMaxWidth().onGloballyPositioned {
+            val bounds = it.boundsInWindow()
+            visible = bounds.width > 0f && bounds.height > 0f
+        }
+    ) {
+        AnimatedInboxPreviewText(messageId = id, preview = preview, unread = unread)
+    }
 }

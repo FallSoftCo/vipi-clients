@@ -5,10 +5,14 @@ import UIKit
 @MainActor
 enum VipiHaptics {
     static let reactionPick: SensoryFeedback = .selection
+    static let selection: SensoryFeedback = .selection
     static let sendCommit: SensoryFeedback = .impact(weight: .light, intensity: 0.7)
     static let scrollToLatestTap: SensoryFeedback = .impact(weight: .light, intensity: 0.6)
     static let voiceDiscardFeedback: SensoryFeedback = .warning
+    static let validationError: SensoryFeedback = .error
 
+    private static let selectionGenerator = UISelectionFeedbackGenerator()
+    private static let validationErrorGenerator = UINotificationFeedbackGenerator()
     private static let swipeArmGenerator = UIImpactFeedbackGenerator(style: .light)
     private static let reactionMenuGenerator = UIImpactFeedbackGenerator(style: .medium)
     private static let voiceRecordStartGenerator = UIImpactFeedbackGenerator(style: .medium)
@@ -63,5 +67,21 @@ enum VipiHaptics {
 
     static func scriptSwitchDoubleTap() {
         scriptSwitchGenerator.impactOccurred(intensity: 0.60)
+    }
+
+    static func prepareSelection() {
+        selectionGenerator.prepare()
+    }
+
+    static func selectionChanged() {
+        selectionGenerator.selectionChanged()
+    }
+
+    static func prepareValidationError() {
+        validationErrorGenerator.prepare()
+    }
+
+    static func validationFailed() {
+        validationErrorGenerator.notificationOccurred(.error)
     }
 }

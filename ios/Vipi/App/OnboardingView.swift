@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import VipiCore
 
 enum MamboOnboardingCopy {
     static let homeURL = "https://mambovipi.app"
@@ -29,6 +30,7 @@ struct OnboardingView: View {
     @State private var picker: MamboLanguagePicker?
     @State private var pendingLanguageSelection = false
     @State private var accountSheet = false
+    @State private var slideDirection: StepSlideDirection = .forward
 
     private var pair: TranslationPair { .init(source: state.knownLanguage, target: state.targetLanguage) }
     private var current: MamboPage { MamboPage(rawValue: page) ?? .name }
@@ -43,22 +45,31 @@ struct OnboardingView: View {
                 .accessibilityIdentifier("mambo-background")
             VStack(spacing: 0) {
                 header
-                Group {
-                    switch current {
-                    case .name: namePage
-                    case .languages: languagesPage
-                    case .preview: previewPage
-                    case .notifications: notificationsPage
+                ZStack {
+                    Group {
+                        switch current {
+                        case .name: namePage
+                        case .languages: languagesPage
+                        case .preview: previewPage
+                        case .notifications: notificationsPage
+                        }
                     }
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .id(current)
+                    .vipiStepSlideTransition(direction: slideDirection)
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
-                .id(current)
+                .clipped()
             }
         }
         .onChange(of: state.invitations.pending?.id, initial: true) { _, invite in
             if invite != nil {
                 picker = nil
-                page = MamboPage.name.rawValue
+                let target = MamboPage.name.rawValue
+                slideDirection = NavigationMotionMath.stepDirection(from: page, to: target)
+                withVipiAnimation(VipiMotion.gentle, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+                    page = target
+                }
             }
         }
         .sheet(item: $picker, onDismiss: applyLanguageSelection) { kind in languageSheet(kind) }
@@ -79,14 +90,19 @@ struct OnboardingView: View {
                 .buttonStyle(.plain)
                 .accessibilityLabel("Back")
                 .accessibilityIdentifier("mambo-back")
+                .transition(.opacity)
             }
             VipiMark(size: 46, accessibleName: "Vipi")
             Spacer(minLength: 8)
             Text("\(page + 1) of \(MamboPage.allCases.count)")
                 .font(.footnote.weight(.medium)).foregroundStyle(VipiDesign.secondary)
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(page + 1)))
+                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: page)
                 .accessibilityLabel("Step \(page + 1) of \(MamboPage.allCases.count)")
                 .accessibilityIdentifier("mambo-step")
         }
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: current != .name)
         .padding(.horizontal, 20).padding(.top, 8).frame(minHeight: 52)
     }
 
@@ -96,7 +112,10 @@ struct OnboardingView: View {
             onboardingCopy(
                 "Mambo Vipi", "A Swahili greeting meaning “What’s up?” It’s where our name comes from.",
                 titleIdentifier: "mambo-name-title")
-            if let notice = state.invitations.notice { Text(notice) }
+            if let notice = state.invitations.notice {
+                Text(notice)
+                    .vipiValidationErrorTransition()
+            }
             if state.invitationUsername != nil || state.invitations.pending != nil {
                 if let username = state.invitationUsername {
                     PendingFriendInvitation(username: username)
@@ -313,6 +332,7 @@ struct OnboardingView: View {
                     .font(.subheadline)
                     .foregroundStyle(VipiDesign.secondary)
                     .fixedSize(horizontal: false, vertical: true)
+                    .vipiValidationErrorTransition()
             }
             Text(
                 "Change this anytime in Settings. Every chat—friend or group—is end-to-end encrypted with Signal Protocol."
@@ -350,7 +370,7 @@ struct OnboardingView: View {
                     .frame(maxWidth: .infinity, minHeight: 54).contentShape(Rectangle())
                     .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 16))
                 }
-                .buttonStyle(.plain)
+                .buttonStyle(VipiPressStyle(scale: NavigationMotionMath.primaryPressScale))
                 .disabled(notifications.busy)
                 .accessibilityIdentifier("mambo-enable-notifications")
                 Button("Not now") { finishNotifications(skipped: true) }
@@ -364,6 +384,8 @@ struct OnboardingView: View {
             if phase == .active { Task { await notifications.refresh() } }
         }
         .onDisappear { notifications.notice = nil }
+        .vipiValidationErrorAnimation(hasError: notifications.notice != nil, value: notifications.notice)
+        .vipiValidationErrorFeedback(trigger: notifications.notice) { $0 != nil }
     }
 
     private func start() {
@@ -375,12 +397,20 @@ struct OnboardingView: View {
             start()
             return
         }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { page += 1 }
+        let nextPage = page + 1
+        slideDirection = NavigationMotionMath.stepDirection(from: page, to: nextPage)
+        withVipiAnimation(VipiMotion.gentle, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+            page = nextPage
+        }
     }
 
     private func goBack() {
         guard page > 0 else { return }
-        withAnimation(reduceMotion ? nil : .easeInOut(duration: 0.2)) { page -= 1 }
+        let previousPage = page - 1
+        slideDirection = NavigationMotionMath.stepDirection(from: page, to: previousPage)
+        withVipiAnimation(VipiMotion.gentle, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+            page = previousPage
+        }
     }
 
     private func fullPage<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
@@ -442,7 +472,7 @@ struct OnboardingView: View {
                 .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
                 .contentShape(Rectangle())
             }
-            .buttonStyle(.plain).accessibilityLabel(label)
+            .buttonStyle(VipiPressStyle(scale: 0.98)).accessibilityLabel(label)
             .accessibilityValue(VipiLanguage.named(code).localizedName)
             .accessibilityIdentifier(identifier)
         }

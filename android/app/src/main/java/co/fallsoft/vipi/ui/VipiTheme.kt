@@ -3,6 +3,7 @@ package co.fallsoft.vipi.ui
 import android.app.Activity
 import android.content.ContextWrapper
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
@@ -25,6 +26,7 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
@@ -121,9 +123,12 @@ internal fun PrimaryButton(
     busy: Boolean = false,
     onClick: () -> Unit,
 ) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val active = enabled && !busy
     Button(
         onClick = onClick,
-        enabled = enabled && !busy,
+        enabled = active,
+        interactionSource = interactionSource,
         shape = RoundedCornerShape(18.dp),
         colors =
             ButtonDefaults.buttonColors(
@@ -131,7 +136,7 @@ internal fun PrimaryButton(
                 contentColor = MaterialTheme.colorScheme.onPrimary,
             ),
         contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier.fillMaxWidth().vipiPressScale(interactionSource, enabled = active),
     ) {
         if (busy)
             CircularProgressIndicator(

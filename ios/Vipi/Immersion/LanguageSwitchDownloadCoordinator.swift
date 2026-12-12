@@ -131,29 +131,35 @@ import SwiftUI
 
 struct LanguageSwitchDownloadHost: View {
     let coordinator: LanguageSwitchDownloadCoordinator
+    private var visible: Bool { coordinator.busy || coordinator.errorMessage != nil }
+
     var body: some View {
-        if coordinator.busy || coordinator.errorMessage != nil {
-            VStack(spacing: 4) {
-                if let names = coordinator.downloadingNames, coordinator.busy {
-                    HStack(spacing: 8) {
-                        ProgressView().controlSize(.small)
-                        Text("Downloading \(names)…")
-                            .font(.caption)
-                            .foregroundStyle(VipiDesign.secondary)
+        ZStack {
+            if visible {
+                VStack(spacing: 4) {
+                    if let names = coordinator.downloadingNames, coordinator.busy {
+                        HStack(spacing: 8) {
+                            ProgressView().controlSize(.small)
+                            Text("Downloading \(names)…")
+                                .font(.caption)
+                                .foregroundStyle(VipiDesign.secondary)
+                        }
+                        .padding(.vertical, 4)
                     }
-                    .padding(.vertical, 4)
+                    if let error = coordinator.errorMessage {
+                        Text(error)
+                            .font(.caption)
+                            .foregroundStyle(VipiDesign.destructive)
+                            .padding(.vertical, 2)
+                    }
+                    if let request = coordinator.active {
+                        LanguageSwitchStepTask(request: request, coordinator: coordinator).id(request.id)
+                    }
                 }
-                if let error = coordinator.errorMessage {
-                    Text(error)
-                        .font(.caption)
-                        .foregroundStyle(VipiDesign.destructive)
-                        .padding(.vertical, 2)
-                }
-                if let request = coordinator.active {
-                    LanguageSwitchStepTask(request: request, coordinator: coordinator).id(request.id)
-                }
+                .vipiBannerTransition()
             }
         }
+        .vipiBannerAnimation(isPresented: visible, value: visible)
     }
 }
 

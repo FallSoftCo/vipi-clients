@@ -1,5 +1,13 @@
 package co.fallsoft.vipi.chat
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -25,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -34,6 +43,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -44,6 +54,10 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.app.Screen
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.auth.HandleGenerator
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiPressScale
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import kotlinx.coroutines.launch
 
@@ -182,6 +196,8 @@ internal fun ProfileSetupScreen(model: VipiModel) {
     var usernameBlurred by rememberSaveable { mutableStateOf(false) }
     var submittedUsername by rememberSaveable { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
+    val view = LocalView.current
+    val motionEnabled = rememberVipiMotionEnabled()
     val serverCode = chat.lastProfileErrorCode
     val serverNotice = chat.notice
     val serverAppliesToCurrentUsername =
@@ -216,6 +232,24 @@ internal fun ProfileSetupScreen(model: VipiModel) {
             name.length <= PROFILE_NAME_MAX_LENGTH &&
             PROFILE_USERNAME_REGEX.matches(username)
 
+    var lastNameError by remember { mutableStateOf(nameError) }
+    if (nameError != null) lastNameError = nameError
+    LaunchedEffect(nameError) { if (nameError != null) VipiHaptics.actionReject(view) }
+
+    var lastUsernameFeedback by remember { mutableStateOf(usernameFeedback) }
+    if (usernameFeedback.message != null) lastUsernameFeedback = usernameFeedback
+    LaunchedEffect(usernameFeedback.isError, usernameFeedback.message) {
+        if (usernameFeedback.isError && usernameFeedback.message != null) {
+            VipiHaptics.actionReject(view)
+        }
+    }
+
+    var lastServerErrorBanner by remember { mutableStateOf(serverErrorBanner) }
+    if (serverErrorBanner != null) lastServerErrorBanner = serverErrorBanner
+    LaunchedEffect(serverErrorBanner) {
+        if (serverErrorBanner != null) VipiHaptics.actionReject(view)
+    }
+
     Text(stringResource(R.string.profile_setup_heading), fontSize = 34.sp, lineHeight = 40.sp)
     Text(
         stringResource(R.string.profile_setup_subtitle_prefilled),
@@ -239,12 +273,19 @@ internal fun ProfileSetupScreen(model: VipiModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.weight(1f)) {
-                    if (nameError != null) {
-                        Text(
-                            nameError,
-                            color = MaterialTheme.colorScheme.error,
-                            modifier = Modifier.testTag("profile-name-error"),
-                        )
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = nameError != null,
+                        enter = VipiMotion.bannerEnter(motionEnabled),
+                        exit = VipiMotion.bannerExit(motionEnabled),
+                    ) {
+                        val message = nameError ?: lastNameError
+                        if (message != null) {
+                            Text(
+                                message,
+                                color = MaterialTheme.colorScheme.error,
+                                modifier = Modifier.testTag("profile-name-error"),
+                            )
+                        }
                     }
                 }
                 if (name.isNotEmpty() || nameError != null) {
@@ -286,22 +327,44 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         isError = usernameFeedback.isError,
         trailingIcon = {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                when {
-                    usernameFeedback.isError ->
-                        Icon(
-                            Icons.Outlined.ErrorOutline,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.error,
-                        )
-                    usernameFeedback.isValid ->
-                        Icon(
-                            Icons.Outlined.Check,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                        )
+                val statusState =
+                    when {
+                        usernameFeedback.isError -> "error"
+                        usernameFeedback.isValid -> "valid"
+                        else -> "none"
+                    }
+                AnimatedContent(
+                    targetState = statusState,
+                    transitionSpec = {
+                        (scaleIn(
+                            VipiMotion.bouncyMicroSpec(motionEnabled),
+                            initialScale = 0.6f,
+                        ) + fadeIn(VipiMotion.fadeSpec(motionEnabled))) togetherWith
+                            (scaleOut(
+                                VipiMotion.exitFastSpec(motionEnabled),
+                                targetScale = 0.6f,
+                            ) + fadeOut(VipiMotion.fadeSpec(motionEnabled)))
+                    },
+                    label = "profile-username-status-icon",
+                ) { state ->
+                    when (state) {
+                        "error" ->
+                            Icon(
+                                Icons.Outlined.ErrorOutline,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error,
+                            )
+                        "valid" ->
+                            Icon(
+                                Icons.Outlined.Check,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                            )
+                    }
                 }
                 IconButton(
                     onClick = {
+                        VipiHaptics.selectionTick(view)
                         username = HandleGenerator.generate(excluding = username)
                         usernameBlurred = false
                         if (
@@ -327,17 +390,26 @@ internal fun ProfileSetupScreen(model: VipiModel) {
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Box(Modifier.weight(1f)) {
-                    usernameFeedback.message?.let { message ->
-                        Text(
-                            message,
-                            color =
-                                when {
-                                    usernameFeedback.isError -> MaterialTheme.colorScheme.error
-                                    usernameFeedback.isValid -> MaterialTheme.colorScheme.primary
-                                    else -> MaterialTheme.colorScheme.onSurfaceVariant
-                                },
-                            modifier = Modifier.testTag("profile-username-error"),
-                        )
+                    androidx.compose.animation.AnimatedVisibility(
+                        visible = usernameFeedback.message != null,
+                        enter = VipiMotion.bannerEnter(motionEnabled),
+                        exit = VipiMotion.bannerExit(motionEnabled),
+                    ) {
+                        val shown =
+                            if (usernameFeedback.message != null) usernameFeedback
+                            else lastUsernameFeedback
+                        shown.message?.let { message ->
+                            Text(
+                                message,
+                                color =
+                                    when {
+                                        shown.isError -> MaterialTheme.colorScheme.error
+                                        shown.isValid -> MaterialTheme.colorScheme.primary
+                                        else -> MaterialTheme.colorScheme.onSurfaceVariant
+                                    },
+                                modifier = Modifier.testTag("profile-username-error"),
+                            )
+                        }
                     }
                 }
                 Spacer(Modifier.width(8.dp))
@@ -374,31 +446,40 @@ internal fun ProfileSetupScreen(model: VipiModel) {
         style = MaterialTheme.typography.bodyMedium,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
     )
-    serverErrorBanner?.let { message ->
-        Surface(
-            color = MaterialTheme.colorScheme.errorContainer,
-            shape = RoundedCornerShape(14.dp),
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically,
+    AnimatedVisibility(
+        visible = serverErrorBanner != null,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        val message = serverErrorBanner ?: lastServerErrorBanner
+        if (message != null) {
+            Surface(
+                color = MaterialTheme.colorScheme.errorContainer,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                Icon(
-                    Icons.Outlined.ErrorOutline,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onErrorContainer,
-                )
-                Text(
-                    message,
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = MaterialTheme.colorScheme.onErrorContainer,
-                    modifier = Modifier.testTag("profile-error"),
-                )
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Icon(
+                        Icons.Outlined.ErrorOutline,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onErrorContainer,
+                    )
+                    Text(
+                        message,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onErrorContainer,
+                        modifier = Modifier.testTag("profile-error"),
+                    )
+                }
             }
         }
     }
+    val submitEnabled = !chat.busy && formValid
+    val submitInteraction = remember { MutableInteractionSource() }
     Button(
         onClick = {
             nameBlurred = true
@@ -411,9 +492,17 @@ internal fun ProfileSetupScreen(model: VipiModel) {
                 }
             }
         },
-        enabled = !chat.busy && formValid,
+        enabled = submitEnabled,
+        interactionSource = submitInteraction,
         shape = RoundedCornerShape(18.dp),
-        modifier = Modifier.fillMaxWidth().testTag("profile-submit"),
+        modifier =
+            Modifier.fillMaxWidth()
+                .vipiPressScale(
+                    submitInteraction,
+                    enabled = submitEnabled,
+                    motionEnabled = motionEnabled,
+                )
+                .testTag("profile-submit"),
         contentPadding = PaddingValues(20.dp),
     ) {
         if (chat.busy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)

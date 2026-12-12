@@ -10,6 +10,8 @@ import android.os.Handler
 import android.os.Looper
 import android.os.PowerManager
 import android.provider.Settings
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearEasing
@@ -19,12 +21,18 @@ import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
+import androidx.compose.foundation.lazy.LazyItemScope
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.IntOffset
@@ -131,9 +139,27 @@ internal object VipiMotion {
     fun gentleDp(motionEnabled: Boolean): FiniteAnimationSpec<Dp> =
         gentleSpec(motionEnabled, Dp.VisibilityThreshold)
 
+    fun bannerEnter(motionEnabled: Boolean): EnterTransition =
+        expandVertically(snappyIntSize(motionEnabled)) + fadeIn(fadeSpec(motionEnabled))
+
+    fun bannerExit(motionEnabled: Boolean): ExitTransition =
+        shrinkVertically(exitFastIntSize(motionEnabled)) + fadeOut(fadeSpec(motionEnabled))
+
     fun shouldAnimate(systemMotion: Boolean, powerSaveMode: Boolean): Boolean =
         systemMotion && !powerSaveMode
 }
+
+internal fun LazyItemScope.vipiAnimateItem(
+    motionEnabled: Boolean,
+    modifier: Modifier = Modifier,
+): Modifier =
+    with(this) {
+        modifier.animateItem(
+            fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
+            placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
+            fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
+        )
+    }
 
 internal fun allowsSystemMotion(context: Context): Boolean {
     val scale = runCatching {

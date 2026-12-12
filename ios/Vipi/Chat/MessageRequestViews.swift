@@ -42,14 +42,7 @@ struct MessageRequestsBanner: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .leading)
                 HStack(spacing: 6) {
-                    Text(requests.count.formatted())
-                        .font(.caption.weight(.bold))
-                        .monospacedDigit()
-                        .foregroundStyle(VipiDesign.onHighlight)
-                        .padding(.horizontal, 7)
-                        .frame(minWidth: 24, minHeight: 24)
-                        .background(VipiDesign.highlight, in: Capsule())
-                        .fixedSize()
+                    InboxUnreadBadge(count: requests.count, font: .caption.weight(.bold))
                         .accessibilityIdentifier("message-requests-count")
                     Image(systemName: "chevron.forward")
                         .font(.caption.weight(.semibold))
@@ -64,7 +57,7 @@ struct MessageRequestsBanner: View {
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
             .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VipiPressStyle(scale: 0.98))
         .accessibilityIdentifier("message-requests-banner")
     }
 }
@@ -181,17 +174,17 @@ private struct MessageRequestSheetRow: View {
                         .lineLimit(typeSize.isAccessibilitySize ? 2 : 1)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     if thread.unread > 0 {
-                        Text(thread.unread.formatted())
-                            .font(.caption2.weight(.semibold))
-                            .monospacedDigit()
-                            .foregroundStyle(VipiDesign.onHighlight)
-                            .padding(.horizontal, 6)
-                            .frame(minWidth: 20, minHeight: 20)
-                            .background(VipiDesign.highlight, in: Capsule())
-                            .fixedSize()
-                            .accessibilityLabel(String(localized: "\(thread.unread) unread messages"))
+                        InboxUnreadBadge(
+                            count: thread.unread,
+                            font: .caption2.weight(.semibold),
+                            horizontalPadding: 6,
+                            minSize: 20,
+                            accessibilityLabelText: String(localized: "\(thread.unread) unread messages")
+                        )
+                        .vipiBadgePopTransition()
                     }
                 }
+                .vipiBadgePopAnimation(visible: thread.unread > 0, value: thread.unread)
             }
         }
         .padding(.vertical, 4)
@@ -340,7 +333,7 @@ struct MessageRequestDecisionBar: View {
                 .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VipiPressStyle(scale: 0.97))
         .disabled(busy)
         .opacity(busy ? 0.55 : 1)
         .accessibilityIdentifier("message-request-block")
@@ -356,7 +349,7 @@ struct MessageRequestDecisionBar: View {
                 .background(.primary.opacity(0.07), in: RoundedRectangle(cornerRadius: 12))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VipiPressStyle(scale: 0.97))
         .disabled(busy)
         .opacity(busy ? 0.55 : 1)
         .accessibilityIdentifier("message-request-delete")
@@ -372,7 +365,7 @@ struct MessageRequestDecisionBar: View {
                 .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 12))
                 .contentShape(Rectangle())
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VipiPressStyle(scale: 0.97))
         .disabled(busy)
         .opacity(busy ? 0.55 : 1)
         .accessibilityIdentifier("message-request-accept")

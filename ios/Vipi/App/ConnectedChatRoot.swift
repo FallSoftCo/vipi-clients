@@ -99,6 +99,17 @@ struct ConnectedChatRoot: View {
         var attempt: Int
     }
 
+    private enum RootPhase: Equatable {
+        case loading, openFailure, home(ObjectIdentifier), profileSetup(ObjectIdentifier), reconnect(ObjectIdentifier)
+    }
+
+    private var rootPhase: RootPhase {
+        guard let chat else { return error != nil ? .openFailure : .loading }
+        let id = ObjectIdentifier(chat)
+        if chat.profile != nil { return .home(id) }
+        return chat.needsProfile ? .profileSetup(id) : .reconnect(id)
+    }
+
     @ViewBuilder private func openFailureView(message: String) -> some View {
         let hasDatabase = Self.hasSavedMessageDatabase(forUser: authentication.session?.userID)
         ContentUnavailableView {
@@ -141,7 +152,7 @@ struct ConnectedChatRoot: View {
     }
 
     var body: some View {
-        Group {
+        ZStack {
             if let chat {
                 if chat.profile != nil {
                     HomeView(
@@ -150,31 +161,39 @@ struct ConnectedChatRoot: View {
                         authenticationBusy: authentication.busy, authenticationError: authentication.errorMessage
                     )
                     .safeAreaInset(edge: .top) {
-                        if !chat.ready && !chat.needsReauthentication {
-                            VStack(alignment: .leading, spacing: 8) {
-                                Text("Chatting is paused").font(.headline)
-                                Text(
-                                    chat.notice
-                                        ?? "Your saved conversations are available while this device reconnects."
-                                ).font(.footnote)
-                                if let error = authentication.errorMessage { Text(error).font(.footnote) }
-                                HStack {
-                                    if chat.needsDeviceReplacement {
-                                        Button("Review this device") {
-                                            do {
-                                                replacement = try chat.deviceReplacementCandidate()
-                                            } catch { chat.notice = ChatSession.explanation(error) }
-                                        }.accessibilityIdentifier("device-replacement-review")
-                                    } else {
-                                        Button("Try again") { Task { await chat.start() } }
-                                    }
-                                    Button("Sign in again") { authentication.signIn(expectedUser: chat.userID) }
-                                }.disabled(chat.busy || authentication.busy)
-                            }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(VipiDesign.surface)
+                        let paused = !chat.ready && !chat.needsReauthentication
+                        VStack(spacing: 0) {
+                            if paused {
+                                VStack(alignment: .leading, spacing: 8) {
+                                    Text("Chatting is paused").font(.headline)
+                                    Text(
+                                        chat.notice
+                                            ?? "Your saved conversations are available while this device reconnects."
+                                    ).font(.footnote)
+                                    if let error = authentication.errorMessage { Text(error).font(.footnote) }
+                                    HStack {
+                                        if chat.needsDeviceReplacement {
+                                            Button("Review this device") {
+                                                do {
+                                                    replacement = try chat.deviceReplacementCandidate()
+                                                } catch { chat.notice = ChatSession.explanation(error) }
+                                            }.accessibilityIdentifier("device-replacement-review")
+                                        } else {
+                                            Button("Try again") { Task { await chat.start() } }
+                                        }
+                                        Button("Sign in again") { authentication.signIn(expectedUser: chat.userID) }
+                                    }.disabled(chat.busy || authentication.busy)
+                                }.padding(16).frame(maxWidth: .infinity, alignment: .leading).background(
+                                    VipiDesign.surface
+                                )
+                                .vipiBannerTransition()
+                            }
                         }
+                        .vipiBannerAnimation(isPresented: paused, value: paused)
                     }
+                    .transition(.opacity)
                 } else if chat.needsProfile {
-                    ProfileSetupView(chat: chat)
+                    ProfileSetupView(chat: chat).transition(.opacity)
                 } else {
                     ContentUnavailableView {
                         Label(
@@ -191,13 +210,15 @@ struct ConnectedChatRoot: View {
                             Button("Sign in again") { authentication.signIn(expectedUser: chat.userID) }
                         }
                     }
+                    .transition(.opacity)
                 }
             } else if let error {
-                openFailureView(message: error)
+                openFailureView(message: error).transition(.opacity)
             } else {
-                ProgressView("Connecting to your chats")
+                ProgressView("Connecting to your chats").transition(.opacity)
             }
         }
+        .vipiRootCrossfade(value: rootPhase)
         .background(VipiDesign.canvas)
         .background { if let owner = chat?.translationOwner { ConversationTranslationTask(immersion: owner) } }
         .task(
@@ -446,8 +467,11 @@ struct ProfileSetupView: View {
                                 .font(.footnote).foregroundStyle(VipiDesign.destructive)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("profile-name-error")
+                                .vipiValidationErrorTransition()
                         }
                     }
+                    .vipiValidationErrorAnimation(hasError: nameError != nil, value: nameError)
+                    .vipiValidationErrorFeedback(trigger: nameError) { $0 != nil }
 
                     VStack(alignment: .leading, spacing: 6) {
                         HStack(spacing: 6) {
@@ -459,15 +483,22 @@ struct ProfileSetupView: View {
                             .textInputAutocapitalization(.never).autocorrectionDisabled().textContentType(.username)
                             .focused($focusedField, equals: .username)
                             .accessibilityIdentifier("profile-username")
-                            if usernameFeedback.isValid {
-                                Image(systemName: "checkmark.circle.fill")
-                                    .foregroundStyle(VipiDesign.highlight)
-                                    .accessibilityHidden(true)
-                            } else if usernameFeedback.isError {
-                                Image(systemName: "exclamationmark.circle.fill")
-                                    .foregroundStyle(VipiDesign.destructive)
-                                    .accessibilityHidden(true)
+                            Group {
+                                if usernameFeedback.isValid {
+                                    Image(systemName: "checkmark.circle.fill")
+                                        .foregroundStyle(VipiDesign.highlight)
+                                        .accessibilityHidden(true)
+                                } else if usernameFeedback.isError {
+                                    Image(systemName: "exclamationmark.circle.fill")
+                                        .foregroundStyle(VipiDesign.destructive)
+                                        .accessibilityHidden(true)
+                                }
                             }
+                            .contentTransition(.symbolEffect(.replace))
+                            .vipiAnimation(
+                                VipiMotion.bouncyMicro, reduced: VipiMotion.reducedFade,
+                                value: "\(usernameFeedback.isValid)-\(usernameFeedback.isError)"
+                            )
                             Text("\(username.count)/\(Self.maximumUsernameLength)")
                                 .font(.caption.monospacedDigit())
                                 .foregroundStyle(
@@ -508,8 +539,15 @@ struct ProfileSetupView: View {
                                 )
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("profile-username-error")
+                                .vipiValidationErrorTransition()
                         }
                     }
+                    .vipiValidationErrorAnimation(
+                        hasError: usernameFeedback.isError, value: usernameFeedback.message
+                    )
+                    .vipiValidationErrorFeedback(
+                        trigger: usernameFeedback.isError ? usernameFeedback.message : nil
+                    ) { $0 != nil }
                 }
                 .onChange(of: focusedField) { previous, current in
                     if previous == .name && current != .name { nameBlurred = true }
@@ -529,24 +567,29 @@ struct ProfileSetupView: View {
                     "Use 3–24 English letters, numbers or underscores. Start with a letter. Your phone number and contacts stay private."
                 )
                 .font(.subheadline).foregroundStyle(VipiDesign.secondary)
-                if let notice = serverErrorBanner {
-                    HStack(alignment: .top, spacing: 10) {
-                        Image(systemName: "exclamationmark.triangle.fill")
-                            .foregroundStyle(VipiDesign.destructive)
-                        Text(notice)
-                            .font(.subheadline)
-                            .foregroundStyle(VipiDesign.destructive)
-                            .fixedSize(horizontal: false, vertical: true)
-                            .accessibilityIdentifier("profile-error")
+                VStack(spacing: 0) {
+                    if let notice = serverErrorBanner {
+                        HStack(alignment: .top, spacing: 10) {
+                            Image(systemName: "exclamationmark.triangle.fill")
+                                .foregroundStyle(VipiDesign.destructive)
+                            Text(notice)
+                                .font(.subheadline)
+                                .foregroundStyle(VipiDesign.destructive)
+                                .fixedSize(horizontal: false, vertical: true)
+                                .accessibilityIdentifier("profile-error")
+                        }
+                        .padding(14)
+                        .frame(maxWidth: .infinity, alignment: .leading)
+                        .background(VipiDesign.destructive.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
+                        .overlay(
+                            RoundedRectangle(cornerRadius: 14).strokeBorder(
+                                VipiDesign.destructive.opacity(0.4), lineWidth: 1)
+                        )
+                        .vipiValidationErrorTransition()
                     }
-                    .padding(14)
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                    .background(VipiDesign.destructive.opacity(0.10), in: RoundedRectangle(cornerRadius: 14))
-                    .overlay(
-                        RoundedRectangle(cornerRadius: 14).strokeBorder(
-                            VipiDesign.destructive.opacity(0.4), lineWidth: 1)
-                    )
                 }
+                .vipiValidationErrorAnimation(hasError: serverErrorBanner != nil, value: serverErrorBanner)
+                .vipiValidationErrorFeedback(trigger: serverErrorBanner) { $0 != nil }
                 Button {
                     nameBlurred = true
                     usernameBlurred = true
@@ -561,10 +604,9 @@ struct ProfileSetupView: View {
                             Text("Start chatting").fontWeight(.semibold)
                         }
                         Spacer()
-                    }.padding(.vertical, 12)
-                }.buttonStyle(.borderedProminent).foregroundStyle(VipiDesign.onHighlight).disabled(
-                    !valid || chat.busy
-                ).accessibilityIdentifier("profile-submit")
+                    }.padding(.vertical, 4)
+                }.buttonStyle(VipiProminentButtonStyle()).disabled(!valid || chat.busy)
+                    .accessibilityIdentifier("profile-submit")
                 Button("Delete Vipi account", role: .destructive) { showDelete = true }.foregroundStyle(
                     VipiDesign.destructive
                 ).disabled(chat.busy)
@@ -578,86 +620,5 @@ struct ProfileSetupView: View {
                         }
                 }
             }
-    }
-}
-
-struct OwnDeviceReplacementView: View {
-    let chat: ChatSession
-    let candidate: OwnDeviceReplacement
-    @Environment(AuthenticationManager.self) private var authentication
-    @Environment(\.dismiss) private var dismiss
-    @State private var confirming = false
-    @State private var working = false
-    @State private var error: String?
-    @State private var attempted = false
-    var body: some View {
-        NavigationStack {
-            Form {
-                Section {
-                    Text("Use Vipi on this device").font(.title2.weight(.semibold))
-                    Text(
-                        "This device will replace whichever other device is currently active and sign it out. A recent sign-in is required."
-                    )
-                    Text(
-                        "Your saved history stays here. Pending messages from the previous device won’t be resent. Friends will see changed encryption keys."
-                    )
-                }
-                Section {
-                    if chat.needsRecentSignIn {
-                        Text("Sign in again to finish moving your account. The device change you confirmed is saved.")
-                            .font(.footnote)
-                        Button("Sign in again") { authentication.signIn(expectedUser: chat.userID) }
-                            .accessibilityIdentifier("device-replacement-sign-in")
-                            .disabled(working || authentication.busy || chat.busy)
-                    } else if chat.hasPendingDeviceReplacement {
-                        Button("Try again") {
-                            working = true
-                            Task {
-                                defer { working = false }
-                                do {
-                                    try await chat.resumeDeviceReplacement()
-                                    dismiss()
-                                } catch { self.error = ChatSession.explanation(error) }
-                            }
-                        }.disabled(working || chat.busy).accessibilityIdentifier("device-replacement-retry")
-                    } else if attempted && chat.needsDeviceReplacement {
-                        Text("The active device changed again. Review this device once more before replacing it.").font(
-                            .footnote)
-                        Button("Review again") { dismiss() }.accessibilityIdentifier("device-replacement-review-again")
-                    } else {
-                        Button("Use this device") { confirming = true }.disabled(
-                            working || !chat.needsDeviceReplacement
-                        )
-                        .accessibilityIdentifier("device-replacement-confirm")
-                    }
-                    if working { ProgressView("Registering this device") }
-                    if let error { Text(error).font(.footnote) }
-                    if let error = authentication.errorMessage { Text(error).font(.footnote) }
-                }
-            }.scrollContentBackground(.hidden).background(VipiDesign.canvas)
-                .navigationTitle("Move your account").navigationBarTitleDisplayMode(.inline)
-                .toolbar {
-                    ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() }.disabled(working) }
-                }
-                .alert("Replace the active device?", isPresented: $confirming) {
-                    Button("Cancel", role: .cancel) {}
-                    Button("Use this device") {
-                        working = true
-                        attempted = true
-                        Task {
-                            defer { working = false }
-                            do {
-                                try await chat.confirmDeviceReplacement(candidate)
-                                dismiss()
-                            } catch { self.error = ChatSession.explanation(error) }
-                        }
-                    }
-                } message: {
-                    Text(
-                        "The currently active device will be signed out. Saved history remains, but pending old messages won’t be resent."
-                    )
-                }
-        }.tint(VipiDesign.highlight).interactiveDismissDisabled(working)
-            .onChange(of: chat.ready) { _, ready in if ready { dismiss() } }
     }
 }

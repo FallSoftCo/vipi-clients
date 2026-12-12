@@ -376,6 +376,7 @@ private struct GroupInviteView: View {
     @State private var selected = Set<UUID>()
     @State private var notice: String?
     var body: some View {
+        let activeNotice = notice ?? groups.notice
         List {
             Text("People choose whether to join. They’ll only receive messages sent after they accept.").font(.body)
             if let group = groups.snapshot(groupID) {
@@ -387,7 +388,10 @@ private struct GroupInviteView: View {
                     occupied: Set(
                         group.members.filter { $0.id != groups.account }.map(\.id) + group.invitations.map(\.user_id)),
                     selected: $selected, notice: $notice)
-                if let message = notice ?? groups.notice { Text(message).font(.body) }
+                if let message = activeNotice {
+                    Text(message).font(.body).foregroundStyle(VipiDesign.destructive)
+                        .vipiValidationErrorTransition()
+                }
                 Button("Invite \(selected.count) people") {
                     Task {
                         for id in selected.sorted(by: { $0.uuidString < $1.uuidString }) {
@@ -397,9 +401,15 @@ private struct GroupInviteView: View {
                         }
                         dismiss()
                     }
-                }.font(.headline).disabled(groups.busy || selected.isEmpty)
+                }
+                .font(.headline)
+                .buttonStyle(VipiPressStyle(scale: 0.97))
+                .disabled(groups.busy || selected.isEmpty)
             }
-        }.navigationTitle("Invite people").toolbar {
+        }
+        .vipiValidationErrorAnimation(hasError: activeNotice != nil, value: activeNotice)
+        .vipiValidationErrorFeedback(trigger: activeNotice) { $0 != nil }
+        .navigationTitle("Invite people").toolbar {
             ToolbarItem(placement: .cancellationAction) { Button("Cancel") { dismiss() } }
         }
     }

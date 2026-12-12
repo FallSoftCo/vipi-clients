@@ -205,4 +205,74 @@ import XCTest
         reading.cancelInteractions()
         XCTAssertNil(reading.pressedMessageID)
     }
+
+    func testPhase3NavigationInboxOnboardingAndChromeMotion() {
+        VipiHaptics.prepareSelection()
+        VipiHaptics.selectionChanged()
+        VipiHaptics.prepareValidationError()
+        VipiHaptics.validationFailed()
+        XCTAssertEqual(VipiHaptics.selection, SensoryFeedback.selection)
+        XCTAssertEqual(VipiHaptics.validationError, SensoryFeedback.error)
+
+        let suite = "phase3-motion-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+        let appState = AppState(defaults: defaults)
+        let authentication = AuthenticationManager()
+        let account = UUID()
+        let friend = ChatProfile(id: UUID(), username: "amina_sw", display_name: "Amina")
+
+        let host = UIHostingController(
+            rootView: VStack(spacing: 12) {
+                ForegroundMessageBanner(title: "Amina", message: "Habari yako?", onTap: {})
+                    .vipiBannerAnimation(isPresented: true, value: true)
+                InboxUnreadBadge(count: 4, accessibilityLabelText: "4 unread messages")
+                    .vipiBadgePopTransition()
+                    .vipiBadgePopAnimation(visible: true, value: 4)
+                ConversationStreakLabel(count: 7, scope: .direct)
+                PrimaryButton(title: "Continue") {}
+                Button("Create group") {}
+                    .buttonStyle(VipiProminentButtonStyle())
+                ImmersionModeChoices(mode: .incremental, onSelect: { _ in })
+                Text("Page step")
+                    .vipiStepSlideTransition(direction: .forward)
+                Text("Validation error")
+                    .vipiValidationErrorTransition()
+                    .vipiValidationErrorAnimation(hasError: true, value: true)
+                    .vipiValidationErrorFeedback(trigger: "error") { $0 != nil }
+                List {
+                    GroupPeoplePicker(
+                        people: [friend],
+                        account: account,
+                        selected: .constant([friend.id]),
+                        notice: .constant(nil)
+                    )
+                }
+                .frame(height: 120)
+            }
+            .vipiInboxReorderAnimation(ids: [friend.id])
+            .vipiRootCrossfade(value: RootScreenKind.authenticated)
+            .padding()
+        )
+        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        host.view.layoutIfNeeded()
+        XCTAssertGreaterThan(host.view.bounds.height, 0)
+
+        let onboardingHost = UIHostingController(
+            rootView: OnboardingView()
+                .environment(appState)
+                .environment(authentication)
+        )
+        onboardingHost.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        onboardingHost.view.layoutIfNeeded()
+        XCTAssertGreaterThan(onboardingHost.view.bounds.height, 0)
+
+        let accountHost = UIHostingController(
+            rootView: OnboardingAccountSheet()
+                .environment(authentication)
+        )
+        accountHost.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        accountHost.view.layoutIfNeeded()
+        XCTAssertGreaterThan(accountHost.view.bounds.height, 0)
+    }
 }

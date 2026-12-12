@@ -1,4 +1,5 @@
 import SwiftUI
+import VipiCore
 
 enum VipiDesign {
     // In narrow iPad windows the system's window controls share the leading
@@ -74,9 +75,10 @@ struct PrimaryButton: View {
                 }
             }.frame(maxWidth: .infinity).padding(.vertical, 17)
                 .frame(minHeight: 48).contentShape(Rectangle())
+                .foregroundStyle(VipiDesign.onHighlight)
+                .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 16))
         }
-        .buttonStyle(.plain).foregroundStyle(VipiDesign.onHighlight)
-        .background(VipiDesign.highlight, in: RoundedRectangle(cornerRadius: 16))
+        .buttonStyle(VipiPressStyle(scale: NavigationMotionMath.primaryPressScale))
         .disabled(busy)
     }
 }

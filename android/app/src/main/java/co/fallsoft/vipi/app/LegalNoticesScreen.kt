@@ -117,7 +117,7 @@ internal fun LegalNoticesScreen(back: () -> Unit) {
     fun goBack() {
         if (selected != null) selected = null else back()
     }
-    BackHandler { goBack() }
+    BackHandler(enabled = selected != null) { selected = null }
     Scaffold(
         topBar = {
             TopAppBar(

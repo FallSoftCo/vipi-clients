@@ -57,8 +57,11 @@ struct NewChatView: View {
                             Text(error).font(.subheadline).foregroundStyle(VipiDesign.destructive)
                                 .accessibilityIdentifier("friend-lookup-error")
                                 .fixedSize(horizontal: false, vertical: true)
+                                .vipiValidationErrorTransition()
                         }
                     }
+                    .vipiValidationErrorAnimation(hasError: error != nil, value: error)
+                    .vipiValidationErrorFeedback(trigger: error) { $0 != nil }
                     Button(action: findFriend) {
                         if busy { ProgressView("Finding your friend") } else { Text("Find friend") }
                     }.disabled(FriendLookupUsername.normalize(username) == nil || busy)

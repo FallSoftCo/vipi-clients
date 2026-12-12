@@ -4,10 +4,12 @@ import android.Manifest
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +40,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -45,6 +48,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -63,11 +67,17 @@ import co.fallsoft.vipi.notifications.NotificationPromptSurface
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.openAndroidNotificationSettings
 import co.fallsoft.vipi.notifications.shouldOpenNotificationSettings
+import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMark
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiPressScale
 
 @Composable
 internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
     val context = LocalContext.current
+    val view = LocalView.current
+    val motionEnabled = rememberVipiMotionEnabled()
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val prefs = remember(context) { context.getSharedPreferences("preferences", 0) }
     val activeChat = model.chat?.takeIf { it.ready && it.userID == model.authentication.userID }
@@ -132,6 +142,10 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
         }
     }
 
+    LaunchedEffect(settingsUnavailable) {
+        if (settingsUnavailable) VipiHaptics.actionReject(view)
+    }
+
     Column(Modifier.fillMaxSize().padding(horizontal = 24.dp)) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()),
@@ -173,7 +187,10 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
                         VipiMark(40)
                         AnimatedContent(
                             targetState = showPreviews,
-                            transitionSpec = { fadeIn() togetherWith fadeOut() },
+                            transitionSpec = {
+                                fadeIn(VipiMotion.fadeSpec(motionEnabled)) togetherWith
+                                    fadeOut(VipiMotion.fadeSpec(motionEnabled))
+                            },
                             modifier = Modifier.weight(1f),
                             label = "notification-preview-content",
                         ) { previewsEnabled ->
@@ -227,6 +244,7 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
                             value = showPreviews,
                             role = Role.Switch,
                             onValueChange = { enabled ->
+                                VipiHaptics.selectionTick(view)
                                 model.selectOnboardingNotificationPreviews(enabled)
                             },
                         )
@@ -252,7 +270,11 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
                     Switch(checked = showPreviews, onCheckedChange = null)
                 }
             }
-            if (allowed) {
+            AnimatedVisibility(
+                visible = allowed,
+                enter = VipiMotion.bannerEnter(motionEnabled),
+                exit = VipiMotion.bannerExit(motionEnabled),
+            ) {
                 Row(
                     Modifier.testTag("mambo-notifications-enabled"),
                     verticalAlignment = Alignment.CenterVertically,
@@ -271,14 +293,23 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
                         color = MaterialTheme.colorScheme.primary,
                     )
                 }
-            } else if (declined) {
+            }
+            AnimatedVisibility(
+                visible = !allowed && declined,
+                enter = VipiMotion.bannerEnter(motionEnabled),
+                exit = VipiMotion.bannerExit(motionEnabled),
+            ) {
                 Text(
                     stringResource(R.string.mambo_notifications_denied),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
-            if (settingsUnavailable) {
+            AnimatedVisibility(
+                visible = settingsUnavailable,
+                enter = VipiMotion.bannerEnter(motionEnabled),
+                exit = VipiMotion.bannerExit(motionEnabled),
+            ) {
                 Text(
                     stringResource(R.string.notification_open_android_settings_hint),
                     style = MaterialTheme.typography.bodyMedium,
@@ -294,9 +325,15 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
             Spacer(Modifier.height(4.dp))
         }
         if (allowed) {
+            val startInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = ::finishWithPreference,
-                modifier = Modifier.fillMaxWidth().heightIn(min = 56.dp).testTag("mambo-start"),
+                interactionSource = startInteraction,
+                modifier =
+                    Modifier.fillMaxWidth()
+                        .heightIn(min = 56.dp)
+                        .vipiPressScale(startInteraction, motionEnabled = motionEnabled)
+                        .testTag("mambo-start"),
                 shape = RoundedCornerShape(18.dp),
                 contentPadding = PaddingValues(horizontal = 20.dp, vertical = 17.dp),
             ) {
@@ -311,11 +348,14 @@ internal fun MamboNotificationsPage(model: VipiModel, onFinish: () -> Unit) {
         } else {
             permissionCheckRevision
             val useSettings = shouldOpenNotificationSettings(context, asked)
+            val enableInteraction = remember { MutableInteractionSource() }
             Button(
                 onClick = ::requestNotifications,
+                interactionSource = enableInteraction,
                 modifier =
                     Modifier.fillMaxWidth()
                         .heightIn(min = 56.dp)
+                        .vipiPressScale(enableInteraction, motionEnabled = motionEnabled)
                         .testTag(
                             if (useSettings) "mambo-notification-settings"
                             else "mambo-enable-notifications"

@@ -13,6 +13,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalSoftwareKeyboardController
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
@@ -24,6 +25,9 @@ import co.fallsoft.vipi.app.TopBar
 import co.fallsoft.vipi.app.VipiModel
 import co.fallsoft.vipi.auth.PhoneContactInvitations
 import co.fallsoft.vipi.ui.ScreenSpot
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiAnimateItem
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -39,12 +43,15 @@ internal fun NewChatView(model: VipiModel) {
         }
     key(chat, model.invitationUsername) {
         val context = LocalContext.current
+        val view = LocalView.current
+        val motionEnabled = rememberVipiMotionEnabled()
         val keyboard = LocalSoftwareKeyboardController.current
         val scope = rememberCoroutineScope()
         var query by remember { mutableStateOf(model.initialFriendQuery(chat)) }
         var editing by remember { mutableStateOf(false) }
         var busy by remember { mutableStateOf(false) }
         var error by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(error) { if (error != null) VipiHaptics.actionReject(view) }
         var contactsOpen by remember { mutableStateOf(false) }
         val friends =
             remember(chat, chat?.contacts, chat?.threads, chat?.blockedPeers, chat?.profile) {
@@ -163,12 +170,14 @@ internal fun NewChatView(model: VipiModel) {
                                 }
                             }
                         error?.let { failure ->
-                            item {
+                            item("new-chat-error") {
                                 Text(
                                     failure,
                                     color = MaterialTheme.colorScheme.error,
                                     modifier =
-                                        Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                                        vipiAnimateItem(motionEnabled).semantics {
+                                            liveRegion = LiveRegionMode.Polite
+                                        },
                                 )
                             }
                         }
@@ -215,7 +224,7 @@ internal fun NewChatView(model: VipiModel) {
                             }
                         items(matches, key = { it.id }) { friend ->
                             Row(
-                                Modifier.fillMaxWidth()
+                                vipiAnimateItem(motionEnabled, Modifier.fillMaxWidth())
                                     .heightIn(min = 56.dp)
                                     .clickable(role = Role.Button) { open(friend.id) }
                                     .testTag("saved-friend-${friend.id}"),

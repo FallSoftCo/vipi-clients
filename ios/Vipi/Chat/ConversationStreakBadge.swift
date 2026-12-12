@@ -88,6 +88,7 @@ struct ConversationStreakLabel: View {
     var headerSubtitle: String? = nil
     var avatar: ContactAvatar? = nil
     @Environment(\.locale) private var locale
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = 18
     @State private var explaining = false
     private var number: String { count.formatted(.number.locale(locale)) }
@@ -115,7 +116,10 @@ struct ConversationStreakLabel: View {
                 .foregroundStyle(VipiDesign.accent).accessibilityHidden(true)
             Text(verbatim: number)
                 .font(headerName == nil ? .subheadline.bold() : .caption.weight(.semibold))
-                .monospacedDigit().foregroundStyle(headerName == nil ? VipiDesign.ink : VipiDesign.secondary)
+                .monospacedDigit()
+                .contentTransition(.numericText(value: Double(count)))
+                .foregroundStyle(headerName == nil ? VipiDesign.ink : VipiDesign.secondary)
+                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: count)
         }.fixedSize().accessibilityElement(children: .ignore).accessibilityLabel(label)
     }
     private func title(_ name: String) -> some View {
@@ -145,6 +149,7 @@ struct ConversationStreakLabel: View {
                                     HStack(spacing: 2) {
                                         title(String(name.prefix(1)))
                                         Text(verbatim: number).font(.caption.bold()).monospacedDigit()
+                                            .contentTransition(.numericText(value: Double(count)))
                                     }
                                     .lineLimit(1)
                                     .minimumScaleFactor(0.75)
@@ -153,7 +158,9 @@ struct ConversationStreakLabel: View {
                                     HStack(spacing: 4) {
                                         title(name).allowsTightening(true).minimumScaleFactor(0.85)
                                         Text(verbatim: number).font(.caption.weight(.semibold))
-                                            .monospacedDigit().foregroundStyle(VipiDesign.accent).fixedSize()
+                                            .monospacedDigit()
+                                            .contentTransition(.numericText(value: Double(count)))
+                                            .foregroundStyle(VipiDesign.accent).fixedSize()
                                     }
                                     .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
                                 }
@@ -192,7 +199,16 @@ struct ConversationStreakLabel: View {
                 }
             } else if count >= 2 {
                 mark
+                    .vipiBadgePopTransition()
             }
         }
+        .animation(
+            reduceMotion
+                ? VipiMotion.reducedFade
+                : (headerName == nil
+                    ? (count >= 2 ? VipiMotion.bouncyMicro : VipiMotion.exitFast)
+                    : VipiMotion.inkCrossfade),
+            value: count >= 2
+        )
     }
 }

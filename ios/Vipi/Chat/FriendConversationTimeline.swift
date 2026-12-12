@@ -45,12 +45,14 @@ extension FriendConversationView {
                 .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
                 .padding(.horizontal, 18)
                 .padding(.vertical, 6)
+                .vipiBannerTransition()
             }
             LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
                 .padding(.horizontal, 18)
             ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
                 .padding(.horizontal, 18)
         }
+        .vipiBannerAnimation(isPresented: hasTopStatusItems, value: hasTopStatusItems)
         .frame(maxWidth: .infinity)
     }
 

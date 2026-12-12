@@ -214,7 +214,7 @@ internal fun HistoryBackupScreen(chat: ChatSession, back: () -> Unit) {
             if ((owner as? android.app.Activity)?.isChangingConfigurations != true) transfer.clear()
         }
     }
-    BackHandler {
+    BackHandler(enabled = job?.isActive == true) {
         job?.cancel()
         back()
     }

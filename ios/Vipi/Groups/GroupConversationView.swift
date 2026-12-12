@@ -89,8 +89,10 @@ struct GroupConversationView: View {
                         Text(notice).font(.body)
                         Button("Refresh group") { Task { await groups.refresh() } }
                     }.padding().frame(maxWidth: .infinity, alignment: .leading).background(VipiDesign.surface)
+                        .vipiBannerTransition()
                 }
             }
+            .vipiBannerAnimation(isPresented: groups.notice != nil, value: groups.notice)
             ZStack(alignment: .top) {
                 conversationScroll
                 VStack(spacing: 6) {

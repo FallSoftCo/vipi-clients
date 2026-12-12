@@ -1,22 +1,26 @@
 import AuthenticationServices
 import SwiftUI
 import UIKit
+import VipiCore
 
 /// Shared signed-out account sheet with pre-sign-in Terms consent, native Apple
 /// Sign in button + direct OAuth provider handoffs (skipping the generic AuthKit
 /// chooser), and native in-app WorkOS Magic Auth (email + 6-digit code) with
 /// automatic browser fallback.
 struct OnboardingAccountSheet: View {
-    private enum Step { case chooser, email, code }
+    private enum Step: Int { case chooser = 0, email = 1, code = 2 }
 
     var continueWithoutAccount: (() -> Void)?
     @Environment(\.dismiss) private var dismiss
     @Environment(AuthenticationManager.self) private var authentication
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.colorScheme) private var colorScheme
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var acceptedTerms = false
     @State private var termsPromptVisible = false
+    @State private var termsErrorTrigger = 0
     @State private var step: Step = .chooser
+    @State private var stepDirection: StepSlideDirection = .forward
     @State private var email = ""
     @State private var code = ""
     @State private var magicAuthTask: Task<Void, Never>?
@@ -55,6 +59,7 @@ struct OnboardingAccountSheet: View {
                                 .foregroundStyle(VipiDesign.destructive)
                                 .fixedSize(horizontal: false, vertical: true)
                                 .accessibilityIdentifier("mambo-terms-prompt")
+                                .vipiValidationErrorTransition()
                         }
                     }
                     .padding(highlightTerms ? 12 : 0)
@@ -66,6 +71,10 @@ struct OnboardingAccountSheet: View {
                         RoundedRectangle(cornerRadius: 14)
                             .strokeBorder(highlightTerms ? VipiDesign.destructive : .clear, lineWidth: 1.5)
                     )
+                    .vipiValidationErrorAnimation(hasError: highlightTerms, value: highlightTerms)
+                    .sensoryFeedback(VipiHaptics.validationError, trigger: termsErrorTrigger) { _, count in
+                        count > 0
+                    }
                     legalLinks
 
                     if let error = authentication.errorMessage {
@@ -74,16 +83,24 @@ struct OnboardingAccountSheet: View {
                             .foregroundStyle(VipiDesign.destructive)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("mambo-auth-error")
+                            .vipiValidationErrorTransition()
                     }
 
-                    switch step {
-                    case .chooser:
-                        chooserActions
-                    case .email:
-                        emailEntry
-                    case .code:
-                        codeEntry
+                    ZStack(alignment: .topLeading) {
+                        Group {
+                            switch step {
+                            case .chooser:
+                                chooserActions
+                            case .email:
+                                emailEntry
+                            case .code:
+                                codeEntry
+                            }
+                        }
+                        .id(step)
+                        .vipiStepSlideTransition(direction: stepDirection)
                     }
+                    .clipped()
 
                     Button("Not now") {
                         dismiss()
@@ -94,6 +111,10 @@ struct OnboardingAccountSheet: View {
                     .accessibilityIdentifier("mambo-not-now")
                 }
                 .padding(26).frame(maxWidth: 560).frame(maxWidth: .infinity)
+                .vipiValidationErrorAnimation(
+                    hasError: authentication.errorMessage != nil, value: authentication.errorMessage
+                )
+                .vipiValidationErrorFeedback(trigger: authentication.errorMessage) { $0 != nil }
             }
             .scrollDismissesKeyboard(.interactively)
             .background(VipiDesign.canvas)
@@ -112,10 +133,18 @@ struct OnboardingAccountSheet: View {
     private func requireTermsAccepted() -> Bool {
         guard acceptedTerms else {
             termsPromptVisible = true
+            termsErrorTrigger += 1
             return false
         }
         termsPromptVisible = false
         return true
+    }
+
+    private func moveToStep(_ next: Step) {
+        stepDirection = NavigationMotionMath.stepDirection(from: step.rawValue, to: next.rawValue)
+        withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+            step = next
+        }
     }
 
     private var chooserActions: some View {
@@ -142,7 +171,7 @@ struct OnboardingAccountSheet: View {
             secondaryProviderButton(title: "Continue with Email", systemImage: "envelope") {
                 guard requireTermsAccepted() else { return }
                 authentication.errorMessage = nil
-                step = .email
+                moveToStep(.email)
             }
             .disabled(authentication.busy)
             .accessibilityIdentifier("mambo-create-account")
@@ -180,7 +209,7 @@ struct OnboardingAccountSheet: View {
                     switch result {
                     case .codeSent:
                         code = ""
-                        step = .code
+                        moveToStep(.code)
                     case .fallbackToBrowser:
                         authentication.signIn(provider: .email)
                     case .failed:
@@ -195,7 +224,7 @@ struct OnboardingAccountSheet: View {
 
             Button("Back") {
                 authentication.errorMessage = nil
-                step = .chooser
+                moveToStep(.chooser)
             }
             .frame(maxWidth: .infinity, minHeight: 44)
             .disabled(authentication.busy)
@@ -242,7 +271,7 @@ struct OnboardingAccountSheet: View {
             HStack {
                 Button("Use a different email") {
                     authentication.errorMessage = nil
-                    step = .email
+                    moveToStep(.email)
                 }
                 .disabled(authentication.busy)
                 Spacer()
@@ -272,7 +301,7 @@ struct OnboardingAccountSheet: View {
             .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 16))
             .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.outline, lineWidth: 1))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VipiPressStyle(scale: NavigationMotionMath.primaryPressScale))
     }
 
     private var legalLinks: some View {

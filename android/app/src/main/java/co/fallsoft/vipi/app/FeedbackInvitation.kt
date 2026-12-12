@@ -4,6 +4,7 @@ import android.app.Activity
 import android.content.Context
 import android.content.ContextWrapper
 import android.os.Build
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
@@ -19,6 +20,8 @@ import androidx.lifecycle.compose.currentStateAsState
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import com.google.android.play.core.review.ReviewManager
 import com.google.android.play.core.review.ReviewManagerFactory
 import kotlinx.coroutines.CancellationException
@@ -93,7 +96,12 @@ internal fun FeedbackInvitation(
             /* Optional invitations must leave the inbox usable. */
         }
     }
-    if (survey && resumed)
+    val motionEnabled = rememberVipiMotionEnabled()
+    AnimatedVisibility(
+        visible = survey && resumed,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
         FundingQuestion { choice ->
             if (survey) {
                 chat.feedback?.queue(choice)
@@ -101,6 +109,7 @@ internal fun FeedbackInvitation(
                 scope.launch { chat.retryFundingChoice() }
             }
         }
+    }
 }
 
 internal suspend fun requestNativeReview(

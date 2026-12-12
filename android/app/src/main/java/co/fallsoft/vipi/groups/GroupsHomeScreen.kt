@@ -1,12 +1,18 @@
 package co.fallsoft.vipi.groups
 
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.text.font.FontWeight
@@ -14,7 +20,13 @@ import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.NewGroupAction
+import co.fallsoft.vipi.chat.RollingCountText
 import co.fallsoft.vipi.chat.streakCounts
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiAnimateItem
+import co.fallsoft.vipi.ui.vipiPressScale
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -26,6 +38,7 @@ internal fun GroupsHomeScreen(
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
+    val motionEnabled = rememberVipiMotionEnabled()
     val revision = session.revision
     val streaks =
         streakCounts(
@@ -53,7 +66,7 @@ internal fun GroupsHomeScreen(
             if (session.invitations.isNotEmpty())
                 item { Text("Invitations", style = MaterialTheme.typography.titleLarge) }
             items(session.invitations, key = { "invite:${it.id}" }) { invitation ->
-                OutlinedCard(Modifier.fillMaxWidth()) {
+                OutlinedCard(vipiAnimateItem(motionEnabled, Modifier.fillMaxWidth())) {
                     Column(
                         Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(12.dp),
@@ -64,9 +77,17 @@ internal fun GroupsHomeScreen(
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            val joinInteraction = remember { MutableInteractionSource() }
                             Button(
                                 onClick = { scope.launch { session.answer(invitation, true) } },
                                 enabled = !session.busy,
+                                interactionSource = joinInteraction,
+                                modifier =
+                                    Modifier.vipiPressScale(
+                                        joinInteraction,
+                                        enabled = !session.busy,
+                                        motionEnabled = motionEnabled,
+                                    ),
                             ) {
                                 Text(stringResource(R.string.group_field_join))
                             }
@@ -88,7 +109,10 @@ internal fun GroupsHomeScreen(
                     )
                 }
             items(session.groups.sortedBy { it.title.lowercase() }, key = { it.id }) { group ->
-                Card(onClick = { onOpen(group.id) }, modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    onClick = { onOpen(group.id) },
+                    modifier = vipiAnimateItem(motionEnabled, Modifier.fillMaxWidth()),
+                ) {
                     Column(
                         Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -99,19 +123,34 @@ internal fun GroupsHomeScreen(
                             style = MaterialTheme.typography.bodyLarge,
                         )
                         val unread = session.unread(group.id)
-                        if (unread > 0)
-                            Text(
-                                "$unread unread",
+                        var lastUnread by
+                            remember(group.id) { mutableIntStateOf(unread.coerceAtLeast(1)) }
+                        if (unread > 0) lastUnread = unread
+                        AnimatedVisibility(
+                            visible = unread > 0,
+                            enter = VipiMotion.bannerEnter(motionEnabled),
+                            exit = VipiMotion.bannerExit(motionEnabled),
+                        ) {
+                            RollingCountText(
+                                count = if (unread > 0) unread else lastUnread,
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = FontWeight.Bold,
-                            )
+                                motionEnabled = motionEnabled,
+                                label = "group-unread-count",
+                            ) { value ->
+                                "$value unread"
+                            }
+                        }
                     }
                 }
             }
             if (session.departedGroups.isNotEmpty())
                 item { Text("Past groups", style = MaterialTheme.typography.titleLarge) }
             items(session.departedGroups, key = { "past:${it.id}" }) { group ->
-                Card(onClick = { onOpen(group.id) }, modifier = Modifier.fillMaxWidth()) {
+                Card(
+                    onClick = { onOpen(group.id) },
+                    modifier = vipiAnimateItem(motionEnabled, Modifier.fillMaxWidth()),
+                ) {
                     Column(
                         Modifier.padding(18.dp),
                         verticalArrangement = Arrangement.spacedBy(10.dp),
@@ -174,29 +213,57 @@ internal fun LazyListScope.groupPeoplePicker(
             )
         }
     items(matches, key = { it.id }) { person ->
+        val view = LocalView.current
+        val motionEnabled = rememberVipiMotionEnabled()
+        val isSelected = person.id in selected
+        val checkScale = remember { Animatable(1f) }
+        var previousSelected by remember { mutableStateOf(isSelected) }
+        LaunchedEffect(isSelected, motionEnabled) {
+            if (isSelected != previousSelected) {
+                previousSelected = isSelected
+                if (motionEnabled) {
+                    checkScale.snapTo(if (isSelected) 0.80f else 0.90f)
+                    checkScale.animateTo(1f, VipiMotion.bouncyMicroSpec(true))
+                } else {
+                    checkScale.snapTo(1f)
+                }
+            }
+        }
         Surface(
             onClick = {
                 try {
                     onChange(GroupSelection.toggle(person.id, selected, account, occupied))
+                    VipiHaptics.selectionTick(view)
                 } catch (e: IllegalArgumentException) {
+                    VipiHaptics.actionReject(view)
                     onError(e.message ?: "You can choose up to 15 other people.")
                 }
             },
             modifier =
-                Modifier.fillMaxWidth().semantics(mergeDescendants = true) {
+                vipiAnimateItem(motionEnabled, Modifier.fillMaxWidth()).semantics(
+                    mergeDescendants = true
+                ) {
                     role = Role.Checkbox
-                    stateDescription = if (person.id in selected) "Selected" else "Not selected"
+                    stateDescription = if (isSelected) "Selected" else "Not selected"
                 },
         ) {
             Row(
                 Modifier.padding(vertical = 12.dp),
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
+                verticalAlignment = Alignment.CenterVertically,
             ) {
                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(5.dp)) {
                     Text(person.displayName, style = MaterialTheme.typography.titleMedium)
                     Text("@${person.username}", style = MaterialTheme.typography.bodyLarge)
                 }
-                Checkbox(person.id in selected, onCheckedChange = null)
+                Box(
+                    Modifier.graphicsLayer {
+                        scaleX = checkScale.value
+                        scaleY = checkScale.value
+                    }
+                ) {
+                    Checkbox(isSelected, onCheckedChange = null)
+                }
             }
         }
     }

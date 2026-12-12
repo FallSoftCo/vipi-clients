@@ -1,5 +1,6 @@
 #if DEBUG
 import SwiftUI
+import VipiCore
 
 /// Ownership: DebugQualification entry-point dispatcher keeping `VipiApp` free of
 /// qualification harnesses, launch flags, and proof overlays.
@@ -77,19 +78,38 @@ import SwiftUI
             ReadingStatusUIQualificationView()
         } else if arguments.contains("-vipi-translation-matrix") {
             TranslationQualification()
-        } else if state.isAuthenticated {
-            if arguments.contains("-vipi-preview-home") {
-                HomeView()
-            } else {
-                ConnectedChatRoot(
-                    qualification: ConnectedDeletionUIQualification.current?.connection
-                        ?? FirstMonthRootQualification.current?.connection)
-            }
-        } else if state.guestMode {
-            HomeView()
         } else {
-            OnboardingView()
+            standardRootView(state: state)
         }
+    }
+
+    @ViewBuilder private static func standardRootView(state: AppState) -> some View {
+        let rootScreen = NavigationMotionMath.rootScreen(
+            deletionActive: false,
+            isAuthenticated: state.isAuthenticated,
+            guestMode: state.guestMode
+        )
+        ZStack {
+            if state.isAuthenticated {
+                if ProcessInfo.processInfo.arguments.contains("-vipi-preview-home") {
+                    HomeView()
+                        .transition(.opacity)
+                } else {
+                    ConnectedChatRoot(
+                        qualification: ConnectedDeletionUIQualification.current?.connection
+                            ?? FirstMonthRootQualification.current?.connection
+                    )
+                    .transition(.opacity)
+                }
+            } else if state.guestMode {
+                HomeView()
+                    .transition(.opacity)
+            } else {
+                OnboardingView()
+                    .transition(.opacity)
+            }
+        }
+        .vipiRootCrossfade(value: rootScreen)
     }
 }
 
@@ -130,6 +150,7 @@ extension View {
 }
 #else
 import SwiftUI
+import VipiCore
 
 @MainActor enum QualificationLaunch {
     struct Bootstrap {
@@ -149,13 +170,24 @@ import SwiftUI
     @inline(__always) static var shouldIgnoreAuthSessionChange: Bool { false }
 
     @ViewBuilder static func rootView(state: AppState) -> some View {
-        if state.isAuthenticated {
-            ConnectedChatRoot()
-        } else if state.guestMode {
-            HomeView()
-        } else {
-            OnboardingView()
+        let rootScreen = NavigationMotionMath.rootScreen(
+            deletionActive: false,
+            isAuthenticated: state.isAuthenticated,
+            guestMode: state.guestMode
+        )
+        ZStack {
+            if state.isAuthenticated {
+                ConnectedChatRoot()
+                    .transition(.opacity)
+            } else if state.guestMode {
+                HomeView()
+                    .transition(.opacity)
+            } else {
+                OnboardingView()
+                    .transition(.opacity)
+            }
         }
+        .vipiRootCrossfade(value: rootScreen)
     }
 }
 

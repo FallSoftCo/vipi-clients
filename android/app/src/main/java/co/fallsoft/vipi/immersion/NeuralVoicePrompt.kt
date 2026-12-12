@@ -2,6 +2,7 @@ package co.fallsoft.vipi.immersion
 
 import android.content.Context
 import android.content.Intent
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -24,6 +25,7 @@ import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -45,6 +47,8 @@ import co.fallsoft.vipi.speech.NeuralVoiceState
 import co.fallsoft.vipi.speech.NeuralVoiceStore
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.hasGoogleOfflineVoice
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -107,6 +111,16 @@ internal fun hasConversationVoiceUpgradeBanner(
     }
 }
 
+private sealed interface VoiceBannerKind {
+    data class Downloading(val percent: Int) : VoiceBannerKind
+
+    data object Retry : VoiceBannerKind
+
+    data class Download(val megabytes: Int) : VoiceBannerKind
+
+    data object GoogleInstall : VoiceBannerKind
+}
+
 @Composable
 internal fun ConversationVoiceUpgradeBanner(
     target: String,
@@ -114,16 +128,38 @@ internal fun ConversationVoiceUpgradeBanner(
     compact: Boolean,
     downloadsEnabled: Boolean = true,
 ) {
-    if (!downloadsEnabled) return
     val context = LocalContext.current
+    val motionEnabled = rememberVipiMotionEnabled()
     NeuralVoiceStore.revision
     val spec = NeuralVoiceCatalog.forLanguage(target)
     val name = languageName(target)
-    if (spec != null) {
-        val state = NeuralVoiceStore.stateFor(context, target)
-        when {
-            state is NeuralVoiceState.Downloading -> {
-                val pct = (state.progress * 100f).toInt().coerceIn(0, 100)
+    val activeBanner: VoiceBannerKind? =
+        if (!downloadsEnabled) null
+        else if (spec != null) {
+            val state = NeuralVoiceStore.stateFor(context, target)
+            when {
+                state is NeuralVoiceState.Downloading ->
+                    VoiceBannerKind.Downloading((state.progress * 100f).toInt().coerceIn(0, 100))
+                speech.needsBetterVoice && state is NeuralVoiceState.Failed -> VoiceBannerKind.Retry
+                speech.needsBetterVoice && state is NeuralVoiceState.Idle ->
+                    VoiceBannerKind.Download(spec.approximateMegabytes)
+                else -> null
+            }
+        } else if (speech.usingEspeakFallback) {
+            VoiceBannerKind.GoogleInstall
+        } else {
+            null
+        }
+    var lastBanner by remember(target) { mutableStateOf<VoiceBannerKind?>(activeBanner) }
+    if (activeBanner != null) lastBanner = activeBanner
+    val shownBanner = activeBanner ?: lastBanner
+    AnimatedVisibility(
+        visible = activeBanner != null,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        when (val banner = shownBanner) {
+            is VoiceBannerKind.Downloading ->
                 Row(
                     Modifier.padding(horizontal = 18.dp, vertical = if (compact) 2.dp else 6.dp)
                         .testTag("voice-upgrade-downloading"),
@@ -132,13 +168,12 @@ internal fun ConversationVoiceUpgradeBanner(
                 ) {
                     CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
                     Text(
-                        stringResource(R.string.speech_neural_downloading, name, pct),
+                        stringResource(R.string.speech_neural_downloading, name, banner.percent),
                         fontSize = 13.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                 }
-            }
-            speech.needsBetterVoice && state is NeuralVoiceState.Failed -> {
+            VoiceBannerKind.Retry ->
                 TextButton(
                     onClick = {
                         NeuralVoiceStore.startDownload(context, target, allowCellular = true)
@@ -150,8 +185,7 @@ internal fun ConversationVoiceUpgradeBanner(
                         color = MaterialTheme.colorScheme.error,
                     )
                 }
-            }
-            speech.needsBetterVoice && state is NeuralVoiceState.Idle -> {
+            is VoiceBannerKind.Download ->
                 TextButton(
                     onClick = {
                         NeuralVoiceStore.startDownload(context, target, allowCellular = true)
@@ -163,18 +197,18 @@ internal fun ConversationVoiceUpgradeBanner(
                         stringResource(
                             R.string.speech_neural_download_action,
                             name,
-                            spec.approximateMegabytes,
+                            banner.megabytes,
                         )
                     )
                 }
-            }
-        }
-    } else if (speech.usingEspeakFallback) {
-        TextButton(
-            onClick = { openGoogleVoiceInstaller(context) },
-            modifier = Modifier.padding(horizontal = 8.dp).testTag("voice-upgrade-google"),
-        ) {
-            Text(stringResource(R.string.speech_google_voice_install_action, name))
+            VoiceBannerKind.GoogleInstall ->
+                TextButton(
+                    onClick = { openGoogleVoiceInstaller(context) },
+                    modifier = Modifier.padding(horizontal = 8.dp).testTag("voice-upgrade-google"),
+                ) {
+                    Text(stringResource(R.string.speech_google_voice_install_action, name))
+                }
+            null -> Unit
         }
     }
 }

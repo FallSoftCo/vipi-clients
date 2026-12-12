@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.chat
 
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -17,18 +18,24 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardCapitalization
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.HandleGenerator
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.time.Instant
 import java.time.ZoneId
@@ -43,10 +50,16 @@ internal fun ChangeUsernameDialog(chat: ChatSession, onDismiss: () -> Unit) {
     val current = chat.profile?.username.orEmpty()
     var username by rememberSaveable(current) { mutableStateOf(current) }
     val scope = rememberCoroutineScope()
+    val view = LocalView.current
+    val motionEnabled = rememberVipiMotionEnabled()
     val nextAllowed = chat.nextUsernameChangeAt
     val inCooldown = nextAllowed != null && nextAllowed.isAfter(Instant.now())
     val normalized = username.trim().lowercase()
     val valid = USERNAME_PATTERN.matches(normalized) && normalized != current
+    val noticeError = chat.notice
+    var lastNoticeError by remember { mutableStateOf(noticeError) }
+    if (noticeError != null) lastNoticeError = noticeError
+    LaunchedEffect(noticeError) { if (noticeError != null) VipiHaptics.actionReject(view) }
     val formattedDate = nextAllowed?.let {
         DateTimeFormatter.ofLocalizedDate(FormatStyle.MEDIUM)
             .withZone(ZoneId.systemDefault())
@@ -89,6 +102,7 @@ internal fun ChangeUsernameDialog(chat: ChatSession, onDismiss: () -> Unit) {
                     trailingIcon = {
                         IconButton(
                             onClick = {
+                                VipiHaptics.selectionTick(view)
                                 username = HandleGenerator.generate(excluding = username)
                                 chat.clearProfileNotice()
                             },
@@ -111,13 +125,19 @@ internal fun ChangeUsernameDialog(chat: ChatSession, onDismiss: () -> Unit) {
                     shape = RoundedCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth().testTag("change-username-input"),
                 )
-                chat.notice?.let { error ->
-                    Text(
-                        error,
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.error,
-                        modifier = Modifier.testTag("change-username-error"),
-                    )
+                AnimatedVisibility(
+                    visible = noticeError != null,
+                    enter = VipiMotion.bannerEnter(motionEnabled),
+                    exit = VipiMotion.bannerExit(motionEnabled),
+                ) {
+                    lastNoticeError?.let { error ->
+                        Text(
+                            error,
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.error,
+                            modifier = Modifier.testTag("change-username-error"),
+                        )
+                    }
                 }
             }
         },

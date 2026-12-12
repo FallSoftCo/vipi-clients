@@ -31,6 +31,29 @@ enum class Screen {
     HELP,
 }
 
+internal fun vipiScreenDepth(
+    screen: Screen,
+    replayingGuide: Boolean = false,
+    tutorialFromApp: Boolean = false,
+): Int =
+    when (screen) {
+        Screen.WELCOME -> if (replayingGuide) 8 else 0
+        Screen.LANGUAGE -> 1
+        Screen.TUTORIAL -> if (tutorialFromApp) 8 else 2
+        Screen.ACCOUNT -> 3
+        Screen.PROFILE -> 4
+        Screen.HOME -> 5
+        Screen.NEW_CHAT,
+        Screen.SETTINGS -> 6
+        Screen.CONVERSATION,
+        Screen.GROUPS,
+        Screen.BACKUP,
+        Screen.LICENSES,
+        Screen.HELP -> 7
+        Screen.LANGUAGE_DOWNLOAD,
+        Screen.DELETE_ACCOUNT -> 8
+    }
+
 /** Constructor-only external boundaries for native workflow qualification. */
 internal interface VipiWorkflowBoundary {
     fun transport(authentication: Authentication, userID: String): ChatTransport

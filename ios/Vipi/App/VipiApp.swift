@@ -1,4 +1,5 @@
 import SwiftUI
+import VipiCore
 
 /// Ownership: Application entry point owning root `AppState`, authentication,
 /// deletion progress gating, and deep-link/invitation recovery.
@@ -32,13 +33,22 @@ import SwiftUI
 
     var body: some Scene {
         WindowGroup {
-            Group {
+            let rootScreen = NavigationMotionMath.rootScreen(
+                deletionActive: deletion.active,
+                isAuthenticated: state.isAuthenticated,
+                guestMode: state.guestMode
+            )
+            ZStack {
                 if deletion.active {
                     AccountDeletionProgressView()
+                        .transition(.opacity)
                 } else {
                     QualificationLaunch.rootView(state: state)
+                        .transition(.opacity)
                 }
             }
+            .background(VipiDesign.canvas.ignoresSafeArea())
+            .vipiRootCrossfade(value: rootScreen)
             .modifier(ConversationStreakClock())
             .task(id: state.onboardingDownloadPair) {
                 if let pair = state.onboardingDownloadPair {

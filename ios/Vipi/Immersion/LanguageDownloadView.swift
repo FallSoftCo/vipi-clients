@@ -181,10 +181,12 @@ struct LanguageSelectionView: View {
     let localName: Bool
     var practiceSource: String? = nil
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var deviceOptions: Set<String> = []
     @State private var checkedSource: String?
     @Environment(\.dismiss) private var dismiss
     @State private var search = ""
+    @State private var selectionTrigger = 0
     private var visibleChoices: [VipiLanguage] {
         let query = search.trimmingCharacters(in: .whitespacesAndNewlines)
         return choices.filter { language in
@@ -209,8 +211,10 @@ struct LanguageSelectionView: View {
         }
     }
     private func choiceRow(_ language: VipiLanguage) -> some View {
-        Button {
+        let isSelected = selection == language.id
+        return Button {
             selection = language.id
+            selectionTrigger += 1
             dismiss()
         } label: {
             HStack(spacing: 16) {
@@ -218,13 +222,18 @@ struct LanguageSelectionView: View {
                     .font(.body).foregroundStyle(.primary)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
-                if selection == language.id {
-                    Image(systemName: "checkmark").foregroundStyle(VipiDesign.highlight).accessibilityHidden(true)
+                if isSelected {
+                    Image(systemName: "checkmark")
+                        .foregroundStyle(VipiDesign.highlight)
+                        .contentTransition(.symbolEffect(.replace))
+                        .transition(reduceMotion ? .opacity : .scale(scale: 0.72).combined(with: .opacity))
+                        .accessibilityHidden(true)
                 }
             }
+            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: isSelected)
             .frame(minHeight: 44).padding(.horizontal, 18).padding(.vertical, 6)
             .contentShape(Rectangle()).accessibilityElement(children: .combine)
-        }.buttonStyle(.plain).accessibilityAddTraits(selection == language.id ? .isSelected : [])
+        }.buttonStyle(VipiPressStyle(scale: 0.98)).accessibilityAddTraits(isSelected ? .isSelected : [])
             .accessibilityIdentifier("language-choice-" + language.id)
     }
 
@@ -252,6 +261,7 @@ struct LanguageSelectionView: View {
             .padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
         .background(VipiDesign.canvas)
+        .sensoryFeedback(VipiHaptics.selection, trigger: selectionTrigger)
         .task(id: "\(practiceSource ?? ""):\(scenePhase == .active)") {
             checkedSource = nil
             guard let source = practiceSource, scenePhase == .active else { return }

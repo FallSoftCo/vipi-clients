@@ -140,11 +140,25 @@ struct HomeView: View {
                 )
                 .ignoresSafeArea()
                 ScrollView {
+                    let requests = messageRequests
+                    let conversations = inbox
+                    let showsReauth = chat?.needsReauthentication == true && reauthenticate != nil
+                    let showsInvitationNotice = state.invitations.notice != nil
+                    let showsChatNotice = chat?.notice != nil
+                    let showsFunding = chat?.showingFundingSurvey == true && chat?.feedbackVault != nil
+                    let showsRequests = chat != nil && !requests.isEmpty
+                    let showsPopulatedNotification =
+                        chat != nil && !conversations.isEmpty && !showsFunding && requests.isEmpty
+                        && NotificationPromptCoordinator.shared.shouldShowPopulatedInbox(
+                            signedInReady: canPromptForNotifications, hasConversations: true,
+                            notifications: PushNotifications.shared)
                     VStack(alignment: .leading, spacing: 24) {
-                        if let chat, chat.needsReauthentication, let reauthenticate {
+                        if showsReauth, let reauthenticate {
                             ReauthenticationNotice(
-                                busy: authenticationBusy || chat.busy, error: authenticationError,
-                                signIn: reauthenticate)
+                                busy: authenticationBusy || chat?.busy == true, error: authenticationError,
+                                signIn: reauthenticate
+                            )
+                            .vipiBannerTransition()
                         }
                         if let notice = state.invitations.notice {
                             VStack(alignment: .leading, spacing: 8) {
@@ -156,25 +170,26 @@ struct HomeView: View {
                                     Button("Dismiss") { state.invitations.notice = nil }
                                 }
                             }
+                            .vipiBannerTransition()
                         }
-                        if let notice = chat?.notice { Text(notice).font(.body).foregroundStyle(VipiDesign.secondary) }
-                        if let chat, chat.showingFundingSurvey, chat.feedbackVault != nil {
+                        if let notice = chat?.notice {
+                            Text(notice).font(.body).foregroundStyle(VipiDesign.secondary)
+                                .vipiBannerTransition()
+                        }
+                        if showsFunding, let chat {
                             FundingSurveyCard(choose: chat.chooseFundingResponse)
+                                .vipiBannerTransition()
                         }
-                        let requests = messageRequests
-                        if let chat, !requests.isEmpty {
+                        if showsRequests, let chat {
                             MessageRequestsBanner(chat: chat, requests: requests) {
                                 showingMessageRequests = true
                             }
+                            .vipiBannerTransition()
                         }
-                        let conversations = inbox
                         if let chat, !conversations.isEmpty {
-                            if !chat.showingFundingSurvey, requests.isEmpty,
-                                NotificationPromptCoordinator.shared.shouldShowPopulatedInbox(
-                                    signedInReady: canPromptForNotifications, hasConversations: true,
-                                    notifications: PushNotifications.shared)
-                            {
+                            if showsPopulatedNotification {
                                 PopulatedInboxNotificationBanner(coordinator: NotificationPromptCoordinator.shared)
+                                    .vipiBannerTransition()
                             }
                             LazyVStack(spacing: 0) {
                                 ForEach(conversations) { conversation in
@@ -196,6 +211,7 @@ struct HomeView: View {
                                     }.buttonStyle(.plain).accessibilityIdentifier(conversation.accessibilityID)
                                 }
                             }
+                            .vipiInboxReorderAnimation(ids: conversations.map(\.id))
                             if chat.ready, chat.profile != nil {
                                 HomeInviteCard { showingFriendInvite = true }
                             }
@@ -218,9 +234,13 @@ struct HomeView: View {
                                         .body
                                     ).foregroundStyle(VipiDesign.secondary).fixedSize(horizontal: false, vertical: true)
                                 }
-                                Button("Sign in") { showingAccount = true }.buttonStyle(.borderedProminent)
-                                    .foregroundStyle(VipiDesign.onHighlight).frame(minHeight: 48)
-                                    .accessibilityIdentifier("guest-sign-in")
+                                Button {
+                                    showingAccount = true
+                                } label: {
+                                    Text("Sign in").frame(minHeight: 44)
+                                }
+                                .buttonStyle(VipiProminentButtonStyle(cornerRadius: 12, verticalPadding: 2))
+                                .accessibilityIdentifier("guest-sign-in")
                             }.multilineTextAlignment(.center).frame(maxWidth: .infinity).padding(.vertical, 60)
                         } else if let chat, !requests.isEmpty {
                             if chat.ready, chat.profile != nil {
@@ -252,8 +272,7 @@ struct HomeView: View {
                                             .font(.body.weight(.semibold))
                                             .frame(maxWidth: 280, minHeight: 48)
                                     }
-                                    .buttonStyle(.borderedProminent)
-                                    .foregroundStyle(VipiDesign.onHighlight)
+                                    .buttonStyle(VipiProminentButtonStyle(cornerRadius: 14, verticalPadding: 0))
                                     .accessibilityIdentifier("inbox-invite-friend")
                                 }
                             }.multilineTextAlignment(.center).frame(maxWidth: .infinity)
@@ -261,6 +280,13 @@ struct HomeView: View {
                         }
 
                     }.padding(.horizontal, 20).padding(.vertical, 20).frame(maxWidth: 680).frame(maxWidth: .infinity)
+                        .vipiDynamicBannerGroup(
+                            activeFlags: [
+                                showsReauth, showsInvitationNotice, showsChatNotice, showsFunding, showsRequests,
+                                showsPopulatedNotification
+                            ],
+                            extra: "\(state.invitations.notice ?? "")|\(chat?.notice ?? "")|\(requests.count)"
+                        )
                 }.clipped()
             }
             .onGeometryChange(for: CGFloat.self) {
@@ -451,27 +477,23 @@ struct HomeView: View {
             }
         }
         .overlay(alignment: .top) {
-            if scenePhase == .active, let chat, let preview = chat.incomingPreview,
-                chat.ready, !chat.needsReauthentication, !chat.changedIdentities.contains(preview.peer),
-                !chat.blockedPeers.contains(preview.peer), path.last != .friend(preview.peer)
-            {
-                Button {
-                    chat.clearPreview()
-                    choosingLanguage = false
-                    showingSettings = false
-                    showingInvite = false
-                    path = [.friend(preview.peer)]
-                } label: {
-                    VStack(alignment: .leading, spacing: 2) {
-                        Text(preview.isMessageRequest ? String(localized: "Vipi") : chat.name(preview.peer))
-                            .font(.headline)
-                        Text(verbatim: chat.previewText(preview)).font(.body).lineLimit(2)
-                    }.frame(maxWidth: .infinity, alignment: .leading).padding(14)
-                }.buttonStyle(.plain)
-                    .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16))
-                    .padding(.horizontal, 12).privacySensitive()
-                    .accessibilityIdentifier("foreground-message-preview")
+            let preview = visibleForegroundPreview
+            ZStack(alignment: .top) {
+                if let chat, let preview {
+                    ForegroundMessageBanner(
+                        title: preview.isMessageRequest ? String(localized: "Vipi") : chat.name(preview.peer),
+                        message: chat.previewText(preview)
+                    ) {
+                        chat.clearPreview()
+                        choosingLanguage = false
+                        showingSettings = false
+                        showingInvite = false
+                        path = [.friend(preview.peer)]
+                    }
+                    .id(preview.id)
+                }
             }
+            .vipiBannerAnimation(isPresented: preview != nil, value: preview?.id)
         }
         .onChange(of: path) { old, new in
             if !new.isEmpty { chat?.dismissFundingCard() }
@@ -521,6 +543,14 @@ struct HomeView: View {
             if !Task.isCancelled, chat.incomingPreview?.id == preview.id { chat.clearPreview() }
         }
     }
+    private var visibleForegroundPreview: ChatSession.IncomingPreview? {
+        guard scenePhase == .active, let chat, let preview = chat.incomingPreview,
+            chat.ready, !chat.needsReauthentication, !chat.changedIdentities.contains(preview.peer),
+            !chat.blockedPeers.contains(preview.peer), path.last != .friend(preview.peer)
+        else { return nil }
+        return preview
+    }
+
     private struct ClaimKey: Equatable {
         let invite: UUID?
         let account: String?

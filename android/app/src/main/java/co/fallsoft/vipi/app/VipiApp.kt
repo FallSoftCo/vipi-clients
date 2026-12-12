@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.app
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -35,10 +36,12 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.app.NotificationManagerCompat
@@ -59,8 +62,18 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.ImmersionTutorialContent
 import co.fallsoft.vipi.speech.WarmTtsPool
+import co.fallsoft.vipi.ui.PredictiveBackHost
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.rememberWaterClock
+import co.fallsoft.vipi.ui.vipiScreenTransition
+import java.util.UUID
 import kotlinx.coroutines.launch
+
+private data class VipiNavDestination(val screen: Screen, val peer: UUID?, val depth: Int) {
+    val contentKey: String
+        get() =
+            if (screen == Screen.CONVERSATION && peer != null) "CONVERSATION:$peer" else screen.name
+}
 
 /**
  * Top-level Compose application shell routing between onboarding, inbox, direct/group chats,
@@ -245,155 +258,204 @@ internal fun VipiApp(model: VipiModel) {
             events?.close()
         }
     }
-    val scrollState = rememberScrollState()
-    LaunchedEffect(model.screen) { scrollState.scrollTo(0) }
     LaunchedEffect(model.targetLanguage, model.authentication.userID) {
         if (model.authentication.userID != null) {
             WarmTtsPool.prewarm(model.getApplication(), model.targetLanguage)
         }
     }
-    val onboarding =
-        model.screen in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL, Screen.ACCOUNT)
     val largeText = LocalDensity.current.fontScale >= 1.5f
-    BackHandler(enabled = model.screen != Screen.WELCOME && model.screen != Screen.HOME) {
-        model.back()
-    }
-    if (model.screen == Screen.WELCOME) {
-        MamboOnboarding(model)
-        return
-    }
     val inboxScroll = key(model.authentication.userID) { rememberLazyListState() }
     val waterClock = rememberWaterClock()
-    if (model.screen == Screen.NEW_CHAT) {
-        NewChatView(model)
-        return
-    }
-    if (model.screen == Screen.HOME) {
-        ChatsInbox(model, inboxScroll, waterClock)
-        return
-    }
-    if (model.screen == Screen.GROUPS) {
-        val chat = model.chat
-        val groups = chat?.groups
-        if (
-            groups != null &&
-                chat.ready &&
-                !chat.needsReauthentication &&
-                chat.userID == model.authentication.userID
-        ) {
-            GroupsNavigator(
-                chat,
-                groups,
-                chat.contacts.values.filter {
-                    it.id !in chat.blockedPeers && it.id !in chat.pendingRequestPeers
-                },
-                source = model.knownLanguage,
-                defaultTarget = model.targetLanguage,
-                translationFor = { chat.translationFor(it) },
-                targetFor = { chat.targetLanguage(it) },
-                usesDefaultFor = { chat.usesDefaultLanguage(it) },
-                onLanguage = { ref, code -> model.selectConversationLanguage(ref, code) },
-                onUseDefaultLanguage = { model.useDefaultConversationLanguage(it) },
-                changeMode = model::selectImmersionMode,
-                reviewIdentity = model::openConversation,
-                onBack = model::back,
-                startWithCreate = model.createGroupOnEntry,
-                entryGroup = model.inboxGroup,
-                onVisitConversation = { groupID ->
-                    chat.activateConversation(ConversationRef.Group(groupID))
-                    chat.visitedConversation = true
-                },
-                downloadsEnabled = model.translationFactory == null,
-                notificationPrompts = model.notificationPrompts,
-                notificationPreviews = chat.notificationPreviews,
-                onNotificationPermission = model::notificationPermissionChanged,
+    val motionEnabled = rememberVipiMotionEnabled()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val currentDepth =
+        vipiScreenDepth(
+            screen = model.screen,
+            replayingGuide = model.replayingGuide,
+            tutorialFromApp = model.tutorialReturnScreen != Screen.ACCOUNT,
+        )
+    val destination =
+        VipiNavDestination(
+            screen = model.screen,
+            peer = if (model.screen == Screen.CONVERSATION) model.selectedPeer else null,
+            depth = currentDepth,
+        )
+    AnimatedContent(
+        targetState = destination,
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentKey = { it.contentKey },
+        transitionSpec = {
+            vipiScreenTransition(
+                fromDepth = initialState.depth,
+                toDepth = targetState.depth,
+                rtl = rtl,
+                motionEnabled = motionEnabled,
             )
-        } else LaunchedEffect(Unit) { model.navigate(Screen.HOME) }
-        return
-    }
-    if (model.screen == Screen.BACKUP && model.chat != null) {
-        HistoryBackupScreen(model.chat!!) { model.back() }
-        return
-    }
-    if (model.screen == Screen.LICENSES) {
-        LegalNoticesScreen { model.back() }
-        return
-    }
-    if (model.screen == Screen.CONVERSATION) {
-        val chat = model.chat
-        val peer = model.selectedPeer
-        if (chat != null && peer != null) {
-            val ref = ConversationRef.Direct(peer)
-            FriendConversationScreen(
-                chat,
-                peer,
-                model.knownLanguage,
-                animateBackground = model.animateConversationBackground,
-                waterClock = waterClock,
-                onConversationLanguage = { model.selectConversationLanguage(ref, it) },
-                onUseDefaultConversationLanguage = { model.useDefaultConversationLanguage(ref) },
-                onImmersionMode = model::selectImmersionMode,
-                notificationEducation = model.replyNotificationEducation,
-                onNotificationPermission = model::notificationPermissionChanged,
-                downloadsEnabled = model.translationFactory == null,
-            ) {
-                model.back()
+        },
+        label = "vipi-root-screen",
+    ) { target ->
+        val slotActive =
+            model.screen == target.screen &&
+                (target.screen != Screen.CONVERSATION || model.selectedPeer == target.peer)
+        when (target.screen) {
+            Screen.WELCOME -> MamboOnboarding(model)
+            Screen.HOME -> ChatsInbox(model, inboxScroll, waterClock)
+            Screen.GROUPS -> {
+                val activeChat = model.chat
+                val groups = activeChat?.groups
+                if (
+                    groups != null &&
+                        activeChat.ready &&
+                        !activeChat.needsReauthentication &&
+                        activeChat.userID == model.authentication.userID
+                ) {
+                    GroupsNavigator(
+                        activeChat,
+                        groups,
+                        activeChat.contacts.values.filter {
+                            it.id !in activeChat.blockedPeers &&
+                                it.id !in activeChat.pendingRequestPeers
+                        },
+                        source = model.knownLanguage,
+                        defaultTarget = model.targetLanguage,
+                        translationFor = { activeChat.translationFor(it) },
+                        targetFor = { activeChat.targetLanguage(it) },
+                        usesDefaultFor = { activeChat.usesDefaultLanguage(it) },
+                        onLanguage = { ref, code -> model.selectConversationLanguage(ref, code) },
+                        onUseDefaultLanguage = { model.useDefaultConversationLanguage(it) },
+                        changeMode = model::selectImmersionMode,
+                        reviewIdentity = model::openConversation,
+                        onBack = model::back,
+                        startWithCreate = model.createGroupOnEntry,
+                        entryGroup = model.inboxGroup,
+                        onVisitConversation = { groupID ->
+                            activeChat.activateConversation(ConversationRef.Group(groupID))
+                            activeChat.visitedConversation = true
+                        },
+                        downloadsEnabled = model.translationFactory == null,
+                        notificationPrompts = model.notificationPrompts,
+                        notificationPreviews = activeChat.notificationPreviews,
+                        onNotificationPermission = model::notificationPermissionChanged,
+                    )
+                } else LaunchedEffect(Unit) { model.navigate(Screen.HOME) }
             }
-            return
-        }
-    }
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        bottomBar = { if (onboarding && !largeText) OnboardingAction(model) },
-    ) { padding ->
-        Box(
-            Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding(),
-            contentAlignment = Alignment.TopCenter,
-        ) {
-            Column(
-                Modifier.fillMaxHeight()
-                    .widthIn(max = 680.dp)
-                    .fillMaxWidth()
-                    .padding(horizontal = 26.dp)
-                    .verticalScroll(scrollState),
-                verticalArrangement =
-                    Arrangement.spacedBy(if (model.screen == Screen.LANGUAGE) 16.dp else 24.dp),
-            ) {
-                TopBar(model)
-                when (model.screen) {
-                    Screen.WELCOME -> Unit // MamboOnboarding handles Welcome above.
-                    Screen.LANGUAGE -> LanguageSelection(model)
-                    Screen.TUTORIAL ->
-                        ImmersionTutorialContent(
-                            model.knownLanguage,
-                            model.targetLanguage,
-                            model.immersionMode,
-                            onToggle = {
-                                model.selectImmersionMode(
-                                    if (model.immersionMode == ImmersionMode.NEW_WORD)
-                                        ImmersionMode.FULL_MESSAGES
-                                    else ImmersionMode.NEW_WORD
-                                )
-                            },
-                            scrolling = scrollState.isScrollInProgress,
-                            translatorFactory = model.translationFactory,
-                        )
-                    Screen.ACCOUNT -> AccountView()
-                    Screen.SETTINGS -> SettingsView(model)
-                    Screen.HELP -> NativeHelpContent(model::openTutorial)
-                    Screen.NEW_CHAT -> Unit
-                    Screen.LANGUAGE_DOWNLOAD -> DownloadView(model)
-                    Screen.PROFILE -> ProfileSetupScreen(model)
-                    Screen.DELETE_ACCOUNT -> DeleteAccountScreen { model.beginDeletion() }
-                    Screen.HOME,
-                    Screen.GROUPS,
-                    Screen.CONVERSATION,
-                    Screen.BACKUP,
-                    Screen.LICENSES -> Unit
+            else ->
+                PredictiveBackHost(
+                    enabled = slotActive,
+                    onBack = { model.back() },
+                    motionEnabled = motionEnabled,
+                ) {
+                    val activeChat = model.chat
+                    val peer = target.peer
+                    when {
+                        target.screen == Screen.NEW_CHAT -> NewChatView(model)
+                        target.screen == Screen.BACKUP && activeChat != null ->
+                            HistoryBackupScreen(activeChat) { model.back() }
+                        target.screen == Screen.LICENSES -> LegalNoticesScreen { model.back() }
+                        target.screen == Screen.CONVERSATION &&
+                            activeChat != null &&
+                            peer != null -> {
+                            val ref = ConversationRef.Direct(peer)
+                            FriendConversationScreen(
+                                activeChat,
+                                peer,
+                                model.knownLanguage,
+                                animateBackground = model.animateConversationBackground,
+                                waterClock = waterClock,
+                                onConversationLanguage = {
+                                    model.selectConversationLanguage(ref, it)
+                                },
+                                onUseDefaultConversationLanguage = {
+                                    model.useDefaultConversationLanguage(ref)
+                                },
+                                onImmersionMode = model::selectImmersionMode,
+                                notificationEducation = model.replyNotificationEducation,
+                                onNotificationPermission = model::notificationPermissionChanged,
+                                downloadsEnabled = model.translationFactory == null,
+                            ) {
+                                model.back()
+                            }
+                        }
+                        else -> {
+                            val onboarding =
+                                target.screen in
+                                    setOf(
+                                        Screen.WELCOME,
+                                        Screen.LANGUAGE,
+                                        Screen.TUTORIAL,
+                                        Screen.ACCOUNT,
+                                    )
+                            val scrollState = rememberScrollState()
+                            Scaffold(
+                                containerColor = MaterialTheme.colorScheme.background,
+                                bottomBar = {
+                                    if (onboarding && !largeText) OnboardingAction(model)
+                                },
+                            ) { padding ->
+                                Box(
+                                    Modifier.fillMaxSize()
+                                        .padding(padding)
+                                        .consumeWindowInsets(padding)
+                                        .imePadding(),
+                                    contentAlignment = Alignment.TopCenter,
+                                ) {
+                                    Column(
+                                        Modifier.fillMaxHeight()
+                                            .widthIn(max = 680.dp)
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 26.dp)
+                                            .verticalScroll(scrollState),
+                                        verticalArrangement =
+                                            Arrangement.spacedBy(
+                                                if (target.screen == Screen.LANGUAGE) 16.dp
+                                                else 24.dp
+                                            ),
+                                    ) {
+                                        TopBar(model)
+                                        when (target.screen) {
+                                            Screen.WELCOME -> Unit
+                                            Screen.LANGUAGE -> LanguageSelection(model)
+                                            Screen.TUTORIAL ->
+                                                ImmersionTutorialContent(
+                                                    model.knownLanguage,
+                                                    model.targetLanguage,
+                                                    model.immersionMode,
+                                                    onToggle = {
+                                                        model.selectImmersionMode(
+                                                            if (
+                                                                model.immersionMode ==
+                                                                    ImmersionMode.NEW_WORD
+                                                            )
+                                                                ImmersionMode.FULL_MESSAGES
+                                                            else ImmersionMode.NEW_WORD
+                                                        )
+                                                    },
+                                                    scrolling = scrollState.isScrollInProgress,
+                                                    translatorFactory = model.translationFactory,
+                                                )
+                                            Screen.ACCOUNT -> AccountView()
+                                            Screen.SETTINGS -> SettingsView(model)
+                                            Screen.HELP -> NativeHelpContent(model::openTutorial)
+                                            Screen.NEW_CHAT -> Unit
+                                            Screen.LANGUAGE_DOWNLOAD -> DownloadView(model)
+                                            Screen.PROFILE -> ProfileSetupScreen(model)
+                                            Screen.DELETE_ACCOUNT ->
+                                                DeleteAccountScreen { model.beginDeletion() }
+                                            Screen.HOME,
+                                            Screen.GROUPS,
+                                            Screen.CONVERSATION,
+                                            Screen.BACKUP,
+                                            Screen.LICENSES -> Unit
+                                        }
+                                        if (onboarding && largeText)
+                                            OnboardingAction(model, inScroll = true)
+                                        Spacer(Modifier.height(20.dp))
+                                    }
+                                }
+                            }
+                        }
+                    }
                 }
-                if (onboarding && largeText) OnboardingAction(model, inScroll = true)
-                Spacer(Modifier.height(20.dp))
-            }
         }
     }
 }

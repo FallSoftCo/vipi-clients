@@ -1,12 +1,14 @@
 package co.fallsoft.vipi.chat
 
 import androidx.compose.foundation.Image
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.testTag
@@ -18,14 +20,23 @@ import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiPressScale
 
 @Composable
-internal fun NewChatFab(onClick: () -> Unit) {
+internal fun NewChatFab(
+    onClick: () -> Unit,
+    motionEnabled: Boolean = rememberVipiMotionEnabled(),
+) {
     val newChatLabel = stringResource(R.string.nav_new_chat)
+    val interactionSource = remember { MutableInteractionSource() }
     ExtendedFloatingActionButton(
         onClick = onClick,
+        interactionSource = interactionSource,
         modifier =
-            Modifier.testTag("inbox-compose").semantics { contentDescription = newChatLabel },
+            Modifier.vipiPressScale(interactionSource, motionEnabled = motionEnabled)
+                .testTag("inbox-compose")
+                .semantics { contentDescription = newChatLabel },
         containerColor = MaterialTheme.colorScheme.primary,
         contentColor = MaterialTheme.colorScheme.onPrimary,
     ) {

@@ -40,6 +40,7 @@ struct ChangeUsernameSheet: View {
                             .foregroundStyle(VipiDesign.destructive)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("change-username-cooldown")
+                            .vipiValidationErrorTransition()
                     }
 
                     HStack(spacing: 6) {
@@ -85,6 +86,7 @@ struct ChangeUsernameSheet: View {
                             .foregroundStyle(VipiDesign.destructive)
                             .fixedSize(horizontal: false, vertical: true)
                             .accessibilityIdentifier("change-username-error")
+                            .vipiValidationErrorTransition()
                     }
 
                     PrimaryButton(title: "Save", busy: chat.busy) {
@@ -98,6 +100,8 @@ struct ChangeUsernameSheet: View {
                 .padding(24)
                 .frame(maxWidth: 560)
                 .frame(maxWidth: .infinity)
+                .vipiValidationErrorAnimation(hasError: chat.notice != nil, value: chat.notice)
+                .vipiValidationErrorFeedback(trigger: chat.notice) { $0 != nil }
             }
             .scrollDismissesKeyboard(.interactively)
             .background(VipiDesign.canvas)

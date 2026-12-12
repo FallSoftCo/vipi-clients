@@ -79,7 +79,7 @@ struct EmptyInboxNotificationCard: View {
                 .background(VipiDesign.highlight.opacity(0.14), in: Capsule())
                 .contentShape(Capsule())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(VipiPressStyle(scale: 0.97))
             .disabled(notifications.busy)
             .opacity(notifications.busy ? 0.6 : 1)
             .padding(.trailing, 10)
@@ -189,7 +189,7 @@ struct PopulatedInboxNotificationBanner: View {
                     .frame(minHeight: 44, alignment: .leading)
                     .contentShape(Rectangle())
             }
-            .buttonStyle(.plain)
+            .buttonStyle(VipiPressStyle(scale: 0.97))
             .disabled(notifications.busy)
             .opacity(notifications.busy ? 0.6 : 1)
             .padding(.leading, contentIndent)

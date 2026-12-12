@@ -42,51 +42,70 @@ struct ConversationNeuralVoiceBanner: View {
     let speech: SpeechPlayback
     var store: NeuralVoiceStore = .shared
 
+    private enum BannerPhase: Equatable { case hidden, downloading, failed, available }
+
+    private func phase(for state: NeuralVoiceState) -> BannerPhase {
+        switch state {
+        case .downloading: .downloading
+        case .failed where speech.needsBetterVoice: .failed
+        case .idle where speech.needsBetterVoice: .available
+        default: .hidden
+        }
+    }
+
     var body: some View {
         let _ = store.revision
         if let spec = NeuralVoiceCatalog.forLanguage(target) {
             let state = store.state(for: target)
             let name = VipiLanguage.named(LocalLanguageCatalog.canonicalCode(target)).localizedName
-            switch state {
-            case .downloading(let progress):
-                let pct = min(max(Int((progress * 100).rounded()), 0), 100)
-                HStack(spacing: 8) {
-                    ProgressView().controlSize(.small)
-                    Text("Downloading natural \(name) voice… \(pct)%")
-                        .font(.caption)
-                        .foregroundStyle(VipiDesign.secondary)
-                        .monospacedDigit()
-                }
-                .padding(.vertical, 4)
-                .accessibilityIdentifier("voice-upgrade-downloading")
-            case .failed where speech.needsBetterVoice:
-                Button {
-                    store.startDownload(language: target, allowCellular: true)
-                } label: {
-                    Text("Retry natural \(name) voice download")
-                        .font(.caption.weight(.medium))
-                        .foregroundStyle(VipiDesign.destructive)
-                        .padding(.vertical, 4)
-                }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("voice-upgrade-retry")
-            case .idle where speech.needsBetterVoice:
-                Button {
-                    store.startDownload(language: target, allowCellular: true)
-                } label: {
-                    Label(
-                        "Download natural \(name) voice (~\(spec.approximateMegabytes) MB)",
-                        systemImage: "waveform.badge.plus"
-                    )
-                    .font(.caption.weight(.medium))
-                    .foregroundStyle(VipiDesign.highlight)
+            let activePhase = phase(for: state)
+            ZStack {
+                switch state {
+                case .downloading(let progress):
+                    let pct = min(max(Int((progress * 100).rounded()), 0), 100)
+                    HStack(spacing: 8) {
+                        ProgressView().controlSize(.small)
+                        Text("Downloading natural \(name) voice… \(pct)%")
+                            .font(.caption)
+                            .foregroundStyle(VipiDesign.secondary)
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: Double(pct)))
+                    }
                     .padding(.vertical, 4)
+                    .accessibilityIdentifier("voice-upgrade-downloading")
+                    .vipiBannerTransition()
+                case .failed where speech.needsBetterVoice:
+                    Button {
+                        store.startDownload(language: target, allowCellular: true)
+                    } label: {
+                        Text("Retry natural \(name) voice download")
+                            .font(.caption.weight(.medium))
+                            .foregroundStyle(VipiDesign.destructive)
+                            .padding(.vertical, 4)
+                    }
+                    .buttonStyle(VipiPressStyle(scale: 0.97))
+                    .accessibilityIdentifier("voice-upgrade-retry")
+                    .vipiBannerTransition()
+                case .idle where speech.needsBetterVoice:
+                    Button {
+                        store.startDownload(language: target, allowCellular: true)
+                    } label: {
+                        Label(
+                            "Download natural \(name) voice (~\(spec.approximateMegabytes) MB)",
+                            systemImage: "waveform.badge.plus"
+                        )
+                        .font(.caption.weight(.medium))
+                        .foregroundStyle(VipiDesign.highlight)
+                        .padding(.vertical, 4)
+                    }
+                    .buttonStyle(VipiPressStyle(scale: 0.97))
+                    .accessibilityIdentifier("voice-upgrade-download")
+                    .vipiBannerTransition()
+                default:
+                    EmptyView()
                 }
-                .buttonStyle(.plain)
-                .accessibilityIdentifier("voice-upgrade-download")
-            default:
-                EmptyView()
             }
+            .vipiBannerAnimation(isPresented: activePhase != .hidden, value: activePhase)
         }
     }
 }

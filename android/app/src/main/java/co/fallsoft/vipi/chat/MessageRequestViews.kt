@@ -89,10 +89,10 @@ internal class MessageRequestDialogState {
 internal fun MessageRequestsBanner(
     chat: ChatSession,
     requests: List<ChatThread>,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val locale = LocalConfiguration.current.locales[0]
-    val countText = NumberFormat.getIntegerInstance(locale).format(requests.size)
     val senderSummary =
         remember(requests, chat.contacts, chat.revision) {
             val shown =
@@ -104,7 +104,7 @@ internal fun MessageRequestsBanner(
             val extra = requests.size - shown.size
             if (extra > 0) "${shown.joinToString(", ")} +$extra" else shown.joinToString(", ")
         }
-    Column(Modifier.fillMaxWidth()) {
+    Column(modifier.fillMaxWidth()) {
         Row(
             Modifier.fillMaxWidth()
                 .background(MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.65f))
@@ -161,12 +161,18 @@ internal fun MessageRequestsBanner(
                             .padding(horizontal = 7.dp),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(
-                            countText,
+                        RollingCountText(
+                            count = requests.size,
+                            style =
+                                MaterialTheme.typography.labelSmall.copy(
+                                    fontSize = 12.sp,
+                                    fontWeight = FontWeight.Bold,
+                                ),
                             color = MaterialTheme.colorScheme.onPrimary,
-                            fontSize = 12.sp,
-                            fontWeight = FontWeight.Bold,
-                        )
+                            label = "message-requests-count-text",
+                        ) { value ->
+                            NumberFormat.getIntegerInstance(locale).format(value)
+                        }
                     }
                 }
                 Icon(

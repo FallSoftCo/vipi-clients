@@ -91,6 +91,7 @@ struct SettingsView: View {
                 Picker("Immersion", selection: $state.immersionMode) {
                     ForEach(ImmersionMode.allCases) { Text($0.title).tag($0) }
                 }.accessibilityIdentifier("settings-immersion-picker")
+                    .sensoryFeedback(VipiHaptics.selection, trigger: state.immersionMode)
                 if let chat { NavigationLink("Chat backup") { HistoryBackupView(chat: chat) } }
             } header: {
                 if chat?.profile == nil {
@@ -103,6 +104,7 @@ struct SettingsView: View {
                 Picker("Theme", selection: $state.appearance) {
                     ForEach(AppAppearance.allCases) { Text(LocalizedStringKey($0.title)).tag($0) }
                 }
+                .sensoryFeedback(VipiHaptics.selection, trigger: state.appearance)
                 Toggle("Animate conversation background", isOn: $state.animateConversationBackground)
                     .accessibilityIdentifier("settings-conversation-motion")
             } header: {

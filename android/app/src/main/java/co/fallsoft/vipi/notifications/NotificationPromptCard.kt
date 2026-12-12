@@ -9,6 +9,7 @@ import android.os.Build
 import android.provider.Settings
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -40,7 +41,10 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -54,6 +58,8 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import kotlinx.coroutines.delay
 
 internal tailrec fun <A> unwrapNotificationActivity(
@@ -408,174 +414,201 @@ internal fun ConversationNotificationPromptCard(
 ) {
     val context = LocalContext.current
     val largeText = LocalDensity.current.fontScale >= 1.3f
+    val motionEnabled = rememberVipiMotionEnabled()
     coordinator.stateRevision
     ObserveNotificationAvailability(coordinator, onPermissionChanged)
     val enableNotifications = rememberNotificationEnableAction(coordinator, onPermissionChanged)
     val prompt = coordinator.activeConversationPrompt
-    if (prompt == null || coordinator.notificationsAllowed) {
-        if (coordinator.settingsUnavailable && !coordinator.notificationsAllowed) {
-            Text(
-                stringResource(R.string.notification_open_android_settings_hint),
-                style = MaterialTheme.typography.bodyLarge,
-                color = MaterialTheme.colorScheme.error,
-                modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
-            )
-        }
-        return
-    }
-    val useSettings = shouldOpenNotificationSettings(context, coordinator.permissionAsked)
-    Surface(
-        color = MaterialTheme.colorScheme.surface,
-        shape = RoundedCornerShape(18.dp),
-        shadowElevation = 2.dp,
-        border = notificationPromptBorder(),
-        modifier =
-            modifier
-                .fillMaxWidth()
-                .padding(horizontal = 12.dp, vertical = 6.dp)
-                .testTag("reply-notification-card"),
+    val showCard = prompt != null && !coordinator.notificationsAllowed
+    var lastPrompt by remember { mutableStateOf(prompt) }
+    if (showCard) lastPrompt = prompt
+    val shownPrompt = if (showCard) prompt else lastPrompt
+
+    AnimatedVisibility(
+        visible = !showCard && coordinator.settingsUnavailable && !coordinator.notificationsAllowed,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
     ) {
-        Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
-            Row(
-                Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top,
-            ) {
-                if (!largeText) {
-                    Box(Modifier.padding(top = 2.dp)) {
-                        Surface(
-                            shape = CircleShape,
-                            color = MaterialTheme.colorScheme.primaryContainer,
+        Text(
+            stringResource(R.string.notification_open_android_settings_hint),
+            style = MaterialTheme.typography.bodyLarge,
+            color = MaterialTheme.colorScheme.error,
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 4.dp),
+        )
+    }
+
+    AnimatedVisibility(
+        visible = showCard && shownPrompt != null,
+        enter = VipiMotion.bannerEnter(motionEnabled),
+        exit = VipiMotion.bannerExit(motionEnabled),
+    ) {
+        val activePrompt = shownPrompt ?: return@AnimatedVisibility
+        val useSettings = shouldOpenNotificationSettings(context, coordinator.permissionAsked)
+        Surface(
+            color = MaterialTheme.colorScheme.surface,
+            shape = RoundedCornerShape(18.dp),
+            shadowElevation = 2.dp,
+            border = notificationPromptBorder(),
+            modifier =
+                modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 6.dp)
+                    .testTag("reply-notification-card"),
+        ) {
+            Column(Modifier.padding(horizontal = 14.dp, vertical = 10.dp)) {
+                Row(
+                    Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalAlignment = Alignment.Top,
+                ) {
+                    if (!largeText) {
+                        Box(Modifier.padding(top = 2.dp)) {
+                            Surface(
+                                shape = CircleShape,
+                                color = MaterialTheme.colorScheme.primaryContainer,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.NotificationsActive,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(7.dp).size(18.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                            }
+                        }
+                    }
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        if (activePrompt.isGroup) {
+                            val heading =
+                                if (activePrompt.title.isNotBlank())
+                                    stringResource(
+                                        R.string.notification_prompt_group_title,
+                                        activePrompt.title,
+                                    )
+                                else
+                                    stringResource(
+                                        R.string.notification_prompt_group_title_fallback
+                                    )
+                            val detail =
+                                when {
+                                    !showSenderAndMessage ->
+                                        stringResource(
+                                            R.string.notification_prompt_received_body_private
+                                        )
+                                    activePrompt.title.isNotBlank() ->
+                                        stringResource(
+                                            R.string.notification_prompt_group_body,
+                                            activePrompt.title,
+                                        )
+                                    else ->
+                                        stringResource(
+                                            R.string.notification_prompt_group_body_fallback
+                                        )
+                                }
+                            Text(
+                                heading,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else if (
+                            activePrompt.trigger == ConversationPromptTrigger.RECEIVED_MESSAGE
                         ) {
-                            Icon(
-                                Icons.Outlined.NotificationsActive,
-                                contentDescription = null,
-                                modifier = Modifier.padding(7.dp).size(18.dp),
-                                tint = MaterialTheme.colorScheme.primary,
+                            val heading =
+                                if (activePrompt.title.isNotBlank())
+                                    stringResource(
+                                        R.string.notification_prompt_received_title,
+                                        activePrompt.title,
+                                    )
+                                else
+                                    stringResource(
+                                        R.string.notification_prompt_received_title_fallback
+                                    )
+                            val detail =
+                                when {
+                                    !showSenderAndMessage ->
+                                        stringResource(
+                                            R.string.notification_prompt_received_body_private
+                                        )
+                                    activePrompt.title.isNotBlank() ->
+                                        stringResource(
+                                            R.string.notification_prompt_received_body,
+                                            activePrompt.title,
+                                        )
+                                    else ->
+                                        stringResource(
+                                            R.string.notification_prompt_received_body_fallback
+                                        )
+                                }
+                            Text(
+                                heading,
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.SemiBold,
+                            )
+                            Text(
+                                detail,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        } else {
+                            val postSendPrompt =
+                                if (showSenderAndMessage) R.string.notification_reply_prompt
+                                else R.string.notification_reply_prompt_private
+                            Text(
+                                stringResource(postSendPrompt, activePrompt.title),
+                                style = MaterialTheme.typography.bodyLarge,
                             )
                         }
                     }
                 }
-                Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    if (prompt.isGroup) {
-                        val heading =
-                            if (prompt.title.isNotBlank())
-                                stringResource(
-                                    R.string.notification_prompt_group_title,
-                                    prompt.title,
-                                )
-                            else stringResource(R.string.notification_prompt_group_title_fallback)
-                        val detail =
-                            when {
-                                !showSenderAndMessage ->
-                                    stringResource(
-                                        R.string.notification_prompt_received_body_private
-                                    )
-                                prompt.title.isNotBlank() ->
-                                    stringResource(
-                                        R.string.notification_prompt_group_body,
-                                        prompt.title,
-                                    )
-                                else ->
-                                    stringResource(R.string.notification_prompt_group_body_fallback)
-                            }
-                        Text(
-                            heading,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else if (prompt.trigger == ConversationPromptTrigger.RECEIVED_MESSAGE) {
-                        val heading =
-                            if (prompt.title.isNotBlank())
-                                stringResource(
-                                    R.string.notification_prompt_received_title,
-                                    prompt.title,
-                                )
-                            else
-                                stringResource(R.string.notification_prompt_received_title_fallback)
-                        val detail =
-                            when {
-                                !showSenderAndMessage ->
-                                    stringResource(
-                                        R.string.notification_prompt_received_body_private
-                                    )
-                                prompt.title.isNotBlank() ->
-                                    stringResource(
-                                        R.string.notification_prompt_received_body,
-                                        prompt.title,
-                                    )
-                                else ->
-                                    stringResource(
-                                        R.string.notification_prompt_received_body_fallback
-                                    )
-                            }
-                        Text(
-                            heading,
-                            style = MaterialTheme.typography.titleSmall,
-                            fontWeight = FontWeight.SemiBold,
-                        )
-                        Text(
-                            detail,
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    } else {
-                        val postSendPrompt =
-                            if (showSenderAndMessage) R.string.notification_reply_prompt
-                            else R.string.notification_reply_prompt_private
-                        Text(
-                            stringResource(postSendPrompt, prompt.title),
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
+                FlowRow(
+                    Modifier.fillMaxWidth().padding(top = 8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                    verticalArrangement = Arrangement.spacedBy(4.dp),
+                ) {
+                    TextButton(
+                        onClick = { coordinator.dismissConversationPrompt(recordCooldown = true) },
+                        colors =
+                            ButtonDefaults.textButtonColors(
+                                contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                            ),
+                        modifier =
+                            Modifier.heightIn(min = 48.dp).testTag("reply-notification-later"),
+                    ) {
+                        Text(stringResource(R.string.notification_reply_later))
+                    }
+                    val actionLabel =
+                        when {
+                            useSettings -> R.string.notification_open_settings_button
+                            !activePrompt.isGroup &&
+                                activePrompt.trigger == ConversationPromptTrigger.POST_SEND ->
+                                R.string.notification_reply_allow
+                            else -> R.string.notification_turn_on_short
+                        }
+                    FilledTonalButton(
+                        onClick = {
+                            coordinator.dismissConversationPrompt(recordCooldown = true)
+                            enableNotifications()
+                        },
+                        shape = CircleShape,
+                        colors = notificationPromptPillColors(),
+                        contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
+                        modifier =
+                            Modifier.heightIn(min = 48.dp).testTag("reply-notification-allow"),
+                    ) {
+                        Text(stringResource(actionLabel), fontWeight = FontWeight.SemiBold)
                     }
                 }
-            }
-            FlowRow(
-                Modifier.fillMaxWidth().padding(top = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                TextButton(
-                    onClick = { coordinator.dismissConversationPrompt(recordCooldown = true) },
-                    colors =
-                        ButtonDefaults.textButtonColors(
-                            contentColor = MaterialTheme.colorScheme.onSurfaceVariant
-                        ),
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("reply-notification-later"),
-                ) {
-                    Text(stringResource(R.string.notification_reply_later))
+                if (coordinator.settingsUnavailable) {
+                    Text(
+                        stringResource(R.string.notification_open_android_settings_hint),
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                    )
                 }
-                val actionLabel =
-                    when {
-                        useSettings -> R.string.notification_open_settings_button
-                        !prompt.isGroup && prompt.trigger == ConversationPromptTrigger.POST_SEND ->
-                            R.string.notification_reply_allow
-                        else -> R.string.notification_turn_on_short
-                    }
-                FilledTonalButton(
-                    onClick = {
-                        coordinator.dismissConversationPrompt(recordCooldown = true)
-                        enableNotifications()
-                    },
-                    shape = CircleShape,
-                    colors = notificationPromptPillColors(),
-                    contentPadding = PaddingValues(horizontal = 18.dp, vertical = 10.dp),
-                    modifier = Modifier.heightIn(min = 48.dp).testTag("reply-notification-allow"),
-                ) {
-                    Text(stringResource(actionLabel), fontWeight = FontWeight.SemiBold)
-                }
-            }
-            if (coordinator.settingsUnavailable) {
-                Text(
-                    stringResource(R.string.notification_open_android_settings_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
             }
         }
     }

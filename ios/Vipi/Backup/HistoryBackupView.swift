@@ -81,8 +81,11 @@ struct HistoryBackupView: View {
                             if let passwordError {
                                 Text(passwordError).foregroundStyle(VipiDesign.destructive)
                                     .accessibilityIdentifier("history-password-error")
+                                    .vipiValidationErrorTransition()
                             }
                         }.id(Field.password)
+                            .vipiValidationErrorAnimation(hasError: passwordError != nil, value: passwordError)
+                            .vipiValidationErrorFeedback(trigger: passwordError) { $0 != nil }
                     }
                     if !restoring {
                         VStack(alignment: .leading, spacing: 8) {
@@ -97,8 +100,13 @@ struct HistoryBackupView: View {
                             if let confirmationError {
                                 Text(confirmationError).foregroundStyle(VipiDesign.destructive)
                                     .accessibilityIdentifier("history-password-confirm-error")
+                                    .vipiValidationErrorTransition()
                             }
                         }.id(Field.confirmation)
+                            .vipiValidationErrorAnimation(
+                                hasError: confirmationError != nil, value: confirmationError
+                            )
+                            .vipiValidationErrorFeedback(trigger: confirmationError) { $0 != nil }
                     }
                 } footer: {
                     Text("Use at least 12 characters. Keep this password safe. Vipi can’t recover it.").font(.body)
@@ -141,6 +149,7 @@ struct HistoryBackupView: View {
                 }
             }
             .scrollContentBackground(.hidden).background(VipiDesign.canvas)
+            .sensoryFeedback(VipiHaptics.selection, trigger: restoring)
             .navigationTitle("Chat backup").navigationBarTitleDisplayMode(.inline)
             .task(id: correctionRevision) {
                 guard correctionRevision > 0, let correctionField else { return }

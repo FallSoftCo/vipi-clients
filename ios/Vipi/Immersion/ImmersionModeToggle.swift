@@ -156,12 +156,13 @@ struct ImmersionModeToggle: View {
                     }
                 }
             }
-            .animation(reduceMotion ? nil : .easeOut(duration: 0.18), value: mode)
+            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: mode)
             .font(.subheadline.weight(.medium))
             .fixedSize()
             .frame(minWidth: 44, minHeight: 44)
             .contentShape(Rectangle())
         }
+        .sensoryFeedback(VipiHaptics.selection, trigger: mode)
         .accessibilityLabel("Immersion").accessibilityValue(mode.title)
         .accessibilityHint(LocalizedStringKey(mode == .fullMessages ? "Switch to Shallow" : "Switch to Deep"))
         .accessibilityIdentifier("chat-immersion-picker")
@@ -180,10 +181,12 @@ struct ChatAutoplayButton: View {
         Button(action: toggle) {
             HStack(spacing: 5) {
                 Image(systemName: enabled ? "speaker.wave.2.fill" : "speaker.slash")
+                    .contentTransition(.symbolEffect(.replace))
                     .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
                     .frame(width: min(32, speakerWidth))
                 if showTitle { Text("Autoplay") }
             }
+            .vipiAnimation(VipiMotion.bouncyMicro, reduced: VipiMotion.reducedFade, value: enabled)
             .font(.subheadline.weight(.semibold))
             .fixedSize()
             .padding(.horizontal, showTitle ? 8 : 4).padding(.vertical, 5)
@@ -191,6 +194,7 @@ struct ChatAutoplayButton: View {
             .background(enabled ? VipiDesign.highlight : .clear, in: Capsule())
             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
         }
+        .sensoryFeedback(VipiHaptics.selection, trigger: enabled)
         .accessibilityLabel("Autoplay")
         .accessibilityValue(enabled ? Text("On") : Text("Off"))
         .accessibilityHint("Play new messages aloud")
@@ -206,6 +210,7 @@ struct ImmersionModeChoices: View {
     let onSelect: (ImmersionMode) -> Void
     @Environment(\.dynamicTypeSize) private var textSize
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var selectionTrigger = 0
     var body: some View {
         let layout =
             textSize.isAccessibilitySize
@@ -214,6 +219,7 @@ struct ImmersionModeChoices: View {
             ForEach(ImmersionMode.allCases) { choice in
                 let active = choice == mode
                 Button {
+                    if choice != mode { selectionTrigger += 1 }
                     onSelect(choice)
                 } label: {
                     Label {
@@ -223,20 +229,23 @@ struct ImmersionModeChoices: View {
                     }
                     .font(.subheadline.weight(.semibold)).fixedSize(horizontal: false, vertical: true)
                     .frame(minHeight: 44).padding(.horizontal, 12)
+                    .foregroundStyle(active ? VipiDesign.ink : VipiDesign.secondary)
+                    .background(
+                        active ? VipiDesign.practiceFill : VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14)
+                    )
+                    .overlay {
+                        RoundedRectangle(cornerRadius: 14).stroke(
+                            active ? VipiDesign.practiceInk : VipiDesign.outline, lineWidth: 1)
+                    }
                 }
-                .buttonStyle(.plain).foregroundStyle(active ? VipiDesign.ink : VipiDesign.secondary)
-                .background(
-                    active ? VipiDesign.practiceFill : VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14)
-                )
-                .overlay {
-                    RoundedRectangle(cornerRadius: 14).stroke(
-                        active ? VipiDesign.practiceInk : VipiDesign.outline, lineWidth: 1)
-                }
-                .animation(reduceMotion ? nil : .easeOut(duration: 0.20), value: active)
+                .buttonStyle(VipiPressStyle(scale: 0.97))
+                .scaleEffect(active || reduceMotion ? 1.0 : 0.98)
+                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: active)
                 .accessibilityAddTraits(active ? .isSelected : [])
                 .accessibilityIdentifier("tutorial-mode-" + choice.rawValue)
             }
         }
+        .sensoryFeedback(VipiHaptics.selection, trigger: selectionTrigger)
     }
 }
 
@@ -248,6 +257,7 @@ private struct ImmersionModeSymbol: View {
         Group {
             if UIImage(systemName: mode.symbolName) != nil {
                 Image(systemName: mode.symbolName).resizable().scaledToFit()
+                    .contentTransition(.symbolEffect(.replace))
             } else {
                 AnchorMark().stroke(style: StrokeStyle(lineWidth: 1.7, lineCap: .round, lineJoin: .round))
             }

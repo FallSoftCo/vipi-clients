@@ -181,7 +181,7 @@ struct ChatGesturesFloatingBanner: View {
     private var visible: Bool { !dismissed && !composing && !revealVisible }
 
     var body: some View {
-        Group {
+        ZStack {
             if visible {
                 let shape = RoundedRectangle(cornerRadius: typeSize.isAccessibilitySize ? 18 : 22)
                 HStack(spacing: 6) {
@@ -238,8 +238,10 @@ struct ChatGesturesFloatingBanner: View {
                     reading.setHintFrame($0, owner: owner)
                 }
                 .onDisappear { reading.removeHintFrame(owner: owner) }
+                .vipiBannerTransition()
             }
         }
+        .vipiBannerAnimation(isPresented: visible, value: visible)
     }
 }
 

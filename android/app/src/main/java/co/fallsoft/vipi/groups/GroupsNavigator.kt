@@ -1,14 +1,16 @@
 package co.fallsoft.vipi.groups
 
-import androidx.activity.compose.BackHandler
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
+import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatProfile
@@ -18,8 +20,27 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
+import co.fallsoft.vipi.ui.PredictiveBackHost
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiScreenTransition
 import java.util.UUID
 import kotlinx.coroutines.launch
+
+internal fun groupRouteDepth(route: String): Int =
+    when (route) {
+        "home",
+        "direct-create" -> 0
+        "create" -> 1
+        "conversation" -> 2
+        "info" -> 3
+        "invite" -> 4
+        else -> 0
+    }
+
+private data class GroupNavDestination(val route: String, val groupId: UUID?, val depth: Int) {
+    val contentKey: String
+        get() = if (route == "conversation" && groupId != null) "$route:$groupId" else route
+}
 
 /** The opt-in debug build opens this route with the signed-in account’s immersion owner. */
 @Composable
@@ -56,83 +77,118 @@ internal fun GroupsNavigator(
             )
         }
     var selected by remember(session.account, entryGroup) { mutableStateOf(entryGroup) }
-    val back: () -> Unit = {
-        when (route) {
-            "home",
-            "direct-create" -> onBack()
-            "conversation" -> if (entryGroup != null) onBack() else route = "home"
-            "invite" -> route = "info"
-            "info" -> route = "conversation"
-            else -> route = "home"
-        }
-    }
     LaunchedEffect(route, selected) {
         if (route == "conversation") selected?.let(onVisitConversation)
     }
-    BackHandler(onBack = back)
-    when (route) {
-        "direct-create",
-        "create" ->
-            GroupCreateScreen(
-                session,
-                people,
-                onBack = back,
-                onCreated = {
-                    selected = it
-                    route = "conversation"
-                },
+    val motionEnabled = rememberVipiMotionEnabled()
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val destination =
+        GroupNavDestination(
+            route = route,
+            groupId = if (route == "home" || route == "direct-create") null else selected,
+            depth = groupRouteDepth(route),
+        )
+    AnimatedContent(
+        targetState = destination,
+        modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+        contentKey = { it.contentKey },
+        transitionSpec = {
+            vipiScreenTransition(
+                fromDepth = initialState.depth,
+                toDepth = targetState.depth,
+                rtl = rtl,
+                motionEnabled = motionEnabled,
             )
-        "conversation" ->
-            selected?.let { groupID ->
-                val ref = ConversationRef.Group(groupID)
-                translationFor(ref)?.let { translation ->
-                    GroupConversationScreen(
-                        chat,
+        },
+        label = "groups-route",
+    ) { target ->
+        val slotActive =
+            route == target.route &&
+                (target.route == "home" ||
+                    target.route == "direct-create" ||
+                    selected == target.groupId)
+        val slotBack: () -> Unit = {
+            when (target.route) {
+                "home",
+                "direct-create" -> onBack()
+                "conversation" -> if (entryGroup != null) onBack() else route = "home"
+                "invite" -> route = "info"
+                "info" -> route = "conversation"
+                else -> route = "home"
+            }
+        }
+        PredictiveBackHost(
+            enabled = slotActive,
+            onBack = slotBack,
+            motionEnabled = motionEnabled,
+        ) {
+            when (target.route) {
+                "direct-create",
+                "create" ->
+                    GroupCreateScreen(
                         session,
-                        groupID,
                         people,
-                        translation,
-                        source,
-                        targetFor(ref),
-                        defaultTarget,
-                        usesDefaultFor(ref),
-                        changeMode,
-                        onLanguage = { onLanguage(ref, it) },
-                        onUseDefaultLanguage = { onUseDefaultLanguage(ref) },
-                        onInfo = { route = "info" },
-                        onBack = back,
-                        downloadsEnabled = downloadsEnabled,
-                        notificationPrompts = notificationPrompts,
-                        notificationPreviews = notificationPreviews,
-                        onNotificationPermission = onNotificationPermission,
+                        onBack = slotBack,
+                        onCreated = {
+                            selected = it
+                            route = "conversation"
+                        },
                     )
-                }
+                "conversation" ->
+                    target.groupId?.let { groupID ->
+                        val ref = ConversationRef.Group(groupID)
+                        translationFor(ref)?.let { translation ->
+                            GroupConversationScreen(
+                                chat,
+                                session,
+                                groupID,
+                                people,
+                                translation,
+                                source,
+                                targetFor(ref),
+                                defaultTarget,
+                                usesDefaultFor(ref),
+                                changeMode,
+                                onLanguage = { onLanguage(ref, it) },
+                                onUseDefaultLanguage = { onUseDefaultLanguage(ref) },
+                                onInfo = { route = "info" },
+                                onBack = slotBack,
+                                downloadsEnabled = downloadsEnabled,
+                                notificationPrompts = notificationPrompts,
+                                notificationPreviews = notificationPreviews,
+                                onNotificationPermission = onNotificationPermission,
+                            )
+                        }
+                    }
+                "info" ->
+                    target.groupId?.let {
+                        GroupInfoScreen(
+                            chat,
+                            session,
+                            it,
+                            people,
+                            reviewIdentity,
+                            onInvite = { route = "invite" },
+                            onLeft = { if (entryGroup != null) onBack() else route = "home" },
+                            onBack = { route = "conversation" },
+                        )
+                    }
+                "invite" ->
+                    target.groupId?.let {
+                        GroupInviteScreen(session, it, people, onBack = { route = "info" })
+                    }
+                else ->
+                    GroupsHomeScreen(
+                        session,
+                        onCreate = { route = "create" },
+                        onOpen = {
+                            selected = it
+                            route = "conversation"
+                        },
+                        onBack = onBack,
+                    )
             }
-        "info" ->
-            selected?.let {
-                GroupInfoScreen(
-                    chat,
-                    session,
-                    it,
-                    people,
-                    reviewIdentity,
-                    onInvite = { route = "invite" },
-                    onLeft = { if (entryGroup != null) onBack() else route = "home" },
-                    onBack = { route = "conversation" },
-                )
-            }
-        "invite" ->
-            selected?.let { GroupInviteScreen(session, it, people, onBack = { route = "info" }) }
-        else ->
-            GroupsHomeScreen(
-                session,
-                onCreate = { route = "create" },
-                onOpen = {
-                    selected = it
-                    route = "conversation"
-                },
-                onBack = onBack,
-            )
+        }
     }
 }
 
