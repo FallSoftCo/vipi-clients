@@ -1,0 +1,104 @@
+package co.fallsoft.vipi.media
+
+import android.content.Context
+import android.media.AudioManager
+import android.media.AudioRecordingConfiguration
+import android.media.MediaRecorder
+import android.os.Build
+import android.os.SystemClock
+import java.io.File
+import java.util.UUID
+import kotlin.math.log10
+
+internal fun captureFile(context: Context, account: UUID, suffix: String): File {
+    val dir =
+        File(context.cacheDir, "media-capture/$account").apply { check(isDirectory || mkdirs()) }
+    dir.listFiles()
+        ?.filter { System.currentTimeMillis() - it.lastModified() > 86_400_000 }
+        ?.forEach { it.delete() }
+    return File.createTempFile("capture-", suffix, dir)
+}
+
+internal class MicCapture(private val context: Context, private val account: UUID) {
+    private var recorder: MediaRecorder? = null
+    private var file: File? = null
+    private var recordingCallback: AudioManager.AudioRecordingCallback? = null
+    var startedAt = 0L
+        private set
+
+    fun start(onLimit: () -> Unit, onFailure: () -> Unit) {
+        check(recorder == null && file == null)
+        try {
+            val path = captureFile(context, account, ".m4a")
+            file = path
+            @Suppress("DEPRECATION")
+            val active =
+                if (Build.VERSION.SDK_INT >= 31) MediaRecorder(context) else MediaRecorder()
+            recorder = active
+            active.setAudioSource(MediaRecorder.AudioSource.MIC)
+            active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
+            active.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
+            active.setAudioEncodingBitRate(64_000)
+            active.setAudioSamplingRate(44100)
+            active.setMaxDuration(179_000)
+            active.setOutputFile(path.path)
+            active.setOnInfoListener { source, what, _ ->
+                if (
+                    source === recorder &&
+                        what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED
+                )
+                    onLimit()
+            }
+            active.setOnErrorListener { source, _, _ -> if (source === recorder) onFailure() }
+            val monitor =
+                object : AudioManager.AudioRecordingCallback() {
+                    override fun onRecordingConfigChanged(
+                        configs: MutableList<AudioRecordingConfiguration>?
+                    ) {
+                        if (
+                            recorder === active &&
+                                active.activeRecordingConfiguration?.isClientSilenced == true
+                        )
+                            onFailure()
+                    }
+                }
+            active.registerAudioRecordingCallback(context.mainExecutor, monitor)
+            recordingCallback = monitor
+            active.prepare()
+            active.start()
+            startedAt = SystemClock.elapsedRealtime()
+        } catch (failure: Exception) {
+            finish(false)
+            throw failure
+        }
+    }
+
+    fun amplitude(): Float {
+        val amplitude = runCatching { recorder?.maxAmplitude ?: 0 }.getOrDefault(0)
+        return ((20.0 * log10(maxOf(1, amplitude) / 32767.0) + 60.0) / 60.0)
+            .coerceIn(0.0, 1.0)
+            .toFloat()
+    }
+
+    fun finish(keep: Boolean): File? {
+        val path = file
+        val active = recorder
+        recorder = null
+        recordingCallback?.let { active?.unregisterAudioRecordingCallback(it) }
+        recordingCallback = null
+        file = null
+        val stopped =
+            active != null &&
+                try {
+                    active.stop()
+                    true
+                } catch (_: RuntimeException) {
+                    false
+                } finally {
+                    active.release()
+                }
+        if (stopped && keep && path != null && path.length() > 0) return path
+        path?.delete()
+        return null
+    }
+}

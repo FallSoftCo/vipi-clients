@@ -176,6 +176,9 @@ struct WhatsAppMessageOverlayHost: View {
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(Rectangle())
                         .onTapGesture { dismiss() }
+                        .background {
+                            OverlayOutsideTapDismiss(reading: reading) { dismiss() }
+                        }
 
                     VStack(alignment: entry.outgoing ? .trailing : .leading, spacing: 8) {
                         HStack(spacing: 2) {
@@ -245,10 +248,16 @@ struct WhatsAppMessageOverlayHost: View {
                             )
                         }
                     }
+                    .onGeometryChange(for: CGSize.self) {
+                        $0.size
+                    } action: { newSize in
+                        if abs(pillSize.width - newSize.width) > 0.5 || abs(pillSize.height - newSize.height) > 0.5 {
+                            pillSize = newSize
+                        }
+                    }
                     .onGeometryChange(for: CGRect.self) {
                         $0.frame(in: .global)
                     } action: { frame in
-                        pillSize = frame.size
                         reading.setOverlayInteractiveFrame("pill", frame: frame)
                     }
                     .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: more)
@@ -261,9 +270,6 @@ struct WhatsAppMessageOverlayHost: View {
                             : .scale(scale: 0.88, anchor: entry.outgoing ? .bottomTrailing : .bottomLeading)
                                 .combined(with: .opacity)
                     )
-                    .background {
-                        OverlayOutsideTapDismiss(reading: reading) { dismiss() }
-                    }
                 }
             }
             .animation(

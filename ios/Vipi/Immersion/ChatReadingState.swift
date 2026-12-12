@@ -33,6 +33,7 @@ struct DisplayedPracticeAudio {
     var nativeScript = false
     var accessibleMeaning = false
     private(set) var holding = false
+    private(set) var pressedMessageID: String?
     var showingMeaning: Bool { holding || accessibleMeaning }
     struct Row {
         let identity: ImmersionRequestIdentity
@@ -193,6 +194,26 @@ struct DisplayedPracticeAudio {
             return a.width * a.height < b.width * b.height
         }
     }
+    func setPressedMessage(_ messageID: String?) {
+        if pressedMessageID != messageID {
+            pressedMessageID = messageID
+        }
+    }
+    func pressableMessageID(at point: CGPoint) -> String? {
+        guard !isActionOverlayOpen, !pointInHint(point),
+            !quoteFrames.values.contains(where: { $0.frame.contains(point) }),
+            let target = row(at: point)
+        else { return nil }
+        return target.identity.messageID
+    }
+    func canRevealOnHold(at point: CGPoint) -> Bool {
+        hasVisibleTranslation && !showingMeaning && row(at: point) != nil
+    }
+    func rowSupportsScriptSwitch(at point: CGPoint) -> Bool {
+        guard !isActionOverlayOpen, !pointInHint(point) else { return false }
+        guard let target = row(at: point) else { return hasAlternateScript }
+        return target.hasAlternateScript || target.onToggleLanguage != nil || hasAlternateScript
+    }
     func rowSupportsDoubleTap(at point: CGPoint) -> Bool {
         guard let target = row(at: point) else { return hasAlternateScript }
         return target.hasAlternateScript || target.onToggleLanguage != nil || hasAlternateScript
@@ -227,16 +248,19 @@ struct DisplayedPracticeAudio {
         if let row = row(at: point) { activate(row.identity) }
     }
     func hold(at point: CGPoint) {
+        pressedMessageID = nil
         if hasVisibleTranslation && !showingMeaning { revealVisit?.revealed(keepSpace: true) }
         learnedGesture()
         pendingPlayback = nil
         holding = true
     }
     func releaseHold() {
+        pressedMessageID = nil
         holding = false
         revealVisit?.released()
     }
     func cancelInteractions() {
+        pressedMessageID = nil
         holding = false
         accessibleMeaning = false
         pendingPlayback = nil

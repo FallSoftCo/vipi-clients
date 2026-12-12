@@ -4,6 +4,7 @@ import android.animation.ValueAnimator
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.VisibilityThreshold
 import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
@@ -27,6 +28,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.graphicsLayer
@@ -40,7 +42,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import co.fallsoft.vipi.media.MediaMotionSpecs
+import co.fallsoft.vipi.media.VoiceRecorderHaptics
 import co.fallsoft.vipi.ui.LocalVipiPalette
+import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.onOutgoing
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -404,3 +409,23 @@ internal fun ContactAvatar(
         }
     }
 }
+
+internal fun vipiMediaMotionSpecs(motionEnabled: Boolean): MediaMotionSpecs =
+    MediaMotionSpecs(
+        snappyFloat = VipiMotion.snappySpec(motionEnabled),
+        smoothFloat = VipiMotion.smoothSpec(motionEnabled),
+        smoothOffset = VipiMotion.smoothSpec(motionEnabled, Offset.VisibilityThreshold),
+        gentleFloat = VipiMotion.gentleSpec(motionEnabled),
+        exitFastFloat = VipiMotion.exitFastSpec(motionEnabled),
+        inkCrossfadeFloat = VipiMotion.inkCrossfadeSpec(motionEnabled),
+        reducedFadeFloat = VipiMotion.ReducedFade,
+        inkCrossfadeColor = VipiMotion.inkCrossfadeSpec(motionEnabled),
+        reducedFadeColor = VipiMotion.fadeSpec(false),
+    )
+
+internal fun vipiVoiceRecorderHaptics(): VoiceRecorderHaptics =
+    VoiceRecorderHaptics(
+        onRecordStart = { view -> VipiHaptics.voiceRecordStart(view) },
+        onLockSnap = { view -> VipiHaptics.voiceLockSnap(view) },
+        onDiscard = { view -> VipiHaptics.voiceDiscard(view) },
+    )

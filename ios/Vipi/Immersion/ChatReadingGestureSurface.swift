@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import UIKit.UIGestureRecognizerSubclass
 
 /// A decorative sizing view with no rendered text, action or AX subtree.
 /// The measurement UILabel is never installed in a view hierarchy. This reserves
@@ -80,6 +81,58 @@ struct InertTextReservation: UIViewRepresentable {
     }
 }
 
+@MainActor private final class TouchPressRecognizer: UIGestureRecognizer {
+    var onPressBegan: ((CGPoint) -> Void)?
+    var onPressEnded: (() -> Void)?
+    private var origin: CGPoint?
+    private var trackingPress = false
+
+    override func canPrevent(_ preventedGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+    override func canBePrevented(by preventingGestureRecognizer: UIGestureRecognizer) -> Bool { false }
+
+    private func finishPress() {
+        guard trackingPress else { return }
+        trackingPress = false
+        origin = nil
+        onPressEnded?()
+    }
+
+    override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard state == .possible, let touch = touches.first else { return }
+        let window = (view as? UIWindow) ?? view?.window
+        let point = touch.location(in: window)
+        origin = point
+        trackingPress = true
+        state = .began
+        onPressBegan?(point)
+    }
+
+    override func touchesMoved(_ touches: Set<UITouch>, with event: UIEvent) {
+        guard let start = origin, let touch = touches.first else { return }
+        let window = (view as? UIWindow) ?? view?.window
+        let current = touch.location(in: window)
+        if hypot(current.x - start.x, current.y - start.y) > 8 {
+            state = .cancelled
+            finishPress()
+        }
+    }
+
+    override func touchesEnded(_ touches: Set<UITouch>, with event: UIEvent) {
+        state = .ended
+        finishPress()
+    }
+
+    override func touchesCancelled(_ touches: Set<UITouch>, with event: UIEvent) {
+        state = .cancelled
+        finishPress()
+    }
+
+    override func reset() {
+        finishPress()
+        super.reset()
+    }
+}
+
 /// One recognizer owner for the actual conversation viewport. UIKit arbitrates
 /// tap/double-tap/hold before playback; native scrolling and editable controls win.
 struct ChatReadingGestureSurface: UIViewRepresentable {
@@ -96,6 +149,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
         var onTouch: (() -> Void)?
         private weak var installedWindow: UIWindow?
         private var lastTouchRequiresDoubleTapFailure = false
+        private lazy var press = TouchPressRecognizer()
         private lazy var single = UITapGestureRecognizer(target: self, action: #selector(tapped(_:)))
         private lazy var double = UITapGestureRecognizer(target: self, action: #selector(doubleTapped(_:)))
         private lazy var hold = UILongPressGestureRecognizer(target: self, action: #selector(held(_:)))
@@ -112,7 +166,16 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             double.numberOfTapsRequired = 2
             hold.minimumPressDuration = 0.35
             hold.allowableMovement = 10
-            for recognizer in [single, double, hold] {
+            press.delaysTouchesBegan = false
+            press.delaysTouchesEnded = false
+            press.onPressBegan = { [weak self] point in
+                guard let self else { return }
+                self.reading.setPressedMessage(self.reading.pressableMessageID(at: point))
+            }
+            press.onPressEnded = { [weak self] in
+                self?.reading.setPressedMessage(nil)
+            }
+            for recognizer in [press, single, double, hold] {
                 recognizer.delegate = self
                 recognizer.cancelsTouchesInView = false
                 window.addGestureRecognizer(recognizer)
@@ -120,14 +183,16 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             installedWindow = window
         }
         func detach() {
-            for recognizer in [single, double, hold] { installedWindow?.removeGestureRecognizer(recognizer) }
+            for recognizer in [press, single, double, hold] { installedWindow?.removeGestureRecognizer(recognizer) }
             installedWindow = nil
+            reading.setPressedMessage(nil)
             reading.releaseHold()
         }
         func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer,
             shouldRequireFailureOf otherGestureRecognizer: UIGestureRecognizer
         ) -> Bool {
+            if otherGestureRecognizer === press || gestureRecognizer === press { return false }
             if otherGestureRecognizer === hold { return true }
             if gestureRecognizer === single && otherGestureRecognizer === double {
                 return lastTouchRequiresDoubleTapFailure
@@ -157,6 +222,9 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
                 }
                 view = candidate.superview
             }
+            if gestureRecognizer === press {
+                return reading.pressableMessageID(at: point) != nil
+            }
             if gestureRecognizer === hold {
                 let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
                 if reading.bubbleAction(at: point, rtl: rtl) != nil {
@@ -167,7 +235,9 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
         }
         func gestureRecognizer(
             _ gestureRecognizer: UIGestureRecognizer, shouldRecognizeSimultaneouslyWith other: UIGestureRecognizer
-        ) -> Bool { false }
+        ) -> Bool {
+            gestureRecognizer === press || other === press
+        }
         @objc private func tapped(_ gesture: UITapGestureRecognizer) {
             if gesture.state == .ended, let window {
                 let point = gesture.location(in: window)
@@ -180,7 +250,11 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
         }
         @objc private func doubleTapped(_ gesture: UITapGestureRecognizer) {
             if gesture.state == .ended, let window {
-                reading.doubleTap(at: gesture.location(in: window))
+                let point = gesture.location(in: window)
+                if reading.rowSupportsScriptSwitch(at: point) {
+                    VipiHaptics.scriptSwitchDoubleTap()
+                }
+                reading.doubleTap(at: point)
             }
         }
         @objc private func held(_ gesture: UILongPressGestureRecognizer) {
@@ -188,13 +262,20 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             case .began:
                 if let window {
                     let point = gesture.location(in: window)
-                    reading.hold(at: point)
                     let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
                     if let bubble = reading.bubbleAction(at: point, rtl: rtl) {
+                        reading.hold(at: point)
                         VipiHaptics.reactionMenuOpen()
                         bubble.trigger()
                     } else if reading.isActionOverlayOpen && !reading.pointInOverlayControls(point) {
+                        reading.setPressedMessage(nil)
                         reading.onOverlayDismiss?()
+                    } else {
+                        let shouldRevealHaptic = reading.canRevealOnHold(at: point)
+                        reading.hold(at: point)
+                        if shouldRevealHaptic {
+                            VipiHaptics.immersionRevealHold()
+                        }
                     }
                 }
             case .ended, .cancelled, .failed: reading.releaseHold()

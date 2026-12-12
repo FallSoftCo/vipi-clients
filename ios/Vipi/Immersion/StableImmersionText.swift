@@ -174,6 +174,9 @@ final class ImmersionWordAttachment: NSTextAttachment {
         return links
     }
     var lastModeFace: ImmersionTextFace?
+    var lastContentIdentity = ""
+    var lastShowingMeaning = false
+    var lastShowingNativeScript = false
     var lastFaceFontSize: CGFloat = 0
     var currentFaceVariants: [NSAttributedString] = []
     var otherFaceVariants: [NSAttributedString] = []
@@ -378,9 +381,13 @@ struct StableImmersionText: UIViewRepresentable {
             }
             let previous = view.lastModeFace
             let sameMessage =
-                transitionFace != nil && previous?.scope == transitionFace?.scope
-                && previous?.message == transitionFace?.message
+                (transitionFace != nil && previous?.scope == transitionFace?.scope
+                    && previous?.message == transitionFace?.message)
+                || (transitionFace == nil && !view.lastContentIdentity.isEmpty
+                    && view.lastContentIdentity == view.contentIdentity)
             let switched = sameMessage && previous?.mode != transitionFace?.mode
+            let meaningSwitched = sameMessage && view.lastShowingMeaning != showingMeaning
+            let scriptSwitched = sameMessage && view.lastShowingNativeScript != showingNativeScript
             if !sameMessage || view.lastFaceFontSize != font.pointSize {
                 view.otherFaceVariants = []
             } else if switched {
@@ -388,22 +395,33 @@ struct StableImmersionText: UIViewRepresentable {
             }
             if !sameMessage || reduceMotion || voiceOver {
                 view.layer.removeAnimation(forKey: "vipiModeFace")
-            } else if switched && !view.attributedText.isEqual(to: current) && view.window != nil {
-                // Animate the incoming ink only. Blending snapshots would show
-                // two different sentences in the same glyph positions mid-switch.
+            } else if (switched || meaningSwitched || scriptSwitched)
+                && !view.attributedText.isEqual(to: current) && view.window != nil
+            {
+                // Animate the incoming ink only (200ms easeOut matching VipiMotion.inkCrossfade).
+                // Blending snapshots would show two different sentences in the same glyph positions mid-switch.
                 let ink = CABasicAnimation(keyPath: "opacity")
-                ink.fromValue = 0.74
+                ink.fromValue = 0.68
                 ink.toValue = 1.0
-                let settle = CABasicAnimation(keyPath: "transform.translation.y")
-                settle.fromValue = transitionFace?.mode == .fullMessages ? 3.0 : -3.0
-                settle.toValue = 0.0
-                let arrival = CAAnimationGroup()
-                arrival.animations = [ink, settle]
-                arrival.duration = 0.22
-                arrival.timingFunction = CAMediaTimingFunction(name: .easeOut)
-                view.layer.add(arrival, forKey: "vipiModeFace")
+                if switched {
+                    let settle = CABasicAnimation(keyPath: "transform.translation.y")
+                    settle.fromValue = transitionFace?.mode == .fullMessages ? 3.0 : -3.0
+                    settle.toValue = 0.0
+                    let arrival = CAAnimationGroup()
+                    arrival.animations = [ink, settle]
+                    arrival.duration = 0.20
+                    arrival.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                    view.layer.add(arrival, forKey: "vipiModeFace")
+                } else {
+                    ink.duration = 0.20
+                    ink.timingFunction = CAMediaTimingFunction(name: .easeOut)
+                    view.layer.add(ink, forKey: "vipiModeFace")
+                }
             }
             view.lastModeFace = transitionFace
+            view.lastContentIdentity = view.contentIdentity
+            view.lastShowingMeaning = showingMeaning
+            view.lastShowingNativeScript = showingNativeScript
             view.lastFaceFontSize = font.pointSize
             view.attributedText = current
             LiveImmersionQualification.recordNativeFace(

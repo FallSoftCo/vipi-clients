@@ -6,6 +6,8 @@ import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
@@ -20,6 +22,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,6 +44,8 @@ import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.media.PhotoViewportState
 import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.min
@@ -335,6 +340,7 @@ internal fun PhotoVisionViewportOverlay(
         }
     }
 
+    val motionEnabled = rememberVipiMotionEnabled()
     val showDownloadPrompt = state.labelsEnabled && !fullInstalled && !state.downloadCardDismissed
     val promptVisible =
         showDownloadPrompt && viewport.chromeVisible && abs(viewport.dismissDragY) < 24f
@@ -342,6 +348,7 @@ internal fun PhotoVisionViewportOverlay(
     val overlayAlpha by
         animateFloatAsState(
             targetValue = if (state.labelsEnabled) dragFade else 0f,
+            animationSpec = VipiMotion.snappySpec(motionEnabled),
             label = "PhotoVisionOverlayAlpha",
         )
     if (!state.labelsEnabled && overlayAlpha <= 0.01f) return
@@ -497,43 +504,70 @@ internal fun PhotoVisionViewportOverlay(
             }
         }
 
-        for (pin in placedPins) {
-            val resolved = resolvedById[pin.id] ?: continue
-            PhotoVisionFloatingPin(
-                pin = pin,
-                resolved = resolved,
-                showReading = pin.id in state.showReadingIds,
-                active = activeHighlightId == pin.id,
-                speaking = speakingTagId == pin.id,
-                onMeasured = { measuredSizes[pin.id] = it },
-                onTap = { state.onTapPin(resolved) },
-                onPeekStart = {
-                    state.peekingTagId = pin.id
-                    state.selectedTagId = pin.id
-                },
-                onPeekEnd = { if (state.peekingTagId == pin.id) state.peekingTagId = null },
-                onTogglePeek = { state.onTogglePeek(pin.id) },
-                onToggleReading = { state.onToggleReading(pin.id) },
-            )
+        placedPins.forEachIndexed { index, pin ->
+            val resolved = resolvedById[pin.id] ?: return@forEachIndexed
+            key(pin.id) {
+                PhotoVisionFloatingPin(
+                    pin = pin,
+                    resolved = resolved,
+                    showReading = pin.id in state.showReadingIds,
+                    active = activeHighlightId == pin.id,
+                    speaking = speakingTagId == pin.id,
+                    pinIndex = index,
+                    peeking = state.peekingTagId == pin.id,
+                    motionEnabled = motionEnabled,
+                    onMeasured = { measuredSizes[pin.id] = it },
+                    onTap = { state.onTapPin(resolved) },
+                    onPeekStart = {
+                        state.peekingTagId = pin.id
+                        state.selectedTagId = pin.id
+                    },
+                    onPeekEnd = { if (state.peekingTagId == pin.id) state.peekingTagId = null },
+                    onTogglePeek = { state.onTogglePeek(pin.id) },
+                    onToggleReading = { state.onToggleReading(pin.id) },
+                )
+            }
         }
 
         val peekPin = state.peekingTagId?.let { id -> placedPins.firstOrNull { it.id == id } }
         val peekResolved = state.peekingTagId?.let { resolvedById[it] }
-        if (peekPin != null && peekResolved != null) {
+        var lastPeekPair by
+            remember(state.attachmentId) {
+                mutableStateOf<Pair<ResolvedPinLayout, ResolvedPhotoTag>?>(null)
+            }
+        val activePeek =
+            if (peekPin != null && peekResolved != null) peekPin to peekResolved else null
+        if (activePeek != null) lastPeekPair = activePeek
+        val displayPeek = activePeek ?: lastPeekPair
+        if (displayPeek != null) {
             PhotoVisionPeekCard(
-                pin = peekPin,
-                resolved = peekResolved,
+                visible = activePeek != null,
+                pin = displayPeek.first,
+                resolved = displayPeek.second,
                 containerWidthPx = containerW,
                 safeTopPx = topSafePx,
                 safeBottomPx = safeBounds.bottom,
+                motionEnabled = motionEnabled,
                 onDismiss = { state.peekingTagId = null },
             )
         }
 
         AnimatedVisibility(
             visible = promptVisible,
-            enter = fadeIn(),
-            exit = fadeOut(),
+            enter =
+                if (motionEnabled) {
+                    scaleIn(VipiMotion.snappySpec(true), initialScale = 0.92f) +
+                        fadeIn(VipiMotion.InkCrossfade)
+                } else {
+                    fadeIn(VipiMotion.ReducedFade)
+                },
+            exit =
+                if (motionEnabled) {
+                    scaleOut(VipiMotion.exitFastSpec(true), targetScale = 0.94f) +
+                        fadeOut(VipiMotion.exitFastSpec(true))
+                } else {
+                    fadeOut(VipiMotion.ReducedFade)
+                },
             modifier =
                 Modifier.align(Alignment.BottomCenter)
                     .padding(start = 16.dp, end = 16.dp, bottom = promptBottomPaddingDp),

@@ -47,6 +47,7 @@ internal class FullMessageGestures {
     var held by mutableStateOf(false)
     var accessibilityMeaning by mutableStateOf(false)
     var nativeScript by mutableStateOf(false)
+    var pressedMessageId by mutableStateOf<String?>(null)
     val meaning: Boolean
         get() = held || accessibilityMeaning
 
@@ -89,6 +90,7 @@ internal class FullMessageGestures {
     fun removeBubble(id: String) {
         bubbleBounds.remove(id)
         quotes.remove(id)
+        if (pressedMessageId == id) pressedMessageId = null
     }
 
     fun registerQuote(id: String, bounds: Rect, jump: (() -> Unit)? = null) {
@@ -113,6 +115,26 @@ internal class FullMessageGestures {
         languageToggles.remove(id)
         translated.remove(id)
         onscreen.remove(id)
+        if (pressedMessageId == id) pressedMessageId = null
+    }
+
+    fun beginPress(position: Offset?) {
+        if (position == null) {
+            pressedMessageId = null
+            return
+        }
+        if (quotes.values.any { it.bounds.contains(position) }) {
+            pressedMessageId = null
+            return
+        }
+        pressedMessageId =
+            messages.entries
+                .lastOrNull { (id, hit) -> (bubbleBounds[id] ?: hit.bounds).contains(position) }
+                ?.key
+    }
+
+    fun endPress() {
+        pressedMessageId = null
     }
 
     fun tap(position: Offset) {
@@ -128,7 +150,7 @@ internal class FullMessageGestures {
             ?.invoke()
     }
 
-    fun doubleTap(position: Offset) {
+    fun performDoubleTap(position: Offset): Boolean {
         val id =
             messages.entries
                 .lastOrNull { (entryID, hit) ->
@@ -138,14 +160,22 @@ internal class FullMessageGestures {
         if (id != null) {
             if (alternateReadings[id] == true) {
                 toggleScript()
-                return
+                return true
             }
             languageToggles[id]?.let {
                 it()
-                return
+                return true
             }
         }
-        if (canSwitchScript) toggleScript()
+        if (canSwitchScript) {
+            toggleScript()
+            return true
+        }
+        return false
+    }
+
+    fun doubleTap(position: Offset) {
+        performDoubleTap(position)
     }
 
     fun toggleScript() {
@@ -175,7 +205,12 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
     val reading = stringResource(R.string.full_translation_reading)
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     val density = LocalDensity.current
-    DisposableEffect(state) { onDispose { state.held = false } }
+    DisposableEffect(state) {
+        onDispose {
+            state.endPress()
+            state.held = false
+        }
+    }
     return transcriptSwipes(state.actions)
         .onGloballyPositioned { coordinates = it }
         .semantics {
@@ -205,35 +240,47 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
         .pointerInput(state, rtl, state.canSwitchScript, state.canToggleLanguage) {
             val doubleTapEnabled = state.canSwitchScript || state.canToggleLanguage
             detectTapGestures(
-                onPress = {
+                onPress = { point ->
+                    val windowPoint = coordinates?.takeIf { it.isAttached }?.localToWindow(point)
+                    state.beginPress(windowPoint)
                     try {
                         tryAwaitRelease()
                     } finally {
+                        state.endPress()
                         state.held = false
                     }
                 },
                 onLongPress = { point ->
+                    val wasMeaning = state.meaning
                     state.showOriginal(byTouch = true)
-                    coordinates
-                        ?.takeIf { it.isAttached }
-                        ?.let { coords ->
-                            val windowPoint = coords.localToWindow(point)
-                            val hit = state.actions.hitReactionCornerAt(windowPoint, rtl, density)
-                            if (hit != null) {
-                                VipiHaptics.reactionMenuOpen(view)
-                                hit.actions()
-                            } else if (state.actions.overlay != null) {
-                                state.actions.overlay = null
-                            }
+                    val windowPoint = coordinates?.takeIf { it.isAttached }?.localToWindow(point)
+                    val hit = windowPoint?.let {
+                        state.actions.hitReactionCornerAt(it, rtl, density)
+                    }
+                    if (hit != null) {
+                        VipiHaptics.reactionMenuOpen(view)
+                        hit.actions()
+                    } else {
+                        if (!wasMeaning && state.meaning) {
+                            VipiHaptics.immersionRevealHold(view)
                         }
+                        if (state.actions.overlay != null) {
+                            state.actions.overlay = null
+                        }
+                    }
                 },
                 onDoubleTap =
                     if (doubleTapEnabled) {
                         { point ->
                             val windowPoint =
                                 coordinates?.takeIf { it.isAttached }?.localToWindow(point)
-                            if (windowPoint != null) state.doubleTap(windowPoint)
-                            else if (state.canSwitchScript) state.toggleScript()
+                            val switched =
+                                if (windowPoint != null) state.performDoubleTap(windowPoint)
+                                else if (state.canSwitchScript) {
+                                    state.toggleScript()
+                                    true
+                                } else false
+                            if (switched) VipiHaptics.scriptSwitchDoubleTap(view)
                         }
                     } else null,
                 // detectTapGestures delays this until the double-tap window only

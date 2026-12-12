@@ -412,6 +412,9 @@ internal fun FriendConversationComposer(
                                     onError = {
                                         onErrorChange(ChatSession.explanation(context, it))
                                     },
+                                    motionEnabled = motionEnabled,
+                                    motionSpecs = vipiMediaMotionSpecs(motionEnabled),
+                                    haptics = remember { vipiVoiceRecorderHaptics() },
                                 )
                             }
                         }

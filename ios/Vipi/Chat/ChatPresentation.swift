@@ -422,6 +422,7 @@ struct MessageBubbleRow<Content: View>: View {
     let outgoing: Bool
     var highlighted: Bool = false
     var isActionTarget: Bool = false
+    var isPressed: Bool = false
     var onBubbleFrame: ((CGRect) -> Void)? = nil
     var topOuterBadge: AnyView? = nil
     let content: Content
@@ -429,6 +430,7 @@ struct MessageBubbleRow<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     init(
         outgoing: Bool, highlighted: Bool = false, isActionTarget: Bool = false,
+        isPressed: Bool = false,
         onBubbleFrame: ((CGRect) -> Void)? = nil,
         topOuterBadge: AnyView? = nil,
         @ViewBuilder content: () -> Content
@@ -436,9 +438,16 @@ struct MessageBubbleRow<Content: View>: View {
         self.outgoing = outgoing
         self.highlighted = highlighted
         self.isActionTarget = isActionTarget
+        self.isPressed = isPressed
         self.onBubbleFrame = onBubbleFrame
         self.topOuterBadge = topOuterBadge
         self.content = content()
+    }
+    private var rowScale: CGFloat {
+        guard !reduceMotion else { return 1.0 }
+        if isActionTarget { return 1.02 }
+        if isPressed { return 0.985 }
+        return 1.0
     }
     var body: some View {
         let shape = VipiMessageBubbleShape(outgoing: outgoing)
@@ -448,11 +457,16 @@ struct MessageBubbleRow<Content: View>: View {
                 .modifier(MessageBubbleSurface(outgoing: outgoing))
                 .overlay {
                     ZStack {
-                        shape.fill(VipiDesign.focus.opacity(highlighted ? 0.12 : 0))
+                        shape.fill(
+                            VipiDesign.focus.opacity(
+                                highlighted ? 0.12 : (isPressed ? (outgoing ? 0.08 : 0.06) : 0)
+                            )
+                        )
                         shape.strokeBorder(VipiDesign.focus.opacity(highlighted ? 0.42 : 0), lineWidth: 1.5)
                     }
                     .allowsHitTesting(false)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: highlighted)
+                    .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isPressed)
                 }
                 .onGeometryChange(for: CGRect.self) {
                     $0.frame(in: .global)
@@ -460,7 +474,7 @@ struct MessageBubbleRow<Content: View>: View {
                     onBubbleFrame?($0)
                 }
                 .modifier(TopOuterReactionOverlay(outgoing: outgoing, badge: topOuterBadge))
-                .scaleEffect(isActionTarget && !reduceMotion ? 1.02 : 1.0)
+                .scaleEffect(rowScale)
                 .shadow(
                     color: isActionTarget ? .black.opacity(colorScheme == .dark ? 0.36 : 0.18) : .clear,
                     radius: isActionTarget ? 14 : 0,
@@ -470,6 +484,7 @@ struct MessageBubbleRow<Content: View>: View {
                     reduceMotion ? nil : (isActionTarget ? VipiMotion.snappy : VipiMotion.exitFast),
                     value: isActionTarget
                 )
+                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isPressed)
                 .padding(.top, 12)
             if !outgoing { Spacer(minLength: 38) }
         }

@@ -32,6 +32,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 
 /** Stop speech from the active note before a new microphone capture starts. */
@@ -193,10 +194,14 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
     }
 }
 
+internal const val VOICE_PLAYBACK_POLL_MS = 33L
+internal const val VOICE_PLAYBACK_REDUCED_POLL_MS = 200L
+
 @Composable
 internal fun InlineVoicePlayer(
     duration: Long,
     modifier: Modifier = Modifier,
+    motionEnabled: Boolean = defaultMediaMotionEnabled(),
     open: suspend () -> ParcelFileDescriptor,
 ) {
     val context = LocalContext.current
@@ -214,10 +219,13 @@ internal fun InlineVoicePlayer(
             note.yieldPlayback()
         }
     }
-    LaunchedEffect(note.state) {
-        while (note.state == NoteState.PLAYING) {
+    LaunchedEffect(note.state, motionEnabled) {
+        if (note.state != NoteState.PLAYING) return@LaunchedEffect
+        val pollDelayMs =
+            if (motionEnabled) VOICE_PLAYBACK_POLL_MS else VOICE_PLAYBACK_REDUCED_POLL_MS
+        while (isActive && note.state == NoteState.PLAYING) {
             note.samplePosition()
-            delay(200)
+            delay(pollDelayMs)
         }
     }
     val total = if (note.actualDuration > 0) note.actualDuration else duration.coerceAtLeast(0)

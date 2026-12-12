@@ -45,13 +45,19 @@ struct ComposerTrailingAction: View {
         return VipiDesign.onHighlight
     }
 
+    private var isHoldingMic: Bool {
+        !showsSend && voice.holding
+    }
+
     private var activeScale: CGFloat {
         guard !reduceMotion else { return 1.0 }
-        return morphScale * (sendPressed && showsSend ? 0.97 : 1.0)
+        let holdScale: CGFloat = isHoldingMic ? 1.32 : 1.0
+        return morphScale * holdScale * (sendPressed && showsSend ? 0.97 : 1.0)
     }
 
     var body: some View {
         ZStack {
+            VoiceRecordingHalo(active: isHoldingMic)
             Circle()
                 .fill(backgroundColor)
                 .frame(width: 46, height: 46)
@@ -92,6 +98,7 @@ struct ComposerTrailingAction: View {
         .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: symbolName)
         .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: canSend)
         .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: sendPressed)
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isHoldingMic)
         .sensoryFeedback(VipiHaptics.sendCommit, trigger: sendTrigger)
         .onChange(of: voice.phase) { _, phase in
             if phase == .sending {

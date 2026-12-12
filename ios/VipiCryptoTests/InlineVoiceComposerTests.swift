@@ -72,6 +72,7 @@ import XCTest
         }
         await session.start()
         XCTAssertTrue(session.ready)
+        try session.acceptMessageRequest(peer)
         let voice = InlineVoiceComposer(recorder: capture)
         var commits = 0
         voice.bind(session, peer: peer) { commits += 1 }
@@ -134,5 +135,63 @@ import XCTest
         handsFree.discard()
         XCTAssertNil(try session.voiceDraft(peer: peer))
         XCTAssertEqual(commits, 2)
+    }
+
+    func testDragProgressUpdatesLiveAndResetsOnCancelOrLock() async throws {
+        let account = UUID(), peer = UUID(), user = "user_localmedia_voice_progress_" + UUID().uuidString
+        let transport = MediaOutboxTests.Transport(
+            ChatProfile(id: account, username: "qa_voice_prog", display_name: "Voice Prog QA"))
+        let bytes = try CiphertextTransport(endpoint: XCTUnwrap(URL(string: "http://127.0.0.1:1"))) { _ in
+            throw URLError(.notConnectedToInternet)
+        }
+        let session = try ChatSession(api: transport, userID: user, media: bytes)
+        let capture = Capture()
+        defer {
+            try? session.close()
+            if let file = capture.clip { try? FileManager.default.removeItem(at: file) }
+            let key = account.uuidString.lowercased()
+            for (location, folder) in [
+                (FileManager.SearchPathDirectory.applicationSupportDirectory, "Attachments"),
+                (.applicationSupportDirectory, "Messages"), (.cachesDirectory, "Attachments")
+            ] {
+                let root = FileManager.default.urls(for: location, in: .userDomainMask)[0]
+                try? FileManager.default.removeItem(at: root.appendingPathComponent(folder).appendingPathComponent(key))
+            }
+            KeychainStore.delete(account: "messages-" + key)
+            KeychainStore.delete(account: "profile-" + user)
+        }
+        await session.start()
+        try session.acceptMessageRequest(peer)
+        let voice = InlineVoiceComposer(recorder: capture)
+        voice.bind(session, peer: peer) {}
+
+        voice.begin()
+        try await waitFor { voice.phase == .holding }
+        XCTAssertTrue(voice.holding)
+
+        voice.move(dx: -33, dy: 0)
+        XCTAssertEqual(voice.cancelProgress, 0.5, accuracy: 0.001)
+        XCTAssertEqual(voice.lockProgress, 0, accuracy: 0.001)
+
+        voice.move(dx: 0, dy: -27)
+        XCTAssertEqual(voice.cancelProgress, 0, accuracy: 0.001)
+        XCTAssertEqual(voice.lockProgress, 0.5, accuracy: 0.001)
+
+        voice.move(dx: -70, dy: 0)
+        XCTAssertFalse(voice.active)
+        XCTAssertEqual(voice.cancelProgress, 0, accuracy: 0.001)
+        XCTAssertEqual(voice.lockProgress, 0, accuracy: 0.001)
+
+        try capture.supplyAudio()
+        voice.begin()
+        try await waitFor { voice.phase == .holding }
+        voice.move(dx: 0, dy: -54)
+        XCTAssertTrue(voice.locked)
+        XCTAssertEqual(voice.cancelProgress, 0, accuracy: 0.001)
+        XCTAssertEqual(voice.lockProgress, 1.0, accuracy: 0.001)
+        voice.finish()
+        try await waitFor { voice.phase == .preview }
+        XCTAssertEqual(voice.lockProgress, 0, accuracy: 0.001)
+        voice.discard()
     }
 }

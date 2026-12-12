@@ -5,6 +5,8 @@ struct ConversationPhotoButton<HeaderAction: View, ViewportOverlay: View>: View 
     var senderName: String? = nil
     var timestamp: Date? = nil
     var caption: String? = nil
+    var zoomSourceID: String? = nil
+    var zoomNamespace: Namespace.ID? = nil
     var onDismiss: (() -> Void)? = nil
     let load: () async throws -> CGImage
     @ViewBuilder var headerAction: () -> HeaderAction
@@ -19,6 +21,8 @@ struct ConversationPhotoButton<HeaderAction: View, ViewportOverlay: View>: View 
         } label: {
             Label("Open photo", systemImage: "photo")
         }
+        .buttonStyle(VipiPressStyle())
+        .vipiMatchedPhotoSource(id: zoomSourceID, in: zoomNamespace)
         .disabled(!available)
         .fullScreenCover(isPresented: $showing, onDismiss: onDismiss) {
             FullScreenPhotoViewer(
@@ -27,7 +31,9 @@ struct ConversationPhotoButton<HeaderAction: View, ViewportOverlay: View>: View 
                 timestamp: timestamp,
                 caption: caption,
                 headerAction: headerAction,
-                viewportOverlay: viewportOverlay)
+                viewportOverlay: viewportOverlay
+            )
+            .vipiPhotoViewerZoomTransition(sourceID: zoomSourceID, in: zoomNamespace)
         }
         .onChange(of: available) { _, allowed in if !allowed { showing = false } }
         .onChange(of: scenePhase) { _, phase in if phase != .active { showing = false } }
@@ -40,6 +46,8 @@ extension ConversationPhotoButton where HeaderAction == EmptyView, ViewportOverl
         senderName: String? = nil,
         timestamp: Date? = nil,
         caption: String? = nil,
+        zoomSourceID: String? = nil,
+        zoomNamespace: Namespace.ID? = nil,
         onDismiss: (() -> Void)? = nil,
         load: @escaping () async throws -> CGImage
     ) {
@@ -47,6 +55,8 @@ extension ConversationPhotoButton where HeaderAction == EmptyView, ViewportOverl
         self.senderName = senderName
         self.timestamp = timestamp
         self.caption = caption
+        self.zoomSourceID = zoomSourceID
+        self.zoomNamespace = zoomNamespace
         self.onDismiss = onDismiss
         self.load = load
         self.headerAction = { EmptyView() }

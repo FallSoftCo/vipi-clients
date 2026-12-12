@@ -227,20 +227,42 @@ struct ImmersionBubble: View {
         }
     }
 
-    var body: some View {
+    private var isBubblePressed: Bool {
+        !embedded && controls.pressedMessageID == messageID
+    }
+
+    private var pressOverlayOpacity: Double {
+        guard isBubblePressed else { return 0 }
+        return outgoingMessage ? 0.08 : 0.06
+    }
+
+    private var styledBubble: some View {
         columnContainer
             .fixedSize(horizontal: false, vertical: true)
             .padding(.horizontal, embedded ? 12 : 15)
             .padding(.top, embedded ? 9 : 12)
             .padding(.bottom, metadata == nil ? 2 : 10)
             .background(embedded ? Color.clear : VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18))
-            .animation(reduceMotion || voiceOver ? nil : .easeOut(duration: 0.22), value: transitionFace)
+            .overlay {
+                if !embedded {
+                    RoundedRectangle(cornerRadius: 18)
+                        .fill(VipiDesign.focus.opacity(pressOverlayOpacity))
+                        .allowsHitTesting(false)
+                }
+            }
+            .animation(reduceMotion || voiceOver ? nil : VipiMotion.inkCrossfade, value: transitionFace)
+    }
+
+    var body: some View {
+        styledBubble
             .onGeometryChange(for: CGRect.self) {
                 $0.frame(in: .global)
             } action: {
                 frame = $0
                 register()
             }
+            .scaleEffect(isBubblePressed && !reduceMotion ? 0.985 : 1.0)
+            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isBubblePressed)
             .onScrollVisibilityChange(threshold: 0.1) { visible in
                 visibleInScroll = visible
                 register()

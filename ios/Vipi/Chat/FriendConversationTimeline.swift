@@ -114,6 +114,7 @@ extension FriendConversationView {
                             outgoing: item.outgoing,
                             highlighted: highlightedMessage == item.id,
                             isActionTarget: isActionTarget,
+                            isPressed: state.chatReading.pressedMessageID == item.id.uuidString,
                             onBubbleFrame: { frame in
                                 state.chatReading.setBubbleFrame(frame, for: item.id.uuidString)
                                 if !isMessageRequest {
@@ -155,7 +156,9 @@ extension FriendConversationView {
                                                 immersion: immersion,
                                                 speech: speech,
                                                 knownLanguage: state.knownLanguage,
-                                                targetLanguage: languageSelection.target
+                                                targetLanguage: languageSelection.target,
+                                                zoomSourceID: "\(item.id.uuidString)-\(photo.id)",
+                                                zoomNamespace: photoZoomNamespace
                                             ) {
                                                 try await chat.viewPhoto(photo, peer: peer)
                                             }

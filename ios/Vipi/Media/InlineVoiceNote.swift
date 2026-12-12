@@ -142,6 +142,13 @@ struct InlineVoiceNote: View {
     let load: @MainActor () async throws -> URL
     @StateObject private var playback = VoiceNotePlayer()
     @Environment(\.scenePhase) private var scenePhase
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
+
+    private var isPlayingActive: Bool {
+        playback.state == .playing && appeared && scenePhase == .active
+    }
+
     private func time(_ seconds: Double) -> String {
         Duration.seconds(Int(max(0, seconds))).formatted(.time(pattern: .minuteSecond))
     }
@@ -156,7 +163,7 @@ struct InlineVoiceNote: View {
     var body: some View {
         let duration = playback.duration > 0 ? playback.duration : Double(manifest.durationMillis ?? 0) / 1000
         VStack(alignment: .leading, spacing: 4) {
-            TimelineView(.periodic(from: .now, by: playback.state == .playing ? 0.2 : 3600)) { _ in
+            TimelineView(.animation(minimumInterval: reduceMotion ? 0.25 : 1.0 / 30.0, paused: !isPlayingActive)) { _ in
                 let elapsed = min(max(0, playback.elapsed), duration)
                 ViewThatFits(in: .horizontal) {
                     HStack(spacing: 8) {
@@ -181,6 +188,7 @@ struct InlineVoiceNote: View {
         .padding(.horizontal, 12)
         .padding(.top, 6)
         .frame(maxWidth: 225, alignment: .leading)
+        .onAppear { appeared = true }
         .onChange(of: available) { _, allowed in if !allowed { playback.clear() } }
         .onChange(of: scenePhase) { _, phase in if phase != .active { playback.yieldPlayback() } }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
@@ -190,7 +198,10 @@ struct InlineVoiceNote: View {
                 playback.yieldPlayback()
             }
         }
-        .onDisappear { playback.clear() }
+        .onDisappear {
+            appeared = false
+            playback.clear()
+        }
     }
     private var playButton: some View {
         Button {
@@ -206,7 +217,8 @@ struct InlineVoiceNote: View {
                 }
             }.frame(width: 44, height: 44).contentShape(Rectangle())
         }
-        .buttonStyle(.plain).accessibilityLabel(Text(action))
+        .buttonStyle(VipiPressStyle())
+        .accessibilityLabel(Text(action))
         .accessibilityIdentifier("voice-note-control-" + manifest.id)
         .disabled(!available || playback.state == .loading)
     }

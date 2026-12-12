@@ -39,8 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -213,6 +216,8 @@ internal fun ConversationPhoto(
     timestampLabel: String? = null,
     caption: String? = null,
     loadThumbnail: (suspend () -> Bitmap?)? = null,
+    motionEnabled: Boolean = defaultMediaMotionEnabled(),
+    motionSpecs: MediaMotionSpecs = MediaMotionSpecs(),
     viewerHeaderAction: @Composable () -> Unit = {},
     viewerOverlay: @Composable (Bitmap, PhotoViewportState) -> Unit = { _, _ -> },
     open: suspend () -> Bitmap,
@@ -256,6 +261,7 @@ internal fun ConversationPhoto(
         }
 
     var showing by remember(enabled) { mutableStateOf(false) }
+    var thumbnailBounds by remember(attachment.id) { mutableStateOf<Rect?>(null) }
     val (loadingPreview, preview) = inlineState
     val ratio =
         chatPhotoAspectRatio(
@@ -271,6 +277,9 @@ internal fun ConversationPhoto(
             .aspectRatio(ratio)
             .clip(photoShape)
             .background(MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.55f))
+            .onGloballyPositioned { coords ->
+                if (coords.isAttached) thumbnailBounds = coords.boundsInWindow()
+            }
             .clickable(
                 enabled = enabled,
                 role = Role.Image,
@@ -317,6 +326,9 @@ internal fun ConversationPhoto(
         timestampLabel = timestampLabel,
         caption = caption,
         open = open,
+        sourceBounds = thumbnailBounds,
+        motionEnabled = motionEnabled,
+        motionSpecs = motionSpecs,
         onLoaded = { refreshRevision++ },
         headerAction = viewerHeaderAction,
         viewportOverlay = viewerOverlay,

@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import VipiCore
 
 @MainActor @Observable final class InlineVoiceComposer {
     enum Phase { case idle, starting, holding, locked, saving, preview, sending }
@@ -9,6 +10,8 @@ import SwiftUI
     private(set) var denied = false
     private(set) var draft: AttachmentManifest?
     private(set) var playing = false
+    private(set) var cancelProgress: Double = 0
+    private(set) var lockProgress: Double = 0
     let recorder: any VoiceCapture
     private var capture: ChosenMedia?
     private var player: AVAudioPlayer?
@@ -26,6 +29,8 @@ import SwiftUI
     init(recorder: any VoiceCapture = VoiceMessageRecorder()) { self.recorder = recorder }
 
     var active: Bool { phase != .idle }
+    var holding: Bool { phase == .holding }
+    var isRecording: Bool { phase == .holding || phase == .locked }
     var reviewing: Bool { phase == .preview || phase == .sending }
     var locked: Bool { phase == .locked || (phase == .starting && wantsLock) }
     var duration: Double { draft?.durationMillis.map { Double($0) / 1000 } ?? recorder.currentTime }
@@ -44,6 +49,8 @@ import SwiftUI
         showHandsFree = false
         wantsLock = lock
         sendWhenReady = false
+        cancelProgress = 0
+        lockProgress = 0
         notice = nil
         denied = false
         phase = .starting
@@ -59,6 +66,7 @@ import SwiftUI
                 case .recording:
                     VoiceAudioHandoff.claim(self) { [weak self] in self?.interruption() }
                     self.phase = self.wantsLock ? .locked : .holding
+                    VipiHaptics.voiceRecordStart()
                 case .permissionReady:
                     self.notice = String(localized: "Microphone ready. Tap or hold to record.")
                     self.phase = .idle
@@ -80,15 +88,24 @@ import SwiftUI
     }
     func move(dx: CGFloat, dy: CGFloat) {
         guard (phase == .starting || phase == .holding), !wantsLock else { return }
-        if dx <= -66, -dx >= -dy {
+        let step = VoiceDragCalibration.evaluate(logicalDx: Double(dx), dy: Double(dy))
+        cancelProgress = step.cancelProgress
+        lockProgress = step.lockProgress
+        if step.shouldCancel {
+            VipiHaptics.voiceDiscard()
             discard()
-        } else if dy <= -54 {
+        } else if step.shouldLock {
             wantsLock = true
+            cancelProgress = 0
+            lockProgress = 1
+            VipiHaptics.voiceLockSnap()
             if phase == .holding { phase = .locked }
         }
     }
     func release(held: TimeInterval) {
         guard !wantsLock else { return }
+        cancelProgress = 0
+        lockProgress = 0
         switch phase {
         case .starting:
             discard()
@@ -105,6 +122,8 @@ import SwiftUI
     }
     func finish(send: Bool = false) {
         guard phase == .holding || phase == .locked else { return }
+        cancelProgress = 0
+        lockProgress = 0
         VoiceAudioHandoff.release(self)
         recorder.stop()
         guard let audio = recorder.take() else {
@@ -119,6 +138,8 @@ import SwiftUI
         if recorder.phase == .review && (phase == .holding || phase == .locked) {
             finish()
         } else if recorder.phase == .failed && (phase == .holding || phase == .locked) {
+            cancelProgress = 0
+            lockProgress = 0
             VoiceAudioHandoff.release(self)
             phase = .idle
             notice = String(localized: "Couldn’t record that message.")
@@ -183,6 +204,8 @@ import SwiftUI
         guard phase != .saving, phase != .sending else { return }
         activation?.cancel()
         activation = nil
+        cancelProgress = 0
+        lockProgress = 0
         stopPlayback()
         recorder.cancel()
         if let draft, let chat, let peer {
@@ -206,6 +229,8 @@ import SwiftUI
             foreground = false
             onCommitted = nil
         }
+        cancelProgress = 0
+        lockProgress = 0
         sendWhenReady = false
         stopPlayback()
         if phase == .holding || phase == .locked {
@@ -329,6 +354,7 @@ struct InlineMicButton: View {
     var showsVisual: Bool = true
     let prepare: () -> Void
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var press: Action?
     enum Action { case record, sendLocked, sendDraft }
     private var action: Action { voice.reviewing ? .sendDraft : voice.locked ? .sendLocked : .record }
@@ -338,11 +364,21 @@ struct InlineMicButton: View {
         case .sendLocked, .sendDraft: String(localized: "Send voice message")
         }
     }
+    private var visualHoldScale: CGFloat {
+        (showsVisual && voice.holding && !reduceMotion) ? 1.32 : 1.0
+    }
     var body: some View {
         ZStack {
             if showsVisual {
+                VoiceRecordingHalo(active: voice.holding)
+                Circle()
+                    .fill(VipiDesign.highlight)
+                    .frame(width: 46, height: 46)
+                    .scaleEffect(visualHoldScale)
                 Image(systemName: action == .record ? "mic.fill" : "arrow.up")
-                    .font(.body.weight(.semibold)).accessibilityHidden(true)
+                    .font(.body.weight(.semibold))
+                    .scaleEffect(visualHoldScale)
+                    .accessibilityHidden(true)
             }
             MicTouchSurface(
                 enabled: enabled && voice.phase != .sending && voice.phase != .saving, label: label,
@@ -350,11 +386,15 @@ struct InlineMicButton: View {
                 began: {
                     press = action
                     if action == .record && !voice.active {
+                        VipiHaptics.prepareVoiceRecordStart()
+                        VipiHaptics.prepareVoiceLockSnap()
+                        VipiHaptics.prepareVoiceDiscard()
                         prepare()
                         voice.begin()
                     }
                 },
-                moved: { dx, dy in if press == .record { voice.move(dx: direction == .rightToLeft ? -dx : dx, dy: dy) }
+                moved: { dx, dy in
+                    if press == .record { voice.move(dx: direction == .rightToLeft ? -dx : dx, dy: dy) }
                 },
                 ended: { held in
                     switch press {
@@ -372,6 +412,7 @@ struct InlineMicButton: View {
                 activated: {
                     switch action {
                     case .record:
+                        VipiHaptics.prepareVoiceRecordStart()
                         prepare()
                         voice.begin(lock: true)
                     case .sendLocked: voice.finish(send: true)
@@ -381,29 +422,32 @@ struct InlineMicButton: View {
         }
         .foregroundStyle(VipiDesign.onHighlight)
         .frame(width: 46, height: 46)
-        .background(showsVisual ? VipiDesign.highlight : .clear, in: Circle())
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: voice.holding)
     }
 }
 struct InlineVoiceStatus: View {
     let voice: InlineVoiceComposer
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var direction
+    @Environment(\.scenePhase) private var scenePhase
+    @State private var appeared = false
+
+    private var timerTicking: Bool {
+        voice.isRecording && appeared && scenePhase == .active
+    }
+
     private var elapsed: some View {
-        TimelineView(.periodic(from: .now, by: 0.16)) { _ in
-            let time = voice.reviewing ? voice.duration : voice.recorder.currentTime
-            HStack(spacing: 8) {
-                if !voice.reviewing, !reduceMotion {
-                    let level = voice.recorder.level
-                    HStack(spacing: 2) {
-                        ForEach(0..<6) { n in
-                            Capsule().fill(Double(n) / 6 < level ? VipiDesign.highlight : VipiDesign.outline)
-                                .frame(width: 3, height: CGFloat(5 + n * 2))
-                        }
-                    }.accessibilityHidden(true)
-                }
+        HStack(spacing: 8) {
+            VoiceLevelVisualizer(isRecording: voice.isRecording && !voice.reviewing) {
+                voice.recorder.level
+            }
+            TimelineView(.animation(minimumInterval: 0.25, paused: !timerTicking)) { _ in
+                let time = voice.reviewing ? voice.duration : voice.recorder.currentTime
                 Text(Duration.seconds(time).formatted(.time(pattern: .minuteSecond)))
-                    .font(.subheadline.monospacedDigit()).accessibilityLabel("Recording duration")
-                    .accessibilityValue(Duration.seconds(time).formatted()).accessibilityIdentifier(
-                        "voice-recording-elapsed")
+                    .font(.subheadline.monospacedDigit())
+                    .accessibilityLabel("Recording duration")
+                    .accessibilityValue(Duration.seconds(time).formatted())
+                    .accessibilityIdentifier("voice-recording-elapsed")
             }
         }
     }
@@ -411,12 +455,14 @@ struct InlineVoiceStatus: View {
         HStack(spacing: 8) {
             if voice.locked || voice.reviewing {
                 Button(role: .destructive) {
+                    VipiHaptics.voiceDiscard()
                     voice.discard()
                 } label: {
                     Image(systemName: "trash").frame(minWidth: 44, minHeight: 44)
                 }
                 .accessibilityLabel("Discard recording").accessibilityIdentifier("voice-discard")
                 .disabled(voice.phase == .sending)
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
             }
             if voice.reviewing {
                 Button {
@@ -440,20 +486,52 @@ struct InlineVoiceStatus: View {
                         .frame(minWidth: 44, minHeight: 44)
                         .background(VipiDesign.subdued, in: Circle())
                 }
+                .buttonStyle(VipiPressStyle())
                 .accessibilityLabel("Stop and review")
                 .accessibilityIdentifier("voice-stop-review")
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.9).combined(with: .opacity))
                 Spacer(minLength: 0)
             }
             if voice.phase == .holding {
+                let cancelShift: CGFloat =
+                    reduceMotion
+                    ? 0
+                    : (direction == .rightToLeft ? 1 : -1) * CGFloat(voice.cancelProgress) * 32
+                let cancelOpacity = max(0.18, 1.0 - voice.cancelProgress * 0.82)
                 ViewThatFits(in: .horizontal) {
                     Label("Slide to cancel", systemImage: "arrow.backward").font(.caption)
                     Image(systemName: "arrow.backward")
-                }.foregroundStyle(VipiDesign.secondary)
+                }
+                .foregroundStyle(voice.cancelProgress > 0.55 ? VipiDesign.destructive : VipiDesign.secondary)
+                .opacity(cancelOpacity)
+                .offset(x: cancelShift)
+
+                let lockLift: CGFloat = reduceMotion ? 0 : -CGFloat(voice.lockProgress) * 22
+                let lockScale: CGFloat = reduceMotion ? 1.0 : 1.0 + CGFloat(voice.lockProgress) * 0.18
                 HStack(spacing: 2) {
                     Image(systemName: "arrow.up")
-                    Image(systemName: "lock")
-                }.font(.caption).foregroundStyle(VipiDesign.secondary).accessibilityLabel("Slide up to lock")
+                        .opacity(max(0.25, 1.0 - voice.lockProgress * 0.75))
+                    Image(systemName: voice.lockProgress > 0.75 ? "lock.fill" : "lock")
+                        .contentTransition(.symbolEffect(.replace))
+                }
+                .font(.caption.weight(voice.lockProgress > 0.5 ? .semibold : .regular))
+                .foregroundStyle(voice.lockProgress > 0.55 ? VipiDesign.highlight : VipiDesign.secondary)
+                .padding(.horizontal, voice.lockProgress > 0.1 ? 6 : 0)
+                .padding(.vertical, voice.lockProgress > 0.1 ? 3 : 0)
+                .background(
+                    VipiDesign.surface.opacity(voice.lockProgress > 0.1 ? 0.92 : 0),
+                    in: Capsule()
+                )
+                .scaleEffect(lockScale)
+                .offset(y: lockLift)
+                .accessibilityLabel("Slide up to lock")
             }
-        }.buttonStyle(.plain).frame(maxWidth: .infinity, alignment: .leading)
+        }
+        .buttonStyle(.plain)
+        .frame(maxWidth: .infinity, alignment: .leading)
+        .onAppear { appeared = true }
+        .onDisappear { appeared = false }
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: voice.locked)
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: voice.reviewing)
     }
 }

@@ -34,6 +34,7 @@ import co.fallsoft.vipi.media.InlineVoicePlayer
 import co.fallsoft.vipi.media.PrivateMediaPlayback
 import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -244,7 +245,8 @@ internal fun FriendConversationRow(
                                                     peer !in chat.peersNeedingRecovery &&
                                                     !chat.needsReauthentication
                                             ) {
-                                                if (attachment.kind == AttachmentKind.VOICE)
+                                                if (attachment.kind == AttachmentKind.VOICE) {
+                                                    val motionEnabled = rememberVipiMotionEnabled()
                                                     InlineVoicePlayer(
                                                         attachment.durationMillis ?: 0L,
                                                         Modifier.padding(
@@ -252,6 +254,7 @@ internal fun FriendConversationRow(
                                                             end = 12.dp,
                                                             top = 4.dp,
                                                         ),
+                                                        motionEnabled = motionEnabled,
                                                     ) {
                                                         val opened =
                                                             chat.openMedia(
@@ -268,7 +271,7 @@ internal fun FriendConversationRow(
                                                             opened.delete()
                                                         }
                                                     }
-                                                else
+                                                } else
                                                     PrivateMediaPlayback(attachment.kind) {
                                                         chat.openMedia(
                                                             peer,
@@ -278,6 +281,7 @@ internal fun FriendConversationRow(
                                                     }
                                             }
                                         } else if (attachment.kind == AttachmentKind.PHOTO) {
+                                            val motionEnabled = rememberVipiMotionEnabled()
                                             val photoCaption =
                                                 if (item.hasPhotoOnlyPlaceholder) null
                                                 else
@@ -318,6 +322,8 @@ internal fun FriendConversationRow(
                                                         photoRepository,
                                                     )
                                                 },
+                                                motionEnabled = motionEnabled,
+                                                motionSpecs = vipiMediaMotionSpecs(motionEnabled),
                                                 viewerHeaderAction = {
                                                     PhotoVisionHeaderToggle(visionState)
                                                 },

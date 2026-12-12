@@ -84,4 +84,125 @@ import XCTest
         )
         XCTAssertEqual(ids, [1, 3])
     }
+
+    func testPhase2MediaVoiceAndImmersionMotionComponentsAndHaptics() {
+        VipiHaptics.prepareVoiceRecordStart()
+        VipiHaptics.voiceRecordStart()
+        VipiHaptics.prepareVoiceLockSnap()
+        VipiHaptics.voiceLockSnap()
+        VipiHaptics.prepareVoiceDiscard()
+        VipiHaptics.voiceDiscard()
+        VipiHaptics.immersionRevealHold()
+        VipiHaptics.scriptSwitchDoubleTap()
+
+        let voice = InlineVoiceComposer()
+        let manifest = AttachmentManifest(
+            version: 1,
+            id: UUID().uuidString.lowercased(),
+            kind: .voice,
+            key: Data(repeating: 1, count: 32),
+            original: MediaPart(
+                blobID: UUID().uuidString.lowercased(),
+                role: "original",
+                plaintextBytes: 128,
+                ciphertextBytes: 156,
+                ciphertextSHA256: String(repeating: "a", count: 64)
+            ),
+            thumbnail: nil,
+            filename: "voice.m4a",
+            contentType: "audio/mp4",
+            width: nil,
+            height: nil,
+            durationMillis: 4500
+        )
+
+        let renderer = UIGraphicsImageRenderer(size: CGSize(width: 64, height: 64))
+        let cgImage = renderer.image { ctx in
+            UIColor.systemTeal.setFill()
+            ctx.fill(CGRect(x: 0, y: 0, width: 64, height: 64))
+        }.cgImage!
+
+        let visionModel = PhotoVisionOverlayModel(
+            attachmentID: "motion-test-photo",
+            immersion: ConversationImmersion(),
+            speech: SpeechPlayback(),
+            knownLanguage: "en",
+            targetLanguage: "es"
+        )
+
+        let host = UIHostingController(
+            rootView: VStack(spacing: 12) {
+                VoiceRecordingHalo(active: true)
+                VoiceLevelVisualizer(isRecording: true) { 0.42 }
+                InlineVoiceStatus(voice: voice)
+                InlineVoiceNote(manifest: manifest, available: true) {
+                    URL(fileURLWithPath: "/dev/null")
+                }
+                ConversationPhotoButton(available: true) { cgImage }
+                PhotoVisionLabelsToggleButton(
+                    labelsVisible: .constant(true),
+                    isAnalyzing: false,
+                    tagCount: 3
+                )
+                PhotoVisionOverlay(
+                    image: cgImage,
+                    viewport: PhotoViewportState(containerSize: CGSize(width: 390, height: 400)),
+                    model: visionModel,
+                    labelsVisible: true
+                )
+                FullScreenPhotoViewer(load: { cgImage })
+            }
+            .padding()
+        )
+        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        host.view.layoutIfNeeded()
+        XCTAssertGreaterThan(host.view.bounds.height, 0)
+    }
+
+    func testChatReadingStatePressTrackingAndRevealEligibility() {
+        let suite = "motion-press-" + UUID().uuidString
+        let defaults = UserDefaults(suiteName: suite)!
+        defer { defaults.removePersistentDomain(forName: suite) }
+
+        let reading = ChatReadingState(defaults: defaults)
+        let identity = ImmersionRequestIdentity(
+            messageID: "msg-1",
+            text: "Hello",
+            source: "en",
+            target: "es",
+            inputLanguage: "en",
+            generation: UUID()
+        )
+        reading.register(
+            .init(
+                identity: identity,
+                frame: CGRect(x: 20, y: 100, width: 240, height: 60),
+                activate: { _ in true },
+                hasAlternateScript: true,
+                visibleTranslation: true
+            )
+        )
+        reading.setQuoteFrame(
+            CGRect(x: 24, y: 104, width: 200, height: 24),
+            for: "msg-1",
+            onTap: {}
+        )
+
+        XCTAssertNil(reading.pressableMessageID(at: CGPoint(x: 40, y: 112)))
+        XCTAssertEqual(reading.pressableMessageID(at: CGPoint(x: 40, y: 145)), "msg-1")
+        XCTAssertTrue(reading.canRevealOnHold(at: CGPoint(x: 40, y: 145)))
+        XCTAssertTrue(reading.rowSupportsScriptSwitch(at: CGPoint(x: 40, y: 145)))
+
+        reading.setPressedMessage("msg-1")
+        XCTAssertEqual(reading.pressedMessageID, "msg-1")
+        reading.hold(at: CGPoint(x: 40, y: 145))
+        XCTAssertNil(reading.pressedMessageID)
+        XCTAssertFalse(reading.canRevealOnHold(at: CGPoint(x: 40, y: 145)))
+        reading.releaseHold()
+        XCTAssertNil(reading.pressedMessageID)
+
+        reading.setPressedMessage("msg-1")
+        reading.cancelInteractions()
+        XCTAssertNil(reading.pressedMessageID)
+    }
 }

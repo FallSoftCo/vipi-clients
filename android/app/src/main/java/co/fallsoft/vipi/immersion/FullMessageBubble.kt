@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.immersion
 
-import android.animation.ValueAnimator
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
@@ -52,6 +51,8 @@ import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.MessageSpeech
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
 import kotlin.math.abs
 
@@ -130,13 +131,16 @@ internal fun FullMessageBubble(
     val deep =
         value?.takeIf { it.mode == ImmersionMode.FULL_MESSAGES }
             ?: prepared[ImmersionMode.FULL_MESSAGES]
+    val motionEnabled = rememberVipiMotionEnabled()
     val paired = shallow != null && deep != null
-    val animateMode = paired && ValueAnimator.areAnimatorsEnabled()
+    val animateMode = paired && motionEnabled
     val targetDepth = if (targetMode == ImmersionMode.FULL_MESSAGES) 1f else 0f
     val depth =
         animateFloatAsState(
             targetDepth,
-            animationSpec = if (animateMode) tween(240, easing = LinearEasing) else snap(),
+            animationSpec =
+                if (animateMode) tween(VipiMotion.INK_CROSSFADE_MS, easing = LinearEasing)
+                else snap(),
             label = "Immersion paragraph",
         )
     val showDeep by remember { derivedStateOf { depth.value >= .5f } }
@@ -198,11 +202,37 @@ internal fun FullMessageBubble(
         onDispose { translation.release(id, text) }
     }
     DisposableEffect(gestures, id) { onDispose { gestures.remove(id) } }
+    val isPressed =
+        gestures.pressedMessageId == id &&
+            !gestures.held &&
+            gestures.actions.active != id &&
+            gestures.actions.overlay?.id != id
+    val pressScale by
+        animateFloatAsState(
+            targetValue = if (isPressed && motionEnabled) 0.985f else 1f,
+            animationSpec = VipiMotion.snappySpec(motionEnabled),
+            label = "Immersion press scale",
+        )
+    val pressTintAlpha by
+        animateFloatAsState(
+            targetValue = if (isPressed) 0.06f else 0f,
+            animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
+            label = "Immersion press tint",
+        )
     Column(
         Modifier.widthIn(max = 520.dp)
             .onGloballyPositioned { gestures.register(id, it.boundsInWindow()) { play() } }
+            .graphicsLayer {
+                if (pressScale != 1f) {
+                    scaleX = pressScale
+                    scaleY = pressScale
+                }
+            }
             .drawWithContent {
                 drawContent()
+                if (pressTintAlpha > 0.001f) {
+                    drawRect(palette.ink.copy(alpha = pressTintAlpha))
+                }
                 if (speech.activeMessage == id || audio.manualMessage == id)
                     drawLine(
                         activityColor,
@@ -221,12 +251,32 @@ internal fun FullMessageBubble(
     ) {
         val showingMeaning = gestures.meaning || previewOriginal
         val showingScript = gestures.nativeScript
+        val animateMeaning = motionEnabled && face != null && !previewOriginal
+        val meaningDepth by
+            animateFloatAsState(
+                targetValue = if (showingMeaning) 1f else 0f,
+                animationSpec =
+                    if (animateMeaning) tween(VipiMotion.INK_CROSSFADE_MS, easing = LinearEasing)
+                    else snap(),
+                label = "Immersion meaning",
+            )
+        val animateScript = motionEnabled && alternateReading
+        val scriptDepth by
+            animateFloatAsState(
+                targetValue = if (showingScript) 1f else 0f,
+                animationSpec =
+                    if (animateScript) tween(VipiMotion.INK_CROSSFADE_MS, easing = LinearEasing)
+                    else snap(),
+                label = "Immersion script",
+            )
+        val shownMeaning = if (animateMeaning) meaningDepth >= 0.5f else showingMeaning
+        val shownScript = if (animateScript) scriptDepth >= 0.5f else showingScript
         val displayed =
             when {
                 face == null -> text
                 previewOriginal -> text
-                gestures.meaning -> face.meaningText
-                showingScript -> face.practiceText
+                shownMeaning -> face.meaningText
+                shownScript -> face.practiceText
                 else -> face.practiceReading ?: face.practiceText
             }
         val faces =
@@ -254,15 +304,20 @@ internal fun FullMessageBubble(
                     }
                     .animateContentSize(animationSpec = if (animateMode) tween(100) else snap())
                     .graphicsLayer {
-                        alpha =
+                        val modeDip =
                             if (animateMode && !showingMeaning)
                                 .72f + .28f * abs(2f * depth.value - 1f)
                             else 1f
+                        val meaningDip =
+                            if (animateMeaning) .64f + .36f * abs(2f * meaningDepth - 1f) else 1f
+                        val scriptDip =
+                            if (animateScript) .68f + .32f * abs(2f * scriptDepth - 1f) else 1f
+                        alpha = minOf(modeDip, meaningDip, scriptDip)
                     },
             update = { view ->
                 view.play = play.takeIf { canPlayFace }
                 view.fullMode = (face?.mode ?: translation.mode) == ImmersionMode.FULL_MESSAGES
-                view.showingNativeScript = showingScript
+                view.showingNativeScript = shownScript
                 view.readingUnavailable = showReadingFailure
                 view.playing = speech.activeMessage == id || audio.manualMessage == id
                 view.reveal = { gestures.showOriginal(byTouch = false) }
@@ -273,22 +328,22 @@ internal fun FullMessageBubble(
                 view.script = if (alternateReading) ({ gestures.toggleScript() }) else null
                 view.switchLanguage = if (!alternateReading) switchLanguage else null
                 val highlights =
-                    if (showingMeaning) emptyList()
+                    if (shownMeaning) emptyList()
                     else
                         face
                             ?.words
                             ?.let {
                                 WordReplacement.ranges(
                                     it,
-                                    reading = !showingScript && face.practiceReading != null,
+                                    reading = !shownScript && face.practiceReading != null,
                                 )
                             }
                             .orEmpty()
                 val word =
-                    if (!showingMeaning && speech.activeMessage == id && audio.speakingFace == face)
+                    if (!shownMeaning && speech.activeMessage == id && audio.speakingFace == face)
                         speech.playingWord
                     else null
-                val spoken = if (showingScript || !alternateReading) word?.script else word?.reading
+                val spoken = if (shownScript || !alternateReading) word?.script else word?.reading
                 view.bind(
                     displayed,
                     text,

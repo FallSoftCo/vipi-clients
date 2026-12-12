@@ -16,6 +16,8 @@ struct ImmersionPhotoButton: View {
     let speech: SpeechPlayback
     let knownLanguage: String
     let targetLanguage: String
+    var zoomSourceID: String? = nil
+    var zoomNamespace: Namespace.ID? = nil
     let load: () async throws -> CGImage
 
     @AppStorage("vipi.photoVision.labelsVisible") private var labelsVisible = true
@@ -27,6 +29,8 @@ struct ImmersionPhotoButton: View {
             senderName: senderName,
             timestamp: timestamp,
             caption: caption,
+            zoomSourceID: zoomSourceID,
+            zoomNamespace: zoomNamespace,
             onDismiss: {
                 model?.teardown()
                 model = nil
@@ -58,10 +62,15 @@ struct PhotoVisionLabelsToggleButton: View {
     @Binding var labelsVisible: Bool
     let isAnalyzing: Bool
     let tagCount: Int
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     var body: some View {
         Button {
-            withAnimation(.easeInOut(duration: 0.2)) {
+            withVipiAnimation(
+                VipiMotion.inkCrossfade,
+                reduceMotion: reduceMotion,
+                reduced: VipiMotion.reducedFade
+            ) {
                 labelsVisible.toggle()
             }
         } label: {
@@ -102,7 +111,7 @@ struct PhotoVisionLabelsToggleButton: View {
                     labelsVisible ? PhotoVisionStyle.warmAccent.opacity(0.55) : PhotoVisionStyle.pillBorder,
                     lineWidth: labelsVisible ? 1.1 : 0.75))
         }
-        .buttonStyle(.plain)
+        .buttonStyle(VipiPressStyle())
         .fixedSize(horizontal: true, vertical: false)
         .layoutPriority(1)
         .accessibilityLabel("Photo labels")
@@ -164,6 +173,7 @@ struct PhotoVisionOverlay: View {
     let model: PhotoVisionOverlayModel
     let labelsVisible: Bool
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var measuredPillSizes: [String: CGSize] = [:]
 
     private var imageSize: PhotoVisionSize {
@@ -230,6 +240,7 @@ struct PhotoVisionOverlay: View {
     var body: some View {
         let resolvedPlacements = placements
         let placementByID = Dictionary(uniqueKeysWithValues: resolvedPlacements.map { ($0.id, $0) })
+        let tagIndexByID = Dictionary(uniqueKeysWithValues: model.tags.enumerated().map { ($1.id, $0) })
 
         ZStack {
             if labelsVisible, let focused = highlightedTag, !focused.id.hasPrefix("av-scene-") {
@@ -245,12 +256,14 @@ struct PhotoVisionOverlay: View {
                         PhotoTagLeaderView(
                             anchor: placement.anchor,
                             pillCenter: placement.pillCenter,
-                            pillRect: placement.pillRect)
+                            pillRect: placement.pillRect,
+                            staggerIndex: tagIndexByID[placement.id] ?? 0
+                        )
                     }
                 }
 
                 Group {
-                    ForEach(model.tags) { tag in
+                    ForEach(Array(model.tags.enumerated()), id: \.element.id) { index, tag in
                         if let placement = placementByID[tag.id], placement.isVisibleInViewport {
                             let resolved = model.resolved(for: tag)
                             let showingReading = model.romanizedTagIDs.contains(tag.id)
@@ -262,6 +275,7 @@ struct PhotoVisionOverlay: View {
                                 showingReading: showingReading,
                                 isActive: active,
                                 isSpeaking: speaking,
+                                staggerIndex: index,
                                 onMeasureVisualSize: { newSize in
                                     if measuredPillSizes[tag.id] != newSize {
                                         measuredPillSizes[tag.id] = newSize
@@ -272,11 +286,11 @@ struct PhotoVisionOverlay: View {
                                     model.handleTap(tag)
                                 },
                                 onDoubleTap: {
-                                    UIImpactFeedbackGenerator(style: .soft).impactOccurred()
+                                    VipiHaptics.scriptSwitchDoubleTap()
                                     model.handleDoubleTap(tag)
                                 },
                                 onPeekChanged: { peeking in
-                                    if peeking { UIImpactFeedbackGenerator(style: .medium).impactOccurred() }
+                                    if peeking { VipiHaptics.immersionRevealHold() }
                                     model.setPeeking(tag, active: peeking)
                                 },
                                 onToggleAccessiblePeek: {
@@ -299,19 +313,24 @@ struct PhotoVisionOverlay: View {
                         pillPlacement: placement,
                         safeBounds: safeBounds
                     )
-                    .transition(.opacity.combined(with: .scale(scale: 0.96)))
+                    .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.94)))
                 }
             }
         }
         .frame(maxWidth: .infinity, maxHeight: .infinity)
-        .opacity(abs(viewport.dismissDragY) > 12 ? 0.35 : 1.0)
+        .opacity(abs(viewport.dismissDragY) > 12 ? 0.25 : 1.0)
         .onChange(of: viewport.isInteracting) { _, interacting in
             if interacting { model.peekingTagID = nil }
         }
-        .animation(.easeOut(duration: 0.16), value: model.activeTagID)
-        .animation(.easeOut(duration: 0.16), value: model.peekingTagID)
-        .animation(.easeInOut(duration: 0.2), value: labelsVisible)
-        .animation(.easeInOut(duration: 0.2), value: viewport.chromeVisible)
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: model.activeTagID)
+        .animation(
+            reduceMotion
+                ? VipiMotion.reducedFade
+                : (model.peekingTagID != nil ? VipiMotion.snappy : VipiMotion.exitFast),
+            value: model.peekingTagID
+        )
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: labelsVisible)
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: viewport.chromeVisible)
     }
 }
 
@@ -344,6 +363,10 @@ private struct PhotoTagLeaderView: View {
     let anchor: PhotoVisionPoint
     let pillCenter: PhotoVisionPoint
     let pillRect: PhotoVisionRect
+    let staggerIndex: Int
+
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @State private var appeared = false
 
     /// Terminates the leader line cleanly at the outer edge of the pill capsule so it never
     /// bleeds through the translucent pill fill.
@@ -388,8 +411,24 @@ private struct PhotoTagLeaderView: View {
                 .overlay(Circle().strokeBorder(Color.black.opacity(0.55), lineWidth: 1))
                 .position(x: CGFloat(anchor.x), y: CGFloat(anchor.y))
         }
+        .opacity(appeared ? 1 : 0)
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+        .task(id: staggerIndex) {
+            if reduceMotion {
+                withAnimation(VipiMotion.reducedFade) { appeared = true }
+                return
+            }
+            appeared = false
+            let delay = PhotoVisionPinStagger.delaySeconds(forIndex: staggerIndex, reduceMotion: false)
+            if delay > 0 {
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            }
+            guard !Task.isCancelled else { return }
+            withAnimation(VipiMotion.snappy) {
+                appeared = true
+            }
+        }
     }
 }
 
@@ -398,14 +437,17 @@ private struct PhotoTagPillView: View {
     let showingReading: Bool
     let isActive: Bool
     let isSpeaking: Bool
+    let staggerIndex: Int
     let onMeasureVisualSize: (CGSize) -> Void
     let onTap: () -> Void
     let onDoubleTap: () -> Void
     let onPeekChanged: (Bool) -> Void
     let onToggleAccessiblePeek: () -> Void
 
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @GestureState private var isHolding = false
     @State private var lastHoldEndedAt: Date = .distantPast
+    @State private var bloomed = false
 
     private var labelText: String {
         resolved.displayedText(showingReading: showingReading)
@@ -426,11 +468,14 @@ private struct PhotoTagPillView: View {
     }
 
     var body: some View {
+        let bloomScale: CGFloat = (bloomed || reduceMotion) ? 1.0 : 0.86
+        let holdScale: CGFloat = (isHolding && !reduceMotion) ? 1.05 : 1.0
         HStack(spacing: 5) {
             if isSpeaking {
                 Image(systemName: "speaker.wave.2.fill")
                     .font(.caption2.weight(.semibold))
                     .foregroundStyle(PhotoVisionStyle.warmAccent)
+                    .symbolEffect(.variableColor.iterative, isActive: isSpeaking && !reduceMotion)
             } else if resolved.tag.kind == .text {
                 Image(systemName: "textformat")
                     .font(.caption2.weight(.semibold))
@@ -457,8 +502,9 @@ private struct PhotoTagPillView: View {
         } action: {
             onMeasureVisualSize($0)
         }
-        .scaleEffect(isHolding ? 1.05 : 1.0)
-        .animation(.easeOut(duration: 0.14), value: isHolding)
+        .scaleEffect(bloomScale * holdScale)
+        .opacity(bloomed ? 1.0 : 0.0)
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isHolding)
         .frame(minWidth: 44, minHeight: 44)
         .contentShape(Rectangle())
         .modifier(
@@ -472,6 +518,23 @@ private struct PhotoTagPillView: View {
         .onChange(of: isHolding) { old, holding in
             if old && !holding { lastHoldEndedAt = Date() }
             onPeekChanged(holding)
+        }
+        .task(id: resolved.tag.id) {
+            if reduceMotion {
+                withAnimation(VipiMotion.reducedFade) {
+                    bloomed = true
+                }
+                return
+            }
+            bloomed = false
+            let delay = PhotoVisionPinStagger.delaySeconds(forIndex: staggerIndex, reduceMotion: false)
+            if delay > 0 {
+                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
+            }
+            guard !Task.isCancelled else { return }
+            withAnimation(VipiMotion.snappy) {
+                bloomed = true
+            }
         }
         .accessibilityElement(children: .ignore)
         .accessibilityAddTraits(.isButton)

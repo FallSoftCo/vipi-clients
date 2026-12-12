@@ -1,16 +1,13 @@
 package co.fallsoft.vipi.media
 
 import android.Manifest
-import android.content.Context
 import android.content.pm.PackageManager
-import android.media.AudioManager
-import android.media.AudioRecordingConfiguration
-import android.media.MediaRecorder
 import android.os.SystemClock
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.Canvas
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.focusable
 import androidx.compose.foundation.gestures.awaitEachGesture
@@ -26,13 +23,12 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.key.*
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
@@ -45,25 +41,15 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
-import java.io.File
 import java.util.UUID
-import kotlin.math.log10
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
-
-internal fun captureFile(context: Context, account: UUID, suffix: String): File {
-    val dir =
-        File(context.cacheDir, "media-capture/$account").apply { check(isDirectory || mkdirs()) }
-    dir.listFiles()
-        ?.filter { System.currentTimeMillis() - it.lastModified() > 86_400_000 }
-        ?.forEach { it.delete() }
-    return File.createTempFile("capture-", suffix, dir)
-}
 
 private enum class RecordingPhase {
     IDLE,
@@ -75,113 +61,6 @@ private enum class RecordingPhase {
     SENDING,
 }
 
-private class MicCapture(private val context: Context, private val account: UUID) {
-    private var recorder: MediaRecorder? = null
-    private var file: File? = null
-    private var recordingCallback: AudioManager.AudioRecordingCallback? = null
-    var startedAt = 0L
-        private set
-
-    fun start(onLimit: () -> Unit, onFailure: () -> Unit) {
-        check(recorder == null && file == null)
-        try {
-            val path = captureFile(context, account, ".m4a")
-            file = path
-            @Suppress("DEPRECATION")
-            val active =
-                if (android.os.Build.VERSION.SDK_INT >= 31) MediaRecorder(context)
-                else MediaRecorder()
-            recorder = active
-            active.setAudioSource(MediaRecorder.AudioSource.MIC)
-            active.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
-            active.setAudioEncoder(MediaRecorder.AudioEncoder.AAC)
-            active.setAudioEncodingBitRate(64_000)
-            active.setAudioSamplingRate(44100)
-            active.setMaxDuration(179_000)
-            active.setOutputFile(path.path)
-            active.setOnInfoListener { source, what, _ ->
-                if (
-                    source === recorder &&
-                        what == MediaRecorder.MEDIA_RECORDER_INFO_MAX_DURATION_REACHED
-                )
-                    onLimit()
-            }
-            active.setOnErrorListener { source, _, _ -> if (source === recorder) onFailure() }
-            val monitor =
-                object : AudioManager.AudioRecordingCallback() {
-                    override fun onRecordingConfigChanged(
-                        configs: MutableList<AudioRecordingConfiguration>?
-                    ) {
-                        if (
-                            recorder === active &&
-                                active.activeRecordingConfiguration?.isClientSilenced == true
-                        )
-                            onFailure()
-                    }
-                }
-            active.registerAudioRecordingCallback(context.mainExecutor, monitor)
-            recordingCallback = monitor
-            active.prepare()
-            active.start()
-            startedAt = SystemClock.elapsedRealtime()
-        } catch (failure: Exception) {
-            finish(false)
-            throw failure
-        }
-    }
-
-    fun amplitude(): Float {
-        val amplitude = runCatching { recorder?.maxAmplitude ?: 0 }.getOrDefault(0)
-        return ((20.0 * log10(maxOf(1, amplitude) / 32767.0) + 60.0) / 60.0)
-            .coerceIn(0.0, 1.0)
-            .toFloat()
-    }
-
-    fun finish(keep: Boolean): File? {
-        val path = file
-        val active = recorder
-        recorder = null
-        recordingCallback?.let { active?.unregisterAudioRecordingCallback(it) }
-        recordingCallback = null
-        file = null
-        val stopped =
-            active != null &&
-                try {
-                    active.stop()
-                    true
-                } catch (_: RuntimeException) {
-                    false
-                } finally {
-                    active.release()
-                }
-        if (stopped && keep && path != null && path.length() > 0) return path
-        path?.delete()
-        return null
-    }
-}
-
-@Composable
-private fun VoiceLevels(levels: List<Float>, modifier: Modifier = Modifier) {
-    val ink = MaterialTheme.colorScheme.primary
-    Canvas(modifier.height(28.dp)) {
-        val count = 28
-        val step = size.width / count
-        val width = minOf(3.dp.toPx(), step * .55f)
-        repeat(count) { i ->
-            val value = levels.getOrNull(i - count + levels.size) ?: 0f
-            val half = maxOf(1.dp.toPx(), value * size.height * .44f)
-            val x = step * (i + .5f)
-            drawLine(
-                ink,
-                Offset(x, size.height / 2 - half),
-                Offset(x, size.height / 2 + half),
-                width,
-                StrokeCap.Round,
-            )
-        }
-    }
-}
-
 @Composable
 internal fun VoiceComposer(
     drafts: VoiceDrafts,
@@ -191,9 +70,12 @@ internal fun VoiceComposer(
     send: suspend (AttachmentManifest, () -> Unit) -> Unit,
     onActive: (Boolean) -> Unit,
     onError: (Exception) -> Unit,
+    motionEnabled: Boolean = defaultMediaMotionEnabled(),
+    motionSpecs: MediaMotionSpecs = MediaMotionSpecs(),
+    haptics: VoiceRecorderHaptics = remember { VoiceRecorderHaptics() },
 ) {
     val context = LocalContext.current
-    val haptic = LocalHapticFeedback.current
+    val density = LocalDensity.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val view = LocalView.current
     val scope = rememberCoroutineScope()
@@ -217,8 +99,14 @@ internal fun VoiceComposer(
     var gestureGeneration by remember { mutableIntStateOf(0) }
     var duration by remember { mutableLongStateOf(clip?.durationMillis ?: 0L) }
     var sending by remember { mutableStateOf<Job?>(null) }
-    val levels = remember { mutableStateListOf<Float>() }
+    val waveform = remember { VoiceWaveformBuffer() }
+    var dragHorizontalPx by remember { mutableFloatStateOf(0f) }
+    var dragUpwardPx by remember { mutableFloatStateOf(0f) }
     fun show(next: RecordingPhase) {
+        if (next != RecordingPhase.HELD) {
+            dragHorizontalPx = 0f
+            dragUpwardPx = 0f
+        }
         phase = next
         activeChanged(next != RecordingPhase.IDLE)
     }
@@ -240,6 +128,9 @@ internal fun VoiceComposer(
     }
     fun discard() {
         if (phase == RecordingPhase.SAVING) return
+        if (phase in setOf(RecordingPhase.HELD, RecordingPhase.LOCKED, RecordingPhase.PREVIEW)) {
+            haptics.onDiscard(view)
+        }
         gestureGeneration++
         sending?.cancel()
         sending = null
@@ -247,7 +138,7 @@ internal fun VoiceComposer(
         try {
             clip?.let { drafts.discard(peer, it) }
             clip = null
-            levels.clear()
+            waveform.clear()
             show(RecordingPhase.IDLE)
         } catch (error: Exception) {
             report(error)
@@ -358,8 +249,8 @@ internal fun VoiceComposer(
                 },
             )
             duration = 0
-            levels.clear()
-            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            waveform.clear()
+            haptics.onRecordStart(view)
             show(if (locked) RecordingPhase.LOCKED else RecordingPhase.HELD)
         } catch (_: Exception) {
             discard()
@@ -394,15 +285,36 @@ internal fun VoiceComposer(
         interrupt()
     }
     val live = phase == RecordingPhase.HELD || phase == RecordingPhase.LOCKED
-    LaunchedEffect(live) {
-        while (live) {
+    LaunchedEffect(live, motionEnabled) {
+        if (!live) return@LaunchedEffect
+        var tick = 0
+        while (isActive) {
             duration = SystemClock.elapsedRealtime() - mic.startedAt
-            if (levels.size == 28) levels.removeAt(0)
-            levels.add(mic.amplitude())
-            delay(100)
+            val amplitude = mic.amplitude()
+            if (tick % 3 == 0) {
+                waveform.pushSample(amplitude, motionEnabled)
+            } else {
+                waveform.refineLatest(amplitude)
+            }
+            waveform.stepSmoothing(motionEnabled)
+            tick++
+            delay(32)
         }
     }
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
+    val cancelThresholdPx = with(density) { VOICE_CANCEL_THRESHOLD_DP.dp.toPx() }
+    val lockThresholdPx = with(density) { VOICE_LOCK_THRESHOLD_DP.dp.toPx() }
+    val gestureProgress =
+        if (phase == RecordingPhase.HELD) {
+            computeVoiceGestureProgress(
+                horizontalPx = dragHorizontalPx,
+                upwardPx = dragUpwardPx,
+                cancelThresholdPx = cancelThresholdPx,
+                lockThresholdPx = lockThresholdPx,
+            )
+        } else {
+            VoiceGestureProgress(0f, 0f, shouldCancel = false, shouldLock = false)
+        }
     val anchor =
         when (phase) {
             RecordingPhase.LOCKED,
@@ -427,10 +339,24 @@ internal fun VoiceComposer(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (phase != RecordingPhase.IDLE) {
+            val trashScale = 1f + 0.18f * gestureProgress.cancelProgress
+            val trashTint by
+                animateColorAsState(
+                    targetValue =
+                        if (gestureProgress.cancelProgress >= 0.6f) MaterialTheme.colorScheme.error
+                        else LocalContentColor.current,
+                    animationSpec = motionSpecs.resolveFadeColor(motionEnabled),
+                    label = "VoiceTrashTint",
+                )
             IconButton(
                 onClick = ::discard,
                 enabled = phase != RecordingPhase.SAVING,
-                modifier = Modifier.testTag("voice-discard"),
+                modifier =
+                    Modifier.graphicsLayer {
+                            scaleX = trashScale
+                            scaleY = trashScale
+                        }
+                        .testTag("voice-discard"),
             ) {
                 Icon(
                     if (phase == RecordingPhase.TIP) Icons.Outlined.Close
@@ -439,6 +365,7 @@ internal fun VoiceComposer(
                         if (phase == RecordingPhase.TIP) R.string.photo_close
                         else R.string.voice_discard
                     ),
+                    tint = trashTint,
                 )
             }
             Column(modifier = Modifier.weight(1f).padding(horizontal = 4.dp)) {
@@ -457,15 +384,45 @@ internal fun VoiceComposer(
                                 tint = MaterialTheme.colorScheme.error,
                             )
                             Text(clock, style = MaterialTheme.typography.labelLarge)
-                            VoiceLevels(levels, Modifier.weight(1f))
+                            VoiceLevels(waveform.displayed, Modifier.weight(1f))
                         }
-                        Text(
-                            stringResource(
-                                if (phase == RecordingPhase.LOCKED) R.string.voice_locked
-                                else R.string.voice_gestures
-                            ),
-                            style = MaterialTheme.typography.labelSmall,
-                        )
+                        val cancelShiftPx = with(density) { 20.dp.toPx() }
+                        Row(
+                            modifier =
+                                if (phase == RecordingPhase.HELD) {
+                                    Modifier.graphicsLayer {
+                                        translationX =
+                                            (if (rtl) 1 else -1) *
+                                                gestureProgress.cancelProgress *
+                                                cancelShiftPx
+                                        alpha =
+                                            (1f - gestureProgress.cancelProgress * 0.85f).coerceIn(
+                                                0.15f,
+                                                1f,
+                                            )
+                                    }
+                                } else Modifier,
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            if (phase == RecordingPhase.HELD) {
+                                Icon(
+                                    Icons.Outlined.ChevronLeft,
+                                    contentDescription = null,
+                                    modifier =
+                                        Modifier.size(14.dp).graphicsLayer {
+                                            if (rtl) scaleX = -1f
+                                        },
+                                )
+                            }
+                            Text(
+                                stringResource(
+                                    if (phase == RecordingPhase.LOCKED) R.string.voice_locked
+                                    else R.string.voice_gestures
+                                ),
+                                style = MaterialTheme.typography.labelSmall,
+                            )
+                        }
                     }
                     RecordingPhase.TIP ->
                         Text(
@@ -474,7 +431,11 @@ internal fun VoiceComposer(
                         )
                     RecordingPhase.PREVIEW ->
                         clip?.let { item ->
-                            key(item.id) { InlineVoicePlayer(duration) { drafts.open(item) } }
+                            key(item.id) {
+                                InlineVoicePlayer(duration, motionEnabled = motionEnabled) {
+                                    drafts.open(item)
+                                }
+                            }
                         }
                     RecordingPhase.SAVING ->
                         CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
@@ -504,10 +465,30 @@ internal fun VoiceComposer(
         val iconColor =
             if (sendAction) MaterialTheme.colorScheme.onPrimary
             else MaterialTheme.colorScheme.onSecondaryContainer
+        val orbScale by
+            animateFloatAsState(
+                targetValue = if (phase == RecordingPhase.HELD) VOICE_HOLD_ORB_SCALE else 1f,
+                animationSpec = motionSpecs.resolveSnappy(motionEnabled),
+                label = "VoiceOrbHoldScale",
+            )
+        val haloSample =
+            rememberVoiceHaloSample(
+                active = phase == RecordingPhase.HELD,
+                motionEnabled = motionEnabled,
+            )
+        val haloColor = MaterialTheme.colorScheme.primary
+        val orbMaxShiftX = with(density) { 18.dp.toPx() }
+        val orbMaxShiftY = with(density) { 10.dp.toPx() }
+        val orbShiftX =
+            if (phase == RecordingPhase.HELD) {
+                (if (rtl) 1 else -1) * gestureProgress.cancelProgress * orbMaxShiftX
+            } else 0f
+        val orbShiftY =
+            if (phase == RecordingPhase.HELD) {
+                -gestureProgress.lockProgress * orbMaxShiftY
+            } else 0f
         Box(
             Modifier.size(48.dp)
-                .clip(CircleShape)
-                .background(activeColor)
                 .testTag("voice-action")
                 .semantics {
                     role = Role.Button
@@ -559,13 +540,22 @@ internal fun VoiceComposer(
                                 val horizontal =
                                     (change.position.x - down.position.x) * (if (rtl) -1 else 1)
                                 val upward = down.position.y - change.position.y
+                                dragHorizontalPx = horizontal
+                                dragUpwardPx = upward
                                 change.consume()
-                                if (horizontal <= -64.dp.toPx() && -horizontal >= upward) {
+                                val progress =
+                                    computeVoiceGestureProgress(
+                                        horizontalPx = horizontal,
+                                        upwardPx = upward,
+                                        cancelThresholdPx = cancelThresholdPx,
+                                        lockThresholdPx = lockThresholdPx,
+                                    )
+                                if (progress.shouldCancel) {
                                     discard()
                                     break
                                 }
-                                if (phase == RecordingPhase.HELD && upward >= 56.dp.toPx()) {
-                                    haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                if (phase == RecordingPhase.HELD && progress.shouldLock) {
+                                    haptics.onLockSnap(view)
                                     show(RecordingPhase.LOCKED)
                                     break
                                 }
@@ -577,25 +567,54 @@ internal fun VoiceComposer(
                             }
                         } finally {
                             view.removeCallbacks(startRecording)
+                            dragHorizontalPx = 0f
+                            dragUpwardPx = 0f
                             if (phase == RecordingPhase.HELD) interrupt()
                         }
                     }
                 },
             contentAlignment = Alignment.Center,
         ) {
-            if (phase == RecordingPhase.SENDING)
-                CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-            else
-                Icon(
-                    when (phase) {
-                        RecordingPhase.LOCKED,
-                        RecordingPhase.PREVIEW -> Icons.AutoMirrored.Outlined.Send
-                        RecordingPhase.TIP -> Icons.Outlined.Lock
-                        else -> Icons.Outlined.Mic
-                    },
-                    null,
-                    tint = iconColor,
-                )
+            VoiceRisingLockBadge(
+                visible = phase == RecordingPhase.HELD,
+                lockProgress = gestureProgress.lockProgress,
+                motionEnabled = motionEnabled,
+                motionSpecs = motionSpecs,
+            )
+            Box(
+                Modifier.matchParentSize()
+                    .graphicsLayer {
+                        translationX = orbShiftX
+                        translationY = orbShiftY
+                        scaleX = orbScale
+                        scaleY = orbScale
+                    }
+                    .drawBehind {
+                        if (haloSample.alpha > 0f) {
+                            drawCircle(
+                                color = haloColor.copy(alpha = haloSample.alpha),
+                                radius = (size.minDimension / 2f) * haloSample.scale,
+                            )
+                        }
+                    }
+                    .clip(CircleShape)
+                    .background(activeColor),
+                contentAlignment = Alignment.Center,
+            ) {
+                if (phase == RecordingPhase.SENDING)
+                    CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                else
+                    Icon(
+                        when (phase) {
+                            RecordingPhase.LOCKED,
+                            RecordingPhase.PREVIEW -> Icons.AutoMirrored.Outlined.Send
+                            RecordingPhase.TIP -> Icons.Outlined.Lock
+                            else -> Icons.Outlined.Mic
+                        },
+                        null,
+                        tint = iconColor,
+                    )
+            }
         }
     }
 }

@@ -26,6 +26,7 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
     @ViewBuilder var viewportOverlay: (CGImage, PhotoViewportState) -> ViewportOverlay
 
     @Environment(\.dismiss) private var dismiss
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var attempt = 0
     @State private var phase = Phase.loading
     @State private var viewport = PhotoViewportState()
@@ -39,14 +40,31 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
         case loading, opened(CGImage), unavailable, tooLarge, failed
     }
 
+    private var phaseTransitionKey: Int {
+        switch phase {
+        case .loading: 0
+        case .opened: 1
+        case .unavailable: 2
+        case .tooLarge: 3
+        case .failed: 4
+        }
+    }
+
     private var trimmedCaption: String? {
         guard let raw = caption?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else { return nil }
         return raw
     }
 
+    private var dismissMetrics: PhotoViewerDismissMath.DragMetrics {
+        PhotoViewerDismissMath.dragMetrics(dragY: Double(viewport.dismissDragY))
+    }
+
     private var backdropOpacity: Double {
-        let progress = min(abs(viewport.dismissDragY) / 280.0, 1.0)
-        return max(0.22, 1.0 - progress * 0.78)
+        dismissMetrics.scrimOpacity
+    }
+
+    private var dismissScale: CGFloat {
+        (reduceMotion || viewport.scale > 1.05) ? 1.0 : CGFloat(dismissMetrics.scale)
     }
 
     private var showChrome: Bool {
@@ -82,77 +100,102 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
             do {
                 let image = try await load()
                 try Task.checkCancellation()
-                phase = .opened(image)
+                withVipiAnimation(
+                    VipiMotion.inkCrossfade,
+                    reduceMotion: reduceMotion,
+                    reduced: VipiMotion.reducedFade
+                ) {
+                    phase = .opened(image)
+                }
             } catch is CancellationError {
             } catch {
                 guard !Task.isCancelled else { return }
+                let failurePhase: Phase
                 if let failure = error as? ServiceFailure, [403, 404, 410].contains(failure.status) {
-                    phase = .unavailable
+                    failurePhase = .unavailable
                 } else if error is AttachmentRepository.PhotoFailure {
-                    phase = .tooLarge
+                    failurePhase = .tooLarge
                 } else {
-                    phase = .failed
+                    failurePhase = .failed
+                }
+                withVipiAnimation(
+                    VipiMotion.inkCrossfade,
+                    reduceMotion: reduceMotion,
+                    reduced: VipiMotion.reducedFade
+                ) {
+                    phase = failurePhase
                 }
             }
         }
     }
 
     @ViewBuilder private func contentLayer(safeAreaInsets: EdgeInsets) -> some View {
-        switch phase {
-        case .loading:
-            ProgressView("Opening photo…")
-                .tint(.white)
-                .foregroundStyle(.white)
-                .frame(maxWidth: .infinity, maxHeight: .infinity)
-        case .opened(let image):
-            GeometryReader { proxy in
-                let size = proxy.size
-                ZStack {
+        ZStack {
+            switch phase {
+            case .loading:
+                ProgressView("Opening photo…")
+                    .tint(.white)
+                    .foregroundStyle(.white)
+                    .frame(maxWidth: .infinity, maxHeight: .infinity)
+                    .transition(.opacity)
+            case .opened(let image):
+                GeometryReader { proxy in
+                    let size = proxy.size
                     ZStack {
-                        Color.clear
-                        Image(image, scale: 1, label: Text("Opened photo"))
-                            .resizable()
-                            .scaledToFit()
-                            .frame(width: size.width, height: size.height)
-                            .scaleEffect(viewport.scale, anchor: .center)
-                            .offset(
-                                x: viewport.offset.width,
-                                y: viewport.offset.height + viewport.dismissDragY
-                            )
-                            .accessibilityIdentifier("verified-photo-image")
+                        ZStack {
+                            Color.clear
+                            Image(image, scale: 1, label: Text("Opened photo"))
+                                .resizable()
+                                .scaledToFit()
+                                .frame(width: size.width, height: size.height)
+                                .scaleEffect(viewport.scale * dismissScale, anchor: .center)
+                                .offset(
+                                    x: viewport.offset.width,
+                                    y: viewport.offset.height + viewport.dismissDragY
+                                )
+                                .accessibilityIdentifier("verified-photo-image")
+                        }
+                        .frame(width: size.width, height: size.height)
+                        .contentShape(Rectangle())
+                        .gesture(tapGesture(for: image))
+                        .simultaneousGesture(magnifyGesture(for: image))
+                        .simultaneousGesture(dragGesture(for: image))
+
+                        viewportOverlay(image, liveViewport(size: size, safeAreaInsets: safeAreaInsets))
                     }
                     .frame(width: size.width, height: size.height)
-                    .contentShape(Rectangle())
-                    .gesture(tapGesture(for: image))
-                    .simultaneousGesture(magnifyGesture(for: image))
-                    .simultaneousGesture(dragGesture(for: image))
-
-                    viewportOverlay(image, liveViewport(size: size, safeAreaInsets: safeAreaInsets))
+                    .onAppear { syncGeometry(size: size, safeAreaInsets: safeAreaInsets) }
+                    .onChange(of: size) { _, newSize in
+                        syncGeometry(size: newSize, safeAreaInsets: safeAreaInsets)
+                    }
+                    .onChange(of: safeAreaInsets) { _, newInsets in
+                        syncGeometry(size: size, safeAreaInsets: newInsets)
+                    }
                 }
-                .frame(width: size.width, height: size.height)
-                .onAppear { syncGeometry(size: size, safeAreaInsets: safeAreaInsets) }
-                .onChange(of: size) { _, newSize in
-                    syncGeometry(size: newSize, safeAreaInsets: safeAreaInsets)
+                .transition(.opacity)
+            case .unavailable:
+                statusNotice("This photo is no longer available.")
+                    .transition(.opacity)
+            case .tooLarge:
+                statusNotice("This photo is too large to open.")
+                    .transition(.opacity)
+            case .failed:
+                VStack(spacing: 16) {
+                    Text("Couldn’t open this photo.")
+                        .foregroundStyle(.white)
+                        .multilineTextAlignment(.center)
+                    Button("Try again") { attempt += 1 }
+                        .buttonStyle(.borderedProminent)
                 }
-                .onChange(of: safeAreaInsets) { _, newInsets in
-                    syncGeometry(size: size, safeAreaInsets: newInsets)
-                }
+                .padding(24)
+                .frame(maxWidth: .infinity, maxHeight: .infinity)
+                .transition(.opacity)
             }
-        case .unavailable:
-            statusNotice("This photo is no longer available.")
-        case .tooLarge:
-            statusNotice("This photo is too large to open.")
-        case .failed:
-            VStack(spacing: 16) {
-                Text("Couldn’t open this photo.")
-                    .foregroundStyle(.white)
-                    .multilineTextAlignment(.center)
-                Button("Try again") { attempt += 1 }
-                    .buttonStyle(.borderedProminent)
-            }
-            .padding(24)
-            .frame(maxWidth: .infinity, maxHeight: .infinity)
         }
+        .animation(
+            reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade,
+            value: phaseTransitionKey
+        )
     }
 
     private func statusNotice(_ message: LocalizedStringKey) -> some View {
@@ -175,7 +218,10 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                     .transition(.opacity)
             }
         }
-        .animation(.easeInOut(duration: 0.2), value: showChrome)
+        .animation(
+            reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade,
+            value: showChrome
+        )
     }
 
     private var topBar: some View {
@@ -293,7 +339,11 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
             }
             .exclusively(
                 before: TapGesture(count: 1).onEnded {
-                    withAnimation(.easeInOut(duration: 0.2)) {
+                    withVipiAnimation(
+                        VipiMotion.inkCrossfade,
+                        reduceMotion: reduceMotion,
+                        reduced: VipiMotion.reducedFade
+                    ) {
                         viewport.chromeVisible.toggle()
                     }
                 })
@@ -301,9 +351,10 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
 
     private func handleDoubleTap(at location: CGPoint, image: CGImage) {
         if viewport.scale > 1.05 {
-            withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+            withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
                 viewport.scale = 1
                 viewport.offset = .zero
+                viewport.dismissDragY = 0
             }
             return
         }
@@ -315,9 +366,10 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
             height: -(location.y - centerY) * (targetScale - 1))
         let clamped = clampedOffset(
             rawOffset, image: image, scale: targetScale, containerSize: viewport.containerSize)
-        withAnimation(.spring(response: 0.3, dampingFraction: 0.86)) {
+        withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
             viewport.scale = targetScale
             viewport.offset = clamped
+            viewport.dismissDragY = 0
         }
     }
 
@@ -326,7 +378,9 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
             .onChanged { value in
                 if draggingDismiss {
                     draggingDismiss = false
-                    viewport.dismissDragY = 0
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                        viewport.dismissDragY = 0
+                    }
                 }
                 if panStartOffset != nil {
                     panStartOffset = nil
@@ -355,7 +409,7 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                 pinchStartOffset = nil
                 syncInteracting()
                 if viewport.scale < 1.05 {
-                    withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                         viewport.scale = 1
                         viewport.offset = .zero
                     }
@@ -363,7 +417,7 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                     let finalScale = min(viewport.scale, 5.0)
                     let clamped = clampedOffset(
                         viewport.offset, image: image, scale: finalScale, containerSize: viewport.containerSize)
-                    withAnimation(.spring(response: 0.25, dampingFraction: 0.86)) {
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                         viewport.scale = finalScale
                         viewport.offset = clamped
                     }
@@ -399,19 +453,20 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                     syncInteracting()
                     let clamped = clampedOffset(
                         viewport.offset, image: image, scale: viewport.scale, containerSize: viewport.containerSize)
-                    withAnimation(.spring(response: 0.24, dampingFraction: 0.86)) {
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                         viewport.offset = clamped
                     }
                 } else if draggingDismiss {
                     draggingDismiss = false
                     syncInteracting()
-                    let shouldDismiss =
-                        abs(value.translation.height) > 110
-                        || abs(value.predictedEndTranslation.height) > 260
+                    let shouldDismiss = PhotoViewerDismissMath.shouldDismiss(
+                        translationY: Double(value.translation.height),
+                        predictedEndY: Double(value.predictedEndTranslation.height)
+                    )
                     if shouldDismiss {
                         dismiss()
                     } else {
-                        withAnimation(.spring(response: 0.28, dampingFraction: 0.84)) {
+                        withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                             viewport.dismissDragY = 0
                         }
                     }
