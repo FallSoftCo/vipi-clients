@@ -1,5 +1,15 @@
 package co.fallsoft.vipi.chat
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.ScrollState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -23,6 +33,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
@@ -30,7 +41,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDirection
@@ -50,6 +63,9 @@ import co.fallsoft.vipi.notifications.ReplyNotificationCard
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.util.UUID
 
@@ -100,6 +116,8 @@ internal fun FriendConversationComposer(
     onSendText: () -> Unit,
 ) {
     val context = LocalContext.current
+    val view = LocalView.current
+    val motionEnabled = rememberVipiMotionEnabled()
     // Scaffold measures bars independently. Keep the complete footer
     // below the measured toolbar, even with a multiline draft and IME.
     Column(
@@ -249,6 +267,7 @@ internal fun FriendConversationComposer(
         else {
             Row(
                 Modifier.fillMaxWidth()
+                    .animateContentSize(VipiMotion.snappyIntSize(motionEnabled))
                     .padding(horizontal = 12.dp, vertical = if (compact) 0.dp else 8.dp),
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
@@ -311,38 +330,93 @@ internal fun FriendConversationComposer(
                                 .onFocusChanged { onComposingChange(it.isFocused) }
                                 .testTag("message-input"),
                     )
-                    if (text.isNotBlank() || photoRepository == null)
+                }
+                val showSend = !voiceActive && (text.isNotBlank() || photoRepository == null)
+                AnimatedContent(
+                    targetState = showSend,
+                    modifier = if (voiceActive) Modifier.fillMaxWidth() else Modifier,
+                    transitionSpec = {
+                        if (!motionEnabled) {
+                                fadeIn(VipiMotion.ReducedFade) togetherWith
+                                    fadeOut(VipiMotion.ReducedFade)
+                            } else {
+                                (scaleIn(VipiMotion.bouncyMicroSpec(true), initialScale = 0.72f) +
+                                        fadeIn(VipiMotion.InkCrossfade))
+                                    .togetherWith(
+                                        scaleOut(
+                                            VipiMotion.exitFastSpec(true),
+                                            targetScale = 0.72f,
+                                        ) + fadeOut(VipiMotion.InkCrossfade)
+                                    )
+                            }
+                            .using(SizeTransform(clip = false))
+                    },
+                    label = "composer-mic-send-morph",
+                ) { sendVisible ->
+                    val morphRotation by
+                        transition.animateFloat(
+                            transitionSpec = { VipiMotion.bouncyMicroSpec(motionEnabled) },
+                            label = "mic-send-rotation",
+                        ) { stage ->
+                            when (stage) {
+                                EnterExitState.PreEnter -> if (sendVisible) -45f else 45f
+                                EnterExitState.Visible -> 0f
+                                EnterExitState.PostExit -> if (sendVisible) 45f else -45f
+                            }
+                        }
+                    if (sendVisible) {
                         FilledIconButton(
-                            onClick = onSendText,
+                            onClick = {
+                                VipiHaptics.sendCommit(view)
+                                onSendText()
+                            },
                             enabled =
                                 loaded &&
                                     chat.ready &&
                                     peer !in chat.peersNeedingRecovery &&
                                     text.isNotBlank() &&
                                     !messageTooLong,
-                            modifier = Modifier.size(48.dp).testTag("message-send"),
+                            modifier =
+                                Modifier.size(48.dp)
+                                    .graphicsLayer {
+                                        rotationZ = if (motionEnabled) morphRotation else 0f
+                                    }
+                                    .testTag("message-send"),
                         ) {
                             Icon(
                                 Icons.Outlined.ArrowUpward,
                                 stringResource(R.string.send_message),
                             )
                         }
-                }
-                if (text.isBlank() && photoRepository != null)
-                    key(chat, photoOwner, peer) {
-                        VoiceComposer(
-                            requireNotNull(chat.voiceDrafts),
-                            peer,
-                            loaded &&
-                                chat.ready &&
-                                peer !in chat.peersNeedingRecovery &&
-                                !chat.needsReauthentication,
-                            checkPeer = { chat.requirePeerMedia(peer) },
-                            send = { manifest, committed -> sendMedia(manifest, null, committed) },
-                            onActive = onVoiceActiveChange,
-                            onError = { onErrorChange(ChatSession.explanation(context, it)) },
-                        )
+                    } else if (photoRepository != null) {
+                        key(chat, photoOwner, peer) {
+                            androidx.compose.foundation.layout.Box(
+                                Modifier.graphicsLayer {
+                                    rotationZ =
+                                        if (motionEnabled && !voiceActive) morphRotation else 0f
+                                }
+                            ) {
+                                VoiceComposer(
+                                    requireNotNull(chat.voiceDrafts),
+                                    peer,
+                                    !showSend &&
+                                        loaded &&
+                                        chat.ready &&
+                                        peer !in chat.peersNeedingRecovery &&
+                                        !chat.needsReauthentication,
+                                    checkPeer = { chat.requirePeerMedia(peer) },
+                                    send = { manifest, committed ->
+                                        sendMedia(manifest, null, committed)
+                                    },
+                                    onActive = onVoiceActiveChange,
+                                    onError = {
+                                        onErrorChange(ChatSession.explanation(context, it))
+                                    },
+                                )
+                            }
+                        }
                     }
+                }
             }
         }
     }

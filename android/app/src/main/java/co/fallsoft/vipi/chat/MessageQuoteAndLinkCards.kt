@@ -1,6 +1,11 @@
 package co.fallsoft.vipi.chat
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -44,6 +49,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.Base64
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -173,8 +180,22 @@ internal fun ActionComposer(
     quoteText: String? = null,
     fetch: suspend (String) -> LinkSnapshot? = SenderLinkPreview::load,
 ) {
-    draft.features.reply?.let {
-        QuoteStrip(author(it.sender), quoteText ?: it.excerpt, remove = { draft.quote(null) })
+    val motionEnabled = rememberVipiMotionEnabled()
+    val reply = draft.features.reply
+    var lastReply by remember { mutableStateOf(reply) }
+    if (reply != null) lastReply = reply
+    AnimatedVisibility(
+        visible = reply != null,
+        enter =
+            expandVertically(VipiMotion.smoothIntSize(motionEnabled)) +
+                fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+        exit =
+            shrinkVertically(VipiMotion.exitFastIntSize(motionEnabled)) +
+                fadeOut(VipiMotion.fadeSpec(motionEnabled)),
+    ) {
+        lastReply?.let {
+            QuoteStrip(author(it.sender), quoteText ?: it.excerpt, remove = { draft.quote(null) })
+        }
     }
     val url = remember(text) { ChatFeatures.links(text).firstOrNull() }
     var requested by remember(url) { mutableStateOf(false) }
@@ -194,26 +215,44 @@ internal fun ActionComposer(
             }
         if (result != null) draft.preview(result) else failed = true
     }
+    var lastUrl by remember { mutableStateOf(url) }
+    var lastActual by remember { mutableStateOf(actual) }
     if (url != null) {
-        if (actual?.url == url)
-            SnapshotCard(actual) {
-                draft.preview(null, url)
-                requested = false
-            }
-        else if (failed)
-            Text(
-                stringResource(R.string.message_preview_unavailable),
-                Modifier.padding(horizontal = 12.dp),
-                style = MaterialTheme.typography.bodySmall,
-            )
-        else
-            TextButton({ requested = true }, enabled = !requested) {
+        lastUrl = url
+        lastActual = actual
+    }
+    AnimatedVisibility(
+        visible = url != null,
+        enter =
+            expandVertically(VipiMotion.smoothIntSize(motionEnabled)) +
+                fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+        exit =
+            shrinkVertically(VipiMotion.exitFastIntSize(motionEnabled)) +
+                fadeOut(VipiMotion.fadeSpec(motionEnabled)),
+    ) {
+        val activeUrl = url ?: lastUrl
+        val activePreview = actual ?: lastActual
+        if (activeUrl != null) {
+            if (activePreview?.url == activeUrl)
+                SnapshotCard(activePreview) {
+                    draft.preview(null, activeUrl)
+                    requested = false
+                }
+            else if (failed)
                 Text(
-                    stringResource(
-                        if (requested) R.string.message_preview_loading
-                        else R.string.message_add_preview
-                    )
+                    stringResource(R.string.message_preview_unavailable),
+                    Modifier.padding(horizontal = 12.dp),
+                    style = MaterialTheme.typography.bodySmall,
                 )
-            }
+            else
+                TextButton({ requested = true }, enabled = !requested) {
+                    Text(
+                        stringResource(
+                            if (requested) R.string.message_preview_loading
+                            else R.string.message_add_preview
+                        )
+                    )
+                }
+        }
     }
 }

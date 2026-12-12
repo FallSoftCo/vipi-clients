@@ -53,6 +53,7 @@ import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.ui.WaterClock
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.rememberWaterClock
 import java.util.UUID
 import kotlinx.coroutines.delay
@@ -179,13 +180,16 @@ internal fun FriendConversationScreen(
         onVoiceHelpDismiss = { dialogs.showVoiceHelp = false },
     )
     val list = rememberLazyListState()
+    val motionEnabled = rememberVipiMotionEnabled()
     val messageTextInset = with(LocalDensity.current) { EmbeddedMessageVerticalPadding.roundToPx() }
-    suspend fun revealNewestMessage() {
+    suspend fun revealNewestMessage(animateScroll: Boolean = motionEnabled) {
         revealNewestTimelineMessage(
             list = list,
             messages = { messages },
             isFollowingLatest = { followingLatest },
             messageTextInset = messageTextInset,
+            motionEnabled = motionEnabled,
+            animateScroll = animateScroll,
             onPositioningChanged = { positioningLatest = it },
         )
     }
@@ -196,7 +200,7 @@ internal fun FriendConversationScreen(
         followingLatest = followingLatest,
         positioningLatest = positioningLatest,
         onFollowingLatestChange = { followingLatest = it },
-        onRevealNewest = ::revealNewestMessage,
+        onRevealNewest = { animate -> revealNewestMessage(animate) },
     )
     fun refresh() {
         try {
@@ -241,6 +245,7 @@ internal fun FriendConversationScreen(
                 { messages = it },
                 { earlierAvailable = it },
                 { highlight = it },
+                motionEnabled = motionEnabled,
             )
         }
     }

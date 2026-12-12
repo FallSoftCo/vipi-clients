@@ -10,7 +10,9 @@ extension GroupConversationView {
 
     func startReply(_ message: GroupMessage) {
         guard message.delivery != .withheld else { return }
-        actionDraft.reply = .quoting(id: message.id, sender: message.sender, text: message.text)
+        withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+            actionDraft.reply = .quoting(id: message.id, sender: message.sender, text: message.text)
+        }
         composing = true
     }
 
@@ -61,7 +63,9 @@ extension GroupConversationView {
         let jump: (() -> Void)? = original.map { orig in
             {
                 highlightedMessage = orig.id
-                proxy.scrollTo(orig.id, anchor: .center)
+                withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                    proxy.scrollTo(orig.id, anchor: .center)
+                }
                 Task {
                     try? await Task.sleep(for: .seconds(1))
                     if highlightedMessage == orig.id { highlightedMessage = nil }
@@ -100,6 +104,7 @@ extension GroupConversationView {
         let allowReaction =
             groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
             && group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 }) == true
+        let isActionTarget = selectedActions == message.id && allowReaction && message.delivery != .withheld
         let canReport =
             !outgoing && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -212,6 +217,16 @@ extension GroupConversationView {
                             onOpenBar: { selectedActions = message.id })) : nil)
         )
         .padding(.top, 4)
+        .scaleEffect(isActionTarget && !reduceMotion ? 1.02 : 1.0)
+        .shadow(
+            color: isActionTarget ? .black.opacity(0.24) : .clear,
+            radius: isActionTarget ? 14 : 0,
+            y: isActionTarget ? 4 : 0
+        )
+        .animation(
+            reduceMotion ? nil : (isActionTarget ? VipiMotion.snappy : VipiMotion.exitFast),
+            value: isActionTarget
+        )
         .modifier(
             MessageSwipeActions(
                 outgoing: outgoing,

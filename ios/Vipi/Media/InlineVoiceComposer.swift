@@ -326,6 +326,7 @@ private struct MicTouchSurface: UIViewRepresentable {
 struct InlineMicButton: View {
     let voice: InlineVoiceComposer
     let enabled: Bool
+    var showsVisual: Bool = true
     let prepare: () -> Void
     @Environment(\.layoutDirection) private var direction
     @State private var press: Action?
@@ -339,8 +340,10 @@ struct InlineMicButton: View {
     }
     var body: some View {
         ZStack {
-            Image(systemName: action == .record ? "mic.fill" : "arrow.up")
-                .font(.body.weight(.semibold)).accessibilityHidden(true)
+            if showsVisual {
+                Image(systemName: action == .record ? "mic.fill" : "arrow.up")
+                    .font(.body.weight(.semibold)).accessibilityHidden(true)
+            }
             MicTouchSurface(
                 enabled: enabled && voice.phase != .sending && voice.phase != .saving, label: label,
                 hint: action == .record ? String(localized: "Record hands-free") : "",
@@ -378,7 +381,7 @@ struct InlineMicButton: View {
         }
         .foregroundStyle(VipiDesign.onHighlight)
         .frame(width: 46, height: 46)
-        .background(VipiDesign.highlight, in: Circle())
+        .background(showsVisual ? VipiDesign.highlight : .clear, in: Circle())
     }
 }
 struct InlineVoiceStatus: View {

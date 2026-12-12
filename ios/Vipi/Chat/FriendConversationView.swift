@@ -6,6 +6,7 @@ struct FriendConversationView: View {
     @Environment(\.dismiss) var dismiss
     @Environment(\.scenePhase) var scenePhase
     @Environment(\.dynamicTypeSize) var typeSize
+    @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State var immersion: ConversationImmersion
     @State var speech = SpeechPlayback(autoDownloadNeuralVoice: true)
     @State var voice = InlineVoiceComposer()
@@ -28,6 +29,7 @@ struct FriendConversationView: View {
     @State var cameraNotice: (message: String, showSettings: Bool)?
     @State var earlierAvailable = false
     @State var loaded = false
+    @State var animateMessageInsertions = false
     @State var confirmBlock = false
     @State var confirmDeleteChat = false
     @State var confirmDeleteRequest = false
@@ -238,17 +240,11 @@ struct FriendConversationView: View {
             }
         }
         .overlay {
-            VStack(spacing: 0) {
-                Spacer(minLength: 0)
-                HStack {
-                    Spacer(minLength: 0)
-                    if !followingLatest && !messages.isEmpty {
-                        scrollToLatestButton
-                    }
-                }
-                .padding(.trailing, 14)
-                .padding(.bottom, 12)
-            }
+            ScrollToLatestOverlay(
+                visible: !followingLatest && !messages.isEmpty,
+                unreadCount: unseenIncoming.count,
+                onTap: jumpToLatestFromOverlay
+            )
         }
         .background {
             ConversationWaterScene(mode: state.immersionMode, motionEnabled: state.animateConversationBackground)
@@ -548,6 +544,12 @@ struct FriendConversationView: View {
             }
             .neuralVoiceHotReload(target: languageSelection.target, speech: speech)
             .task { await loadConversationState() }
+            .task(id: loaded) {
+                if loaded && !animateMessageInsertions {
+                    await Task.yield()
+                    animateMessageInsertions = true
+                }
+            }
             .onChange(of: chat.revision) { _, _ in refresh() }
             .onChange(of: chat.changedIdentities.contains(peer)) { _, changed in
                 if !changed { error = nil }

@@ -21,15 +21,23 @@ extension FriendConversationView {
                         && !value.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
             })
     }
+    var hasDraftText: Bool {
+        !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+    }
+    var showsSendButton: Bool {
+        hasDraftText && !voice.active && !voice.reviewing
+    }
     var canSend: Bool {
-        loaded && !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty && text.utf8.count <= 32768
+        loaded && hasDraftText && text.utf8.count <= 32768
     }
     func send() {
         do {
             cancelPageRestoration()
             try chat.send(text, peer: peer, features: actionDraft.composed(text))
-            text = ""
-            actionDraft.reset()
+            withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                text = ""
+                actionDraft.reset()
+            }
             error = nil
             chat.composerActivity(peer, active: false)
             viewportRestore?.cancel()
@@ -58,7 +66,9 @@ extension FriendConversationView {
             if !blocked && !isMessageRequest && !voice.active, actionDraft.hasContext(for: text) {
                 MessageComposerContext(
                     draft: actionDraft, text: text, name: authorName, vault: chat.feedbackVault,
-                    conversation: ConversationRef.direct(peer).storageKey)
+                    conversation: ConversationRef.direct(peer).storageKey
+                )
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
             if !blocked && chat.changedIdentities.contains(peer) {
                 VStack(alignment: .leading, spacing: 8) {
@@ -160,6 +170,7 @@ extension FriendConversationView {
                 HStack(alignment: .bottom, spacing: 6) {
                     if voice.active {
                         InlineVoiceStatus(voice: voice)
+                            .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
                     } else {
                         AttachmentComposeButton(chat: chat, peer: peer) {
                             cameraNotice = nil
@@ -188,64 +199,66 @@ extension FriendConversationView {
                                 composing ? VipiDesign.focus : VipiDesign.outline, lineWidth: composing ? 1.5 : 1)
                         )
                         .accessibilityIdentifier("message-input")
-                        Button(action: send) {
-                            Image(systemName: "arrow.up").font(.body.weight(.semibold))
-                                .frame(width: 46, height: 46)
-                                .foregroundStyle(canSend ? VipiDesign.onHighlight : VipiDesign.secondary)
-                                .background(
-                                    canSend ? VipiDesign.highlight : VipiDesign.secondary.opacity(0.16),
-                                    in: Circle())
-                        }
-                        .buttonStyle(.plain).accessibilityLabel("Send message")
-                        .accessibilityIdentifier("message-send").disabled(!canSend)
                     }
-                    InlineMicButton(voice: voice, enabled: loaded && chat.canViewPhoto(peer: peer)) {
-                        composing = false
-                        speech.stop()
-                    }
-                }.padding(.horizontal, 14).padding(.bottom, 10)
-            }
-        }.padding(.top, 9).frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
-            .background(VipiDesign.canvas)
-            .modifier(
-                MessageComposerDraftObserver(
-                    draft: actionDraft, text: text, vault: chat.feedbackVault,
-                    conversation: ConversationRef.direct(peer).storageKey)
-            )
-            .onAppear {
-                voice.bind(chat, peer: peer) {
-                    followingLatest = true
-                    refresh()
-                    offerReplyNotificationsAfterSend()
-                    Task { await chat.synchronize() }
+                    ComposerTrailingAction(
+                        showsSend: showsSendButton,
+                        canSend: canSend,
+                        voice: voice,
+                        micEnabled: loaded && chat.canViewPhoto(peer: peer),
+                        prepareMic: {
+                            composing = false
+                            speech.stop()
+                        },
+                        onSend: send
+                    )
                 }
+                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: voice.active)
+                .padding(.horizontal, 14).padding(.bottom, 10)
             }
-            .onChange(of: chat.canViewPhoto(peer: peer)) { _, allowed in
-                if !allowed { voice.interruption() }
+        }
+        .padding(.top, 9)
+        .frame(maxWidth: VipiDesign.conversationWidth)
+        .frame(maxWidth: .infinity)
+        .background(VipiDesign.canvas)
+        .modifier(
+            MessageComposerDraftObserver(
+                draft: actionDraft, text: text, vault: chat.feedbackVault,
+                conversation: ConversationRef.direct(peer).storageKey)
+        )
+        .onAppear {
+            voice.bind(chat, peer: peer) {
+                followingLatest = true
+                refresh()
+                offerReplyNotificationsAfterSend()
+                Task { await chat.synchronize() }
             }
-            .onChange(of: voice.recorder.phase) { _, _ in voice.recorderChanged() }
-            .onDisappear { voice.interruption(leaving: true) }
-            .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
-                if (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
-                    == AVAudioSession.InterruptionType.began.rawValue
-                {
-                    voice.interruption()
-                }
+        }
+        .onChange(of: chat.canViewPhoto(peer: peer)) { _, allowed in
+            if !allowed { voice.interruption() }
+        }
+        .onChange(of: voice.recorder.phase) { _, _ in voice.recorderChanged() }
+        .onDisappear { voice.interruption(leaving: true) }
+        .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
+            if (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
+                == AVAudioSession.InterruptionType.began.rawValue
+            {
+                voice.interruption()
             }
-            .onChange(of: scenePhase) { _, value in
-                if value == .background { voice.interruption() }
-                if value == .active, cameraNotice != nil,
-                    AVCaptureDevice.authorizationStatus(for: .video) == .authorized
-                {
-                    cameraNotice = nil
-                }
+        }
+        .onChange(of: scenePhase) { _, value in
+            if value == .background { voice.interruption() }
+            if value == .active, cameraNotice != nil,
+                AVCaptureDevice.authorizationStatus(for: .video) == .authorized
+            {
+                cameraNotice = nil
             }
-            .onGeometryChange(for: CGRect.self) {
-                $0.frame(in: .global)
-            } action: { value in
-                composerFrame = value
-                reportVisibleMessages()
-                LiveImmersionQualification.recordComposerGeometry(value)
-            }
+        }
+        .onGeometryChange(for: CGRect.self) {
+            $0.frame(in: .global)
+        } action: { value in
+            composerFrame = value
+            reportVisibleMessages()
+            LiveImmersionQualification.recordComposerGeometry(value)
+        }
     }
 }

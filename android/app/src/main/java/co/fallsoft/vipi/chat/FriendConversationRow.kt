@@ -1,15 +1,10 @@
 package co.fallsoft.vipi.chat
 
 import android.os.ParcelFileDescriptor
-import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -17,14 +12,12 @@ import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
@@ -41,10 +34,6 @@ import co.fallsoft.vipi.media.InlineVoicePlayer
 import co.fallsoft.vipi.media.PrivateMediaPlayback
 import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.speech.ConversationAutoplay
-import java.text.DateFormat
-import java.time.Instant
-import java.time.ZoneId
-import java.util.Date
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -56,13 +45,14 @@ internal fun FriendConversationRow(
     peer: UUID,
     conversation: ConversationRef.Direct,
     item: ChatItem,
-    previousItem: ChatItem?,
     photoOwner: UUID?,
     photoRepository: AttachmentRepository?,
     blocked: Boolean,
     isMessageRequest: Boolean = false,
     onAcceptRequest: (() -> Unit)? = null,
     highlighted: Boolean,
+    spotlight: Boolean = false,
+    rowModifier: Modifier = Modifier,
     isScrolling: Boolean,
     translation: ConversationTranslation?,
     gestures: FullMessageGestures,
@@ -77,31 +67,8 @@ internal fun FriendConversationRow(
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
-    ConversationTranscriptItem {
-        Column(Modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            if (
-                previousItem == null ||
-                    Instant.ofEpochMilli(item.createdAt)
-                        .atZone(ZoneId.systemDefault())
-                        .toLocalDate() !=
-                        Instant.ofEpochMilli(previousItem.createdAt)
-                            .atZone(ZoneId.systemDefault())
-                            .toLocalDate()
-            ) {
-                Text(
-                    DateFormat.getDateInstance(DateFormat.MEDIUM, locale)
-                        .format(Date(item.createdAt)),
-                    modifier =
-                        Modifier.align(Alignment.CenterHorizontally)
-                            .background(
-                                MaterialTheme.colorScheme.background,
-                                RoundedCornerShape(20.dp),
-                            )
-                            .padding(horizontal = 10.dp, vertical = 6.dp),
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-            }
+    ConversationTranscriptItem(rowModifier) {
+        Column(Modifier.fillMaxWidth()) {
             val sender = if (item.outgoing) requireNotNull(chat.profile).id else peer
             var menu by remember(item.id) { mutableStateOf(false) }
             val reactions =
@@ -189,8 +156,9 @@ internal fun FriendConversationRow(
                         )
                         .testTag("message-row-${item.id}"),
                 highlighted = highlighted,
+                spotlight = spotlight,
                 topOuterBadge =
-                    if (reactions.isEmpty()) null
+                    if (isMessageRequest) null
                     else {
                         {
                             AppliedReactionsBadge(

@@ -1,9 +1,18 @@
 package co.fallsoft.vipi.chat
 
 import android.animation.ValueAnimator
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -20,6 +29,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.shadow.Shadow
 import androidx.compose.ui.layout.layout
@@ -31,7 +41,9 @@ import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.ui.LocalVipiPalette
+import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.onOutgoing
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
 import java.text.DateFormat
 import java.util.Date
@@ -42,10 +54,13 @@ internal fun ChatBubbleFrame(
     outgoing: Boolean,
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
+    spotlight: Boolean = false,
     content: @Composable () -> Unit,
 ) {
     val palette = vipiPalette()
     val context = if (outgoing) palette.onOutgoing() else palette
+    val motionEnabled = rememberVipiMotionEnabled()
+    val density = LocalDensity.current
     val shape =
         RoundedCornerShape(
             topStart = 20.dp,
@@ -53,10 +68,31 @@ internal fun ChatBubbleFrame(
             bottomStart = if (outgoing) 20.dp else 5.dp,
             bottomEnd = if (outgoing) 5.dp else 20.dp,
         )
+    val spotlightScale by
+        animateFloatAsState(
+            targetValue = if (spotlight) 1.02f else 1f,
+            animationSpec = VipiMotion.snappySpec(motionEnabled),
+            label = "bubble-spotlight-scale",
+        )
+    val spotlightElevation by
+        animateDpAsState(
+            targetValue = if (spotlight) 10.dp else 0.dp,
+            animationSpec = VipiMotion.snappyDp(motionEnabled),
+            label = "bubble-spotlight-elevation",
+        )
     val light = palette.canvas.luminance() > .5f
     val frame =
         modifier
             .widthIn(max = 520.dp)
+            .graphicsLayer {
+                if (spotlightScale != 1f || spotlightElevation > 0.dp) {
+                    scaleX = spotlightScale
+                    scaleY = spotlightScale
+                    shadowElevation = with(density) { spotlightElevation.toPx() }
+                    this.shape = shape
+                    clip = false
+                }
+            }
             .then(
                 if (light)
                     Modifier.dropShadow(
@@ -137,6 +173,7 @@ internal fun ConversationMessageRow(
     modifier: Modifier = Modifier,
     bubbleModifier: Modifier = Modifier,
     highlighted: Boolean = false,
+    spotlight: Boolean = false,
     topOuterBadge: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -147,7 +184,9 @@ internal fun ConversationMessageRow(
         if (outgoing) Spacer(Modifier.width(32.dp))
         Box(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).padding(top = 12.dp)) {
             Box(bubbleModifier) {
-                ChatBubbleFrame(outgoing, highlighted = highlighted) { content() }
+                ChatBubbleFrame(outgoing, highlighted = highlighted, spotlight = spotlight) {
+                    content()
+                }
                 if (topOuterBadge != null) {
                     Box(
                         Modifier.align(if (outgoing) Alignment.TopStart else Alignment.TopEnd)
@@ -255,22 +294,55 @@ internal fun ChatMessageMetadata(
 @Composable
 internal fun ChatDeliveryIcon(state: String, description: String?) {
     val palette = vipiPalette()
+    val motionEnabled = rememberVipiMotionEnabled()
     val ink =
         if (state in setOf("failed", "expired", "cancelled")) palette.failed else palette.secondary
-    val icon =
+    val targetTint = if (state != "read") ink else palette.read
+    val tint by
+        animateColorAsState(
+            targetValue = targetTint,
+            animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
+            label = "delivery-icon-tint",
+        )
+    val iconKey =
         when (state) {
-            "accepted" -> Icons.Outlined.Done
+            "accepted" -> "accepted"
             "delivered",
-            "read" -> Icons.Outlined.DoneAll
+            "read" -> "double_check"
             "queued",
-            "pending" -> Icons.Outlined.Schedule
+            "pending" -> "pending"
             "failed",
             "expired",
-            "cancelled" -> Icons.Outlined.ErrorOutline
-            else -> Icons.Outlined.HelpOutline
+            "cancelled" -> "error"
+            else -> "unknown"
         }
-    val tint = if (state != "read") ink else palette.read
-    Icon(icon, description, modifier = Modifier.size(16.dp), tint = tint)
+    AnimatedContent(
+        targetState = iconKey,
+        transitionSpec = {
+            if (!motionEnabled) {
+                    fadeIn(VipiMotion.ReducedFade) togetherWith fadeOut(VipiMotion.ReducedFade)
+                } else {
+                    (scaleIn(VipiMotion.bouncyMicroSpec(true), initialScale = 0.72f) +
+                            fadeIn(VipiMotion.InkCrossfade))
+                        .togetherWith(
+                            scaleOut(VipiMotion.exitFastSpec(true), targetScale = 0.72f) +
+                                fadeOut(VipiMotion.InkCrossfade)
+                        )
+                }
+                .using(SizeTransform(clip = false))
+        },
+        label = "delivery-icon",
+    ) { key ->
+        val icon =
+            when (key) {
+                "accepted" -> Icons.Outlined.Done
+                "double_check" -> Icons.Outlined.DoneAll
+                "pending" -> Icons.Outlined.Schedule
+                "error" -> Icons.Outlined.ErrorOutline
+                else -> Icons.Outlined.HelpOutline
+            }
+        Icon(icon, description, modifier = Modifier.size(16.dp), tint = tint)
+    }
 }
 
 /** Initials are derived from actual contact text, never fetched/invented photos. */

@@ -1,0 +1,229 @@
+package co.fallsoft.vipi.groups
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.lazy.items
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.zIndex
+import co.fallsoft.vipi.chat.BottomAnchoredTimeline
+import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.JumpToLatestControl
+import co.fallsoft.vipi.chat.MessageActionDraft
+import co.fallsoft.vipi.chat.TimelineDayDivider
+import co.fallsoft.vipi.chat.TimelineDayEntry
+import co.fallsoft.vipi.chat.animateOrJumpToItem
+import co.fallsoft.vipi.chat.buildTimelineEntries
+import co.fallsoft.vipi.chat.rememberOverlayBlurModifiers
+import co.fallsoft.vipi.chat.timelineItemIndexForId
+import co.fallsoft.vipi.immersion.ChatGesturesFloatingBanner
+import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.fullMessageGestures
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.ui.VipiMotion
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+@Composable
+internal fun BoxScope.GroupConversationTimeline(
+    session: GroupsSession,
+    groupID: UUID,
+    group: GroupSnapshot?,
+    messages: List<GroupMessage>,
+    heldMessages: List<GroupIncoming>,
+    people: List<ChatProfile>,
+    revision: Int,
+    ref: ConversationRef.Group,
+    translation: ConversationTranslation,
+    gestures: FullMessageGestures,
+    audio: ConversationAutoplay,
+    draftActions: MessageActionDraft,
+    inputFocus: FocusRequester,
+    list: LazyListState,
+    highlight: UUID?,
+    followingLatest: Boolean,
+    newMessagesBelow: Int,
+    motionEnabled: Boolean,
+    gesturesGuideDismissed: Boolean,
+    composerFocused: Boolean,
+    deferGesturesBanner: Boolean,
+    author: (UUID) -> String,
+    onHighlight: (UUID?) -> Unit,
+    onCopyDraft: (String) -> Unit,
+    onInfo: () -> Unit,
+    onActionError: (Boolean) -> Unit,
+    onJumpToLatest: () -> Unit,
+    onOpenGesturesGuide: () -> Unit,
+    onDismissGesturesGuide: () -> Unit,
+    onReportMessage: (GroupMessage) -> Unit,
+    onReportPerson: (UUID, String) -> Unit,
+    onBlockSender: (UUID, String) -> Unit,
+    scope: CoroutineScope,
+) {
+    val rowBlurModifier =
+        rememberOverlayBlurModifiers(gestures.actions.overlay != null, motionEnabled).rowModifier
+    val timelineEntries =
+        remember(messages) { buildTimelineEntries(messages, { it.createdAt }, { it.id }) }
+    val leadingItems = (if (messages.isEmpty()) 1 else 0) + heldMessages.size
+    BottomAnchoredTimeline(
+        list = list,
+        followingLatest = followingLatest,
+        hasMessages = messages.isNotEmpty(),
+        modifier = Modifier.fillMaxSize(),
+    ) {
+        LazyColumn(
+            Modifier.fillMaxSize().fullMessageGestures(gestures),
+            state = list,
+            contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 44.dp, bottom = 18.dp),
+            verticalArrangement = Arrangement.spacedBy(18.dp),
+        ) {
+            if (messages.isEmpty())
+                item(key = "group-empty") {
+                    Column(rowBlurModifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                        Text(
+                            "Your group starts here",
+                            style = MaterialTheme.typography.headlineSmall,
+                        )
+                        Text(
+                            "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you.",
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                        Text(
+                            "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            items(heldMessages, key = { "held:${it.routed.envelope.id}" }) {
+                Column(
+                    Modifier.animateItem(
+                            fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
+                            placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
+                            fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
+                        )
+                        .then(rowBlurModifier)
+                        .fillMaxWidth()
+                        .padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Text(
+                        "Message waiting for encryption review",
+                        style = MaterialTheme.typography.titleMedium,
+                    )
+                    Text(
+                        "Confirm this sender’s encryption details to open their saved message. It is kept securely on this device.",
+                        style = MaterialTheme.typography.bodyLarge,
+                    )
+                    TextButton(onClick = onInfo) { Text("Review sender in Group info") }
+                    TextButton(onClick = { session.retryHeld(groupID) }) {
+                        Text("Try opening saved message")
+                    }
+                }
+            }
+            items(timelineEntries, key = { it.stableKey }) { entry ->
+                val itemAnimModifier =
+                    Modifier.animateItem(
+                        fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
+                        placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
+                        fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
+                    )
+                when (entry) {
+                    is TimelineDayEntry.DayDivider ->
+                        TimelineDayDivider(
+                            day = entry.day,
+                            timestampMs = entry.timestampMs,
+                            modifier = itemAnimModifier.then(rowBlurModifier),
+                        )
+                    is TimelineDayEntry.Message -> {
+                        val message = entry.item
+                        val isSelected = gestures.actions.overlay?.id == message.id.toString()
+                        GroupMessageRow(
+                            session = session,
+                            groupID = groupID,
+                            group = group,
+                            message = message,
+                            messages = messages,
+                            people = people,
+                            revision = revision,
+                            ref = ref,
+                            translation = translation,
+                            gestures = gestures,
+                            audio = audio,
+                            draftActions = draftActions,
+                            inputFocus = inputFocus,
+                            list = list,
+                            highlight = highlight,
+                            onHighlight = onHighlight,
+                            author = author,
+                            onCopyDraft = onCopyDraft,
+                            onInfo = onInfo,
+                            onActionError = onActionError,
+                            scope = scope,
+                            heldCount = heldMessages.size,
+                            rowModifier =
+                                itemAnimModifier.then(
+                                    if (isSelected) Modifier.zIndex(1f) else rowBlurModifier
+                                ),
+                            spotlight = isSelected,
+                            quoteJumpIndex = { targetId ->
+                                timelineItemIndexForId(
+                                    timelineEntries,
+                                    targetId,
+                                    leadingItemCount = leadingItems,
+                                )
+                            },
+                            onReportMessage = onReportMessage,
+                            onReportPerson = onReportPerson,
+                            onBlockSender = onBlockSender,
+                        )
+                    }
+                }
+            }
+        }
+    }
+    JumpToLatestControl(
+        visible = !followingLatest && messages.isNotEmpty(),
+        newMessagesBelow = newMessagesBelow,
+        onClick = {
+            onJumpToLatest()
+            scope.launch {
+                list.animateOrJumpToItem(
+                    (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0),
+                    motionEnabled = motionEnabled,
+                )
+            }
+        },
+        modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).then(rowBlurModifier),
+        motionEnabled = motionEnabled,
+    )
+    ChatGesturesFloatingBanner(
+        dismissed = gesturesGuideDismissed,
+        composing = composerFocused,
+        deferred = deferGesturesBanner,
+        onOpenGuide = onOpenGesturesGuide,
+        onDismiss = {
+            ChatGesturesGuideStore.dismiss(session.store.vault)
+            onDismissGesturesGuide()
+        },
+        modifier = Modifier.align(Alignment.TopCenter).then(rowBlurModifier),
+    )
+}

@@ -1,20 +1,10 @@
 import SwiftUI
-
-private func dampedSwipeTranslation(_ raw: CGFloat, outgoing: Bool) -> CGFloat {
-    let valid = outgoing ? min(0, raw) : max(0, raw)
-    let magnitude = abs(valid)
-    guard magnitude > 0 else { return 0 }
-    let resistanceStart: CGFloat = 44
-    let maxTravel: CGFloat = 76
-    let damped = magnitude <= resistanceStart ? magnitude : resistanceStart + (magnitude - resistanceStart) * 0.35
-    let clamped = min(maxTravel, damped)
-    return outgoing ? -clamped : clamped
-}
+import VipiCore
 
 struct MessagePan: UIGestureRecognizerRepresentable {
     let outgoing: Bool
     let rtl: Bool
-    let changed: (CGFloat) -> Void
+    let changed: (CGFloat, CGFloat) -> Void
     let finish: (Bool) -> Void
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Delegate { Delegate(outgoing: outgoing, rtl: rtl) }
     final class Pan: UIPanGestureRecognizer {
@@ -23,6 +13,7 @@ struct MessagePan: UIGestureRecognizerRepresentable {
         var windowWidth: CGFloat = 0
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             startedAt = ProcessInfo.processInfo.systemUptime
+            VipiHaptics.prepareSwipeThresholdArm()
             if let touch = touches.first, let window = view?.window {
                 startWindowX = touch.location(in: window).x
                 windowWidth = window.bounds.width
@@ -100,12 +91,22 @@ struct MessagePan: UIGestureRecognizerRepresentable {
     func handleUIGestureRecognizerAction(_ pan: UIPanGestureRecognizer, context: Context) {
         let p = pan.translation(in: pan.view)
         let logicalDx = rtl ? -p.x : p.x
-        let validDx = outgoing ? min(0, logicalDx) : max(0, logicalDx)
+        let validDx = CGFloat(SwipeReplyCalibration.validLogicalDrag(Double(logicalDx), outgoing: outgoing))
         switch pan.state {
-        case .began, .changed:
-            changed(abs(p.y) * 1.8 < abs(validDx) ? dampedSwipeTranslation(validDx, outgoing: outgoing) : 0)
+        case .began:
+            VipiHaptics.prepareSwipeThresholdArm()
+            changed(validDx, p.y)
+        case .changed:
+            changed(validDx, p.y)
         case .ended:
-            finish(abs(validDx) >= 56 && abs(p.y) * 1.8 < abs(validDx))
+            finish(
+                SwipeReplyCalibration.shouldTriggerOnEnd(
+                    logicalDx: Double(validDx),
+                    logicalDy: Double(p.y),
+                    outgoing: outgoing,
+                    currentlyArmed: false
+                )
+            )
         case .cancelled, .failed:
             finish(false)
         default: break
@@ -117,13 +118,13 @@ struct MessageSwipeActions: ViewModifier {
     let reply: () -> Void
     let actions: () -> Void
     @Environment(\.layoutDirection) private var direction
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var offset: CGFloat = 0
+    @State private var progress: CGFloat = 0
     @State private var armed = false
-    private let threshold: CGFloat = 56
     func body(content: Content) -> some View {
         let rtl = direction == .rightToLeft
         let visualOffset = rtl ? -offset : offset
-        let progress = min(1, abs(offset) / threshold)
         ZStack(alignment: outgoing ? .trailing : .leading) {
             if abs(offset) > 4 {
                 Image(systemName: "arrowshape.turn.up.left.fill")
@@ -134,9 +135,10 @@ struct MessageSwipeActions: ViewModifier {
                         armed ? VipiDesign.highlight : VipiDesign.subdued,
                         in: Circle()
                     )
-                    .scaleEffect(max(0.55, progress) * (armed ? 1.12 : 1.0))
+                    .scaleEffect(max(0.55, progress) * (armed && !reduceMotion ? 1.14 : 1.0))
                     .opacity(Double(min(1, progress * 1.35)))
                     .padding(.horizontal, 10)
+                    .vipiAnimation(VipiMotion.bouncyMicro, reduced: VipiMotion.reducedFade, value: armed)
                     .allowsHitTesting(false)
                     .accessibilityHidden(true)
             }
@@ -147,20 +149,27 @@ struct MessageSwipeActions: ViewModifier {
         .gesture(
             MessagePan(
                 outgoing: outgoing, rtl: rtl,
-                changed: { value in
-                    offset = value
-                    let crossed = abs(value) >= threshold
-                    if crossed && !armed {
-                        armed = true
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
-                    } else if !crossed && armed && abs(value) < threshold - 12 {
-                        armed = false
+                changed: { validDx, dy in
+                    let step = SwipeReplyCalibration.evaluate(
+                        logicalDx: Double(validDx),
+                        logicalDy: Double(dy),
+                        outgoing: outgoing,
+                        currentlyArmed: armed
+                    )
+                    offset = CGFloat(step.visualOffset)
+                    progress = CGFloat(step.progress)
+                    if step.armed != armed {
+                        armed = step.armed
+                    }
+                    if step.didArm {
+                        VipiHaptics.swipeThresholdArm()
                     }
                 },
                 finish: { shouldReply in
                     let trigger = shouldReply || armed
-                    withAnimation(.interactiveSpring(response: 0.28, dampingFraction: 0.8)) {
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                         offset = 0
+                        progress = 0
                         armed = false
                     }
                     if trigger { reply() }

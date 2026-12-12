@@ -531,20 +531,46 @@ class MessageActionsJourneyTest {
 
                 val close = By.desc(f.base.getString(R.string.message_remove_quote))
                 val closeBounds = node(close).visibleBounds
-                f.instrumentation.waitForIdleSync()
-                val afterQuoteImmediate = node(tailSelector).visibleBounds
+                val quoteDeadline = android.os.SystemClock.uptimeMillis() + 800L
+                var quoteTail = node(tailSelector).visibleBounds
+                var quoteClose = closeBounds
+                while (android.os.SystemClock.uptimeMillis() < quoteDeadline) {
+                    f.instrumentation.waitForIdleSync()
+                    android.os.SystemClock.sleep(40)
+                    val nextTail = node(tailSelector).visibleBounds
+                    val nextClose = node(close).visibleBounds
+                    val settled =
+                        nextTail.bottom <= nextClose.top + 2 &&
+                            kotlin.math.abs(nextTail.top - quoteTail.top) <= 1 &&
+                            kotlin.math.abs(nextClose.top - quoteClose.top) <= 1
+                    quoteTail = nextTail
+                    quoteClose = nextClose
+                    if (settled) break
+                }
+                val afterQuoteImmediate = quoteTail
                 android.os.SystemClock.sleep(160)
                 val afterQuoteSettled = node(tailSelector).visibleBounds
-                check(afterQuoteSettled.bottom <= closeBounds.top + 2) {
-                    "Quoted tail covered by footer: tailBottom=${afterQuoteSettled.bottom} quoteTop=${closeBounds.top}"
+                check(afterQuoteSettled.bottom <= quoteClose.top + 2) {
+                    "Quoted tail covered by footer: tailBottom=${afterQuoteSettled.bottom} quoteTop=${quoteClose.top}"
                 }
                 check(kotlin.math.abs(afterQuoteSettled.top - afterQuoteImmediate.top) <= 2) {
                     "Adding quote caused delayed jump: immediate=${afterQuoteImmediate.top} settled=${afterQuoteSettled.top}"
                 }
 
                 node(close).click()
-                f.instrumentation.waitForIdleSync()
-                val afterCancelImmediate = node(tailSelector).visibleBounds
+                val cancelDeadline = android.os.SystemClock.uptimeMillis() + 800L
+                var cancelTail = node(tailSelector).visibleBounds
+                while (android.os.SystemClock.uptimeMillis() < cancelDeadline) {
+                    f.instrumentation.waitForIdleSync()
+                    android.os.SystemClock.sleep(40)
+                    val nextTail = node(tailSelector).visibleBounds
+                    val settled =
+                        kotlin.math.abs(nextTail.top - emptyTail.top) <= 2 &&
+                            kotlin.math.abs(nextTail.top - cancelTail.top) <= 1
+                    cancelTail = nextTail
+                    if (settled) break
+                }
+                val afterCancelImmediate = cancelTail
                 android.os.SystemClock.sleep(160)
                 val afterCancelSettled = node(tailSelector).visibleBounds
                 val afterCancelInput = node(editorSelector).visibleBounds

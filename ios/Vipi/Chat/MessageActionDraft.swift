@@ -155,6 +155,7 @@ struct MessageComposerContext: View {
     let name: (UUID) -> String
     let vault: MessageVault?
     let conversation: String
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     var body: some View {
         VStack(alignment: .leading, spacing: 4) {
             if let reply = draft.reply {
@@ -162,12 +163,15 @@ struct MessageComposerContext: View {
                     ReplyExcerptView(author: name(reply.sender_id), excerpt: reply.excerpt)
                         .frame(maxWidth: .infinity, alignment: .leading)
                     Button {
-                        draft.reply = nil
+                        withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                            draft.reply = nil
+                        }
                     } label: {
                         Image(systemName: "xmark")
                     }
                     .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Cancel reply")
                 }
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
             if let preview = draft.preview {
                 HStack {
@@ -178,12 +182,15 @@ struct MessageComposerContext: View {
                                 try vault.put("compose-preview-muted", conversation, Data(url.utf8))
                             }
                         }
-                        draft.removePreview()
+                        withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                            draft.removePreview()
+                        }
                     } label: {
                         Image(systemName: "xmark")
                     }
                     .frame(minWidth: 44, minHeight: 44).accessibilityLabel("Remove preview")
                 }
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             } else if let url = ChatFeatures.Preview.firstURL(in: text) {
                 HStack {
                     Button {

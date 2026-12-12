@@ -74,7 +74,10 @@ extension FriendConversationView {
     }
 
     var timeline: some View {
-        ScrollView {
+        let canBottomAnchorInitial = messages.count > 4
+        let sizeAnchorOwnsResize =
+            followingLatest && visibleTimeline.height > 120 && latestScrollY > -viewportTopInset + 1
+        return ScrollView {
             LazyVStack(spacing: 10) {
                 if isMessageRequest {
                     MessageRequestInfoBanner(
@@ -98,148 +101,177 @@ extension FriendConversationView {
                     }.foregroundStyle(VipiDesign.secondary).padding(24).background(
                         VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 20))
                 }
+                let dayStarts = TimelineDayGrouping.dividerIDs(for: messages, id: \.id, date: messageDate)
                 ForEach(messages) { item in
                     let reactionEntries = messageReactions(item)
                     let allowReaction = supportsReactions && ["accepted", "delivered", "read"].contains(item.state)
-                    MessageBubbleRow(
-                        outgoing: item.outgoing,
-                        highlighted: highlightedMessage == item.id,
-                        onBubbleFrame: { frame in
-                            state.chatReading.setBubbleFrame(frame, for: item.id.uuidString)
-                            if !isMessageRequest {
-                                state.chatReading.registerBubbleAction(
-                                    .init(id: item.id, frame: frame, outgoing: item.outgoing) {
-                                        selectedActions = item.id
-                                    })
-                            }
-                        },
-                        topOuterBadge: reactionEntries.contains { $0.emoji != nil }
-                            ? AnyView(
-                                AppliedReactionsBadge(
-                                    targetID: item.id, account: chat.profile?.id ?? UUID(),
-                                    entries: reactionEntries, allowReaction: !isMessageRequest && allowReaction,
-                                    name: authorName,
-                                    onOpenBar: { if !isMessageRequest { selectedActions = item.id } })) : nil
-                    ) {
-                        BubbleFooterColumnLayout(outgoing: item.outgoing, spacing: 2) {
-                            if let reply = item.features?.reply {
-                                replyDecoration(item, reply: reply)
-                                    .layoutValue(key: BubbleStretchesWidthKey.self, value: true)
-                            }
-                            VStack(alignment: .leading, spacing: 6) {
-                                linkDecoration(item)
-                                ForEach(item.attachments.filter { $0.kind == .photo }, id: \.id) { photo in
-                                    if isMessageRequest {
-                                        MessageRequestMediaPlaceholder(kind: .photo, onAccept: acceptMessageRequest)
-                                    } else {
-                                        ImmersionPhotoButton(
-                                            photo: photo,
-                                            available: chat.canViewPhoto(peer: peer),
-                                            senderName: item.outgoing ? String(localized: "You") : chat.name(peer),
-                                            timestamp: messageDate(item),
-                                            caption: item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-                                                ? nil : item.text,
-                                            vault: chat.vault,
-                                            immersion: immersion,
-                                            speech: speech,
-                                            knownLanguage: state.knownLanguage,
-                                            targetLanguage: languageSelection.target
-                                        ) {
-                                            try await chat.viewPhoto(photo, peer: peer)
-                                        }
-                                    }
-                                }
-                                ForEach(
-                                    item.attachments.filter {
-                                        $0.kind == .voice || $0.kind == .video
-                                            || (isMessageRequest && $0.kind == .file)
-                                    }, id: \.id
-                                ) { attachment in
-                                    if isMessageRequest {
-                                        MessageRequestMediaPlaceholder(
-                                            kind: attachment.kind, onAccept: acceptMessageRequest)
-                                    } else {
-                                        MediaPlaybackButton(
-                                            manifest: attachment, available: chat.canViewPhoto(peer: peer)
-                                        ) {
-                                            speech.stop()
-                                            return try await chat.openMedia(attachment, peer: peer)
-                                        }
-                                    }
-                                }
-                                if !item.hasVoiceOnlyPlaceholder {
-                                    ConversationImmersionText(
-                                        text: item.text, id: item.id.uuidString, immersion: immersion,
-                                        speech: speech, paused: scrolling || (composing && !text.isEmpty),
-                                        metadata: nil, onVoiceHelp: { showVoiceHelp = true },
-                                        onTranslationSetup: { pair in
-                                            downloadCoordinator.onCompleted = {
-                                                Task { await immersion.refreshAvailability() }
-                                            }
-                                            downloadCoordinator.request(pairs: [pair])
-                                        },
-                                        onReport: !item.outgoing && item.state != "imported"
-                                            ? { reporting = HumanReportSelection(message: item) } : nil,
-                                        playback: autoplay,
-                                        accessibilityMessageContext: messageAccessibilityContext(item))
-                                }
-                            }
-                            Group {
-                                if isMessageRequest {
-                                    rowMetadata(item)
-                                } else if item.hasVoiceOnlyPlaceholder {
-                                    voiceNoteMetadata(item)
-                                } else {
-                                    actionMetadata(item)
-                                }
-                            }
-                            .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
+                    let isActionTarget = selectedActions == item.id && allowReaction && !isMessageRequest
+                    VStack(spacing: 10) {
+                        if dayStarts.contains(item.id) {
+                            TimelineDayDivider(date: messageDate(item))
                         }
-                    }.modifier(
-                        MessageSwipeActions(
+                        MessageBubbleRow(
                             outgoing: item.outgoing,
-                            reply: { if !isMessageRequest { startReply(item) } },
-                            actions: { if !isMessageRequest { selectedActions = item.id } })
-                    )
-                    .id(item.id)
-                    .onGeometryChange(for: CGRect.self) {
-                        $0.frame(in: .global)
-                    } action: { frame in
-                        messageFrames[item.id] = frame
-                        reportVisibleMessages()
-                        settleModeAnchor()
-                        if item.id == messages.last?.id { settleMeasuredLatest() }
-                    }
-                    .onDisappear {
-                        messageFrames.removeValue(forKey: item.id)
-                        state.chatReading.removeBubbleAction(item.id)
-                        state.chatReading.removeBubbleFrame(for: item.id.uuidString)
-                        state.chatReading.removeQuoteFrame(for: item.id.uuidString)
-                        overlayRegistry.items.removeValue(forKey: item.id)
-                        reportVisibleMessages()
-                    }
-                    .qualificationRowGeometry(messageID: item.id, outgoing: item.outgoing)
-                    .onGeometryChange(for: CGRect.self) { proxy in
-                        proxy.frame(in: .named("conversation-timeline"))
-                    } action: { frame in
-                        if item.id == messages.first?.id { firstMessageFrame = frame }
-                        if item.id == pageAnchorID { pageAnchorFrame = frame }
-                        if item.id == textSizeAnchorID { textSizeAnchorFrame = frame }
-                    }
-                }
-                if chat.isPeerTyping(peer), conversationActive {
-                    PeerTypingBubble().id("peer-typing")
+                            highlighted: highlightedMessage == item.id,
+                            isActionTarget: isActionTarget,
+                            onBubbleFrame: { frame in
+                                state.chatReading.setBubbleFrame(frame, for: item.id.uuidString)
+                                if !isMessageRequest {
+                                    state.chatReading.registerBubbleAction(
+                                        .init(id: item.id, frame: frame, outgoing: item.outgoing) {
+                                            selectedActions = item.id
+                                        })
+                                }
+                            },
+                            topOuterBadge: reactionEntries.contains { $0.emoji != nil }
+                                ? AnyView(
+                                    AppliedReactionsBadge(
+                                        targetID: item.id, account: chat.profile?.id ?? UUID(),
+                                        entries: reactionEntries, allowReaction: !isMessageRequest && allowReaction,
+                                        name: authorName,
+                                        onOpenBar: { if !isMessageRequest { selectedActions = item.id } })) : nil
+                        ) {
+                            BubbleFooterColumnLayout(outgoing: item.outgoing, spacing: 2) {
+                                if let reply = item.features?.reply {
+                                    replyDecoration(item, reply: reply)
+                                        .layoutValue(key: BubbleStretchesWidthKey.self, value: true)
+                                }
+                                VStack(alignment: .leading, spacing: 6) {
+                                    linkDecoration(item)
+                                    ForEach(item.attachments.filter { $0.kind == .photo }, id: \.id) { photo in
+                                        if isMessageRequest {
+                                            MessageRequestMediaPlaceholder(kind: .photo, onAccept: acceptMessageRequest)
+                                        } else {
+                                            ImmersionPhotoButton(
+                                                photo: photo,
+                                                available: chat.canViewPhoto(peer: peer),
+                                                senderName: item.outgoing
+                                                    ? String(localized: "You") : chat.name(peer),
+                                                timestamp: messageDate(item),
+                                                caption: item.text.trimmingCharacters(in: .whitespacesAndNewlines)
+                                                    .isEmpty
+                                                    ? nil : item.text,
+                                                vault: chat.vault,
+                                                immersion: immersion,
+                                                speech: speech,
+                                                knownLanguage: state.knownLanguage,
+                                                targetLanguage: languageSelection.target
+                                            ) {
+                                                try await chat.viewPhoto(photo, peer: peer)
+                                            }
+                                        }
+                                    }
+                                    ForEach(
+                                        item.attachments.filter {
+                                            $0.kind == .voice || $0.kind == .video
+                                                || (isMessageRequest && $0.kind == .file)
+                                        }, id: \.id
+                                    ) { attachment in
+                                        if isMessageRequest {
+                                            MessageRequestMediaPlaceholder(
+                                                kind: attachment.kind, onAccept: acceptMessageRequest)
+                                        } else {
+                                            MediaPlaybackButton(
+                                                manifest: attachment, available: chat.canViewPhoto(peer: peer)
+                                            ) {
+                                                speech.stop()
+                                                return try await chat.openMedia(attachment, peer: peer)
+                                            }
+                                        }
+                                    }
+                                    if !item.hasVoiceOnlyPlaceholder {
+                                        ConversationImmersionText(
+                                            text: item.text, id: item.id.uuidString, immersion: immersion,
+                                            speech: speech, paused: scrolling || (composing && !text.isEmpty),
+                                            metadata: nil, onVoiceHelp: { showVoiceHelp = true },
+                                            onTranslationSetup: { pair in
+                                                downloadCoordinator.onCompleted = {
+                                                    Task { await immersion.refreshAvailability() }
+                                                }
+                                                downloadCoordinator.request(pairs: [pair])
+                                            },
+                                            onReport: !item.outgoing && item.state != "imported"
+                                                ? { reporting = HumanReportSelection(message: item) } : nil,
+                                            playback: autoplay,
+                                            accessibilityMessageContext: messageAccessibilityContext(item))
+                                    }
+                                }
+                                Group {
+                                    if isMessageRequest {
+                                        rowMetadata(item)
+                                    } else if item.hasVoiceOnlyPlaceholder {
+                                        voiceNoteMetadata(item)
+                                    } else {
+                                        actionMetadata(item)
+                                    }
+                                }
+                                .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
+                            }
+                        }.modifier(
+                            MessageSwipeActions(
+                                outgoing: item.outgoing,
+                                reply: { if !isMessageRequest { startReply(item) } },
+                                actions: { if !isMessageRequest { selectedActions = item.id } })
+                        )
+                        .id(item.id)
                         .onGeometryChange(for: CGRect.self) {
                             $0.frame(in: .global)
                         } action: { frame in
-                            peerTypingFrame = frame
-                            settleMeasuredLatest()
+                            messageFrames[item.id] = frame
+                            reportVisibleMessages()
+                            settleModeAnchor()
+                            if item.id == messages.last?.id { settleMeasuredLatest() }
                         }
                         .onDisappear {
-                            peerTypingFrame = .zero
-                            settleMeasuredLatest()
+                            messageFrames.removeValue(forKey: item.id)
+                            state.chatReading.removeBubbleAction(item.id)
+                            state.chatReading.removeBubbleFrame(for: item.id.uuidString)
+                            state.chatReading.removeQuoteFrame(for: item.id.uuidString)
+                            overlayRegistry.items.removeValue(forKey: item.id)
+                            reportVisibleMessages()
                         }
+                        .qualificationRowGeometry(messageID: item.id, outgoing: item.outgoing)
+                        .onGeometryChange(for: CGRect.self) { proxy in
+                            proxy.frame(in: .named("conversation-timeline"))
+                        } action: { frame in
+                            if item.id == messages.first?.id { firstMessageFrame = frame }
+                            if item.id == pageAnchorID { pageAnchorFrame = frame }
+                            if item.id == textSizeAnchorID { textSizeAnchorFrame = frame }
+                        }
+                    }
+                    .zIndex(isActionTarget ? 10 : 0)
+                    .vipiMessageInsertionTransition(active: animateMessageInsertions, outgoing: item.outgoing)
                 }
+                let peerTypingVisible = chat.isPeerTyping(peer) && conversationActive
+                Group {
+                    if peerTypingVisible {
+                        TypingIndicatorBubble()
+                            .id("peer-typing")
+                            .transition(
+                                reduceMotion
+                                    ? .opacity
+                                    : .opacity
+                                        .combined(with: .scale(scale: 0.92, anchor: .bottomLeading))
+                                        .combined(with: .move(edge: .bottom))
+                            )
+                            .onGeometryChange(for: CGRect.self) {
+                                $0.frame(in: .global)
+                            } action: { frame in
+                                peerTypingFrame = frame
+                                settleMeasuredLatest()
+                            }
+                            .onDisappear {
+                                peerTypingFrame = .zero
+                                settleMeasuredLatest()
+                            }
+                    }
+                }
+                .animation(
+                    reduceMotion
+                        ? VipiMotion.reducedFade
+                        : (peerTypingVisible ? VipiMotion.smooth : VipiMotion.exitFast),
+                    value: peerTypingVisible
+                )
                 Color.clear.frame(height: 8).id(Self.bottomScrollID)
             }.scrollTargetLayout(
                 isEnabled: followingLatest || pageRestore != nil || textSizeRestore != nil || quoteJump != nil
@@ -257,6 +289,8 @@ extension FriendConversationView {
             }
             .qualificationScrollGeometry(composing: composing)
             .scrollPosition($position)
+            .defaultScrollAnchor(canBottomAnchorInitial ? .bottom : nil, for: .initialOffset)
+            .defaultScrollAnchor(sizeAnchorOwnsResize ? .bottom : nil, for: .sizeChanges)
             .onScrollPhaseChange { _, phase in
                 scrolling = phase.isScrolling
                 userScrolling = phase == .interacting || phase == .decelerating
@@ -350,7 +384,7 @@ extension FriendConversationView {
                     }
                 }
                 if !copyOriginal.holdingLayout && followingLatest && !scrolling && textSizeRestore == nil
-                    && (viewportResized || contentResized)
+                    && !sizeAnchorOwnsResize && (viewportResized || contentResized)
                 {
                     let keepLazySettle = contentResized || viewportRestore != nil
                     viewportRestore?.cancel()
@@ -373,8 +407,28 @@ extension FriendConversationView {
                 await chat.synchronize()
                 refresh()
             }
-            .onChange(of: messages.last?.id) { _, _ in if followingLatest { scrollToLatest("newest_message") } }
-            .onChange(of: jumpRevision) { _, _ in scrollToLatest("send") }
+            .onChange(of: messages.last?.id) { oldID, _ in
+                guard followingLatest else { return }
+                if oldID != nil && animateMessageInsertions {
+                    withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                        scrollToLatest("newest_message")
+                    }
+                } else {
+                    scrollToLatest("newest_message")
+                }
+            }
+            .onChange(of: jumpRevision) { _, _ in
+                withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                    scrollToLatest("send")
+                }
+            }
+            .onChange(of: chat.isPeerTyping(peer) && conversationActive) { _, typing in
+                if typing && followingLatest && !copyOriginal.holdingLayout {
+                    withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                        scrollToLatest("peer_typing")
+                    }
+                }
+            }
             .onChange(of: composing) { _, focused in
                 modeAnchorTask?.cancel()
                 modeAnchorTask = nil
@@ -382,7 +436,11 @@ extension FriendConversationView {
                 if !followingLatest && !scrolling && readingRestore == nil {
                     recordReadingAnchorsIfAvailable()
                 }
-                if focused && followingLatest && !copyOriginal.holdingLayout { scrollToLatest("composer_focus") }
+                if focused && followingLatest && !copyOriginal.holdingLayout {
+                    withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                        scrollToLatest("composer_focus")
+                    }
+                }
             }
             .onChange(of: typeSize) { _, _ in
                 // Font changes invalidate every lazy row's measured height.
@@ -439,38 +497,14 @@ extension FriendConversationView {
             }
     }
 
-    @ViewBuilder var scrollToLatestButton: some View {
-        Button {
-            cancelPageRestoration()
-            followingLatest = true
-            unseenIncoming.removeAll()
-            try? chat.markRead(peer)
+    func jumpToLatestFromOverlay() {
+        cancelPageRestoration()
+        followingLatest = true
+        unseenIncoming.removeAll()
+        try? chat.markRead(peer)
+        withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
             scrollToLatest("explicit_latest")
-        } label: {
-            if unseenIncoming.isEmpty {
-                Image(systemName: "chevron.down")
-                    .font(.subheadline.weight(.semibold))
-                    .foregroundStyle(VipiDesign.ink)
-                    .frame(width: 40, height: 40)
-                    .background(.regularMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
-                    .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
-            } else {
-                HStack(spacing: 6) {
-                    Image(systemName: "chevron.down").font(.footnote.weight(.semibold))
-                    Text("New messages").font(.subheadline.weight(.medium))
-                    Text(unseenIncoming.count, format: .number).font(.caption.weight(.semibold)).monospacedDigit()
-                }
-                .foregroundStyle(VipiDesign.onHighlight)
-                .padding(.horizontal, 14)
-                .frame(minHeight: 40)
-                .background(VipiDesign.highlight, in: Capsule())
-                .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
-            }
         }
-        .buttonStyle(.plain)
-        .accessibilityLabel("Jump to latest messages")
-        .accessibilityIdentifier("conversation-latest")
     }
 
     func messageDate(_ item: ChatItem) -> Date { Date(timeIntervalSince1970: Double(item.createdAt) / 1000) }
@@ -488,7 +522,9 @@ extension FriendConversationView {
     }
     func startReply(_ item: ChatItem) {
         guard let account = chat.profile?.id else { return }
-        actionDraft.reply = actionTarget(item, account: account).quote
+        withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+            actionDraft.reply = actionTarget(item, account: account).quote
+        }
         composing = true
     }
     func authorName(_ id: UUID) -> String { id == chat.profile?.id ? String(localized: "You") : chat.name(id) }
@@ -546,7 +582,9 @@ extension FriendConversationView {
             highlightedMessage = original.id
             do { try await Task.sleep(for: .milliseconds(25)) } catch { return }
             guard !Task.isCancelled else { return }
-            position.scrollTo(id: original.id, anchor: .center)
+            withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                position.scrollTo(id: original.id, anchor: .center)
+            }
             try? await Task.sleep(for: .seconds(1))
             if !Task.isCancelled {
                 highlightedMessage = nil

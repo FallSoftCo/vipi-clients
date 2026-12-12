@@ -205,13 +205,23 @@ extension FriendConversationView {
     }
     func refresh() {
         do {
+            let wasLoaded = loaded
             let previousIDs = Set(messages.map(\.id))
             let current = try chat.messages(peer), ids = Set(current.map(\.id))
-            if loaded && !followingLatest {
+            if wasLoaded && !followingLatest {
                 unseenIncoming.formUnion(
                     current.filter { !$0.outgoing && $0.state != "imported" && !previousIDs.contains($0.id) }.map(\.id))
             }
-            messages = (current + messages.filter { !ids.contains($0.id) }).sorted { a, b in a.cursor < b.cursor }
+            let updated = (current + messages.filter { !ids.contains($0.id) }).sorted { a, b in a.cursor < b.cursor }
+            let hasNewRows = updated.count > messages.count || updated.contains { !previousIDs.contains($0.id) }
+            if wasLoaded && hasNewRows {
+                animateMessageInsertions = true
+                withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+                    messages = updated
+                }
+            } else {
+                messages = updated
+            }
             if !loaded {
                 text = try chat.compose(peer)
                 actionDraft.restore(

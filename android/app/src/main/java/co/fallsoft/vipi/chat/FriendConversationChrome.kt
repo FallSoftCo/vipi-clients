@@ -1,6 +1,12 @@
 package co.fallsoft.vipi.chat
 
 import android.widget.Toast
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.expandVertically
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -12,20 +18,17 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
-import androidx.compose.material.icons.outlined.ArrowDownward
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.MoreVert
 import androidx.compose.material3.ButtonDefaults
@@ -33,7 +36,6 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -42,6 +44,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -50,14 +54,13 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.scrollToIndex
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ChatGesturesFloatingBanner
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
@@ -70,8 +73,10 @@ import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.ui.ConversationWaterScene
+import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.prefersIncreasedContrast
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.CoroutineStart
@@ -369,10 +374,18 @@ internal fun BoxScope.FriendConversationTimeline(
     onOpenGesturesGuide: () -> Unit,
     onDismissGesturesGuide: () -> Unit,
 ) {
+    val motionEnabled = rememberVipiMotionEnabled()
+    val blur = rememberOverlayBlurModifiers(gestures.actions.overlay != null, motionEnabled)
+    val backgroundBlurModifier = blur.backgroundModifier
+    val rowBlurModifier = blur.rowModifier
+    val timelineEntries =
+        remember(messages) { buildTimelineEntries(messages, { it.createdAt }, { it.id }) }
+    val typingVisibleState = remember { MutableTransitionState(false) }
+    typingVisibleState.targetState = peerTyping
     ConversationWaterScene(
         translation?.mode ?: ImmersionMode.NEW_WORD,
         animateBackground,
-        Modifier.matchParentSize(),
+        Modifier.matchParentSize().then(backgroundBlurModifier),
         waterClock,
         plainBackground = prefersIncreasedContrast(),
     )
@@ -402,7 +415,7 @@ internal fun BoxScope.FriendConversationTimeline(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         item(key = "history-header") {
-            ConversationTranscriptItem {
+            ConversationTranscriptItem(rowBlurModifier) {
                 Column {
                     if (isMessageRequest) {
                         MessageRequestInfoBanner(
@@ -452,71 +465,91 @@ internal fun BoxScope.FriendConversationTimeline(
                 }
             }
         }
-        itemsIndexed(messages, key = { _, item -> item.id }) { index, item ->
-            FriendConversationRow(
-                chat = chat,
-                peer = peer,
-                conversation = conversation,
-                item = item,
-                previousItem = if (index > 0) messages[index - 1] else null,
-                photoOwner = photoOwner,
-                photoRepository = photoRepository,
-                blocked = blocked,
-                isMessageRequest = isMessageRequest,
-                onAcceptRequest = onAcceptRequest,
-                highlighted = highlight == item.id,
-                isScrolling = list.isScrollInProgress,
-                translation = translation,
-                gestures = gestures,
-                audio = audio,
-                draftActions = draftActions,
-                inputFocus = inputFocus,
-                scope = scope,
-                author = author,
-                onReportMessage = onReportMessage,
-                onJumpToQuote = onJumpToQuote,
-                onError = onError,
-            )
+        items(timelineEntries, key = { it.stableKey }) { entry ->
+            val itemAnimModifier =
+                Modifier.animateItem(
+                    fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
+                    placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
+                    fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
+                )
+            when (entry) {
+                is TimelineDayEntry.DayDivider ->
+                    TimelineDayDivider(
+                        day = entry.day,
+                        timestampMs = entry.timestampMs,
+                        modifier = itemAnimModifier.then(rowBlurModifier),
+                    )
+                is TimelineDayEntry.Message -> {
+                    val item = entry.item
+                    val isSelected = gestures.actions.overlay?.id == item.id.toString()
+                    FriendConversationRow(
+                        chat = chat,
+                        peer = peer,
+                        conversation = conversation,
+                        item = item,
+                        photoOwner = photoOwner,
+                        photoRepository = photoRepository,
+                        blocked = blocked,
+                        isMessageRequest = isMessageRequest,
+                        onAcceptRequest = onAcceptRequest,
+                        highlighted = highlight == item.id,
+                        spotlight = isSelected,
+                        rowModifier =
+                            itemAnimModifier.then(
+                                if (isSelected) Modifier.zIndex(1f) else rowBlurModifier
+                            ),
+                        isScrolling = list.isScrollInProgress,
+                        translation = translation,
+                        gestures = gestures,
+                        audio = audio,
+                        draftActions = draftActions,
+                        inputFocus = inputFocus,
+                        scope = scope,
+                        author = author,
+                        onReportMessage = onReportMessage,
+                        onJumpToQuote = onJumpToQuote,
+                        onError = onError,
+                    )
+                }
+            }
         }
-        if (peerTyping)
+        if (typingVisibleState.currentState || typingVisibleState.targetState)
             item(key = "peer-typing") {
-                ConversationTranscriptItem {
-                    ChatBubbleFrame(false) {
-                        Text(
-                            stringResource(R.string.chat_typing, chat.name(peer)),
-                            modifier =
-                                Modifier.padding(horizontal = 16.dp, vertical = 12.dp)
-                                    .testTag("conversation-typing")
-                                    .semantics { liveRegion = LiveRegionMode.Polite },
-                            fontSize = 14.sp,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
+                AnimatedVisibility(
+                    visibleState = typingVisibleState,
+                    enter =
+                        expandVertically(
+                            animationSpec = VipiMotion.smoothIntSize(motionEnabled),
+                            expandFrom = Alignment.Bottom,
+                        ) + fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+                    exit =
+                        shrinkVertically(
+                            animationSpec = VipiMotion.exitFastIntSize(motionEnabled),
+                            shrinkTowards = Alignment.Bottom,
+                        ) + fadeOut(VipiMotion.fadeSpec(motionEnabled)),
+                    modifier =
+                        Modifier.animateItem(
+                                fadeInSpec = VipiMotion.fadeSpec(motionEnabled),
+                                placementSpec = VipiMotion.smoothIntOffset(motionEnabled),
+                                fadeOutSpec = VipiMotion.fadeSpec(motionEnabled),
+                            )
+                            .then(rowBlurModifier),
+                ) {
+                    TypingIndicatorBubble(
+                        peerName = chat.name(peer),
+                        motionEnabled = motionEnabled,
+                    )
                 }
             }
         item(key = "history-bottom") { Spacer(Modifier.height(1.dp)) }
     }
-    if (!followingLatest && messages.isNotEmpty()) {
-        FilledTonalButton(
-            onClick = onJumpToLatest,
-            modifier =
-                Modifier.align(Alignment.BottomEnd)
-                    .padding(12.dp)
-                    .heightIn(min = 48.dp)
-                    .testTag("conversation-latest"),
-            contentPadding = PaddingValues(horizontal = 14.dp),
-        ) {
-            Icon(
-                Icons.Outlined.ArrowDownward,
-                stringResource(R.string.chat_jump_to_latest),
-                modifier = Modifier.size(20.dp),
-            )
-            if (newMessagesBelow > 0) {
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.chat_new_messages))
-            }
-        }
-    }
+    JumpToLatestControl(
+        visible = !followingLatest && messages.isNotEmpty(),
+        newMessagesBelow = newMessagesBelow,
+        onClick = onJumpToLatest,
+        modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).then(rowBlurModifier),
+        motionEnabled = motionEnabled,
+    )
     ChatGesturesFloatingBanner(
         dismissed = gesturesGuideDismissed,
         composing = composing,
@@ -526,6 +559,6 @@ internal fun BoxScope.FriendConversationTimeline(
             ChatGesturesGuideStore.dismiss(chat.streakVault)
             onDismissGesturesGuide()
         },
-        modifier = Modifier.align(Alignment.TopCenter),
+        modifier = Modifier.align(Alignment.TopCenter).then(rowBlurModifier),
     )
 }

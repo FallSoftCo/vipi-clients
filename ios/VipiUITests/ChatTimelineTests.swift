@@ -479,7 +479,7 @@ final class ChatTimelineTests: XCTestCase {
         XCTAssertLessThan(notice.frame.height, app.frame.height * 0.12)
         capture("ios-conversation-largest-text-dark")
     }
-    @MainActor func testSendButtonAlwaysVisibleAtUniformHeightWithoutShift() throws {
+    @MainActor func testTrailingMicMorphsToSendAtUniformHeightWithoutShift() throws {
         let app = XCUIApplication()
         app.launchArguments = [
             "-vipi-timeline-qa", "-vipi-timeline-audit", "-vipi-message-actions-qa", "-vipi-appearance-light"
@@ -490,19 +490,19 @@ final class ChatTimelineTests: XCTestCase {
         let mic = app.buttons["voice-composer-action"]
         let attach = app.buttons["chat-attach"]
         XCTAssertTrue(input.waitForExistence(timeout: 16))
-        XCTAssertTrue(send.exists, "Send button must remain visible when draft is empty")
-        XCTAssertFalse(send.isEnabled, "Send button must be disabled when draft is empty")
-        XCTAssertTrue(mic.exists && attach.exists)
-        XCTAssertEqual(send.frame.height, mic.frame.height, accuracy: 1.5)
-        XCTAssertEqual(send.frame.height, attach.frame.height, accuracy: 1.5)
-        let emptySendHeight = send.frame.height
+        XCTAssertTrue(mic.exists, "Mic button must occupy the trailing slot when draft is empty")
+        XCTAssertFalse(send.exists, "Send button must not appear separately when draft is empty")
+        XCTAssertTrue(attach.exists)
+        let emptyTrailingHeight = mic.frame.height
+        XCTAssertEqual(emptyTrailingHeight, attach.frame.height, accuracy: 1.5)
         let emptyInputHeight = input.frame.height
 
         input.tap()
         input.typeText("H")
+        XCTAssertTrue(send.waitForExistence(timeout: 4))
         XCTAssertTrue(send.isEnabled)
-        XCTAssertEqual(send.frame.height, emptySendHeight, accuracy: 1.5)
-        XCTAssertEqual(send.frame.height, mic.frame.height, accuracy: 1.5)
+        XCTAssertFalse(mic.exists, "Trailing slot must morph from mic to send when text is entered")
+        XCTAssertEqual(send.frame.height, emptyTrailingHeight, accuracy: 1.5)
         XCTAssertEqual(input.frame.height, emptyInputHeight, accuracy: 1.5)
         app.terminate()
         app.launchArguments = ["-vipi-timeline-qa", "-vipi-timeline-cleanup"]
@@ -557,6 +557,10 @@ final class ChatTimelineTests: XCTestCase {
 
         cancelReply.tap()
         XCTAssertFalse(cancelReply.exists)
+        let restoredToEmpty = XCTNSPredicateExpectation(
+            predicate: NSPredicate { _, _ in abs(tail.frame.minY - emptyTailFrame.minY) <= 2.0 },
+            object: nil)
+        XCTAssertEqual(XCTWaiter.wait(for: [restoredToEmpty], timeout: 1.5), .completed)
         let afterCancelImmediate = tail.frame
         Thread.sleep(forTimeInterval: 0.20)
         let afterCancelSettled = tail.frame

@@ -1,5 +1,8 @@
 package co.fallsoft.vipi.groups
 
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -27,7 +30,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -45,6 +50,7 @@ import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageQuote
 import co.fallsoft.vipi.chat.QuoteStrip
 import co.fallsoft.vipi.chat.SnapshotCard
+import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.autoLinks
 import co.fallsoft.vipi.chat.bubbleHighlight
 import co.fallsoft.vipi.chat.messageSwipes
@@ -62,6 +68,9 @@ import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -95,10 +104,18 @@ internal fun GroupMessageRow(
     onActionError: (Boolean) -> Unit,
     scope: CoroutineScope,
     heldCount: Int = 0,
+    rowModifier: Modifier = Modifier,
+    spotlight: Boolean = false,
+    quoteJumpIndex: (UUID) -> Int = { targetId ->
+        val index = messages.indexOfFirst { it.id == targetId }
+        if (index >= 0) heldCount + index else -1
+    },
     onReportMessage: ((GroupMessage) -> Unit)? = null,
     onReportPerson: ((UUID, String) -> Unit)? = null,
     onBlockSender: ((UUID, String) -> Unit)? = null,
 ) {
+    val motionEnabled = rememberVipiMotionEnabled()
+    val density = LocalDensity.current
     val name =
         if (message.sender == session.account) stringResource(R.string.message_self)
         else
@@ -134,16 +151,38 @@ internal fun GroupMessageRow(
             Modifier.messageSwipes(gestures, message.id.toString(), outgoing = outgoing, quote) {
                 menu = true
             }
-    Box(Modifier.fillMaxWidth().then(gesturesModifier).padding(top = 4.dp)) {
+    val bubbleShape = RoundedCornerShape(18.dp)
+    val spotlightScale by
+        animateFloatAsState(
+            targetValue = if (spotlight) 1.02f else 1f,
+            animationSpec = VipiMotion.snappySpec(motionEnabled),
+            label = "group-bubble-spotlight-scale",
+        )
+    val spotlightElevation by
+        animateDpAsState(
+            targetValue = if (spotlight) 10.dp else 0.dp,
+            animationSpec = VipiMotion.snappyDp(motionEnabled),
+            label = "group-bubble-spotlight-elevation",
+        )
+    Box(rowModifier.fillMaxWidth().then(gesturesModifier).padding(top = 4.dp)) {
         Column(
             Modifier.fillMaxWidth()
+                .graphicsLayer {
+                    if (spotlightScale != 1f || spotlightElevation > 0.dp) {
+                        scaleX = spotlightScale
+                        scaleY = spotlightScale
+                        shadowElevation = with(density) { spotlightElevation.toPx() }
+                        shape = bubbleShape
+                        clip = false
+                    }
+                }
                 .registerBubblePlayback(gestures, message.renderID)
                 .background(
                     if (outgoing) MaterialTheme.colorScheme.primaryContainer
                     else MaterialTheme.colorScheme.surfaceContainer,
-                    RoundedCornerShape(18.dp),
+                    bubbleShape,
                 )
-                .bubbleHighlight(highlight == message.id, RoundedCornerShape(18.dp)),
+                .bubbleHighlight(highlight == message.id, bubbleShape),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Row(
@@ -220,7 +259,13 @@ internal fun GroupMessageRow(
                                     {
                                         onHighlight(row.id)
                                         scope.launch {
-                                            list.scrollToItem(heldCount + messages.indexOf(row))
+                                            val targetIndex = quoteJumpIndex(row.id)
+                                            if (targetIndex >= 0) {
+                                                list.animateOrJumpToItem(
+                                                    targetIndex,
+                                                    motionEnabled = motionEnabled,
+                                                )
+                                            }
                                         }
                                     }
                                 }
@@ -309,7 +354,7 @@ internal fun GroupMessageRow(
                 TextButton(onClick = { onCopyDraft(message.text) }) { Text("Copy to draft") }
             }
         }
-        if (reactions.isNotEmpty()) {
+        if (message.delivery != GroupDelivery.WITHHELD) {
             Box(
                 Modifier.align(if (outgoing) Alignment.TopStart else Alignment.TopEnd)
                     .topOuterReactionBadge(outgoing)
@@ -350,91 +395,100 @@ internal fun GroupConversationComposer(
     notificationPreviews: Boolean = true,
     onNotificationPermission: () -> Unit = {},
 ) {
-    ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
-    if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
-        SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
-    if (actionError)
-        Text(
-            stringResource(R.string.message_react_unavailable),
-            color = MaterialTheme.colorScheme.error,
-        )
-    if (session.isActive(groupID)) {
-        val q = draftActions.features.reply
-        val original = q?.let { quote ->
-            messages.find {
-                it.id == quote.message &&
-                    it.sender == quote.sender &&
-                    it.delivery != GroupDelivery.WITHHELD
+    val motionEnabled = rememberVipiMotionEnabled()
+    val view = LocalView.current
+    Column {
+        ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
+        if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
+            SpeechPreparationHelp(speech.state, speech.error) { speech.prepare(warmups) }
+        if (actionError)
+            Text(
+                stringResource(R.string.message_react_unavailable),
+                color = MaterialTheme.colorScheme.error,
+            )
+        if (session.isActive(groupID)) {
+            val q = draftActions.features.reply
+            val original = q?.let { quote ->
+                messages.find {
+                    it.id == quote.message &&
+                        it.sender == quote.sender &&
+                        it.delivery != GroupDelivery.WITHHELD
+                }
             }
+            val shown = original?.let {
+                translation.state(it.renderID, it.text)?.value?.practiceText ?: it.text
+            }
+            ActionComposer(draftActions, text, session.store.vault.autoLinks(), author, shown)
         }
-        val shown = original?.let {
-            translation.state(it.renderID, it.text)?.value?.practiceText ?: it.text
-        }
-        ActionComposer(draftActions, text, session.store.vault.autoLinks(), author, shown)
-    }
-    if (session.isActive(groupID) && group?.role(session.account) != null) {
-        val groupDensity = LocalDensity.current
-        val largeText = groupDensity.fontScale >= 1.5f
-        if (notificationPrompts != null && !(largeText && composerFocused)) {
-            ConversationNotificationPromptCard(
-                coordinator = notificationPrompts,
-                showSenderAndMessage = notificationPreviews,
-                onPermissionChanged = onNotificationPermission,
-            )
-        }
-        val groupComposerPadding = OutlinedTextFieldDefaults.contentPadding()
-        val minimumGroupComposerHeight =
-            maxOf(
-                OutlinedTextFieldDefaults.MinHeight,
-                with(groupDensity) {
-                    resolvedComposeLineHeight(MaterialTheme.typography.bodyLarge)
-                } +
-                    groupComposerPadding.calculateTopPadding() +
-                    groupComposerPadding.calculateBottomPadding(),
-            )
-        Row(
-            Modifier.fillMaxWidth().padding(12.dp),
-            verticalAlignment = Alignment.Bottom,
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            OutlinedTextField(
-                text,
-                onTextChange,
-                textStyle =
-                    MaterialTheme.typography.bodyLarge.copy(textDirection = TextDirection.Content),
-                placeholder = { Text(stringResource(R.string.group_field_message)) },
-                maxLines = 6,
-                modifier =
-                    Modifier.weight(1f)
-                        .heightIn(min = minimumGroupComposerHeight)
-                        .focusRequester(inputFocus)
-                        .onFocusChanged { onFocusChange(it.isFocused) },
-            )
-            Button(
-                onClick = {
-                    val draft = text
-                    scope.launch {
-                        if (session.send(group, draft, draftActions.forSend(draft))) {
-                            if (text == draft) {
-                                onClearText()
-                                draftActions.clear()
-                            }
-                            notificationPrompts?.offerAfterSend(group.title, isGroup = true)
-                        }
-                    }
-                },
-                enabled = !session.busy && text.isNotBlank(),
-                modifier = Modifier.heightIn(min = 48.dp),
+        if (session.isActive(groupID) && group?.role(session.account) != null) {
+            val groupDensity = LocalDensity.current
+            val largeText = groupDensity.fontScale >= 1.5f
+            if (notificationPrompts != null && !(largeText && composerFocused)) {
+                ConversationNotificationPromptCard(
+                    coordinator = notificationPrompts,
+                    showSenderAndMessage = notificationPreviews,
+                    onPermissionChanged = onNotificationPermission,
+                )
+            }
+            val groupComposerPadding = OutlinedTextFieldDefaults.contentPadding()
+            val minimumGroupComposerHeight =
+                maxOf(
+                    OutlinedTextFieldDefaults.MinHeight,
+                    with(groupDensity) {
+                        resolvedComposeLineHeight(MaterialTheme.typography.bodyLarge)
+                    } +
+                        groupComposerPadding.calculateTopPadding() +
+                        groupComposerPadding.calculateBottomPadding(),
+                )
+            Row(
+                Modifier.fillMaxWidth()
+                    .animateContentSize(VipiMotion.snappyIntSize(motionEnabled))
+                    .padding(12.dp),
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                Text(stringResource(R.string.media_send))
+                OutlinedTextField(
+                    text,
+                    onTextChange,
+                    textStyle =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            textDirection = TextDirection.Content
+                        ),
+                    placeholder = { Text(stringResource(R.string.group_field_message)) },
+                    maxLines = 6,
+                    modifier =
+                        Modifier.weight(1f)
+                            .heightIn(min = minimumGroupComposerHeight)
+                            .focusRequester(inputFocus)
+                            .onFocusChanged { onFocusChange(it.isFocused) },
+                )
+                Button(
+                    onClick = {
+                        val draft = text
+                        VipiHaptics.sendCommit(view)
+                        scope.launch {
+                            if (session.send(group, draft, draftActions.forSend(draft))) {
+                                if (text == draft) {
+                                    onClearText()
+                                    draftActions.clear()
+                                }
+                                notificationPrompts?.offerAfterSend(group.title, isGroup = true)
+                            }
+                        }
+                    },
+                    enabled = !session.busy && text.isNotBlank(),
+                    modifier = Modifier.heightIn(min = 48.dp),
+                ) {
+                    Text(stringResource(R.string.media_send))
+                }
             }
-        }
-    } else
-        Text(
-            "You’re no longer in this group. Saved messages remain on this device.",
-            style = MaterialTheme.typography.bodyLarge,
-            modifier = Modifier.padding(18.dp),
-        )
+        } else
+            Text(
+                "You’re no longer in this group. Saved messages remain on this device.",
+                style = MaterialTheme.typography.bodyLarge,
+                modifier = Modifier.padding(18.dp),
+            )
+    }
 }
 
 internal fun groupDelivery(message: GroupMessage) =

@@ -157,6 +157,12 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
                 }
                 view = candidate.superview
             }
+            if gestureRecognizer === hold {
+                let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
+                if reading.bubbleAction(at: point, rtl: rtl) != nil {
+                    VipiHaptics.prepareReactionMenuOpen()
+                }
+            }
             return true
         }
         func gestureRecognizer(
@@ -185,7 +191,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
                     reading.hold(at: point)
                     let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
                     if let bubble = reading.bubbleAction(at: point, rtl: rtl) {
-                        UIImpactFeedbackGenerator(style: .medium).impactOccurred()
+                        VipiHaptics.reactionMenuOpen()
                         bubble.trigger()
                     } else if reading.isActionOverlayOpen && !reading.pointInOverlayControls(point) {
                         reading.onOverlayDismiss?()

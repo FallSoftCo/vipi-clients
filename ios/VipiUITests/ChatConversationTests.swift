@@ -349,7 +349,7 @@ final class ChatConversationTests: XCTestCase {
         let friend = app.staticTexts["Vipi Android QA"].firstMatch
         XCTAssertTrue(friend.waitForExistence(timeout: 30))
         friend.tap()
-        XCTAssertTrue(app.buttons["message-send"].waitForExistence(timeout: 10))
+        XCTAssertTrue(app.textViews["message-input"].waitForExistence(timeout: 10))
         XCTAssertFalse(app.staticTexts[expected].exists, "Use a new message for this delivery proof")
         capture("foreground-chat-awaiting-new-message")
         // The peer sends only after this ready marker is observed. No pull to

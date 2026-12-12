@@ -1,15 +1,5 @@
 package co.fallsoft.vipi.ui
 
-import android.animation.ValueAnimator
-import android.content.BroadcastReceiver
-import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
-import android.database.ContentObserver
-import android.os.Handler
-import android.os.Looper
-import android.os.PowerManager
-import android.provider.Settings
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.tween
@@ -22,10 +12,8 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.*
 import androidx.compose.ui.graphics.drawscope.*
 import androidx.compose.ui.graphics.vector.PathParser
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.unit.dp
-import androidx.core.content.ContextCompat
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -51,61 +39,22 @@ internal fun ConversationWaterScene(
     val palette = vipiPalette()
     val dark = palette.canvas.luminance() < .5f
     val deep = mode == ImmersionMode.FULL_MESSAGES
-    val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     var foreground by
         remember(lifecycle) {
             mutableStateOf(lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
         }
-    val power = remember(context) { context.getSystemService(PowerManager::class.java) }
-    var powerSaver by remember { mutableStateOf(power.isPowerSaveMode) }
-    // The animator process cache can update after the Settings observer fires.
-    fun allowsSystemMotion() =
-        Settings.Global.getString(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE)
-            ?.toFloatOrNull()
-            ?.let { it > 0f } ?: ValueAnimator.areAnimatorsEnabled()
-    var systemMotion by remember { mutableStateOf(allowsSystemMotion()) }
-    DisposableEffect(lifecycle, context) {
+    DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, _ ->
             foreground = lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED)
-            if (foreground) {
-                powerSaver = power.isPowerSaveMode
-                systemMotion = allowsSystemMotion()
-            }
         }
-        val settingsObserver =
-            object : ContentObserver(Handler(Looper.getMainLooper())) {
-                override fun onChange(selfChange: Boolean) {
-                    systemMotion = allowsSystemMotion()
-                }
-            }
-        val batteryObserver =
-            object : BroadcastReceiver() {
-                override fun onReceive(context: Context, intent: Intent) {
-                    powerSaver = power.isPowerSaveMode
-                }
-            }
-        ContextCompat.registerReceiver(
-            context,
-            batteryObserver,
-            IntentFilter(PowerManager.ACTION_POWER_SAVE_MODE_CHANGED),
-            ContextCompat.RECEIVER_NOT_EXPORTED,
-        )
         lifecycle.addObserver(observer)
-        context.contentResolver.registerContentObserver(
-            Settings.Global.getUriFor(Settings.Global.ANIMATOR_DURATION_SCALE),
-            false,
-            settingsObserver,
-        )
-        onDispose {
-            lifecycle.removeObserver(observer)
-            context.contentResolver.unregisterContentObserver(settingsObserver)
-            context.unregisterReceiver(batteryObserver)
-        }
+        onDispose { lifecycle.removeObserver(observer) }
     }
+    val systemMotionAllowed = rememberVipiMotionEnabled()
     val cycle by remember(clock) { derivedStateOf { (clock.seconds / 92f).toInt() } }
     val passes = remember(clock.seed, cycle) { mackerelSchool(clock.seed, cycle) }
-    val running = foreground && motionEnabled && systemMotion && !powerSaver && !plainBackground
+    val running = foreground && motionEnabled && systemMotionAllowed && !plainBackground
     LaunchedEffect(running) {
         if (!running) return@LaunchedEffect
         var prior = 0L

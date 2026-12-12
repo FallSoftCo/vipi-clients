@@ -1,9 +1,8 @@
 package co.fallsoft.vipi.chat
 
-import androidx.compose.animation.core.Spring
+import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.snap
-import androidx.compose.animation.core.spring
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
 import androidx.compose.material3.MaterialTheme
@@ -21,14 +20,12 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
@@ -40,6 +37,9 @@ import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.UUID
 import kotlin.math.abs
 
@@ -90,7 +90,12 @@ internal class TranscriptActions {
     }
 }
 
-private fun dampedReplyTravelPx(
+internal const val SWIPE_RESISTANCE_START_DP = 44f
+internal const val SWIPE_ARM_THRESHOLD_DP = 56f
+internal const val SWIPE_DISARM_THRESHOLD_DP = 52f
+internal const val SWIPE_MAX_TRAVEL_DP = 76f
+
+internal fun dampedReplyTravelPx(
     rawLogicalDx: Float,
     outgoing: Boolean,
     resistanceStartPx: Float,
@@ -100,9 +105,27 @@ private fun dampedReplyTravelPx(
     val mag = abs(valid)
     if (mag <= 0f) return 0f
     val damped =
-        if (mag <= resistanceStartPx) mag else resistanceStartPx + (mag - resistanceStartPx) * 0.35f
+        if (mag <= resistanceStartPx) {
+            mag
+        } else {
+            val headroom = (maxTravelPx - resistanceStartPx).coerceAtLeast(1f)
+            val excess = (mag - resistanceStartPx) * 0.55f
+            resistanceStartPx + (headroom * excess) / (headroom + excess)
+        }
     val clamped = minOf(maxTravelPx, damped)
     return if (outgoing) -clamped else clamped
+}
+
+internal fun nextSwipeArmedState(
+    rawLogicalDx: Float,
+    outgoing: Boolean,
+    currentlyArmed: Boolean,
+    armThresholdPx: Float,
+    disarmThresholdPx: Float,
+): Boolean {
+    val valid = if (outgoing) minOf(0f, rawLogicalDx) else maxOf(0f, rawLogicalDx)
+    val mag = abs(valid)
+    return if (currentlyArmed) mag >= disarmThresholdPx else mag >= armThresholdPx
 }
 
 internal fun Modifier.messageSwipes(
@@ -120,21 +143,38 @@ internal fun Modifier.messageSwipes(
     val replyLabel = stringResource(R.string.message_reply_action)
     val reactLabel = stringResource(R.string.message_react_action)
     val density = LocalDensity.current
-    val thresholdPx = with(density) { 56.dp.toPx() }
+    val motionEnabled = rememberVipiMotionEnabled()
+    val resistanceStartPx = with(density) { SWIPE_RESISTANCE_START_DP.dp.toPx() }
     val activeHere = targets.active == id
     val armedHere = activeHere && targets.armed
     val visualTravelPx by
         animateFloatAsState(
             targetValue = if (activeHere) targets.travel else 0f,
-            animationSpec =
-                if (activeHere) snap()
-                else spring(dampingRatio = 0.78f, stiffness = Spring.StiffnessMediumLow),
+            animationSpec = if (activeHere) snap() else VipiMotion.snappySpec(motionEnabled),
             label = "message-swipe-offset",
+        )
+    val armedScale by
+        animateFloatAsState(
+            targetValue = if (armedHere) 1.14f else 1f,
+            animationSpec = VipiMotion.bouncyMicroSpec(motionEnabled),
+            label = "message-swipe-arm-scale",
         )
     val armedBackground = MaterialTheme.colorScheme.primary
     val armedInk = MaterialTheme.colorScheme.onPrimary
     val idleBackground = MaterialTheme.colorScheme.surfaceVariant
     val idleInk = MaterialTheme.colorScheme.onSurfaceVariant
+    val bgColor by
+        animateColorAsState(
+            targetValue = if (armedHere) armedBackground else idleBackground,
+            animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
+            label = "message-swipe-arm-bg",
+        )
+    val fgColor by
+        animateColorAsState(
+            targetValue = if (armedHere) armedInk else idleInk,
+            animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
+            label = "message-swipe-arm-fg",
+        )
     this.onGloballyPositioned {
             targets.hits[id] =
                 TranscriptActions.Hit(
@@ -149,20 +189,15 @@ internal fun Modifier.messageSwipes(
             val physicalOffset = if (rtl) -visualTravelPx else visualTravelPx
             val magnitude = abs(visualTravelPx)
             if (magnitude > 4f) {
-                val progress = (magnitude / thresholdPx).coerceIn(0f, 1f)
-                val scale = maxOf(0.55f, progress) * (if (armedHere) 1.12f else 1f)
+                val progress = (magnitude / resistanceStartPx).coerceIn(0f, 1f)
+                val scale = maxOf(0.55f, progress) * armedScale
                 val baseRadius = 17.dp.toPx()
                 val r = baseRadius * scale
                 val cx = if (physicalOffset > 0f) 18.dp.toPx() else size.width - 18.dp.toPx()
                 val cy = size.height / 2f
-                val bg =
-                    (if (armedHere) armedBackground else idleBackground).copy(
-                        alpha = (progress * 1.35f).coerceIn(0f, 1f)
-                    )
-                val fg =
-                    (if (armedHere) armedInk else idleInk).copy(
-                        alpha = (progress * 1.35f).coerceIn(0f, 1f)
-                    )
+                val alpha = (progress * 1.35f).coerceIn(0f, 1f)
+                val bg = bgColor.copy(alpha = alpha)
+                val fg = fgColor.copy(alpha = alpha)
                 drawCircle(color = bg, radius = r, center = Offset(cx, cy))
                 val arrowRadius = r * 0.45f
                 val stroke = 2.dp.toPx()
@@ -211,16 +246,16 @@ internal fun Modifier.messageSwipes(
  */
 internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = composed {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
-    val haptic = LocalHapticFeedback.current
-    val rootView = LocalView.current.rootView
+    val view = LocalView.current
+    val rootView = view.rootView
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
     this.onGloballyPositioned { coordinates = it }
         .pointerInput(targets, rtl) {
             val edgeMarginPx = 28.dp.toPx()
-            val resistanceStartPx = 44.dp.toPx()
-            val maxTravelPx = 76.dp.toPx()
-            val thresholdPx = 56.dp.toPx()
-            val releaseMinPx = 44.dp.toPx()
+            val resistanceStartPx = SWIPE_RESISTANCE_START_DP.dp.toPx()
+            val maxTravelPx = SWIPE_MAX_TRAVEL_DP.dp.toPx()
+            val thresholdPx = SWIPE_ARM_THRESHOLD_DP.dp.toPx()
+            val disarmPx = SWIPE_DISARM_THRESHOLD_DP.dp.toPx()
             awaitEachGesture {
                 val down =
                     awaitFirstDown(requireUnconsumed = false, pass = PointerEventPass.Initial)
@@ -268,13 +303,18 @@ internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = c
                                     resistanceStartPx = resistanceStartPx,
                                     maxTravelPx = maxTravelPx,
                                 )
-                            val nowCrossed = abs(clampedDx) >= thresholdPx
-                            if (nowCrossed && !armed) {
-                                armed = true
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                            } else if (!nowCrossed && armed && abs(dx) < releaseMinPx) {
-                                armed = false
+                            val nextArmed =
+                                nextSwipeArmedState(
+                                    rawLogicalDx = dx,
+                                    outgoing = hit.outgoing,
+                                    currentlyArmed = armed,
+                                    armThresholdPx = thresholdPx,
+                                    disarmThresholdPx = disarmPx,
+                                )
+                            if (nextArmed && !armed) {
+                                VipiHaptics.swipeThresholdArm(view)
                             }
+                            armed = nextArmed
                             targets.active = hit.id
                             targets.travel = clampedDx
                             targets.armed = armed
@@ -283,7 +323,7 @@ internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = c
                         if (!p.pressed) {
                             if (horizontal) p.consume()
                             val validRelease = if (hit.outgoing) dx < 0f else dx > 0f
-                            if (armed && validRelease && abs(dx) >= releaseMinPx) {
+                            if (armed && validRelease && abs(dx) >= disarmPx) {
                                 if (targets.hits.containsKey(hit.id)) hit.reply()
                             }
                             break

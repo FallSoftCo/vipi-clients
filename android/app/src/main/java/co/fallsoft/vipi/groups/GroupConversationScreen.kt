@@ -4,7 +4,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
@@ -14,8 +13,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowBack
@@ -32,6 +29,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -48,14 +46,13 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.chat.BottomAnchoredTimeline
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ConversationHeader
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageReactionOverlayHost
+import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.streakCounts
-import co.fallsoft.vipi.immersion.ChatGesturesFloatingBanner
 import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -65,13 +62,13 @@ import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.HoldEducation
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
-import co.fallsoft.vipi.immersion.fullMessageGestures
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
 import co.fallsoft.vipi.notifications.NotificationPromptCoordinator
 import co.fallsoft.vipi.notifications.ReceivedMessageNotificationEffect
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -130,7 +127,10 @@ internal fun GroupConversationScreen(
                 ?: unknown
     val scope = rememberCoroutineScope()
     val list = rememberLazyListState()
+    val motionEnabled = rememberVipiMotionEnabled()
     var followingLatest by remember(groupID) { mutableStateOf(true) }
+    var newMessagesBelow by remember(groupID) { mutableIntStateOf(0) }
+    var knownMessageIds by remember(groupID) { mutableStateOf<Set<UUID>?>(null) }
     var composerFocused by remember(groupID) { mutableStateOf(false) }
     var showGesturesGuide by remember { mutableStateOf(false) }
     var gesturesGuideDismissed by
@@ -247,11 +247,29 @@ internal fun GroupConversationScreen(
                 if (measuredPosition && (scrolling || nearBottom)) followingLatest = nearBottom
             }
     }
+    LaunchedEffect(messages, followingLatest) {
+        val currentIds = messages.map { it.id }.toSet()
+        if (followingLatest) {
+            newMessagesBelow = 0
+        } else {
+            knownMessageIds?.let { previous ->
+                newMessagesBelow += messages.count {
+                    it.delivery == GroupDelivery.RECEIVED &&
+                        it.sender != session.account &&
+                        it.id !in previous
+                }
+            }
+        }
+        knownMessageIds = currentIds
+    }
     LaunchedEffect(messages.lastOrNull()?.id) {
         if (followingLatest && messages.isNotEmpty()) {
             withFrameNanos {}
             if (followingLatest && !list.isScrollInProgress && messages.isNotEmpty())
-                list.scrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
+                list.animateOrJumpToItem(
+                    (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0),
+                    motionEnabled = motionEnabled,
+                )
         }
     }
     Box(
@@ -377,127 +395,63 @@ internal fun GroupConversationScreen(
                         Text(stringResource(R.string.lookup_download))
                     }
                 Box(Modifier.weight(1f).fillMaxWidth()) {
-                    BottomAnchoredTimeline(
+                    GroupConversationTimeline(
+                        session = session,
+                        groupID = groupID,
+                        group = group,
+                        messages = messages,
+                        heldMessages = heldMessages,
+                        people = people,
+                        revision = revision,
+                        ref = ref,
+                        translation = translation,
+                        gestures = gestures,
+                        audio = audio,
+                        draftActions = draftActions,
+                        inputFocus = inputFocus,
                         list = list,
+                        highlight = highlight,
                         followingLatest = followingLatest,
-                        hasMessages = messages.isNotEmpty(),
-                        modifier = Modifier.fillMaxSize(),
-                    ) {
-                        LazyColumn(
-                            Modifier.fillMaxSize().fullMessageGestures(gestures),
-                            state = list,
-                            contentPadding =
-                                PaddingValues(
-                                    start = 18.dp,
-                                    end = 18.dp,
-                                    top = 44.dp,
-                                    bottom = 18.dp,
-                                ),
-                            verticalArrangement = Arrangement.spacedBy(18.dp),
-                        ) {
-                            if (messages.isEmpty())
-                                item {
-                                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                                        Text(
-                                            "Your group starts here",
-                                            style = MaterialTheme.typography.headlineSmall,
-                                        )
-                                        Text(
-                                            "Say hello. Invited people can read new messages after they join. Your language practice settings apply only to you.",
-                                            style = MaterialTheme.typography.bodyLarge,
-                                        )
-                                        Text(
-                                            "Tap a message to hear it · Hold to reveal · Double-tap script · Swipe to reply · Hold top corner to react",
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                        )
-                                    }
-                                }
-                            items(
-                                heldMessages,
-                                key = { "held:${it.routed.envelope.id}" },
-                            ) {
-                                Column(
-                                    Modifier.fillMaxWidth().padding(16.dp),
-                                    verticalArrangement = Arrangement.spacedBy(12.dp),
-                                ) {
-                                    Text(
-                                        "Message waiting for encryption review",
-                                        style = MaterialTheme.typography.titleMedium,
-                                    )
-                                    Text(
-                                        "Confirm this sender’s encryption details to open their saved message. It is kept securely on this device.",
-                                        style = MaterialTheme.typography.bodyLarge,
-                                    )
-                                    TextButton(onClick = onInfo) {
-                                        Text("Review sender in Group info")
-                                    }
-                                    TextButton(onClick = { session.retryHeld(groupID) }) {
-                                        Text("Try opening saved message")
-                                    }
-                                }
-                            }
-                            items(messages, key = { it.id }) { message ->
-                                GroupMessageRow(
-                                    session = session,
-                                    groupID = groupID,
-                                    group = group,
-                                    message = message,
-                                    messages = messages,
-                                    people = people,
-                                    revision = revision,
-                                    ref = ref,
-                                    translation = translation,
-                                    gestures = gestures,
-                                    audio = audio,
-                                    draftActions = draftActions,
-                                    inputFocus = inputFocus,
-                                    list = list,
-                                    highlight = highlight,
-                                    onHighlight = { highlight = it },
-                                    author = ::author,
-                                    onCopyDraft = { draft ->
-                                        text = draft
-                                        session.draft(groupID, draft)
-                                    },
-                                    onInfo = onInfo,
-                                    onActionError = { actionError = it },
-                                    scope = scope,
-                                    heldCount = heldMessages.size,
-                                    onReportMessage = { selected ->
-                                        reportTarget =
-                                            GroupReportTarget(
-                                                peer = selected.sender,
-                                                peerName = author(selected.sender),
-                                                message = selected,
-                                            )
-                                    },
-                                    onReportPerson = { senderId, senderName ->
-                                        reportTarget =
-                                            GroupReportTarget(
-                                                peer = senderId,
-                                                peerName = senderName,
-                                                message = null,
-                                            )
-                                    },
-                                    onBlockSender = { senderId, senderName ->
-                                        audio.stopPlayback()
-                                        blockTarget = GroupMemberBlockTarget(senderId, senderName)
-                                    },
-                                )
-                            }
-                        }
-                    }
-                    ChatGesturesFloatingBanner(
-                        dismissed = gesturesGuideDismissed,
-                        composing = composerFocused,
-                        deferred = revealCueVisible || !foreground,
-                        onOpenGuide = { showGesturesGuide = true },
-                        onDismiss = {
-                            gesturesGuideDismissed = true
-                            ChatGesturesGuideStore.dismiss(session.store.vault)
+                        newMessagesBelow = newMessagesBelow,
+                        motionEnabled = motionEnabled,
+                        gesturesGuideDismissed = gesturesGuideDismissed,
+                        composerFocused = composerFocused,
+                        deferGesturesBanner = revealCueVisible || !foreground,
+                        author = ::author,
+                        onHighlight = { highlight = it },
+                        onCopyDraft = { draft ->
+                            text = draft
+                            session.draft(groupID, draft)
                         },
-                        modifier = Modifier.align(Alignment.TopCenter),
+                        onInfo = onInfo,
+                        onActionError = { actionError = it },
+                        onJumpToLatest = {
+                            followingLatest = true
+                            newMessagesBelow = 0
+                        },
+                        onOpenGesturesGuide = { showGesturesGuide = true },
+                        onDismissGesturesGuide = { gesturesGuideDismissed = true },
+                        onReportMessage = { selected ->
+                            reportTarget =
+                                GroupReportTarget(
+                                    peer = selected.sender,
+                                    peerName = author(selected.sender),
+                                    message = selected,
+                                )
+                        },
+                        onReportPerson = { senderId, senderName ->
+                            reportTarget =
+                                GroupReportTarget(
+                                    peer = senderId,
+                                    peerName = senderName,
+                                    message = null,
+                                )
+                        },
+                        onBlockSender = { senderId, senderName ->
+                            audio.stopPlayback()
+                            blockTarget = GroupMemberBlockTarget(senderId, senderName)
+                        },
+                        scope = scope,
                     )
                 }
                 val readable =

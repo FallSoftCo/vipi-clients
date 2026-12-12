@@ -1,8 +1,26 @@
 package co.fallsoft.vipi.chat
 
+import android.os.Build
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.MutableTransitionState
+import androidx.compose.animation.core.animateDpAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.expandHorizontally
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -11,7 +29,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -33,18 +50,23 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.BlurredEdgeTreatment
+import androidx.compose.ui.draw.blur
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
@@ -55,41 +77,101 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.ui.VipiHaptics
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.text.NumberFormat
 import java.util.UUID
 import kotlin.math.roundToInt
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun AppliedReactionsBadge(
     reactions: Map<UUID, String>,
     author: (UUID) -> String,
     onOpenBar: () -> Unit,
+    motionEnabled: Boolean = rememberVipiMotionEnabled(),
 ) {
-    if (reactions.isEmpty()) return
     var detail by remember { mutableStateOf(false) }
+    var latestNonEmpty by remember { mutableStateOf(reactions) }
+    if (reactions.isNotEmpty()) latestNonEmpty = reactions
+    val shown = if (reactions.isNotEmpty()) reactions else latestNonEmpty
     val label = stringResource(R.string.message_reactions)
-    val glyphs = reactions.values.distinct().take(3).joinToString("")
-    val count = NumberFormat.getIntegerInstance().format(reactions.size)
-    Surface(
-        shape = RoundedCornerShape(16.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
-        shadowElevation = 2.dp,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .35f)),
-        modifier =
-            Modifier.semantics {
-                    contentDescription = "$label: $count"
-                    role = Role.Button
-                }
-                .clickable { detail = true },
+    val glyphs = shown.values.distinct().take(3).joinToString("")
+    val count = NumberFormat.getIntegerInstance().format(shown.size)
+    AnimatedVisibility(
+        visible = reactions.isNotEmpty(),
+        enter =
+            scaleIn(VipiMotion.bouncyMicroSpec(motionEnabled), initialScale = 0.6f) +
+                fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+        exit =
+            scaleOut(VipiMotion.exitFastSpec(motionEnabled), targetScale = 0.6f) +
+                fadeOut(VipiMotion.fadeSpec(motionEnabled)),
     ) {
-        Text(
-            if (reactions.size == 1) glyphs else "$glyphs $count",
-            Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
-            color = MaterialTheme.colorScheme.onSurface,
-            style = MaterialTheme.typography.labelMedium,
-        )
+        Surface(
+            shape = RoundedCornerShape(16.dp),
+            color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.96f),
+            shadowElevation = 2.dp,
+            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = .35f)),
+            modifier =
+                Modifier.semantics(mergeDescendants = true) {
+                        contentDescription = "$label: $count"
+                        role = Role.Button
+                    }
+                    .clickable { detail = true },
+        ) {
+            Row(
+                Modifier.padding(horizontal = 8.dp, vertical = 3.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
+                Text(
+                    glyphs,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    style = MaterialTheme.typography.labelMedium,
+                )
+                AnimatedVisibility(
+                    visible = shown.size > 1,
+                    enter =
+                        fadeIn(VipiMotion.fadeSpec(motionEnabled)) +
+                            expandHorizontally(VipiMotion.bouncyMicroSpec(motionEnabled)),
+                    exit =
+                        fadeOut(VipiMotion.fadeSpec(motionEnabled)) +
+                            shrinkHorizontally(VipiMotion.exitFastSpec(motionEnabled)),
+                ) {
+                    AnimatedContent(
+                        targetState = shown.size,
+                        transitionSpec = {
+                            if (!motionEnabled) {
+                                    fadeIn(VipiMotion.ReducedFade) togetherWith
+                                        fadeOut(VipiMotion.ReducedFade)
+                                } else {
+                                    val up = targetState > initialState
+                                    (slideInVertically(VipiMotion.bouncyMicroSpec(true)) { h ->
+                                            if (up) h else -h
+                                        } + fadeIn(VipiMotion.fadeSpec(true)))
+                                        .togetherWith(
+                                            slideOutVertically(VipiMotion.exitFastSpec(true)) { h ->
+                                                if (up) -h else h
+                                            } + fadeOut(VipiMotion.fadeSpec(true))
+                                        )
+                                }
+                                .using(SizeTransform(clip = false))
+                        },
+                        label = "reaction-count",
+                    ) { targetCount ->
+                        Text(
+                            NumberFormat.getIntegerInstance().format(targetCount),
+                            color = MaterialTheme.colorScheme.onSurface,
+                            style = MaterialTheme.typography.labelMedium,
+                        )
+                    }
+                }
+            }
+        }
     }
-    if (detail) {
+    if (detail && reactions.isNotEmpty()) {
         AlertDialog(
             onDismissRequest = { detail = false },
             title = { Text(stringResource(R.string.message_reactions)) },
@@ -220,104 +302,280 @@ internal fun ActionFooter(
         )
 }
 
+internal data class OverlayBlurModifiers(
+    val backgroundModifier: Modifier,
+    val rowModifier: Modifier,
+)
+
+@Composable
+internal fun rememberOverlayBlurModifiers(
+    overlayActive: Boolean,
+    motionEnabled: Boolean = rememberVipiMotionEnabled(),
+): OverlayBlurModifiers {
+    val blurDp by
+        animateDpAsState(
+            targetValue =
+                if (
+                    overlayActive && motionEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+                )
+                    14.dp
+                else 0.dp,
+            animationSpec = VipiMotion.gentleDp(motionEnabled),
+            label = "timeline-overlay-blur",
+        )
+    return if (blurDp > 0.dp && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+        OverlayBlurModifiers(
+            backgroundModifier = Modifier.blur(blurDp, BlurredEdgeTreatment.Rectangle),
+            rowModifier = Modifier.blur(blurDp, BlurredEdgeTreatment.Unbounded),
+        )
+    } else {
+        OverlayBlurModifiers(Modifier, Modifier)
+    }
+}
+
+internal fun computeReactionPillOffset(
+    bubbleBounds: Rect,
+    hostBounds: Rect,
+    hostWidthPx: Int,
+    hostHeightPx: Int,
+    pillWidthPx: Int,
+    pillHeightPx: Int,
+    outgoing: Boolean,
+    marginPx: Int,
+    gapPx: Int,
+): IntOffset {
+    val bubbleLeft = (bubbleBounds.left - hostBounds.left).roundToInt()
+    val bubbleRight = (bubbleBounds.right - hostBounds.left).roundToInt()
+    val bubbleTop = (bubbleBounds.top - hostBounds.top).roundToInt()
+    val bubbleBottom = (bubbleBounds.bottom - hostBounds.top).roundToInt()
+    val rootW = hostWidthPx.coerceAtLeast(1)
+    val rootH = hostHeightPx.coerceAtLeast(1)
+    val maxX = (rootW - pillWidthPx - marginPx).coerceAtLeast(marginPx)
+    val pillX =
+        if (outgoing) (bubbleRight - pillWidthPx).coerceIn(marginPx, maxX)
+        else bubbleLeft.coerceIn(marginPx, maxX)
+    val minY = marginPx
+    val maxBottom = (rootH - pillHeightPx - marginPx).coerceAtLeast(minY)
+    val desiredAboveY = bubbleTop - pillHeightPx - gapPx
+    val fallbackBelowY = (bubbleBottom + gapPx).coerceIn(minY, maxBottom)
+    val pillY = if (desiredAboveY >= minY) desiredAboveY else fallbackBelowY
+    return IntOffset(pillX, pillY)
+}
+
 @Composable
 internal fun MessageReactionOverlayHost(gestures: FullMessageGestures) {
-    val active = gestures.actions.overlay ?: return
+    val active = gestures.actions.overlay
+    val motionEnabled = rememberVipiMotionEnabled()
     val context = LocalContext.current
     val density = LocalDensity.current
+    val view = LocalView.current
     var rootBounds by remember { mutableStateOf(Rect.Zero) }
-    var pillWidthPx by remember { mutableIntStateOf(0) }
-    var pillHeightPx by remember { mutableIntStateOf(0) }
-
-    Box(
-        Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).onGloballyPositioned {
-            rootBounds = it.boundsInWindow()
+    val visibleState = remember { MutableTransitionState(false) }
+    visibleState.targetState = active != null
+    var retained by remember { mutableStateOf<MessageOverlayRequest?>(null) }
+    if (active != null) retained = active
+    LaunchedEffect(visibleState.currentState, visibleState.targetState) {
+        if (!visibleState.currentState && !visibleState.targetState) {
+            retained = null
         }
-    ) {
-        if (rootBounds != Rect.Zero) {
-            val bubbleLeft = (active.bounds.left - rootBounds.left).roundToInt()
-            val bubbleRight = (active.bounds.right - rootBounds.left).roundToInt()
-            val bubbleTop = (active.bounds.top - rootBounds.top).roundToInt()
-            val bubbleBottom = (active.bounds.bottom - rootBounds.top).roundToInt()
-            val rootW = rootBounds.width.roundToInt().coerceAtLeast(1)
-            val rootH = rootBounds.height.roundToInt().coerceAtLeast(1)
-            val marginPx = with(density) { 12.dp.roundToPx() }
-            val gapPx = with(density) { 8.dp.roundToPx() }
-
-            val pillX =
-                if (active.outgoing)
-                    (bubbleRight - pillWidthPx).coerceIn(
-                        marginPx,
-                        (rootW - pillWidthPx - marginPx).coerceAtLeast(marginPx),
+    }
+    val usesBlur = motionEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val targetScrimAlpha =
+        when {
+            active == null -> 0f
+            usesBlur -> 0.28f
+            else -> 0.48f
+        }
+    val scrimAlpha by
+        animateFloatAsState(
+            targetValue = targetScrimAlpha,
+            animationSpec =
+                if (motionEnabled) VipiMotion.gentleSpec(true) else VipiMotion.ReducedFade,
+            label = "reaction-overlay-scrim",
+        )
+    val currentActive = retained
+    Box(Modifier.fillMaxSize()) {
+        if (scrimAlpha > 0f) {
+            Box(
+                Modifier.fillMaxSize()
+                    .background(Color.Black.copy(alpha = scrimAlpha))
+                    .then(
+                        if (active != null) {
+                            Modifier.clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null,
+                                onClick = active.dismiss,
+                            )
+                        } else Modifier
                     )
-                else
-                    bubbleLeft.coerceIn(
-                        marginPx,
-                        (rootW - pillWidthPx - marginPx).coerceAtLeast(marginPx),
-                    )
-
-            val minY = marginPx
-            val maxBottom = (rootH - pillHeightPx - marginPx).coerceAtLeast(minY)
-            val desiredAboveY = bubbleTop - pillHeightPx - gapPx
-            val fallbackBelowY = (bubbleBottom + gapPx).coerceIn(minY, maxBottom)
-            val pillY = if (desiredAboveY >= minY) desiredAboveY else fallbackBelowY
-
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 6.dp,
-                shadowElevation = 8.dp,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
-                modifier =
-                    Modifier.onGloballyPositioned {
-                            pillWidthPx = it.size.width
-                            pillHeightPx = it.size.height
-                        }
-                        .offset { IntOffset(pillX, pillY) },
-            ) {
-                Row(
-                    Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+            )
+        }
+        Box(
+            Modifier.fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .onGloballyPositioned { rootBounds = it.boundsInWindow() }
+        ) {
+            if (currentActive != null && (visibleState.currentState || visibleState.targetState)) {
+                val marginPx = with(density) { 12.dp.roundToPx() }
+                val gapPx = with(density) { 8.dp.roundToPx() }
+                var pickedEmoji by remember(currentActive.id) { mutableStateOf<String?>(null) }
+                AnimatedVisibility(
+                    visibleState = visibleState,
+                    enter =
+                        scaleIn(
+                            animationSpec = VipiMotion.snappySpec(motionEnabled),
+                            initialScale = 0.88f,
+                            transformOrigin =
+                                TransformOrigin(if (currentActive.outgoing) 1f else 0f, 1f),
+                        ) + fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+                    exit =
+                        scaleOut(
+                            animationSpec = VipiMotion.exitFastSpec(motionEnabled),
+                            targetScale = 0.92f,
+                            transformOrigin =
+                                TransformOrigin(if (currentActive.outgoing) 1f else 0f, 1f),
+                        ) + fadeOut(VipiMotion.fadeSpec(motionEnabled)),
+                    modifier =
+                        Modifier.layout { measurable, constraints ->
+                            val placeable =
+                                measurable.measure(constraints.copy(minWidth = 0, minHeight = 0))
+                            layout(constraints.maxWidth, constraints.maxHeight) {
+                                val hostBounds =
+                                    coordinates?.takeIf { it.isAttached }?.boundsInWindow()
+                                        ?: rootBounds
+                                val offset =
+                                    computeReactionPillOffset(
+                                        bubbleBounds = currentActive.bounds,
+                                        hostBounds = hostBounds,
+                                        hostWidthPx = constraints.maxWidth,
+                                        hostHeightPx = constraints.maxHeight,
+                                        pillWidthPx = placeable.width,
+                                        pillHeightPx = placeable.height,
+                                        outgoing = currentActive.outgoing,
+                                        marginPx = marginPx,
+                                        gapPx = gapPx,
+                                    )
+                                placeable.place(offset.x, offset.y)
+                            }
+                        },
                 ) {
-                    listOf("👍", "❤️", "😂", "😮", "😢", "🙏").forEach { emoji ->
-                        val selected = active.reactions[active.me] == emoji
-                        Box(
-                            Modifier.size(44.dp)
-                                .background(
-                                    if (selected) MaterialTheme.colorScheme.primaryContainer
-                                    else Color.Transparent,
-                                    CircleShape,
-                                )
-                                .clickable { active.react(emoji) },
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Text(emoji, fontSize = 24.sp)
-                        }
-                    }
-                    Box(
-                        Modifier.padding(start = 2.dp)
-                            .size(36.dp)
-                            .background(
-                                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                CircleShape,
-                            )
-                            .clickable(
-                                role = Role.Button,
-                                onClickLabel = stringResource(R.string.message_more_emoji),
-                                onClick = active.openEmojiPicker,
-                            )
-                            .semantics {
-                                contentDescription = context.getString(R.string.message_more_emoji)
-                            },
-                        contentAlignment = Alignment.Center,
+                    Surface(
+                        shape = RoundedCornerShape(28.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                        tonalElevation = 6.dp,
+                        shadowElevation = 8.dp,
+                        border =
+                            BorderStroke(
+                                1.dp,
+                                MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                            ),
                     ) {
-                        Icon(
-                            Icons.Outlined.Add,
-                            null,
-                            Modifier.size(20.dp),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
+                        Row(
+                            Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        ) {
+                            val emojis = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")
+                            emojis.forEachIndexed { index, emoji ->
+                                val selected = currentActive.reactions[currentActive.me] == emoji
+                                val isPicked = pickedEmoji == emoji
+                                val scaleAnim =
+                                    remember(currentActive.id, index) {
+                                        Animatable(if (motionEnabled) 0.55f else 1f)
+                                    }
+                                val alphaAnim =
+                                    remember(currentActive.id, index) {
+                                        Animatable(if (motionEnabled) 0f else 1f)
+                                    }
+                                LaunchedEffect(currentActive.id, motionEnabled, isPicked) {
+                                    if (!motionEnabled) {
+                                        scaleAnim.snapTo(1f)
+                                        alphaAnim.snapTo(1f)
+                                        return@LaunchedEffect
+                                    }
+                                    if (isPicked) {
+                                        scaleAnim.animateTo(1.22f, VipiMotion.bouncyMicroSpec(true))
+                                        return@LaunchedEffect
+                                    }
+                                    if (scaleAnim.value < 0.99f) {
+                                        delay(index * 18L)
+                                        launch {
+                                            alphaAnim.animateTo(1f, VipiMotion.fadeSpec(true))
+                                        }
+                                        scaleAnim.animateTo(1f, VipiMotion.bouncyMicroSpec(true))
+                                    }
+                                }
+                                Box(
+                                    Modifier.size(44.dp)
+                                        .graphicsLayer {
+                                            scaleX = scaleAnim.value
+                                            scaleY = scaleAnim.value
+                                            alpha = alphaAnim.value
+                                        }
+                                        .background(
+                                            if (selected) MaterialTheme.colorScheme.primaryContainer
+                                            else Color.Transparent,
+                                            CircleShape,
+                                        )
+                                        .clickable {
+                                            VipiHaptics.reactionPick(view)
+                                            pickedEmoji = emoji
+                                            currentActive.react(emoji)
+                                        },
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    Text(emoji, fontSize = 24.sp)
+                                }
+                            }
+                            val plusScale =
+                                remember(currentActive.id) {
+                                    Animatable(if (motionEnabled) 0.55f else 1f)
+                                }
+                            val plusAlpha =
+                                remember(currentActive.id) {
+                                    Animatable(if (motionEnabled) 0f else 1f)
+                                }
+                            LaunchedEffect(currentActive.id, motionEnabled) {
+                                if (!motionEnabled) {
+                                    plusScale.snapTo(1f)
+                                    plusAlpha.snapTo(1f)
+                                } else if (plusScale.value < 0.99f) {
+                                    delay(6 * 18L)
+                                    launch { plusAlpha.animateTo(1f, VipiMotion.fadeSpec(true)) }
+                                    plusScale.animateTo(1f, VipiMotion.bouncyMicroSpec(true))
+                                }
+                            }
+                            Box(
+                                Modifier.padding(start = 2.dp)
+                                    .size(36.dp)
+                                    .graphicsLayer {
+                                        scaleX = plusScale.value
+                                        scaleY = plusScale.value
+                                        alpha = plusAlpha.value
+                                    }
+                                    .background(
+                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                                        CircleShape,
+                                    )
+                                    .clickable(
+                                        role = Role.Button,
+                                        onClickLabel = stringResource(R.string.message_more_emoji),
+                                        onClick = currentActive.openEmojiPicker,
+                                    )
+                                    .semantics {
+                                        contentDescription =
+                                            context.getString(R.string.message_more_emoji)
+                                    },
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                Icon(
+                                    Icons.Outlined.Add,
+                                    null,
+                                    Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
                     }
                 }
             }

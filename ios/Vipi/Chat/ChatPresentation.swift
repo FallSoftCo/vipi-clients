@@ -67,49 +67,38 @@ struct MessageDeliveryMark: View {
         }
     }
     @Environment(\.vipiOutgoingMessage) private var outgoing
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .caption) private var doubleCheckWidth: CGFloat = 22
     @ScaledMetric(relativeTo: .caption) private var doubleCheckOffset: CGFloat = 3
     private var doubleCheck: Bool { state == "delivered" || state == "read" }
     private var failed: Bool { ["failed", "expired", "unavailable", "identity_changed"].contains(state) }
+    private var primarySymbol: String? { doubleCheck ? "checkmark" : Self.singleSymbol(state) }
+    private var markColor: Color {
+        if state == "read" { return VipiDesign.messageRead(outgoing) }
+        return failed ? VipiDesign.messageFailure(outgoing) : VipiDesign.messageSecondary(outgoing)
+    }
     var body: some View {
-        Group {
+        ZStack {
+            if let symbol = primarySymbol {
+                Image(systemName: symbol)
+                    .contentTransition(.symbolEffect(.replace.downUp.byLayer))
+                    .offset(x: doubleCheck ? -doubleCheckOffset : 0)
+                    .animation(reduceMotion ? nil : VipiMotion.snappy, value: state)
+            }
             if doubleCheck {
-                ZStack {
-                    Image(systemName: "checkmark").offset(x: -doubleCheckOffset)
-                    Image(systemName: "checkmark").offset(x: doubleCheckOffset)
-                }.frame(width: doubleCheckWidth)
-            } else if let symbol = Self.singleSymbol(state) {
-                Image(systemName: symbol).frame(minWidth: 14)
+                Image(systemName: "checkmark")
+                    .offset(x: doubleCheckOffset)
+                    .transition(reduceMotion ? .opacity : .scale(scale: 0.65).combined(with: .opacity))
             }
         }
+        .frame(width: doubleCheck ? doubleCheckWidth : nil)
+        .frame(minWidth: 14)
         .font(.caption.weight(.semibold))
-        .foregroundStyle(
-            state == "read"
-                ? VipiDesign.messageRead(outgoing)
-                : failed ? VipiDesign.messageFailure(outgoing) : VipiDesign.messageSecondary(outgoing)
-        )
+        .foregroundStyle(markColor)
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: state)
         .accessibilityElement(children: .ignore).accessibilityLabel(Self.localizedDescription(state))
         .accessibilityRespondsToUserInteraction(false)
         .accessibilityIdentifier("message-state-" + state)
-    }
-}
-
-/// Ephemeral visual presence has no message, timestamp, sound, or announcement.
-struct PeerTypingBubble: View {
-    var body: some View {
-        HStack {
-            HStack(spacing: 5) {
-                ForEach(0..<3) { index in
-                    Circle().fill(VipiDesign.secondary).frame(width: 5, height: 5)
-                        .opacity([0.45, 0.7, 0.95][index])
-                }
-            }.padding(.horizontal, 16).frame(height: 32)
-                .background(VipiDesign.incomingBubble, in: RoundedRectangle(cornerRadius: 16))
-                .overlay(RoundedRectangle(cornerRadius: 16).strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
-            Spacer(minLength: 38)
-        }
-        .accessibilityElement(children: .ignore).accessibilityLabel("Friend is typing")
-        .accessibilityIdentifier("peer-typing-indicator")
     }
 }
 
@@ -394,19 +383,34 @@ struct BubbleQuoteCardLayout: Layout {
 struct TopOuterReactionOverlay: ViewModifier {
     let outgoing: Bool
     let badge: AnyView?
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var badgeHeight: CGFloat = 22
 
     func body(content: Content) -> some View {
         content.overlay(alignment: outgoing ? .topLeading : .topTrailing) {
-            if let badge {
-                badge
-                    .onGeometryChange(for: CGFloat.self) {
-                        $0.size.height
-                    } action: {
-                        if $0 > 0 { badgeHeight = $0 }
-                    }
-                    .offset(x: outgoing ? 8 : -8, y: -max(0, badgeHeight - 4))
+            Group {
+                if let badge {
+                    badge
+                        .onGeometryChange(for: CGFloat.self) {
+                            $0.size.height
+                        } action: {
+                            if $0 > 0 { badgeHeight = $0 }
+                        }
+                        .offset(x: outgoing ? 8 : -8, y: -max(0, badgeHeight - 4))
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .scale(scale: 0.65, anchor: outgoing ? .bottomLeading : .bottomTrailing)
+                                    .combined(with: .opacity)
+                        )
+                }
             }
+            .animation(
+                reduceMotion
+                    ? VipiMotion.reducedFade
+                    : (badge != nil ? VipiMotion.bouncyMicro : VipiMotion.exitFast),
+                value: badge != nil
+            )
         }
     }
 }
@@ -417,17 +421,21 @@ struct TopOuterReactionOverlay: ViewModifier {
 struct MessageBubbleRow<Content: View>: View {
     let outgoing: Bool
     var highlighted: Bool = false
+    var isActionTarget: Bool = false
     var onBubbleFrame: ((CGRect) -> Void)? = nil
     var topOuterBadge: AnyView? = nil
     let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
     init(
-        outgoing: Bool, highlighted: Bool = false, onBubbleFrame: ((CGRect) -> Void)? = nil,
+        outgoing: Bool, highlighted: Bool = false, isActionTarget: Bool = false,
+        onBubbleFrame: ((CGRect) -> Void)? = nil,
         topOuterBadge: AnyView? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.outgoing = outgoing
         self.highlighted = highlighted
+        self.isActionTarget = isActionTarget
         self.onBubbleFrame = onBubbleFrame
         self.topOuterBadge = topOuterBadge
         self.content = content()
@@ -452,6 +460,16 @@ struct MessageBubbleRow<Content: View>: View {
                     onBubbleFrame?($0)
                 }
                 .modifier(TopOuterReactionOverlay(outgoing: outgoing, badge: topOuterBadge))
+                .scaleEffect(isActionTarget && !reduceMotion ? 1.02 : 1.0)
+                .shadow(
+                    color: isActionTarget ? .black.opacity(colorScheme == .dark ? 0.36 : 0.18) : .clear,
+                    radius: isActionTarget ? 14 : 0,
+                    y: isActionTarget ? 4 : 0
+                )
+                .animation(
+                    reduceMotion ? nil : (isActionTarget ? VipiMotion.snappy : VipiMotion.exitFast),
+                    value: isActionTarget
+                )
                 .padding(.top, 12)
             if !outgoing { Spacer(minLength: 38) }
         }

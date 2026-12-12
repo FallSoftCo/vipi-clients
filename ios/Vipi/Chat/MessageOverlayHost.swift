@@ -28,9 +28,11 @@ struct AppliedReactionsBadge: View {
     let allowReaction: Bool
     let name: (UUID) -> String
     let onOpenBar: () -> Void
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var showingPeople = false
 
     private var active: [MessageReactions.Entry] { entries.filter { $0.emoji != nil } }
+    private var emojiSummary: String { Array(Set(active.compactMap(\.emoji))).sorted().prefix(3).joined() }
 
     var body: some View {
         if !active.isEmpty {
@@ -38,9 +40,11 @@ struct AppliedReactionsBadge: View {
                 showingPeople = true
             } label: {
                 HStack(spacing: 3) {
-                    Text(Array(Set(active.compactMap(\.emoji))).sorted().prefix(3).joined())
+                    Text(emojiSummary)
                     if active.count > 1 {
-                        Text(active.count.formatted()).monospacedDigit()
+                        Text(active.count.formatted())
+                            .monospacedDigit()
+                            .contentTransition(.numericText(value: Double(active.count)))
                     }
                 }
                 .font(.caption.weight(.semibold))
@@ -51,7 +55,9 @@ struct AppliedReactionsBadge: View {
                 .shadow(color: .black.opacity(0.10), radius: 4, y: 1)
                 .contentShape(Rectangle().inset(by: -6))
             }
-            .buttonStyle(.plain)
+            .buttonStyle(VipiPressStyle())
+            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: active.count)
+            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.bouncyMicro, value: emojiSummary)
             .accessibilityLabel("Reactions")
             .accessibilityValue(active.count.formatted())
             .sheet(isPresented: $showingPeople) {
@@ -114,6 +120,12 @@ struct WhatsAppMessageOverlayHost: View {
     @Binding var selected: UUID?
     let registry: MessageOverlayRegistry
     let reading: ChatReadingState
+    @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.colorScheme) private var colorScheme
+    @State private var emojiRevealed = Array(repeating: false, count: 6)
+    @State private var pulsedEmoji: String?
+    @State private var reactionPickCount = 0
+    @State private var staggerTask: Task<Void, Never>?
     @State private var more = false
     @State private var input = ""
     @State private var busy = false
@@ -122,9 +134,14 @@ struct WhatsAppMessageOverlayHost: View {
     private let choices = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
 
     var body: some View {
-        Group {
-            if let id = selected, let entry = registry.items[id], entry.allowReaction {
-                GeometryReader { screen in
+        let activeEntry: MessageOverlayRegistry.Entry? = selected.flatMap { id in
+            guard let entry = registry.items[id], entry.allowReaction else { return nil }
+            return entry
+        }
+        GeometryReader { screen in
+            ZStack(alignment: .topLeading) {
+                if let entry = activeEntry {
+                    let id = entry.target.id
                     let screenFrame = screen.frame(in: .global)
                     let bubble =
                         reading.bubbleActionFrame(for: id)
@@ -147,6 +164,14 @@ struct WhatsAppMessageOverlayHost: View {
                     let fallbackBelowY = min(localBottom + gap, height - pillSize.height - margin)
                     let pillY = desiredAboveY >= margin ? desiredAboveY : max(margin, fallbackBelowY)
 
+                    ZStack {
+                        Rectangle().fill(.ultraThinMaterial)
+                        Color.black.opacity(colorScheme == .dark ? 0.42 : 0.22)
+                    }
+                    .ignoresSafeArea()
+                    .allowsHitTesting(false)
+                    .transition(.opacity)
+
                     Color.clear
                         .frame(maxWidth: .infinity, maxHeight: .infinity)
                         .contentShape(Rectangle())
@@ -154,7 +179,7 @@ struct WhatsAppMessageOverlayHost: View {
 
                     VStack(alignment: entry.outgoing ? .trailing : .leading, spacing: 8) {
                         HStack(spacing: 2) {
-                            ForEach(choices, id: \.self) { emoji in
+                            ForEach(Array(choices.enumerated()), id: \.element) { index, emoji in
                                 Button {
                                     apply(emoji, entry: entry)
                                 } label: {
@@ -165,19 +190,26 @@ struct WhatsAppMessageOverlayHost: View {
                                             emoji == entry.mine ? Color.primary.opacity(0.14) : .clear,
                                             in: Circle())
                                 }
-                                .buttonStyle(.plain)
+                                .buttonStyle(VipiPressStyle())
+                                .scaleEffect(emojiScale(index: index, emoji: emoji))
+                                .opacity(reduceMotion || emojiRevealed[index] ? 1 : 0)
                                 .disabled(busy)
                             }
                             Button {
-                                more.toggle()
+                                withVipiAnimation(
+                                    VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                                ) {
+                                    more.toggle()
+                                }
                             } label: {
                                 Image(systemName: "plus")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(.secondary)
+                                    .rotationEffect(.degrees(more && !reduceMotion ? 45 : 0))
                                     .frame(width: 34, height: 34)
                                     .background(Color.primary.opacity(0.08), in: Circle())
                             }
-                            .buttonStyle(.plain)
+                            .buttonStyle(VipiPressStyle())
                             .accessibilityLabel("More reactions")
                         }
                         .padding(.horizontal, 8)
@@ -200,6 +232,17 @@ struct WhatsAppMessageOverlayHost: View {
                                     VipiDesign.bubbleBorder, lineWidth: 0.75)
                             )
                             .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+                            .transition(
+                                reduceMotion
+                                    ? .opacity
+                                    : .opacity
+                                        .combined(
+                                            with: .scale(
+                                                scale: 0.94,
+                                                anchor: entry.outgoing ? .topTrailing : .topLeading)
+                                        )
+                                        .combined(with: .move(edge: .top))
+                            )
                         }
                     }
                     .onGeometryChange(for: CGRect.self) {
@@ -208,26 +251,42 @@ struct WhatsAppMessageOverlayHost: View {
                         pillSize = frame.size
                         reading.setOverlayInteractiveFrame("pill", frame: frame)
                     }
-                    .offset(x: pillX, y: pillY)
+                    .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: more)
+                    .padding(.leading, pillX)
+                    .padding(.top, pillY)
+                    .id(id)
+                    .transition(
+                        reduceMotion
+                            ? .opacity
+                            : .scale(scale: 0.88, anchor: entry.outgoing ? .bottomTrailing : .bottomLeading)
+                                .combined(with: .opacity)
+                    )
                     .background {
                         OverlayOutsideTapDismiss(reading: reading) { dismiss() }
                     }
                 }
-                .onAppear {
-                    reading.onOverlayDismiss = { dismiss() }
+            }
+            .animation(
+                reduceMotion
+                    ? VipiMotion.reducedFade
+                    : (activeEntry != nil ? VipiMotion.snappy : VipiMotion.exitFast),
+                value: activeEntry != nil
+            )
+        }
+        .allowsHitTesting(activeEntry != nil)
+        .sensoryFeedback(VipiHaptics.reactionPick, trigger: reactionPickCount)
+        .onChange(of: selected) { _, newValue in
+            if let newValue, let entry = registry.items[newValue], entry.allowReaction {
+                present(entry)
+            } else {
+                if newValue != nil {
+                    selected = nil
                 }
-                .onDisappear {
-                    reading.onOverlayDismiss = nil
-                    reading.clearOverlayInteractiveFrames()
-                    more = false
-                    input = ""
-                }
+                cleanupPresentation()
             }
         }
-        .onChange(of: selected) { _, newValue in
-            if let newValue, registry.items[newValue]?.allowReaction != true {
-                dismiss()
-            }
+        .onDisappear {
+            cleanupPresentation()
         }
         .alert(
             "Couldn’t add this reaction",
@@ -239,11 +298,54 @@ struct WhatsAppMessageOverlayHost: View {
         }
     }
 
-    private func dismiss() {
-        selected = nil
-        reading.markOverlayDismissed()
+    private func emojiScale(index: Int, emoji: String) -> CGFloat {
+        guard !reduceMotion else { return 1.0 }
+        if pulsedEmoji == emoji { return 1.22 }
+        return emojiRevealed[index] ? 1.0 : 0.55
+    }
+
+    private func present(_ entry: MessageOverlayRegistry.Entry) {
+        staggerTask?.cancel()
+        staggerTask = nil
+        more = false
+        input = ""
+        pulsedEmoji = nil
+        emojiRevealed = Array(repeating: reduceMotion, count: choices.count)
+        reading.onOverlayDismiss = { dismiss() }
+        guard !reduceMotion else { return }
+        staggerTask = Task { @MainActor in
+            await Task.yield()
+            for index in choices.indices {
+                if index > 0 {
+                    do { try await Task.sleep(for: .milliseconds(18)) } catch { return }
+                }
+                guard !Task.isCancelled, selected == entry.target.id else { return }
+                withAnimation(VipiMotion.bouncyMicro) {
+                    emojiRevealed[index] = true
+                }
+            }
+        }
+    }
+
+    private func cleanupPresentation() {
+        staggerTask?.cancel()
+        staggerTask = nil
         reading.onOverlayDismiss = nil
         reading.clearOverlayInteractiveFrames()
+        more = false
+        input = ""
+        pulsedEmoji = nil
+        emojiRevealed = Array(repeating: false, count: choices.count)
+    }
+
+    private func dismiss() {
+        reading.markOverlayDismissed()
+        cleanupPresentation()
+        if selected != nil {
+            withVipiAnimation(VipiMotion.exitFast, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+                selected = nil
+            }
+        }
     }
 
     private func valid(_ value: String, target: MessageActionTarget) -> Bool {
@@ -253,10 +355,22 @@ struct WhatsAppMessageOverlayHost: View {
     private func apply(_ value: String, entry: MessageOverlayRegistry.Entry) {
         guard !busy, valid(value, target: entry.target) else { return }
         busy = true
-        Task {
+        reactionPickCount += 1
+        if !reduceMotion {
+            withAnimation(VipiMotion.bouncyMicro) {
+                pulsedEmoji = value
+            }
+        }
+        Task { @MainActor in
             defer { busy = false }
             do {
-                try await entry.react(value == entry.mine ? nil : value)
+                let reactTask = Task { @MainActor in
+                    try await entry.react(value == entry.mine ? nil : value)
+                }
+                if !reduceMotion {
+                    try? await Task.sleep(for: .milliseconds(80))
+                }
+                try await reactTask.value
                 dismiss()
             } catch {
                 self.error = ChatSession.explanation(error)

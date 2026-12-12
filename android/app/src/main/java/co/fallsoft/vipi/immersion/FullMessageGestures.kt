@@ -12,14 +12,13 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.LayoutCoordinates
 import androidx.compose.ui.layout.boundsInWindow
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.customActions
@@ -28,6 +27,7 @@ import androidx.compose.ui.unit.LayoutDirection
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.TranscriptActions
 import co.fallsoft.vipi.chat.transcriptSwipes
+import co.fallsoft.vipi.ui.VipiHaptics
 
 /**
  * One state for the whole conversation content. Native inputs/navigation sit outside this gesture
@@ -164,7 +164,7 @@ internal fun Modifier.registerBubblePlayback(gestures: FullMessageGestures, id: 
 @Composable
 internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier {
     var coordinates by remember { mutableStateOf<LayoutCoordinates?>(null) }
-    val haptic = LocalHapticFeedback.current
+    val view = LocalView.current
     val reveal = stringResource(R.string.full_translation_meaning)
     val practice =
         stringResource(
@@ -220,7 +220,7 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
                             val windowPoint = coords.localToWindow(point)
                             val hit = state.actions.hitReactionCornerAt(windowPoint, rtl, density)
                             if (hit != null) {
-                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                VipiHaptics.reactionMenuOpen(view)
                                 hit.actions()
                             } else if (state.actions.overlay != null) {
                                 state.actions.overlay = null

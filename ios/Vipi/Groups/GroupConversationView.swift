@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import VipiCore
 
 struct GroupConversationView: View {
     let groups: GroupsSession
@@ -33,6 +34,10 @@ struct GroupConversationView: View {
     @State private var translationHelp: TranslationPair?
     @State private var followingLatest = true
     @State private var scrolling = false
+    @State private var animateMessageInsertions = false
+    @State private var unseenIncoming = Set<UUID>()
+    @State private var scrollToLatestRevision = 0
+    @State private var sendFeedbackCount = 0
     @State private var conversationActive = false
     @State private var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
     @State private var notificationTask: Task<Void, Never>?
@@ -99,8 +104,23 @@ struct GroupConversationView: View {
                         })
                 }
             }
+            .overlay {
+                ScrollToLatestOverlay(
+                    visible: !followingLatest && !messages.isEmpty,
+                    unreadCount: unseenIncoming.count
+                ) {
+                    followingLatest = true
+                    unseenIncoming.removeAll()
+                    groups.markRead(groupID, visible: visibleMessages.union(unseenIncoming))
+                    scrollToLatestRevision += 1
+                }
+            }
             VStack(spacing: 0) { conversationFooter }
                 .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
+                .animation(
+                    reduceMotion ? VipiMotion.reducedFade : VipiMotion.smooth,
+                    value: actionDraft.hasContext(for: text)
+                )
                 .modifier(
                     MessageComposerDraftObserver(
                         draft: actionDraft, text: text, vault: groups.store.vault,
@@ -235,6 +255,8 @@ struct GroupConversationView: View {
                         foreground: autoplay.sceneActive && UIApplication.shared.applicationState == .active)
                 }
                 await groups.refresh()
+                await Task.yield()
+                animateMessageInsertions = true
             }
             .onChange(of: text) { _, value in groups.saveDraft(groupID, value) }
             .onChange(of: messages) { _, value in immersion.warm(value.map { (id: $0.renderID, text: $0.text) }) }
@@ -298,11 +320,43 @@ struct GroupConversationView: View {
                     ) { item in
                         heldMessageRow(item)
                     }
-                    ForEach(messages) { message in messageRow(message, proxy: proxy) }
+                    let dayStarts = TimelineDayGrouping.dividerIDs(for: messages, id: \.id) {
+                        Date(timeIntervalSince1970: Double($0.createdAt) / 1000)
+                    }
+                    ForEach(messages) { message in
+                        let supportsGroupReactions =
+                            group?.members
+                            .filter { $0.id != groups.account }
+                            .allSatisfy { $0.chat_features_version == 1 } == true
+                        let isActionTarget =
+                            selectedActions == message.id && message.delivery != .withheld
+                            && groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
+                            && supportsGroupReactions
+                        VStack(alignment: .leading, spacing: 14) {
+                            if dayStarts.contains(message.id) {
+                                TimelineDayDivider(
+                                    date: Date(timeIntervalSince1970: Double(message.createdAt) / 1000))
+                            }
+                            messageRow(message, proxy: proxy)
+                        }
+                        .zIndex(isActionTarget ? 10 : 0)
+                        .vipiMessageInsertionTransition(
+                            active: animateMessageInsertions,
+                            outgoing: message.sender == groups.account
+                        )
+                    }
                     Color.clear.frame(height: 1).id("group-bottom")
-                }.padding(.horizontal, 18).padding(.top, 52).padding(.bottom, 18)
-                    .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
-            }.scrollDismissesKeyboard(.interactively).background {
+                }
+                .animation(
+                    animateMessageInsertions ? (reduceMotion ? VipiMotion.reducedFade : VipiMotion.smooth) : nil,
+                    value: messages.map(\.id)
+                )
+                .padding(.horizontal, 18).padding(.top, 52).padding(.bottom, 18)
+                .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
+            }
+            .defaultScrollAnchor(.bottom, for: .initialOffset)
+            .defaultScrollAnchor(followingLatest ? .bottom : nil, for: .sizeChanges)
+            .scrollDismissesKeyboard(.interactively).background {
                 ChatReadingGestureSurface(reading: state.chatReading)
             }
             .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
@@ -313,7 +367,10 @@ struct GroupConversationView: View {
                 return CGSize(width: geometry.visibleRect.height, height: remaining)
             } action: { old, new in
                 let nearBottom = new.height <= 44
-                if scrolling || nearBottom { followingLatest = nearBottom }
+                if scrolling || nearBottom {
+                    followingLatest = nearBottom
+                    if nearBottom { unseenIncoming.removeAll() }
+                }
                 if abs(old.width - new.width) > 0.5, followingLatest, !scrolling, !messages.isEmpty {
                     Task { @MainActor in
                         await Task.yield()
@@ -322,12 +379,33 @@ struct GroupConversationView: View {
                     }
                 }
             }
-            .onChange(of: messages.count) { old, _ in scrollToNewest(proxy, oldCount: old) }
+            .onChange(of: messages.map(\.id)) { oldIDs, newIDs in
+                guard animateMessageInsertions, !followingLatest else { return }
+                let added = Set(newIDs).subtracting(oldIDs)
+                guard !added.isEmpty else { return }
+                unseenIncoming.formUnion(
+                    messages.filter { added.contains($0.id) && $0.sender != groups.account }.map(\.id)
+                )
+            }
+            .onChange(of: messages.last?.id) { oldID, newID in
+                scrollToNewest(proxy, oldLastID: oldID, newLastID: newID)
+            }
+            .onChange(of: scrollToLatestRevision) { _, _ in
+                withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                    proxy.scrollTo("group-bottom", anchor: .bottom)
+                }
+            }
         }
     }
-    private func scrollToNewest(_ proxy: ScrollViewProxy, oldCount: Int) {
-        guard oldCount == 0, let id = messages.last?.id else { return }
-        proxy.scrollTo(id, anchor: .bottom)
+    private func scrollToNewest(_ proxy: ScrollViewProxy, oldLastID: UUID?, newLastID: UUID?) {
+        guard let newLastID, followingLatest else { return }
+        if oldLastID != nil && animateMessageInsertions {
+            withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                proxy.scrollTo("group-bottom", anchor: .bottom)
+            }
+        } else {
+            proxy.scrollTo(newLastID, anchor: .bottom)
+        }
     }
     @ViewBuilder private var conversationFooter: some View {
         if groups.isActive(groupID), group?.role(for: groups.account) != nil {
@@ -342,7 +420,9 @@ struct GroupConversationView: View {
             if actionDraft.hasContext(for: text) {
                 MessageComposerContext(
                     draft: actionDraft, text: text, name: authorName, vault: groups.store.vault,
-                    conversation: conversationRef.storageKey)
+                    conversation: conversationRef.storageKey
+                )
+                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
             }
             groupComposer
         } else {
@@ -372,14 +452,21 @@ struct GroupConversationView: View {
                     guard let group else { return }
                     let draft = text
                     if await groups.send(group, text: draft, features: actionDraft.composed(draft)) {
+                        sendFeedbackCount += 1
                         if text == draft {
-                            text = ""
-                            actionDraft.reset()
+                            withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                                text = ""
+                                actionDraft.reset()
+                            }
                         }
+                        followingLatest = true
+                        unseenIncoming.removeAll()
                         offerGroupNotifications(trigger: .postSend)
                     }
                 }
             }
+            .buttonStyle(VipiPressStyle())
+            .sensoryFeedback(VipiHaptics.sendCommit, trigger: sendFeedbackCount)
             .font(.headline).frame(minWidth: 52, minHeight: 48)
             .disabled(groups.busy || text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty)
         }.padding().background(VipiDesign.canvas)

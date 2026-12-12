@@ -64,6 +64,28 @@ internal fun Density.resolvedComposeLineHeight(style: TextStyle): Dp {
 
 internal val EmbeddedMessageVerticalPadding = 12.dp
 
+internal suspend fun LazyListState.animateOrJumpToItem(
+    index: Int,
+    scrollOffset: Int = 0,
+    motionEnabled: Boolean,
+) {
+    val target = index.coerceAtLeast(0)
+    val layout = layoutInfo
+    val first = firstVisibleItemIndex
+    val last = layout.visibleItemsInfo.lastOrNull()?.index ?: first
+    val distance =
+        when {
+            target < first -> first - target
+            target > last -> target - last
+            else -> 0
+        }
+    if (motionEnabled && distance <= 15) {
+        animateScrollToItem(target, scrollOffset)
+    } else {
+        scrollToItem(target, scrollOffset)
+    }
+}
+
 /**
  * Keeps a bottom-following LazyColumn anchored through viewport height changes when no custom
  * tail-positioning loop owns the list (for example in Group conversations).
@@ -91,6 +113,8 @@ internal fun BottomAnchoredTimeline(
                         !list.isScrollInProgress
                 ) {
                     val lastIndex = (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0)
+                    // Viewport height changes frame-by-frame during IME or quote animations;
+                    // snap each frame directly to avoid double-easing lag.
                     list.scrollToItem(lastIndex)
                 }
                 if (nextHeight > 0) previousHeight = nextHeight
@@ -104,8 +128,11 @@ internal fun BottomAnchoredTimeline(
  * or changing the available width on phones.
  */
 @Composable
-internal fun ConversationTranscriptItem(content: @Composable () -> Unit) {
-    Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
+internal fun ConversationTranscriptItem(
+    modifier: Modifier = Modifier,
+    content: @Composable () -> Unit,
+) {
+    Box(modifier.fillMaxWidth(), contentAlignment = Alignment.TopCenter) {
         Box(Modifier.widthIn(max = 644.dp).fillMaxWidth()) { content() }
     }
 }
@@ -115,6 +142,8 @@ internal suspend fun revealNewestTimelineMessage(
     messages: () -> List<ChatItem>,
     isFollowingLatest: () -> Boolean,
     messageTextInset: Int,
+    motionEnabled: Boolean = true,
+    animateScroll: Boolean = motionEnabled,
     onPositioningChanged: (Boolean) -> Unit,
 ) {
     val newest = messages().lastOrNull() ?: return
@@ -149,11 +178,12 @@ internal suspend fun revealNewestTimelineMessage(
         // Reuse a measured oversized row directly on IME/paragraph resize;
         // do not bounce it to the bottom on every layout observation.
         if (showLeadingEdgeIfOversized()) {
-            withFrameNanos {}
             return
         }
-        list.scrollToItem((list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0))
-        withFrameNanos {}
+        list.animateOrJumpToItem(
+            (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0),
+            motionEnabled = animateScroll && motionEnabled,
+        )
         if (
             isFollowingLatest() &&
                 !list.isScrollInProgress &&
@@ -174,7 +204,7 @@ internal fun DirectTimelineScrollObservers(
     followingLatest: Boolean,
     positioningLatest: Boolean,
     onFollowingLatestChange: (Boolean) -> Unit,
-    onRevealNewest: suspend () -> Unit,
+    onRevealNewest: suspend (Boolean) -> Unit,
 ) {
     val latestMessages by rememberUpdatedState(messages)
     val latestFollowing by rememberUpdatedState(followingLatest)
@@ -247,9 +277,19 @@ internal fun DirectTimelineScrollObservers(
                         !list.isScrollInProgress &&
                         latestMessages.isNotEmpty()
                 ) {
-                    withFrameNanos {}
-                    if (latestFollowing && !list.isScrollInProgress && latestMessages.isNotEmpty())
-                        latestReveal()
+                    val heightChanged = before.height != current.height
+                    if (heightChanged) {
+                        latestReveal(false)
+                    } else {
+                        withFrameNanos {}
+                        if (
+                            latestFollowing &&
+                                !list.isScrollInProgress &&
+                                latestMessages.isNotEmpty()
+                        ) {
+                            latestReveal(true)
+                        }
+                    }
                 } else if (
                     sharedSizeChanged &&
                         before.height == current.height &&
@@ -319,6 +359,7 @@ internal suspend fun jumpToQuotedTimelineMessage(
     onMessagesUpdate: (List<ChatItem>) -> Unit,
     onEarlierAvailable: (Boolean) -> Unit,
     onHighlight: (UUID) -> Unit,
+    motionEnabled: Boolean = true,
 ) {
     var messages = currentMessages()
     var before = messages.firstOrNull()?.cursor
@@ -334,11 +375,12 @@ internal suspend fun jumpToQuotedTimelineMessage(
         messages = (older + messages).distinctBy { it.id }.sortedBy { it.cursor }
         onMessagesUpdate(messages)
     }
-    val index = messages.indexOfFirst { it.id == row.id }
-    if (index >= 0) {
+    val entries = buildTimelineEntries(messages, { it.createdAt }, { it.id })
+    val targetIndex = timelineItemIndexForId(entries, row.id, leadingItemCount = 1)
+    if (targetIndex >= 0) {
         onHighlight(row.id)
-        withFrameNanos {}
-        list.scrollToItem(index + 1)
+        if (older.isNotEmpty()) withFrameNanos {}
+        list.animateOrJumpToItem(targetIndex, motionEnabled = motionEnabled)
     }
 }
 
@@ -362,8 +404,9 @@ internal fun loadEarlierTimelineMessages(
         onEarlierAvailable(page.size == 50)
         if (anchor != null) {
             onFollowingLatestChange(false)
-            val index = merged.indexOfFirst { it.id == anchor.key }
-            if (index >= 0) list.requestScrollToItem(index + 1, -anchor.offset)
+            val entries = buildTimelineEntries(merged, { it.createdAt }, { it.id })
+            val targetIndex = timelineItemIndexForId(entries, anchor.key, leadingItemCount = 1)
+            if (targetIndex >= 0) list.requestScrollToItem(targetIndex, -anchor.offset)
         }
     } catch (_: Exception) {
         onError(context.getString(R.string.chat_earlier_open_failed))
