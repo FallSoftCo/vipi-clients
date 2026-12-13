@@ -365,6 +365,9 @@ internal fun computeReactionPillOffset(
 @Composable
 internal fun MessageReactionOverlayHost(gestures: FullMessageGestures) {
     val active = gestures.actions.overlay
+    LaunchedEffect(active?.id) {
+        if (active != null) gestures.actions.notifyOverlayOpened()
+    }
     val motionEnabled = rememberVipiMotionEnabled()
     val context = LocalContext.current
     val density = LocalDensity.current

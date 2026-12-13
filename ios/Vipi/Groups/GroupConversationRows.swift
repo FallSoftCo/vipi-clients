@@ -97,7 +97,7 @@ extension GroupConversationView {
             groups.store.vault, scope: .group, conversation: groupID, target: message.id, author: message.sender)) ?? []
     }
 
-    func messageRow(_ message: GroupMessage, proxy: ScrollViewProxy) -> some View {
+    func messageRow(_ message: GroupMessage, proxy: ScrollViewProxy, showRestingCornerHint: Bool = false) -> some View {
         let outgoing = message.sender == groups.account
         let reactionEntries = messageReactions(message)
         let hasReactions = reactionEntries.contains(where: { $0.emoji != nil })
@@ -106,6 +106,8 @@ extension GroupConversationView {
             && group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 }) == true
         let isActionTarget = selectedActions == message.id && allowReaction && message.delivery != .withheld
         let isPressed = state.chatReading.pressedMessageID == message.renderID
+        let isCornerArming =
+            state.chatReading.cornerArmingMessageID == message.id && allowReaction && message.delivery != .withheld
         let canReport =
             !outgoing && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -207,6 +209,7 @@ extension GroupConversationView {
                     )
                 )
                 shape.strokeBorder(VipiDesign.focus.opacity(highlighted ? 0.42 : 0), lineWidth: 1.5)
+                ReactionCornerBubbleGlow(shape: shape, outgoing: outgoing, isArming: isCornerArming)
             }
             .allowsHitTesting(false)
             .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: highlighted)
@@ -220,33 +223,44 @@ extension GroupConversationView {
                         AppliedReactionsBadge(
                             targetID: message.id, account: groups.account,
                             entries: reactionEntries, allowReaction: allowReaction, name: authorName,
-                            onOpenBar: { selectedActions = message.id })) : nil)
+                            onOpenBar: { selectedActions = message.id })) : nil,
+                showRestingCornerHint: showRestingCornerHint && !isActionTarget,
+                isCornerArming: isCornerArming && !isActionTarget)
         )
         .padding(.top, 4)
-        .scaleEffect(reduceMotion ? 1.0 : (isActionTarget ? 1.02 : (isPressed ? 0.985 : 1.0)))
+        .scaleEffect(
+            reduceMotion ? 1.0 : (isActionTarget ? 1.02 : (isCornerArming ? 1.01 : (isPressed ? 0.985 : 1.0))),
+            anchor: isCornerArming ? (outgoing ? .topLeading : .topTrailing) : .center
+        )
         .shadow(
-            color: isActionTarget ? .black.opacity(0.24) : .clear,
-            radius: isActionTarget ? 14 : 0,
-            y: isActionTarget ? 4 : 0
+            color: isActionTarget
+                ? .black.opacity(0.24)
+                : (isCornerArming ? VipiDesign.highlight.opacity(0.14) : .clear),
+            radius: isActionTarget ? 14 : (isCornerArming ? 6 : 0),
+            y: isActionTarget ? 4 : (isCornerArming ? 2 : 0)
         )
         .animation(
             reduceMotion ? nil : (isActionTarget ? VipiMotion.snappy : VipiMotion.exitFast),
             value: isActionTarget
         )
         .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isPressed)
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isCornerArming)
         .modifier(
             MessageSwipeActions(
                 outgoing: outgoing,
                 reply: { startReply(message) },
                 actions: { if message.delivery != .withheld { selectedActions = message.id } })
         )
+        .onChange(of: allowReaction) { _, allowed in
+            state.chatReading.setBubbleActionAllowed(message.id, allowed: allowed && message.delivery != .withheld)
+        }
         .onGeometryChange(for: CGRect.self) {
             $0.frame(in: .global)
         } action: { frame in
             state.chatReading.setBubbleFrame(frame, for: message.renderID)
             if message.delivery != .withheld {
                 state.chatReading.registerBubbleAction(
-                    .init(id: message.id, frame: frame, outgoing: outgoing) {
+                    .init(id: message.id, frame: frame, outgoing: outgoing, allowReaction: allowReaction) {
                         selectedActions = message.id
                     })
             }

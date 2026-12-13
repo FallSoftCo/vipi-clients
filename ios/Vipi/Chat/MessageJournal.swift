@@ -1,5 +1,6 @@
 import Foundation
 import CryptoKit
+import VipiCore
 
 /// Ownership: Durable direct-message journal owning local drafts, immutable
 /// encrypted outbox envelopes, incoming records, and 7-day send TTL expiry.
@@ -26,6 +27,8 @@ struct StoredChat: Codable {
     var state: String
     var seen: Bool? = nil
     var includedAvatarRevision: Int64? = nil
+    var includedLearningContextRevision: Int64? = nil
+    var includedLearningContextFingerprint: String? = nil
     var attachments: [AttachmentManifest]? = nil
     var features: ChatFeatures? = nil
 }
@@ -55,6 +58,7 @@ private struct ChatPayload: Codable {
     // Decode the optional profile field independently. A malformed auxiliary
     // field must never discard an otherwise valid authenticated chat message.
     var profile_avatar: EncodedProfileAvatar? = nil
+    var learning_context: EncodedLearningContext? = nil
     var chat_features: WireChatFeatures? = nil
     var sender_device_id: String? = nil
     var sender_name: String? = nil
@@ -198,6 +202,22 @@ final class MessageJournal {
                 sender_name: senderName)
             var clear = try encoder.encode(payload)
             let target = try vault.get("peer-device", key(recipient))
+            var includedLCRevision: Int64?
+            var includedLCFingerprint: String?
+            if features?.reaction == nil,
+                let lc = try PeerLearningStore.outboundContextIfNeededInTransaction(
+                    vault, ref: .direct(recipient), peer: recipient, now: now)
+            {
+                payload.learning_context = EncodedLearningContext(lc)
+                let decorated = try encoder.encode(payload)
+                if decorated.count <= 58 * 1024 {
+                    clear = decorated
+                    includedLCRevision = lc.revision
+                    includedLCFingerprint = lc.fingerprint
+                } else {
+                    payload.learning_context = nil
+                }
+            }
             let lastAvatar = try target.flatMap {
                 try vault.get("sent-avatar", key(recipient) + "/" + String(decoding: $0, as: UTF8.self))
             }
@@ -210,6 +230,8 @@ final class MessageJournal {
                 if decorated.count <= 58 * 1024 {
                     clear = decorated
                     included = own.revision
+                } else {
+                    payload.profile_avatar = nil
                 }
             }
             let (type, ciphertext) = try encrypt(clear)
@@ -224,6 +246,8 @@ final class MessageJournal {
                 encoder.encode(
                     StoredChat(
                         envelope: envelope, text: text, state: "queued", includedAvatarRevision: included,
+                        includedLearningContextRevision: includedLCRevision,
+                        includedLearningContextFingerprint: includedLCFingerprint,
                         attachments: attachments.isEmpty ? nil : attachments, features: features)))
             try vault.put("pending", key(id), Data([1]))
             try vault.remove("draft", key(id))
@@ -272,6 +296,10 @@ final class MessageJournal {
         else { throw Failure.invalidMessage }
         if let avatar = payload.profile_avatar?.value {
             try updateAvatar(avatar, for: envelope.sender)
+        }
+        if let lc = payload.learning_context?.value {
+            try PeerLearningStore.receiveInTransaction(
+                vault, ref: .direct(envelope.sender), peer: envelope.sender, context: lc)
         }
         if let name = payload.sender_name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             try vault.put("sealed-sender-name", key(envelope.sender), Data(name.utf8))
@@ -353,6 +381,7 @@ final class MessageJournal {
                 return
             }
             try vault.put("blocked", key(peer), Data([1]))
+            try PeerLearningStore.wipeBlockedPeerInTransaction(vault, peer: peer)
             for id in try vault.ids("draft") {
                 guard let bytes = try vault.get("draft", id) else { continue }
                 var draft = try decoder.decode(DraftChat.self, from: bytes)
@@ -404,6 +433,20 @@ final class MessageJournal {
             let previous =
                 try vault.get("sent-avatar", receipt).flatMap { Int64(String(decoding: $0, as: UTF8.self)) } ?? 0
             if revision > previous { try vault.put("sent-avatar", receipt, Data(String(revision).utf8)) }
+        }
+        if ["accepted", "delivered"].contains(state),
+            let lcRevision = saved.includedLearningContextRevision,
+            let lcFingerprint = saved.includedLearningContextFingerprint,
+            let target = try vault.get("outgoing-route", key(id))
+        {
+            try PeerLearningStore.markSentReceiptInTransaction(
+                vault,
+                ref: .direct(saved.envelope.recipient),
+                peer: saved.envelope.recipient,
+                peerDeviceKey: String(decoding: target, as: UTF8.self),
+                revision: lcRevision,
+                fingerprint: lcFingerprint
+            )
         }
         if ["accepted", "delivered"].contains(state) {
             if let reaction = saved.features?.reaction {

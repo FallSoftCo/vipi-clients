@@ -207,6 +207,7 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
     val density = LocalDensity.current
     DisposableEffect(state) {
         onDispose {
+            state.actions.cornerArmingId = null
             state.endPress()
             state.held = false
         }
@@ -242,10 +243,16 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
             detectTapGestures(
                 onPress = { point ->
                     val windowPoint = coordinates?.takeIf { it.isAttached }?.localToWindow(point)
+                    val cornerHit =
+                        if (state.actions.overlay == null) {
+                            windowPoint?.let { state.actions.hitReactionCornerAt(it, rtl, density) }
+                        } else null
+                    state.actions.cornerArmingId = cornerHit?.id
                     state.beginPress(windowPoint)
                     try {
                         tryAwaitRelease()
                     } finally {
+                        state.actions.cornerArmingId = null
                         state.endPress()
                         state.held = false
                     }
@@ -258,6 +265,7 @@ internal fun Modifier.fullMessageGestures(state: FullMessageGestures): Modifier 
                         state.actions.hitReactionCornerAt(it, rtl, density)
                     }
                     if (hit != null) {
+                        state.actions.cornerArmingId = null
                         VipiHaptics.reactionMenuOpen(view)
                         hit.actions()
                     } else {

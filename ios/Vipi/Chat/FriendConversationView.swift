@@ -41,6 +41,8 @@ struct FriendConversationView: View {
     @State var showTranslationHelp = false
     @State var showGesturesGuide = false
     @State var gesturesGuideDismissed = false
+    @State var showLanguageBridge = false
+    @State var reactionCornerRetired = false
     @State var translationHelpPair: TranslationPair?
     @State var showMessageStatus = false
     @State var reporting: HumanReportSelection?
@@ -262,8 +264,10 @@ struct FriendConversationView: View {
         }
         .overlay {
             WhatsAppMessageOverlayHost(
-                selected: $selectedActions, registry: overlayRegistry, reading: state.chatReading)
+                selected: $selectedActions, registry: overlayRegistry, reading: state.chatReading,
+                onOverlayOpened: recordReactionOverlayOpen)
         }
+        .sheet(isPresented: $showLanguageBridge) { languageBridgeSheetContent }
         .sheet(isPresented: $showTranslationHelp) {
             NavigationStack {
                 LanguageDownloadView(requestedPair: translationHelpPair).toolbar {
@@ -298,14 +302,13 @@ struct FriendConversationView: View {
                                 sampleTexts: messages.map(\.text))
                         }
                     ) { showsAvatar in
-                        let requestHandle =
-                            isMessageRequest ? chat.contacts[peer].map { "@" + $0.username } : nil
                         ConversationStreakLabel(
                             count: count, scope: .direct, headerName: chat.name(peer),
-                            headerSubtitle: requestHandle,
+                            headerSubtitle: directHeaderSubtitle, compactHeaderSubtitle: directCompactHeaderSubtitle,
                             avatar: showsAvatar
                                 ? ContactAvatar(peer: peer, name: chat.name(peer), size: 28, jpeg: chat.avatar(peer))
-                                : nil)
+                                : nil,
+                            onIdentityTap: isMessageRequest ? nil : { showLanguageBridge = true })
                     } options: {
                         conversationOptions
                     }
@@ -456,6 +459,7 @@ struct FriendConversationView: View {
                 autoplay.sceneActive = scenePhase == .active
                 downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
                 gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(chat.feedbackVault)
+                reactionCornerRetired = ReactionCornerHintStore.isRetired(chat.feedbackVault)
                 conversationActive = true
                 chat.visibleMessages(peer, incoming: [], outgoing: [])
                 reportVisibleMessages()

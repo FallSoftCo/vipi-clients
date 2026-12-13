@@ -229,7 +229,9 @@ struct PrivacyPromiseMark: View {
 
 struct PrivacyPromiseView: View {
     let vault: MessageVault?
+    var onSharingChanged: (() -> Void)? = nil
     @State private var automatic = false
+    @State private var sharePracticeLanguage = true
     static let policy = URL(string: "https://mambovipi.app/privacy.html")!
     var body: some View {
         ScrollView {
@@ -258,6 +260,11 @@ struct PrivacyPromiseView: View {
                     Text(
                         "When you add a preview, your device contacts the website. People who receive it see the copy you sent."
                     ).font(.footnote)
+                    ShareLearningLanguageToggle(
+                        vault: vault,
+                        isOn: $sharePracticeLanguage,
+                        identifier: "privacy-share-learning-language",
+                        onChanged: onSharingChanged)
                 }
                 Link("Privacy Policy", destination: Self.policy).frame(minHeight: 44)
             }
@@ -269,10 +276,12 @@ struct PrivacyPromiseView: View {
         .task(id: vault?.account) {
             guard let vault else {
                 automatic = false
+                sharePracticeLanguage = true
                 return
             }
             automatic =
                 (try? vault.transaction { try vault.get("privacy", "automatic-link-previews") == Data([1]) }) == true
+            sharePracticeLanguage = PeerLearningStore.isGlobalSharingEnabled(in: vault)
         }
     }
 }

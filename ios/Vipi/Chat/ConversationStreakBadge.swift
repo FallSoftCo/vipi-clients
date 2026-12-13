@@ -86,7 +86,9 @@ struct ConversationStreakLabel: View {
     let scope: StreakScope
     var headerName: String? = nil
     var headerSubtitle: String? = nil
+    var compactHeaderSubtitle: String? = nil
     var avatar: ContactAvatar? = nil
+    var onIdentityTap: (() -> Void)? = nil
     @Environment(\.locale) private var locale
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @ScaledMetric(relativeTo: .subheadline) private var size: CGFloat = 18
@@ -125,78 +127,148 @@ struct ConversationStreakLabel: View {
     private func title(_ name: String) -> some View {
         Text(verbatim: name).font(.headline).foregroundStyle(VipiDesign.ink).lineLimit(1)
     }
+    @ViewBuilder private func identityText(_ name: String, subtitle: String?, tightened: Bool = false) -> some View {
+        if let subtitle, !subtitle.isEmpty {
+            VStack(alignment: .leading, spacing: 1) {
+                if tightened {
+                    title(name).allowsTightening(true).minimumScaleFactor(0.85)
+                } else {
+                    title(name)
+                }
+                Text(verbatim: subtitle)
+                    .font(.caption2)
+                    .foregroundStyle(VipiDesign.secondary)
+                    .lineLimit(1)
+            }
+        } else if tightened {
+            title(name).allowsTightening(true).minimumScaleFactor(0.85)
+        } else {
+            title(name)
+        }
+    }
+    @ViewBuilder private func identityBlock(_ name: String, showsAvatar: Bool, subtitle: String?) -> some View {
+        let block = HStack(spacing: 6) {
+            if showsAvatar { avatar }
+            identityText(name, subtitle: subtitle)
+        }
+        .accessibilityElement(children: .ignore)
+        .accessibilityLabel(Text(verbatim: subtitle.map { "\(name), \($0)" } ?? name))
+        .accessibilityAddTraits(.isHeader)
+        .accessibilityIdentifier("conversation-contact-identity")
+        if let onIdentityTap {
+            Button(action: onIdentityTap) {
+                block
+                    .frame(minHeight: 44, alignment: .leading)
+                    .contentShape(Rectangle())
+            }
+            .buttonStyle(.plain)
+        } else {
+            block
+        }
+    }
+    private func streakTriggerButton(_ name: String) -> some View {
+        Button {
+            explaining = true
+        } label: {
+            mark
+                .frame(minWidth: 45, minHeight: 44)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(.plain)
+        .accessibilityLabel(Text(verbatim: name))
+        .accessibilityValue(label)
+        .accessibilityHint(meaning)
+        .accessibilityIdentifier("streak-explanation")
+    }
+    @ViewBuilder private func headerContent(_ name: String) -> some View {
+        let hasCompact = compactHeaderSubtitle != nil && compactHeaderSubtitle != headerSubtitle
+        if count >= 2 {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 4) {
+                    identityBlock(name, showsAvatar: avatar != nil, subtitle: headerSubtitle)
+                    streakTriggerButton(name)
+                }.fixedSize(horizontal: true, vertical: false)
+                if avatar != nil {
+                    HStack(spacing: 4) {
+                        identityBlock(name, showsAvatar: false, subtitle: headerSubtitle)
+                        streakTriggerButton(name)
+                    }.fixedSize(horizontal: true, vertical: false)
+                }
+                if hasCompact {
+                    HStack(spacing: 4) {
+                        identityBlock(name, showsAvatar: false, subtitle: compactHeaderSubtitle)
+                        streakTriggerButton(name)
+                    }.fixedSize(horizontal: true, vertical: false)
+                }
+                GeometryReader { available in
+                    if available.size.width >= 92, onIdentityTap != nil {
+                        HStack(spacing: 2) {
+                            identityBlock(name, showsAvatar: false, subtitle: compactHeaderSubtitle ?? headerSubtitle)
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                            streakTriggerButton(name)
+                        }
+                        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                    } else {
+                        Button {
+                            explaining = true
+                        } label: {
+                            if available.size.width < 64 {
+                                // At the smallest width, keep both the person's
+                                // initial and their streak visible on one line.
+                                HStack(spacing: 2) {
+                                    title(String(name.prefix(1)))
+                                    Text(verbatim: number).font(.caption.bold()).monospacedDigit()
+                                        .contentTransition(.numericText(value: Double(count)))
+                                }
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.75)
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                            } else {
+                                HStack(spacing: 4) {
+                                    identityText(
+                                        name, subtitle: compactHeaderSubtitle ?? headerSubtitle, tightened: true)
+                                    Text(verbatim: number).font(.caption.weight(.semibold))
+                                        .monospacedDigit()
+                                        .contentTransition(.numericText(value: Double(count)))
+                                        .foregroundStyle(VipiDesign.accent).fixedSize()
+                                }
+                                .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
+                            }
+                        }
+                        .buttonStyle(.plain)
+                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        .accessibilityLabel(Text(verbatim: name)).accessibilityValue(label)
+                        .accessibilityHint(meaning)
+                        .accessibilityIdentifier("streak-explanation")
+                    }
+                }
+                .frame(height: 44).frame(minWidth: 44)
+            }
+            .alert(label, isPresented: $explaining) {
+                Button("OK", role: .cancel) {}
+            } message: {
+                Text(verbatim: meaning)
+            }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                identityBlock(name, showsAvatar: avatar != nil, subtitle: headerSubtitle)
+                    .fixedSize(horizontal: true, vertical: false)
+                if avatar != nil {
+                    identityBlock(name, showsAvatar: false, subtitle: headerSubtitle)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                if hasCompact {
+                    identityBlock(name, showsAvatar: false, subtitle: compactHeaderSubtitle)
+                        .fixedSize(horizontal: true, vertical: false)
+                }
+                identityBlock(name, showsAvatar: false, subtitle: compactHeaderSubtitle ?? headerSubtitle)
+            }
+        }
+    }
     var body: some View {
         ZStack {
             if let name = headerName {
-                if count >= 2 {
-                    Button {
-                        explaining = true
-                    } label: {
-                        ViewThatFits(in: .horizontal) {
-                            HStack(spacing: 6) {
-                                avatar
-                                title(name)
-                                mark
-                            }.fixedSize(horizontal: true, vertical: false)
-                            HStack(spacing: 6) {
-                                title(name)
-                                mark
-                            }.fixedSize(horizontal: true, vertical: false)
-                            GeometryReader { available in
-                                if available.size.width < 64 {
-                                    // At the smallest width, keep both the person's
-                                    // initial and their streak visible on one line.
-                                    HStack(spacing: 2) {
-                                        title(String(name.prefix(1)))
-                                        Text(verbatim: number).font(.caption.bold()).monospacedDigit()
-                                            .contentTransition(.numericText(value: Double(count)))
-                                    }
-                                    .lineLimit(1)
-                                    .minimumScaleFactor(0.75)
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                                } else {
-                                    HStack(spacing: 4) {
-                                        title(name).allowsTightening(true).minimumScaleFactor(0.85)
-                                        Text(verbatim: number).font(.caption.weight(.semibold))
-                                            .monospacedDigit()
-                                            .contentTransition(.numericText(value: Double(count)))
-                                            .foregroundStyle(VipiDesign.accent).fixedSize()
-                                    }
-                                    .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .leading)
-                                }
-                            }
-                            .frame(height: 44).frame(minWidth: 44)
-                        }
-                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
-                    }
-                    .buttonStyle(.plain).accessibilityLabel(Text(verbatim: name)).accessibilityValue(label)
-                    .accessibilityHint(meaning)
-                    .accessibilityIdentifier("streak-explanation")
-                    .alert(label, isPresented: $explaining) {
-                        Button("OK", role: .cancel) {}
-                    } message: {
-                        Text(verbatim: meaning)
-                    }
-                } else {
-                    HStack(spacing: 6) {
-                        avatar
-                        if let subtitle = headerSubtitle, !subtitle.isEmpty {
-                            VStack(alignment: .leading, spacing: 1) {
-                                title(name)
-                                Text(verbatim: subtitle)
-                                    .font(.caption2)
-                                    .foregroundStyle(VipiDesign.secondary)
-                                    .lineLimit(1)
-                            }
-                        } else {
-                            title(name)
-                        }
-                    }
-                    .accessibilityElement(children: .ignore)
-                    .accessibilityLabel(Text(verbatim: headerSubtitle.map { "\(name), \($0)" } ?? name))
-                    .accessibilityAddTraits(.isHeader)
-                    .accessibilityIdentifier("conversation-contact-identity")
-                }
+                headerContent(name)
             } else if count >= 2 {
                 mark
                     .vipiBadgePopTransition()

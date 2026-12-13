@@ -111,6 +111,12 @@ internal val translationCodes: Set<String>
 internal fun translationCode(tag: String): String? =
     canonicalLanguageTag(tag).takeIf { it in translationCodes }
 
+internal fun knownVipiLanguageCode(tag: String): String? {
+    val trimmed = tag.trim()
+    if (trimmed.isEmpty() || trimmed.length > 32) return null
+    return canonicalLanguageTag(trimmed).takeIf { it in allKnownTranslationCodes }
+}
+
 internal fun savedImmersionMode(preferences: android.content.SharedPreferences): ImmersionMode =
     preferences.getString("immersionMode", null)?.let { name ->
         ImmersionMode.entries.firstOrNull { it.name == name }

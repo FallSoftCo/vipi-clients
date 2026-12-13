@@ -15,6 +15,12 @@ import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.MessageChoice
 import co.fallsoft.vipi.chat.MessageReportChooser
+import co.fallsoft.vipi.chat.groupMemberLanguageContexts
+import co.fallsoft.vipi.chat.isChatLanguageSharingEnabled
+import co.fallsoft.vipi.chat.isGlobalLanguageSharingEnabled
+import co.fallsoft.vipi.chat.ownEffectiveLearningContext
+import co.fallsoft.vipi.chat.setChatLanguageSharingEnabled
+import co.fallsoft.vipi.immersion.ConversationRef
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -40,6 +46,21 @@ internal fun GroupInfoScreen(
 ) {
     val group = session.group(groupID)
     val revision = session.revision
+    val chatRevision = chat.revision
+    val groupRef = remember(groupID) { ConversationRef.Group(groupID) }
+    val memberContexts =
+        remember(revision, chatRevision, group, chat.blockedPeers, chat.peersNeedingRecovery) {
+            chat.groupMemberLanguageContexts(groupID, group, includeSelf = true)
+        }
+    val ownGroupContext =
+        remember(revision, chatRevision, groupRef) {
+            chat.ownEffectiveLearningContext(groupRef)
+        }
+    val groupLanguageStats =
+        remember(memberContexts) { summarizeGroupLanguages(memberContexts.values) }
+    val globalSharing = remember(chatRevision) { chat.isGlobalLanguageSharingEnabled() }
+    val groupSharing =
+        remember(chatRevision, groupRef) { chat.isChatLanguageSharingEnabled(groupRef) }
     val reportableMessages =
         GroupSafetyFilter.reportableMessages(
             session.messages(groupID),
@@ -165,6 +186,14 @@ internal fun GroupInfoScreen(
                             "Your language practice settings apply to you alone. Other people can practise different languages in the same conversation.",
                             style = MaterialTheme.typography.bodyLarge,
                         )
+                        GroupLanguageSharingRow(
+                            globalSharingEnabled = globalSharing,
+                            groupSharingEnabled = groupSharing,
+                            onToggle = { enabled ->
+                                chat.setChatLanguageSharingEnabled(groupRef, enabled)
+                            },
+                        )
+                        GroupLanguagesSummaryStrip(groupLanguageStats)
                         if (reportableMessages.isNotEmpty()) {
                             TextButton(
                                 onClick = { choosingReport = true },
@@ -252,6 +281,13 @@ internal fun GroupInfoScreen(
                             Text(
                                 "@${member.username} · ${member.role.wire.replaceFirstChar(Char::uppercase)}",
                                 style = MaterialTheme.typography.bodyLarge,
+                            )
+                            val memberLearningContext =
+                                if (member.id == session.account) ownGroupContext
+                                else memberContexts[member.id]
+                            GroupMemberLanguageTag(
+                                payload = memberLearningContext,
+                                memberId = member.id.toString().lowercase(),
                             )
                             if (member.id != session.account) {
                                 TextButton(onClick = { reviewIdentity(member.id) }) {

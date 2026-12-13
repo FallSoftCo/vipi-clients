@@ -211,6 +211,7 @@ internal fun FriendConversationTopBar(
     onOpenSecurityNumber: () -> Unit,
     onOpenBlockConfirm: () -> Unit,
     onOpenDeleteChat: () -> Unit = {},
+    onOpenLanguageBridge: (() -> Unit)? = null,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -219,12 +220,27 @@ internal fun FriendConversationTopBar(
         if (isMessageRequest)
             chat.contacts[peer]?.username?.takeIf { it.isNotBlank() }?.let { "@$it" }
         else null
+    val peerLearningContext =
+        remember(chat.revision, peer, isMessageRequest, blocked) {
+            if (isMessageRequest || blocked) null else chat.peerLearningContext(peer)
+        }
+    val learningSubtitle =
+        remember(context, source, target, peerLearningContext, isMessageRequest, blocked) {
+            if (isMessageRequest || blocked) null
+            else formatDirectHeaderSubtitle(context, source, target, peerLearningContext)
+        }
     ConversationHeader(
         chat.name(peer),
         peer,
         audio?.enabled == true,
         audio != null,
-        subtitle = requestHandle,
+        subtitle = if (isMessageRequest) requestHandle else learningSubtitle?.full,
+        compactSubtitle = if (isMessageRequest) null else learningSubtitle?.compact,
+        onIdentityClick = if (!isMessageRequest && !blocked) onOpenLanguageBridge else null,
+        identityClickLabel =
+            if (!isMessageRequest && !blocked && onOpenLanguageBridge != null)
+                stringResource(R.string.language_bridge_open_desc)
+            else null,
         streak = streakCounts(chat.streakVault, false, listOf(peer), chat.revision)[peer] ?: 0,
         onAutoplay = {
             val enable = audio?.enabled != true
@@ -380,6 +396,32 @@ internal fun BoxScope.FriendConversationTimeline(
     val rowBlurModifier = blur.rowModifier
     val timelineEntries =
         remember(messages) { buildTimelineEntries(messages, { it.createdAt }, { it.id }) }
+    val latestReactionHintId =
+        remember(
+            messages,
+            chat.revision,
+            isMessageRequest,
+            blocked,
+            gestures.actions.reactionCornerOpens,
+        ) {
+            if (gestures.actions.reactionCornerOpens >= ReactionCornerHintStore.RETIREMENT_OPENS) {
+                null
+            } else {
+                val vault = chat.streakVault
+                latestReactionCornerHintMessageId(
+                    messages = messages,
+                    isMessageRequest = isMessageRequest,
+                    blocked = blocked,
+                    needsRecovery = peer in chat.peersNeedingRecovery,
+                ) { item ->
+                    val sender = if (item.outgoing) chat.profile?.id ?: peer else peer
+                    vault != null &&
+                        ConversationReactions(vault)
+                            .visible(conversation, item.id, sender)
+                            .isNotEmpty()
+                }
+            }
+        }
     val typingVisibleState = remember { MutableTransitionState(false) }
     typingVisibleState.targetState = peerTyping
     ConversationWaterScene(
@@ -494,6 +536,7 @@ internal fun BoxScope.FriendConversationTimeline(
                         onAcceptRequest = onAcceptRequest,
                         highlighted = highlight == item.id,
                         spotlight = isSelected,
+                        showReactionCornerHint = item.id == latestReactionHintId,
                         rowModifier =
                             itemAnimModifier.then(
                                 if (isSelected) Modifier.zIndex(1f) else rowBlurModifier

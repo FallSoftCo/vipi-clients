@@ -53,6 +53,7 @@ internal fun FriendConversationRow(
     onAcceptRequest: (() -> Unit)? = null,
     highlighted: Boolean,
     spotlight: Boolean = false,
+    showReactionCornerHint: Boolean = false,
     rowModifier: Modifier = Modifier,
     isScrolling: Boolean,
     translation: ConversationTranslation?,
@@ -135,6 +136,7 @@ internal fun FriendConversationRow(
             }
             LaunchedEffect(isScrolling) {
                 if (isScrolling) {
+                    gestures.actions.cornerArmingId = null
                     gestures.actions.overlay = null
                     menu = false
                 }
@@ -158,6 +160,14 @@ internal fun FriendConversationRow(
                         .testTag("message-row-${item.id}"),
                 highlighted = highlighted,
                 spotlight = spotlight,
+                cornerOverlayModifier =
+                    if (isMessageRequest) Modifier
+                    else
+                        Modifier.reactionCornerAffordance(
+                            outgoing = item.outgoing,
+                            showRestingCue = showReactionCornerHint && reactions.isEmpty(),
+                            arming = gestures.actions.cornerArmingId == item.id.toString(),
+                        ),
                 topOuterBadge =
                     if (isMessageRequest) null
                     else {

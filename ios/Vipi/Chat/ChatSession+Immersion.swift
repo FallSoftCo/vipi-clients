@@ -102,10 +102,15 @@ extension ChatSession {
     }
 
     func saveNotificationLanguage(in vault: MessageVault) throws {
-        guard translationServices != nil else { return }
-        let language = NotificationLanguage(
-            source: translationSource, target: translationDefaultTarget, full: translationMode == .fullMessages)
-        try vault.transaction { try vault.put("local", "notification-language", JSONEncoder().encode(language)) }
+        let mode: LearningContextMode = translationMode == .fullMessages ? .deep : .shallow
+        try vault.transaction {
+            try PeerLearningStore.syncLocalDefaultsInTransaction(
+                vault, known: translationSource, practice: translationDefaultTarget, mode: mode)
+            guard translationServices != nil else { return }
+            let language = NotificationLanguage(
+                source: translationSource, target: translationDefaultTarget, full: translationMode == .fullMessages)
+            try vault.put("local", "notification-language", JSONEncoder().encode(language))
+        }
     }
 
     func configureTranslation(

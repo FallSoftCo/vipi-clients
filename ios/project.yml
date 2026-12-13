@@ -222,6 +222,7 @@ targets:
       - path: Vipi/Chat/MessageJournal.swift
       - path: Vipi/Chat/ChatFeatures.swift
       - path: Vipi/Chat/MessageReactions.swift
+      - path: Vipi/Chat/PeerLearningStore.swift
       - path: Vipi/Media/PrivateProfileAvatar.swift
       - path: Vipi/Crypto/MediaCryptography.swift
       - path: Vipi/Chat/MessagingCore.swift

@@ -122,6 +122,18 @@ struct GroupInfoView: View {
                     Text(
                         "Your language practice settings apply to you alone. Other people can practise different languages in the same conversation."
                     ).font(.body)
+                    if chat.feedbackVault != nil {
+                        let globalSharing = chat.isGlobalLearningSharingEnabled()
+                        Toggle(
+                            "Share my language in this chat",
+                            isOn: Binding(
+                                get: { globalSharing && chat.isChatLearningSharingEnabled(for: .group(groupID)) },
+                                set: { chat.setChatLearningSharing($0, for: .group(groupID)) }
+                            )
+                        )
+                        .disabled(!globalSharing)
+                        .accessibilityIdentifier("group-info-share-learning-language")
+                    }
                     Button("Message gestures", systemImage: "hand.tap") { showGesturesGuide = true }
                         .accessibilityIdentifier("conversation-gestures-guide")
                     if !reportableMessages.isEmpty {
@@ -163,11 +175,28 @@ struct GroupInfoView: View {
                         }
                     }
                 }
+                let languageSummary = chat.groupLanguageSummary(group: group)
+                if languageSummary.hasSharedLanguages {
+                    Section {
+                        GroupLanguagesPillStrip(summary: languageSummary)
+                    }
+                }
                 Section("People · \(group.members.count) of 16") {
                     ForEach(group.members) { member in
                         VStack(alignment: .leading, spacing: 6) {
                             Text(member.display_name + (member.id == groups.account ? " (you)" : "")).font(.headline)
                             Text("@\(member.username) · \(member.role.rawValue.capitalized)").font(.body)
+                            let memberContext =
+                                member.id == groups.account
+                                ? (languageSummary.hasSharedLanguages ? languageSummary.selfContext : nil)
+                                : languageSummary.peerContexts[member.id]
+                            if let languageTag = PeerLearningCopy.memberPracticingTag(memberContext) {
+                                Text(verbatim: languageTag)
+                                    .font(.caption)
+                                    .foregroundStyle(VipiDesign.secondary)
+                                    .accessibilityIdentifier(
+                                        "group-member-language-" + member.id.uuidString.lowercased())
+                            }
                             if member.id != groups.account {
                                 Button("Encryption details") { reviewIdentity(member.id) }
                                     .font(.body)

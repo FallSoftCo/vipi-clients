@@ -60,6 +60,7 @@ internal fun ChatBubbleFrame(
     modifier: Modifier = Modifier,
     highlighted: Boolean = false,
     spotlight: Boolean = false,
+    cornerOverlayModifier: Modifier = Modifier,
     content: @Composable () -> Unit,
 ) {
     val palette = vipiPalette()
@@ -134,7 +135,9 @@ internal fun ChatBubbleFrame(
                         error = context.failed,
                     )
             ) {
-                Box(Modifier.bubbleHighlight(highlighted, shape)) { content() }
+                Box(Modifier.bubbleHighlight(highlighted, shape).then(cornerOverlayModifier)) {
+                    content()
+                }
             }
         }
     }
@@ -179,6 +182,7 @@ internal fun ConversationMessageRow(
     bubbleModifier: Modifier = Modifier,
     highlighted: Boolean = false,
     spotlight: Boolean = false,
+    cornerOverlayModifier: Modifier = Modifier,
     topOuterBadge: (@Composable () -> Unit)? = null,
     content: @Composable () -> Unit,
 ) {
@@ -189,7 +193,12 @@ internal fun ConversationMessageRow(
         if (outgoing) Spacer(Modifier.width(32.dp))
         Box(Modifier.weight(1f, fill = false).widthIn(max = 520.dp).padding(top = 12.dp)) {
             Box(bubbleModifier) {
-                ChatBubbleFrame(outgoing, highlighted = highlighted, spotlight = spotlight) {
+                ChatBubbleFrame(
+                    outgoing,
+                    highlighted = highlighted,
+                    spotlight = spotlight,
+                    cornerOverlayModifier = cornerOverlayModifier,
+                ) {
                     content()
                 }
                 if (topOuterBadge != null) {

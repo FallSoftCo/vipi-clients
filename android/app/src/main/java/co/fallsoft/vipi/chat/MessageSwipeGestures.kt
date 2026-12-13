@@ -9,6 +9,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
@@ -70,7 +71,14 @@ internal class TranscriptActions {
     var active by mutableStateOf<String?>(null)
     var travel by mutableFloatStateOf(0f)
     var armed by mutableStateOf(false)
+    var cornerArmingId by mutableStateOf<String?>(null)
+    var reactionCornerOpens by mutableIntStateOf(0)
+    internal var onOverlayOpened: (() -> Unit)? = null
     var overlay by mutableStateOf<MessageOverlayRequest?>(null)
+
+    fun notifyOverlayOpened() {
+        onOverlayOpened?.invoke()
+    }
 
     fun hitReactionCornerAt(windowPoint: Offset, rtl: Boolean, density: Density): Hit? {
         val maxW = with(density) { 76.dp.toPx() }
@@ -315,6 +323,7 @@ internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = c
                                 VipiHaptics.swipeThresholdArm(view)
                             }
                             armed = nextArmed
+                            targets.cornerArmingId = null
                             targets.active = hit.id
                             targets.travel = clampedDx
                             targets.armed = armed

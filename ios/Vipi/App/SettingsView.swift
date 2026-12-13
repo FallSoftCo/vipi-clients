@@ -7,6 +7,7 @@ struct SettingsView: View {
     @State private var inviteFailed = false
     @State private var showingPrivacy = false
     @State private var editingUsername = false
+    @State private var sharePracticeLanguage = true
     var chat: ChatSession? = nil
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
@@ -137,6 +138,13 @@ struct SettingsView: View {
                 .buttonStyle(.plain)
                 .accessibilityValue("FallSoft’s privacy mark")
                 .accessibilityIdentifier("settings-privacy-promise")
+                if let vault = chat?.feedbackVault {
+                    ShareLearningLanguageToggle(
+                        vault: vault,
+                        isOn: $sharePracticeLanguage,
+                        identifier: "settings-share-learning-language",
+                        onChanged: { chat?.revision += 1 })
+                }
             }
             Section {
                 Link("Terms of Service", destination: URL(string: "https://mambovipi.app/terms.html")!)
@@ -183,7 +191,12 @@ struct SettingsView: View {
                 }
             }
         }.scrollContentBackground(.hidden).background(VipiDesign.canvas).navigationTitle("Settings")
-            .navigationDestination(isPresented: $showingPrivacy) { PrivacyPromiseView(vault: chat?.feedbackVault) }
+            .navigationDestination(isPresented: $showingPrivacy) {
+                PrivacyPromiseView(vault: chat?.feedbackVault) { chat?.revision += 1 }
+            }
+            .task(id: "\(chat?.feedbackVault?.account.uuidString ?? "")-\(chat?.revision ?? 0)") {
+                sharePracticeLanguage = PeerLearningStore.isGlobalSharingEnabled(in: chat?.feedbackVault)
+            }
             .toolbarBackground(VipiDesign.canvas, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)
     }

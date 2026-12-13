@@ -104,6 +104,7 @@ extension FriendConversationView {
                         VipiDesign.canvas, in: RoundedRectangle(cornerRadius: 20))
                 }
                 let dayStarts = TimelineDayGrouping.dividerIDs(for: messages, id: \.id, date: messageDate)
+                let restingHintID = restingReactionCornerMessageID
                 ForEach(messages) { item in
                     let reactionEntries = messageReactions(item)
                     let allowReaction = supportsReactions && ["accepted", "delivered", "read"].contains(item.state)
@@ -117,13 +118,16 @@ extension FriendConversationView {
                             highlighted: highlightedMessage == item.id,
                             isActionTarget: isActionTarget,
                             isPressed: state.chatReading.pressedMessageID == item.id.uuidString,
+                            isCornerArming: state.chatReading.cornerArmingMessageID == item.id,
+                            showRestingCornerHint: item.id == restingHintID,
                             onBubbleFrame: { frame in
                                 state.chatReading.setBubbleFrame(frame, for: item.id.uuidString)
                                 if !isMessageRequest {
                                     state.chatReading.registerBubbleAction(
-                                        .init(id: item.id, frame: frame, outgoing: item.outgoing) {
-                                            selectedActions = item.id
-                                        })
+                                        .init(
+                                            id: item.id, frame: frame, outgoing: item.outgoing,
+                                            allowReaction: allowReaction
+                                        ) { selectedActions = item.id })
                                 }
                             },
                             topOuterBadge: reactionEntries.contains { $0.emoji != nil }
@@ -218,6 +222,9 @@ extension FriendConversationView {
                                 reply: { if !isMessageRequest { startReply(item) } },
                                 actions: { if !isMessageRequest { selectedActions = item.id } })
                         )
+                        .onChange(of: allowReaction) { _, allowed in
+                            state.chatReading.setBubbleActionAllowed(item.id, allowed: !isMessageRequest && allowed)
+                        }
                         .id(item.id)
                         .onGeometryChange(for: CGRect.self) {
                             $0.frame(in: .global)
@@ -319,6 +326,7 @@ extension FriendConversationView {
                     recordReadingAnchorsIfAvailable()
                 }
                 if phase == .tracking || phase == .interacting {
+                    state.chatReading.setCornerArmingMessage(nil)
                     cancelPageRestoration()
                     viewportRestore?.cancel()
                     viewportRestore = nil

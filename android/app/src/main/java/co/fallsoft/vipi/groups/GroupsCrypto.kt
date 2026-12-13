@@ -3,10 +3,12 @@ package co.fallsoft.vipi.groups
 import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.MessageJournal
+import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RoutedMessage
+import co.fallsoft.vipi.immersion.ConversationRef
 import java.time.Instant
 import java.util.Base64
 import java.util.UUID
@@ -195,6 +197,16 @@ internal class GroupsCrypto(
                         .put("group_message_id", message.id)
                         .put("group_revision", approved.revision)
                 message.features.writeWire(payload)
+                if (message.features.reaction == null) {
+                    PeerLearningContextStore.attachIfNeededInTransaction(
+                        vault = vault,
+                        payload = payload,
+                        ref = ConversationRef.Group(roster.id),
+                        peer = member.id,
+                        peerDevice = device.toString(),
+                        messageId = id,
+                    )
+                }
                 val cipher =
                     SessionCipher(core.store, local, SignalProtocolAddress(member.id.toString(), 1))
                         .encrypt(GroupsStore.bytes(payload))
@@ -282,6 +294,14 @@ internal class GroupsCrypto(
             if (message.features.reaction == null && state == GroupDelivery.ACCEPTED)
                 LaunchFeedback.groupAccepted(vault, message.id.toString(), message.createdAt)
             storage.saveMessageInTransaction(message.copy(delivery = state))
+            deliveries.forEach { delivery ->
+                PeerLearningContextStore.recordOutgoingStatusInTransaction(
+                    vault = vault,
+                    messageId = delivery.uuid("id"),
+                    status = delivery.getString("state"),
+                    acceptOnAccepted = true,
+                )
+            }
             if (deliveries.all { it.getString("state") in setOf("accepted", "delivered") })
                 vault.remove("group-fanout", "${fanout.group}/${fanout.message}")
         }
@@ -435,6 +455,16 @@ internal class GroupsCrypto(
             vault.remove("group-quarantine-proof", quarantineKey)
         }
         storage.saveMessageInTransaction(message)
+        if (message.delivery == GroupDelivery.RECEIVED) {
+            payload.opt("learning_context")?.let { rawContext ->
+                PeerLearningContextStore.receivePeerInTransaction(
+                    vault = vault,
+                    ref = ConversationRef.Group(item.group),
+                    peer = envelope.sender,
+                    raw = rawContext,
+                )
+            }
+        }
         vault.put(
             "peer-device",
             envelope.sender.toString(),

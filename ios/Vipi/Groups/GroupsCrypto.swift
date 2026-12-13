@@ -1,5 +1,6 @@
 import Foundation
 import LibSignalClient
+import VipiCore
 
 /// Ownership: Group message fanout and receive cryptography engine built over
 /// pairwise Signal sessions (`MessagingCore`) and approved group rosters.
@@ -38,7 +39,14 @@ private struct GroupCleartext: Codable {
     let group_epoch: Int
     let group_message_id: UUID
     let group_revision: Int
+    var learning_context: EncodedLearningContext? = nil
     var chat_features: WireChatFeatures? = nil
+}
+private struct GroupFanoutLearningContext: Codable {
+    let peer: UUID
+    let device: UUID
+    let revision: Int64
+    let fingerprint: String
 }
 struct GroupIncoming: Codable {
     let id: UUID
@@ -139,6 +147,7 @@ final class GroupsCrypto {
             guard !recipients.isEmpty else { throw GroupsFailure.notMember }
             let local = try ProtocolAddress(name: key(vault.account), deviceId: 1)
             var envelopes: [[String: Any]] = []
+            var fanoutLearningContexts: [String: GroupFanoutLearningContext] = [:]
             for member in recipients {
                 guard try vault.get("blocked", key(member.user_id)) == nil, let device = member.device_id,
                     try vault.get("peer-device", key(member.user_id)) == Data(key(device).utf8),
@@ -150,10 +159,24 @@ final class GroupsCrypto {
                     sender_device_id: core.device.id, createdAt: message.createdAt, text: message.text,
                     group_id: roster.id, group_epoch: roster.epoch, group_message_id: message.id,
                     group_revision: approved.revision, chat_features: message.features.map(WireChatFeatures.init))
-                let fitted = try ChatFeatures.fit(message.features) { value in
+                var fitted = try ChatFeatures.fit(message.features) { value in
                     var candidate = clear
                     candidate.chat_features = value.map(WireChatFeatures.init)
                     return try encoder.encode(candidate)
+                }
+                if message.features?.reaction == nil,
+                    let lc = try PeerLearningStore.outboundContextIfNeededInTransaction(
+                        vault, ref: .group(roster.id), peer: member.user_id, peerDevice: device, now: now)
+                {
+                    var candidate = clear
+                    candidate.chat_features = fitted.0.map(WireChatFeatures.init)
+                    candidate.learning_context = EncodedLearningContext(lc)
+                    let decorated = try encoder.encode(candidate)
+                    if decorated.count <= 60 * 1024 {
+                        fitted.1 = decorated
+                        fanoutLearningContexts[key(id)] = GroupFanoutLearningContext(
+                            peer: member.user_id, device: device, revision: lc.revision, fingerprint: lc.fingerprint)
+                    }
                 }
                 let encrypted = try signalEncrypt(
                     message: fitted.1, for: ProtocolAddress(name: key(member.user_id), deviceId: 1),
@@ -180,6 +203,9 @@ final class GroupsCrypto {
             let result = GroupFanout(groupID: roster.id, messageID: message.id, epoch: roster.epoch, body: bytes)
             try localStore.saveMessageInTransaction(message)
             try vault.put("group-fanout", recordID, encoder.encode(result))
+            if !fanoutLearningContexts.isEmpty {
+                try vault.put("group-fanout-lc", recordID, encoder.encode(fanoutLearningContexts))
+            }
             return result
         }
     }
@@ -223,9 +249,27 @@ final class GroupsCrypto {
                 message.delivery = .failed
             }
             try localStore.saveMessageInTransaction(message)
+            let fanoutID = index(fanout.groupID, fanout.messageID)
+            if let lcBytes = try vault.get("group-fanout-lc", fanoutID),
+                let lcMap = try? decoder.decode([String: GroupFanoutLearningContext].self, from: lcBytes)
+            {
+                for delivery in response.deliveries where ["accepted", "delivered"].contains(delivery.state) {
+                    if let meta = lcMap[key(delivery.id)] {
+                        try PeerLearningStore.markSentReceiptInTransaction(
+                            vault,
+                            ref: .group(fanout.groupID),
+                            peer: meta.peer,
+                            peerDeviceKey: key(meta.device),
+                            revision: meta.revision,
+                            fingerprint: meta.fingerprint
+                        )
+                    }
+                }
+            }
             if message.delivery == .accepted {
                 try reduce(message, device: core.device.id)
-                try vault.remove("group-fanout", index(fanout.groupID, fanout.messageID))
+                try vault.remove("group-fanout", fanoutID)
+                try vault.remove("group-fanout-lc", fanoutID)
             }
         }
     }
@@ -364,7 +408,13 @@ final class GroupsCrypto {
                 try vault.remove("group-quarantine-proof", quarantineKey)
             }
             try localStore.saveMessageInTransaction(value)
-            if authorized { try reduce(value, device: item.sender_device_id) }
+            if authorized {
+                try reduce(value, device: item.sender_device_id)
+                if let lc = payload.learning_context?.value {
+                    try PeerLearningStore.receiveInTransaction(
+                        vault, ref: .group(item.group_id), peer: item.sender_id, context: lc)
+                }
+            }
             try vault.put("peer-device", key(item.sender_id), Data(key(item.sender_device_id).utf8))
             try vault.put("group-envelope", key(item.id), fingerprint)
             try vault.put("group-receipt", key(item.id), Data([1]))

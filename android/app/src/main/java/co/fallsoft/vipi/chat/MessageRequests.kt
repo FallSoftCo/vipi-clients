@@ -399,6 +399,7 @@ internal object MessageRequests {
         vault.remove("action-compose", directRef)
         vault.remove("posted-notification", key)
         vault.remove("conversation-language", directRef)
+        PeerLearningContextStore.wipeDirectInTransaction(vault, peer)
         for (streakKey in collectPrefixedKeys(vault, "streak-direct", "$key/")) {
             vault.remove("streak-direct", streakKey)
         }

@@ -383,12 +383,19 @@ struct BubbleQuoteCardLayout: Layout {
 struct TopOuterReactionOverlay: ViewModifier {
     let outgoing: Bool
     let badge: AnyView?
+    var showRestingCornerHint: Bool = false
+    var isCornerArming: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.layoutDirection) private var layoutDirection
     @State private var badgeHeight: CGFloat = 22
+
+    private var inwardOffsetX: CGFloat {
+        (outgoing ? 8 : -8) * (layoutDirection == .rightToLeft ? -1 : 1)
+    }
 
     func body(content: Content) -> some View {
         content.overlay(alignment: outgoing ? .topLeading : .topTrailing) {
-            Group {
+            ZStack {
                 if let badge {
                     badge
                         .onGeometryChange(for: CGFloat.self) {
@@ -396,20 +403,41 @@ struct TopOuterReactionOverlay: ViewModifier {
                         } action: {
                             if $0 > 0 { badgeHeight = $0 }
                         }
-                        .offset(x: outgoing ? 8 : -8, y: -max(0, badgeHeight - 4))
+                        .offset(x: inwardOffsetX, y: -max(0, badgeHeight - 4))
                         .transition(
                             reduceMotion
                                 ? .opacity
                                 : .scale(scale: 0.65, anchor: outgoing ? .bottomLeading : .bottomTrailing)
                                     .combined(with: .opacity)
                         )
+                } else if isCornerArming {
+                    ReactionCornerArmingCue(outgoing: outgoing)
+                        .offset(x: inwardOffsetX, y: -12)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .scale(scale: 0.72, anchor: outgoing ? .bottomLeading : .bottomTrailing)
+                                    .combined(with: .opacity)
+                        )
+                } else if showRestingCornerHint {
+                    ReactionCornerRestingMark(outgoing: outgoing)
+                        .offset(x: inwardOffsetX, y: -10)
+                        .transition(.opacity)
                 }
             }
             .animation(
                 reduceMotion
                     ? VipiMotion.reducedFade
-                    : (badge != nil ? VipiMotion.bouncyMicro : VipiMotion.exitFast),
+                    : ((badge != nil || isCornerArming) ? VipiMotion.bouncyMicro : VipiMotion.exitFast),
                 value: badge != nil
+            )
+            .animation(
+                reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy,
+                value: isCornerArming
+            )
+            .animation(
+                reduceMotion ? VipiMotion.reducedFade : VipiMotion.exitFast,
+                value: showRestingCornerHint
             )
         }
     }
@@ -423,6 +451,8 @@ struct MessageBubbleRow<Content: View>: View {
     var highlighted: Bool = false
     var isActionTarget: Bool = false
     var isPressed: Bool = false
+    var isCornerArming: Bool = false
+    var showRestingCornerHint: Bool = false
     var onBubbleFrame: ((CGRect) -> Void)? = nil
     var topOuterBadge: AnyView? = nil
     let content: Content
@@ -430,7 +460,7 @@ struct MessageBubbleRow<Content: View>: View {
     @Environment(\.colorScheme) private var colorScheme
     init(
         outgoing: Bool, highlighted: Bool = false, isActionTarget: Bool = false,
-        isPressed: Bool = false,
+        isPressed: Bool = false, isCornerArming: Bool = false, showRestingCornerHint: Bool = false,
         onBubbleFrame: ((CGRect) -> Void)? = nil,
         topOuterBadge: AnyView? = nil,
         @ViewBuilder content: () -> Content
@@ -439,6 +469,8 @@ struct MessageBubbleRow<Content: View>: View {
         self.highlighted = highlighted
         self.isActionTarget = isActionTarget
         self.isPressed = isPressed
+        self.isCornerArming = isCornerArming
+        self.showRestingCornerHint = showRestingCornerHint
         self.onBubbleFrame = onBubbleFrame
         self.topOuterBadge = topOuterBadge
         self.content = content()
@@ -446,6 +478,7 @@ struct MessageBubbleRow<Content: View>: View {
     private var rowScale: CGFloat {
         guard !reduceMotion else { return 1.0 }
         if isActionTarget { return 1.02 }
+        if isCornerArming { return 1.01 }
         if isPressed { return 0.985 }
         return 1.0
     }
@@ -463,6 +496,7 @@ struct MessageBubbleRow<Content: View>: View {
                             )
                         )
                         shape.strokeBorder(VipiDesign.focus.opacity(highlighted ? 0.42 : 0), lineWidth: 1.5)
+                        ReactionCornerBubbleGlow(shape: shape, outgoing: outgoing, isArming: isCornerArming)
                     }
                     .allowsHitTesting(false)
                     .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: highlighted)
@@ -473,18 +507,28 @@ struct MessageBubbleRow<Content: View>: View {
                 } action: {
                     onBubbleFrame?($0)
                 }
-                .modifier(TopOuterReactionOverlay(outgoing: outgoing, badge: topOuterBadge))
-                .scaleEffect(rowScale)
+                .modifier(
+                    TopOuterReactionOverlay(
+                        outgoing: outgoing,
+                        badge: topOuterBadge,
+                        showRestingCornerHint: showRestingCornerHint && !isActionTarget,
+                        isCornerArming: isCornerArming && !isActionTarget
+                    )
+                )
+                .scaleEffect(rowScale, anchor: isCornerArming ? (outgoing ? .topLeading : .topTrailing) : .center)
                 .shadow(
-                    color: isActionTarget ? .black.opacity(colorScheme == .dark ? 0.36 : 0.18) : .clear,
-                    radius: isActionTarget ? 14 : 0,
-                    y: isActionTarget ? 4 : 0
+                    color: isActionTarget
+                        ? .black.opacity(colorScheme == .dark ? 0.36 : 0.18)
+                        : (isCornerArming ? VipiDesign.highlight.opacity(0.14) : .clear),
+                    radius: isActionTarget ? 14 : (isCornerArming ? 6 : 0),
+                    y: isActionTarget ? 4 : (isCornerArming ? 2 : 0)
                 )
                 .animation(
                     reduceMotion ? nil : (isActionTarget ? VipiMotion.snappy : VipiMotion.exitFast),
                     value: isActionTarget
                 )
                 .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isPressed)
+                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isCornerArming)
                 .padding(.top, 12)
             if !outgoing { Spacer(minLength: 38) }
         }

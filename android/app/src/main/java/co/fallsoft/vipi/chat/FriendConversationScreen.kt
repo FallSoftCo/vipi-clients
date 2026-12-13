@@ -131,7 +131,14 @@ internal fun FriendConversationScreen(
     val switcher = rememberPracticeLanguageSwitcher(source, downloadsEnabled, translation)
     val gestures =
         remember(chat, peer, source, target) {
-            FullMessageGestures().also { it.mode = translation?.mode ?: ImmersionMode.NEW_WORD }
+            FullMessageGestures().also {
+                it.mode = translation?.mode ?: ImmersionMode.NEW_WORD
+                it.actions.reactionCornerOpens = ReactionCornerHintStore.openCount(chat.streakVault)
+                it.actions.onOverlayOpened = {
+                    it.actions.reactionCornerOpens =
+                        ReactionCornerHintStore.recordOpen(chat.streakVault)
+                }
+            }
         }
     val speech =
         remember(chat, peer, source, target, downloadsEnabled) {
@@ -158,6 +165,7 @@ internal fun FriendConversationScreen(
         }
     val peerTyping = foreground && chat.isPeerTyping(peer)
     var composing by remember { mutableStateOf(false) }
+    var showLanguageBridge by remember(peer) { mutableStateOf(false) }
     var gesturesGuideDismissed by
         remember(chat) { mutableStateOf(ChatGesturesGuideStore.isDismissed(chat.streakVault)) }
     var revealCueVisible by remember { mutableStateOf(false) }
@@ -423,6 +431,9 @@ internal fun FriendConversationScreen(
                         if (isMessageRequest) requestDialogs.confirmDeleteRequest = true
                         else requestDialogs.confirmDeleteChat = true
                     },
+                    onOpenLanguageBridge =
+                        if (!isMessageRequest && !blocked) ({ showLanguageBridge = true })
+                        else null,
                     onBack = back,
                 )
             },
@@ -577,6 +588,38 @@ internal fun FriendConversationScreen(
             }
         }
         MessageReactionOverlayHost(gestures)
+        if (showLanguageBridge && !isMessageRequest && !blocked) {
+            val peerLearningContext =
+                remember(chat.revision, peer) { chat.peerLearningContext(peer) }
+            val globalSharing = remember(chat.revision) { chat.isGlobalLanguageSharingEnabled() }
+            val chatSharing =
+                remember(chat.revision, conversation) {
+                    chat.isChatLanguageSharingEnabled(conversation)
+                }
+            LanguageBridgeSheet(
+                peerName = chat.name(peer),
+                youKnown = source,
+                youPractice = target,
+                youMode = translation?.mode ?: ImmersionMode.NEW_WORD,
+                peerContext = peerLearningContext,
+                globalSharingEnabled = globalSharing,
+                chatSharingEnabled = chatSharing,
+                onToggleChatSharing = { enabled ->
+                    chat.setChatLanguageSharingEnabled(conversation, enabled)
+                },
+                onMatchPeerLanguage = { selected ->
+                    val applyLanguage =
+                        onConversationLanguage
+                            ?: { code ->
+                                chat.setConversationLanguage(conversation, code)
+                            }
+                    switcher.switchLanguage(selected, messages.map { it.text }) {
+                        applyLanguage(selected)
+                    }
+                },
+                onDismiss = { showLanguageBridge = false },
+            )
+        }
     }
     FriendConversationDialogs(
         chat = chat,

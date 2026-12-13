@@ -6,6 +6,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.crypto.MessageVault
 
 /** Owns language overrides, the active translator and replay eligibility for one chat session. */
@@ -16,6 +17,7 @@ internal class ConversationTranslations(
     private val conversations: () -> List<ConversationRef>,
     private val savedMessages:
         (List<ConversationRef>) -> Sequence<ConversationTranslation.SavedMessage>,
+    private val onLearningContextChanged: () -> Unit = {},
 ) {
     var current by mutableStateOf<ConversationTranslation?>(null)
         private set
@@ -44,6 +46,12 @@ internal class ConversationTranslations(
     fun restoreOverrides(store: MessageVault) {
         conversationLanguages.clear()
         conversationLanguages.putAll(ConversationLanguageStore(store).all())
+        PeerLearningContextStore.syncGlobalConfig(
+            store,
+            translationSource,
+            translationDefaultTarget,
+            mode,
+        )
     }
 
     fun historyImported() {
@@ -82,16 +90,26 @@ internal class ConversationTranslations(
     fun setConversationLanguage(ref: ConversationRef, target: String) {
         require(target in translationCodes && target != translationSource)
         val store = vault() ?: return
+        val previous = conversationLanguages[ref.storageKey]
         ConversationLanguageStore(store).set(ref, target)
         conversationLanguages[ref.storageKey] = target
+        if (previous != target) {
+            PeerLearningContextStore.bumpConversationOverrideRevision(store, ref)
+            onLearningContextChanged()
+        }
         translationGeneration++
         if (activeConversation == ref) refresh()
     }
 
     fun useDefaultConversationLanguage(ref: ConversationRef) {
         val store = vault() ?: return
+        val removed = conversationLanguages.containsKey(ref.storageKey)
         ConversationLanguageStore(store).clear(ref)
         conversationLanguages.remove(ref.storageKey)
+        if (removed) {
+            PeerLearningContextStore.bumpConversationOverrideRevision(store, ref)
+            onLearningContextChanged()
+        }
         translationGeneration++
         if (activeConversation == ref) refresh()
     }
@@ -132,7 +150,8 @@ internal class ConversationTranslations(
         require(source != target)
         val sourceChanged = source != translationSource
         val targetChanged = target != translationDefaultTarget
-        val ownersInvalid = sourceChanged || mode != this.mode || factory !== translationFactory
+        val modeChanged = mode != this.mode
+        val ownersInvalid = sourceChanged || modeChanged || factory !== translationFactory
         translationSource = source
         translationDefaultTarget = target
         translationFactory = factory
@@ -143,6 +162,12 @@ internal class ConversationTranslations(
             val stale = conversationLanguages.filterValues { it == source }.keys.toList()
             if (store != null) stale.forEach { ConversationLanguageStore(store).clear(it) }
             stale.forEach { conversationLanguages.remove(it) }
+        }
+        vault()?.let { store ->
+            PeerLearningContextStore.syncGlobalConfig(store, source, target, mode)
+            if (sourceChanged || targetChanged || modeChanged) {
+                onLearningContextChanged()
+            }
         }
         if (ownersInvalid || targetChanged || current == null) refresh()
     }

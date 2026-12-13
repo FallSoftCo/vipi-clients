@@ -305,7 +305,20 @@ internal class MessageJournal(private val vault: MessageVault) {
                     .also {
                         if (attachments.isNotEmpty())
                             it.put("attachments", MessageAttachments.json(attachments))
-                        if (features.reaction == null) vault.attachOwnAvatar(it, recipient, id)
+                        if (features.reaction == null) {
+                            vault.attachOwnAvatar(it, recipient, id)
+                            PeerLearningContextStore.attachIfNeededInTransaction(
+                                vault = vault,
+                                payload = it,
+                                ref = ConversationRef.Direct(recipient),
+                                peer = recipient,
+                                peerDevice =
+                                    vault
+                                        .get("peer-device", recipient.toString())
+                                        ?.toString(Charsets.UTF_8),
+                                messageId = id,
+                            )
+                        }
                         if (senderDevice != null)
                             it.put("sender_device_id", senderDevice.toString())
                         features.writeWire(it)
@@ -396,6 +409,14 @@ internal class MessageJournal(private val vault: MessageVault) {
                     if (update.revision > (vault.avatar(envelope.sender)?.revision ?: 0))
                         vault.storeAvatar(envelope.sender, update)
                 }
+                payload.opt("learning_context")?.let { rawContext ->
+                    PeerLearningContextStore.receivePeerInTransaction(
+                        vault = vault,
+                        ref = ConversationRef.Direct(envelope.sender),
+                        peer = envelope.sender,
+                        raw = rawContext,
+                    )
+                }
                 vault.put("incoming", envelope.id.toString(), it.encode())
                 val ref = ConversationRef.Direct(envelope.sender)
                 val reactions = ConversationReactions(vault)
@@ -457,6 +478,7 @@ internal class MessageJournal(private val vault: MessageVault) {
             return@transaction
         }
         vault.put("blocked", peer.toString(), byteArrayOf(1))
+        PeerLearningContextStore.wipePeerEverywhereInTransaction(vault, peer)
         for (id in vault.ids("draft")) {
             val draft = vault.get("draft", id)?.let(DraftChat::parse) ?: continue
             if (draft.recipient == peer && draft.state == "queued")
@@ -500,6 +522,12 @@ internal class MessageJournal(private val vault: MessageVault) {
         )
             LaunchFeedback.directAccepted(vault, id.toString(), saved.envelope.createdAt)
         vault.avatarStatus(id, state)
+        PeerLearningContextStore.recordOutgoingStatusInTransaction(
+            vault = vault,
+            messageId = id,
+            status = state,
+            acceptOnAccepted = false,
+        )
         val updated = saved.copy(state = state)
         ConversationStreaks.outgoing(vault, updated)
         vault.put("outgoing", id.toString(), updated.encode())

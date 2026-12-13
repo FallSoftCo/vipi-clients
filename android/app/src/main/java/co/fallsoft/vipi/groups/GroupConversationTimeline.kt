@@ -22,12 +22,15 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import co.fallsoft.vipi.chat.BottomAnchoredTimeline
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.JumpToLatestControl
 import co.fallsoft.vipi.chat.MessageActionDraft
+import co.fallsoft.vipi.chat.ReactionCornerHintStore
 import co.fallsoft.vipi.chat.TimelineDayDivider
 import co.fallsoft.vipi.chat.TimelineDayEntry
 import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.buildTimelineEntries
+import co.fallsoft.vipi.chat.latestGroupReactionCornerHintMessageId
 import co.fallsoft.vipi.chat.rememberOverlayBlurModifiers
 import co.fallsoft.vipi.chat.timelineItemIndexForId
 import co.fallsoft.vipi.immersion.ChatGesturesFloatingBanner
@@ -58,6 +61,7 @@ internal fun BoxScope.GroupConversationTimeline(
     draftActions: MessageActionDraft,
     inputFocus: FocusRequester,
     list: LazyListState,
+    blockedPeers: Set<UUID> = emptySet(),
     highlight: UUID?,
     followingLatest: Boolean,
     newMessagesBelow: Int,
@@ -82,6 +86,18 @@ internal fun BoxScope.GroupConversationTimeline(
         rememberOverlayBlurModifiers(gestures.actions.overlay != null, motionEnabled).rowModifier
     val timelineEntries =
         remember(messages) { buildTimelineEntries(messages, { it.createdAt }, { it.id }) }
+    val latestReactionHintId =
+        remember(messages, revision, blockedPeers, gestures.actions.reactionCornerOpens) {
+            if (gestures.actions.reactionCornerOpens >= ReactionCornerHintStore.RETIREMENT_OPENS) {
+                null
+            } else {
+                latestGroupReactionCornerHintMessageId(messages, blockedPeers) { msg ->
+                    ConversationReactions(session.store.vault)
+                        .visible(ref, msg.id, msg.sender)
+                        .isNotEmpty()
+                }
+            }
+        }
     val leadingItems = (if (messages.isEmpty()) 1 else 0) + heldMessages.size
     BottomAnchoredTimeline(
         list = list,
@@ -184,6 +200,7 @@ internal fun BoxScope.GroupConversationTimeline(
                                     if (isSelected) Modifier.zIndex(1f) else rowBlurModifier
                                 ),
                             spotlight = isSelected,
+                            showReactionCornerHint = message.id == latestReactionHintId,
                             quoteJumpIndex = { targetId ->
                                 timelineItemIndexForId(
                                     timelineEntries,

@@ -105,6 +105,7 @@ internal class ChatSession(
             isClosed = { isSessionClosed },
             conversations = ::conversationRefs,
             savedMessages = ::savedMessagesSequence,
+            onLearningContextChanged = ::bumpRevision,
         )
     val translations
         get() = sessionTranslations.current
@@ -162,6 +163,10 @@ internal class ChatSession(
 
     var revision by mutableStateOf(0)
         private set
+
+    internal fun bumpRevision() {
+        revision++
+    }
 
     var notice by mutableStateOf<String?>(null)
     var lastProfileErrorCode by mutableStateOf<String?>(null)

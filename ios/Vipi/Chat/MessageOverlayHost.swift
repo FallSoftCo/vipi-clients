@@ -120,6 +120,7 @@ struct WhatsAppMessageOverlayHost: View {
     @Binding var selected: UUID?
     let registry: MessageOverlayRegistry
     let reading: ChatReadingState
+    var onOverlayOpened: (() -> Void)? = nil
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
     @State private var emojiRevealed = Array(repeating: false, count: 6)
@@ -313,6 +314,8 @@ struct WhatsAppMessageOverlayHost: View {
     private func present(_ entry: MessageOverlayRegistry.Entry) {
         staggerTask?.cancel()
         staggerTask = nil
+        reading.setCornerArmingMessage(nil)
+        onOverlayOpened?()
         more = false
         input = ""
         pulsedEmoji = nil

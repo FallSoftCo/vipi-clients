@@ -719,4 +719,47 @@
     <string name="group_member_fallback" formatted="false">Group member</string>
     <string name="group_message_gestures" formatted="false">Message gestures</string>
     <string name="group_encryption_details" formatted="false">Encryption details</string>
+
+    <!-- Peer Learning Context & Language Bridge -->
+    <string name="settings_privacy" formatted="false">Privacy</string>
+    <string name="settings_share_learning_language" formatted="false">Share my practice language with friends</string>
+    <string name="settings_share_learning_language_detail" formatted="false">Encrypted end-to-end. Vipi’s servers can’t see what you’re learning.</string>
+    <string name="learning_mode_shallow" formatted="false">Shallow</string>
+    <string name="learning_mode_deep" formatted="false">Deep</string>
+    <string name="learning_subtitle">Learning %1$s</string>
+    <string name="learning_subtitle_mode">Learning %1$s · %2$s</string>
+    <string name="learning_subtitle_tandem">%1$s ⇄ %2$s · Learning %3$s</string>
+    <string name="language_bridge_title" formatted="false">Language bridge</string>
+    <string name="language_bridge_open_desc" formatted="false">Open language bridge</string>
+    <string name="language_bridge_you_label" formatted="false">You</string>
+    <string name="language_bridge_you_summary">%1$s → %2$s · %3$s</string>
+    <string name="language_bridge_peer_pair_mode">%1$s → %2$s · %3$s</string>
+    <string name="language_bridge_peer_pair">%1$s → %2$s</string>
+    <string name="language_bridge_peer_practicing_mode">Practicing %1$s (%2$s)</string>
+    <string name="language_bridge_peer_practicing">Practicing %1$s</string>
+    <string name="language_bridge_peer_unshared" formatted="false">Language not shared yet</string>
+    <string name="language_bridge_explain_tandem">You’re practicing each other’s languages. Incoming messages appear in %1$s for you, and yours appear in %2$s for %3$s.</string>
+    <string name="language_bridge_explain_shared">You’re both practicing %1$s. Write naturally—your messages stay end-to-end encrypted and each phone translates locally.</string>
+    <string name="language_bridge_explain_one_way">You see this chat in %1$s while %2$s practices %3$s. Your immersion settings only change how messages appear on your device.</string>
+    <string name="language_bridge_explain_unshared">You see this chat in %1$s. When %2$s shares their practice language, it appears here encrypted end-to-end.</string>
+    <string name="language_bridge_match_action">Match %1$s’s language (%2$s)</string>
+    <string name="language_bridge_share_toggle" formatted="false">Share my language in this chat</string>
+    <string name="language_bridge_share_on_detail">Encrypted end-to-end with %1$s. Turn off to pause sharing in this chat.</string>
+    <string name="language_bridge_share_paused_detail">Paused in this chat. Your next message lets %1$s’s app clear your language.</string>
+    <string name="language_bridge_share_global_off_detail" formatted="false">Sharing is turned off in Settings. Turn it on there to share in chats.</string>
+    <string name="language_bridge_group_share_toggle" formatted="false">Share my language in this group</string>
+    <string name="language_bridge_group_share_on_detail" formatted="false">Encrypted end-to-end with group members. Turn off to pause sharing in this group.</string>
+    <string name="language_bridge_group_share_paused_detail" formatted="false">Paused in this group. Your next message lets members clear your language.</string>
+    <string name="group_languages_title" formatted="false">Languages in this group</string>
+    <string name="group_languages_pill">%1$d practicing %2$s</string>
+    <string name="group_member_practicing_mode">Practicing %1$s · %2$s</string>
+    <string name="group_member_practicing">Practicing %1$s</string>
+    <plurals name="group_header_people">
+        <item quantity="one">%1$d person</item>
+        <item quantity="other">%1$d people</item>
+    </plurals>
+    <plurals name="group_header_languages">
+        <item quantity="one">%1$d language</item>
+        <item quantity="other">%1$d languages</item>
+    </plurals>
 </resources>

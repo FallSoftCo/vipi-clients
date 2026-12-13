@@ -31,6 +31,7 @@ struct GroupConversationView: View {
     @State var voiceHelp = false
     @State private var showGesturesGuide = false
     @State private var gesturesGuideDismissed = false
+    @State private var reactionCornerRetired = false
     @State private var translationHelp: TranslationPair?
     @State private var followingLatest = true
     @State private var scrolling = false
@@ -136,7 +137,11 @@ struct GroupConversationView: View {
         conversationBody
             .overlay {
                 WhatsAppMessageOverlayHost(
-                    selected: $selectedActions, registry: overlayRegistry, reading: state.chatReading)
+                    selected: $selectedActions, registry: overlayRegistry, reading: state.chatReading,
+                    onOverlayOpened: {
+                        let opens = ReactionCornerHintStore.recordOpen(groups.store.vault)
+                        reactionCornerRetired = ReactionCornerHintPolicy.isRetired(openCount: opens)
+                    })
             }
             .onGeometryChange(for: CGFloat.self) {
                 $0.size.width
@@ -224,6 +229,7 @@ struct GroupConversationView: View {
                 conversationActive = true
                 downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
                 gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(groups.store.vault)
+                reactionCornerRetired = ReactionCornerHintStore.isRetired(groups.store.vault)
             }
             .onChange(of: hasReceivedMessages, initial: true) { _, received in
                 if received { offerGroupNotifications(trigger: .receivedMessage) }
@@ -325,11 +331,22 @@ struct GroupConversationView: View {
                     let dayStarts = TimelineDayGrouping.dividerIDs(for: messages, id: \.id) {
                         Date(timeIntervalSince1970: Double($0.createdAt) / 1000)
                     }
+                    let supportsGroupReactions =
+                        group?.members
+                        .filter { $0.id != groups.account }
+                        .allSatisfy { $0.chat_features_version == 1 } == true
+                    let restingCornerHintID: UUID? =
+                        reactionCornerRetired
+                        ? nil
+                        : messages.last { candidate in
+                            let allow =
+                                groups.isActive(groupID)
+                                && [.accepted, .received].contains(candidate.delivery)
+                                && supportsGroupReactions
+                            let hasReactions = messageReactions(candidate).contains { $0.emoji != nil }
+                            return allow && !hasReactions
+                        }?.id
                     ForEach(messages) { message in
-                        let supportsGroupReactions =
-                            group?.members
-                            .filter { $0.id != groups.account }
-                            .allSatisfy { $0.chat_features_version == 1 } == true
                         let isActionTarget =
                             selectedActions == message.id && message.delivery != .withheld
                             && groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
@@ -339,7 +356,7 @@ struct GroupConversationView: View {
                                 TimelineDayDivider(
                                     date: Date(timeIntervalSince1970: Double(message.createdAt) / 1000))
                             }
-                            messageRow(message, proxy: proxy)
+                            messageRow(message, proxy: proxy, showRestingCornerHint: message.id == restingCornerHintID)
                         }
                         .zIndex(isActionTarget ? 10 : 0)
                         .vipiMessageInsertionTransition(
@@ -361,7 +378,12 @@ struct GroupConversationView: View {
             .scrollDismissesKeyboard(.interactively).background {
                 ChatReadingGestureSurface(reading: state.chatReading)
             }
-            .onScrollPhaseChange { _, phase in scrolling = phase.isScrolling }
+            .onScrollPhaseChange { _, phase in
+                scrolling = phase.isScrolling
+                if phase == .interacting || phase == .tracking {
+                    state.chatReading.setCornerArmingMessage(nil)
+                }
+            }
             .onScrollGeometryChange(for: CGSize.self) { geometry in
                 let remaining =
                     geometry.contentSize.height + geometry.contentInsets.bottom - geometry.contentOffset.y
@@ -488,8 +510,15 @@ struct GroupConversationView: View {
                             sampleTexts: messages.map(\.text))
                     }
                 ) { _ in
+                    let summary = chat.groupLanguageSummary(group: group, mode: state.immersionMode)
+                    let countMembers = group?.members.count ?? 0
                     ConversationStreakLabel(
-                        count: count, scope: .group, headerName: group?.title ?? String(localized: "Group"))
+                        count: count, scope: .group, headerName: group?.title ?? String(localized: "Group"),
+                        headerSubtitle: PeerLearningCopy.groupHeaderSubtitle(
+                            memberCount: countMembers, languageCount: summary.distinctLanguageCount, compact: false),
+                        compactHeaderSubtitle: PeerLearningCopy.groupHeaderSubtitle(
+                            memberCount: countMembers, languageCount: summary.distinctLanguageCount, compact: true),
+                        onIdentityTap: { showInfo = true })
                 } options: {
                     Button {
                         showInfo = true

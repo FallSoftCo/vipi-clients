@@ -34,6 +34,7 @@ struct DisplayedPracticeAudio {
     var accessibleMeaning = false
     private(set) var holding = false
     private(set) var pressedMessageID: String?
+    private(set) var cornerArmingMessageID: UUID?
     var showingMeaning: Bool { holding || accessibleMeaning }
     struct Row {
         let identity: ImmersionRequestIdentity
@@ -48,6 +49,7 @@ struct DisplayedPracticeAudio {
         let id: UUID
         var frame: CGRect
         var outgoing: Bool
+        var allowReaction: Bool = true
         let trigger: () -> Void
 
         func isInReactionCorner(_ point: CGPoint, rtl: Bool) -> Bool {
@@ -90,11 +92,32 @@ struct DisplayedPracticeAudio {
     func pointInHint(_ point: CGPoint) -> Bool { hintFrames.values.contains { $0.contains(point) } }
     func removeHintFrame(owner: UUID) { hintFrames.removeValue(forKey: owner) }
     func registerBubbleAction(_ action: BubbleAction) { bubbleActions[action.id] = action }
-    func removeBubbleAction(_ id: UUID) { bubbleActions.removeValue(forKey: id) }
+    func setBubbleActionAllowed(_ id: UUID, allowed: Bool) {
+        bubbleActions[id]?.allowReaction = allowed
+        if !allowed && cornerArmingMessageID == id {
+            cornerArmingMessageID = nil
+        }
+    }
+    func removeBubbleAction(_ id: UUID) {
+        bubbleActions.removeValue(forKey: id)
+        if cornerArmingMessageID == id { cornerArmingMessageID = nil }
+    }
     func bubbleActionFrame(for id: UUID) -> CGRect? { bubbleActions[id]?.frame }
     func bubbleAction(at point: CGPoint, rtl: Bool = false) -> BubbleAction? {
         bubbleActions.values.filter { $0.isInReactionCorner(point, rtl: rtl) }.min {
             $0.frame.width * $0.frame.height < $1.frame.width * $1.frame.height
+        }
+    }
+    func cornerArmingCandidateID(at point: CGPoint, rtl: Bool = false) -> UUID? {
+        guard !isActionOverlayOpen, !pointInHint(point),
+            let action = bubbleAction(at: point, rtl: rtl),
+            action.allowReaction
+        else { return nil }
+        return action.id
+    }
+    func setCornerArmingMessage(_ id: UUID?) {
+        if cornerArmingMessageID != id {
+            cornerArmingMessageID = id
         }
     }
     func setBubbleFrame(_ frame: CGRect, for messageID: String) {
@@ -249,6 +272,7 @@ struct DisplayedPracticeAudio {
     }
     func hold(at point: CGPoint) {
         pressedMessageID = nil
+        cornerArmingMessageID = nil
         if hasVisibleTranslation && !showingMeaning { revealVisit?.revealed(keepSpace: true) }
         learnedGesture()
         pendingPlayback = nil
@@ -256,11 +280,13 @@ struct DisplayedPracticeAudio {
     }
     func releaseHold() {
         pressedMessageID = nil
+        cornerArmingMessageID = nil
         holding = false
         revealVisit?.released()
     }
     func cancelInteractions() {
         pressedMessageID = nil
+        cornerArmingMessageID = nil
         holding = false
         accessibleMeaning = false
         pendingPlayback = nil

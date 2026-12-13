@@ -51,7 +51,10 @@ import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ConversationHeader
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageReactionOverlayHost
+import co.fallsoft.vipi.chat.ReactionCornerHintStore
 import co.fallsoft.vipi.chat.animateOrJumpToItem
+import co.fallsoft.vipi.chat.formatGroupHeaderSubtitle
+import co.fallsoft.vipi.chat.groupMemberLanguageContexts
 import co.fallsoft.vipi.chat.streakCounts
 import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
@@ -157,7 +160,15 @@ internal fun GroupConversationScreen(
         }
     val gestures =
         remember(session, groupID, translation.mode) {
-            FullMessageGestures().also { it.mode = translation.mode }
+            FullMessageGestures().also {
+                it.mode = translation.mode
+                it.actions.reactionCornerOpens =
+                    ReactionCornerHintStore.openCount(session.store.vault)
+                it.actions.onOverlayOpened = {
+                    it.actions.reactionCornerOpens =
+                        ReactionCornerHintStore.recordOpen(session.store.vault)
+                }
+            }
         }
     val switcher = rememberPracticeLanguageSwitcher(source, downloadsEnabled, translation)
     var autoRequestedModels by remember(source, target) { mutableStateOf(emptySet<String>()) }
@@ -276,6 +287,22 @@ internal fun GroupConversationScreen(
         Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
         contentAlignment = Alignment.TopCenter,
     ) {
+        val groupMemberContexts =
+            remember(revision, chat.revision, group, chat.blockedPeers, chat.peersNeedingRecovery) {
+                chat.groupMemberLanguageContexts(groupID, group, includeSelf = true)
+            }
+        val groupLanguageCount =
+            remember(groupMemberContexts) {
+                groupMemberContexts.values.mapNotNull { it.practice }.distinct().size
+            }
+        val groupHeaderSubtitle =
+            remember(context, group?.members?.size, groupLanguageCount) {
+                formatGroupHeaderSubtitle(
+                    context,
+                    memberCount = group?.members?.size ?: 0,
+                    sharedLanguageCount = groupLanguageCount,
+                )
+            }
         Scaffold(
             modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
             topBar = {
@@ -284,6 +311,10 @@ internal fun GroupConversationScreen(
                     groupID,
                     audio.enabled,
                     true,
+                    subtitle = groupHeaderSubtitle?.full,
+                    compactSubtitle = groupHeaderSubtitle?.compact,
+                    onIdentityClick = onInfo,
+                    identityClickLabel = stringResource(R.string.group_field_info),
                     streak =
                         streakCounts(session.store.vault, true, listOf(groupID), session.revision)[
                             groupID] ?: 0,
@@ -410,6 +441,7 @@ internal fun GroupConversationScreen(
                         draftActions = draftActions,
                         inputFocus = inputFocus,
                         list = list,
+                        blockedPeers = blockedPeers,
                         highlight = highlight,
                         followingLatest = followingLatest,
                         newMessagesBelow = newMessagesBelow,

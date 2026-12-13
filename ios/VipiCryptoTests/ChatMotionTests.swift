@@ -275,4 +275,123 @@ import XCTest
         accountHost.view.layoutIfNeeded()
         XCTAssertGreaterThan(accountHost.view.bounds.height, 0)
     }
+
+    func testChatReadingStateCornerArmingTrackingAndHintRetirement() throws {
+        let reading = ChatReadingState()
+        let incomingID = UUID()
+        let outgoingID = UUID()
+        reading.registerBubbleAction(
+            .init(
+                id: incomingID,
+                frame: CGRect(x: 20, y: 100, width: 220, height: 80),
+                outgoing: false,
+                allowReaction: true,
+                trigger: {}))
+        reading.registerBubbleAction(
+            .init(
+                id: outgoingID,
+                frame: CGRect(x: 150, y: 200, width: 220, height: 80),
+                outgoing: true,
+                allowReaction: true,
+                trigger: {}))
+
+        // LTR: incoming top-right, outgoing top-left.
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 228, y: 112), rtl: false), incomingID)
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 32, y: 112), rtl: false))
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 162, y: 212), rtl: false), outgoingID)
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 358, y: 212), rtl: false))
+
+        // RTL: incoming top-left, outgoing top-right.
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 32, y: 112), rtl: true), incomingID)
+        XCTAssertEqual(reading.cornerArmingCandidateID(at: CGPoint(x: 358, y: 212), rtl: true), outgoingID)
+
+        reading.setCornerArmingMessage(incomingID)
+        XCTAssertEqual(reading.cornerArmingMessageID, incomingID)
+        reading.setBubbleActionAllowed(incomingID, allowed: false)
+        XCTAssertNil(reading.cornerArmingMessageID)
+        XCTAssertNil(reading.cornerArmingCandidateID(at: CGPoint(x: 228, y: 112), rtl: false))
+
+        reading.setBubbleActionAllowed(incomingID, allowed: true)
+        reading.setCornerArmingMessage(incomingID)
+        reading.hold(at: CGPoint(x: 228, y: 112))
+        XCTAssertNil(reading.cornerArmingMessageID)
+
+        reading.setCornerArmingMessage(outgoingID)
+        reading.cancelInteractions()
+        XCTAssertNil(reading.cornerArmingMessageID)
+
+        let account = UUID()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("corner-hint-\(UUID())")
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+        var vault = try MessageVault(account: account, directory: folder)
+        XCTAssertEqual(ReactionCornerHintStore.openCount(vault), 0)
+        XCTAssertFalse(ReactionCornerHintStore.isRetired(vault))
+        XCTAssertEqual(ReactionCornerHintStore.recordOpen(vault), 1)
+        XCTAssertEqual(ReactionCornerHintStore.recordOpen(vault), 2)
+        XCTAssertFalse(ReactionCornerHintStore.isRetired(vault))
+        XCTAssertEqual(ReactionCornerHintStore.recordOpen(vault), 3)
+        XCTAssertTrue(ReactionCornerHintStore.isRetired(vault))
+        try vault.close()
+        vault = try MessageVault(account: account, directory: folder)
+        XCTAssertTrue(ReactionCornerHintStore.isRetired(vault))
+        try vault.close()
+    }
+
+    func testPhase5PeerLearningAndReactionCornerViewsRenderInHostingController() throws {
+        let peerID = UUID()
+        let peerContext = try PeerLearningContext(revision: 100, practice: "en", known: "es", mode: .deep)
+        let summary = GroupLanguageSummary(
+            peerContexts: [peerID: peerContext],
+            selfContext: try PeerLearningContext(revision: 100, practice: "es", known: "en", mode: .deep),
+            pills: [
+                GroupLanguagePillItem(code: "en", name: "English", count: 1),
+                GroupLanguagePillItem(code: "es", name: "Spanish", count: 1)
+            ])
+        let host = UIHostingController(
+            rootView: VStack(spacing: 12) {
+                ConversationStreakLabel(
+                    count: 14, scope: .direct, headerName: "Alex",
+                    headerSubtitle: "EN ⇄ ES · Learning English",
+                    compactHeaderSubtitle: "EN ⇄ ES",
+                    onIdentityTap: {})
+                ConversationStreakLabel(
+                    count: 0, scope: .group, headerName: "Book club",
+                    headerSubtitle: "3 people · 2 languages",
+                    compactHeaderSubtitle: "2 languages",
+                    onIdentityTap: {})
+                MessageBubbleRow(
+                    outgoing: false,
+                    isCornerArming: false,
+                    showRestingCornerHint: true
+                ) {
+                    Text("Hola").padding(10)
+                }
+                MessageBubbleRow(
+                    outgoing: true,
+                    isCornerArming: true,
+                    showRestingCornerHint: false
+                ) {
+                    Text("Hello").padding(10)
+                }
+                GroupLanguagesPillStrip(summary: summary)
+                PrivacyPromiseView(vault: nil)
+                LanguageBridgeSheet(
+                    peerName: "Alex",
+                    myKnown: "en",
+                    myPractice: "fr",
+                    myMode: .fullMessages,
+                    peerContext: peerContext,
+                    globalSharingEnabled: true,
+                    chatSharingEnabled: .constant(true),
+                    onMatchLanguage: { _ in })
+            }
+            .padding()
+        )
+        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
+        host.view.layoutIfNeeded()
+        XCTAssertGreaterThan(host.view.bounds.height, 0)
+    }
 }

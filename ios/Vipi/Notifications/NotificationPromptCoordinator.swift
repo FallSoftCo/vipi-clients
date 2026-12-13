@@ -124,6 +124,11 @@ import UserNotifications
 
     func canShowConversationPrompt(notifications: PushNotifications) -> Bool {
         _ = revision
+        #if DEBUG
+        if ProcessInfo.processInfo.arguments.contains("-vipi-message-actions-qa") {
+            return false
+        }
+        #endif
         return canShowConversationPrompt(
             checked: notifications.hasCheckedAuthorization,
             enabled: notifications.enabled,

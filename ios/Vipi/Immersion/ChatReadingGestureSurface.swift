@@ -169,11 +169,19 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             press.delaysTouchesBegan = false
             press.delaysTouchesEnded = false
             press.onPressBegan = { [weak self] point in
-                guard let self else { return }
-                self.reading.setPressedMessage(self.reading.pressableMessageID(at: point))
+                guard let self, let window = self.installedWindow else { return }
+                let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
+                if let cornerID = self.reading.cornerArmingCandidateID(at: point, rtl: rtl) {
+                    self.reading.setPressedMessage(nil)
+                    self.reading.setCornerArmingMessage(cornerID)
+                } else {
+                    self.reading.setCornerArmingMessage(nil)
+                    self.reading.setPressedMessage(self.reading.pressableMessageID(at: point))
+                }
             }
             press.onPressEnded = { [weak self] in
                 self?.reading.setPressedMessage(nil)
+                self?.reading.setCornerArmingMessage(nil)
             }
             for recognizer in [press, single, double, hold] {
                 recognizer.delegate = self
@@ -186,6 +194,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
             for recognizer in [press, single, double, hold] { installedWindow?.removeGestureRecognizer(recognizer) }
             installedWindow = nil
             reading.setPressedMessage(nil)
+            reading.setCornerArmingMessage(nil)
             reading.releaseHold()
         }
         func gestureRecognizer(
@@ -222,12 +231,13 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
                 }
                 view = candidate.superview
             }
+            let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
             if gestureRecognizer === press {
-                return reading.pressableMessageID(at: point) != nil
+                return reading.cornerArmingCandidateID(at: point, rtl: rtl) != nil
+                    || reading.pressableMessageID(at: point) != nil
             }
             if gestureRecognizer === hold {
-                let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
-                if reading.bubbleAction(at: point, rtl: rtl) != nil {
+                if reading.cornerArmingCandidateID(at: point, rtl: rtl) != nil {
                     VipiHaptics.prepareReactionMenuOpen()
                 }
             }
@@ -263,7 +273,7 @@ struct ChatReadingGestureSurface: UIViewRepresentable {
                 if let window {
                     let point = gesture.location(in: window)
                     let rtl = window.effectiveUserInterfaceLayoutDirection == .rightToLeft
-                    if let bubble = reading.bubbleAction(at: point, rtl: rtl) {
+                    if let bubble = reading.bubbleAction(at: point, rtl: rtl), bubble.allowReaction {
                         reading.hold(at: point)
                         VipiHaptics.reactionMenuOpen()
                         bubble.trigger()

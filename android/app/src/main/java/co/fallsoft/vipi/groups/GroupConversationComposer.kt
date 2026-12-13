@@ -54,6 +54,7 @@ import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.autoLinks
 import co.fallsoft.vipi.chat.bubbleHighlight
 import co.fallsoft.vipi.chat.messageSwipes
+import co.fallsoft.vipi.chat.reactionCornerAffordance
 import co.fallsoft.vipi.chat.resolvedComposeLineHeight
 import co.fallsoft.vipi.chat.topOuterReactionBadge
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -106,6 +107,7 @@ internal fun GroupMessageRow(
     heldCount: Int = 0,
     rowModifier: Modifier = Modifier,
     spotlight: Boolean = false,
+    showReactionCornerHint: Boolean = false,
     quoteJumpIndex: (UUID) -> Int = { targetId ->
         val index = messages.indexOfFirst { it.id == targetId }
         if (index >= 0) heldCount + index else -1
@@ -134,6 +136,7 @@ internal fun GroupMessageRow(
         }
     LaunchedEffect(list.isScrollInProgress) {
         if (list.isScrollInProgress) {
+            gestures.actions.cornerArmingId = null
             gestures.actions.overlay = null
             menu = false
         }
@@ -182,7 +185,19 @@ internal fun GroupMessageRow(
                     else MaterialTheme.colorScheme.surfaceContainer,
                     bubbleShape,
                 )
-                .bubbleHighlight(highlight == message.id, bubbleShape),
+                .bubbleHighlight(highlight == message.id, bubbleShape)
+                .then(
+                    if (message.delivery == GroupDelivery.WITHHELD) Modifier
+                    else
+                        Modifier.reactionCornerAffordance(
+                            outgoing = outgoing,
+                            showRestingCue = showReactionCornerHint && reactions.isEmpty(),
+                            arming = gestures.actions.cornerArmingId == message.id.toString(),
+                            cornerRadius = 18.dp,
+                            restingTint = MaterialTheme.colorScheme.onSurfaceVariant,
+                            armingGlowColor = MaterialTheme.colorScheme.primary,
+                        )
+                ),
             verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             Row(

@@ -1,6 +1,6 @@
 package co.fallsoft.vipi.immersion
 
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.util.UUID
 import org.json.JSONObject
 
@@ -25,15 +25,18 @@ internal sealed interface ConversationRef {
  * means "follow the account default"; clearing a row is therefore a real user choice, not a
  * temporary UI state.
  */
-internal class ConversationLanguageStore(private val vault: MessageVault) {
-    fun all(): Map<String, String> = vault.transaction {
+internal class ConversationLanguageStore(private val vault: VaultStore) {
+    fun all(): Map<String, String> = vault.transaction { allInTransaction() }
+
+    fun allInTransaction(): Map<String, String> =
         vault
             .ids(KIND)
             .mapNotNull { key ->
                 target(vault.get(KIND, key)).let { value -> value?.let { key to it } }
             }
             .toMap()
-    }
+
+    fun getInTransaction(ref: ConversationRef): String? = target(vault.get(KIND, ref.storageKey))
 
     fun set(ref: ConversationRef, target: String) = vault.transaction {
         require(target in translationCodes)

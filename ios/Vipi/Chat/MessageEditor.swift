@@ -61,10 +61,11 @@ struct NativeMessageEditor: UIViewRepresentable {
         if view.text != text, view.markedTextRange == nil {
             view.text = text
         }
-        if focus.wrappedValue && enabled && !view.isFirstResponder {
-            view.becomeFirstResponder()
-        } else if !focus.wrappedValue && view.isFirstResponder {
-            view.resignFirstResponder()
+        let shouldFocus = focus.wrappedValue && enabled
+        if shouldFocus != view.isFirstResponder {
+            context.coordinator.syncFocus(shouldFocus, on: view)
+        } else {
+            context.coordinator.clearPendingFocus()
         }
     }
     func sizeThatFits(_ proposal: ProposedViewSize, uiView: DraftTextView, context: Context) -> CGSize? {
@@ -84,7 +85,22 @@ struct NativeMessageEditor: UIViewRepresentable {
 
     @MainActor final class Coordinator: NSObject, UITextViewDelegate {
         var parent: NativeMessageEditor
+        private var pendingFocus: Bool?
         init(_ parent: NativeMessageEditor) { self.parent = parent }
+        func clearPendingFocus() { pendingFocus = nil }
+        func syncFocus(_ desired: Bool, on view: DraftTextView) {
+            guard pendingFocus != desired else { return }
+            pendingFocus = desired
+            DispatchQueue.main.async { [weak self, weak view] in
+                guard let self, let view, view.window != nil, self.pendingFocus == desired else { return }
+                self.pendingFocus = nil
+                if desired && view.isEditable && !view.isFirstResponder {
+                    _ = view.becomeFirstResponder()
+                } else if !desired && view.isFirstResponder {
+                    _ = view.resignFirstResponder()
+                }
+            }
+        }
         func textView(_ textView: UITextView, shouldChangeTextIn range: NSRange, replacementText text: String) -> Bool {
             let current = textView.text ?? ""
             guard let range = Range(range, in: current) else { return false }
@@ -99,8 +115,12 @@ struct NativeMessageEditor: UIViewRepresentable {
             parent.text = textView.text
             textView.invalidateIntrinsicContentSize()
         }
-        func textViewDidBeginEditing(_ textView: UITextView) { parent.focus.wrappedValue = true }
-        func textViewDidEndEditing(_ textView: UITextView) { parent.focus.wrappedValue = false }
+        func textViewDidBeginEditing(_ textView: UITextView) {
+            if !parent.focus.wrappedValue { parent.focus.wrappedValue = true }
+        }
+        func textViewDidEndEditing(_ textView: UITextView) {
+            if parent.focus.wrappedValue { parent.focus.wrappedValue = false }
+        }
     }
 }
 

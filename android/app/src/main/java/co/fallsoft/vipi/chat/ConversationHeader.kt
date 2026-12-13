@@ -7,6 +7,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.VolumeOff
 import androidx.compose.material.icons.automirrored.outlined.VolumeUp
@@ -59,6 +60,9 @@ internal fun ConversationHeader(
     minHeight: Dp,
     modifier: Modifier,
     subtitle: String? = null,
+    compactSubtitle: String? = null,
+    onIdentityClick: (() -> Unit)? = null,
+    identityClickLabel: String? = null,
     streak: Int = 0,
     groupStreak: Boolean = false,
     languageSource: String? = null,
@@ -135,6 +139,21 @@ internal fun ConversationHeader(
         val showAvatar = secondRow || centerWidth >= minimumIdentity + avatarSpace + iconActionWidth
         val fullLanguage = controlLabels
         val languageMenuWidth = (maxWidth - 16.dp).coerceIn(200.dp, 340.dp)
+        val activeActionWidth =
+            if (secondRow) 0.dp
+            else (if (controlLabels) fullActionWidth else iconActionWidth) + headerGap
+        val activeAvatarWidth = if (showAvatar) avatarSpace else 0.dp
+        val availableIdentityWidth =
+            (centerWidth - activeAvatarWidth - streakWidth - activeActionWidth - headerGap)
+                .coerceAtLeast(0.dp)
+        val subtitleStyle = MaterialTheme.typography.labelSmall
+        val resolvedSubtitle =
+            when {
+                subtitle.isNullOrBlank() -> null
+                compactSubtitle.isNullOrBlank() -> subtitle
+                width(subtitle, subtitleStyle) <= availableIdentityWidth -> subtitle
+                else -> compactSubtitle
+            }
         val actions: @Composable RowScope.() -> Unit = {
             if (showLanguage)
                 Box {
@@ -241,24 +260,44 @@ internal fun ConversationHeader(
                     horizontalArrangement = Arrangement.spacedBy(nameGap),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    if (showAvatar) ContactAvatar(name, peer, avatarSize)
-                    Column(Modifier.weight(1f, fill = false)) {
-                        Text(
-                            name,
-                            Modifier.testTag("conversation-contact"),
-                            style = nameStyle,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        if (!subtitle.isNullOrBlank()) {
+                    val identityModifier =
+                        if (onIdentityClick != null) {
+                            Modifier.weight(1f, fill = false)
+                                .heightIn(min = 48.dp)
+                                .clip(RoundedCornerShape(10.dp))
+                                .clickable(
+                                    role = Role.Button,
+                                    onClickLabel = identityClickLabel,
+                                    onClick = onIdentityClick,
+                                )
+                                .testTag("conversation-identity-trigger")
+                        } else {
+                            Modifier.weight(1f, fill = false)
+                        }
+                    Row(
+                        identityModifier,
+                        horizontalArrangement = Arrangement.spacedBy(nameGap),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        if (showAvatar) ContactAvatar(name, peer, avatarSize)
+                        Column(Modifier.weight(1f, fill = false)) {
                             Text(
-                                subtitle,
-                                Modifier.testTag("conversation-contact-handle"),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                name,
+                                Modifier.testTag("conversation-contact"),
+                                style = nameStyle,
                                 maxLines = 1,
                                 overflow = TextOverflow.Ellipsis,
                             )
+                            if (!resolvedSubtitle.isNullOrBlank()) {
+                                Text(
+                                    resolvedSubtitle,
+                                    Modifier.testTag("conversation-contact-handle"),
+                                    style = subtitleStyle,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
+                                )
+                            }
                         }
                     }
                     ChatStreakBadge(streak, groupStreak, explain = true)
