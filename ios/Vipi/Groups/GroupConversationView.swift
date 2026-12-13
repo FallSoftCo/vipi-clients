@@ -356,7 +356,9 @@ struct GroupConversationView: View {
                         VStack(alignment: .leading, spacing: 14) {
                             if dayStarts.contains(message.id) {
                                 TimelineDayDivider(
-                                    date: Date(timeIntervalSince1970: Double(message.createdAt) / 1000))
+                                    date: Date(timeIntervalSince1970: Double(message.createdAt) / 1000),
+                                    targetLanguage: languageSelection.target,
+                                    showingMeaning: state.chatReading.showingMeaning)
                             }
                             messageRow(message, proxy: proxy, showRestingCornerHint: message.id == restingCornerHintID)
                         }
@@ -470,7 +472,12 @@ struct GroupConversationView: View {
         HStack(alignment: .bottom, spacing: 12) {
             LiveComposerLensInput(
                 text: $text,
-                placeholder: String(localized: "Message the group"),
+                placeholder: state.immersionMode == .fullMessages
+                    ? AmbientChromeLocale.composerPlaceholder(
+                        for: languageSelection.target,
+                        fallback: String(localized: "Message the group")
+                    )
+                    : String(localized: "Message the group"),
                 focus: $composing,
                 maximumBytes: ConversationHistory.maximumDraftBytes,
                 rejected: {},

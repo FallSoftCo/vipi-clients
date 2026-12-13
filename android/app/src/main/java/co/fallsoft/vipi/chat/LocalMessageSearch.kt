@@ -1,0 +1,194 @@
+package co.fallsoft.vipi.chat
+
+import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.groups.GroupMessage
+import co.fallsoft.vipi.groups.GroupSnapshot
+import co.fallsoft.vipi.groups.GroupsSession
+import co.fallsoft.vipi.immersion.BilingualSearchMatcher
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.FullMessageTranslation
+import java.util.UUID
+import org.json.JSONObject
+
+/** Encrypted message candidate along with its owning conversation key and original text. */
+internal data class SearchableMessage(
+    val conversationKey: String,
+    val messageId: String,
+    val originalText: String,
+    val title: String = "",
+)
+
+/**
+ * Bilingual local search over encrypted vault messages AND cached local translations/immersion
+ * texts (`"incremental-message"` & `"full-message-review"`). Plaintext indexes never touch
+ * unencrypted preferences or public storage.
+ */
+internal object LocalMessageSearch {
+    private val cachedNamespaces = listOf("incremental-message", "full-message-review")
+
+    fun readCachedTranslationsByOriginal(
+        vault: VaultStore?
+    ): Map<String, List<FullMessageTranslation>> {
+        if (vault == null) return emptyMap()
+        return vault.transaction { readCachedTranslationsInTransaction(vault) }
+    }
+
+    fun readCachedTranslationsInTransaction(
+        vault: VaultStore
+    ): Map<String, List<FullMessageTranslation>> {
+        val grouped = LinkedHashMap<String, MutableList<FullMessageTranslation>>()
+        for (namespace in cachedNamespaces) {
+            for (cacheKey in vault.ids(namespace)) {
+                val bytes = vault.get(namespace, cacheKey) ?: continue
+                val parsed = parseTranslation(bytes) ?: continue
+                grouped.getOrPut(parsed.original) { mutableListOf() } += parsed
+            }
+        }
+        return grouped
+    }
+
+    private fun parseTranslation(bytes: ByteArray): FullMessageTranslation? =
+        try {
+            FullMessageTranslation.parse(JSONObject(bytes.toString(Charsets.UTF_8)))
+        } catch (_: Exception) {
+            null
+        }
+
+    fun candidatesFor(
+        originalText: String,
+        cachedByOriginal: Map<String, List<FullMessageTranslation>>,
+        title: String = "",
+        live: FullMessageTranslation? = null,
+    ): List<String?> = buildList {
+        if (title.isNotBlank()) add(title)
+        add(originalText)
+        val cached = cachedByOriginal[originalText].orEmpty()
+        for (entry in cached) {
+            appendTranslationCandidates(this, entry)
+        }
+        if (live != null) appendTranslationCandidates(this, live)
+    }
+
+    fun searchMessages(
+        vault: VaultStore?,
+        query: String,
+        messages: List<SearchableMessage>,
+        liveTranslation: ((String, String) -> FullMessageTranslation?)? = null,
+    ): List<SearchableMessage> {
+        if (BilingualSearchMatcher.normalize(query).isEmpty()) return messages
+        val cached = readCachedTranslationsByOriginal(vault)
+        return messages.filter { item ->
+            val candidates =
+                candidatesFor(
+                    originalText = item.originalText,
+                    cachedByOriginal = cached,
+                    title = item.title,
+                    live = liveTranslation?.invoke(item.messageId, item.originalText),
+                )
+            BilingualSearchMatcher.matches(query, candidates)
+        }
+    }
+
+    fun matchingConversationKeys(
+        vault: VaultStore?,
+        query: String,
+        conversationTitles: Map<String, String>,
+        directMessagesByPeer: Map<UUID, List<ChatItem>>,
+        groupMessagesById: Map<UUID, List<GroupMessage>>,
+        liveTranslation: ((ConversationRef, String, String) -> FullMessageTranslation?)? = null,
+    ): Set<String> {
+        if (BilingualSearchMatcher.normalize(query).isEmpty()) return conversationTitles.keys
+        val cached = readCachedTranslationsByOriginal(vault)
+        val matched = linkedSetOf<String>()
+        for ((key, title) in conversationTitles) {
+            if (BilingualSearchMatcher.matches(query, title)) {
+                matched += key
+            }
+        }
+        for ((peer, items) in directMessagesByPeer) {
+            val convKey = peer.toString()
+            if (convKey in matched) continue
+            val ref = ConversationRef.Direct(peer)
+            val title = conversationTitles[convKey].orEmpty()
+            val hits = items.any { msg ->
+                val live = liveTranslation?.invoke(ref, msg.id.toString(), msg.text)
+                val candidates = candidatesFor(msg.text, cached, title, live)
+                BilingualSearchMatcher.matches(query, candidates)
+            }
+            if (hits) matched += convKey
+        }
+        for ((groupId, items) in groupMessagesById) {
+            val convKey = "group-$groupId"
+            if (convKey in matched) continue
+            val ref = ConversationRef.Group(groupId)
+            val title = conversationTitles[convKey].orEmpty()
+            val hits = items.any { msg ->
+                val live = liveTranslation?.invoke(ref, msg.renderID, msg.text)
+                val candidates = candidatesFor(msg.text, cached, title, live)
+                BilingualSearchMatcher.matches(query, candidates)
+            }
+            if (hits) matched += convKey
+        }
+        return matched
+    }
+
+    fun filterInboxEntries(
+        chat: ChatSession,
+        groups: GroupsSession?,
+        query: String,
+        rows: List<InboxEntry>,
+        acceptedThreads: List<ChatThread>,
+        activeGroups: List<GroupSnapshot>,
+        summaries: Map<UUID, Pair<GroupMessage?, Int>>,
+    ): Set<String>? {
+        val trimmed = query.trim()
+        if (trimmed.isEmpty()) return null
+        val titles = rows.associate { row ->
+            when (row) {
+                is InboxEntry.Direct -> row.key to chat.name(row.thread.peer)
+                is InboxGroup -> row.key to row.group.title
+            }
+        }
+        val ownersByRef = rows.associate { row ->
+            val ref =
+                when (row) {
+                    is InboxEntry.Direct -> ConversationRef.Direct(row.thread.peer)
+                    is InboxGroup -> ConversationRef.Group(row.group.id)
+                }
+            ref to chat.sessionTranslations.translationFor(ref)
+        }
+        val directMessages = acceptedThreads.associate { thread ->
+            val msgs =
+                chat.sessionHistory?.messages(thread.peer, limit = 50)
+                    ?: listOfNotNull(thread.latest)
+            thread.peer to msgs
+        }
+        val groupMessages = activeGroups.associate { group ->
+            val msgs =
+                groups?.store?.messages(group.id) ?: listOfNotNull(summaries[group.id]?.first)
+            group.id to msgs
+        }
+        return matchingConversationKeys(
+            vault = chat.streakVault,
+            query = trimmed,
+            conversationTitles = titles,
+            directMessagesByPeer = directMessages,
+            groupMessagesById = groupMessages,
+            liveTranslation = { ref, id, text -> ownersByRef[ref]?.state(id, text)?.value },
+        )
+    }
+
+    private fun appendTranslationCandidates(
+        out: MutableList<String?>,
+        entry: FullMessageTranslation,
+    ) {
+        out += entry.practiceText
+        out += entry.meaningText
+        out += entry.practiceReading
+        for (word in entry.words.orEmpty()) {
+            out += word.source
+            out += word.target
+            out += word.reading
+        }
+    }
+}

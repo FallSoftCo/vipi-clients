@@ -87,7 +87,10 @@ extension GroupConversationView {
 
     @ViewBuilder func linkDecoration(_ message: GroupMessage) -> some View {
         if let preview = message.features?.link_preview, let url = URL(string: preview.url) {
-            Link(destination: url) { EmbeddedLinkCard(preview: preview) }.buttonStyle(.plain)
+            Link(destination: url) {
+                ImmersedLinkCard(
+                    preview: preview, messageID: message.renderID, immersion: immersion, reading: state.chatReading)
+            }.buttonStyle(.plain)
                 .padding(.horizontal, 6)
         }
     }

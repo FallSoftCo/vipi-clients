@@ -27,6 +27,8 @@ struct MessageEditor: View {
                 Text(verbatim: placeholder)
                     .font(.body).foregroundStyle(VipiDesign.secondary)
                     .lineLimit(1).allowsHitTesting(false).accessibilityHidden(true)
+                    .contentTransition(.opacity)
+                    .vipiAnimation(VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: placeholder)
             }
         }
     }

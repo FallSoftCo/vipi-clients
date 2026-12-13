@@ -90,7 +90,7 @@ class GenAiHybridTranslationTest {
         // DOWNLOADABLE is cached negatively for TTL so unsupported devices pay zero repeated IPC
         assertFalse(engine.isAvailableFor("en", "fr"))
         assertFalse(engine.isAvailableFor("en", "es"))
-        assertNull(engine.translateOrNull("Hello world", "en", "fr"))
+        assertNull(engine.translateOrNull("Hello my friend", "en", "fr"))
         assertEquals(1, backend.statusCalls)
         assertEquals(0, backend.generateCalls)
 
@@ -103,12 +103,12 @@ class GenAiHybridTranslationTest {
         // Now AICore transitions AVAILABLE -> DOWNLOADABLE before inference:
         // live pre-inference check MUST abort BEFORE calling generate (zero implicit download!).
         backend.status = FeatureStatus.DOWNLOADABLE
-        assertNull(engine.translateOrNull("Hello world", "en", "fr"))
+        assertNull(engine.translateOrNull("Hello my friend", "en", "fr"))
         assertEquals(3, backend.statusCalls)
         assertEquals(0, backend.generateCalls)
 
         // Transition cached negatively immediately -> next call skips IPC within TTL
-        assertNull(engine.translateOrNull("Hello world", "en", "fr"))
+        assertNull(engine.translateOrNull("Hello my friend", "en", "fr"))
         assertEquals(3, backend.statusCalls)
         assertEquals(0, backend.generateCalls)
 
@@ -190,33 +190,53 @@ class GenAiHybridTranslationTest {
             )
 
         // 5 consecutive BACKGROUND_USE_BLOCKED errors must NEVER trip circuit breaker
-        repeat(5) { assertNull(engine.translateOrNull("Hello everyone", "en", "fr")) }
+        repeat(5) { assertNull(engine.translateOrNull("Hello everyone today", "en", "fr")) }
         mode = "ok"
-        assertEquals("Bonjour tout le monde", engine.translateOrNull("Hello everyone", "en", "fr"))
+        assertEquals(
+            "Bonjour tout le monde",
+            engine.translateOrNull("Hello everyone today", "en", "fr"),
+        )
 
         // Single transient BUSY does NOT trip or accumulate toward circuit breaker
         mode = "busy"
-        assertNull(engine.translateOrNull("Hello everyone", "en", "fr"))
+        assertNull(engine.translateOrNull("Hello everyone today", "en", "fr"))
         mode = "ok"
-        assertEquals("Bonjour tout le monde", engine.translateOrNull("Hello everyone", "en", "fr"))
+        assertEquals(
+            "Bonjour tout le monde",
+            engine.translateOrNull("Hello everyone today", "en", "fr"),
+        )
 
         // 3 consecutive real IOExceptions trip circuit breaker and cool down cleanly
         mode = "err"
         val beforeErrCalls = backend.generateCalls
-        repeat(3) { assertNull(engine.translateOrNull("Hello everyone", "en", "fr")) }
+        repeat(3) { assertNull(engine.translateOrNull("Hello everyone today", "en", "fr")) }
         assertEquals(beforeErrCalls + 3, backend.generateCalls)
 
         // Circuit open: zero backend calls during cooldown
         assertFalse(engine.isAvailableFor("en", "fr"))
-        assertNull(engine.translateOrNull("Hello everyone", "en", "fr"))
+        assertNull(engine.translateOrNull("Hello everyone today", "en", "fr"))
         assertEquals(beforeErrCalls + 3, backend.generateCalls)
 
         // Advance past cooldown: circuit recovers
         now += 121_000L
         mode = "ok"
         assertTrue(engine.isAvailableFor("en", "fr"))
-        assertEquals("Bonjour tout le monde", engine.translateOrNull("Hello everyone", "en", "fr"))
+        assertEquals(
+            "Bonjour tout le monde",
+            engine.translateOrNull("Hello everyone today", "en", "fr"),
+        )
         engine.close()
+
+        // Short utterances (<= 2 words) bypass Tier 0 Gemini Nano with zero IPC calls
+        val shortBypassBackend =
+            FakeBackend(status = FeatureStatus.AVAILABLE) { _, _ -> GenAiGeneration("unused") }
+        val shortEngine = GenAiTranslationEngine(backendFactory = { shortBypassBackend })
+        for (shortText in listOf("ok", "omw", "got it", "Hello world")) {
+            assertNull(shortEngine.translateOrNull(shortText, "en", "fr"))
+        }
+        assertEquals(0, shortBypassBackend.statusCalls)
+        assertEquals(0, shortBypassBackend.generateCalls)
+        shortEngine.close()
     }
 
     @Test

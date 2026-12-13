@@ -16,6 +16,8 @@ import org.json.JSONObject
 internal class IntroducedWords(private val vault: VaultStore?) : AutoCloseable {
     private val transient = mutableMapOf<String, IntroducedWord>()
     private val transientPlans = mutableMapOf<String, WordMessagePlan>()
+    private val transientEncounters = mutableMapOf<Pair<String, String>, VocabEncounter>()
+    private val transientEncounterSources = mutableMapOf<Pair<String, String>, MutableSet<String>>()
 
     fun transientPlan(key: String) = transientPlans[key]
 
@@ -121,9 +123,66 @@ internal class IntroducedWords(private val vault: VaultStore?) : AutoCloseable {
         }
     }
 
+    fun encounters(language: String, keys: Collection<String>): Map<String, VocabEncounter> {
+        if (keys.isEmpty()) return emptyMap()
+        return if (vault == null) {
+            buildMap {
+                for (key in keys) {
+                    transientEncounters[language to key]?.let { put(key, it) }
+                }
+            }
+        } else {
+            EncounteredVocabStore.readEncounters(vault, language, keys)
+        }
+    }
+
+    fun encounterCounts(entries: Collection<Pair<String, String>>): Map<Pair<String, String>, Int> {
+        if (entries.isEmpty()) return emptyMap()
+        return if (vault == null) {
+            buildMap {
+                for (entry in entries) {
+                    transientEncounters[entry]?.let { put(entry, it.count) }
+                }
+            }
+        } else {
+            EncounteredVocabStore.readEncounterCounts(vault, entries)
+        }
+    }
+
+    fun recordCommittedWordsInTransaction(
+        planKey: String,
+        value: FullMessageTranslation,
+        nowMs: Long = System.currentTimeMillis(),
+    ): Boolean {
+        if (vault != null) {
+            return EncounteredVocabStore.recordCommittedWordsInTransaction(
+                vault,
+                planKey,
+                value,
+                nowMs,
+            )
+        }
+        var changed = false
+        for (entry in EncounteredVocabStore.wordEntriesForMessage(value)) {
+            val sources = transientEncounterSources.getOrPut(entry) { mutableSetOf() }
+            if (sources.add("plan:$planKey")) {
+                val prior = transientEncounters[entry]
+                transientEncounters[entry] =
+                    VocabEncounter(
+                        count = (prior?.count ?: 0) + 1,
+                        lastEncounteredAtMs = maxOf(prior?.lastEncounteredAtMs ?: 0L, nowMs),
+                    )
+                changed = true
+            }
+        }
+        return changed
+    }
+
     override fun close() {
         transient.clear()
         transientPlans.clear()
+        transientEncounters.clear()
+        transientEncounterSources.clear()
         if (indexKeyLazy.isInitialized()) indexKeyLazy.value?.fill(0)
     }
 

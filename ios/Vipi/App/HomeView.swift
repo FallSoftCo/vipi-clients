@@ -2,44 +2,10 @@ import StoreKit
 import SwiftUI
 import VipiCore
 
-private enum HomeDestination: Hashable { case friend(UUID), group(UUID) }
 private struct PendingGroupInviteJoin: Identifiable {
     let id: UUID
     let invite: InvitationContinuation
     let preview: GroupInviteLinkPreview
-}
-private enum InboxConversation: Identifiable {
-    case friend(ChatThread)
-    case group(GroupSnapshot, GroupInboxSummary?)
-    var id: HomeDestination {
-        switch self {
-        case .friend(let thread): .friend(thread.id)
-        case .group(let group, _): .group(group.id)
-        }
-    }
-    var accessibilityID: String {
-        switch self {
-        case .friend(let thread): "chat-thread-" + thread.id.uuidString.lowercased()
-        case .group(let group, _): "group-thread-" + group.id.uuidString.lowercased()
-        }
-    }
-    var timestamp: Int64? {
-        switch self {
-        case .friend(let thread): thread.latest?.createdAt
-        case .group(_, let summary): summary?.latest?.timestamp
-        }
-    }
-    static func order(_ lhs: Self, _ rhs: Self) -> Bool {
-        if lhs.timestamp != rhs.timestamp { return (lhs.timestamp ?? .min) > (rhs.timestamp ?? .min) }
-        switch (lhs, rhs) {
-        case (.group(let a, _), .group(let b, _)):
-            if a.title != b.title { return a.title.localizedStandardCompare(b.title) == .orderedAscending }
-            return a.id.uuidString < b.id.uuidString
-        case (.friend(let a), .friend(let b)): return a.peer.uuidString < b.peer.uuidString
-        case (.friend, .group): return true
-        case (.group, .friend): return false
-        }
-    }
 }
 
 struct HomeView: View {
@@ -66,6 +32,8 @@ struct HomeView: View {
     @State private var showingAccount = false
     @State private var composeLabelWidth: CGFloat = 44
     @State private var path: [HomeDestination] = []
+    @State private var searchQuery = ""
+    @State private var searchMatchedDestinations: Set<HomeDestination>?
     @State private var inboxWidth: CGFloat = 0
     @State private var languageLabelWidth: CGFloat = 0
     @Environment(\.colorSchemeContrast) private var contrast
@@ -87,6 +55,16 @@ struct HomeView: View {
         guard let groups = groupSession else { return direct }
         let joined = groups.groups.filter { $0.role(for: groups.account) != nil }
         return (direct + joined.map { .group($0, groups.inboxSummaries[$0.id]) }).sorted(by: InboxConversation.order)
+    }
+    private var isSearchingInbox: Bool { !BilingualSearchMatcher.tokens(in: searchQuery).isEmpty }
+    private var displayedInbox: [InboxConversation] {
+        let base = inbox
+        guard isSearchingInbox, let chat else { return base }
+        let matches =
+            searchMatchedDestinations
+            ?? HomeInboxSearch.quickMatchingDestinations(
+                query: searchQuery, conversations: base, chat: chat, groups: groupSession)
+        return base.filter { matches.contains($0.id) }
     }
     private var narrowPadToolbar: Bool { VipiDesign.hasNarrowPadToolbar(inboxWidth) }
     private var toolbarWidth: CGFloat { max(0, inboxWidth - (narrowPadToolbar ? 88 : 32)) }
@@ -141,14 +119,15 @@ struct HomeView: View {
                 .ignoresSafeArea()
                 ScrollView {
                     let requests = messageRequests
-                    let conversations = inbox
+                    let baseInbox = inbox
+                    let conversations = displayedInbox
                     let showsReauth = chat?.needsReauthentication == true && reauthenticate != nil
                     let showsInvitationNotice = state.invitations.notice != nil
                     let showsChatNotice = chat?.notice != nil
                     let showsFunding = chat?.showingFundingSurvey == true && chat?.feedbackVault != nil
-                    let showsRequests = chat != nil && !requests.isEmpty
+                    let showsRequests = chat != nil && !requests.isEmpty && !isSearchingInbox
                     let showsPopulatedNotification =
-                        chat != nil && !conversations.isEmpty && !showsFunding && requests.isEmpty
+                        chat != nil && !baseInbox.isEmpty && !isSearchingInbox && !showsFunding && requests.isEmpty
                         && NotificationPromptCoordinator.shared.shouldShowPopulatedInbox(
                             signedInReady: canPromptForNotifications, hasConversations: true,
                             notifications: PushNotifications.shared)
@@ -212,9 +191,14 @@ struct HomeView: View {
                                 }
                             }
                             .vipiInboxReorderAnimation(ids: conversations.map(\.id))
-                            if chat.ready, chat.profile != nil {
+                            if chat.ready, chat.profile != nil, !isSearchingInbox {
                                 HomeInviteCard { showingFriendInvite = true }
                             }
+                        } else if chat != nil, !baseInbox.isEmpty, isSearchingInbox {
+                            ContentUnavailableView.search(text: searchQuery)
+                                .frame(maxWidth: .infinity)
+                                .padding(.vertical, 32)
+                                .accessibilityIdentifier("inbox-search-empty")
                         } else if chat == nil && state.guestMode {
                             VStack(alignment: .center, spacing: 20) {
                                 Image(systemName: "lock.shield").font(.system(size: 40)).foregroundStyle(
@@ -316,6 +300,22 @@ struct HomeView: View {
                     languages: [state.knownLanguage, selected], source: state.knownLanguage, target: selected)
             }
             .navigationTitle("Chats").navigationBarTitleDisplayMode(.inline)
+            .searchable(
+                text: $searchQuery,
+                placement: .navigationBarDrawer(displayMode: .automatic),
+                prompt: Text("Search")
+            )
+            .task(
+                id:
+                    "\(searchQuery)|\(chat?.revision ?? 0)|\(groupSession?.revision ?? 0)|\(chat?.translationGeneration ?? 0)"
+            ) {
+                guard isSearchingInbox, let chat else {
+                    searchMatchedDestinations = nil
+                    return
+                }
+                searchMatchedDestinations = HomeInboxSearch.matchingDestinations(
+                    query: searchQuery, conversations: inbox, chat: chat, groups: groupSession)
+            }
             .toolbar {
                 ToolbarItem(placement: narrowPadToolbar ? .topBarTrailing : .principal) {
                     ZStack {

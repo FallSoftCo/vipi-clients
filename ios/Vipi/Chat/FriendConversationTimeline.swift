@@ -111,7 +111,9 @@ extension FriendConversationView {
                     let isActionTarget = selectedActions == item.id && allowReaction && !isMessageRequest
                     VStack(spacing: 10) {
                         if dayStarts.contains(item.id) {
-                            TimelineDayDivider(date: messageDate(item))
+                            TimelineDayDivider(
+                                date: messageDate(item), targetLanguage: languageSelection.target,
+                                showingMeaning: state.chatReading.showingMeaning)
                         }
                         MessageBubbleRow(
                             outgoing: item.outgoing,
@@ -558,19 +560,6 @@ extension FriendConversationView {
             .padding(.horizontal, 6).padding(.top, 8)
     }
 
-    @ViewBuilder func linkDecoration(_ item: ChatItem) -> some View {
-        if let preview = item.features?.link_preview, let url = URL(string: preview.url) {
-            if isMessageRequest {
-                EmbeddedLinkCard(preview: preview, showThumbnail: false)
-                    .padding(.horizontal, 6)
-                    .padding(.top, 6)
-            } else {
-                Link(destination: url) { EmbeddedLinkCard(preview: preview) }.buttonStyle(.plain)
-                    .padding(.horizontal, 6)
-                    .padding(.top, 6)
-            }
-        }
-    }
     func jumpToQuote(_ original: ChatItem) {
         quoteJump?.cancel()
         quoteJump = Task {

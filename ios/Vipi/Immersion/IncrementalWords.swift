@@ -19,7 +19,11 @@ enum IncrementalWords {
     static func normalized(_ word: String, language: String) -> String {
         word.precomposedStringWithCanonicalMapping.lowercased(with: Locale(identifier: language))
     }
-    static func candidates(_ unknown: [Token], messageID: String) -> [Token] {
+    static func candidates(
+        _ unknown: [Token],
+        messageID: String,
+        spacedBoosts: [String: Double] = [:]
+    ) -> [Token] {
         var attempted = Set<String>()
         let distinct = unknown.filter { attempted.insert($0.key).inserted }
         // Preserve native content-word priority. The same immutable ID chooses
@@ -31,7 +35,15 @@ enum IncrementalWords {
             let offset = Int(seed % UInt32(values.count))
             return Array(values[offset...]) + Array(values[..<offset])
         }
-        return rotated(distinct.filter(\.preferred)) + rotated(distinct.filter { !$0.preferred })
+        let baseOrder = rotated(distinct.filter(\.preferred)) + rotated(distinct.filter { !$0.preferred })
+        guard !spacedBoosts.isEmpty else { return baseOrder }
+        let ordered = SpacedExposureScorer.prioritizedIndices(
+            for: baseOrder,
+            key: \.key,
+            isPreferred: \.preferred,
+            spacedBoosts: spacedBoosts
+        )
+        return ordered.map { baseOrder[$0] }
     }
     static func tokens(_ text: String, language: String) -> [Token] {
         let whole = NSRange(text.startIndex..<text.endIndex, in: text)

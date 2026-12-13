@@ -235,7 +235,7 @@ internal class ConversationAutoplay(
                 (automatic?.isActive == true && currentAutomatic?.id == id)
         if (stop) {
             enabled = false
-            stopAll()
+            stopAll(manualMessageTap = id)
             return
         }
         val token = ++generation
@@ -244,7 +244,7 @@ internal class ConversationAutoplay(
         currentAutomatic = null
         manual?.cancel()
         manual = null
-        speech.stop()
+        if (speech.activeMessage != null) speech.stop()
         queue.removeAll { it.id == id }
         manualMessage = id
         manual =
@@ -275,7 +275,7 @@ internal class ConversationAutoplay(
             }
     }
 
-    private fun stopAll() {
+    private fun stopAll(manualMessageTap: String? = null) {
         generation++
         automatic?.cancel()
         automatic = null
@@ -285,7 +285,12 @@ internal class ConversationAutoplay(
         currentAutomatic = null
         queue.clear()
         offered.clear()
-        speech.stop()
+        if (manualMessageTap != null) {
+            speech.stopFromMessageTap(manualMessageTap)
+        } else {
+            speech.stop()
+            speech.resetCadence()
+        }
     }
 
     fun stopPlayback() {

@@ -168,6 +168,8 @@ internal fun BoxScope.GroupConversationTimeline(
                             day = entry.day,
                             timestampMs = entry.timestampMs,
                             modifier = itemAnimModifier.then(rowBlurModifier),
+                            targetLanguage = translation.target,
+                            showingMeaning = gestures.meaning,
                         )
                     is TimelineDayEntry.Message -> {
                         val message = entry.item

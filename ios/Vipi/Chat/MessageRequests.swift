@@ -268,10 +268,14 @@ enum MessageRequests {
 
         // 5. Purge derivative plaintext translation caches, word plans, and cached photo vision tags.
         try purgeTranslationCachesInTransaction(vault, removedUUIDs: removedUUIDs)
-        for attachment in attachments
-        where (1...512).contains(attachment.id.utf16.count) && !attachment.id.contains("\0") {
-            try vault.remove("photo-vision", attachment.id)
+        let deletedAttachmentIDs = Set(
+            attachments.map(\.id).filter { (1...512).contains($0.utf16.count) && !$0.contains("\0") }
+        )
+        for attachmentID in deletedAttachmentIDs {
+            try vault.remove("photo-vision", attachmentID)
         }
+        try SpacedExposureStore.wipeInTransaction(
+            vault, attachmentIDs: deletedAttachmentIDs, messageIDs: removedIDs)
 
         // 6. Remove voice draft for this peer and capture its manifest for file cleanup.
         if let bytes = try vault.get("voice-compose", peerKey) {

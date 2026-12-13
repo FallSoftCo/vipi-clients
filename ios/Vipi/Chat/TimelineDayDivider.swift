@@ -1,9 +1,11 @@
 import SwiftUI
 import VipiCore
 
-/// Centered, OS-localized day-separator pill rendered when the calendar day changes between messages.
+/// Centered, target-language or OS-localized day-separator pill rendered when the calendar day changes.
 struct TimelineDayDivider: View {
     let date: Date
+    var targetLanguage: String? = nil
+    var showingMeaning: Bool = false
 
     @Environment(\.locale) private var locale
     @Environment(\.calendar) private var calendar
@@ -12,7 +14,13 @@ struct TimelineDayDivider: View {
     private static var formatterCache: [String: DateFormatter] = [:]
 
     private var label: String {
-        Self.formattedDay(date: date, locale: locale, calendar: calendar)
+        Self.formattedDay(
+            date: date,
+            targetLanguage: targetLanguage,
+            showingMeaning: showingMeaning,
+            fallbackLocale: locale,
+            calendar: calendar
+        )
     }
 
     private var dayKey: String {
@@ -31,16 +39,34 @@ struct TimelineDayDivider: View {
                 .foregroundStyle(VipiDesign.ink)
                 .multilineTextAlignment(.center)
                 .fixedSize(horizontal: false, vertical: true)
+                .contentTransition(.opacity)
                 .padding(.horizontal, 12)
                 .padding(.vertical, 5)
                 .background(VipiDesign.subdued, in: Capsule())
                 .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                .vipiAnimation(VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: label)
             Spacer(minLength: 0)
         }
         .padding(.vertical, 4)
         .accessibilityElement(children: .combine)
         .accessibilityAddTraits(.isHeader)
         .accessibilityIdentifier("timeline-day-divider-" + dayKey)
+    }
+
+    @MainActor
+    static func formattedDay(
+        date: Date,
+        targetLanguage: String? = nil,
+        showingMeaning: Bool = false,
+        fallbackLocale: Locale,
+        calendar: Calendar
+    ) -> String {
+        let activeLocale = TimelineDayGrouping.effectiveLocale(
+            targetLanguage: targetLanguage,
+            showingMeaning: showingMeaning,
+            fallback: fallbackLocale
+        )
+        return formattedDay(date: date, locale: activeLocale, calendar: calendar)
     }
 
     @MainActor

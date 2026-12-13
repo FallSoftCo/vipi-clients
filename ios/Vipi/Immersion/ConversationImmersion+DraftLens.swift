@@ -96,7 +96,8 @@ extension ConversationImmersion {
             )
             do {
                 try commit(
-                    prepared.translation, plan: plan, introduced: introducedToCommit, identity: targetIdentity)
+                    prepared.translation, plan: plan, introduced: introducedToCommit, identity: targetIdentity,
+                    recordExposure: true)
                 remember(prepared.translation, for: targetIdentity)
                 readingRevision += 1
             } catch {
@@ -442,7 +443,10 @@ extension ConversationImmersion {
         let candidateTokens = tokens.filter { known[$0.key] == nil && $0.eligibleForNew }.map {
             IncrementalWords.Token(range: $0.range, text: $0.lookupText, key: $0.key, preferred: true)
         }
-        let ordered = IncrementalWords.candidates(candidateTokens, messageID: seedMessageID)
+        let ordered = IncrementalWords.candidates(
+            candidateTokens,
+            messageID: seedMessageID,
+            spacedBoosts: spacedCandidateBoosts(source: input, target: activePair.target))
         let direction = TranslationPair(source: input, target: activePair.target)
         var introduced: IntroducedWord?
         if !ordered.isEmpty, direction.valid, await modelStatus(direction) == .installed, valid() {

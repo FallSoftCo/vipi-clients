@@ -572,8 +572,9 @@ extension ConversationImmersion {
                 }
             }
             let detector = MessageLanguage()
+            let isRestored = try restoredFromHistory(identity)
             let unknown =
-                try restoredFromHistory(identity)
+                isRestored
                 ? []
                 : tokens.filter { token in
                     guard known[token.key] == nil else { return false }
@@ -585,7 +586,10 @@ extension ConversationImmersion {
                     return true
                 }
             let distinctTokenCount = Set(tokens.map(\.key)).count
-            let candidates = IncrementalWords.candidates(unknown, messageID: identity.messageID)
+            let candidates = IncrementalWords.candidates(
+                unknown,
+                messageID: identity.messageID,
+                spacedBoosts: spacedCandidateBoosts(source: input, target: pair.target))
             var introduced: IntroducedWord?
             switch try await selectAttestedNativeWord(
                 identity: identity, input: input, distinctTokenCount: distinctTokenCount,
@@ -613,7 +617,7 @@ extension ConversationImmersion {
                     .init(start: $0.range.location, length: $0.range.length, key: $0.key)
                 })
             guard valid() else { return nil }
-            try commit(value, plan: plan, introduced: introduced, identity: identity)
+            try commit(value, plan: plan, introduced: introduced, identity: identity, recordExposure: !isRestored)
             guard valid() else { return nil }
             remember(value, for: identity)
             readingRevision += 1

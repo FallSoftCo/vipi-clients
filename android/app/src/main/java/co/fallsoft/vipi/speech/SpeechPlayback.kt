@@ -72,6 +72,12 @@ internal interface ConversationSpeech {
 
     fun stop()
 
+    fun stopFromMessageTap(message: String) {
+        stop()
+    }
+
+    fun resetCadence() = Unit
+
     fun showMutedVolumeControl()
 
     fun failureMessage(): String
@@ -159,6 +165,12 @@ internal class SpeechPlayback(
 
     override var activeMessage by mutableStateOf<String?>(null)
         private set
+
+    private val cadence = SpeechCadencePolicy()
+    private var activeRate: Float = SpeechCadencePolicy.NORMAL_RATE
+    private var audioTrackSupportsSpeed = true
+    internal val currentRate: Float
+        get() = activeRate
 
     private val audioLifetime = PrivateSpeechCache.register(context, files = false) { close() }
 
@@ -334,12 +346,24 @@ internal class SpeechPlayback(
         )
         if (closed || !ready) return
         if (activeMessage == message) {
-            stop()
+            val prevRate = activeRate
+            stopInternal(resetCadence = false)
+            cadence.onPlaybackEnded(message, prevRate)
             return
         }
         if (BuildConfig.DEBUG) qualificationInput?.invoke(message, spans)
         val priorPrewarm = prewarmJob
-        stop()
+        stopInternal(resetCadence = false)
+        val playbackRate = cadence.nextRateForStart(message)
+        activeRate = playbackRate
+        val trackSpeed =
+            if (audioTrackSupportsSpeed) playbackRate else SpeechCadencePolicy.NORMAL_RATE
+        val synthesisRate =
+            if (playbackRate == SpeechCadencePolicy.NORMAL_RATE || audioTrackSupportsSpeed) {
+                SpeechCadencePolicy.NORMAL_RATE
+            } else {
+                playbackRate
+            }
         val request = epoch
         activeMessage = message
         state = SpeechState.RENDERING
@@ -362,6 +386,7 @@ internal class SpeechPlayback(
                                         projection = null,
                                         fullUtterance =
                                             value?.words == null || value.words.isEmpty(),
+                                        speechRate = synthesisRate,
                                         onFirstRender = { rendered ->
                                             MessageAudioQualification.emit(
                                                 "speech_rendered",
@@ -396,7 +421,12 @@ internal class SpeechPlayback(
                             return@coroutineScope
                         }
                         val next =
-                            PcmSpeechPlayer(first.wave.sampleRate, first.wave.channels, attributes)
+                            PcmSpeechPlayer(
+                                first.wave.sampleRate,
+                                first.wave.channels,
+                                attributes,
+                                playbackSpeed = trackSpeed,
+                            )
                         player = next
                         outputUnderruns = 0
                         endOfStreamUnderruns = 0
@@ -414,6 +444,12 @@ internal class SpeechPlayback(
                                 next.append(first.wave) {
                                     withContext(Dispatchers.Main.immediate) {
                                         if (request == epoch) {
+                                            if (
+                                                trackSpeed != SpeechCadencePolicy.NORMAL_RATE &&
+                                                    !next.playbackParamsApplied
+                                            ) {
+                                                audioTrackSupportsSpeed = false
+                                            }
                                             state = SpeechState.PLAYING
                                             MessageAudioQualification.emit("pcm_started", message)
                                         }
@@ -436,7 +472,8 @@ internal class SpeechPlayback(
                     }
                     if (request == epoch) {
                         MessageAudioQualification.emit("pcm_completed", message)
-                        stop()
+                        stopInternal(resetCadence = false)
+                        cadence.onPlaybackEnded(message, playbackRate)
                     }
                 } catch (_: TimeoutCancellationException) {
                     if (request == epoch) {
@@ -460,8 +497,22 @@ internal class SpeechPlayback(
             }
     }
 
+    override fun stopFromMessageTap(message: String) {
+        val matches = activeMessage == message
+        val prevRate = activeRate
+        stopInternal(resetCadence = !matches)
+        if (matches) cadence.onPlaybackEnded(message, prevRate)
+    }
+
+    override fun resetCadence() {
+        cadence.reset()
+        activeRate = SpeechCadencePolicy.NORMAL_RATE
+    }
+
     /** Reading changes, navigation and interruptions invalidate pending audio too. */
-    override fun stop() {
+    override fun stop() = stopInternal(resetCadence = true)
+
+    private fun stopInternal(resetCadence: Boolean) {
         activeMessage?.let {
             MessageAudioQualification.emit("speech_stopped", it, "state" to state.name)
         }
@@ -478,6 +529,7 @@ internal class SpeechPlayback(
         }
         playingWord = null
         activeMessage = null
+        if (resetCadence) resetCadence() else activeRate = SpeechCadencePolicy.NORMAL_RATE
         if (ready) state = SpeechState.READY
     }
 

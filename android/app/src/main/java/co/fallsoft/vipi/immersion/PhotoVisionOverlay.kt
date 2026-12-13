@@ -320,7 +320,7 @@ internal fun PhotoVisionViewportOverlay(
         translationRevision,
     ) {
         val tags = state.metadata?.tags.orEmpty()
-        state.resolvedTags =
+        val resolved =
             if (tags.isEmpty()) emptyList()
             else
                 PhotoTagImmersion.resolve(
@@ -330,6 +330,24 @@ internal fun PhotoVisionViewportOverlay(
                     knownLanguage = state.knownLanguage,
                     translator = state.translation?.translator,
                 )
+        state.resolvedTags = resolved
+        val vault = state.vault
+        if (resolved.isNotEmpty() && vault != null) {
+            val token = PhotoVisionCache.currentDeletionToken()
+            withContext(Dispatchers.IO) {
+                if (PhotoVisionCache.currentDeletionToken() == token) {
+                    runCatching {
+                        EncounteredVocabStore.recordPhotoTags(
+                            vault = vault,
+                            attachmentId = state.attachmentId,
+                            knownLanguage = state.knownLanguage,
+                            targetLanguage = state.targetLanguage,
+                            tags = resolved,
+                        )
+                    }
+                }
+            }
+        }
     }
 
     val speakingTagId = state.speakingTagId()

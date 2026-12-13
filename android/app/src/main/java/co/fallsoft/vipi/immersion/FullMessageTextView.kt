@@ -30,6 +30,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
     private var paintedRanges = emptyList<IntRange>()
     private var paintedColor = 0
     private var paintedInk = 0
+    private var paintedHighlightColors = emptyList<Pair<Int, Int>>()
     private var activePaint: BackgroundColorSpan? = null
     private var activeInk: ForegroundColorSpan? = null
     var highlightedWord: IntRange? = null
@@ -88,6 +89,7 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
         spokenColor: Int = 0,
         spokenInk: Int = color,
         highlightInk: Int = color,
+        highlightColors: List<Pair<Int, Int>>? = null,
     ) {
         rawOriginal = original
         val next = variants.distinct()
@@ -96,30 +98,36 @@ internal class FullMessageTextView(context: Context) : TextView(context) {
             requestLayout()
         }
         setTextColor(color)
+        val resolvedHighlightColors =
+            highlightColors?.takeIf { it.size == highlights.size }
+                ?: List(highlights.size) { highlightColor to highlightInk }
         if (
             text.toString() != displayed ||
                 paintedRanges != highlights ||
                 paintedColor != highlightColor ||
-                paintedInk != highlightInk
+                paintedInk != highlightInk ||
+                paintedHighlightColors != resolvedHighlightColors
         ) {
             paintedRanges = highlights
             paintedColor = highlightColor
             paintedInk = highlightInk
+            paintedHighlightColors = resolvedHighlightColors
             activePaint = null
             activeInk = null
             highlightedWord = null
             setText(
                 SpannableString(displayed).apply {
-                    highlights.forEach { range ->
+                    highlights.forEachIndexed { index, range ->
                         require(range.first >= 0 && range.last < length)
+                        val (bgColor, fgColor) = resolvedHighlightColors[index]
                         setSpan(
-                            BackgroundColorSpan(highlightColor),
+                            BackgroundColorSpan(bgColor),
                             range.first,
                             range.last + 1,
                             Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,
                         )
                         setSpan(
-                            ForegroundColorSpan(highlightInk),
+                            ForegroundColorSpan(fgColor),
                             range.first,
                             range.last + 1,
                             Spannable.SPAN_EXCLUSIVE_EXCLUSIVE,

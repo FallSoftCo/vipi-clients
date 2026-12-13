@@ -1,4 +1,5 @@
 import Foundation
+import NaturalLanguage
 import Observation
 @preconcurrency import Translation
 import VipiCore
@@ -90,6 +91,9 @@ struct ChatMessageArrival {
     var inputLanguages: [String: String] = [:]
     var loadedInputLanguageKeys = Set<String>()
     var translations: [ImmersionRequestIdentity: FullMessageTranslation] = [:]
+    var linkTitles: [ImmersionRequestIdentity: FullMessageTranslation] = [:]
+    var encounteredEntries: [SpacedExposureStore.Entry] = []
+    @ObservationIgnored var exposureClock: @MainActor () -> TimeInterval = { Date().timeIntervalSince1970 }
     weak var cacheVault: MessageVault?
     let introducedWords = IntroducedWords()
     var progressionTail: Task<Void, Never>?
@@ -270,9 +274,81 @@ struct ChatMessageArrival {
         }
         revision += 1
     }
+    func reloadEncounteredVocab() {
+        guard !closed, let vault = cacheVault else {
+            encounteredEntries = []
+            return
+        }
+        encounteredEntries = SpacedExposureStore.loadAll(vault)
+    }
+
+    func spacedCandidateBoosts(source: String, target: String) -> [String: Double] {
+        SpacedExposureStore.spacedBoosts(
+            entries: encounteredEntries,
+            sourceLanguage: source,
+            targetLanguage: target,
+            now: exposureClock()
+        )
+    }
+
+    func familiarWordIDs(for value: FullMessageTranslation) -> Set<Int> {
+        guard let words = value.words, !words.isEmpty, !encounteredEntries.isEmpty else { return [] }
+        let counts = SpacedExposureStore.familiarityCounts(
+            entries: encounteredEntries,
+            targetLanguage: value.practiceLanguage
+        )
+        guard !counts.isEmpty else { return [] }
+        let spans = value.presentation.spans
+        var ids = Set<Int>()
+        for (index, word) in words.enumerated() where index < spans.count {
+            let lemma = SpacedExposureStore.normalizedLemma(word.target, language: value.practiceLanguage)
+            if SpacedExposureScorer.shouldSoftenHighlight(count: counts[lemma] ?? 0) {
+                ids.insert(spans[index].id)
+            }
+        }
+        return ids
+    }
+
+    func readingsGraduated(for value: FullMessageTranslation) -> Bool {
+        guard value.readingState?.status == .available, value.practiceReading != nil,
+            !encounteredEntries.isEmpty
+        else { return false }
+        let counts = SpacedExposureStore.familiarityCounts(
+            entries: encounteredEntries,
+            targetLanguage: value.practiceLanguage
+        )
+        guard !counts.isEmpty else { return false }
+        if let words = value.words {
+            let readingWords = words.filter { $0.reading != nil && $0.reading != $0.target }
+            guard !readingWords.isEmpty else { return false }
+            return readingWords.allSatisfy { word in
+                let lemma = SpacedExposureStore.normalizedLemma(word.target, language: value.practiceLanguage)
+                return SpacedExposureScorer.shouldGraduateReading(count: counts[lemma] ?? 0)
+            }
+        }
+        let tokenizer = NLTokenizer(unit: .word)
+        tokenizer.string = value.practiceText
+        tokenizer.setLanguage(NLLanguage(rawValue: value.practiceLanguage))
+        var tokens: [String] = []
+        tokenizer.enumerateTokens(in: value.practiceText.startIndex..<value.practiceText.endIndex) { range, _ in
+            let token = String(value.practiceText[range])
+            if token.unicodeScalars.contains(where: CharacterSet.letters.contains) {
+                tokens.append(token)
+            }
+            return true
+        }
+        guard !tokens.isEmpty else { return false }
+        return tokens.allSatisfy { token in
+            let lemma = SpacedExposureStore.normalizedLemma(token, language: value.practiceLanguage)
+            return SpacedExposureScorer.shouldGraduateReading(count: counts[lemma] ?? 0)
+        }
+    }
+
     func close() {
         introducedWords.close()
         transientPlans.removeAll()
+        linkTitles.removeAll()
+        encounteredEntries.removeAll()
         progressionTail = nil
         cacheVault = nil
         closed = true

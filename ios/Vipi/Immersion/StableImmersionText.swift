@@ -14,6 +14,7 @@ final class ImmersionWordAttachment: NSTextAttachment {
     let displayed: String
     let forms: [String]
     let font: UIFont
+    let measureFont: UIFont
     let ink: UIColor
     let fill: UIColor
     let spokenFill: UIColor
@@ -24,13 +25,14 @@ final class ImmersionWordAttachment: NSTextAttachment {
     let copyRun: ImmersionCopyRun
     var playingRange: NSRange?
     @MainActor init(
-        displayed: String, forms: [String], font: UIFont, ink: UIColor, trailingWidth: CGFloat = 0,
-        copySlotID: Int? = nil, copyShowsOriginal: Bool = true, copyRun: ImmersionCopyRun? = nil, fill: UIColor? = nil,
-        spokenFill: UIColor? = nil, spokenInk: UIColor? = nil
+        displayed: String, forms: [String], font: UIFont, measureFont: UIFont? = nil, ink: UIColor,
+        trailingWidth: CGFloat = 0, copySlotID: Int? = nil, copyShowsOriginal: Bool = true,
+        copyRun: ImmersionCopyRun? = nil, fill: UIColor? = nil, spokenFill: UIColor? = nil, spokenInk: UIColor? = nil
     ) {
         self.displayed = displayed
         self.forms = forms
         self.font = font
+        self.measureFont = measureFont ?? font
         self.ink = ink
         self.fill = fill ?? VipiPalette.uiColor(.practiceFill)
         self.spokenFill = spokenFill ?? VipiPalette.uiColor(.spokenFill)
@@ -49,13 +51,19 @@ final class ImmersionWordAttachment: NSTextAttachment {
         paragraph.lineBreakMode = .byWordWrapping
         return [.font: font, .foregroundColor: ink, .paragraphStyle: paragraph]
     }
+    private var measureAttributes: [NSAttributedString.Key: Any] {
+        let paragraph = NSMutableParagraphStyle()
+        paragraph.alignment = .center
+        paragraph.lineBreakMode = .byWordWrapping
+        return [.font: measureFont, .foregroundColor: ink, .paragraphStyle: paragraph]
+    }
     override func attachmentBounds(
         for textContainer: NSTextContainer?, proposedLineFragment lineFrag: CGRect, glyphPosition position: CGPoint,
         characterIndex charIndex: Int
     ) -> CGRect {
         let available = max(
             1, (textContainer?.size.width ?? lineFrag.width) - 2 * (textContainer?.lineFragmentPadding ?? 0))
-        let natural = forms.map { ($0 as NSString).size(withAttributes: [.font: font]).width }.max() ?? 0
+        let natural = forms.map { ($0 as NSString).size(withAttributes: [.font: measureFont]).width }.max() ?? 0
         // Keep immediate closing punctuation on the attachment's line even
         // when a complete phrase needs several lines inside its stable block.
         let width = min(available - min(available * 0.25, trailingWidth), ceil(natural) + 8)
@@ -63,10 +71,10 @@ final class ImmersionWordAttachment: NSTextAttachment {
             forms.map {
                 ($0 as NSString).boundingRect(
                     with: CGSize(width: max(1, width - 8), height: .greatestFiniteMagnitude),
-                    options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: attributes, context: nil
+                    options: [.usesLineFragmentOrigin, .usesFontLeading], attributes: measureAttributes, context: nil
                 ).height
-            }.max() ?? font.lineHeight
-        return CGRect(x: 0, y: font.descender - 2, width: width, height: ceil(height) + 4)
+            }.max() ?? measureFont.lineHeight
+        return CGRect(x: 0, y: measureFont.descender - 2, width: width, height: ceil(height) + 4)
     }
     override func image(forBounds bounds: CGRect, textContainer: NSTextContainer?, characterIndex charIndex: Int)
         -> UIImage?
@@ -302,6 +310,7 @@ struct StableImmersionText: UIViewRepresentable {
     var sentenceIdentity: String? = nil
     var transitionFace: ImmersionTextFace?
     var incremental = false
+    var familiarWordIDs: Set<Int> = []
     var playingRange: NSRange?
     var playingWordID: Int?
     var playingWordRange: NSRange?
@@ -368,7 +377,7 @@ struct StableImmersionText: UIViewRepresentable {
         view.tintColor = VipiPalette.uiColor(outgoingMessage ? .outgoingFocus : .focus)
         view.contentIdentity = sentenceIdentity ?? String(describing: result)
         let identity =
-            "\(view.contentIdentity)|\(revealed.sorted())|\(script)|\(font.pointSize)|\(scheme)|\(contrast)|\(outgoingMessage)|\(String(describing:playingRange))|\(String(describing:playingWordID))|\(String(describing:playingWordRange))|"
+            "\(view.contentIdentity)|\(revealed.sorted())|\(familiarWordIDs.sorted())|\(script)|\(font.pointSize)|\(scheme)|\(contrast)|\(outgoingMessage)|\(String(describing:playingRange))|\(String(describing:playingWordID))|\(String(describing:playingWordRange))|"
             + Data(result.original.utf8).base64EncodedString()
         if view.renderingIdentity != identity {
             view.renderingIdentity = identity
@@ -535,6 +544,10 @@ struct StableImmersionText: UIViewRepresentable {
             .traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.semibold]
         ])
         let emphasis = UIFont(descriptor: descriptor, size: font.pointSize)
+        let softDescriptor = font.fontDescriptor.addingAttributes([
+            .traits: [UIFontDescriptor.TraitKey.weight: UIFont.Weight.medium]
+        ])
+        let softEmphasis = UIFont(descriptor: softDescriptor, size: font.pointSize)
         let text = NSMutableAttributedString(string: "")
         let original = result.original as NSString
         var cursor = 0
@@ -547,9 +560,13 @@ struct StableImmersionText: UIViewRepresentable {
             if word.range.location > cursor {
                 appendOriginal(NSRange(location: cursor, length: word.range.location - cursor))
             }
+            let familiar = familiarWordIDs.contains(word.id)
+            let wordScript = familiar ? !script : script
             let copyRun = ImmersionCopyText.run(
-                for: word, in: result, showingOriginal: revealed.contains(word.id), script: script)
+                for: word, in: result, showingOriginal: revealed.contains(word.id), script: wordScript)
             let value = copyRun.text
+            let drawFont = familiar ? softEmphasis : emphasis
+            let wordFill = familiar ? practiceFill.withAlphaComponent(0.28) : practiceFill
             var style = attributes
             style[.font] = emphasis
             style[.foregroundColor] = color
@@ -561,10 +578,10 @@ struct StableImmersionText: UIViewRepresentable {
             let trailing =
                 suffix.isEmpty ? 0 : ceil((String(suffix) as NSString).size(withAttributes: [.font: font]).width) + 1
             let attachment = ImmersionWordAttachment(
-                displayed: value, forms: [word.original, word.displayedTarget, word.translated], font: emphasis,
-                ink: color, trailingWidth: trailing,
+                displayed: value, forms: [word.original, word.displayedTarget, word.translated], font: drawFont,
+                measureFont: emphasis, ink: color, trailingWidth: trailing,
                 copySlotID: word.id, copyShowsOriginal: revealed.contains(word.id), copyRun: copyRun,
-                fill: practiceFill, spokenFill: spokenFill, spokenInk: spokenInk)
+                fill: wordFill, spokenFill: spokenFill, spokenInk: spokenInk)
             if playingWordID == word.id {
                 attachment.playingRange = playingWordRange ?? NSRange(location: 0, length: value.utf16.count)
             }

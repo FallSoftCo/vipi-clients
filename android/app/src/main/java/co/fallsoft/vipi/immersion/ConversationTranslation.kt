@@ -52,6 +52,7 @@ internal class ConversationTranslation(
 
     private val tasks = mutableMapOf<String, Deferred<FullMessageTranslation>>()
     private val completed = linkedMapOf<String, FullMessageTranslation>()
+    internal val linkTitleCache = linkedMapOf<String, String>()
     private val stagedDraftTranslations =
         linkedMapOf<Pair<String, ImmersionMode>, FullMessageTranslation>()
     private val inputLanguageOverrides = mutableMapOf<String, String?>()
@@ -661,6 +662,7 @@ internal class ConversationTranslation(
                 closed = true
                 tasks.clear()
                 completed.clear()
+                linkTitleCache.clear()
                 stagedDraftTranslations.clear()
                 inputLanguageOverrides.clear()
                 hydratingOverrides.clear()

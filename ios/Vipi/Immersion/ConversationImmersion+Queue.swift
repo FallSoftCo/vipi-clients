@@ -180,6 +180,7 @@ extension ConversationImmersion {
             displayGeneration = UUID()
             otherModeGeneration = nil
             translations.removeAll()
+            linkTitles.removeAll()
             residentOrder.removeAll()
             residentCosts.removeAll()
         }

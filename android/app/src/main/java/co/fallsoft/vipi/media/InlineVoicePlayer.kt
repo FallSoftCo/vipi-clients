@@ -5,9 +5,21 @@ import android.media.AudioAttributes
 import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.media.MediaPlayer
+import android.media.PlaybackParams
 import android.os.ParcelFileDescriptor
 import android.text.format.DateUtils
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.outlined.Pause
 import androidx.compose.material.icons.outlined.PlayArrow
@@ -16,12 +28,17 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.CustomAccessibilityAction
 import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.customActions
 import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.role
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
@@ -68,6 +85,11 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
     var actualDuration by mutableLongStateOf(0L)
         private set
 
+    var speed by mutableFloatStateOf(VoiceNoteSpeedPolicy.SPEED_NORMAL)
+        private set
+
+    private var appliedSpeed: Float = VoiceNoteSpeedPolicy.SPEED_NORMAL
+
     private val audio = context.getSystemService(AudioManager::class.java)
     private val attributes =
         AudioAttributes.Builder()
@@ -90,12 +112,30 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
             position = current.currentPosition.toLong().coerceIn(0, actualDuration)
     }
 
+    private fun applySpeedIfPlaying(media: MediaPlayer, targetSpeed: Float) {
+        if (appliedSpeed == targetSpeed) return
+        runCatching {
+            media.playbackParams = PlaybackParams().setSpeed(targetSpeed).setPitch(1.0f)
+            appliedSpeed = targetSpeed
+        }
+    }
+
+    fun cycleSpeed() {
+        val next = VoiceNoteSpeedPolicy.nextSpeed(speed)
+        speed = next
+        val current = player
+        if (current != null && state == NoteState.PLAYING) {
+            applySpeedIfPlaying(current, next)
+        }
+    }
+
     private fun release() {
         serial++
         opening?.cancel()
         opening = null
         player?.release()
         player = null
+        appliedSpeed = VoiceNoteSpeedPolicy.SPEED_NORMAL
         audio.abandonAudioFocusRequest(focus)
         if (active === this) active = null
     }
@@ -122,6 +162,7 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
                 return
             }
             media.start()
+            applySpeedIfPlaying(media, speed)
             state = NoteState.PLAYING
         } catch (_: IllegalStateException) {
             fail()
@@ -152,6 +193,7 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
                     if (token != serial) return@launch
                     val media = MediaPlayer()
                     player = media
+                    appliedSpeed = VoiceNoteSpeedPolicy.SPEED_NORMAL
                     media.setAudioAttributes(attributes)
                     media.setDataSource(descriptor.fileDescriptor)
                     media.setOnPreparedListener {
@@ -197,6 +239,7 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
 internal const val VOICE_PLAYBACK_POLL_MS = 33L
 internal const val VOICE_PLAYBACK_REDUCED_POLL_MS = 200L
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun InlineVoicePlayer(
     duration: Long,
@@ -209,6 +252,7 @@ internal fun InlineVoicePlayer(
     val scope = rememberCoroutineScope()
     val note = remember(context, scope) { NotePlayback(context.applicationContext, scope) }
     val latestOpen by rememberUpdatedState(open)
+    val motionSpecs = remember { MediaMotionSpecs() }
     DisposableEffect(lifecycle, note) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) note.yieldPlayback()
@@ -235,6 +279,11 @@ internal fun InlineVoicePlayer(
             NoteState.FAILED -> R.string.try_again
             else -> R.string.media_open_voice
         }
+    val showSpeed =
+        VoiceNoteSpeedPolicy.shouldShowControl(
+            isPlaying = note.state == NoteState.PLAYING,
+            isPaused = note.state == NoteState.PAUSED,
+        )
     Column(modifier.widthIn(min = 150.dp, max = 216.dp).testTag("inline-voice-player")) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             IconButton(
@@ -269,13 +318,78 @@ internal fun InlineVoicePlayer(
                     modifier = Modifier.fillMaxWidth().testTag("voice-playback-track"),
                     trackColor = MaterialTheme.colorScheme.onSurface.copy(alpha = .18f),
                 )
-                Text(
-                    DateUtils.formatElapsedTime(note.position / 1000) +
-                        " / " +
-                        DateUtils.formatElapsedTime(total / 1000),
-                    modifier = Modifier.testTag("voice-playback-position"),
-                    style = MaterialTheme.typography.labelSmall,
-                )
+                FlowRow(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    verticalArrangement = Arrangement.spacedBy(2.dp),
+                    itemVerticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Text(
+                        DateUtils.formatElapsedTime(note.position / 1000) +
+                            " / " +
+                            DateUtils.formatElapsedTime(total / 1000),
+                        modifier = Modifier.testTag("voice-playback-position"),
+                        style = MaterialTheme.typography.labelSmall,
+                    )
+                    AnimatedVisibility(
+                        visible = showSpeed,
+                        enter =
+                            if (motionEnabled) {
+                                fadeIn(motionSpecs.resolveFade(true)) +
+                                    scaleIn(
+                                        initialScale = 0.92f,
+                                        animationSpec = motionSpecs.resolveSnappy(true),
+                                    )
+                            } else {
+                                EnterTransition.None
+                            },
+                        exit =
+                            if (motionEnabled) {
+                                fadeOut(motionSpecs.resolveFade(true)) +
+                                    scaleOut(
+                                        targetScale = 0.92f,
+                                        animationSpec = motionSpecs.resolveExitFast(true),
+                                    )
+                            } else {
+                                ExitTransition.None
+                            },
+                    ) {
+                        val speedLabel = VoiceNoteSpeedPolicy.label(note.speed)
+                        Surface(
+                            shape = CircleShape,
+                            color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
+                            modifier =
+                                Modifier.testTag("voice-playback-speed")
+                                    .pointerInput(note) { detectTapGestures { note.cycleSpeed() } }
+                                    .semantics(mergeDescendants = true) {
+                                        role = Role.Button
+                                        contentDescription = "Playback speed $speedLabel"
+                                        customActions =
+                                            listOf(
+                                                CustomAccessibilityAction("Cycle playback speed") {
+                                                    note.cycleSpeed()
+                                                    true
+                                                }
+                                            )
+                                    },
+                        ) {
+                            AnimatedContent(
+                                targetState = speedLabel,
+                                transitionSpec = {
+                                    fadeIn(motionSpecs.resolveFade(motionEnabled)) togetherWith
+                                        fadeOut(motionSpecs.resolveFade(motionEnabled))
+                                },
+                                label = "voice-note-speed",
+                            ) { labelText ->
+                                Text(
+                                    text = labelText,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 1.dp),
+                                    style = MaterialTheme.typography.labelSmall,
+                                )
+                            }
+                        }
+                    }
+                }
             }
         }
         if (note.state == NoteState.FAILED)

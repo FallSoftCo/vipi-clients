@@ -210,7 +210,12 @@ internal fun FriendConversationRow(
                         },
                     body = {
                         item.features.preview?.let {
-                            SnapshotCard(it, showThumbnail = !isMessageRequest)
+                            SnapshotCard(
+                                value = it,
+                                showThumbnail = !isMessageRequest,
+                                translation = if (isMessageRequest) null else translation,
+                                showingMeaning = gestures.meaning,
+                            )
                         }
                         val status = deliveryLabel(item.state, item.outgoing)
                         val accessible =

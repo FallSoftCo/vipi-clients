@@ -28,14 +28,33 @@ import AVFAudio
 /// Owns one decoded note and its temporary plaintext file only while that row is in use.
 @MainActor final class VoiceNotePlayer: NSObject, ObservableObject, @preconcurrency AVAudioPlayerDelegate {
     enum State { case idle, loading, playing, paused, finished, failed }
+    static let speedOptions: [Float] = [1.0, 0.75, 1.5]
     @Published private(set) var state = State.idle
     @Published private(set) var duration = 0.0
+    @Published private(set) var playbackRate: Float = 1.0
     private var savedPosition = 0.0
     private var player: AVAudioPlayer?
     private var file: URL?
     private var opening: Task<Void, Never>?
     private var ownsAudioSession = false
     var elapsed: Double { player?.currentTime ?? savedPosition }
+    var showsSpeedControl: Bool { state == .playing || state == .paused }
+
+    static func speedLabel(for rate: Float) -> String {
+        if abs(rate - 0.75) < 0.01 { return "0.75×" }
+        if abs(rate - 1.5) < 0.01 { return "1.5×" }
+        return "1×"
+    }
+
+    func cycleSpeed() {
+        let currentIndex = Self.speedOptions.firstIndex { abs($0 - playbackRate) < 0.01 } ?? 0
+        let nextRate = Self.speedOptions[(currentIndex + 1) % Self.speedOptions.count]
+        playbackRate = nextRate
+        if let player {
+            player.enableRate = true
+            player.rate = nextRate
+        }
+    }
 
     func toggle(load: @escaping @MainActor () async throws -> URL) {
         if state == .playing {
@@ -64,6 +83,9 @@ import AVFAudio
                 }
                 self.player = decoded
                 decoded.delegate = self
+                decoded.enableRate = true
+                decoded.rate = self.playbackRate
+                decoded.prepareToPlay()
                 self.duration = decoded.duration
                 decoded.currentTime = min(self.savedPosition, decoded.duration)
                 self.start()
@@ -80,6 +102,8 @@ import AVFAudio
             try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
             try session.setActive(true)
             ownsAudioSession = true
+            player.enableRate = true
+            player.rate = playbackRate
             guard player.play() else { throw MediaCryptography.Failure.invalidFile }
             state = .playing
         } catch { fail() }
@@ -119,6 +143,7 @@ import AVFAudio
         releaseFile()
         savedPosition = 0
         duration = 0
+        playbackRate = 1.0
         state = .idle
     }
     private func fail() {
@@ -170,14 +195,13 @@ struct InlineVoiceNote: View {
                         playButton
                         VStack(alignment: .leading, spacing: 5) {
                             track(elapsed: elapsed, duration: duration)
-                            position(elapsed: elapsed, duration: duration)
-                                .fixedSize(horizontal: true, vertical: true)
+                            footerRow(elapsed: elapsed, duration: duration, compact: false)
                         }
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         playButton
                         track(elapsed: elapsed, duration: duration)
-                        position(elapsed: elapsed, duration: duration)
+                        footerRow(elapsed: elapsed, duration: duration, compact: true)
                     }
                 }
             }
@@ -228,6 +252,54 @@ struct InlineVoiceNote: View {
             .progressViewStyle(.linear)
             .frame(minWidth: 0, maxWidth: .infinity)
             .accessibilityHidden(true)
+    }
+
+    private func footerRow(elapsed: Double, duration: Double, compact: Bool) -> some View {
+        Group {
+            if playback.showsSpeedControl {
+                ViewThatFits(in: .horizontal) {
+                    HStack(spacing: 6) {
+                        position(elapsed: elapsed, duration: duration)
+                            .fixedSize(horizontal: !compact, vertical: true)
+                        Spacer(minLength: 2)
+                        speedButton
+                    }
+                    VStack(alignment: .leading, spacing: 4) {
+                        position(elapsed: elapsed, duration: duration)
+                            .fixedSize(horizontal: false, vertical: true)
+                        speedButton
+                    }
+                }
+                .transition(reduceMotion ? .opacity : .scale(scale: 0.88).combined(with: .opacity))
+            } else {
+                position(elapsed: elapsed, duration: duration)
+                    .fixedSize(horizontal: !compact, vertical: true)
+            }
+        }
+        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: playback.showsSpeedControl)
+    }
+
+    private var speedButton: some View {
+        let label = VoiceNotePlayer.speedLabel(for: playback.playbackRate)
+        return Button {
+            playback.cycleSpeed()
+        } label: {
+            Text(verbatim: label)
+                .font(.caption2.weight(.semibold).monospacedDigit())
+                .foregroundStyle(VipiDesign.ink)
+                .contentTransition(.opacity)
+                .padding(.horizontal, 7)
+                .padding(.vertical, 3)
+                .background(VipiDesign.subdued, in: Capsule())
+                .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                .frame(minWidth: 36, minHeight: 28)
+                .contentShape(Rectangle())
+        }
+        .buttonStyle(VipiPressStyle())
+        .vipiAnimation(VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: playback.playbackRate)
+        .accessibilityLabel(Text("Playback speed"))
+        .accessibilityValue(Text(verbatim: label))
+        .accessibilityIdentifier("voice-note-speed-" + manifest.id)
     }
 
     private func position(elapsed: Double, duration: Double) -> some View {

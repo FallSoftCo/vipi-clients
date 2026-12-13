@@ -28,6 +28,8 @@ struct ImmersionBubble: View {
     var reading: ChatReadingState? = nil
     var identity: ImmersionRequestIdentity? = nil
     var incremental = false
+    var familiarWordIDs: Set<Int> = []
+    var readingsGraduated = false
     var transitionFace: ImmersionTextFace?
     @State private var localReading = ChatReadingState()
     @State private var frame = CGRect.zero
@@ -51,9 +53,15 @@ struct ImmersionBubble: View {
         (meaning == result.original ? [result.original, practice] : [result.original, meaning, practice])
             + (fullReading.map { [$0] } ?? [])
     }
+    private var showNativeFullMessage: Bool {
+        readingsGraduated ? !controls.nativeScript : controls.nativeScript
+    }
+    private func showsNativeScript(forWordID id: Int) -> Bool {
+        familiarWordIDs.contains(id) ? !controls.nativeScript : controls.nativeScript
+    }
     private var displayed: String {
         if controls.showingMeaning { return meaning }
-        return controls.nativeScript ? practice : (fullReading ?? practice)
+        return showNativeFullMessage ? practice : (fullReading ?? practice)
     }
     private func play(start: Bool) -> Bool {
         guard scenePhase == .active, let speech else { return false }
@@ -140,6 +148,7 @@ struct ImmersionBubble: View {
         view.reservedSentences = incremental ? [] : faces
         view.sentenceIdentity = String(describing: binding) + "|" + faces.joined(separator: "\u{0}")
         view.incremental = incremental
+        view.familiarWordIDs = familiarWordIDs
         if let word = playing {
             if incremental {
                 // Map the PCM marker through the exact practice speech spans
@@ -158,7 +167,7 @@ struct ImmersionBubble: View {
                     guard NSIntersectionRange(found, word.range).length > 0 else { continue }
                     let native = NSIntersectionRange(found, word.range)
                     let local = NSRange(location: native.location - found.location, length: native.length)
-                    let face = controls.nativeScript ? span.translated : span.displayedTarget
+                    let face = showsNativeScript(forWordID: span.id) ? span.translated : span.displayedTarget
                     view.playingWordRange = FullSentenceReadings.displayedRange(
                         local, text: span.translated, reading: face,
                         alignment: FullSentenceReadings.alignment(
@@ -179,7 +188,7 @@ struct ImmersionBubble: View {
         } else if let onToggleLanguage {
             view.onToggleLanguage = onToggleLanguage
         }
-        view.showingNativeScript = controls.nativeScript
+        view.showingNativeScript = incremental ? controls.nativeScript : showNativeFullMessage
         view.accessibilityMessageContext = accessibilityMessageContext
         view.originalForCopy = originalMessage ?? result.original
         view.onReport = onReport

@@ -295,3 +295,62 @@ private suspend fun ConversationTranslation.resolveRomanizedFullMessage(
         mode = ImmersionMode.FULL_MESSAGES,
     )
 }
+
+/**
+ * Lazily translates a link preview title through [translator] strictly when the local model
+ * direction is already ready (zero network downloads, zero error banners, and zero vocabulary
+ * mutation). Returns `null` when unavailable or unchanged so the original title stays at rest.
+ */
+internal suspend fun ConversationTranslation.translateLinkTitleIfReady(title: String): String? {
+    val clean = title.trim()
+    if (clean.isEmpty() || closed) return null
+    val cacheKey = "$mode|$source->$target|$clean"
+    synchronized(lock) {
+        if (closed) return null
+        linkTitleCache[cacheKey]?.let {
+            return it
+        }
+    }
+    return try {
+        val groups = classifyGroups(clean, forcedInput = null)
+        currentCoroutineContext().ensureActive()
+        if (groups.isEmpty()) return null
+        val single = groups.singleOrNull()
+        val fromLanguage =
+            if (single != null && single.inputScript != InputScript.ROMANIZED) {
+                single.language
+            } else {
+                source
+            }
+        if (fromLanguage == target) return null
+        if (!translator.isReady(fromLanguage, target)) return null
+        val translated =
+            modelExecution
+                .withLock {
+                    withTimeout(10_000L) {
+                        if (closed) return@withTimeout null
+                        translateForDirection(
+                            clean,
+                            fromLanguage,
+                            target,
+                            single?.mixedDistinctScripts == true,
+                        )
+                    }
+                }
+                ?.trim()
+                ?.takeIf { it.isNotEmpty() && it != clean } ?: return null
+        synchronized(lock) {
+            if (!closed) {
+                if (linkTitleCache.size >= 128) {
+                    linkTitleCache.remove(linkTitleCache.keys.first())
+                }
+                linkTitleCache[cacheKey] = translated
+            }
+        }
+        translated
+    } catch (cancelled: CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+}

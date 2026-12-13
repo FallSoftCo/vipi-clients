@@ -65,8 +65,11 @@ extension ChatSession {
         if handleOnly { search.removeFirst() }
         return contacts.values.filter { person in
             person.id != account && !blockedPeers.contains(person.id) && !isMessageRequest(person.id)
-                && (search.isEmpty || person.username.localizedStandardContains(search)
-                    || (!handleOnly && person.display_name.localizedStandardContains(search)))
+                && (search.isEmpty
+                    || (handleOnly
+                        ? BilingualSearchMatcher.matches(query: search, original: person.username, translated: nil)
+                        : BilingualSearchMatcher.matchesAcrossFields(
+                            query: search, fields: [person.username, person.display_name])))
         }.sorted {
             let order = $0.display_name.localizedStandardCompare($1.display_name)
             return order == .orderedSame ? $0.username < $1.username : order == .orderedAscending

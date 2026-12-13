@@ -153,6 +153,8 @@ struct ConversationImmersionText: View {
                     onToggleLanguage: immersion.pair.source != immersion.pair.target
                         ? { immersion.toggleInputLanguage(for: identity) } : nil,
                     onReport: onReport, reading: state.chatReading, identity: identity, incremental: value.words != nil,
+                    familiarWordIDs: immersion.familiarWordIDs(for: value),
+                    readingsGraduated: immersion.readingsGraduated(for: value),
                     transitionFace: .init(
                         scope: immersion.displayGeneration, message: id,
                         mode: ready == nil ? immersion.mode.next : immersion.mode))

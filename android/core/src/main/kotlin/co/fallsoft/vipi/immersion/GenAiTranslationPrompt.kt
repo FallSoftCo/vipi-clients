@@ -17,6 +17,8 @@ object GenAiTranslationPrompt {
     const val MAX_INPUT_CHARS = 1_200
     const val MAX_WORD_CHARS = 64
     const val WORD_MAX_OUTPUT_TOKENS = 24
+    const val MAX_SHORT_UTTERANCE_WORDS = 2
+    const val MAX_SHORT_NO_SPACE_LETTERS = 4
 
     /**
      * Explicit verified allowlist of high-resource languages supported reliably by on-device Gemini
@@ -27,6 +29,7 @@ object GenAiTranslationPrompt {
 
     private val LEAKED_TAG_REGEX = Regex("</?\\s*(?:msg|word)\\b", RegexOption.IGNORE_CASE)
     private val CONTROL_CHARS_REGEX = Regex("[\\p{Cc}\\r\\n]+")
+    private val LETTER_WORD_REGEX = Regex("[\\p{L}\\p{M}]+(?:['’\\-][\\p{L}\\p{M}]+)*")
 
     private val UNCONDITIONAL_CHATTER_PREFIX =
         Regex(
@@ -37,7 +40,22 @@ object GenAiTranslationPrompt {
                 "as an ai\\b|" +
                 "i(?:'m| am)\\s+(?:sorry|unable),?\\s+(?:but\\s+)?i\\s+can(?:'t|not)\\s+" +
                 "(?:translate|fulfill|comply|assist)|" +
-                "i\\s+can(?:'t|not)\\s+(?:translate|fulfill|comply|assist)\\b)",
+                "i\\s+can(?:'t|not)\\s+(?:translate|fulfill|comply|assist)\\b|" +
+                "aqu[ií]\\s+(?:tienes|est[aá])\\s+(?:la\\s+)?traducci[oó]n\\b|" +
+                "(?:la\\s+)?traducci[oó]n(?:\\s+al\\s+\\p{L}+)?\\s*:|" +
+                "¡?claro[,!]\\s+(?:aqu[ií]\\s+(?:tienes|est[aá])|te\\s+(?:la\\s+)?traduzco|con\\s+gusto)|" +
+                "(?:lo\\s+siento|perd[oó]n)[,!]\\s+no\\s+puedo\\s+(?:traducir|cumplir|ayudar)|" +
+                "como\\s+(?:modelo|ia|inteligencia\\s+artificial)\\b|" +
+                "voici\\s+(?:la\\s+)?traduction\\b|" +
+                "(?:la\\s+)?traduction(?:\\s+en\\s+\\p{L}+)?\\s*:|" +
+                "bien\\s+s[uû]r[,!]\\s+(?:voici|avec\\s+plaisir|je\\s+vais\\s+traduire)|" +
+                "d[ée]sol[ée][,!]\\s+je\\s+ne\\s+peux\\s+pas\\s+(?:traduire|r[ée]pondre|aider)|" +
+                "en\\s+tant\\s+qu['’](?:ia|intelligence\\s+artificielle|mod[eè]le)\\b|" +
+                "hier\\s+ist\\s+(?:die\\s+)?[üu]bersetzung\\b|" +
+                "(?:die\\s+)?[üu]bersetzung(?:\\s+(?:ins|auf)\\s+\\p{L}+)?\\s*:|" +
+                "gerne[,!]\\s+(?:hier\\s+ist|ich\\s+[üu]bersetze)|" +
+                "es\\s+tut\\s+mir\\s+leid[,!]\\s+ich\\s+kann\\s+(?:das\\s+)?nicht\\s+[üu]bersetzen|" +
+                "als\\s+ki(?:-modell)?\\b)",
             RegexOption.IGNORE_CASE,
         )
 
@@ -51,6 +69,20 @@ object GenAiTranslationPrompt {
             RegexOption.IGNORE_CASE,
         )
 
+    private val LOCALIZED_CHATTER_PREFIX =
+        Regex(
+            "^(?:¡\\s*claro\\s*[!:,]*|claro\\s*[!:]+|por\\s+supuesto\\s*[!:]+|" +
+                "bien\\s+s[uû]r\\s*[!:,]*|gerne\\s*[!:,]*|nat[üu]rlich\\s*[!:]+)\\s+",
+            RegexOption.IGNORE_CASE,
+        )
+
+    private val SOURCE_AFFIRMATIVE_PREFIX =
+        Regex(
+            "^(?:sure|certainly|of\\s+course|gladly|happy\\s+to|yes|yeah|ok(?:ay)?|" +
+                "¡?claro|por\\s+supuesto|bien\\s+s[uû]r|oui|volontiers|gerne|klar|nat[üu]rlich|ja)\\b",
+            RegexOption.IGNORE_CASE,
+        )
+
     private val TRAILING_NOTE_REGEX =
         Regex(
             "(?:\\r?\\n)+\\s*(?:note|explanation|translation note)\\s*:",
@@ -61,6 +93,8 @@ object GenAiTranslationPrompt {
         Regex(
             "^(?:here(?:'s| is)\\s+|translation\\s*:|translated\\s*:|" +
                 "sure[,!:]\\s+|certainly[,!:]\\s+|of course[,!:]\\s+|" +
+                "¡?claro\\s*[!:,]*\\s+|bien\\s+s[uû]r\\s*[!:,]*\\s+|gerne\\s*[!:,]*\\s+|" +
+                "traducci[oó]n\\s*:|traduction\\s*:|[üu]bersetzung\\s*:|" +
                 "the\\s+word\\b|means?\\s+(?:in|is|to|that|the|a)\\b|" +
                 "in\\s+[a-z]+\\s*:)",
             RegexOption.IGNORE_CASE,
@@ -157,13 +191,45 @@ object GenAiTranslationPrompt {
     fun recommendedMaxOutputTokens(maskedText: String): Int =
         (maskedText.length * 2 + 64).coerceIn(64, 512)
 
+    fun isShortUtterance(textWithoutPlaceholders: String): Boolean {
+        val trimmed = textWithoutPlaceholders.trim()
+        if (trimmed.isEmpty()) return true
+        val words = LETTER_WORD_REGEX.findAll(trimmed).map { it.value }.toList()
+        if (words.isEmpty()) return true
+        val noSpaceLetters = countNoSpaceScriptLetters(trimmed)
+        if (noSpaceLetters > MAX_SHORT_NO_SPACE_LETTERS) return false
+        return words.size <= MAX_SHORT_UTTERANCE_WORDS
+    }
+
     fun isEligibleInput(text: String, sourceLanguage: String, targetLanguage: String): Boolean {
         val src = canonicalLanguageTag(sourceLanguage)
         val dst = canonicalLanguageTag(targetLanguage)
         if (src == dst || text.isBlank() || text.length > MAX_INPUT_CHARS) return false
         val masked = maskTechnicalLiterals(text)
         val withoutPlaceholders = stripPlaceholders(masked.masked, masked.placeholders)
-        return MessageSegmentation.containsAnyLetter(withoutPlaceholders)
+        if (!MessageSegmentation.containsAnyLetter(withoutPlaceholders)) return false
+        return !isShortUtterance(withoutPlaceholders)
+    }
+
+    private fun countNoSpaceScriptLetters(text: String): Int {
+        var count = 0
+        var offset = 0
+        while (offset < text.length) {
+            val cp = text.codePointAt(offset)
+            offset += Character.charCount(cp)
+            if (!Character.isLetter(cp)) continue
+            when (Character.UnicodeScript.of(cp)) {
+                Character.UnicodeScript.HAN,
+                Character.UnicodeScript.HIRAGANA,
+                Character.UnicodeScript.KATAKANA,
+                Character.UnicodeScript.THAI,
+                Character.UnicodeScript.LAO,
+                Character.UnicodeScript.KHMER,
+                Character.UnicodeScript.MYANMAR -> count++
+                else -> Unit
+            }
+        }
+        return count
     }
 
     fun sanitizeWordForPrompt(word: String): String? {
@@ -198,9 +264,9 @@ object GenAiTranslationPrompt {
         val srcName = displayLanguageName(sourceLanguage)
         val dstName = displayLanguageName(targetLanguage)
         return buildString {
-            append("Translate the message inside <msg> tags from ")
+            append("Translate the casual message between friends inside <msg> tags from ")
             append(srcName)
-            append(" to ")
+            append(" to natural, conversational ")
             append(dstName)
             append(".\n")
             append(
@@ -279,6 +345,13 @@ object GenAiTranslationPrompt {
             return null
         }
         if (dstCode != "en" && NON_ENGLISH_CHATTER_PREFIX.containsMatchIn(cleaned)) return null
+        if (
+            dstCode != "en" &&
+                LOCALIZED_CHATTER_PREFIX.containsMatchIn(cleaned) &&
+                !SOURCE_AFFIRMATIVE_PREFIX.containsMatchIn(originalText.trim())
+        ) {
+            return null
+        }
         if (
             TRAILING_NOTE_REGEX.containsMatchIn(cleaned) &&
                 !TRAILING_NOTE_REGEX.containsMatchIn(originalText)

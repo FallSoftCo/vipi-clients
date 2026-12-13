@@ -245,7 +245,8 @@ extension ConversationImmersion {
                             key: IncrementalWords.normalized($0.nativeForm, language: input),
                             preferred: true)
                     },
-                    messageID: identity.messageID)
+                    messageID: identity.messageID,
+                    spacedBoosts: spacedCandidateBoosts(source: input, target: pair.target))
                 for candidate in ordered {
                     let remaining = ContinuousClock.now.duration(to: deadline)
                     guard remaining > .zero else { throw ProviderError.timedOut }
@@ -303,7 +304,7 @@ extension ConversationImmersion {
         let value = compose(words, input: input, identity: identity)
         let plan = MessagePlan(originalSHA256: originalHash(identity), input: input, spans: spans)
         guard valid() else { return nil }
-        try commit(value, plan: plan, introduced: introduced, identity: identity)
+        try commit(value, plan: plan, introduced: introduced, identity: identity, recordExposure: allowNew)
         guard valid() else { return nil }
         remember(value, for: identity)
         readingRevision += 1

@@ -52,9 +52,11 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.immersion.AmbientChromeLocale
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.media.AttachmentManifest
@@ -384,7 +386,19 @@ internal fun FriendConversationComposer(
                         onRejectedTextChange = { onRejectedDraftEditChange(true) },
                         onBeforeSpeak = onBeforeSpeak,
                         enabled = loaded,
-                        placeholder = { Text(stringResource(R.string.message_hint)) },
+                        placeholder = {
+                            val fallbackHint = stringResource(R.string.message_hint)
+                            val composerHint =
+                                remember(target, translation?.mode, fallbackHint) {
+                                    AmbientChromeLocale.resolveComposerPlaceholder(
+                                        targetLanguage = target,
+                                        isDeepMode =
+                                            translation?.mode == ImmersionMode.FULL_MESSAGES,
+                                        fallback = fallbackHint,
+                                    )
+                                }
+                            Text(composerHint)
+                        },
                         textStyle =
                             MaterialTheme.typography.bodyLarge.copy(
                                 textDirection = TextDirection.Content

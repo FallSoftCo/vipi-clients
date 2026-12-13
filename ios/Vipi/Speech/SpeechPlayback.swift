@@ -15,6 +15,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     private var pair: (any PreparedSpeechPair)?
     private let pairFactory: (String, String, URL) throws -> any PreparedSpeechPair
     private let autoDownloadNeuralVoice: Bool
+    private var clock: @MainActor () -> TimeInterval
     private var autoDownloadTask: Task<Void, Never>?
     private var autoDownloadRequestedLanguages: Set<String> = []
     init(
@@ -24,12 +25,37 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         }
     ) {
         self.autoDownloadNeuralVoice = autoDownloadNeuralVoice
+        self.clock = { ProcessInfo.processInfo.systemUptime }
         self.pairFactory = pairFactory
         super.init()
     }
+
+    convenience init(
+        autoDownloadNeuralVoice: Bool = false,
+        clock: @escaping @MainActor () -> TimeInterval,
+        pairFactory: @escaping (String, String, URL) throws -> any PreparedSpeechPair = {
+            try LocalSpeechPair(source: $0, target: $1, root: $2)
+        }
+    ) {
+        self.init(autoDownloadNeuralVoice: autoDownloadNeuralVoice, pairFactory: pairFactory)
+        self.clock = clock
+    }
     private var player: AVAudioPlayerNode?
+    private var timePitch: AVAudioUnitTimePitch?
     private var engine: AVAudioEngine?
     private var engineFormat: AVAudioFormat?
+    private var cadencePolicy = SpeechCadencePolicy()
+    private(set) var activeRate: Double = SpeechCadencePolicy.normalRate
+    var activeTimePitchRate: Float? { timePitch?.rate }
+    var activeTimePitchCents: Float? { timePitch?.pitch }
+    static func utteranceRate(for cadenceRate: Double) -> Float {
+        SpeechCadencePolicy.utteranceRate(
+            for: cadenceRate,
+            defaultRate: AVSpeechUtteranceDefaultSpeechRate,
+            minRate: AVSpeechUtteranceMinimumSpeechRate,
+            maxRate: AVSpeechUtteranceMaximumSpeechRate
+        )
+    }
     private var scheduled: Set<UUID> = []
     private var schedulingFinished = false
     private(set) var outputUnderruns = 0
@@ -104,6 +130,9 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     private(set) var playbackSerial: UInt64 = 0
     private(set) var lastCompletion: Completion?
     private func completed(_ message: String, succeeded: Bool) {
+        if succeeded {
+            cadencePolicy.refreshWindow(for: message, at: clock())
+        }
         lastCompletion = .init(serial: playbackSerial, message: message, succeeded: succeeded)
         stop()
     }
@@ -156,6 +185,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                             guard let self else { return }
                             if name == AVAudioSession.mediaServicesWereResetNotification {
                                 self.player = nil
+                                self.timePitch = nil
                                 self.engine = nil
                                 self.engineFormat = nil
                             }
@@ -267,28 +297,47 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         pauseBetweenSpans: Bool = false, face: ImmersionTextFace? = nil, wordID: Int? = nil
     ) {
         if activeMessage == message { stop() }
-        toggle(message: message, spans: spans, pauseBetweenSpans: pauseBetweenSpans, face: face, wordID: wordID)
-        if activeMessage == message { autoplayOwned = autoplay }
+        beginPlayback(
+            message: message, spans: spans, autoplay: autoplay,
+            pauseBetweenSpans: pauseBetweenSpans, face: face, wordID: wordID)
     }
 
     func toggle(
         message: String, spans: [(text: String, language: String)], pauseBetweenSpans: Bool = false,
         face: ImmersionTextFace? = nil, wordID: Int? = nil
     ) {
-        guard ready, let pair else { return }
         if activeMessage == message {
             stop()
             return
         }
+        beginPlayback(
+            message: message, spans: spans, autoplay: false,
+            pauseBetweenSpans: pauseBetweenSpans, face: face, wordID: wordID)
+    }
+
+    private func beginPlayback(
+        message: String, spans: [(text: String, language: String)], autoplay: Bool,
+        pauseBetweenSpans: Bool, face: ImmersionTextFace?, wordID: Int?
+    ) {
+        guard ready, let pair else { return }
         LiveImmersionQualification.recordSpeech(message, spans: spans)
         let previous = rendering
         let priorPrewarm = prewarmTask
         stop()
+        let selectedRate: Double
+        if autoplay {
+            cadencePolicy.reset()
+            selectedRate = SpeechCadencePolicy.normalRate
+        } else {
+            selectedRate = cadencePolicy.nextRate(for: message, at: clock())
+        }
         let request = epoch
         playbackSerial &+= 1
         activeMessage = message
         activeFace = face
         activePracticeWordID = wordID
+        activeRate = selectedRate
+        autoplayOwned = autoplay
         state = .rendering
         error = nil
         rendering = Task { [weak self] in
@@ -350,18 +399,27 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                         try session.setActive(true)
                         Self.sessionOwner = self
                     }
-                    if self.engine == nil || self.player == nil || self.engineFormat != format {
+                    if self.engine == nil || self.player == nil || self.timePitch == nil || self.engineFormat != format
+                    {
                         self.player?.stop()
                         self.engine?.stop()
                         let engine = AVAudioEngine()
                         let node = AVAudioPlayerNode()
+                        let pitchUnit = AVAudioUnitTimePitch()
+                        pitchUnit.pitch = 0
+                        pitchUnit.rate = Float(selectedRate)
                         engine.attach(node)
-                        engine.connect(node, to: engine.mainMixerNode, format: format)
+                        engine.attach(pitchUnit)
+                        engine.connect(node, to: pitchUnit, format: format)
+                        engine.connect(pitchUnit, to: engine.mainMixerNode, format: format)
                         self.engine = engine
                         self.player = node
+                        self.timePitch = pitchUnit
                         self.engineFormat = format
                         engine.prepare()
                     }
+                    self.timePitch?.pitch = 0
+                    self.timePitch?.rate = Float(selectedRate)
                     if let engine = self.engine, !engine.isRunning {
                         try engine.start()
                     }
@@ -461,6 +519,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         // Keep the task reference until the next request has awaited its cleanup.
         player?.stop()
         player?.reset()
+        timePitch?.reset()
         engine?.pause()
         scheduled.removeAll()
         if Self.sessionOwner === self {
@@ -470,14 +529,17 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         activeMessage = nil
         activeFace = nil
         activePracticeWordID = nil
+        activeRate = SpeechCadencePolicy.normalRate
         autoplayOwned = false
         if ready { state = .ready }
     }
     func close() {
         stop()
+        cadencePolicy.reset()
         player?.stop()
         engine?.stop()
         player = nil
+        timePitch = nil
         engine = nil
         engineFormat = nil
         preparationID = UUID()

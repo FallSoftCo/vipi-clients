@@ -38,6 +38,7 @@ internal class TimedSpeech(
     private val language: String,
     projection: SpeechProjection?,
     private val fullUtterance: Boolean = false,
+    private val speechRate: Float = SpeechCadencePolicy.NORMAL_RATE,
     private val onFirstRender: (RenderedSpeech) -> Unit = {},
     private val projectionProvider: (suspend () -> SpeechProjection?)? = projection?.let { { it } },
 ) {
@@ -55,7 +56,7 @@ internal class TimedSpeech(
     }
 
     private suspend fun render(text: String): PcmWave {
-        val rendered = pair.renderWave(listOf(SpeechSpan(text, language)))
+        val rendered = pair.renderWave(listOf(SpeechSpan(text, language)), speechRate)
         if (first) {
             first = false
             onFirstRender(rendered.speech)

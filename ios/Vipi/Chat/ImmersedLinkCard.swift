@@ -1,0 +1,234 @@
+import CryptoKit
+import Foundation
+import SwiftUI
+import VipiCore
+
+extension ConversationImmersion {
+    private var linkTitleCachePolicy: String {
+        nativeTranslation == nil ? "link-title-1:n" : "link-title-1:c"
+    }
+
+    private func linkTitleDurableKey(_ identity: ImmersionRequestIdentity) -> String {
+        MessageTranslationCache.key(
+            policy: linkTitleCachePolicy,
+            messageID: identity.messageID,
+            source: identity.source,
+            target: identity.target,
+            inputLanguage: identity.inputLanguage,
+            text: identity.text
+        )
+    }
+
+    private func savedLinkTitle(_ identity: ImmersionRequestIdentity) -> FullMessageTranslation? {
+        guard let vault = cacheVault,
+            let bytes = try? vault.transaction({
+                try vault.get("full-message-translation", linkTitleDurableKey(identity))
+            }),
+            let saved = try? JSONDecoder().decode(MessageTranslationCache.Record.self, from: bytes),
+            saved.policy == linkTitleCachePolicy,
+            saved.messageID.utf8.elementsEqual(identity.messageID.utf8),
+            saved.source == identity.source,
+            saved.target == identity.target,
+            saved.value.original.utf8.elementsEqual(identity.text.utf8),
+            saved.value.practiceLanguage == identity.target,
+            saved.value.meaningLanguage == identity.source,
+            !saved.value.practiceText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+            bytes.count <= FullMessageBudget.recordBytes
+        else { return nil }
+        return saved.value
+    }
+
+    private func saveLinkTitle(_ value: FullMessageTranslation, identity: ImmersionRequestIdentity) {
+        guard let vault = cacheVault,
+            let bytes = try? JSONEncoder().encode(
+                MessageTranslationCache.Record(
+                    policy: linkTitleCachePolicy,
+                    messageID: identity.messageID,
+                    source: identity.source,
+                    target: identity.target,
+                    value: value
+                )
+            ),
+            bytes.count <= FullMessageBudget.recordBytes
+        else { return }
+        try? vault.transaction {
+            try vault.put("full-message-translation", linkTitleDurableKey(identity), bytes)
+        }
+    }
+
+    private func rememberLinkTitle(_ value: FullMessageTranslation, for identity: ImmersionRequestIdentity) {
+        if linkTitles[identity] == nil, linkTitles.count >= memoryCacheLimit, let oldest = linkTitles.keys.first {
+            linkTitles.removeValue(forKey: oldest)
+        }
+        linkTitles[identity] = value
+    }
+
+    func cachedLinkTitle(messageID: String, title: String) -> FullMessageTranslation? {
+        guard !closed else { return nil }
+        let key = identity(messageID: messageID, text: title)
+        if let resident = linkTitles[key] { return resident }
+        if let stored = savedLinkTitle(key) {
+            rememberLinkTitle(stored, for: key)
+            return stored
+        }
+        return nil
+    }
+
+    /// Lazily translates a link preview title strictly via offline local packs without queueing downloads.
+    @discardableResult
+    func prepareLinkTitle(messageID: String, title: String) async -> FullMessageTranslation? {
+        let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !closed, !trimmed.isEmpty, pair.valid, title.utf8.count <= FullMessageBudget.sourceBytes else {
+            return nil
+        }
+        let active = epoch
+        let key = identity(messageID: messageID, text: title)
+        if let existing = cachedLinkTitle(messageID: messageID, title: title) {
+            if !hasCurrentReadingState(existing) {
+                let refreshed = await refreshReading(existing, for: key)
+                guard !closed, active == epoch, !Task.isCancelled else { return nil }
+                saveLinkTitle(refreshed, identity: key)
+                rememberLinkTitle(refreshed, for: key)
+                return refreshed
+            }
+            return existing
+        }
+
+        let groups = await classifiedGroups(in: title, forcedInput: nil)
+        guard !closed, active == epoch, !Task.isCancelled else { return nil }
+        let input: String = {
+            if groups.count == 1, let single = groups.first {
+                return LocalLanguageCatalog.codes.contains(single.language) ? single.language : pair.source
+            }
+            return pair.source
+        }()
+
+        if input == pair.target {
+            let meaning = await resolveReverseMeaning(
+                title, active: active, timeout: min(fullTranslationTimeout, .seconds(6)), priority: false
+            ) { !closed && active == epoch && !Task.isCancelled }
+            guard !closed, active == epoch, !Task.isCancelled else { return nil }
+            let base = FullMessageTranslation(
+                original: title,
+                practiceText: title,
+                meaningText: meaning,
+                inputLanguage: input,
+                practiceLanguage: pair.target,
+                meaningLanguage: pair.source
+            )
+            let value = await refreshReading(base, for: key)
+            guard !closed, active == epoch, !Task.isCancelled else { return nil }
+            saveLinkTitle(value, identity: key)
+            rememberLinkTitle(value, for: key)
+            return value
+        }
+
+        let direction = TranslationPair(source: input, target: pair.target)
+        guard direction.valid, await modelStatus(direction) == .installed else { return nil }
+        guard !closed, active == epoch, !Task.isCancelled else { return nil }
+        do {
+            let actual = try await enqueue(
+                title,
+                pair: direction,
+                epoch: active,
+                timeout: min(fullTranslationTimeout, .seconds(6)),
+                priority: false
+            ).trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !closed, active == epoch, !Task.isCancelled,
+                !actual.isEmpty, actual.utf8.count <= FullMessageBudget.recordBytes
+            else { return nil }
+            let base = FullMessageTranslation(
+                original: title,
+                practiceText: actual,
+                meaningText: title,
+                inputLanguage: input,
+                practiceLanguage: pair.target,
+                meaningLanguage: pair.source
+            )
+            let value = await refreshReading(base, for: key)
+            guard !closed, active == epoch, !Task.isCancelled else { return nil }
+            saveLinkTitle(value, identity: key)
+            rememberLinkTitle(value, for: key)
+            return value
+        } catch {
+            return nil
+        }
+    }
+}
+
+/// Link preview card displaying the lazily immersed title at rest and revealing
+/// the original title cleanly during hold-to-reveal (`showingMeaning == true`).
+struct ImmersedLinkCard: View {
+    let preview: ChatFeatures.Preview
+    let messageID: String
+    let immersion: ConversationImmersion
+    let reading: ChatReadingState
+    var showThumbnail = true
+    @State private var translated: FullMessageTranslation?
+
+    private var currentValue: FullMessageTranslation? {
+        immersion.cachedLinkTitle(messageID: messageID, title: preview.title) ?? translated
+    }
+
+    private var displayedTitle: String {
+        guard !preview.title.isEmpty else { return "" }
+        guard let value = currentValue else { return preview.title }
+        if reading.showingMeaning {
+            return value.meaningText
+        }
+        let graduated = immersion.readingsGraduated(for: value)
+        let useNative = graduated ? !reading.nativeScript : reading.nativeScript
+        if useNative {
+            return value.practiceText
+        }
+        return immersion.reading(for: value) ?? value.practiceText
+    }
+
+    private struct LinkTaskKey: Equatable {
+        let messageID: String
+        let title: String
+        let pair: TranslationPair
+        let epoch: UUID
+        let availability: LocalLanguageAvailability
+    }
+
+    var body: some View {
+        let renderedPreview = ChatFeatures.Preview(
+            url: preview.url,
+            title: displayedTitle,
+            thumbnail_jpeg: preview.thumbnail_jpeg
+        )
+        EmbeddedLinkCard(preview: renderedPreview, showThumbnail: showThumbnail)
+            .contentTransition(.opacity)
+            .vipiAnimation(VipiMotion.inkCrossfade, reduced: VipiMotion.reducedFade, value: displayedTitle)
+            .task(
+                id: LinkTaskKey(
+                    messageID: messageID,
+                    title: preview.title,
+                    pair: immersion.pair,
+                    epoch: immersion.epoch,
+                    availability: immersion.availability
+                )
+            ) {
+                translated = await immersion.prepareLinkTitle(messageID: messageID, title: preview.title)
+            }
+    }
+}
+
+extension FriendConversationView {
+    @ViewBuilder func linkDecoration(_ item: ChatItem) -> some View {
+        if let preview = item.features?.link_preview, let url = URL(string: preview.url) {
+            Group {
+                if isMessageRequest {
+                    EmbeddedLinkCard(preview: preview, showThumbnail: false)
+                } else {
+                    Link(destination: url) {
+                        ImmersedLinkCard(
+                            preview: preview, messageID: item.id.uuidString, immersion: immersion,
+                            reading: state.chatReading)
+                    }.buttonStyle(.plain)
+                }
+            }.padding(.horizontal, 6).padding(.top, 6)
+        }
+    }
+}

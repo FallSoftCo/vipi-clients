@@ -46,6 +46,15 @@ public enum TimelineDayGrouping: Sendable {
         return formatter
     }
 
+    public static func effectiveLocale(
+        targetLanguage: String?,
+        showingMeaning: Bool,
+        fallback: Locale = .current
+    ) -> Locale {
+        guard !showingMeaning else { return fallback }
+        return AmbientChromeLocale.locale(for: targetLanguage, fallback: fallback)
+    }
+
     public static func dayLabel(
         for date: Date,
         locale: Locale = .current,
@@ -53,5 +62,21 @@ public enum TimelineDayGrouping: Sendable {
         timeZone: TimeZone? = nil
     ) -> String {
         makeDayFormatter(locale: locale, calendar: calendar, timeZone: timeZone).string(from: date)
+    }
+
+    public static func dayLabel(
+        for date: Date,
+        targetLanguage: String?,
+        showingMeaning: Bool,
+        fallbackLocale: Locale = .current,
+        calendar: Calendar = .current,
+        timeZone: TimeZone? = nil
+    ) -> String {
+        let activeLocale = effectiveLocale(
+            targetLanguage: targetLanguage,
+            showingMeaning: showingMeaning,
+            fallback: fallbackLocale
+        )
+        return dayLabel(for: date, locale: activeLocale, calendar: calendar, timeZone: timeZone)
     }
 }

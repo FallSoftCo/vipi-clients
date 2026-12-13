@@ -55,6 +55,8 @@ import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiPalette
 import kotlin.math.abs
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun FullMessageBubble(
@@ -271,22 +273,87 @@ internal fun FullMessageBubble(
             )
         val shownMeaning = if (animateMeaning) meaningDepth >= 0.5f else showingMeaning
         val shownScript = if (animateScript) scriptDepth >= 0.5f else showingScript
+        val vocabRevision = EncounteredVocabStore.revision
+        var encounterCounts by
+            remember(translation, face, vocabRevision) {
+                mutableStateOf<Map<Pair<String, String>, Int>>(emptyMap())
+            }
+        LaunchedEffect(translation, face, vocabRevision) {
+            val words = face?.words.orEmpty()
+            encounterCounts =
+                if (face == null || words.isEmpty()) emptyMap()
+                else {
+                    val keys = words.flatMap { w ->
+                        listOf(
+                            face.practiceLanguage to
+                                IncrementalWords.normalized(w.target, face.practiceLanguage),
+                            face.inputLanguage to
+                                (w.vocabularyKey
+                                    ?: IncrementalWords.normalized(
+                                        w.source,
+                                        face.inputLanguage,
+                                    )),
+                        )
+                    }
+                    withContext(Dispatchers.IO) { translation.vocabulary.encounterCounts(keys) }
+                }
+        }
+        fun encounterCountFor(word: WordReplacement): Int {
+            val f = face ?: return 0
+            val targetCount =
+                encounterCounts[
+                    f.practiceLanguage to
+                        IncrementalWords.normalized(word.target, f.practiceLanguage)] ?: 0
+            val sourceKey =
+                word.vocabularyKey ?: IncrementalWords.normalized(word.source, f.inputLanguage)
+            val sourceCount = encounterCounts[f.inputLanguage to sourceKey] ?: 0
+            return maxOf(targetCount, sourceCount)
+        }
+        val faceWords = face?.words
+        val restingWords =
+            remember(face, faceWords, encounterCounts) {
+                faceWords?.map { w ->
+                    if (SpacedExposureScorer.shouldShowAutomaticReading(encounterCountFor(w))) w
+                    else w.copy(reading = null)
+                }
+            }
+        val restingHasReading =
+            restingWords?.any { it.reading != null && it.reading != it.target } == true
+        val restingPracticeText =
+            remember(face, restingWords, restingHasReading) {
+                if (face == null || restingWords == null) {
+                    face?.practiceReading ?: face?.practiceText
+                } else if (restingHasReading) {
+                    WordReplacement.compose(face.original, restingWords, reading = true)
+                } else {
+                    face.practiceText
+                }
+            }
+        val allWordsGraduated =
+            faceWords?.isNotEmpty() == true &&
+                faceWords.all { SpacedExposureScorer.isFamiliarityGraduated(encounterCountFor(it)) }
         val displayed =
             when {
                 face == null -> text
                 previewOriginal -> text
                 shownMeaning -> face.meaningText
-                shownScript -> face.practiceText
-                else -> face.practiceReading ?: face.practiceText
+                shownScript ->
+                    if (allWordsGraduated && alternateReading) {
+                        face.practiceReading
+                    } else {
+                        face.practiceText
+                    }
+                else -> restingPracticeText ?: face.practiceText
             }
         val faces =
-            remember(face, travelling, shallow, deep) {
+            remember(face, travelling, shallow, deep, restingPracticeText) {
                 // Grow before swapping in a longer paragraph; shrink once a shorter
                 // face is readable. Use actual script and reading metrics in both.
                 val candidates =
                     if (travelling) listOfNotNull(shallow, deep) else listOfNotNull(face)
-                candidates
-                    .flatMap { listOfNotNull(it.practiceText, it.meaningText, it.practiceReading) }
+                (candidates.flatMap {
+                        listOfNotNull(it.practiceText, it.meaningText, it.practiceReading)
+                    } + listOfNotNull(restingPracticeText))
                     .distinct()
                     .ifEmpty { listOf(text) }
             }
@@ -327,23 +394,34 @@ internal fun FullMessageBubble(
                 }
                 view.script = if (alternateReading) ({ gestures.toggleScript() }) else null
                 view.switchLanguage = if (!alternateReading) switchLanguage else null
-                val highlights =
-                    if (shownMeaning) emptyList()
-                    else
-                        face
-                            ?.words
-                            ?.let {
-                                WordReplacement.ranges(
-                                    it,
-                                    reading = !shownScript && face.practiceReading != null,
-                                )
-                            }
-                            .orEmpty()
+                val activeWords =
+                    when {
+                        shownMeaning || faceWords == null -> emptyList()
+                        shownScript && allWordsGraduated -> faceWords
+                        shownScript -> faceWords.map { it.copy(reading = null) }
+                        else -> restingWords.orEmpty()
+                    }
+                val activeUsesReading = activeWords.any {
+                    it.reading != null && it.reading != it.target
+                }
+                val highlights = WordReplacement.ranges(activeWords, reading = activeUsesReading)
+                val highlightColors = activeWords.map { word ->
+                    val alpha = SpacedExposureScorer.highlightAlpha(encounterCountFor(word))
+                    if (alpha < 1f) {
+                        palette.practiceFill
+                            .copy(alpha = palette.practiceFill.alpha * alpha)
+                            .toArgb() to ink
+                    } else {
+                        wordColor to wordInk
+                    }
+                }
                 val word =
                     if (!shownMeaning && speech.activeMessage == id && audio.speakingFace == face)
                         speech.playingWord
                     else null
-                val spoken = if (shownScript || !alternateReading) word?.script else word?.reading
+                val spoken =
+                    if (displayed == face?.practiceText || !alternateReading) word?.script
+                    else word?.reading
                 view.bind(
                     displayed,
                     text,
@@ -356,6 +434,7 @@ internal fun FullMessageBubble(
                     activityColor.toArgb(),
                     spokenInk,
                     wordInk,
+                    highlightColors,
                 )
             },
         )

@@ -119,6 +119,17 @@ struct ResolvedPhotoTag: Equatable, Sendable {
                     guard !Task.isCancelled else { break }
                     if let (tagID, resolved) = await task.value {
                         self.resolvedByID[tagID] = resolved
+                        if let vault, resolved.speakLanguage == self.targetLanguage, !resolved.targetText.isEmpty {
+                            SpacedExposureStore.recordPhotoEncounter(
+                                vault: vault,
+                                targetLanguage: resolved.speakLanguage,
+                                targetText: resolved.targetText,
+                                knownLanguage: self.knownLanguage,
+                                knownText: resolved.knownText,
+                                attachmentID: id
+                            )
+                            self.parentImmersion.reloadEncounteredVocab()
+                        }
                     }
                 }
             } onCancel: {

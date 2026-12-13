@@ -59,11 +59,13 @@ import co.fallsoft.vipi.chat.reactionCornerAffordance
 import co.fallsoft.vipi.chat.rememberLiveComposerLensController
 import co.fallsoft.vipi.chat.resolvedComposeLineHeight
 import co.fallsoft.vipi.chat.topOuterReactionBadge
+import co.fallsoft.vipi.immersion.AmbientChromeLocale
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
 import co.fallsoft.vipi.immersion.FullMessageBubble
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.immersion.registerBubblePlayback
 import co.fallsoft.vipi.notifications.ConversationNotificationPromptCard
@@ -298,7 +300,13 @@ internal fun GroupMessageRow(
                             }
                         },
                     body = {
-                        message.features.preview?.let { SnapshotCard(it) }
+                        message.features.preview?.let {
+                            SnapshotCard(
+                                value = it,
+                                translation = translation,
+                                showingMeaning = gestures.meaning,
+                            )
+                        }
                         FullMessageBubble(
                             message.text,
                             message.renderID,
@@ -482,7 +490,18 @@ internal fun GroupConversationComposer(
                             .testTag("message-input"),
                     conversationKey = groupID,
                     onBeforeSpeak = onBeforeSpeak,
-                    placeholder = { Text(stringResource(R.string.group_field_message)) },
+                    placeholder = {
+                        val fallbackHint = stringResource(R.string.group_field_message)
+                        val composerHint =
+                            remember(target, translation.mode, fallbackHint) {
+                                AmbientChromeLocale.resolveComposerPlaceholder(
+                                    targetLanguage = target,
+                                    isDeepMode = translation.mode == ImmersionMode.FULL_MESSAGES,
+                                    fallback = fallbackHint,
+                                )
+                            }
+                        Text(composerHint)
+                    },
                     textStyle =
                         MaterialTheme.typography.bodyLarge.copy(
                             textDirection = TextDirection.Content

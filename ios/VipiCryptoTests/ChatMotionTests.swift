@@ -1,3 +1,5 @@
+import AVFAudio
+import AVFoundation
 import SwiftUI
 import UIKit
 import VipiCore
@@ -634,5 +636,487 @@ import XCTest
         XCTAssertNotEqual(editor.textColor, .clear)
         XCTAssertNotEqual(editor.tintColor, .clear)
         XCTAssertFalse(selections.isEmpty)
+    }
+
+    func testSpeechPlaybackRepeatTapSlowdownAndWordHighlightingAt078() async throws {
+        let testClock = MutableTestClock(100.0)
+        let player = SpeechPlayback(clock: { testClock.now })
+        defer { player.close() }
+        player.prepare(source: "en", target: "en", warmups: ["en": "Hello."])
+        let readyDeadline = ContinuousClock.now.advanced(by: .seconds(30))
+        while player.state != .ready && ContinuousClock.now < readyDeadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        XCTAssertEqual(player.state, .ready)
+
+        // First tap on msg-1 -> 1.0x
+        player.toggle(message: "msg-1", spans: [("Water.", "en")])
+        XCTAssertEqual(player.activeRate, 1.0, accuracy: 0.001)
+        let firstDeadline = ContinuousClock.now.advanced(by: .seconds(15))
+        while player.activeMessage != nil && ContinuousClock.now < firstDeadline {
+            try await Task.sleep(for: .milliseconds(15))
+        }
+        XCTAssertEqual(player.lastCompletion?.message, "msg-1")
+        XCTAssertEqual(player.lastCompletion?.succeeded, true)
+
+        // Repeat tap within 5s -> 0.78x pitch-preserved via AVAudioUnitTimePitch + word highlights
+        testClock.now = 102.0
+        player.toggle(message: "msg-1", spans: [("Water bread coffee.", "en")])
+        XCTAssertEqual(player.activeRate, 0.78, accuracy: 0.001)
+        var observedPitchRate: Float?
+        var observedPitchCents: Float?
+        var highlightedWords = Set<String>()
+        let slowDeadline = ContinuousClock.now.advanced(by: .seconds(25))
+        while player.activeMessage != nil && ContinuousClock.now < slowDeadline {
+            if player.state == .playing {
+                observedPitchRate = observedPitchRate ?? player.activeTimePitchRate
+                observedPitchCents = observedPitchCents ?? player.activeTimePitchCents
+            }
+            if let word = player.activeWord {
+                highlightedWords.insert(word.text.lowercased())
+            }
+            try await Task.sleep(for: .milliseconds(10))
+        }
+        XCTAssertEqual(try XCTUnwrap(observedPitchRate), 0.78, accuracy: 0.001)
+        XCTAssertEqual(try XCTUnwrap(observedPitchCents), 0.0, accuracy: 0.001)
+        XCTAssertTrue(highlightedWords.contains("water"), "Expected water in \(highlightedWords)")
+        XCTAssertTrue(highlightedWords.contains("bread"), "Expected bread in \(highlightedWords)")
+        XCTAssertTrue(highlightedWords.contains("coffee"), "Expected coffee in \(highlightedWords)")
+        XCTAssertNil(player.activeWord)
+
+        // Third tap within 5s -> toggles back to 1.0x
+        testClock.now = 104.0
+        player.toggle(message: "msg-1", spans: [("Water.", "en")])
+        XCTAssertEqual(player.activeRate, 1.0, accuracy: 0.001)
+        player.stop()
+
+        // Different message resets cleanly to 1.0x even immediately after a slow tap
+        testClock.now = 104.5
+        player.toggle(message: "msg-1", spans: [("Water.", "en")])
+        XCTAssertEqual(player.activeRate, 0.78, accuracy: 0.001)
+        player.toggle(message: "msg-2", spans: [("Water.", "en")])
+        XCTAssertEqual(player.activeRate, 1.0, accuracy: 0.001)
+        player.stop()
+
+        let scaled = SpeechPlayback.utteranceRate(for: SpeechCadencePolicy.slowRate)
+        XCTAssertLessThan(scaled, AVSpeechUtteranceDefaultSpeechRate)
+        XCTAssertGreaterThanOrEqual(scaled, AVSpeechUtteranceMinimumSpeechRate)
+    }
+
+    func testVoiceNotePlayerSpeedCyclingAndIdleVisibility() async throws {
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("voice-speed-\(UUID())")
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        let clipURL = folder.appendingPathComponent("note.caf")
+        defer { try? FileManager.default.removeItem(at: folder) }
+
+        let format = try XCTUnwrap(AVAudioFormat(standardFormatWithSampleRate: 8_000, channels: 1))
+        let buffer = try XCTUnwrap(AVAudioPCMBuffer(pcmFormat: format, frameCapacity: 16_000))
+        buffer.frameLength = buffer.frameCapacity
+        let samples = try XCTUnwrap(buffer.floatChannelData)[0]
+        for index in 0..<Int(buffer.frameLength) {
+            samples[index] = Float(0.05 * sin(2 * .pi * 220 * Double(index) / 8_000))
+        }
+        let audioFile = try AVAudioFile(forWriting: clipURL, settings: format.settings)
+        try audioFile.write(from: buffer)
+
+        let note = VoiceNotePlayer()
+        defer { note.clear() }
+        XCTAssertEqual(note.playbackRate, 1.0, accuracy: 0.001)
+        XCTAssertFalse(note.showsSpeedControl)
+        XCTAssertEqual(VoiceNotePlayer.speedLabel(for: note.playbackRate), "1×")
+
+        note.toggle { clipURL }
+        let playDeadline = ContinuousClock.now.advanced(by: .seconds(5))
+        while note.state != .playing && ContinuousClock.now < playDeadline {
+            try await Task.sleep(for: .milliseconds(15))
+        }
+        XCTAssertEqual(note.state, .playing)
+        XCTAssertTrue(note.showsSpeedControl)
+
+        note.cycleSpeed()
+        XCTAssertEqual(note.playbackRate, 0.75, accuracy: 0.001)
+        XCTAssertEqual(VoiceNotePlayer.speedLabel(for: note.playbackRate), "0.75×")
+        XCTAssertTrue(note.showsSpeedControl)
+
+        note.cycleSpeed()
+        XCTAssertEqual(note.playbackRate, 1.5, accuracy: 0.001)
+        XCTAssertEqual(VoiceNotePlayer.speedLabel(for: note.playbackRate), "1.5×")
+
+        // Pausing mid-playback preserves speed control visibility and active rate
+        note.toggle { clipURL }
+        XCTAssertEqual(note.state, .paused)
+        XCTAssertTrue(note.showsSpeedControl)
+        XCTAssertEqual(note.playbackRate, 1.5, accuracy: 0.001)
+
+        note.cycleSpeed()
+        XCTAssertEqual(note.playbackRate, 1.0, accuracy: 0.001)
+        XCTAssertEqual(VoiceNotePlayer.speedLabel(for: note.playbackRate), "1×")
+
+        note.clear()
+        XCTAssertEqual(note.state, .idle)
+        XCTAssertFalse(note.showsSpeedControl)
+        XCTAssertEqual(note.playbackRate, 1.0, accuracy: 0.001)
+    }
+
+    func testTimelineDayDividerTargetLocaleAndImmersedLinkCardRender() async throws {
+        let now = Date()
+        let yesterday = Calendar(identifier: .gregorian).date(byAdding: .day, value: -1, to: now)!
+        let fallback = Locale(identifier: "en_US")
+        let calendar = Calendar(identifier: .gregorian)
+
+        XCTAssertEqual(
+            TimelineDayDivider.formattedDay(
+                date: now, targetLanguage: "es", showingMeaning: false, fallbackLocale: fallback, calendar: calendar
+            ).lowercased(),
+            "hoy"
+        )
+        XCTAssertEqual(
+            TimelineDayDivider.formattedDay(
+                date: yesterday, targetLanguage: "es", showingMeaning: false, fallbackLocale: fallback,
+                calendar: calendar
+            ).lowercased(),
+            "ayer"
+        )
+        XCTAssertEqual(
+            TimelineDayDivider.formattedDay(
+                date: now, targetLanguage: "ja", showingMeaning: false, fallbackLocale: fallback, calendar: calendar),
+            "今日"
+        )
+        XCTAssertEqual(
+            TimelineDayDivider.formattedDay(
+                date: now, targetLanguage: "es", showingMeaning: true, fallbackLocale: fallback, calendar: calendar),
+            "Today"
+        )
+
+        let account = UUID()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("link-card-\(UUID())")
+        let vault = try MessageVault(account: account, directory: folder)
+        defer {
+            try? vault.close()
+            try? FileManager.default.removeItem(at: folder)
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+
+        var translationCalls = 0
+        let immersion = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            identify: { _ in "en" },
+            nativeTranslation: { text, pair in
+                translationCalls += 1
+                XCTAssertEqual(pair.target, "es")
+                return text == "Morning Coffee Recipe" ? "Receta de café de la mañana" : text
+            }
+        )
+        immersion.attachCache(vault)
+        await immersion.configure(pair: .init(source: "en", target: "es"), mode: .fullMessages)
+
+        let first = await immersion.prepareLinkTitle(messageID: "link-1", title: "Morning Coffee Recipe")
+        XCTAssertEqual(first?.practiceText, "Receta de café de la mañana")
+        XCTAssertEqual(first?.meaningText, "Morning Coffee Recipe")
+        XCTAssertEqual(translationCalls, 1)
+        immersion.close()
+
+        let reopened = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            identify: { _ in "en" },
+            nativeTranslation: { _, _ in
+                XCTFail("Cached link preview title must not call nativeTranslation again")
+                return ""
+            }
+        )
+        reopened.attachCache(vault)
+        await reopened.configure(pair: .init(source: "en", target: "es"), mode: .incremental)
+        let cached = await reopened.prepareLinkTitle(messageID: "link-1", title: "Morning Coffee Recipe")
+        XCTAssertEqual(cached?.practiceText, "Receta de café de la mañana")
+        XCTAssertEqual(cached?.meaningText, "Morning Coffee Recipe")
+
+        let preview = ChatFeatures.Preview(url: "https://example.com/coffee", title: "Morning Coffee Recipe")
+        let reading = ChatReadingState()
+        let host = UIHostingController(
+            rootView: VStack(spacing: 12) {
+                TimelineDayDivider(date: now, targetLanguage: "es", showingMeaning: false)
+                TimelineDayDivider(date: now, targetLanguage: "es", showingMeaning: true)
+                ImmersedLinkCard(preview: preview, messageID: "link-1", immersion: reopened, reading: reading)
+            }.padding()
+        )
+        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 400)
+        host.view.layoutIfNeeded()
+        XCTAssertGreaterThan(host.view.bounds.height, 0)
+
+        try reopened.forget(messageIDs: ["link-1"])
+        XCTAssertNil(reopened.cachedLinkTitle(messageID: "link-1", title: "Morning Coffee Recipe"))
+        reopened.close()
+    }
+
+    func testSpacedExposurePhotoToShallowBoostFamiliarityGraduationAndWipe() async throws {
+        let account = UUID()
+        let peer = UUID()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("exposure-\(UUID())")
+        let vault = try MessageVault(account: account, directory: folder)
+        defer {
+            try? vault.close()
+            try? FileManager.default.removeItem(at: folder)
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+
+        let t0: TimeInterval = 1_765_000_000
+        let msgID = UUID()
+        let photoAttachmentID = UUID().uuidString.lowercased()
+        let nowMs: Int64 = 1_765_000_000_000
+        try MessageJournal(vault: vault).saveDraft(
+            id: msgID, recipient: peer, text: "alpha bravo apple", createdAt: nowMs, now: nowMs,
+            attachments: [
+                AttachmentManifest(
+                    version: 1,
+                    id: photoAttachmentID,
+                    kind: .photo,
+                    key: Data(repeating: 2, count: 32),
+                    original: MediaPart(
+                        blobID: UUID().uuidString.lowercased(), role: "original",
+                        plaintextBytes: 100, ciphertextBytes: 128,
+                        ciphertextSHA256: String(repeating: "a", count: 64)
+                    ),
+                    thumbnail: nil, filename: "p.jpg", contentType: "image/jpeg",
+                    width: 64, height: 64, durationMillis: nil
+                )
+            ]
+        )
+
+        SpacedExposureStore.recordPhotoEncounter(
+            vault: vault,
+            targetLanguage: "es",
+            targetText: "manzana",
+            knownLanguage: "en",
+            knownText: "apple",
+            attachmentID: photoAttachmentID,
+            now: t0
+        )
+
+        let testClock = MutableTestClock(t0 + 86_400)
+        let immersion = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            identify: { _ in "en" },
+            nativeTranslation: { text, _ in
+                switch text.lowercased() {
+                case "alpha bravo apple": return "alfa bravo manzana"
+                case "apple": return "manzana"
+                default: return "palabra"
+                }
+            }
+        )
+        immersion.exposureClock = { testClock.now }
+        immersion.attachCache(vault)
+        await immersion.configure(pair: .init(source: "en", target: "es"), mode: .incremental)
+        defer { immersion.close() }
+
+        let result = await immersion.translatedMessage(
+            for: immersion.identity(messageID: msgID.uuidString, text: "alpha bravo apple")
+        )
+        let unwrapped = try XCTUnwrap(result)
+        XCTAssertEqual(unwrapped.words?.map(\.source), ["apple"])
+        XCTAssertEqual(unwrapped.words?.map(\.target), ["manzana"])
+
+        // Recording 3 more encounters brings manzana to 5 (photo + 4 messages) -> familiar!
+        for extra in 1...3 {
+            testClock.now += 60
+            SpacedExposureStore.recordPhotoEncounter(
+                vault: vault,
+                targetLanguage: "es",
+                targetText: "manzana",
+                knownLanguage: "en",
+                knownText: "apple",
+                attachmentID: "att-photo-extra-\(extra)",
+                now: testClock.now
+            )
+        }
+        immersion.reloadEncounteredVocab()
+        let familiar = immersion.familiarWordIDs(for: unwrapped)
+        XCTAssertFalse(familiar.isEmpty)
+
+        // Verify softened highlight visuals preserve exact attachment bounds without jitter
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+        func renderAndMeasureAttachment(familiarIDs: Set<Int>) async throws -> (bounds: CGRect, fillAlpha: CGFloat) {
+            let reading = ChatReadingState()
+            let host = UIHostingController(
+                rootView: ImmersionBubble(
+                    result: unwrapped.presentation, sourceLanguage: "en", targetLanguage: "es",
+                    messageID: "bounds-check", embedded: true, reading: reading, incremental: true,
+                    familiarWordIDs: familiarIDs
+                ).frame(maxWidth: 320))
+            window.rootViewController = host
+            window.makeKeyAndVisible()
+            func find(_ view: UIView) -> ImmersionTextContainer? {
+                if let match = view as? ImmersionTextContainer { return match }
+                return view.subviews.lazy.compactMap(find).first
+            }
+            for _ in 0..<20 {
+                host.view.layoutIfNeeded()
+                if let tv = find(host.view)?.textView, tv.attributedText.length > 0 {
+                    var found: ImmersionWordAttachment?
+                    tv.attributedText.enumerateAttribute(
+                        .attachment, in: NSRange(location: 0, length: tv.attributedText.length)
+                    ) { value, _, _ in
+                        if found == nil, let att = value as? ImmersionWordAttachment { found = att }
+                    }
+                    if let att = found {
+                        let bounds = att.attachmentBounds(
+                            for: tv.textContainer, proposedLineFragment: CGRect(x: 0, y: 0, width: 300, height: 30),
+                            glyphPosition: .zero, characterIndex: 0)
+                        return (bounds, att.fill.cgColor.alpha)
+                    }
+                }
+                try await Task.sleep(for: .milliseconds(15))
+            }
+            throw NSError(domain: "Wave5A3Test", code: 1)
+        }
+        defer {
+            window.rootViewController = nil
+            window.isHidden = true
+            previous?.makeKeyAndVisible()
+        }
+        let unfamiliarMetrics = try await renderAndMeasureAttachment(familiarIDs: [])
+        let familiarMetrics = try await renderAndMeasureAttachment(familiarIDs: familiar)
+        XCTAssertEqual(unfamiliarMetrics.bounds.width, familiarMetrics.bounds.width, accuracy: 0.01)
+        XCTAssertEqual(unfamiliarMetrics.bounds.height, familiarMetrics.bounds.height, accuracy: 0.01)
+        XCTAssertLessThan(familiarMetrics.fillAlpha, unfamiliarMetrics.fillAlpha)
+
+        // Check Reading Graduation for non-Latin Japanese
+        let jaTranslation = FullMessageTranslation(
+            original: "Water",
+            practiceText: "みず",
+            meaningText: "Water",
+            inputLanguage: "en",
+            practiceLanguage: "ja",
+            meaningLanguage: "en",
+            practiceReading: "mizu",
+            readingState: .init(status: .available, failure: nil, policy: FullSentenceReadings.statePolicy),
+            words: [WordReplacement(start: 0, length: 5, source: "Water", target: "みず", reading: "mizu")]
+        )
+        for index in 1...5 {
+            SpacedExposureStore.recordPhotoEncounter(
+                vault: vault, targetLanguage: "ja", targetText: "みず", knownLanguage: "en", knownText: "water",
+                attachmentID: "ja-\(index)", now: testClock.now
+            )
+        }
+        immersion.reloadEncounteredVocab()
+        XCTAssertTrue(immersion.readingsGraduated(for: jaTranslation))
+
+        // Deleting conversation wipes message + attachment provenance from encountered-vocab
+        let deleted = try MessageRequests.deleteConversation(vault, peer: peer)
+        XCTAssertEqual(deleted.removedMessageIDs, [msgID])
+        let remaining = SpacedExposureStore.loadAll(vault)
+        let appleEntry = remaining.first { $0.language == "es" && $0.lemma == "manzana" }
+        XCTAssertEqual(appleEntry?.count, 3)
+        XCTAssertFalse(appleEntry?.provenance.contains("a:" + photoAttachmentID) ?? true)
+        XCTAssertFalse(appleEntry?.provenance.contains("m:" + msgID.uuidString.lowercased()) ?? true)
+    }
+
+    func testBilingualEncryptedInboxAndFriendsSearch() async throws {
+        let account = UUID()
+        let cafePeer = UUID()
+        let teaPeer = UUID()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("bilingual-search-\(UUID())")
+        let vault = try MessageVault(account: account, directory: folder)
+        defer {
+            try? vault.close()
+            try? FileManager.default.removeItem(at: folder)
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+
+        let journal = MessageJournal(vault: vault)
+        let joseProfile = ChatProfile(id: cafePeer, username: "jose_p", display_name: "José Pérez")
+        let aikoProfile = ChatProfile(id: teaPeer, username: "aiko_t", display_name: "Aiko")
+        try vault.transaction {
+            try vault.put("contact", cafePeer.uuidString.lowercased(), JSONEncoder().encode(joseProfile))
+            try vault.put("contact", teaPeer.uuidString.lowercased(), JSONEncoder().encode(aikoProfile))
+            try MessageRequests.markAcceptedInTransaction(vault, peer: cafePeer)
+            try MessageRequests.markAcceptedInTransaction(vault, peer: teaPeer)
+        }
+
+        let msg1 = UUID()
+        let msg1Latest = UUID()
+        let msg2 = UUID()
+        try journal.saveDraft(id: msg1, recipient: cafePeer, text: "Coffee tomorrow", createdAt: 1000, now: 1000)
+        try journal.saveDraft(id: msg1Latest, recipient: cafePeer, text: "See you soon", createdAt: 1500, now: 1500)
+        try journal.saveDraft(id: msg2, recipient: teaPeer, text: "Matcha at the park", createdAt: 2000, now: 2000)
+
+        let immersion = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            identify: { _ in "en" },
+            nativeTranslation: { text, _ in
+                switch text {
+                case "Coffee tomorrow": return "Mañana café"
+                case "See you soon": return "Hasta pronto"
+                default: return "Matcha en el parque"
+                }
+            }
+        )
+        immersion.attachCache(vault)
+        await immersion.configure(pair: .init(source: "en", target: "es"), mode: .fullMessages)
+        _ = await immersion.translatedMessage(
+            for: immersion.identity(messageID: msg1.uuidString, text: "Coffee tomorrow"))
+        _ = await immersion.translatedMessage(
+            for: immersion.identity(messageID: msg1Latest.uuidString, text: "See you soon"))
+        _ = await immersion.translatedMessage(
+            for: immersion.identity(messageID: msg2.uuidString, text: "Matcha at the park"))
+        immersion.close()
+
+        let history = try ConversationHistory(vault: vault)
+        let threads = try history.threads()
+        let session = ChatSession(
+            qualificationAPI: BilingualSearchTransport(),
+            userID: "owner",
+            ready: true,
+            profile: ChatProfile(id: account, username: "owner", display_name: "Owner"),
+            vault: vault
+        )
+        session.history = history
+        session.threads = threads
+        session.contacts = [cafePeer: joseProfile, teaPeer: aikoProfile]
+        session.acceptedPeers = [cafePeer, teaPeer]
+
+        XCTAssertEqual(session.savedFriends(matching: "jose").map(\.id), [cafePeer])
+        let conversations = threads.map(InboxConversation.friend)
+
+        // Matches translated cached text without diacritics ("cafe" matches "Mañana café")
+        let spanishHit = HomeInboxSearch.matchingDestinations(
+            query: "cafe", conversations: conversations, chat: session, groups: nil)
+        XCTAssertEqual(spanishHit, [.friend(cafePeer)])
+
+        // Matches original English text ("coffee")
+        let englishHit = HomeInboxSearch.matchingDestinations(
+            query: "COFFEE", conversations: conversations, chat: session, groups: nil)
+        XCTAssertEqual(englishHit, [.friend(cafePeer)])
+
+        // Matches another thread ("parque")
+        let groupOrParkHit = HomeInboxSearch.matchingDestinations(
+            query: "parque", conversations: conversations, chat: session, groups: nil)
+        XCTAssertEqual(groupOrParkHit, [.friend(teaPeer)])
+    }
+}
+
+private struct BilingualSearchTransport: ChatTransport {
+    func request<T: Decodable>(
+        _ method: String, _ path: String, body: Data?, device: DeviceCredential?,
+        query: [String: String], as type: T.Type
+    ) async throws -> T {
+        throw CancellationError()
+    }
+}
+
+private final class MutableTestClock: @unchecked Sendable {
+    private let lock = NSLock()
+    private var current: TimeInterval
+
+    init(_ initial: TimeInterval) {
+        self.current = initial
+    }
+
+    var now: TimeInterval {
+        get { lock.withLock { current } }
+        set { lock.withLock { current = newValue } }
     }
 }

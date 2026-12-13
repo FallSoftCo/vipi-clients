@@ -87,7 +87,12 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
 @Composable
-internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: WaterClock) {
+internal fun ChatsInbox(
+    model: VipiModel,
+    listState: LazyListState,
+    waterClock: WaterClock,
+    searchQuery: String = "",
+) {
     val chat = model.chat
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -130,6 +135,30 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
             (acceptedThreads.map { InboxEntry.Direct(it) } + groupRows).sortedWith(
                 compareByDescending<InboxEntry> { it.time }.thenBy { it.key }
             )
+        }
+    var matchedKeys by
+        remember(searchQuery, rows, chat, groups) { mutableStateOf<Set<String>?>(null) }
+    LaunchedEffect(searchQuery, rows, chat?.revision, groups?.revision) {
+        val activeChat = chat
+        matchedKeys =
+            if (searchQuery.isBlank() || activeChat == null) null
+            else
+                withContext(Dispatchers.IO) {
+                    LocalMessageSearch.filterInboxEntries(
+                        chat = activeChat,
+                        groups = groups,
+                        query = searchQuery,
+                        rows = rows,
+                        acceptedThreads = acceptedThreads,
+                        activeGroups = activeGroups,
+                        summaries = summaries,
+                    )
+                }
+    }
+    val visibleRows =
+        remember(rows, searchQuery, matchedKeys) {
+            val keys = matchedKeys
+            if (searchQuery.isBlank() || keys == null) rows else rows.filter { it.key in keys }
         }
     val groupStreaks =
         streakCounts(chat?.streakVault, true, groupRows.map { it.group.id }, groups?.revision ?: 0)
@@ -369,7 +398,7 @@ internal fun ChatsInbox(model: VipiModel, listState: LazyListState, waterClock: 
                                 }
                             }
                             if (rows.isNotEmpty() && chat != null) {
-                                items(rows, key = { it.key }) { row ->
+                                items(visibleRows, key = { it.key }) { row ->
                                     val rowModifier = vipiAnimateItem(motionEnabled)
                                     when (row) {
                                         is InboxEntry.Direct ->

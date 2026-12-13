@@ -3,6 +3,7 @@ package co.fallsoft.vipi.speech
 import android.media.AudioAttributes
 import android.media.AudioFormat
 import android.media.AudioTrack
+import android.media.PlaybackParams
 import java.util.concurrent.atomic.AtomicBoolean
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -14,6 +15,7 @@ internal class PcmSpeechPlayer(
     private val rate: Int,
     private val channels: Int,
     attributes: AudioAttributes,
+    private val playbackSpeed: Float = SpeechCadencePolicy.NORMAL_RATE,
 ) : AutoCloseable {
     private val channelMask =
         if (channels == 1) AudioFormat.CHANNEL_OUT_MONO else AudioFormat.CHANNEL_OUT_STEREO
@@ -37,6 +39,9 @@ internal class PcmSpeechPlayer(
     private val closed = AtomicBoolean(false)
     private var started = false
     private var frames = 0L
+    var playbackParamsApplied: Boolean = playbackSpeed == SpeechCadencePolicy.NORMAL_RATE
+        private set
+
     val playedFrames
         get() = if (closed.get()) 0L else track.playbackHeadPosition.toLong() and 0xffffffffL
 
@@ -45,6 +50,21 @@ internal class PcmSpeechPlayer(
 
     init {
         check(track.state == AudioTrack.STATE_INITIALIZED)
+        applyPlaybackSpeed()
+    }
+
+    private fun applyPlaybackSpeed(): Boolean {
+        if (playbackSpeed == SpeechCadencePolicy.NORMAL_RATE) {
+            playbackParamsApplied = true
+            return true
+        }
+        val ok = runCatching {
+            val params = PlaybackParams().setSpeed(playbackSpeed).setPitch(1.0f)
+            track.playbackParams = params
+        }
+            .isSuccess
+        playbackParamsApplied = ok
+        return ok
     }
 
     suspend fun append(wave: PcmWave, onStart: suspend () -> Unit) {
@@ -62,16 +82,19 @@ internal class PcmSpeechPlayer(
             frames += written / (channels * 2)
             if (!started) {
                 track.play()
+                if (!playbackParamsApplied) applyPlaybackSpeed()
                 started = true
                 onStart()
             }
         }
     }
 
-    suspend fun finish() =
-        withTimeout(10_000) {
+    suspend fun finish() {
+        val effectiveRate = if (playbackParamsApplied) playbackSpeed.coerceIn(0.5f, 2.0f) else 1.0f
+        val expectedMs = ((frames * 1000L) / rate.coerceAtLeast(1) / effectiveRate).toLong()
+        val timeoutMs = maxOf(10_000L, expectedMs + 5_000L)
+        withTimeout(timeoutMs) {
             val startedAt = System.nanoTime()
-            val expectedMs = (frames * 1000L) / rate.coerceAtLeast(1)
             var lastHead = -1L
             var stalledSinceNs = startedAt
             while ((track.playbackHeadPosition.toLong() and 0xffffffffL) < frames) {
@@ -91,6 +114,7 @@ internal class PcmSpeechPlayer(
                 delay(10)
             }
         }
+    }
 
     override fun close() {
         if (!closed.compareAndSet(false, true)) return

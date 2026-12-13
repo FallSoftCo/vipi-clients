@@ -1,11 +1,13 @@
 package co.fallsoft.vipi.chat
 
 import android.graphics.BitmapFactory
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -49,6 +51,8 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.translateLinkTitleIfReady
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.Base64
@@ -126,9 +130,17 @@ internal fun QuoteStrip(
 internal fun SnapshotCard(
     value: LinkSnapshot,
     showThumbnail: Boolean = true,
+    translation: ConversationTranslation? = null,
+    showingMeaning: Boolean = false,
     remove: (() -> Unit)? = null,
 ) {
     val launcher = LocalUriHandler.current
+    val motionEnabled = rememberVipiMotionEnabled()
+    var immersedTitle by remember(value.title, translation) { mutableStateOf<String?>(null) }
+    LaunchedEffect(value.title, translation, translation?.modelRevision) {
+        immersedTitle = translation?.translateLinkTitleIfReady(value.title)
+    }
+    val displayTitle = if (showingMeaning) value.title else (immersedTitle ?: value.title)
     Row(
         Modifier.padding(8.dp)
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
@@ -151,12 +163,21 @@ internal fun SnapshotCard(
             }
         if (image != null) Image(image.asImageBitmap(), null, Modifier.size(42.dp))
         Column(Modifier.weight(1f, fill = false)) {
-            Text(
-                value.title,
-                style = MaterialTheme.typography.titleSmall,
-                maxLines = 2,
-                overflow = TextOverflow.Ellipsis,
-            )
+            AnimatedContent(
+                targetState = displayTitle,
+                transitionSpec = {
+                    fadeIn(VipiMotion.inkCrossfadeSpec(motionEnabled)) togetherWith
+                        fadeOut(VipiMotion.inkCrossfadeSpec(motionEnabled))
+                },
+                label = "link-snapshot-title",
+            ) { shownTitle ->
+                Text(
+                    shownTitle,
+                    style = MaterialTheme.typography.titleSmall,
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
+            }
             Text(
                 value.host,
                 style = MaterialTheme.typography.labelMedium,

@@ -255,6 +255,8 @@ enum VoiceQualityTier: Equatable, Sendable {
     {
         let utterance = AVSpeechUtterance(string: text)
         utterance.voice = voice
+        // Render cached PCM at 1.0x default rate; SpeechPlayback applies repeat-tap cadence
+        // via AVAudioUnitTimePitch across all synthesis tiers without double-slowing cached audio.
         utterance.rate = AVSpeechUtteranceDefaultSpeechRate
         utterance.preUtteranceDelay = 0
         utterance.postUtteranceDelay = 0

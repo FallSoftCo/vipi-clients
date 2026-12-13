@@ -202,17 +202,25 @@ internal class FullMessageTranslationStore(private val vault: VaultStore) {
         marker: WordMessagePlan,
         addition: IntroducedWord?,
         words: IntroducedWords,
-    ) = vault.transaction {
-        check(vault.get("word-message-plan", planKey) == null) {
-            "Immutable progression plan already committed"
+    ) {
+        val encounteredChanged = vault.transaction {
+            check(vault.get("word-message-plan", planKey) == null) {
+                "Immutable progression plan already committed"
+            }
+            if (addition != null) words.commit(addition)
+            vault.put(
+                "word-message-plan",
+                planKey,
+                marker.json().toString().toByteArray(Charsets.UTF_8),
+            )
+            vault.put(
+                "incremental-message",
+                key,
+                value.json().toString().toByteArray(Charsets.UTF_8),
+            )
+            words.recordCommittedWordsInTransaction(planKey, value)
         }
-        if (addition != null) words.commit(addition)
-        vault.put(
-            "word-message-plan",
-            planKey,
-            marker.json().toString().toByteArray(Charsets.UTF_8),
-        )
-        vault.put("incremental-message", key, value.json().toString().toByteArray(Charsets.UTF_8))
+        if (encounteredChanged) EncounteredVocabStore.bumpRevision()
     }
 
     fun read(key: String, mode: ImmersionMode = ImmersionMode.NEW_WORD): FullMessageTranslation? =

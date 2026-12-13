@@ -34,7 +34,7 @@ extension ConversationImmersion {
     }
     func commit(
         _ value: FullMessageTranslation, plan: MessagePlan, introduced: IntroducedWord?,
-        identity: ImmersionRequestIdentity
+        identity: ImmersionRequestIdentity, recordExposure: Bool = false
     ) throws {
         guard let bytes = encodedTranslation(value, identity: identity) else {
             throw MessageVault.Failure.invalidRecord
@@ -42,9 +42,22 @@ extension ConversationImmersion {
         if let vault = cacheVault {
             try vault.transaction {
                 if let introduced { try introducedWords.commit(introduced) }
+                if recordExposure {
+                    try SpacedExposureStore.recordChatEncountersInTransaction(
+                        vault,
+                        sourceLanguage: value.inputLanguage,
+                        targetLanguage: value.practiceLanguage,
+                        words: value.words ?? [],
+                        messageID: identity.messageID,
+                        now: exposureClock()
+                    )
+                }
                 try vault.put("message-word-plan", planKey(identity), JSONEncoder().encode(plan))
                 try vault.put("full-message-translation", durableKey(identity), bytes)
                 try vault.remove("full-message-translation-failure", durableKey(identity))
+            }
+            if recordExposure {
+                reloadEncounteredVocab()
             }
         } else {
             if let introduced { try introducedWords.commit(introduced) }
@@ -161,6 +174,7 @@ extension ConversationImmersion {
         cacheVault = vault
         introducedWords.vault = vault
         loadedInputLanguageKeys.removeAll()
+        reloadEncounteredVocab()
     }
     func durableKey(_ identity: ImmersionRequestIdentity) -> String {
         MessageTranslationCache.key(
@@ -210,6 +224,9 @@ extension ConversationImmersion {
         for key in translations.keys.filter({ messageIDs.contains($0.messageID) }) {
             translations.removeValue(forKey: key)
         }
+        for key in linkTitles.keys.filter({ messageIDs.contains($0.messageID) }) {
+            linkTitles.removeValue(forKey: key)
+        }
         for key in phases.keys.filter({ messageIDs.contains($0.messageID) }) {
             phases.removeValue(forKey: key)
         }
@@ -253,7 +270,9 @@ extension ConversationImmersion {
                         }
                     }
                 }
+                try SpacedExposureStore.wipeInTransaction(vault, attachmentIDs: [], messageIDs: messageIDs)
             }
+            reloadEncounteredVocab()
         }
     }
     func savedTranslation(_ identity: ImmersionRequestIdentity) -> FullMessageTranslation? {
@@ -340,5 +359,33 @@ extension ConversationImmersion {
             phases.removeValue(forKey: old)
             requiredPairs.removeValue(forKey: old)
         }
+    }
+
+    nonisolated static func cachedTranslationTextsInTransaction(
+        _ vault: MessageVault,
+        messageID: String
+    ) -> [String] {
+        let decoder = JSONDecoder()
+        var texts: [String] = []
+        for rawID in [messageID, messageID.lowercased()] {
+            let prefix = SHA256.hash(data: Data(rawID.utf8)).map { String(format: "%02x", $0) }.joined() + "/"
+            guard let keys = try? vault.pageIDs("full-message-translation", prefix: prefix, before: nil, limit: 16)
+            else { continue }
+            for key in keys {
+                guard let bytes = try? vault.get("full-message-translation", key),
+                    let saved = try? decoder.decode(MessageTranslationCache.Record.self, from: bytes),
+                    bytes.count <= FullMessageBudget.recordBytes
+                else { continue }
+                texts.append(saved.value.original)
+                texts.append(saved.value.practiceText)
+                if saved.value.meaningText != saved.value.original {
+                    texts.append(saved.value.meaningText)
+                }
+                if let reading = saved.value.practiceReading, !reading.isEmpty {
+                    texts.append(reading)
+                }
+            }
+        }
+        return texts
     }
 }

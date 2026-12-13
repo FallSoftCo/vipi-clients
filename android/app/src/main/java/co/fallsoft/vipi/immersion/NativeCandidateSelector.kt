@@ -33,15 +33,23 @@ internal suspend fun selectAttestedNativeCandidate(
     translateWordInContext: suspend (String) -> String,
     normalizeForInput: (String) -> String,
     maxGate3Rejections: Int = MAX_GATE3_CANDIDATE_REJECTIONS,
+    encounterFor: (IncrementalWords.Token) -> VocabEncounter? = { null },
+    nowMs: Long = System.currentTimeMillis(),
 ): NativeCandidateResult? {
     if (!mayIntroduce || candidates.isEmpty()) return null
     val start = IncrementalWords.candidateStart(id, candidates.size)
+    val orderedCandidates =
+        SpacedExposureScorer.prioritizeCandidates(
+            candidates = candidates,
+            nowMs = nowMs,
+            baseStartIndex = start,
+            encounterFor = encounterFor,
+        )
     var readinessChecked = false
     var fullSentenceComputed = false
     var fullSentenceTarget: String? = null
     var gate3Rejections = 0
-    for (offset in candidates.indices) {
-        val token = candidates[(start + offset) % candidates.size]
+    for (token in orderedCandidates) {
         if (shouldSkipCandidate(token)) continue
         if (!readinessChecked) {
             ensureReady()

@@ -236,13 +236,13 @@ struct ConversationStreakLabel: View {
                             }
                         }
                         .buttonStyle(.plain)
-                        .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
+                        .frame(minWidth: 45, minHeight: 44).contentShape(Rectangle())
                         .accessibilityLabel(Text(verbatim: name)).accessibilityValue(label)
                         .accessibilityHint(meaning)
                         .accessibilityIdentifier("streak-explanation")
                     }
                 }
-                .frame(height: 44).frame(minWidth: 44)
+                .frame(height: 44).frame(minWidth: 45)
             }
             .alert(label, isPresented: $explaining) {
                 Button("OK", role: .cancel) {}

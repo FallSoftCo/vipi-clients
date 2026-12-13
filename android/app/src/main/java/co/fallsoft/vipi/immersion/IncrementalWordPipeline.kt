@@ -90,6 +90,9 @@ internal suspend fun ConversationTranslation.resolveIncrementalMessage(
                     } else {
                         result.second?.let(vocabulary::commit)
                         vocabulary.commitTransientPlan(planKey, snapshot)
+                        if (vocabulary.recordCommittedWordsInTransaction(planKey, result.first)) {
+                            EncounteredVocabStore.bumpRevision()
+                        }
                     }
                 }
                 result.first
@@ -396,9 +399,24 @@ private suspend fun ConversationTranslation.incrementalRomanizedMessage(
                     target,
                 )
         ) {
+            val encounters =
+                withContext(Dispatchers.IO) {
+                    vocabulary.encounters(
+                        input,
+                        candidates.map { IncrementalWords.normalized(it.nativeForm, input) },
+                    )
+                }
             val start = IncrementalWords.candidateStart(id, candidates.size)
-            for (offset in candidates.indices) {
-                val tok = candidates[(start + offset) % candidates.size]
+            val ordered =
+                SpacedExposureScorer.prioritizeCandidates(
+                    candidates = candidates,
+                    nowMs = System.currentTimeMillis(),
+                    baseStartIndex = start,
+                    encounterFor = { tok ->
+                        encounters[IncrementalWords.normalized(tok.nativeForm, input)]
+                    },
+                )
+            for (tok in ordered) {
                 val nativeKey = IncrementalWords.normalized(tok.nativeForm, input)
                 val translated =
                     translateWordInContextWithBoundedRetry(
@@ -512,6 +530,8 @@ private suspend fun ConversationTranslation.incrementalNativeTokens(
     // unfamiliar, literal-safe distinct candidates; old plans bypass this.
     val distinctTokenCount = tokens.distinctBy { it.key }.size
     val candidates = tokens.distinctBy { it.key }.filterNot { it.key in known }
+    val encounters =
+        withContext(Dispatchers.IO) { vocabulary.encounters(input, candidates.map { it.key }) }
     val selected =
         selectAttestedNativeCandidate(
             id = id,
@@ -550,6 +570,7 @@ private suspend fun ConversationTranslation.incrementalNativeTokens(
                 translateWordInContextWithBoundedRetry(word, text, input, target)
             },
             normalizeForInput = { IncrementalWords.normalized(it, input) },
+            encounterFor = { encounters[it.key] },
         )
     if (selected != null) {
         val (token, translated) = selected

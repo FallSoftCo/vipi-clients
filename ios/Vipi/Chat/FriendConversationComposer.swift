@@ -1,5 +1,6 @@
 import AVFoundation
 import SwiftUI
+import VipiCore
 
 extension FriendConversationView {
     var messageTooLong: Bool { text.utf8.count > 32768 }
@@ -195,7 +196,12 @@ extension FriendConversationView {
                         }
                         LiveComposerLensInput(
                             text: editableDraft,
-                            placeholder: String(localized: "Message"),
+                            placeholder: state.immersionMode == .fullMessages
+                                ? AmbientChromeLocale.composerPlaceholder(
+                                    for: languageSelection.target,
+                                    fallback: String(localized: "Message")
+                                )
+                                : String(localized: "Message"),
                             focus: $composing,
                             maximumBytes: ConversationHistory.maximumDraftBytes,
                             rejected: { rejectedDraftEdit = true },
