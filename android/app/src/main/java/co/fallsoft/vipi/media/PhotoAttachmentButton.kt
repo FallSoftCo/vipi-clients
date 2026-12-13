@@ -73,6 +73,7 @@ internal fun MediaComposer(
     checkPeer: suspend () -> Unit,
     send: suspend (AttachmentManifest, String, () -> Unit) -> Unit,
     onError: (Exception) -> Unit,
+    captionInput: MediaCaptionInput? = null,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -173,6 +174,7 @@ internal fun MediaComposer(
             enabled = enabled,
             busy = busy,
             onDiscard = ::discard,
+            captionInput = captionInput,
             onSend = { editedCaption ->
                 if (busy || chosen !== item) return@MediaSendPreviewOverlay
                 busy = true

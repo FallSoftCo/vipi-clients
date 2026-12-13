@@ -20,6 +20,7 @@ import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslations
+import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.HoldEducation
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LanguageTranslation
@@ -485,9 +486,20 @@ internal class ChatSession(
             (if (it.outgoing) profile?.id else peer) == sender
         }
 
-    fun sendWithFeatures(text: String, peer: UUID, features: ChatFeatures): UUID {
+    fun sendWithFeatures(
+        text: String,
+        peer: UUID,
+        features: ChatFeatures,
+        preparedTranslation: FullMessageTranslation? = null,
+    ): UUID {
         require(features.reaction == null)
-        return enqueueOutgoingMessage(text, peer, emptyList(), features = features)
+        return enqueueOutgoingMessage(
+            text,
+            peer,
+            emptyList(),
+            features = features,
+            preparedTranslation = preparedTranslation,
+        )
     }
 
     fun send(text: String, peer: UUID) {

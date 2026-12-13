@@ -38,12 +38,48 @@ internal object IncrementalWords {
 
     fun tokens(text: String, language: String): List<Token> {
         val literals = protectedLiterals.findAll(text).map { it.range }.toList()
-        val iterator = BreakIterator.getWordInstance(Locale.forLanguageTag(language))
-        iterator.setText(text)
+        val locale = Locale.forLanguageTag(language)
+        val icu =
+            try {
+                BreakIterator.getWordInstance(locale)
+            } catch (_: RuntimeException) {
+                null
+            }
+        if (icu != null) {
+            icu.setText(text)
+            return collectTokens(
+                text,
+                language,
+                literals,
+                first = icu::first,
+                next = icu::next,
+                done = BreakIterator.DONE,
+            )
+        }
+        val jvm = java.text.BreakIterator.getWordInstance(locale)
+        jvm.setText(text)
+        return collectTokens(
+            text,
+            language,
+            literals,
+            first = jvm::first,
+            next = jvm::next,
+            done = java.text.BreakIterator.DONE,
+        )
+    }
+
+    private inline fun collectTokens(
+        text: String,
+        language: String,
+        literals: List<IntRange>,
+        first: () -> Int,
+        next: () -> Int,
+        done: Int,
+    ): List<Token> {
         val result = mutableListOf<Token>()
-        var start = iterator.first()
-        var end = iterator.next()
-        while (end != BreakIterator.DONE) {
+        var start = first()
+        var end = next()
+        while (end != done) {
             val word = text.substring(start, end)
             if (
                 word.codePoints().anyMatch { Character.isLetter(it) } &&
@@ -52,7 +88,7 @@ internal object IncrementalWords {
                 result += Token(start, end, word, normalized(word, language))
             }
             start = end
-            end = iterator.next()
+            end = next()
         }
         return result
     }

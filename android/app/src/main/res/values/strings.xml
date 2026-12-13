@@ -422,6 +422,7 @@
     <string name="voice_tap_hint">Hold to record and release to send, or tap the lock for hands-free recording.</string>
 
     <!-- Immersion, Translation & Languages -->
+    <string name="composer_lens_speak" formatted="false">Hear preview</string>
     <string name="conversation_language">Practice language</string>
     <string name="conversation_language_change">Change the practice language for this conversation</string>
     <string name="conversation_language_use_default">Use account default (%1$s)</string>

@@ -100,6 +100,7 @@ struct FriendConversationView: View {
     @State var rejectedDraftEdit = false
     @State var headerViewport: CGFloat = 0
     @State var composing = false
+    @State var composerLens = LiveComposerLensController()
     @Namespace var photoZoomNamespace
     init(chat: ChatSession, peer: UUID, immersion: ConversationImmersion? = nil) {
         self.chat = chat

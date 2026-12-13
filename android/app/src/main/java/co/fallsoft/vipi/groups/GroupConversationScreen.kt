@@ -538,6 +538,9 @@ internal fun GroupConversationScreen(
                     notificationPrompts = notificationPrompts,
                     notificationPreviews = notificationPreviews,
                     onNotificationPermission = onNotificationPermission,
+                    onBeforeSpeak = {
+                        if (audio.enabled || audio.manualMessage != null) audio.stopPlayback()
+                    },
                 )
             }
         }

@@ -394,4 +394,245 @@ import XCTest
         host.view.layoutIfNeeded()
         XCTAssertGreaterThan(host.view.bounds.height, 0)
     }
+
+    func testLiveComposerLensHostingControllerRender() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+
+        let immersion = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            identify: { _ in "en" },
+            nativeTranslation: { text, pair in
+                pair.target == "es" && text == "Hello friend" ? "Hola amigo" : text
+            }
+        )
+        await immersion.configure(pair: .init(source: "en", target: "es"), mode: .fullMessages)
+        defer { immersion.close() }
+
+        let controller = LiveComposerLensController()
+        let speech = SpeechPlayback()
+        defer { speech.close() }
+
+        var draft = "Hello friend"
+        let host = UIHostingController(
+            rootView: VStack(spacing: 12) {
+                LiveComposerLensInput(
+                    text: Binding(get: { draft }, set: { draft = $0 }),
+                    placeholder: "Message",
+                    focus: .constant(false),
+                    maximumBytes: ConversationHistory.maximumDraftBytes,
+                    rejected: {},
+                    controller: controller,
+                    immersion: immersion,
+                    speech: speech,
+                    speechScopeID: "smoke"
+                )
+            }
+            .padding()
+        )
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.rootViewController = nil
+            window.isHidden = true
+            previous?.makeKeyAndVisible()
+        }
+
+        host.view.layoutIfNeeded()
+        XCTAssertGreaterThan(host.view.bounds.height, 0)
+
+        let renderDeadline = ContinuousClock.now.advanced(by: .seconds(3))
+        while !controller.lensVisible && ContinuousClock.now < renderDeadline {
+            try await Task.sleep(for: .milliseconds(25))
+        }
+        host.view.layoutIfNeeded()
+        XCTAssertTrue(
+            controller.lensVisible,
+            "pairReady=\(controller.pairReady) phase=\(controller.phase) eligible=\(controller.isEligible) preview=\(String(describing: controller.preview?.displayText))"
+        )
+        XCTAssertEqual(controller.preview?.displayText, "Hola amigo")
+        XCTAssertGreaterThan(host.view.bounds.height, 0)
+    }
+
+    func testLiveComposerLensBidirectionalShallowReadOnlyRevealAndSendSeed() async throws {
+        let account = UUID()
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent("lens-test-\(UUID())")
+        defer {
+            try? FileManager.default.removeItem(at: folder)
+            KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
+        }
+        let vault = try MessageVault(account: account, directory: folder)
+        defer { try? vault.close() }
+
+        let immersion = ConversationImmersion(
+            modelStatus: { _ in .installed },
+            identify: { text in
+                if text.contains("Buenos") { return "es" }
+                return "en"
+            },
+            nativeTranslation: { text, pair in
+                switch (pair.source, pair.target, text) {
+                case ("en", "es", "Hello friend"): return "Hola amigo"
+                case ("en", "es", "Hello friend!"): return "¡Hola amigo!"
+                case ("es", "en", "Buenos días"): return "Good morning"
+                case ("en", "es", "I need water"): return "Necesito agua"
+                case ("en", "es", "water"): return "agua"
+                case ("en", "es", "need"): return "necesito"
+                default: return text
+                }
+            }
+        )
+        immersion.attachCache(vault)
+        await immersion.configure(pair: .init(source: "en", target: "es"), mode: .fullMessages)
+        defer { immersion.close() }
+
+        let controller = LiveComposerLensController()
+        let speech = SpeechPlayback()
+        defer { speech.close() }
+        controller.bind(immersion: immersion, speech: speech, speechScopeID: "test")
+        await controller.refreshPairReadiness()
+        XCTAssertTrue(controller.pairReady)
+
+        // Single character stays in .editing
+        controller.handleTextChange("H")
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertFalse(controller.lensVisible)
+        XCTAssertEqual(controller.phase, .editing)
+
+        // Deep mode forward (en -> es) after 600ms debounce
+        controller.handleTextChange("Hello friend")
+        controller.handleSelectionChange(NSRange(location: 12, length: 0), in: "Hello friend")
+        XCTAssertFalse(controller.lensVisible)
+        try await Task.sleep(for: .milliseconds(750))
+        XCTAssertTrue(controller.lensVisible)
+        XCTAssertEqual(controller.preview?.displayText, "Hola amigo")
+        XCTAssertEqual(controller.preview?.spokenLanguage, "es")
+        XCTAssertEqual(controller.preview?.isReverseMeaningCheck, false)
+
+        // Moving cursor mid-sentence exits lens immediately
+        controller.handleSelectionChange(NSRange(location: 4, length: 0), in: "Hello friend")
+        XCTAssertFalse(controller.lensVisible)
+        XCTAssertEqual(controller.phase, .editing)
+
+        // Active selection keeps lens off
+        controller.handleSelectionChange(NSRange(location: 0, length: 5), in: "Hello friend")
+        try await Task.sleep(for: .milliseconds(700))
+        XCTAssertFalse(controller.lensVisible)
+
+        // Returning cursor to end re-enters lens after debounce
+        controller.handleSelectionChange(NSRange(location: 12, length: 0), in: "Hello friend")
+        try await Task.sleep(for: .milliseconds(750))
+        XCTAssertTrue(controller.lensVisible)
+
+        // Tapping preview reveals authentic editor and sticks until next edit
+        controller.revealOriginal(for: "Hello friend")
+        XCTAssertFalse(controller.lensVisible)
+        XCTAssertEqual(controller.revealedDraftText, "Hello friend")
+        try await Task.sleep(for: .milliseconds(750))
+        XCTAssertFalse(controller.lensVisible)
+
+        // Next edit clears sticky reveal
+        controller.handleTextChange("Hello friend!")
+        controller.handleSelectionChange(NSRange(location: 13, length: 0), in: "Hello friend!")
+        try await Task.sleep(for: .milliseconds(750))
+        XCTAssertTrue(controller.lensVisible)
+        XCTAssertEqual(controller.preview?.displayText, "¡Hola amigo!")
+
+        // Deep mode reverse meaning check (es -> en) keeps target spoken
+        controller.handleTextChange("Buenos días")
+        controller.handleSelectionChange(NSRange(location: 11, length: 0), in: "Buenos días")
+        try await Task.sleep(for: .milliseconds(750))
+        XCTAssertTrue(controller.lensVisible)
+        XCTAssertEqual(controller.preview?.displayText, "Good morning")
+        XCTAssertEqual(controller.preview?.isReverseMeaningCheck, true)
+        XCTAssertEqual(controller.preview?.spokenLanguage, "es")
+        XCTAssertEqual(controller.preview?.spokenSpans.map(\.text), ["Buenos días"])
+
+        // Shallow mode read-only preview never mutates IntroducedWords in MessageVault
+        await immersion.configure(pair: .init(source: "en", target: "es"), mode: .incremental)
+        controller.bind(immersion: immersion, speech: speech, speechScopeID: "test")
+        await controller.refreshPairReadiness()
+        controller.handleTextChange("I need water")
+        controller.handleSelectionChange(NSRange(location: 12, length: 0), in: "I need water")
+        try await Task.sleep(for: .milliseconds(750))
+        XCTAssertTrue(controller.lensVisible)
+        XCTAssertEqual(try vault.transaction { try vault.ids("introduced-word").count }, 0)
+        XCTAssertEqual(try vault.transaction { try vault.ids("full-message-translation").count }, 0)
+
+        // Seamless send handoff seeds ConversationImmersion cache and commits plan only on send
+        let prepared = try XCTUnwrap(controller.consumePreparedPreview(for: "I need water"))
+        immersion.seedOutgoingTranslation(prepared, messageID: "sent-shallow-1")
+        let seeded = try XCTUnwrap(
+            immersion.translation(for: immersion.identity(messageID: "sent-shallow-1", text: "I need water"))
+        )
+        XCTAssertEqual(seeded.practiceText, prepared.displayText)
+        XCTAssertEqual(try vault.transaction { try vault.ids("introduced-word").count }, 1)
+    }
+
+    func testMessageEditorHidesVisualTextWhilePreservingFocusAndDraft() async throws {
+        let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
+        let previous = scene.windows.first { $0.isKeyWindow }
+        let window = UIWindow(windowScene: scene)
+        window.frame = scene.coordinateSpace.bounds
+
+        var text = "Hello world"
+        var focused = true
+        var hideVisual = false
+        var selections: [NSRange] = []
+
+        func makeRoot() -> some View {
+            MessageEditor(
+                text: Binding(get: { text }, set: { text = $0 }),
+                placeholder: "Message",
+                focus: Binding(get: { focused }, set: { focused = $0 }),
+                maximumBytes: ConversationHistory.maximumDraftBytes,
+                rejected: {},
+                onSelectionChange: { selections.append($0) },
+                hideVisualText: hideVisual
+            )
+            .frame(width: 280, height: 44)
+        }
+
+        let host = UIHostingController(rootView: makeRoot())
+        window.rootViewController = host
+        window.makeKeyAndVisible()
+        defer {
+            window.rootViewController = nil
+            window.isHidden = true
+            previous?.makeKeyAndVisible()
+        }
+
+        func findDraftTextView(in view: UIView) -> DraftTextView? {
+            if let tv = view as? DraftTextView { return tv }
+            return view.subviews.lazy.compactMap(findDraftTextView(in:)).first
+        }
+
+        host.view.layoutIfNeeded()
+        let focusDeadline = ContinuousClock.now.advanced(by: .seconds(2))
+        while findDraftTextView(in: host.view)?.isFirstResponder != true && ContinuousClock.now < focusDeadline {
+            try await Task.sleep(for: .milliseconds(20))
+        }
+        let editor = try XCTUnwrap(findDraftTextView(in: host.view))
+        XCTAssertEqual(editor.text, "Hello world")
+        XCTAssertTrue(editor.isFirstResponder)
+
+        hideVisual = true
+        host.rootView = makeRoot()
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(40))
+        XCTAssertEqual(editor.textColor, .clear)
+        XCTAssertEqual(editor.tintColor, .clear)
+        XCTAssertEqual(editor.text, "Hello world")
+        XCTAssertTrue(editor.isFirstResponder)
+
+        hideVisual = false
+        host.rootView = makeRoot()
+        host.view.layoutIfNeeded()
+        try await Task.sleep(for: .milliseconds(40))
+        XCTAssertNotEqual(editor.textColor, .clear)
+        XCTAssertNotEqual(editor.tintColor, .clear)
+        XCTAssertFalse(selections.isEmpty)
+    }
 }

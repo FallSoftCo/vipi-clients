@@ -314,6 +314,7 @@ internal class GroupsSession(
         group: GroupSnapshot,
         text: String,
         features: ChatFeatures = ChatFeatures.EMPTY,
+        onCommitted: (GroupMessage) -> Unit = {},
     ): Boolean {
         if (text.isBlank() || text.toByteArray(Charsets.UTF_8).size > 32768) {
             notice = "Write a message up to 32 KB before sending."
@@ -343,6 +344,7 @@ internal class GroupsSession(
             store.vault.remove("action-compose", ConversationRef.Group(group.id).storageKey)
         }
         draft(group.id, "")
+        onCommitted(message)
         committed(message)
         revision++
         retry(message)

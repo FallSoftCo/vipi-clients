@@ -75,7 +75,7 @@ enum IncrementalWords {
     }
 }
 
-struct IntroducedWord: Codable, Equatable {
+struct IntroducedWord: Codable, Equatable, Sendable {
     let source: String
     let target: String
     let key: String

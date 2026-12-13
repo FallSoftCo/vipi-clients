@@ -6,6 +6,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.MediaActionFailure
@@ -192,6 +193,7 @@ internal fun ChatSession.enqueueOutgoingMessage(
     onCommitted: () -> Unit = {},
     consumeVoiceDraft: Boolean = false,
     features: ChatFeatures = ChatFeatures.EMPTY,
+    preparedTranslation: FullMessageTranslation? = null,
 ): UUID {
     ensureSessionOpen()
     val activeCore = sessionCore
@@ -215,6 +217,18 @@ internal fun ChatSession.enqueueOutgoingMessage(
     if (features.reaction == null) {
         acceptedPeers = acceptedPeers + peer
         pendingRequestPeers = pendingRequestPeers - peer
+        val owner = translationFor(ConversationRef.Direct(peer))
+        val warm = preparedTranslation ?: owner?.consumeStagedTranslation(text)
+        if (
+            owner != null &&
+                warm != null &&
+                warm.original == text &&
+                warm.practiceLanguage == owner.target &&
+                warm.meaningLanguage == owner.source &&
+                warm.mode == owner.mode
+        ) {
+            owner.seedPreparedTranslation(id.toString(), text, warm)
+        }
         enqueueDurableTranslation(ConversationRef.Direct(peer), id.toString())
         notifyNewMessage(peer, id.toString(), text)
     }

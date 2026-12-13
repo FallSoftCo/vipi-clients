@@ -55,6 +55,15 @@ import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import co.fallsoft.vipi.R
 
+internal typealias MediaCaptionInput =
+    @Composable
+    (
+        caption: String,
+        onCaptionChange: (String) -> Unit,
+        enabled: Boolean,
+        modifier: Modifier,
+    ) -> Unit
+
 /**
  * Full-screen WhatsApp/Signal-style media send preview with high-res photo preview, video playback,
  * inline caption field, and recipient pill.
@@ -69,6 +78,7 @@ internal fun MediaSendPreviewOverlay(
     busy: Boolean,
     onDiscard: () -> Unit,
     onSend: (caption: String) -> Unit,
+    captionInput: MediaCaptionInput? = null,
 ) {
     var editedCaption by rememberSaveable(item.id) { mutableStateOf(initialCaption) }
     val previewBitmap by
@@ -209,34 +219,48 @@ internal fun MediaSendPreviewOverlay(
                     verticalAlignment = Alignment.Bottom,
                     horizontalArrangement = Arrangement.spacedBy(10.dp),
                 ) {
-                    OutlinedTextField(
-                        value = editedCaption,
-                        onValueChange = { next ->
-                            if (next.toByteArray(Charsets.UTF_8).size <= 32768) {
-                                editedCaption = next
-                            }
-                        },
-                        enabled = !busy,
-                        placeholder = {
-                            Text(
-                                stringResource(R.string.media_caption_hint),
-                                color = Color.White.copy(alpha = 0.65f),
-                            )
-                        },
-                        maxLines = 4,
-                        shape = RoundedCornerShape(24.dp),
-                        colors =
-                            OutlinedTextFieldDefaults.colors(
-                                focusedTextColor = Color.White,
-                                unfocusedTextColor = Color.White,
-                                cursorColor = Color.White,
-                                focusedContainerColor = Color(0xFF1F2429).copy(alpha = 0.9f),
-                                unfocusedContainerColor = Color(0xFF1F2429).copy(alpha = 0.85f),
-                                focusedBorderColor = Color.White.copy(alpha = 0.35f),
-                                unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
-                            ),
-                        modifier = Modifier.weight(1f).testTag("media-caption-input"),
-                    )
+                    val captionModifier = Modifier.weight(1f).testTag("media-caption-input")
+                    if (captionInput != null) {
+                        captionInput(
+                            editedCaption,
+                            { next ->
+                                if (next.toByteArray(Charsets.UTF_8).size <= 32768) {
+                                    editedCaption = next
+                                }
+                            },
+                            !busy,
+                            captionModifier,
+                        )
+                    } else {
+                        OutlinedTextField(
+                            value = editedCaption,
+                            onValueChange = { next ->
+                                if (next.toByteArray(Charsets.UTF_8).size <= 32768) {
+                                    editedCaption = next
+                                }
+                            },
+                            enabled = !busy,
+                            placeholder = {
+                                Text(
+                                    stringResource(R.string.media_caption_hint),
+                                    color = Color.White.copy(alpha = 0.65f),
+                                )
+                            },
+                            maxLines = 4,
+                            shape = RoundedCornerShape(24.dp),
+                            colors =
+                                OutlinedTextFieldDefaults.colors(
+                                    focusedTextColor = Color.White,
+                                    unfocusedTextColor = Color.White,
+                                    cursorColor = Color.White,
+                                    focusedContainerColor = Color(0xFF1F2429).copy(alpha = 0.9f),
+                                    unfocusedContainerColor = Color(0xFF1F2429).copy(alpha = 0.85f),
+                                    focusedBorderColor = Color.White.copy(alpha = 0.35f),
+                                    unfocusedBorderColor = Color.White.copy(alpha = 0.18f),
+                                ),
+                            modifier = captionModifier,
+                        )
+                    }
                     FilledIconButton(
                         enabled = enabled && !busy,
                         onClick = { onSend(editedCaption) },

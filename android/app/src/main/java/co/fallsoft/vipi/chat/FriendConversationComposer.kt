@@ -29,7 +29,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
@@ -41,6 +41,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
@@ -53,6 +54,7 @@ import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ConversationVoiceUpgradeBanner
+import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.immersion.SpeechPreparationHelp
 import co.fallsoft.vipi.media.AttachmentManifest
@@ -65,6 +67,7 @@ import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.VipiPalettes
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.util.UUID
@@ -112,12 +115,20 @@ internal fun FriendConversationComposer(
     onConfirmBlock: () -> Unit,
     onShowSecurityNumber: () -> Unit,
     onBack: () -> Unit,
+    onBeforeSpeak: () -> Unit = {},
     sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
-    onSendText: () -> Unit,
+    onSendText: (FullMessageTranslation?) -> Unit,
 ) {
     val context = LocalContext.current
     val view = LocalView.current
     val motionEnabled = rememberVipiMotionEnabled()
+    val lensController =
+        rememberLiveComposerLensController(conversationKey = peer, translation = translation)
+    val captionLensController =
+        rememberLiveComposerLensController(
+            conversationKey = Pair(peer, "media-caption"),
+            translation = translation,
+        )
     // Scaffold measures bars independently. Keep the complete footer
     // below the measured toolbar, even with a multiline draft and IME.
     Column(
@@ -285,26 +296,68 @@ internal fun FriendConversationComposer(
                                     !messageTooLong,
                                 checkPeer = { chat.requirePeerMedia(peer) },
                                 send = { manifest, editedCaption, committed ->
+                                    val preparedCaption =
+                                        captionLensController.consumePreparedForSend(editedCaption)
+                                    if (preparedCaption != null) {
+                                        translation?.stagePreparedTranslation(
+                                            editedCaption,
+                                            preparedCaption,
+                                        )
+                                    }
                                     sendMedia(manifest, editedCaption, committed)
                                 },
                                 onError = { onErrorChange(ChatSession.explanation(context, it)) },
+                                captionInput = {
+                                    caption,
+                                    onCaptionChange,
+                                    captionEnabled,
+                                    captionModifier ->
+                                    LiveComposerLensInput(
+                                        text = caption,
+                                        onTextChange = onCaptionChange,
+                                        controller = captionLensController,
+                                        speech = speech,
+                                        speechTarget = target,
+                                        modifier = captionModifier,
+                                        conversationKey = Pair(peer, "media-caption"),
+                                        onBeforeSpeak = onBeforeSpeak,
+                                        enabled = captionEnabled,
+                                        placeholder = {
+                                            Text(
+                                                stringResource(R.string.media_caption_hint),
+                                                color = Color.White.copy(alpha = 0.65f),
+                                            )
+                                        },
+                                        maxLines = 4,
+                                        shape = RoundedCornerShape(24.dp),
+                                        colors =
+                                            OutlinedTextFieldDefaults.colors(
+                                                focusedTextColor = Color.White,
+                                                unfocusedTextColor = Color.White,
+                                                cursorColor = Color.White,
+                                                focusedContainerColor =
+                                                    Color(0xFF1F2429).copy(alpha = 0.9f),
+                                                unfocusedContainerColor =
+                                                    Color(0xFF1F2429).copy(alpha = 0.85f),
+                                                focusedBorderColor =
+                                                    Color.White.copy(alpha = 0.35f),
+                                                unfocusedBorderColor =
+                                                    Color.White.copy(alpha = 0.18f),
+                                            ),
+                                        practiceInkColor = VipiPalettes.Dark.practiceInk,
+                                        practiceTintColor = VipiPalettes.Dark.practiceFill,
+                                        highlightFillColor =
+                                            VipiPalettes.Dark.practiceFill.copy(alpha = 0.72f),
+                                        speakerActiveColor = VipiPalettes.Dark.action,
+                                    )
+                                },
                             )
                         }
                     }
-                    OutlinedTextField(
-                        text,
-                        { value ->
-                            if (!loaded) return@OutlinedTextField
-                            if (
-                                value.toByteArray(Charsets.UTF_8).size >
-                                    ConversationHistory.MAX_DRAFT_BYTES
-                            ) {
-                                onRejectedDraftEditChange(true)
-                                return@OutlinedTextField
-                            }
-                            // Selection/restoration can echo the unchanged value
-                            // after a rejected paste. Keep its reason until an
-                            // accepted content change actually replaces that draft.
+                    LiveComposerLensInput(
+                        text = text,
+                        onTextChange = { value ->
+                            if (!loaded) return@LiveComposerLensInput
                             if (value != text) onRejectedDraftEditChange(false)
                             if (value != text) chat.composerActivity(peer, value.isNotBlank())
                             onTextChange(value)
@@ -314,21 +367,31 @@ internal fun FriendConversationComposer(
                                 onErrorChange(context.getString(R.string.chat_draft_save_failed))
                             }
                         },
-                        colors = vipiTextFieldColors(),
-                        enabled = loaded,
-                        textStyle =
-                            MaterialTheme.typography.bodyLarge.copy(
-                                textDirection = TextDirection.Content
-                            ),
-                        placeholder = { Text(stringResource(R.string.message_hint)) },
-                        maxLines = 6,
-                        shape = RoundedCornerShape(24.dp),
+                        controller = lensController,
+                        speech = speech,
+                        speechTarget = target,
                         modifier =
                             Modifier.weight(1f)
                                 .focusRequester(inputFocus)
                                 .heightIn(min = minimumComposerHeight, max = composerMaxHeight)
                                 .onFocusChanged { onComposingChange(it.isFocused) }
                                 .testTag("message-input"),
+                        conversationKey = peer,
+                        canAcceptText = { candidate ->
+                            candidate.toByteArray(Charsets.UTF_8).size <=
+                                ConversationHistory.MAX_DRAFT_BYTES
+                        },
+                        onRejectedTextChange = { onRejectedDraftEditChange(true) },
+                        onBeforeSpeak = onBeforeSpeak,
+                        enabled = loaded,
+                        placeholder = { Text(stringResource(R.string.message_hint)) },
+                        textStyle =
+                            MaterialTheme.typography.bodyLarge.copy(
+                                textDirection = TextDirection.Content
+                            ),
+                        maxLines = 6,
+                        shape = RoundedCornerShape(24.dp),
+                        colors = vipiTextFieldColors(),
                     )
                 }
                 val showSend = !voiceActive && (text.isNotBlank() || photoRepository == null)
@@ -367,8 +430,9 @@ internal fun FriendConversationComposer(
                     if (sendVisible) {
                         FilledIconButton(
                             onClick = {
+                                val prepared = lensController.consumePreparedForSend(text)
                                 VipiHaptics.sendCommit(view)
-                                onSendText()
+                                onSendText(prepared)
                             },
                             enabled =
                                 loaded &&

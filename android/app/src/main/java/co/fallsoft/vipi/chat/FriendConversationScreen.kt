@@ -480,11 +480,21 @@ internal fun FriendConversationScreen(
                     onConfirmBlock = { dialogs.confirmBlock = true },
                     onShowSecurityNumber = { dialogs.showSecurityNumber = true },
                     onBack = back,
+                    onBeforeSpeak = {
+                        if (audio?.enabled == true || audio?.manualMessage != null) {
+                            audio.stopPlayback()
+                        }
+                    },
                     sendMedia = sendMedia,
-                    onSendText = {
+                    onSendText = { prepared ->
                         if (!loaded) return@FriendConversationComposer
                         try {
-                            chat.sendWithFeatures(text, peer, draftActions.forSend(text))
+                            chat.sendWithFeatures(
+                                text,
+                                peer,
+                                draftActions.forSend(text),
+                                preparedTranslation = prepared,
+                            )
                             draftActions.clear()
                             text = ""
                             recordDirectSendCommitted()

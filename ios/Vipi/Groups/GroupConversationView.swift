@@ -15,7 +15,8 @@ struct GroupConversationView: View {
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State var text = ""
-    @FocusState var composing: Bool
+    @State var composing = false
+    @State private var composerLens = LiveComposerLensController()
     @State var immersion: ConversationImmersion
     @State var speech = SpeechPlayback(autoDownloadNeuralVoice: true)
     @State var autoplay = ChatAutoplay()
@@ -304,6 +305,7 @@ struct GroupConversationView: View {
                 arrivalObserver = nil
                 autoplay.stop(speech: speech)
                 speech.close()
+                composerLens.teardown()
                 state.chatReading.cancelInteractions()
             }
     }
@@ -466,17 +468,36 @@ struct GroupConversationView: View {
     }
     private var groupComposer: some View {
         HStack(alignment: .bottom, spacing: 12) {
-            TextField("Message the group", text: $text, axis: .vertical)
-                .focused($composing).font(.body).lineLimit(1...6).padding(12)
-                .frame(minHeight: 48)
-                .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14))
-                .accessibilityIdentifier("group-message-input")
+            LiveComposerLensInput(
+                text: $text,
+                placeholder: String(localized: "Message the group"),
+                focus: $composing,
+                maximumBytes: ConversationHistory.maximumDraftBytes,
+                rejected: {},
+                controller: composerLens,
+                immersion: immersion,
+                speech: speech,
+                speechScopeID: "group-\(groupID.uuidString.lowercased())",
+                enabled: true,
+                accessibilityIdentifier: "group-message-input",
+                minimumHeight: 48,
+                cornerRadius: 23
+            )
             Button("Send") {
                 Task {
                     guard let group else { return }
                     let draft = text
-                    if await groups.send(group, text: draft, features: actionDraft.composed(draft)) {
+                    let prepared = composerLens.consumePreparedPreview(for: draft)
+                    if await groups.send(
+                        group, text: draft, features: actionDraft.composed(draft),
+                        onEnqueued: { message in
+                            if let prepared {
+                                immersion.seedOutgoingTranslation(prepared, messageID: message.renderID)
+                            }
+                        }
+                    ) {
                         sendFeedbackCount += 1
+                        composerLens.didSend()
                         if text == draft {
                             withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                                 text = ""

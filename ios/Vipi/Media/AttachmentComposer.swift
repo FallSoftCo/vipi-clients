@@ -7,6 +7,8 @@ import UIKit
 struct AttachmentComposeButton: View {
     let chat: ChatSession
     let peer: UUID
+    var immersion: ConversationImmersion? = nil
+    var speech: SpeechPlayback? = nil
     let onOpen: () -> Void
     let onCommitted: () -> Void
     var onCameraDenied: ((String, Bool) -> Void)? = nil
@@ -22,6 +24,10 @@ struct AttachmentComposeButton: View {
     @State private var offerSettings = false
     @State private var work: Task<Void, Never>?
     @State private var busy = false
+    @State private var caption = ""
+    @State private var captionFocused = false
+    @State private var captionLens = LiveComposerLensController()
+    @State private var sheetImmersion: ConversationImmersion?
     var body: some View {
         Menu {
             Button("Choose photo or video", systemImage: "photo.on.rectangle") { choose(.library) }
@@ -46,17 +52,42 @@ struct AttachmentComposeButton: View {
                 onDismiss: {
                     work?.cancel()
                     busy = false
+                    caption = ""
+                    captionFocused = false
+                    captionLens.teardown()
+                    sheetImmersion?.close()
+                    sheetImmersion = nil
                 }
             ) { file in
                 NavigationStack {
-                    VStack(spacing: 18) {
+                    VStack(spacing: 14) {
                         if file.kind == .photo {
                             AttachmentPhotoPreview(url: file.url)
                         } else {
                             LocalMediaPlayer(url: file.url, video: file.kind == .video)
                         }
+                        if file.kind == .photo || file.kind == .video {
+                            LiveComposerLensInput(
+                                text: $caption,
+                                placeholder: String(localized: "Add a caption"),
+                                focus: $captionFocused,
+                                maximumBytes: 32_768,
+                                rejected: {},
+                                controller: captionLens,
+                                immersion: sheetImmersion ?? immersion,
+                                speech: speech,
+                                speechScopeID: "attachment-\(file.id.uuidString.lowercased())",
+                                enabled: !busy,
+                                accessibilityIdentifier: "attachment-caption-input"
+                            )
+                        }
                         if let notice { Text(notice).foregroundStyle(VipiDesign.destructive).font(.callout) }
                     }.padding().navigationTitle("Send attachment").navigationBarTitleDisplayMode(.inline)
+                        .background {
+                            if let sheetImmersion {
+                                ConversationTranslationTask(immersion: sheetImmersion)
+                            }
+                        }
                         .toolbar {
                             ToolbarItem(placement: .cancellationAction) {
                                 Button("Cancel") {
@@ -68,6 +99,29 @@ struct AttachmentComposeButton: View {
                             ToolbarItem(placement: .confirmationAction) {
                                 Button("Send") { submit(file) }.disabled(busy)
                             }
+                        }
+                        .task(id: file.id) {
+                            caption = ""
+                            captionFocused = false
+                            guard let immersion, !immersion.closed else {
+                                sheetImmersion = nil
+                                return
+                            }
+                            let scoped = ConversationImmersion(
+                                modelStatus: immersion.modelStatus,
+                                fullTranslationTimeout: min(immersion.fullTranslationTimeout, .seconds(8)),
+                                identify: immersion.customIdentify ? immersion.identify : nil,
+                                nativeTranslation: immersion.nativeTranslation
+                            )
+                            if let vault = immersion.cacheVault {
+                                scoped.attachCache(vault)
+                            }
+                            await scoped.configure(pair: immersion.pair, mode: immersion.mode)
+                            guard !Task.isCancelled else {
+                                scoped.close()
+                                return
+                            }
+                            sheetImmersion = scoped
                         }
                         .onDisappear { file.discard() }
                 }.interactiveDismissDisabled(busy)
@@ -178,13 +232,25 @@ struct AttachmentComposeButton: View {
                 defer { if !committed { repository.discardPrepared(manifest) } }
                 try Task.checkCancellation()
                 guard chat.profile?.id == account, selected?.id == file.id else { throw CancellationError() }
-                let caption: String =
+                let trimmedCaption = caption.trimmingCharacters(in: .whitespacesAndNewlines)
+                let hasCustomCaption = !trimmedCaption.isEmpty
+                let prepared = hasCustomCaption ? captionLens.consumePreparedPreview(for: caption) : nil
+                let captionText: String
+                if hasCustomCaption {
+                    captionText = caption
+                } else {
                     switch file.kind {
-                    case .photo: String(localized: "Photo")
-                    case .video: String(localized: "Video")
-                    default: String(localized: "Voice message")
+                    case .photo: captionText = String(localized: "Photo")
+                    case .video: captionText = String(localized: "Video")
+                    default: captionText = String(localized: "Voice message")
                     }
-                _ = try chat.sendAttachments(caption, peer: peer, attachments: [manifest])
+                }
+                _ = try chat.sendAttachments(captionText, peer: peer, attachments: [manifest]) { messageID in
+                    if let prepared {
+                        immersion?.seedOutgoingTranslation(prepared, messageID: messageID.uuidString)
+                    }
+                }
+                captionLens.didSend()
                 committed = true
                 selected = nil
                 onCommitted()

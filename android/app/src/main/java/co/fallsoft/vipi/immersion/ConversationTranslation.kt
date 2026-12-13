@@ -27,20 +27,20 @@ import kotlinx.coroutines.withTimeout
  * [mainDispatcher]. Closing cancels all in-flight tasks without mutating authenticated records.
  */
 internal class ConversationTranslation(
-    context: Context,
+    context: Context?,
     val source: String,
     val target: String,
     internal val store: FullMessageTranslationStore? = null,
     internal val translator: LanguageTranslation =
-        HybridLocalTranslation(context.applicationContext),
+        HybridLocalTranslation(requireNotNull(context).applicationContext),
     internal val language: MessageTranslationLanguage = NativeMessageTranslationLanguage(),
     internal val reading: suspend (String, String) -> FullMessageReading = { text, code ->
-        FullMessageReadings.read(context.applicationContext, text, code)
+        FullMessageReadings.read(requireNotNull(context).applicationContext, text, code)
     },
     private val cacheByteLimit: Long = 8L * 1024 * 1024,
     val mode: ImmersionMode = ImmersionMode.NEW_WORD,
     internal val romanizedNormalizer: RomanizedNormalizer? =
-        RomanizedNormalizer.shared(context.applicationContext),
+        RomanizedNormalizer.shared(requireNotNull(context).applicationContext),
     mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
 ) : AutoCloseable {
     internal val lock = Any()
@@ -52,6 +52,8 @@ internal class ConversationTranslation(
 
     private val tasks = mutableMapOf<String, Deferred<FullMessageTranslation>>()
     private val completed = linkedMapOf<String, FullMessageTranslation>()
+    private val stagedDraftTranslations =
+        linkedMapOf<Pair<String, ImmersionMode>, FullMessageTranslation>()
     private val inputLanguageOverrides = mutableMapOf<String, String?>()
     private val hydratingOverrides = mutableSetOf<String>()
     private var completedBytes = 0L
@@ -152,16 +154,20 @@ internal class ConversationTranslation(
         uiState.flushOnMain()
     }
 
+    private fun cacheCompletedLocked(key: String, value: FullMessageTranslation) {
+        completed.remove(key)?.let { completedBytes -= retainedTranslationBytes(it) }
+        completed[key] = value
+        completedBytes += retainedTranslationBytes(value)
+        while (completed.size > 128 || completedBytes > cacheByteLimit) {
+            val evictedKey = completed.keys.first()
+            completed.remove(evictedKey)?.let { completedBytes -= retainedTranslationBytes(it) }
+        }
+    }
+
     internal fun completeTaskSuccess(key: String, value: FullMessageTranslation) {
         synchronized(lock) {
             if (closed) throw CancellationException("Translation owner closed")
-            completed.remove(key)?.let { completedBytes -= retainedTranslationBytes(it) }
-            completed[key] = value
-            completedBytes += retainedTranslationBytes(value)
-            while (completed.size > 128 || completedBytes > cacheByteLimit) {
-                val evictedKey = completed.keys.first()
-                completed.remove(evictedKey)?.let { completedBytes -= retainedTranslationBytes(it) }
-            }
+            cacheCompletedLocked(key, value)
             if (observedLocked(key) || uiState.hasStateLocked(key)) {
                 uiState.recordStateLocked(
                     key,
@@ -169,6 +175,69 @@ internal class ConversationTranslation(
                 )
             }
             trimStatesLocked()
+        }
+    }
+
+    /**
+     * Stages a live-composer preview translation by authentic draft text immediately prior to send
+     * so background durable resolution picks it up without re-running local models.
+     */
+    fun stagePreparedTranslation(text: String, value: FullMessageTranslation) {
+        require(
+            value.original == text &&
+                value.practiceLanguage == target &&
+                value.meaningLanguage == source &&
+                value.mode == mode
+        )
+        synchronized(lock) {
+            if (closed) return
+            val stageKey = text to mode
+            stagedDraftTranslations.remove(stageKey)
+            stagedDraftTranslations[stageKey] = value
+            while (stagedDraftTranslations.size > 4) {
+                stagedDraftTranslations.remove(stagedDraftTranslations.keys.first())
+            }
+        }
+    }
+
+    internal fun consumeStagedTranslation(text: String): FullMessageTranslation? =
+        synchronized(lock) {
+            if (closed) null else stagedDraftTranslations.remove(text to mode)
+        }
+
+    /**
+     * Seeds the warm translation cache for a newly committed outgoing message so the timeline
+     * renders its immersed state on frame 1 with zero post-send flicker.
+     */
+    fun seedPreparedTranslation(id: String, text: String, value: FullMessageTranslation) {
+        require(
+            value.original == text &&
+                value.practiceLanguage == target &&
+                value.meaningLanguage == source &&
+                value.mode == mode
+        )
+        val oKey = overrideKey(id, text)
+        val override = inputLanguageOverride(id, text)
+        val key = FullMessageTranslation.key(id, text, source, target, mode, override)
+        val syncNow =
+            synchronized(lock) {
+                if (closed) return
+                stagedDraftTranslations.remove(text to mode)
+                keyToOverrideKey[key] = oKey
+                cacheCompletedLocked(key, value)
+                uiState.recordStateLocked(
+                    key,
+                    MessageTranslationState(MessageTranslationPhase.READY, value),
+                )
+                uiState.scheduleSyncLocked()
+            }
+        if (syncNow) uiState.applyPendingUiUpdates()
+        if (store != null && value.mode == ImmersionMode.FULL_MESSAGES) {
+            scope.launch(Dispatchers.IO) {
+                if (!synchronized(lock) { closed }) {
+                    runCatching { store.write(key, value) }
+                }
+            }
         }
     }
 
@@ -493,6 +562,27 @@ internal class ConversationTranslation(
                         return@synchronized null
                     }
                 }
+                val staged =
+                    if (resident == null && inputOverride == null) {
+                        stagedDraftTranslations.remove(text to mode)?.takeIf {
+                            it.original == text &&
+                                it.practiceLanguage == target &&
+                                it.meaningLanguage == source &&
+                                it.mode == mode
+                        }
+                    } else null
+                if (staged != null) {
+                    cacheCompletedLocked(key, staged)
+                    if (observedLocked(key) || uiState.hasStateLocked(key)) {
+                        uiState.recordStateLocked(
+                            key,
+                            MessageTranslationState(MessageTranslationPhase.READY, staged),
+                        )
+                        flushResident = true
+                    }
+                    residentHit = staged
+                    return@synchronized null
+                }
                 tasks[key]
                     ?: run {
                         if (
@@ -571,6 +661,7 @@ internal class ConversationTranslation(
                 closed = true
                 tasks.clear()
                 completed.clear()
+                stagedDraftTranslations.clear()
                 inputLanguageOverrides.clear()
                 hydratingOverrides.clear()
                 completedBytes = 0

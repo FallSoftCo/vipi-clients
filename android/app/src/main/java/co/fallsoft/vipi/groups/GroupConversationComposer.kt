@@ -15,7 +15,6 @@ import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Button
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -33,6 +32,7 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
@@ -46,6 +46,7 @@ import co.fallsoft.vipi.chat.BubbleFooterColumn
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ConversationReactions
+import co.fallsoft.vipi.chat.LiveComposerLensInput
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageQuote
 import co.fallsoft.vipi.chat.QuoteStrip
@@ -55,6 +56,7 @@ import co.fallsoft.vipi.chat.autoLinks
 import co.fallsoft.vipi.chat.bubbleHighlight
 import co.fallsoft.vipi.chat.messageSwipes
 import co.fallsoft.vipi.chat.reactionCornerAffordance
+import co.fallsoft.vipi.chat.rememberLiveComposerLensController
 import co.fallsoft.vipi.chat.resolvedComposeLineHeight
 import co.fallsoft.vipi.chat.topOuterReactionBadge
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -72,6 +74,7 @@ import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiTextFieldColors
 import java.time.Instant
 import java.time.ZoneId
 import java.time.format.DateTimeFormatter
@@ -409,9 +412,12 @@ internal fun GroupConversationComposer(
     notificationPrompts: NotificationPromptCoordinator? = null,
     notificationPreviews: Boolean = true,
     onNotificationPermission: () -> Unit = {},
+    onBeforeSpeak: () -> Unit = {},
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val view = LocalView.current
+    val lensController =
+        rememberLiveComposerLensController(conversationKey = groupID, translation = translation)
     Column {
         ConversationVoiceUpgradeBanner(target, speech, compact = false, downloadsEnabled)
         if (voiceHelp || speech.state == SpeechState.UNAVAILABLE)
@@ -462,27 +468,57 @@ internal fun GroupConversationComposer(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
-                OutlinedTextField(
-                    text,
-                    onTextChange,
-                    textStyle =
-                        MaterialTheme.typography.bodyLarge.copy(
-                            textDirection = TextDirection.Content
-                        ),
-                    placeholder = { Text(stringResource(R.string.group_field_message)) },
-                    maxLines = 6,
+                LiveComposerLensInput(
+                    text = text,
+                    onTextChange = onTextChange,
+                    controller = lensController,
+                    speech = speech,
+                    speechTarget = target,
                     modifier =
                         Modifier.weight(1f)
                             .heightIn(min = minimumGroupComposerHeight)
                             .focusRequester(inputFocus)
-                            .onFocusChanged { onFocusChange(it.isFocused) },
+                            .onFocusChanged { onFocusChange(it.isFocused) }
+                            .testTag("message-input"),
+                    conversationKey = groupID,
+                    onBeforeSpeak = onBeforeSpeak,
+                    placeholder = { Text(stringResource(R.string.group_field_message)) },
+                    textStyle =
+                        MaterialTheme.typography.bodyLarge.copy(
+                            textDirection = TextDirection.Content
+                        ),
+                    maxLines = 6,
+                    shape = RoundedCornerShape(24.dp),
+                    colors = vipiTextFieldColors(),
                 )
                 Button(
                     onClick = {
                         val draft = text
+                        val prepared = lensController.consumePreparedForSend(draft)
                         VipiHaptics.sendCommit(view)
                         scope.launch {
-                            if (session.send(group, draft, draftActions.forSend(draft))) {
+                            if (
+                                session.send(
+                                    group,
+                                    draft,
+                                    draftActions.forSend(draft),
+                                    onCommitted = { message ->
+                                        if (
+                                            prepared != null &&
+                                                prepared.original == draft &&
+                                                prepared.practiceLanguage == translation.target &&
+                                                prepared.meaningLanguage == translation.source &&
+                                                prepared.mode == translation.mode
+                                        ) {
+                                            translation.seedPreparedTranslation(
+                                                message.renderID,
+                                                draft,
+                                                prepared,
+                                            )
+                                        }
+                                    },
+                                )
+                            ) {
                                 if (text == draft) {
                                     onClearText()
                                     draftActions.clear()

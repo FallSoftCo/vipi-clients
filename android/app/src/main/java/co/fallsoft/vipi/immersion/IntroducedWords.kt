@@ -1,6 +1,6 @@
 package co.fallsoft.vipi.immersion
 
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.lang.ref.WeakReference
 import java.security.SecureRandom
 import javax.crypto.Mac
@@ -13,7 +13,7 @@ import org.json.JSONObject
  * itself encrypted in the account vault, so metadata IDs cannot be guessed by hashing ordinary
  * words. The preview has transient state.
  */
-internal class IntroducedWords(private val vault: MessageVault?) : AutoCloseable {
+internal class IntroducedWords(private val vault: VaultStore?) : AutoCloseable {
     private val transient = mutableMapOf<String, IntroducedWord>()
     private val transientPlans = mutableMapOf<String, WordMessagePlan>()
 
@@ -68,7 +68,13 @@ internal class IntroducedWords(private val vault: MessageVault?) : AutoCloseable
         }
     }
 
+    private fun hasPersistedIndexKey(): Boolean =
+        vault == null ||
+            indexKeyLazy.isInitialized() ||
+            vault.transaction { vault.get("word-index", "key-v1") != null }
+
     fun word(source: String, target: String, key: String): IntroducedWord? {
+        if (!hasPersistedIndexKey()) return null
         val id = reference(source, target, key)
         val result =
             if (vault == null) transient[id]

@@ -45,16 +45,20 @@ extension ChatSession {
     func compose(_ peer: UUID) throws -> String { try history?.composeDraft(peer) ?? "" }
     func saveCompose(_ text: String, peer: UUID) throws { try history?.saveComposeDraft(text, peer: peer) }
     /// Returns only after the user's text and timeline row have committed locally.
-    @discardableResult func send(_ text: String, peer: UUID, features: ChatFeatures? = nil) throws -> UUID {
-        try enqueue(text, peer: peer, attachments: [], features: features)
+    @discardableResult func send(
+        _ text: String, peer: UUID, features: ChatFeatures? = nil, beforeCommit: ((UUID) -> Void)? = nil
+    ) throws -> UUID {
+        try enqueue(text, peer: peer, attachments: [], features: features, beforeCommit: beforeCommit)
     }
     /// Commit authenticated manifests before the lifecycle outbox uploads or
     /// encrypts an envelope. A retry never prepares a new key or blob ID.
-    func sendAttachments(_ text: String, peer: UUID, attachments: [AttachmentManifest]) throws -> UUID {
+    func sendAttachments(
+        _ text: String, peer: UUID, attachments: [AttachmentManifest], beforeCommit: ((UUID) -> Void)? = nil
+    ) throws -> UUID {
         guard !attachments.isEmpty, mediaTransport != nil else {
             throw ServiceFailure(status: 0, code: "media_not_enabled")
         }
-        return try enqueue(text, peer: peer, attachments: attachments)
+        return try enqueue(text, peer: peer, attachments: attachments, beforeCommit: beforeCommit)
     }
     func confirmMediaCapability(_ peer: UUID) async throws {
         guard canViewPhoto(peer: peer), let core, mediaTransport != nil else {
@@ -180,7 +184,7 @@ extension ChatSession {
     }
     func enqueue(
         _ text: String, peer: UUID, attachments: [AttachmentManifest], consumeVoice: String? = nil,
-        features: ChatFeatures? = nil
+        features: ChatFeatures? = nil, beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
         try ensureOpen()
         guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
@@ -194,6 +198,7 @@ extension ChatSession {
             id: id, recipient: peer, text: text, createdAt: now, now: now,
             consumeCompose: features?.reaction == nil && attachments.isEmpty, consumeVoice: consumeVoice,
             attachments: attachments, features: features)
+        beforeCommit?(id)
         if features?.reaction == nil {
             acceptedPeers.insert(peer)
             pendingRequestPeers.remove(peer)

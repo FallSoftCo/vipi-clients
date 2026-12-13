@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.immersion
 
-import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.readings.FullMessageReadingFailure
 import co.fallsoft.vipi.readings.FullMessageReadingStatus
@@ -169,7 +168,7 @@ internal data class FullMessageTranslation(
  * Derived text uses the same encrypted, account-owned store as its message. No source text or model
  * output is placed in preferences/public caches.
  */
-internal class FullMessageTranslationStore(private val vault: MessageVault) {
+internal class FullMessageTranslationStore(private val vault: VaultStore) {
     fun vocabulary() = IntroducedWords(vault)
 
     /**

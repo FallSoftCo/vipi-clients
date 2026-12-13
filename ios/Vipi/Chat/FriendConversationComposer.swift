@@ -33,7 +33,14 @@ extension FriendConversationView {
     func send() {
         do {
             cancelPageRestoration()
-            try chat.send(text, peer: peer, features: actionDraft.composed(text))
+            let draft = text
+            let prepared = composerLens.consumePreparedPreview(for: draft)
+            try chat.send(draft, peer: peer, features: actionDraft.composed(draft)) { messageID in
+                if let prepared {
+                    immersion.seedOutgoingTranslation(prepared, messageID: messageID.uuidString)
+                }
+            }
+            composerLens.didSend()
             withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                 text = ""
                 actionDraft.reset()
@@ -172,9 +179,10 @@ extension FriendConversationView {
                         InlineVoiceStatus(voice: voice)
                             .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
                     } else {
-                        AttachmentComposeButton(chat: chat, peer: peer) {
+                        AttachmentComposeButton(chat: chat, peer: peer, immersion: immersion, speech: speech) {
                             cameraNotice = nil
                             composing = false
+                            composerLens.pause()
                             speech.stop()
                         } onCommitted: {
                             cameraNotice = nil
@@ -185,20 +193,19 @@ extension FriendConversationView {
                         } onCameraDenied: { message, showSettings in
                             cameraNotice = (message, showSettings)
                         }
-                        MessageEditor(
-                            text: editableDraft, placeholder: String(localized: "Message"), focus: $composing,
-                            maximumBytes: ConversationHistory.maximumDraftBytes, rejected: { rejectedDraftEdit = true }
+                        LiveComposerLensInput(
+                            text: editableDraft,
+                            placeholder: String(localized: "Message"),
+                            focus: $composing,
+                            maximumBytes: ConversationHistory.maximumDraftBytes,
+                            rejected: { rejectedDraftEdit = true },
+                            controller: composerLens,
+                            immersion: immersion,
+                            speech: speech,
+                            speechScopeID: peer.uuidString.lowercased(),
+                            enabled: loaded,
+                            accessibilityIdentifier: "message-input"
                         )
-                        .disabled(!loaded)
-                        .id(typeSize)
-                        .padding(.horizontal, 14).padding(.vertical, 12)
-                        .frame(minHeight: 46)
-                        .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 23))
-                        .overlay(
-                            RoundedRectangle(cornerRadius: 23).strokeBorder(
-                                composing ? VipiDesign.focus : VipiDesign.outline, lineWidth: composing ? 1.5 : 1)
-                        )
-                        .accessibilityIdentifier("message-input")
                     }
                     ComposerTrailingAction(
                         showsSend: showsSendButton,
@@ -207,6 +214,7 @@ extension FriendConversationView {
                         micEnabled: loaded && chat.canViewPhoto(peer: peer),
                         prepareMic: {
                             composing = false
+                            composerLens.pause()
                             speech.stop()
                         },
                         onSend: send
@@ -237,7 +245,10 @@ extension FriendConversationView {
             if !allowed { voice.interruption() }
         }
         .onChange(of: voice.recorder.phase) { _, _ in voice.recorderChanged() }
-        .onDisappear { voice.interruption(leaving: true) }
+        .onDisappear {
+            composerLens.teardown()
+            voice.interruption(leaving: true)
+        }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
             if (note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt)
                 == AVAudioSession.InterruptionType.began.rawValue

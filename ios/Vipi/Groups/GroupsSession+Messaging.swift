@@ -1,7 +1,10 @@
 import Foundation
 
 extension GroupsSession {
-    func send(_ group: GroupSnapshot, text: String, features: ChatFeatures? = nil, messageID: UUID = UUID()) async
+    func send(
+        _ group: GroupSnapshot, text: String, features: ChatFeatures? = nil, messageID: UUID = UUID(),
+        onEnqueued: ((GroupMessage) -> Void)? = nil
+    ) async
         -> Bool
     {
         guard isActive(group.id), let approved = try? membership.current(group.id), approved.matches(group) else {
@@ -21,6 +24,7 @@ extension GroupsSession {
         do {
             value.features = try crypto.featuresToSend(value)
             try store.enqueueMessage(value)
+            onEnqueued?(value)
             if features?.reaction == nil { committed(value) }
             revision += 1
         } catch {

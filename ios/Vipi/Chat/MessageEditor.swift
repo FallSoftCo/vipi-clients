@@ -8,14 +8,22 @@ struct MessageEditor: View {
     let focus: Binding<Bool>
     let maximumBytes: Int
     let rejected: () -> Void
+    var onSelectionChange: ((NSRange) -> Void)? = nil
+    var onMarkedTextChange: ((Bool) -> Void)? = nil
+    var hideVisualText: Bool = false
+    var accessibilityHintText: String? = nil
 
     var body: some View {
         NativeMessageEditor(
             text: $text, placeholder: placeholder, focus: focus,
-            maximumBytes: maximumBytes, rejected: rejected
+            maximumBytes: maximumBytes, rejected: rejected,
+            onSelectionChange: onSelectionChange,
+            onMarkedTextChange: onMarkedTextChange,
+            hideVisualText: hideVisualText,
+            accessibilityHintText: accessibilityHintText
         )
         .overlay(alignment: .topLeading) {
-            if text.isEmpty {
+            if text.isEmpty && !hideVisualText {
                 Text(verbatim: placeholder)
                     .font(.body).foregroundStyle(VipiDesign.secondary)
                     .lineLimit(1).allowsHitTesting(false).accessibilityHidden(true)
@@ -33,6 +41,10 @@ struct NativeMessageEditor: UIViewRepresentable {
     let focus: Binding<Bool>
     let maximumBytes: Int
     let rejected: () -> Void
+    var onSelectionChange: ((NSRange) -> Void)? = nil
+    var onMarkedTextChange: ((Bool) -> Void)? = nil
+    var hideVisualText: Bool = false
+    var accessibilityHintText: String? = nil
     @Environment(\.isEnabled) private var enabled
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -52,14 +64,31 @@ struct NativeMessageEditor: UIViewRepresentable {
         return view
     }
     func updateUIView(_ view: DraftTextView, context: Context) {
+        context.coordinator.isUpdatingUIView = true
+        defer { context.coordinator.isUpdatingUIView = false }
         context.coordinator.parent = self
         view.font = .preferredFont(forTextStyle: .body)
-        view.textColor = VipiPalette.uiColor(.ink)
-        view.tintColor = VipiPalette.uiColor(.focus)
+        view.textColor = hideVisualText ? .clear : VipiPalette.uiColor(.ink)
+        view.tintColor = hideVisualText ? .clear : VipiPalette.uiColor(.focus)
         view.accessibilityLabel = placeholder
+        view.accessibilityHint = accessibilityHintText
         view.isEditable = enabled
+        var didReplaceText = false
         if view.text != text, view.markedTextRange == nil {
             view.text = text
+            didReplaceText = true
+        }
+        if didReplaceText {
+            if !view.isFirstResponder {
+                let end = (view.text as NSString).length
+                view.selectedRange = NSRange(location: end, length: 0)
+            }
+            let range = view.selectedRange
+            let hasMarked = view.markedTextRange != nil
+            Task { @MainActor [weak coordinator = context.coordinator] in
+                coordinator?.parent.onMarkedTextChange?(hasMarked)
+                coordinator?.parent.onSelectionChange?(range)
+            }
         }
         let shouldFocus = focus.wrappedValue && enabled
         if shouldFocus != view.isFirstResponder {
@@ -85,6 +114,7 @@ struct NativeMessageEditor: UIViewRepresentable {
 
     @MainActor final class Coordinator: NSObject, UITextViewDelegate {
         var parent: NativeMessageEditor
+        var isUpdatingUIView = false
         private var pendingFocus: Bool?
         init(_ parent: NativeMessageEditor) { self.parent = parent }
         func clearPendingFocus() { pendingFocus = nil }
@@ -112,11 +142,25 @@ struct NativeMessageEditor: UIViewRepresentable {
             return true
         }
         func textViewDidChange(_ textView: UITextView) {
+            if parent.hideVisualText {
+                textView.textColor = VipiPalette.uiColor(.ink)
+                textView.tintColor = VipiPalette.uiColor(.focus)
+            }
             parent.text = textView.text
+            parent.onMarkedTextChange?(textView.markedTextRange != nil)
+            parent.onSelectionChange?(textView.selectedRange)
             textView.invalidateIntrinsicContentSize()
+        }
+        func textViewDidChangeSelection(_ textView: UITextView) {
+            guard !isUpdatingUIView else { return }
+            parent.onMarkedTextChange?(textView.markedTextRange != nil)
+            parent.onSelectionChange?(textView.selectedRange)
         }
         func textViewDidBeginEditing(_ textView: UITextView) {
             if !parent.focus.wrappedValue { parent.focus.wrappedValue = true }
+            guard !isUpdatingUIView else { return }
+            parent.onMarkedTextChange?(textView.markedTextRange != nil)
+            parent.onSelectionChange?(textView.selectedRange)
         }
         func textViewDidEndEditing(_ textView: UITextView) {
             if parent.focus.wrappedValue { parent.focus.wrappedValue = false }
