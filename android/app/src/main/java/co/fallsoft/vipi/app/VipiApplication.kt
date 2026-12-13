@@ -6,12 +6,15 @@ import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.content.ComponentCallbacks2
 import android.content.Context
+import android.os.UserManager
 import androidx.work.Configuration
 import androidx.work.ListenableWorker
 import androidx.work.WorkerFactory
 import androidx.work.WorkerParameters
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.SessionKeepAliveWorker
 import co.fallsoft.vipi.immersion.BergamotEnginePool
 import co.fallsoft.vipi.immersion.BergamotRuntimeContext
 import co.fallsoft.vipi.immersion.LocalPhotoVision
@@ -40,6 +43,8 @@ class VipiApplication : Application(), Configuration.Provider {
                                 LEGACY_INBOX_WORKER_CLASS,
                                 InboxWorker::class.java.name ->
                                     InboxWorker(appContext, workerParameters)
+                                SessionKeepAliveWorker::class.java.name ->
+                                    SessionKeepAliveWorker(appContext, workerParameters)
                                 else -> null
                             }
                     }
@@ -73,6 +78,12 @@ class VipiApplication : Application(), Configuration.Provider {
                     lockscreenVisibility = Notification.VISIBILITY_PRIVATE
                 }
         )
+        if (
+            getSystemService(UserManager::class.java)?.isUserUnlocked != false &&
+                Authentication(this).userID != null
+        ) {
+            SessionKeepAliveWorker.ensureScheduled(this)
+        }
     }
 
     @Suppress("DEPRECATION")

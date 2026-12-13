@@ -57,6 +57,7 @@ import co.fallsoft.vipi.chat.ChatsInbox
 import co.fallsoft.vipi.chat.FriendConversationScreen
 import co.fallsoft.vipi.chat.NewChatView
 import co.fallsoft.vipi.chat.ProfileSetupScreen
+import co.fallsoft.vipi.chat.tryRecoverAuthentication
 import co.fallsoft.vipi.groups.GroupsNavigator
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ImmersionMode
@@ -215,7 +216,14 @@ internal fun VipiApp(model: VipiModel) {
                 val nowAllowed = model.notificationPrompts.refreshAvailability()
                 if (!wasAllowed && nowAllowed) model.notificationPermissionChanged()
                 NotificationManagerCompat.from(model.getApplication()).cancel(1)
-                syncScope.launch { model.chat?.synchronize() }
+                syncScope.launch {
+                    val active = model.chat ?: return@launch
+                    if (active.needsReauthentication) {
+                        active.tryRecoverAuthentication(model.authentication)
+                    } else {
+                        active.synchronize()
+                    }
+                }
                 if (
                     model.pendingInvitation != null &&
                         !model.claimingInvitation &&

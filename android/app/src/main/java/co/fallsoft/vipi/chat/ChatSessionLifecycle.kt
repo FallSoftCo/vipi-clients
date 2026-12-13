@@ -18,6 +18,7 @@ import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.GroupInboxProtocol
+import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.io.IOException
 import java.util.UUID
@@ -233,6 +234,7 @@ internal suspend fun ChatSession.startSession() {
     try {
         val currentProfile = sessionRequest("GET", "/v1/me")
         needsReauthentication = false
+        reauthRequiresInteractiveSignIn = false
         applyServerProfile(currentProfile)
         provisionDeviceAndKeys()
     } catch (error: CancellationException) {
@@ -396,6 +398,7 @@ internal suspend fun ChatSession.performSessionRequest(
             PushDelivery.clearPosted(appContext)
             needsDeviceRecovery = true
             needsReauthentication = false
+            reauthRequiresInteractiveSignIn = false
             ready = false
         }
         if (
@@ -406,9 +409,37 @@ internal suspend fun ChatSession.performSessionRequest(
             PushDelivery.clearPosted(appContext)
             groupProtocolChecked = false
             groups?.remoteAvailable = false
+            reauthRequiresInteractiveSignIn =
+                error is ServiceFailure && error.code == "recent_sign_in_required"
             if (needsDeviceRecovery) recoveryNeedsSignIn = true else needsReauthentication = true
         }
         ensureSessionOpen()
         throw error
     }
+}
+
+internal suspend fun ChatSession.tryRecoverAuthentication(
+    authentication: Authentication? = (sessionApi as? ServiceClient)?.authentication
+): Boolean {
+    if (
+        isSessionClosed ||
+            !needsReauthentication ||
+            needsDeviceRecovery ||
+            reauthRequiresInteractiveSignIn ||
+            busy ||
+            syncing
+    )
+        return false
+    val auth = authentication ?: return false
+    val sessionValid =
+        try {
+            auth.refreshSessionIfNeeded(userID)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
+            return false
+        }
+    if (!sessionValid) return false
+    startSession()
+    return !needsReauthentication
 }

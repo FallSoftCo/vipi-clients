@@ -176,6 +176,8 @@ internal class ChatSession(
     var needsReauthentication by mutableStateOf(false)
         internal set
 
+    @Volatile internal var reauthRequiresInteractiveSignIn = false
+
     var needsDeviceRecovery by mutableStateOf(false)
         internal set
 

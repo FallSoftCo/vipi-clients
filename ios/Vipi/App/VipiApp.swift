@@ -9,6 +9,7 @@ import VipiCore
 /// owner changes or account deletion becomes active.
 @main struct VipiApp: App {
     @UIApplicationDelegateAdaptor(VipiAppDelegate.self) private var appDelegate
+    @Environment(\.scenePhase) private var scenePhase
     @State private var state: AppState
     @State private var authentication: AuthenticationManager
     @State private var deletion: AccountDeletion
@@ -18,6 +19,7 @@ import VipiCore
         _state = State(initialValue: bootstrap.state)
         _authentication = State(initialValue: bootstrap.authentication)
         _deletion = State(initialValue: bootstrap.deletion)
+        SessionKeepAlive.shared.bind(authentication: bootstrap.authentication)
     }
 
     private func recoverInvitation() {
@@ -67,6 +69,7 @@ import VipiCore
             .tint(VipiDesign.highlight)
             .preferredColorScheme(state.appearance.scheme)
             .onChange(of: authentication.session?.userID, initial: true) { previous, value in
+                SessionKeepAlive.shared.bind(authentication: authentication)
                 guard !QualificationLaunch.shouldIgnoreAuthSessionChange else { return }
                 if let current = state.invitations.pending, let owner = current.owner, owner != value,
                     previous != nil || value != nil
@@ -74,12 +77,32 @@ import VipiCore
                     state.invitations.cancel()
                 }
                 if let value { _ = try? state.invitations.bind(to: value) }
+                if previous != nil && value == nil && !authentication.pendingProtectedDataReload {
+                    SessionKeepAlive.shared.cancel()
+                }
                 state.isAuthenticated = value != nil
+            }
+            .onChange(of: scenePhase) { _, phase in
+                if phase == .background {
+                    SessionKeepAlive.shared.scheduleIfAuthenticated(authentication: authentication)
+                } else if phase == .active,
+                    !QualificationLaunch.shouldIgnoreAuthSessionChange,
+                    !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") }),
+                    ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil
+                {
+                    Task { await authentication.refreshSessionIfNeeded() }
+                }
             }
             .task { recoverInvitation() }
             .onReceive(
                 NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)
             ) { _ in
+                if authentication.reloadSessionIfNeeded(),
+                    !QualificationLaunch.shouldIgnoreAuthSessionChange,
+                    !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") })
+                {
+                    ConnectedChatRoot.recoverStaleInstallSessionIfNeeded(authentication: authentication)
+                }
                 recoverInvitation()
             }
             .onReceive(

@@ -137,7 +137,8 @@ targets:
         NSContactsUsageDescription: Choose a phone contact to invite. Names, numbers and email addresses stay on this device.
         WorkOSClientID: $(WORKOS_CLIENT_ID)
         VipiPushEnvironment: $(VIPI_PUSH_ENVIRONMENT)
-        UIBackgroundModes: [remote-notification]
+        UIBackgroundModes: [remote-notification, fetch]
+        BGTaskSchedulerPermittedIdentifiers: [co.fallsoft.vipi.session-refresh]
     settings:
       base:
         COREML_CODEGEN_LANGUAGE: None

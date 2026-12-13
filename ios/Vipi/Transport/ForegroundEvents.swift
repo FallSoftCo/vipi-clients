@@ -4,6 +4,7 @@ import Foundation
 /// ordinary authenticated inbox/receipt path remains the only delivery path.
 @MainActor protocol ForegroundEventSocket: AnyObject {
     var failureCode: Int { get }
+    var hasAcceptedConnection: Bool { get }
     func receiveHint() async throws
     func receiveEvent() async throws -> ChatForegroundEvent
     func refreshAuthorization() async throws
@@ -11,22 +12,128 @@ import Foundation
 }
 
 extension ForegroundEventSocket {
+    var hasAcceptedConnection: Bool { false }
     func receiveEvent() async throws -> ChatForegroundEvent {
         try await receiveHint()
         return .inbox
     }
 }
 
+final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @unchecked Sendable {
+    private let lock = NSLock()
+    private var statusByTask: [Int: Int] = [:]
+    private var openedTasks: Set<Int> = []
+
+    private func record(taskIdentifier: Int, code: Int) {
+        guard code != 0 else { return }
+        lock.lock()
+        defer { lock.unlock() }
+        let priorityCodes: Set<Int> = [4401, 4403, 401, 403]
+        if let existing = statusByTask[taskIdentifier],
+            priorityCodes.contains(existing),
+            !priorityCodes.contains(code)
+        {
+            return
+        }
+        statusByTask[taskIdentifier] = code
+    }
+
+    func didOpen(taskIdentifier: Int) -> Bool {
+        lock.lock()
+        defer { lock.unlock() }
+        return openedTasks.contains(taskIdentifier)
+    }
+
+    func failureCode(for task: URLSessionWebSocketTask) -> Int {
+        lock.lock()
+        let recorded = statusByTask[task.taskIdentifier]
+        lock.unlock()
+        let httpStatus = (task.response as? HTTPURLResponse)?.statusCode
+        let priorityCodes: Set<Int> = [4401, 4403, 401, 403]
+        if let recorded, priorityCodes.contains(recorded) {
+            return recorded
+        }
+        if let httpStatus, [401, 403].contains(httpStatus) {
+            return httpStatus
+        }
+        let closeCode = task.closeCode.rawValue
+        if [4401, 4403].contains(closeCode) {
+            return closeCode
+        }
+        if let recorded, recorded != 0 {
+            return recorded
+        }
+        return closeCode == 0 ? (httpStatus ?? 0) : closeCode
+    }
+
+    func clear(taskIdentifier: Int) {
+        lock.lock()
+        statusByTask.removeValue(forKey: taskIdentifier)
+        openedTasks.remove(taskIdentifier)
+        lock.unlock()
+    }
+
+    func urlSession(
+        _ session: URLSession, task: URLSessionTask, willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest, completionHandler: @escaping @Sendable (URLRequest?) -> Void
+    ) {
+        completionHandler(nil)
+    }
+
+    func urlSession(
+        _ session: URLSession, webSocketTask: URLSessionWebSocketTask,
+        didOpenWithProtocol protocol: String?
+    ) {
+        lock.lock()
+        openedTasks.insert(webSocketTask.taskIdentifier)
+        lock.unlock()
+    }
+
+    func urlSession(
+        _ session: URLSession, webSocketTask: URLSessionWebSocketTask,
+        didCloseWith closeCode: URLSessionWebSocketTask.CloseCode, reason: Data?
+    ) {
+        record(taskIdentifier: webSocketTask.taskIdentifier, code: closeCode.rawValue)
+    }
+
+    func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
+        if let status = (task.response as? HTTPURLResponse)?.statusCode, status != 0 {
+            record(taskIdentifier: task.taskIdentifier, code: status)
+        }
+        if let webSocketTask = task as? URLSessionWebSocketTask, webSocketTask.closeCode != .invalid {
+            record(taskIdentifier: webSocketTask.taskIdentifier, code: webSocketTask.closeCode.rawValue)
+        }
+    }
+}
+
 @MainActor final class NativeEventSocket: ForegroundEventSocket {
     private let task: URLSessionWebSocketTask
+    private weak var delegate: EventSocketSessionDelegate?
     private let refresh: @MainActor () async throws -> Void
     private var heartbeat: Task<Void, Never>?
+    private var closedCode: Int?
+    private var closedAccepted = false
     var failureCode: Int {
+        if let closedCode { return closedCode }
+        if let delegate { return delegate.failureCode(for: task) }
         let code = task.closeCode.rawValue
-        return code == 0 ? (task.response as? HTTPURLResponse)?.statusCode ?? 0 : code
+        let httpStatus = (task.response as? HTTPURLResponse)?.statusCode
+        if let httpStatus, [401, 403].contains(httpStatus), ![4401, 4403].contains(code) {
+            return httpStatus
+        }
+        return code == 0 ? (httpStatus ?? 0) : code
     }
-    init(task: URLSessionWebSocketTask, refresh: @escaping @MainActor () async throws -> Void) {
+    var hasAcceptedConnection: Bool {
+        if closedCode != nil { return closedAccepted }
+        return delegate?.didOpen(taskIdentifier: task.taskIdentifier) ?? false
+    }
+    init(
+        task: URLSessionWebSocketTask,
+        delegate: EventSocketSessionDelegate? = nil,
+        refresh: @escaping @MainActor () async throws -> Void
+    ) {
         self.task = task
+        self.delegate = delegate
         self.refresh = refresh
         task.maximumMessageSize = 512
         task.resume()
@@ -37,7 +144,9 @@ extension ForegroundEventSocket {
                     let watchdog = Task { @MainActor [task] in
                         do {
                             try await Task.sleep(for: .seconds(10))
-                            task.cancel(with: .goingAway, reason: nil)
+                            if !Task.isCancelled && task.state == .running {
+                                task.cancel(with: .goingAway, reason: nil)
+                            }
                         } catch {}
                     }
                     defer { watchdog.cancel() }
@@ -47,7 +156,11 @@ extension ForegroundEventSocket {
                         }
                     }
                 }
-            } catch { task.cancel(with: .goingAway, reason: nil) }
+            } catch {
+                if !Task.isCancelled && task.state == .running {
+                    task.cancel(with: .goingAway, reason: nil)
+                }
+            }
         }
     }
     func receiveHint() async throws { _ = try await receiveEvent() }
@@ -66,9 +179,16 @@ extension ForegroundEventSocket {
     }
     func refreshAuthorization() async throws { try await refresh() }
     func close() {
+        if closedCode == nil {
+            closedCode = failureCode
+            closedAccepted = delegate?.didOpen(taskIdentifier: task.taskIdentifier) ?? false
+        }
         heartbeat?.cancel()
         heartbeat = nil
-        task.cancel(with: .goingAway, reason: nil)
+        if task.state == .running || task.state == .suspended {
+            task.cancel(with: .goingAway, reason: nil)
+        }
+        delegate?.clear(taskIdentifier: task.taskIdentifier)
     }
 }
 
@@ -144,6 +264,8 @@ extension ForegroundEventSocket {
             } catch {
                 guard generation == id, !Task.isCancelled else { return }
                 let code = connection?.failureCode ?? (error as? ServiceFailure)?.status ?? 0
+                let accepted = connection?.hasAcceptedConnection == true || began.duration(to: .now) >= .seconds(5)
+                if accepted { refreshed = false }
                 connection?.close()
                 socket = nil
                 if code == 4403 || code == 403 {
@@ -161,11 +283,13 @@ extension ForegroundEventSocket {
                         try await connection.refreshAuthorization()
                         refreshed = true
                     } catch {
-                        blocked = true
-                        authorizationEnded()
-                        return
+                        if Self.isPermanentAuthFailure(error) {
+                            blocked = true
+                            authorizationEnded()
+                            return
+                        }
                     }
-                } else if error is AuthenticationManager.SessionFailure {
+                } else if Self.isPermanentAuthFailure(error) {
                     blocked = true
                     authorizationEnded()
                     return
@@ -176,5 +300,20 @@ extension ForegroundEventSocket {
                 do { try await sleep(delay) } catch { return }
             }
         }
+    }
+
+    private static func isPermanentAuthFailure(_ error: Error) -> Bool {
+        if error is AuthenticationManager.SessionFailure {
+            return true
+        }
+        if AuthenticationManager.refreshRequiresSignIn(error) {
+            return true
+        }
+        if let failure = error as? ServiceFailure,
+            ["sign_in_required", "recent_sign_in_required"].contains(failure.code)
+        {
+            return true
+        }
+        return false
     }
 }

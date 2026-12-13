@@ -27,11 +27,18 @@ struct ConnectedChatRoot: View {
     @State private var openAttempt = 0
     @State private var confirmingSignOut = false
 
-    static func cachedAccountID(for userID: String) -> UUID? {
-        guard let data = try? KeychainStore.read(account: "profile-" + userID),
+    static func readCachedAccountID(
+        for userID: String,
+        readKeychain: (String) throws -> Data? = KeychainStore.read(account:)
+    ) throws -> UUID? {
+        guard let data = try readKeychain("profile-" + userID),
             let cached = try? JSONDecoder().decode(ChatProfile.self, from: data)
         else { return nil }
         return cached.id
+    }
+
+    static func cachedAccountID(for userID: String) -> UUID? {
+        (try? readCachedAccountID(for: userID)) ?? nil
     }
 
     static func hasSavedMessageDatabase(
@@ -60,38 +67,67 @@ struct ConnectedChatRoot: View {
         authentication: AuthenticationManager,
         defaults: UserDefaults = .standard,
         shared: URL? = NotificationAccess.root,
-        legacy: URL = NotificationAccess.legacyRoot
+        legacy: URL = NotificationAccess.legacyRoot,
+        readKeychain: (String) throws -> Data? = KeychainStore.read(account:)
     ) {
-        defer { defaults.set(true, forKey: installMarkerKey) }
-        guard !defaults.bool(forKey: installMarkerKey),
-            shared != nil,
-            let userID = authentication.session?.userID,
-            !hasSavedMessageDatabase(forUser: userID, shared: shared, legacy: legacy)
-        else { return }
-        recoverOpenFailureSignOut(authentication: authentication, shared: shared, legacy: legacy)
+        guard !authentication.pendingProtectedDataReload else { return }
+        guard !defaults.bool(forKey: installMarkerKey), shared != nil else {
+            defaults.set(true, forKey: installMarkerKey)
+            return
+        }
+        guard let userID = authentication.session?.userID else {
+            defaults.set(true, forKey: installMarkerKey)
+            return
+        }
+        do {
+            let profileData = try readKeychain("profile-" + userID)
+            defaults.set(true, forKey: installMarkerKey)
+            guard let profileData else { return }
+            if let cached = try? JSONDecoder().decode(ChatProfile.self, from: profileData),
+                hasSavedMessageDatabase(for: cached.id, shared: shared, legacy: legacy)
+            {
+                return
+            }
+            recoverOpenFailureSignOut(
+                authentication: authentication, shared: shared, legacy: legacy, readKeychain: readKeychain)
+        } catch {
+            // Keychain read failed (e.g. errSecInteractionNotAllowed before first unlock);
+            // preserve the stored session and re-check once Keychain is readable.
+        }
     }
 
     @MainActor static func recoverOpenFailureSignOut(
         authentication: AuthenticationManager, shared: URL? = NotificationAccess.root,
-        legacy: URL = NotificationAccess.legacyRoot
+        legacy: URL = NotificationAccess.legacyRoot,
+        readKeychain: (String) throws -> Data? = KeychainStore.read(account:)
     ) {
-        defer { authentication.signOutLocally() }
-        guard let userID = authentication.session?.userID else { return }
-        let profileKey = "profile-" + userID
-        guard let data = try? KeychainStore.read(account: profileKey) else { return }
-        guard let cached = try? JSONDecoder().decode(ChatProfile.self, from: data) else {
-            KeychainStore.delete(account: profileKey)
-            return
+        if let userID = authentication.session?.userID {
+            let profileKey = "profile-" + userID
+            let data: Data?
+            do {
+                data = try readKeychain(profileKey)
+            } catch {
+                // Never wipe session or keys when Keychain is locked or unreadable.
+                return
+            }
+            if let data {
+                if let cached = try? JSONDecoder().decode(ChatProfile.self, from: data) {
+                    if !hasSavedMessageDatabase(for: cached.id, shared: shared, legacy: legacy) {
+                        let accountKey = cached.id.uuidString.lowercased()
+                        KeychainStore.delete(account: "messages-" + accountKey)
+                        KeychainStore.delete(account: "messages-initializing-" + accountKey)
+                        KeychainStore.delete(account: "notification-store-location-" + accountKey)
+                        KeychainStore.delete(account: profileKey)
+                        if let grant = try? NotificationAccess.grant(), grant.account == cached.id {
+                            try? NotificationAccess.revoke()
+                        }
+                    }
+                } else {
+                    KeychainStore.delete(account: profileKey)
+                }
+            }
         }
-        guard !hasSavedMessageDatabase(for: cached.id, shared: shared, legacy: legacy) else { return }
-        let accountKey = cached.id.uuidString.lowercased()
-        KeychainStore.delete(account: "messages-" + accountKey)
-        KeychainStore.delete(account: "messages-initializing-" + accountKey)
-        KeychainStore.delete(account: "notification-store-location-" + accountKey)
-        KeychainStore.delete(account: profileKey)
-        if let grant = try? NotificationAccess.grant(), grant.account == cached.id {
-            try? NotificationAccess.revoke()
-        }
+        authentication.signOutLocally()
     }
 
     private struct OpenTrigger: Equatable {
@@ -283,7 +319,14 @@ struct ConnectedChatRoot: View {
             chat?.setForeground(phase == .active)
             if phase == .active {
                 Task {
-                    await chat?.synchronize()
+                    if let chat, !chat.closed {
+                        let needsDeviceRecovery = chat.needsDeviceReplacement || chat.hasPendingDeviceReplacement
+                        if !chat.ready, !chat.needsProfile, !needsDeviceRecovery, !chat.needsReauthentication {
+                            await chat.start()
+                        } else {
+                            await chat.synchronize()
+                        }
+                    }
                     await PushNotifications.shared.refresh()
                 }
             }

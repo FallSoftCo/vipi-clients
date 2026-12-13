@@ -91,11 +91,17 @@ internal fun VipiModel.navigateToScreen(requested: Screen) {
         languageReturnScreen = if (screen == Screen.CONVERSATION) screen else Screen.SETTINGS
     }
     screen = value
-    if (
-        value in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.ACCOUNT) ||
-            (value == Screen.TUTORIAL && tutorialReturnScreen == Screen.ACCOUNT)
-    )
-        prefs.edit().putString("onboardingStep", value.name).apply()
+    val stepToPersist =
+        when {
+            value == Screen.HOME -> Screen.HOME.name
+            authentication.userID != null &&
+                value !in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.TUTORIAL, Screen.ACCOUNT) ->
+                Screen.HOME.name
+            value in setOf(Screen.WELCOME, Screen.LANGUAGE, Screen.ACCOUNT) -> value.name
+            value == Screen.TUTORIAL && tutorialReturnScreen == Screen.ACCOUNT -> value.name
+            else -> null
+        }
+    if (stepToPersist != null) prefs.edit().putString("onboardingStep", stepToPersist).apply()
 }
 
 internal fun VipiModel.navigateBack() {

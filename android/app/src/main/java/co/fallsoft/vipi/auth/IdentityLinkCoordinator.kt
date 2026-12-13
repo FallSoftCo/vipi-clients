@@ -195,7 +195,11 @@ internal suspend fun Authentication.finishFallsoftLink(
         try {
             linkRequest("POST", "/v1/identity-links/fallsoft", body, oldToken, device)
         } catch (failure: ServiceFailure) {
-            if (failure.status != 401 || failure.code != "sign_in_required") throw failure
+            if (
+                failure.status != 401 ||
+                    failure.code in setOf("device_revoked", "recent_sign_in_required")
+            )
+                throw failure
             oldToken = accessToken(journal.intent.oldUserID, oldToken)
             linkRequest("POST", "/v1/identity-links/fallsoft", body, oldToken, device)
         }
@@ -207,24 +211,42 @@ internal suspend fun Authentication.finishFallsoftLink(
             receipt.getString("authentication_subject") == nextUser &&
             receipt.getInt("binding_revision") == 1
     )
+    var activeJournal = journal
+    var candidateToken = activeJournal.candidate.getString("accessToken")
+    if (isJwtExpiredOrExpiringSoon(candidateToken)) {
+        val refreshed = refreshCandidateRecord(activeJournal.candidate)
+        activeJournal = activeJournal.copy(candidate = refreshed)
+        records.write("pending-identity-link", activeJournal.json())
+        candidateToken = refreshed.getString("accessToken")
+    }
     val profile =
-        linkRequest("GET", "/v1/me", null, journal.candidate.getString("accessToken"), device)
-    require(profile.getString("id") == journal.intent.accountID)
-    if (started != generation || userID != journal.intent.oldUserID)
+        try {
+            linkRequest("GET", "/v1/me", null, candidateToken, device)
+        } catch (failure: ServiceFailure) {
+            if (
+                failure.status != 401 ||
+                    failure.code in setOf("device_revoked", "recent_sign_in_required")
+            )
+                throw failure
+            val refreshed = refreshCandidateRecord(activeJournal.candidate)
+            activeJournal = activeJournal.copy(candidate = refreshed)
+            records.write("pending-identity-link", activeJournal.json())
+            candidateToken = refreshed.getString("accessToken")
+            linkRequest("GET", "/v1/me", null, candidateToken, device)
+        }
+    require(profile.getString("id") == activeJournal.intent.accountID)
+    if (started != generation || userID != activeJournal.intent.oldUserID)
         throw Authentication.SignInRequired()
     // Journal the successful UUID readback before any session activation.
-    records.write("pending-identity-link", journal.copy(verifiedProfile = profile).json())
+    records.write("pending-identity-link", activeJournal.copy(verifiedProfile = profile).json())
     records.write(profileKey(nextUser), profile)
-    records.write("session", journal.candidate)
-    val saved = requireNotNull(records.read("session"))
-    require(
-        IdentityAuthority.read(saved) == IdentityAuthority.FALLSOFT_VIPI_PRODUCTION &&
-            saved.getString("userID") == nextUser &&
-            saved.getString("accessToken") == journal.candidate.getString("accessToken") &&
-            saved.getString("refreshToken") == journal.candidate.getString("refreshToken")
+    commitLinkedSession(
+        started,
+        activeJournal.intent.oldUserID,
+        nextUser,
+        activeJournal.candidate,
     )
-    activateLinkedSubject(nextUser)
-    removeObsoleteLegacyProfile(journal)
+    removeObsoleteLegacyProfile(activeJournal)
     records.remove("pending-identity-link")
 }
 

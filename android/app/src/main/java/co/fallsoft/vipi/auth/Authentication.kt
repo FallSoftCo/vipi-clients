@@ -18,9 +18,19 @@ import co.fallsoft.vipi.transport.DeviceCredential
 import com.workos.android.helpers.PublicClient
 import java.io.IOException
 import java.util.UUID
+import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.async
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -30,104 +40,60 @@ import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import org.json.JSONObject
 
-/** EMAIL opens hosted AuthKit, which also offers the environment's enabled providers. */
-enum class SignInProvider(internal val workosProvider: String) {
-    EMAIL("authkit"),
-    GOOGLE("GoogleOAuth"),
-    APPLE("AppleOAuth"),
-}
-
-/** Only reviewed authorities may receive a stored verifier or refresh token. */
-internal enum class IdentityAuthority(val recordID: String, val clientID: String) {
-    VIPI_PRODUCTION("vipi-production", "client_01M6VYVQQ9GWVNS95DFGABXEW9"),
-    VIPI_STAGING("vipi-staging", "client_01M5S2CDSQ8F7FEX26G3CY9VS1"),
-    FALLSOFT_VIPI_PRODUCTION("fallsoft-vipi-production", "client_01M7N9Y2DGSJJVT1ZV6TY7DTZ4");
-
-    fun tag(record: JSONObject): JSONObject =
-        record.put("formatVersion", 2).put("authority", recordID).put("clientID", clientID)
-
-    companion object {
-        // Older encrypted records contain no authority metadata. A future build
-        // must not reinterpret those records as its newly configured authority.
-        val legacy: IdentityAuthority
-            get() =
-                if (BuildConfig.DEBUG && BuildConfig.WORKOS_CLIENT_ID == VIPI_STAGING.clientID)
-                    VIPI_STAGING
-                else VIPI_PRODUCTION
-
-        fun configured(clientID: String): IdentityAuthority =
-            entries.singleOrNull { it.clientID == clientID }
-                ?: throw IOException("Unknown sign-in authority")
-
-        fun forSignIn(
-            saved: IdentityAuthority?,
-            hasExpectedUser: Boolean,
-            configuredClientID: String,
-        ): IdentityAuthority =
-            saved ?: if (hasExpectedUser) legacy else configured(configuredClientID)
-
-        fun read(
-            record: JSONObject,
-            legacyAuthority: IdentityAuthority = legacy,
-        ): IdentityAuthority {
-            if (!record.has("formatVersion") && !record.has("authority") && !record.has("clientID"))
-                return legacyAuthority
-            require(record.get("formatVersion") == 2) { "Unsupported sign-in record" }
-            val authority =
-                entries.singleOrNull { it.recordID == record.getString("authority") }
-                    ?: throw IOException("Unknown sign-in authority")
-            require(record.getString("clientID") == authority.clientID) {
-                "Sign-in authority mismatch"
-            }
-            return authority
-        }
-    }
-}
-
-internal fun signInAuthorizationURL(
-    start: String,
-    provider: SignInProvider,
-    reauthenticate: Boolean,
-): Uri {
-    val original = Uri.parse(start)
-    val builder = original.buildUpon().clearQuery()
-    for (name in original.queryParameterNames) {
-        if (name !in setOf("provider", "max_age", "screen_hint")) {
-            for (value in original.getQueryParameters(name)) builder.appendQueryParameter(
-                name,
-                value,
-            )
-        }
-    }
-    // Fresh same-account authentication must go through AuthKit's factor selection.
-    // A direct upstream OAuth session is not proof of recent authentication.
-    builder.appendQueryParameter(
-        "provider",
-        if (reauthenticate) "authkit" else provider.workosProvider,
-    )
-    if (reauthenticate)
-        builder.appendQueryParameter("max_age", "0").appendQueryParameter("screen_hint", "sign-in")
-    return builder.build()
-}
-
 /**
  * Owns WorkOS public PKCE sign-in, Keystore-encrypted session tokens, serialized token refresh, and
  * account-binding guards. Threading: mutable UI state and refresh serialization run on
  * `Dispatchers.Main.immediate`; network exchanges run on `Dispatchers.IO`. Failure guarantee:
  * consumes pending PKCE verifiers before suspension and fails closed on authority/subject mismatch.
  */
-class Authentication(context: Context) {
-    internal val appContext = context.applicationContext
-    internal val application = context.applicationContext
+class Authentication
+internal constructor(
+    internal val appContextOrNull: Context?,
+    internal val records: PrivateRecords,
+    private val ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val clockMs: () -> Long = System::currentTimeMillis,
+    private val authenticateUrl: String = WORKOS_AUTHENTICATE_URL,
+    private val onKeepAliveChanged: (Boolean) -> Unit = {},
+) {
+    constructor(
+        context: Context
+    ) : this(
+        appContextOrNull = context.applicationContext,
+        records = PrivateRecords(context),
+        ioDispatcher = Dispatchers.IO,
+        clockMs = System::currentTimeMillis,
+        authenticateUrl = WORKOS_AUTHENTICATE_URL,
+        onKeepAliveChanged = { active ->
+            val app = context.applicationContext
+            if (active) SessionKeepAliveWorker.ensureScheduled(app)
+            else SessionKeepAliveWorker.cancel(app)
+        },
+    )
+
+    internal val appContext: Context
+        get() = requireNotNull(appContextOrNull)
+
+    internal val application: Context
+        get() = requireNotNull(appContextOrNull)
 
     class SignInRequired : Exception("Sign-in required")
 
-    internal val records = PrivateRecords(context)
     private val callback = "co.fallsoft.vipi://auth/callback"
-    private val refreshLock = Mutex()
-    internal var generation = UUID.randomUUID()
+    private val coordinator = storeCoordinators.getOrPut(records.storeKey) { StoreCoordinator() }
+    internal var generation: UUID
+        get() = coordinator.generation.get()
+        set(value) {
+            coordinator.generation.set(value)
+        }
 
-    private class ExchangeFailure(val status: Int) : IOException("Sign-in service unavailable")
+    internal class ExchangeFailure(val status: Int) :
+        IOException("Sign-in service unavailable (HTTP $status)")
+
+    private class StoreCoordinator {
+        val generation = AtomicReference(UUID.randomUUID())
+        val lastRefreshEpochMs = AtomicLong(0L)
+        val lastSkewedRefresh = AtomicReference<Pair<String, Long>?>(null)
+    }
 
     internal val publicHTTP =
         OkHttpClient.Builder()
@@ -161,6 +127,7 @@ class Authentication(context: Context) {
         generation = UUID.randomUUID()
         userID = nextUser
         signInRevision++
+        onKeepAliveChanged(true)
     }
 
     internal val canLinkFallsoft: Boolean
@@ -346,21 +313,34 @@ class Authentication(context: Context) {
                 error = appContext.getString(R.string.auth_same_account_required)
                 return null
             }
-            val existing = records.read("session")
-            if (
-                existing != null &&
-                    (IdentityAuthority.read(existing) != authority ||
-                        existing.getString("userID") != resultUser)
-            ) {
+            val nextRecord = sessionRecord(result, resultUser, authority)
+            var mismatch = false
+            withContext(NonCancellable) {
+                refreshLock.withLock {
+                    if (started != generation) throw SignInRequired()
+                    val existing = records.read("session")
+                    if (
+                        existing != null &&
+                            (IdentityAuthority.read(existing) != authority ||
+                                existing.getString("userID") != resultUser)
+                    ) {
+                        mismatch = true
+                        return@withLock
+                    }
+                    stage = "private-session-save"
+                    if (userID != resultUser) appContextOrNull?.let { PrivateSpeechCache.erase(it) }
+                    records.write("session", nextRecord)
+                    recordRefreshTimestamp(nextRecord.getString("accessToken"))
+                    generation = UUID.randomUUID()
+                    userID = resultUser
+                    signInRevision++
+                }
+            }
+            if (mismatch) {
                 error = appContext.getString(R.string.auth_same_account_required)
                 return null
             }
-            stage = "private-session-save"
-            if (userID != resultUser) PrivateSpeechCache.erase(application)
-            records.write("session", sessionRecord(result, resultUser, authority))
-            generation = UUID.randomUUID()
-            userID = resultUser
-            signInRevision++
+            onKeepAliveChanged(true)
             if (sourceLink != null) return sourceLink
         } catch (error: CancellationException) {
             throw error
@@ -389,36 +369,170 @@ class Authentication(context: Context) {
             field = value
         }
 
-    suspend fun accessToken(expectedUser: String, rejected: String? = null): String =
-        withContext(Dispatchers.Main.immediate) {
-            refreshLock.withLock {
-                val current = records.read("session") ?: throw SignInRequired()
-                val authority = IdentityAuthority.read(current)
-                if (current.getString("userID") != expectedUser || userID != expectedUser)
-                    throw SignInRequired()
-                val token = current.getString("accessToken")
-                if (rejected == null || token != rejected) return@withLock token
-                val started = generation
-                // The pinned Android SDK has no public-client refresh helper. Use
-                // WorkOS's public refresh endpoint without any client secret.
-                val result =
-                    exchange(
-                        JSONObject()
-                            .put("client_id", authority.clientID)
-                            .put("grant_type", "refresh_token")
-                            .put("refresh_token", current.getString("refreshToken"))
+    suspend fun accessToken(expectedUser: String, rejected: String? = null): String {
+        currentCoroutineContext().ensureActive()
+        return authScope
+            .async(ioDispatcher) {
+                refreshLock.withLock {
+                    val current = records.read("session") ?: throw SignInRequired()
+                    val authority = IdentityAuthority.read(current)
+                    if (
+                        current.getString("userID") != expectedUser ||
+                            (userID != null && userID != expectedUser)
                     )
-                if (
-                    generation != started ||
-                        userID != expectedUser ||
-                        result.getJSONObject("user").getString("id") != expectedUser
+                        throw SignInRequired()
+                    val token = current.getString("accessToken")
+                    val nowMs = clockMs()
+                    val skipSkewLoop = isRecentSkewedRefresh(token, nowMs)
+                    val shouldRefresh =
+                        (rejected != null && token == rejected) ||
+                            (rejected == null &&
+                                !skipSkewLoop &&
+                                isJwtExpiredOrExpiringSoon(token, nowMs / 1000L))
+                    if (!shouldRefresh) return@withLock token
+                    refreshSessionLocked(expectedUser, authority, current).getString("accessToken")
+                }
+            }
+            .await()
+    }
+
+    suspend fun refreshSessionIfNeeded(
+        expectedUser: String,
+        maxAgeMs: Long = DEFAULT_KEEP_ALIVE_AGE_MS,
+    ): Boolean {
+        currentCoroutineContext().ensureActive()
+        return authScope
+            .async(ioDispatcher) {
+                refreshLock.withLock {
+                    val current = records.read("session") ?: return@withLock false
+                    val authority = runCatching {
+                        IdentityAuthority.read(current)
+                    }
+                        .getOrElse {
+                            return@withLock false
+                        }
+                    if (
+                        current.getString("userID") != expectedUser ||
+                            (userID != null && userID != expectedUser)
+                    )
+                        return@withLock false
+                    val token = current.getString("accessToken")
+                    val nowMs = clockMs()
+                    val savedRefreshedAt = current.optLong("refreshedAtMs", 0L)
+                    val lastRefreshed =
+                        if (savedRefreshedAt > 0L) savedRefreshedAt
+                        else coordinator.lastRefreshEpochMs.get()
+                    val ageExceeded = lastRefreshed <= 0L || (nowMs - lastRefreshed) >= maxAgeMs
+                    val expiredOrExpiring =
+                        !isRecentSkewedRefresh(token, nowMs) &&
+                            isJwtExpiredOrExpiringSoon(token, nowMs / 1000L)
+                    if (!ageExceeded && !expiredOrExpiring) return@withLock true
+                    try {
+                        refreshSessionLocked(expectedUser, authority, current)
+                        true
+                    } catch (_: SignInRequired) {
+                        false
+                    }
+                }
+            }
+            .await()
+    }
+
+    private fun isRecentSkewedRefresh(token: String, nowMs: Long): Boolean {
+        val skewed = coordinator.lastSkewedRefresh.get() ?: return false
+        return skewed.first == token && (nowMs - skewed.second) in 0L until 60_000L
+    }
+
+    private fun recordRefreshTimestamp(accessToken: String, nowMs: Long = clockMs()) {
+        coordinator.lastRefreshEpochMs.set(nowMs)
+        if (isJwtExpiredOrExpiringSoon(accessToken, nowMs / 1000L)) {
+            coordinator.lastSkewedRefresh.set(accessToken to nowMs)
+        } else {
+            coordinator.lastSkewedRefresh.set(null)
+        }
+    }
+
+    private suspend fun refreshSessionLocked(
+        expectedUser: String,
+        authority: IdentityAuthority,
+        current: JSONObject,
+    ): JSONObject {
+        val started = generation
+        val refreshToken =
+            current
+                .takeIf { !it.isNull("refreshToken") }
+                ?.optString("refreshToken", "")
+                ?.takeIf { it.isNotBlank() } ?: throw SignInRequired()
+        // The pinned Android SDK has no public-client refresh helper. Use
+        // WorkOS's public refresh endpoint without any client secret.
+        val result =
+            exchange(
+                JSONObject()
+                    .put("client_id", authority.clientID)
+                    .put("grant_type", "refresh_token")
+                    .put("refresh_token", refreshToken)
+            )
+        if (
+            generation != started ||
+                records.read("session") == null ||
+                (userID != null && userID != expectedUser) ||
+                result.getJSONObject("user").getString("id") != expectedUser
+        )
+            throw SignInRequired()
+        val next = sessionRecord(result, expectedUser, authority)
+        records.write("session", next)
+        recordRefreshTimestamp(next.getString("accessToken"))
+        return next
+    }
+
+    internal suspend fun refreshCandidateRecord(candidate: JSONObject): JSONObject {
+        val authority = IdentityAuthority.read(candidate)
+        val subject = candidate.getString("userID")
+        val refreshToken =
+            candidate
+                .takeIf { !it.isNull("refreshToken") }
+                ?.optString("refreshToken", "")
+                ?.takeIf { it.isNotBlank() } ?: throw SignInRequired()
+        return authScope
+            .async(ioDispatcher) {
+                refreshLock.withLock {
+                    val result =
+                        exchange(
+                            JSONObject()
+                                .put("client_id", authority.clientID)
+                                .put("grant_type", "refresh_token")
+                                .put("refresh_token", refreshToken)
+                        )
+                    if (result.getJSONObject("user").getString("id") != subject)
+                        throw SignInRequired()
+                    sessionRecord(result, subject, authority)
+                }
+            }
+            .await()
+    }
+
+    internal suspend fun commitLinkedSession(
+        started: UUID,
+        expectedOldUser: String,
+        nextUser: String,
+        candidate: JSONObject,
+    ) {
+        withContext(NonCancellable) {
+            refreshLock.withLock {
+                if (generation != started || userID != expectedOldUser) throw SignInRequired()
+                records.write("session", candidate)
+                val saved = requireNotNull(records.read("session"))
+                require(
+                    IdentityAuthority.read(saved) == IdentityAuthority.FALLSOFT_VIPI_PRODUCTION &&
+                        saved.getString("userID") == nextUser &&
+                        saved.getString("accessToken") == candidate.getString("accessToken") &&
+                        saved.getString("refreshToken") == candidate.getString("refreshToken")
                 )
-                    throw SignInRequired()
-                val next = sessionRecord(result, expectedUser, authority)
-                records.write("session", next)
-                next.getString("accessToken")
+                recordRefreshTimestamp(saved.getString("accessToken"))
+                activateLinkedSubject(nextUser)
             }
         }
+    }
 
     internal var qualificationExchange: (suspend (JSONObject) -> JSONObject)? = null
         set(value) {
@@ -427,27 +541,35 @@ class Authentication(context: Context) {
         }
 
     private suspend fun exchange(fields: JSONObject): JSONObject =
-        withContext(Dispatchers.IO) {
+        withContext(ioDispatcher) {
             qualificationExchange?.let {
                 check(BuildConfig.DEBUG)
                 return@withContext it(fields)
             }
+            require(
+                authenticateUrl == WORKOS_AUTHENTICATE_URL ||
+                    (BuildConfig.DEBUG && authenticateUrl.startsWith("http://127.0.0.1:"))
+            )
             val body = fields.toString().toRequestBody("application/json".toMediaType())
             publicHTTP
                 .newCall(
                     Request.Builder()
-                        .url("https://api.workos.com/user_management/authenticate")
+                        .url(authenticateUrl)
+                        .header("Accept", "application/json")
+                        .header("User-Agent", "Vipi/${BuildConfig.VERSION_NAME} (Android)")
                         .post(body)
                         .build()
                 )
                 .execute()
                 .use { response ->
-                    if (response.code in setOf(400, 401, 403)) throw SignInRequired()
-                    if (!response.isSuccessful) throw ExchangeFailure(response.code)
-                    val source = requireNotNull(response.body).source()
-                    source.request(65_537)
-                    require(source.buffer.size <= 65_536)
-                    JSONObject(source.readUtf8())
+                    val source = response.body?.source()
+                    val rawBody =
+                        if (source != null) {
+                            source.request(65_537)
+                            require(source.buffer.size <= 65_536)
+                            source.readUtf8()
+                        } else ""
+                    parseWorkOsExchangeResponse(response.code, rawBody)
                 }
         }
 
@@ -457,6 +579,7 @@ class Authentication(context: Context) {
         authority: IdentityAuthority,
     ): JSONObject {
         require(subject.startsWith("user_") && subject.length <= 128)
+        require(!result.isNull("access_token") && !result.isNull("refresh_token"))
         val access =
             result.getString("access_token").also {
                 require(it.isNotBlank() && it.length <= 32_768)
@@ -470,6 +593,7 @@ class Authentication(context: Context) {
                 .put("userID", subject)
                 .put("accessToken", access)
                 .put("refreshToken", refresh)
+                .put("refreshedAtMs", clockMs())
         )
     }
 
@@ -482,13 +606,27 @@ class Authentication(context: Context) {
         .getOrDefault(false)
 
     fun signOutLocally() {
-        PushDelivery.clearPosted(application)
+        appContextOrNull?.let {
+            PushDelivery.clearPosted(it)
+            PrivateSpeechCache.erase(it)
+        }
+        onKeepAliveChanged(false)
         generation = UUID.randomUUID()
-        PrivateSpeechCache.erase(application)
+        coordinator.lastRefreshEpochMs.set(0L)
+        coordinator.lastSkewedRefresh.set(null)
         records.remove("session")
         records.remove("pending-sign-in")
         records.remove("pending-identity-link")
         userID = null
         signInRevision++
+    }
+
+    companion object {
+        private const val WORKOS_AUTHENTICATE_URL =
+            "https://api.workos.com/user_management/authenticate"
+        internal const val DEFAULT_KEEP_ALIVE_AGE_MS = 12L * 60L * 60L * 1000L
+        private val refreshLock = Mutex()
+        private val authScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+        private val storeCoordinators = ConcurrentHashMap<String, StoreCoordinator>()
     }
 }

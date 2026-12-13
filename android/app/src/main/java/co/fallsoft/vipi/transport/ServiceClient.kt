@@ -88,7 +88,7 @@ internal interface ChatTransport {
 }
 
 internal class ServiceClient(
-    private val authentication: Authentication,
+    internal val authentication: Authentication,
     val userID: String,
     endpoint: String = "https://api.mambovipi.app",
 ) : ChatTransport {
@@ -230,9 +230,17 @@ internal class ServiceClient(
                             source.request(12_000_001)
                             if (source.buffer.size > 12_000_000)
                                 throw IOException("Response too large")
-                            response.code to
-                                if (response.code == 204) JSONObject()
-                                else JSONObject(source.readUtf8())
+                            val raw = if (response.code == 204) "" else source.readUtf8()
+                            val json =
+                                when {
+                                    response.code == 204 -> JSONObject()
+                                    response.isSuccessful -> JSONObject(raw)
+                                    else -> runCatching {
+                                            if (raw.isBlank()) JSONObject() else JSONObject(raw)
+                                        }
+                                            .getOrElse { JSONObject() }
+                                }
+                            response.code to json
                         }
                     try {
                         read(http)
@@ -278,10 +286,19 @@ internal class ServiceClient(
                 throw ServiceFailure(404, "magic_auth_unavailable")
             val error = result.second.optString("error", "service_unavailable")
             val nextChangeAt = result.second.optString("next_change_at", "").ifBlank { null }
-            if (authenticated && attempt == 0 && result.first == 401 && error == "sign_in_required")
+            if (
+                authenticated &&
+                    attempt == 0 &&
+                    result.first == 401 &&
+                    error !in NON_REFRESHABLE_401_ERRORS
+            )
                 token = authentication.accessToken(userID, token)
             else throw ServiceFailure(result.first, error, nextChangeAt)
         }
         throw Authentication.SignInRequired()
+    }
+
+    private companion object {
+        val NON_REFRESHABLE_401_ERRORS = setOf("device_revoked", "recent_sign_in_required")
     }
 }

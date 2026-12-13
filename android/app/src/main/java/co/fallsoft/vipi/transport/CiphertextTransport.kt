@@ -172,7 +172,11 @@ internal class CiphertextTransport(
             try {
                 return operation(token)
             } catch (error: ServiceFailure) {
-                if (attempt == 0 && error.status == 401 && error.code == "sign_in_required")
+                if (
+                    attempt == 0 &&
+                        error.status == 401 &&
+                        error.code !in setOf("device_revoked", "recent_sign_in_required")
+                )
                     token = authorize(token)
                 else throw error
             }

@@ -1,12 +1,15 @@
+import WorkOS
 import XCTest
 @testable import Vipi
 
 @MainActor final class ForegroundEventsTests: XCTestCase {
     private final class Socket: ForegroundEventSocket {
         var failureCode = 0
+        var hasAcceptedConnection = false
         var failImmediately = false
         var closed = false
         var refreshes = 0
+        var refreshBehavior: (@MainActor () async throws -> Void)?
         var waiting: CheckedContinuation<Void, Error>?
         func receiveHint() async throws {
             if failImmediately { throw URLError(.networkConnectionLost) }
@@ -17,7 +20,17 @@ import XCTest
             waiting = nil
             value?.resume()
         }
-        func refreshAuthorization() async throws { refreshes += 1 }
+        func fail(with error: Error = URLError(.networkConnectionLost)) {
+            let value = waiting
+            waiting = nil
+            value?.resume(throwing: error)
+        }
+        func refreshAuthorization() async throws {
+            refreshes += 1
+            if let refreshBehavior {
+                try await refreshBehavior()
+            }
+        }
         func close() {
             closed = true
             let value = waiting
@@ -181,5 +194,103 @@ extension ForegroundEventsTests {
             #"{"event":"receipts_changed","peer":"not-a-uuid"}"#,
             String(repeating: " ", count: 513) + #"{"event":"inbox_changed"}"#
         ] { XCTAssertNil(ChatForegroundEvent.decode(invalid)) }
+    }
+
+    func testTransientRefreshFailureRetriesWithBackoffWithoutBlocking() async throws {
+        let first = Socket()
+        first.failImmediately = true
+        first.failureCode = 4401
+        first.refreshBehavior = {
+            throw WorkOSError.network(URLError(.notConnectedToInternet))
+        }
+        let second = Socket()
+        second.failImmediately = true
+        second.failureCode = 4401
+        let third = Socket()
+        var opens = 0
+        var hints = 0
+        var ended = 0
+        var delays: [Double] = []
+        let events = ForegroundEvents(
+            connect: {
+                opens += 1
+                switch opens {
+                case 1: return first
+                case 2: return second
+                default: return third
+                }
+            },
+            hint: { hints += 1 },
+            authorizationEnded: { ended += 1 },
+            sleep: { delays.append($0) },
+            jitter: { 0 })
+        defer { events.stop() }
+        events.start()
+        try await until { third.waiting != nil }
+        XCTAssertFalse(events.blocked)
+        XCTAssertEqual(ended, 0)
+        XCTAssertEqual(first.refreshes, 1)
+        XCTAssertEqual(second.refreshes, 1)
+        XCTAssertEqual(delays, [1, 2])
+        third.emit()
+        try await until { hints == 1 }
+    }
+
+    func testPermanentRefreshFailureBlocksAndEndsAuthorization() async throws {
+        let first = Socket()
+        first.failImmediately = true
+        first.failureCode = 4401
+        first.refreshBehavior = {
+            throw WorkOSError.badRequest(APIError(statusCode: 400, message: "expired", code: "invalid_grant"))
+        }
+        var ended = 0
+        let events = ForegroundEvents(
+            connect: { first },
+            hint: {},
+            authorizationEnded: { ended += 1 },
+            sleep: { _ in },
+            jitter: { 0 })
+        defer { events.stop() }
+        events.start()
+        try await until { events.blocked }
+        XCTAssertEqual(ended, 1)
+        XCTAssertEqual(first.refreshes, 1)
+    }
+
+    func testAcceptedReconnectResetsRefreshBudgetForSubsequent4401() async throws {
+        let first = Socket()
+        first.failImmediately = true
+        first.failureCode = 4401
+        let second = Socket()
+        second.hasAcceptedConnection = true
+        let third = Socket()
+        var opens = 0
+        var hints = 0
+        var ended = 0
+        let events = ForegroundEvents(
+            connect: {
+                opens += 1
+                switch opens {
+                case 1: return first
+                case 2: return second
+                default: return third
+                }
+            },
+            hint: { hints += 1 },
+            authorizationEnded: { ended += 1 },
+            sleep: { _ in },
+            jitter: { 0 })
+        defer { events.stop() }
+        events.start()
+        try await until { second.waiting != nil }
+        second.emit()
+        try await until { hints == 1 && second.waiting != nil }
+        second.failureCode = 4401
+        second.fail()
+        try await until { third.waiting != nil }
+        XCTAssertFalse(events.blocked)
+        XCTAssertEqual(ended, 0)
+        XCTAssertEqual(first.refreshes, 1)
+        XCTAssertEqual(second.refreshes, 1)
     }
 }

@@ -15,6 +15,7 @@ import co.fallsoft.vipi.auth.AccountDeletionService
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.FriendInvitationLink
 import co.fallsoft.vipi.auth.PendingInvitation
+import co.fallsoft.vipi.auth.SessionKeepAliveWorker
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -149,6 +150,9 @@ internal constructor(
             if (screen == Screen.WELCOME)
                 prefs.edit().putString("onboardingStep", Screen.WELCOME.name).apply()
         }
+        if (authentication.userID != null && storedScreen in firstRunScreens) {
+            prefs.edit().putString("onboardingStep", Screen.HOME.name).apply()
+        }
     }
 
     fun selectImmersionMode(value: ImmersionMode) {
@@ -270,6 +274,7 @@ internal constructor(
             return
         }
         val userID = authentication.userID ?: return
+        if (workflow == null) SessionKeepAliveWorker.ensureScheduled(getApplication())
         try {
             val openingAccount = chat?.userID != userID
             if (openingAccount) {

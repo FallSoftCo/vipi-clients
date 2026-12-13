@@ -13,7 +13,10 @@ import WorkOS
 /// (`AfterFirstUnlockThisDeviceOnly`); refuses cross-authority/cross-subject rebinding.
 @MainActor @Observable final class AuthenticationManager: NSObject, ASWebAuthenticationPresentationContextProviding {
     enum SessionFailure: Error { case signInRequired, accountChanged }
+
     private(set) var session: VipiSession?
+    private(set) var pendingProtectedDataReload = false
+    private(set) var lastRefreshBlockedBySignIn = false
     private(set) var busy = false
     var errorMessage: String?
     var canLinkFallsoft: Bool { session?.authority == .vipiProduction }
@@ -25,6 +28,47 @@ import WorkOS
     func setAuthBusy(_ value: Bool) { busy = value }
 
     func currentSessionGeneration() -> UUID { sessionGeneration }
+
+    func activeRefreshTask() -> Task<String, Error>? { refreshTask }
+
+    func registerRefreshTask(_ task: Task<String, Error>, id: UUID) {
+        refreshID = id
+        refreshTask = task
+    }
+
+    func clearRefreshTask(id: UUID) {
+        if refreshID == id {
+            refreshTask = nil
+        }
+    }
+
+    func checkRefreshGeneration(_ generation: UUID, expectedUser: String) -> Bool {
+        sessionGeneration == generation && session?.userID == expectedUser
+    }
+
+    func markRefreshSignInRequired() {
+        lastRefreshBlockedBySignIn = true
+    }
+
+    func applyKeychainSessionSnapshot(_ current: VipiSession) {
+        if session?.refreshToken != current.refreshToken {
+            session = current
+        }
+    }
+
+    func applyRefreshedSession(_ value: VipiSession, generation: UUID) throws {
+        guard sessionGeneration == generation else { throw SessionFailure.accountChanged }
+        session = value
+        pendingProtectedDataReload = false
+        lastRefreshBlockedBySignIn = false
+    }
+
+    func updateReloadedSession(_ value: VipiSession?, pendingReload: Bool) {
+        pendingProtectedDataReload = pendingReload
+        if let value {
+            session = value
+        }
+    }
 
     func commitVerifiedSession(
         userID: String, accessToken: String, refreshToken: String, clientID: String, expectedUser: String?,
@@ -51,12 +95,15 @@ import WorkOS
         let value = VipiSession(
             userID: userID, accessToken: accessToken, refreshToken: refreshToken, authority: authority,
             signInMethod: signInMethod ?? session?.signInMethod,
-            suggestedDisplayName: suggestedDisplayName ?? session?.suggestedDisplayName)
-        try KeychainStore.save(JSONEncoder().encode(value), account: "session")
+            suggestedDisplayName: suggestedDisplayName ?? session?.suggestedDisplayName,
+            lastRefreshAt: currentDate())
+        try saveKeychain(JSONEncoder().encode(value), account: "session")
         sessionGeneration = UUID()
         refreshID = UUID()
         refreshTask?.cancel()
         refreshTask = nil
+        pendingProtectedDataReload = false
+        lastRefreshBlockedBySignIn = false
         session = value
         return true
     }
@@ -67,17 +114,65 @@ import WorkOS
     var qualificationSignInLaunch: ((URL) throws -> Void)?
     var qualificationCodeExchange: ((String, String, IdentityAuthority) async throws -> VipiSession)?
     var qualificationLinkRequest: ((String, String, Data?, String, IdentityLinkIntent) async throws -> Data)?
+    var qualificationRefreshExchange: (@Sendable (String, IdentityAuthority) async throws -> RefreshExchangeResult)?
+    var qualificationClock: (@Sendable () -> Date)?
+    var qualificationKeychainRead: (@Sendable (String) throws -> Data?)?
+    var qualificationKeychainSave: (@Sendable (Data, String) throws -> Void)?
     #endif
-    private func storedSession() throws -> VipiSession? {
-        guard let data = try KeychainStore.read(account: "session") else { return nil }
+    func readKeychain(_ account: String) throws -> Data? {
+        #if DEBUG
+        if let qualificationKeychainRead { return try qualificationKeychainRead(account) }
+        #endif
+        return try KeychainStore.read(account: account)
+    }
+    func saveKeychain(_ data: Data, account: String) throws {
+        #if DEBUG
+        if let qualificationKeychainSave {
+            try qualificationKeychainSave(data, account)
+            return
+        }
+        #endif
+        try KeychainStore.save(data, account: account)
+    }
+    func currentDate() -> Date {
+        #if DEBUG
+        if let qualificationClock { return qualificationClock() }
+        #endif
+        return Date()
+    }
+    func storedSession() throws -> VipiSession? {
+        guard let data = try readKeychain("session") else { return nil }
         return try JSONDecoder().decode(VipiSession.self, from: data)
+    }
+    private func loadInitialSession() {
+        do {
+            session = try storedSession()
+            pendingProtectedDataReload = false
+        } catch is KeychainError {
+            session = nil
+            pendingProtectedDataReload = true
+        } catch {
+            session = nil
+            pendingProtectedDataReload = false
+        }
     }
     override init() {
         super.init()
-        if let data = try? KeychainStore.read(account: "session") {
-            session = try? JSONDecoder().decode(VipiSession.self, from: data)
-        }
+        loadInitialSession()
     }
+    #if DEBUG
+    init(
+        qualificationKeychainRead: @escaping @Sendable (String) throws -> Data?,
+        qualificationKeychainSave: (@Sendable (Data, String) throws -> Void)? = nil,
+        qualificationClock: (@Sendable () -> Date)? = nil
+    ) {
+        self.qualificationKeychainRead = qualificationKeychainRead
+        self.qualificationKeychainSave = qualificationKeychainSave
+        self.qualificationClock = qualificationClock
+        super.init()
+        loadInitialSession()
+    }
+    #endif
     func presentationAnchor(for session: ASWebAuthenticationSession) -> ASPresentationAnchor {
         UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.flatMap(\.windows).first(
             where: \.isKeyWindow) ?? ASPresentationAnchor()
@@ -272,7 +367,8 @@ import WorkOS
                 let candidate = VipiSession(
                     userID: result.userID, accessToken: result.accessToken, refreshToken: result.refreshToken,
                     authority: pending.authority, signInMethod: result.signInMethod,
-                    suggestedDisplayName: result.suggestedDisplayName)
+                    suggestedDisplayName: result.suggestedDisplayName,
+                    lastRefreshAt: currentDate())
                 let journal = try IdentityLinkJournal(intent: intent, candidate: candidate)
                 try KeychainStore.save(JSONEncoder().encode(journal), account: "pending-identity-link")
                 try await finishFallsoftLink(journal, generation: generation)
@@ -290,12 +386,15 @@ import WorkOS
                 userID: result.userID, accessToken: result.accessToken, refreshToken: result.refreshToken,
                 authority: pending.authority,
                 signInMethod: result.signInMethod ?? session?.signInMethod,
-                suggestedDisplayName: result.suggestedDisplayName ?? session?.suggestedDisplayName)
-            try KeychainStore.save(JSONEncoder().encode(value), account: "session")
+                suggestedDisplayName: result.suggestedDisplayName ?? session?.suggestedDisplayName,
+                lastRefreshAt: currentDate())
+            try saveKeychain(JSONEncoder().encode(value), account: "session")
             sessionGeneration = UUID()
             refreshID = UUID()
             refreshTask?.cancel()
             refreshTask = nil
+            pendingProtectedDataReload = false
+            lastRefreshBlockedBySignIn = false
             session = value
             if let intent = pending.sourceLink {
                 guard pending.authority == .vipiProduction, result.userID == intent.oldUserID else {
@@ -319,9 +418,35 @@ import WorkOS
                 JSONDecoder().decode(IdentityLinkJournal.self, from: data), generation: sessionGeneration)
         } catch { errorMessage = String(localized: "We couldn’t finish signing in. Please try again.") }
     }
+    private func refreshCandidateSession(
+        _ candidate: VipiSession, intent: IdentityLinkIntent, generation: UUID
+    ) async throws -> VipiSession {
+        let lease = BackgroundTaskLease(name: "vipi-token-refresh")
+        defer { lease.end() }
+        let result = try await Self.withRefreshRecovery {
+            try await performRefreshExchange(refreshToken: candidate.refreshToken, authority: candidate.authority)
+        }
+        guard generation == sessionGeneration, result.userID == candidate.userID,
+            !result.accessToken.isEmpty, result.accessToken.count <= 32_768,
+            !result.refreshToken.isEmpty, result.refreshToken.count <= 16_384
+        else { throw SessionFailure.accountChanged }
+        let updated = VipiSession(
+            userID: candidate.userID, accessToken: result.accessToken, refreshToken: result.refreshToken,
+            authority: candidate.authority,
+            signInMethod: candidate.signInMethod
+                ?? SignInAuthMethod.resolve(
+                    reportedMethod: result.authenticationMethod, requestedProvider: nil),
+            suggestedDisplayName: candidate.suggestedDisplayName
+                ?? SignInProfilePolicy.extractDisplayName(
+                    firstName: result.firstName, lastName: result.lastName, fullName: result.fullName),
+            lastRefreshAt: currentDate())
+        let journal = try IdentityLinkJournal(intent: intent, candidate: updated)
+        try KeychainStore.save(JSONEncoder().encode(journal), account: "pending-identity-link")
+        return updated
+    }
     private func finishFallsoftLink(_ journal: IdentityLinkJournal, generation: UUID) async throws {
         guard let current = try storedSession() else { throw SessionFailure.accountChanged }
-        let next = journal.candidate
+        var next = journal.candidate
         if journal.verifiedProfile != nil, current.isBound(to: .fallsoftVipiProduction, subject: next.userID) {
             guard let cache = try KeychainStore.read(account: "profile-" + next.userID),
                 try JSONDecoder().decode(IdentityLinkProfile.self, from: cache).id == journal.intent.accountID,
@@ -333,6 +458,8 @@ import WorkOS
                 refreshTask?.cancel()
                 refreshTask = nil
             }
+            pendingProtectedDataReload = false
+            lastRefreshBlockedBySignIn = false
             session = current
             try removeObsoleteLegacyProfile(journal)
             try KeychainStore.deleteChecked(account: "pending-identity-link")
@@ -341,6 +468,9 @@ import WorkOS
         guard current.isBound(to: .vipiProduction, subject: journal.intent.oldUserID),
             session?.isBound(to: .vipiProduction, subject: journal.intent.oldUserID) == true
         else { throw SessionFailure.accountChanged }
+        if JwtExpiry.isExpiredOrExpiringSoon(next.accessToken, now: currentDate()) {
+            next = try await refreshCandidateSession(next, intent: journal.intent, generation: generation)
+        }
         var oldToken = try await accessToken(for: journal.intent.oldUserID)
         let body = try JSONSerialization.data(withJSONObject: [
             "request_id": journal.intent.requestID.uuidString.lowercased(),
@@ -351,15 +481,26 @@ import WorkOS
         do {
             receiptData = try await linkRequest(
                 "POST", "/v1/identity-links/fallsoft", body: body, token: oldToken, intent: journal.intent)
-        } catch let failure as ServiceFailure where failure.status == 401 && failure.code == "sign_in_required" {
+        } catch let failure as ServiceFailure
+            where failure.status == 401 && !["device_revoked", "recent_sign_in_required"].contains(failure.code)
+        {
             oldToken = try await accessToken(for: journal.intent.oldUserID, rejected: oldToken)
             receiptData = try await linkRequest(
                 "POST", "/v1/identity-links/fallsoft", body: body, token: oldToken, intent: journal.intent)
         }
         try JSONDecoder().decode(IdentityLinkReceipt.self, from: receiptData).validate(
             intent: journal.intent, candidate: next)
-        let profileData = try await linkRequest(
-            "GET", "/v1/me", body: nil, token: next.accessToken, intent: journal.intent)
+        let profileData: Data
+        do {
+            profileData = try await linkRequest(
+                "GET", "/v1/me", body: nil, token: next.accessToken, intent: journal.intent)
+        } catch let failure as ServiceFailure
+            where failure.status == 401 && !["device_revoked", "recent_sign_in_required"].contains(failure.code)
+        {
+            next = try await refreshCandidateSession(next, intent: journal.intent, generation: generation)
+            profileData = try await linkRequest(
+                "GET", "/v1/me", body: nil, token: next.accessToken, intent: journal.intent)
+        }
         let profile = try JSONDecoder().decode(IdentityLinkProfile.self, from: profileData)
         guard profile.id == journal.intent.accountID, generation == sessionGeneration,
             session?.isBound(to: .vipiProduction, subject: journal.intent.oldUserID) == true
@@ -367,7 +508,7 @@ import WorkOS
         let verified = try IdentityLinkJournal(intent: journal.intent, candidate: next, verifiedProfile: profile)
         try KeychainStore.save(JSONEncoder().encode(verified), account: "pending-identity-link")
         try KeychainStore.save(JSONEncoder().encode(profile), account: "profile-" + next.userID)
-        try KeychainStore.save(JSONEncoder().encode(next), account: "session")
+        try saveKeychain(JSONEncoder().encode(next), account: "session")
         guard let saved = try storedSession(), saved.isBound(to: .fallsoftVipiProduction, subject: next.userID),
             saved.accessToken == next.accessToken, saved.refreshToken == next.refreshToken
         else { throw SessionFailure.accountChanged }
@@ -375,6 +516,8 @@ import WorkOS
         refreshID = UUID()
         refreshTask?.cancel()
         refreshTask = nil
+        pendingProtectedDataReload = false
+        lastRefreshBlockedBySignIn = false
         session = saved
         try removeObsoleteLegacyProfile(verified)
         try KeychainStore.deleteChecked(account: "pending-identity-link")
@@ -419,61 +562,9 @@ import WorkOS
         }
         return result
     }
-    /// Refresh only after the service rejects this exact access token. Concurrent
-    /// requests share one exchange; an old response cannot restore a signed-out
-    /// session or attach a newly signed-in account to the old account's vault.
-    func accessToken(for userID: String, rejected: String? = nil) async throws -> String {
-        guard let current = session, current.userID == userID else { throw SessionFailure.signInRequired }
-        let client = PublicClient(clientID: current.authority.clientID)
-        guard let rejected, rejected == current.accessToken else { return current.accessToken }
-        if let refreshTask { return try await refreshTask.value }
-        let generation = sessionGeneration, id = UUID()
-        refreshID = id
-        let task = Task { @MainActor [self] () throws -> String in
-            let result = try await Self.withRefreshRecovery {
-                try await client.authenticateWithRefreshToken(refreshToken: current.refreshToken)
-            }
-            try Task.checkCancellation()
-            guard sessionGeneration == generation, session?.refreshToken == current.refreshToken,
-                result.user.id == userID
-            else { throw SessionFailure.accountChanged }
-            let refreshedName = SignInProfilePolicy.extractDisplayName(
-                firstName: result.user.firstName, lastName: result.user.lastName, fullName: result.user.name)
-            let value = VipiSession(
-                userID: userID, accessToken: result.accessToken, refreshToken: result.refreshToken,
-                authority: current.authority,
-                signInMethod: current.signInMethod
-                    ?? SignInAuthMethod.resolve(
-                        reportedMethod: result.authenticationMethod?.rawValue, requestedProvider: nil),
-                suggestedDisplayName: current.suggestedDisplayName ?? refreshedName)
-            try KeychainStore.save(JSONEncoder().encode(value), account: "session")
-            session = value
-            return value.accessToken
-        }
-        refreshTask = task
-        defer { if refreshID == id { refreshTask = nil } }
-        return try await task.value
-    }
-    static func refreshRequiresSignIn(_ error: Error) -> Bool {
-        guard let error = error as? WorkOSError else { return false }
-        switch error {
-        case .authentication: return true
-        case .badRequest(let payload):
-            if payload.code == "invalid_grant" { return true }
-            // WorkOS keeps OAuth's `error` field in raw, separate from `code`.
-            if case .object(let body) = payload.raw { return body["error"] == .string("invalid_grant") }
-            return false
-        default: return false
-        }
-    }
-    private static func withRefreshRecovery<T>(_ operation: () async throws -> T) async throws -> T {
-        do { return try await operation() } catch {
-            if refreshRequiresSignIn(error) { throw SessionFailure.signInRequired }
-            throw error
-        }
-    }
     func signOutLocally() {
         PushNotifications.shared.clearOutsidePreviews()
+        SessionKeepAlive.shared.cancel()
         sessionGeneration = UUID()
         refreshID = UUID()
         refreshTask?.cancel()
@@ -481,6 +572,8 @@ import WorkOS
         webSession?.cancel()
         webSession = nil
         session = nil
+        pendingProtectedDataReload = false
+        lastRefreshBlockedBySignIn = false
         busy = false
         KeychainStore.delete(account: "session")
         KeychainStore.delete(account: "pending-sign-in")

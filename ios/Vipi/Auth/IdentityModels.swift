@@ -62,9 +62,11 @@ struct VipiSession: Codable, Sendable {
     let authority: IdentityAuthority
     let signInMethod: SignInAuthMethod?
     let suggestedDisplayName: String?
+    let lastRefreshAt: Date?
     init(
         userID: String, accessToken: String, refreshToken: String, authority: IdentityAuthority = .legacy,
-        signInMethod: SignInAuthMethod? = nil, suggestedDisplayName: String? = nil
+        signInMethod: SignInAuthMethod? = nil, suggestedDisplayName: String? = nil,
+        lastRefreshAt: Date? = Date()
     ) {
         self.userID = userID
         self.accessToken = accessToken
@@ -72,13 +74,14 @@ struct VipiSession: Codable, Sendable {
         self.authority = authority
         self.signInMethod = signInMethod
         self.suggestedDisplayName = SignInProfilePolicy.sanitizeDisplayName(suggestedDisplayName)
+        self.lastRefreshAt = lastRefreshAt
     }
     var isAppleSignIn: Bool { SignInProfilePolicy.shouldAutoProvisionProfile(method: signInMethod) }
     func isBound(to authority: IdentityAuthority, subject: String) -> Bool {
         self.authority == authority && userID == subject
     }
     private enum Keys: String, CodingKey {
-        case userID, accessToken, refreshToken, signInMethod, suggestedDisplayName
+        case userID, accessToken, refreshToken, signInMethod, suggestedDisplayName, lastRefreshAt
     }
     init(from decoder: any Decoder) throws {
         let record = try decoder.container(keyedBy: Keys.self)
@@ -90,6 +93,7 @@ struct VipiSession: Codable, Sendable {
         signInMethod = SignInAuthMethod.resolve(reportedMethod: rawMethod, requestedProvider: nil)
         suggestedDisplayName = SignInProfilePolicy.sanitizeDisplayName(
             try record.decodeIfPresent(String.self, forKey: .suggestedDisplayName))
+        lastRefreshAt = try record.decodeIfPresent(Date.self, forKey: .lastRefreshAt)
     }
     func encode(to encoder: any Encoder) throws {
         var record = encoder.container(keyedBy: Keys.self)
@@ -98,6 +102,7 @@ struct VipiSession: Codable, Sendable {
         try record.encode(refreshToken, forKey: .refreshToken)
         try record.encodeIfPresent(signInMethod?.rawValue, forKey: .signInMethod)
         try record.encodeIfPresent(suggestedDisplayName, forKey: .suggestedDisplayName)
+        try record.encodeIfPresent(lastRefreshAt, forKey: .lastRefreshAt)
         try authority.write(to: encoder)
     }
 }

@@ -132,6 +132,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     private let endpoint: URL
     private let http: URLSession
     private let eventHTTP: URLSession
+    private let eventDelegate: EventSocketSessionDelegate
     let media: CiphertextTransport
     init(
         authentication: any ChatAccessTokenSource, userID: String,
@@ -162,7 +163,9 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         events.httpCookieStorage = nil
         events.timeoutIntervalForRequest = 30
         events.timeoutIntervalForResource = 86_400
-        eventHTTP = URLSession(configuration: events, delegate: NoServiceRedirects(), delegateQueue: nil)
+        let delegate = EventSocketSessionDelegate()
+        self.eventDelegate = delegate
+        eventHTTP = URLSession(configuration: events, delegate: delegate, delegateQueue: nil)
     }
     deinit {
         http.invalidateAndCancel()
@@ -179,7 +182,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         request.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
         request.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
         request.setValue("1", forHTTPHeaderField: "X-Vipi-Chat-Events")
-        return NativeEventSocket(task: eventHTTP.webSocketTask(with: request)) { [authentication, userID] in
+        return NativeEventSocket(task: eventHTTP.webSocketTask(with: request), delegate: eventDelegate) {
+            [authentication, userID] in
             _ = try await authentication.accessToken(for: userID, rejected: token)
         }
     }
@@ -224,15 +228,17 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             }
             if response.statusCode == 204, data.isEmpty, let noContent = NoContentResponse() as? T { return noContent }
             if (200...299).contains(response.statusCode) { return try JSONDecoder().decode(T.self, from: data) }
+            let decodedError = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
+            let nonRefreshable401 = ["device_revoked", "recent_sign_in_required"].contains(decodedError?.error ?? "")
             let invitationNeedsSignIn =
                 response.statusCode == 401
                 && ["/v1/invitations", "/v1/invitations/claim", "/v1/invitations/activate"].contains(path)
-            let decodedError = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
+                && !nonRefreshable401
             let code =
                 invitationNeedsSignIn
                 ? "sign_in_required"
                 : decodedError?.error ?? "service_unavailable"
-            if attempt == 0, response.statusCode == 401, code == "sign_in_required" {
+            if attempt == 0, response.statusCode == 401, !nonRefreshable401 {
                 token = try await authentication.accessToken(for: userID, rejected: token)
             } else {
                 throw ServiceFailure(
