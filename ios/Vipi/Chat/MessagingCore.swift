@@ -188,11 +188,11 @@ final class MessagingCore {
     }
     func queue(
         id: UUID, peer: UUID, text: String, createdAt: Int64, now: Int64, attachments: [AttachmentManifest] = [],
-        features: ChatFeatures? = nil, senderName: String? = nil
+        features: ChatFeatures? = nil, senderName: String? = nil, silent: Bool = false
     ) throws -> RoutedMessage {
         let envelope = try journal.queue(
             id: id, recipient: peer, text: text, createdAt: createdAt, now: now, attachments: attachments,
-            features: features, senderDevice: device.id, senderName: senderName
+            features: features, senderDevice: device.id, senderName: senderName, silent: silent
         ) { clear in
             guard let target = try vault.get("peer-device", peer.uuidString.lowercased()) else {
                 throw SignalKeys.Failure.invalidBundle
@@ -222,7 +222,8 @@ final class MessagingCore {
         return RoutedMessage(
             envelope: envelope, senderDevice: device.id, recipientDevice: target,
             attachmentIDs: (saved.attachments ?? []).flatMap(\.blobIDs),
-            requiresChatFeatures: saved.features?.reaction != nil)
+            requiresChatFeatures: saved.features?.reaction != nil,
+            silent: saved.silent == true || silent)
     }
 
     func queueSealedReceipt(ids: [UUID], kind: String, peer: UUID, now: Int64) throws -> RoutedMessage? {

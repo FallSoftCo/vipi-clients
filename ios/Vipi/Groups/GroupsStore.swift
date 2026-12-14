@@ -235,12 +235,15 @@ final class GroupsStore {
             return state.done
         }
     }
-    /// Atomically purges derived `group-history` and `drawer-*` indexes for a group inside the caller's transaction.
-    static func purgeDerivedIndexesInTransaction(_ vault: MessageVault, group: UUID) throws {
+    /// Atomically purges derived `group-history`, `drawer-*`, and `saved-message` indexes for a group
+    /// inside the caller's transaction, returning any cancelled local reminder notification IDs.
+    @discardableResult
+    static func purgeDerivedIndexesInTransaction(_ vault: MessageVault, group: UUID) throws -> [String] {
         let groupKey = group.uuidString.lowercased()
         try removePrefixedKeysInTransaction(vault, kind: historyKind, prefix: groupKey + "/")
         try vault.remove(historyMetaKind, groupKey)
         try ChatMediaDrawerStore.purgeGroupInTransaction(vault, group: group)
+        return try SavedMessageStore.purgeGroupInTransaction(vault, group: group)
     }
     /// Atomically deletes all locally stored messages, history index, drawer index, and metadata for a group.
     static func deleteGroupInTransaction(_ vault: MessageVault, group: UUID) throws {

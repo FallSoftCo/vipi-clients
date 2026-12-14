@@ -138,10 +138,20 @@ internal class MessagingCore(
         now: Long,
         attachments: List<AttachmentManifest> = emptyList(),
         features: ChatFeatures = ChatFeatures.EMPTY,
+        silent: Boolean = false,
     ): RoutedMessage {
         val envelope =
-            journal.queue(id, peer, text, createdAt, now, attachments, features, device.id) { clear
-                ->
+            journal.queue(
+                id,
+                peer,
+                text,
+                createdAt,
+                now,
+                attachments,
+                features,
+                device.id,
+                silent = silent,
+            ) { clear ->
                 val target =
                     requireNotNull(vault.get("peer-device", peer.toString())) {
                         "Recipient keys required"
@@ -176,6 +186,7 @@ internal class MessagingCore(
             target,
             saved.attachments.flatMap { it.blobIds },
             saved.features.reaction != null,
+            silent = saved.silent,
         )
     }
 

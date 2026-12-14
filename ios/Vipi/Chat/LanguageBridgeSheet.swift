@@ -66,6 +66,7 @@ struct LanguageBridgeSheet: View {
     let globalSharingEnabled: Bool
     @Binding var chatSharingEnabled: Bool
     let onMatchLanguage: (String) -> Void
+    var peerTimeZoneID: String? = nil
     var sharedMediaSummary: String? = nil
     var onOpenMediaDrawer: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
@@ -230,6 +231,10 @@ struct LanguageBridgeSheet: View {
                             .strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
                     )
 
+                    if let peerTimeZoneID {
+                        LanguageBridgeLocalTimeCard(peerName: peerName, peerTimeZoneID: peerTimeZoneID)
+                    }
+
                     if let onOpenMediaDrawer {
                         Button(action: onOpenMediaDrawer) {
                             DrawerEntrySummaryCard(
@@ -388,6 +393,7 @@ extension FriendConversationView {
                     sampleTexts: messages.map(\.text)
                 )
             },
+            peerTimeZoneID: (!isMessageRequest && !blocked) ? chat.peerTimezoneHint(direct: peer)?.tz : nil,
             sharedMediaSummary: directDrawerSummarySubtitle,
             onOpenMediaDrawer: canOpenMediaDrawer ? onOpenMediaDrawer : nil
         )

@@ -66,6 +66,7 @@ internal data class StoredChat(
     val seen: Boolean = false,
     val attachments: List<AttachmentManifest> = emptyList(),
     val features: ChatFeatures = ChatFeatures.EMPTY,
+    val silent: Boolean = false,
 ) {
     fun encode() =
         JSONObject()
@@ -75,6 +76,7 @@ internal data class StoredChat(
             .put("seen", seen)
             .also {
                 features.write(it)
+                if (silent) it.put("silent", true)
                 if (attachments.isNotEmpty())
                     it.put("attachments", MessageAttachments.json(attachments))
             }
@@ -91,6 +93,7 @@ internal data class StoredChat(
                 value.optBoolean("seen"),
                 MessageAttachments.parse(value),
                 ChatFeatures.parse(value, value.getString("text")),
+                value.optBoolean("silent", false),
             )
         }
     }
@@ -104,6 +107,7 @@ internal data class DraftChat(
     val state: String = "queued",
     val attachments: List<AttachmentManifest> = emptyList(),
     val features: ChatFeatures = ChatFeatures.EMPTY,
+    val silent: Boolean = false,
 ) {
     fun encode() =
         JSONObject()
@@ -114,6 +118,7 @@ internal data class DraftChat(
             .put("state", state)
             .also {
                 features.write(it)
+                if (silent) it.put("silent", true)
                 if (attachments.isNotEmpty())
                     it.put("attachments", MessageAttachments.json(attachments))
             }
@@ -131,6 +136,7 @@ internal data class DraftChat(
                 v.getString("state"),
                 MessageAttachments.parse(v),
                 ChatFeatures.parse(v, v.getString("text")),
+                v.optBoolean("silent", false),
             )
         }
     }
@@ -151,6 +157,7 @@ internal class MessageJournal(private val vault: MessageVault) {
         attachments: List<AttachmentManifest> = emptyList(),
         consumeVoiceDraft: Boolean = false,
         features: ChatFeatures = ChatFeatures.EMPTY,
+        silent: Boolean = false,
     ) = vault.transaction {
         saveDraftInTransaction(
             id,
@@ -162,6 +169,7 @@ internal class MessageJournal(private val vault: MessageVault) {
             attachments,
             consumeVoiceDraft,
             features,
+            silent,
         )
     }
 
@@ -175,6 +183,7 @@ internal class MessageJournal(private val vault: MessageVault) {
         attachments: List<AttachmentManifest> = emptyList(),
         consumeVoiceDraft: Boolean = false,
         features: ChatFeatures = ChatFeatures.EMPTY,
+        silent: Boolean = false,
     ) {
         MessageAttachments.validate(attachments)
         require(
@@ -191,7 +200,8 @@ internal class MessageJournal(private val vault: MessageVault) {
                     saved.features == features &&
                     saved.attachments == attachments &&
                     saved.envelope.recipient == recipient &&
-                    saved.envelope.createdAt == createdAt
+                    saved.envelope.createdAt == createdAt &&
+                    saved.silent == silent
             ) {
                 "Message ID conflict"
             }
@@ -205,6 +215,7 @@ internal class MessageJournal(private val vault: MessageVault) {
                 createdAt,
                 attachments = attachments,
                 features = features,
+                silent = silent,
             )
         val existing = vault.get("draft", id.toString())
         if (existing != null) require(DraftChat.parse(existing) == draft) { "Message ID conflict" }
@@ -266,6 +277,7 @@ internal class MessageJournal(private val vault: MessageVault) {
         attachments: List<AttachmentManifest> = emptyList(),
         features: ChatFeatures = ChatFeatures.EMPTY,
         senderDevice: UUID? = null,
+        silent: Boolean = false,
         encrypt: (ByteArray) -> Pair<Int, ByteArray>,
     ): ChatEnvelope {
         // Save the user's text before attempting session establishment/encryption.
@@ -277,6 +289,7 @@ internal class MessageJournal(private val vault: MessageVault) {
             now,
             attachments = attachments,
             features = features,
+            silent = silent,
         )
         return vault.transaction {
             require(now >= 0)
@@ -287,7 +300,8 @@ internal class MessageJournal(private val vault: MessageVault) {
                         existing.features == features &&
                         existing.attachments == attachments &&
                         existing.envelope.recipient == recipient &&
-                        existing.envelope.createdAt == createdAt
+                        existing.envelope.createdAt == createdAt &&
+                        existing.silent == silent
                 ) {
                     "Message ID conflict"
                 }
@@ -305,6 +319,8 @@ internal class MessageJournal(private val vault: MessageVault) {
                     createdAt <= Math.addExact(now, 300_000) &&
                     now < Math.addExact(createdAt, TTL)
             )
+            val peerDevice =
+                vault.get("peer-device", recipient.toString())?.toString(Charsets.UTF_8)
             val payload =
                 JSONObject()
                     .put("version", 1)
@@ -323,11 +339,16 @@ internal class MessageJournal(private val vault: MessageVault) {
                                 payload = it,
                                 ref = ConversationRef.Direct(recipient),
                                 peer = recipient,
-                                peerDevice =
-                                    vault
-                                        .get("peer-device", recipient.toString())
-                                        ?.toString(Charsets.UTF_8),
+                                peerDevice = peerDevice,
                                 messageId = id,
+                            )
+                            PeerTimezoneStore.attachIfNeededInTransaction(
+                                vault = vault,
+                                payload = it,
+                                peer = recipient,
+                                peerDevice = peerDevice,
+                                messageId = id,
+                                now = now,
                             )
                         }
                         if (senderDevice != null)
@@ -342,7 +363,14 @@ internal class MessageJournal(private val vault: MessageVault) {
             vault.put(
                 "outgoing",
                 id.toString(),
-                StoredChat(envelope, text, "queued", attachments = attachments, features = features)
+                StoredChat(
+                        envelope,
+                        text,
+                        "queued",
+                        attachments = attachments,
+                        features = features,
+                        silent = silent,
+                    )
                     .encode(),
             )
             vault.put("pending", id.toString(), byteArrayOf(1))
@@ -440,6 +468,14 @@ internal class MessageJournal(private val vault: MessageVault) {
                         raw = rawContext,
                     )
                 }
+                payload.opt(PeerTimezoneHint.FIELD_NAME)?.let { rawTz ->
+                    PeerTimezoneStore.receivePeerInTransaction(
+                        vault = vault,
+                        peer = envelope.sender,
+                        raw = rawTz,
+                        now = now,
+                    )
+                }
                 vault.put("incoming", envelope.id.toString(), it.encode())
                 val ref = ConversationRef.Direct(envelope.sender)
                 val reactions = ConversationReactions(vault)
@@ -513,6 +549,7 @@ internal class MessageJournal(private val vault: MessageVault) {
         }
         vault.put("blocked", peer.toString(), byteArrayOf(1))
         PeerLearningContextStore.wipePeerEverywhereInTransaction(vault, peer)
+        PeerTimezoneStore.wipePeerEverywhereInTransaction(vault, peer)
         for (id in vault.ids("draft")) {
             val draft = vault.get("draft", id)?.let(DraftChat::parse) ?: continue
             if (draft.recipient == peer && draft.state == "queued")
@@ -561,6 +598,11 @@ internal class MessageJournal(private val vault: MessageVault) {
             messageId = id,
             status = state,
             acceptOnAccepted = false,
+        )
+        PeerTimezoneStore.recordOutgoingStatusInTransaction(
+            vault = vault,
+            messageId = id,
+            status = state,
         )
         val updated = saved.copy(state = state)
         ConversationStreaks.outgoing(vault, updated)

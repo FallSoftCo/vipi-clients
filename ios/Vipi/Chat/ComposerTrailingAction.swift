@@ -19,6 +19,8 @@ struct ComposerTrailingAction: View {
     let micEnabled: Bool
     let prepareMic: () -> Void
     let onSend: () -> Void
+    var onSendQuietly: (() -> Void)? = nil
+    var quietArmed: Bool = false
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var sendTrigger = 0
@@ -27,7 +29,7 @@ struct ComposerTrailingAction: View {
     @State private var morphRotation: Double = 0
 
     private var symbolName: String {
-        if showsSend { return "arrow.up" }
+        if showsSend { return quietArmed ? "bell.slash.fill" : "arrow.up" }
         return (voice.reviewing || voice.locked) ? "arrow.up" : "mic.fill"
     }
 
@@ -75,14 +77,36 @@ struct ComposerTrailingAction: View {
             if showsSend {
                 Button {
                     if canSend { sendTrigger += 1 }
-                    onSend()
+                    if quietArmed, let onSendQuietly {
+                        onSendQuietly()
+                    } else {
+                        onSend()
+                    }
                 } label: {
                     Color.clear
                         .frame(width: 46, height: 46)
                         .contentShape(Circle())
                 }
                 .buttonStyle(PressTrackingButtonStyle(pressed: $sendPressed))
-                .accessibilityLabel("Send message")
+                .contextMenu {
+                    if canSend, let onSendQuietly {
+                        Button("Send quietly", systemImage: "bell.slash") {
+                            sendTrigger += 1
+                            onSendQuietly()
+                        }
+                        .accessibilityIdentifier("message-send-quietly-menu")
+                        Button("Send with notification", systemImage: "bell") {
+                            sendTrigger += 1
+                            onSend()
+                        }
+                    }
+                }
+                .accessibilityLabel(quietArmed ? "Send quietly" : "Send message")
+                .accessibilityAction(named: "Send quietly") {
+                    guard canSend, let onSendQuietly else { return }
+                    sendTrigger += 1
+                    onSendQuietly()
+                }
                 .accessibilityIdentifier("message-send")
                 .disabled(!canSend)
             } else {

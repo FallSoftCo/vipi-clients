@@ -23,11 +23,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.outlined.ArrowUpward
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.FilledIconButton
-import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -35,7 +31,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
@@ -44,7 +42,6 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.style.TextDirection
@@ -67,7 +64,6 @@ import co.fallsoft.vipi.notifications.ReplyNotificationCard
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
-import co.fallsoft.vipi.ui.VipiHaptics
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.VipiPalettes
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -119,11 +115,25 @@ internal fun FriendConversationComposer(
     onBack: () -> Unit,
     onBeforeSpeak: () -> Unit = {},
     sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
-    onSendText: (FullMessageTranslation?) -> Unit,
+    onSendText: (FullMessageTranslation?, Boolean) -> Unit,
 ) {
     val context = LocalContext.current
-    val view = LocalView.current
     val motionEnabled = rememberVipiMotionEnabled()
+    var quietArmed by remember(peer) { mutableStateOf(false) }
+    val peerName = chat.name(peer)
+    val peerLocalTime =
+        rememberPeerLocalTimeStatus(
+            chat = chat,
+            peer = peer,
+            peerName = peerName,
+            enabled = !blocked && !isMessageRequest,
+        )
+    val canSendText =
+        loaded &&
+            chat.ready &&
+            peer !in chat.peersNeedingRecovery &&
+            text.isNotBlank() &&
+            !messageTooLong
     val lensController =
         rememberLiveComposerLensController(conversationKey = peer, translation = translation)
     val captionLensController =
@@ -278,6 +288,22 @@ internal fun FriendConversationComposer(
                 onBlock = { requestDialogs?.confirmBlockRequest = true },
             )
         else {
+            if (!voiceActive) {
+                PeerQuietHoursWhisperPill(
+                    status = peerLocalTime,
+                    peerName = peerName,
+                    hasDraftText = text.isNotBlank(),
+                    canSendNow = canSendText,
+                    quietArmed = quietArmed,
+                    onSendQuietlyNow = {
+                        val prepared = lensController.consumePreparedForSend(text)
+                        quietArmed = false
+                        onSendText(prepared, true)
+                    },
+                    onToggleQuietArmed = { quietArmed = !quietArmed },
+                    motionEnabled = motionEnabled,
+                )
+            }
             Row(
                 Modifier.fillMaxWidth()
                     .animateContentSize(VipiMotion.snappyIntSize(motionEnabled))
@@ -442,30 +468,16 @@ internal fun FriendConversationComposer(
                             }
                         }
                     if (sendVisible) {
-                        FilledIconButton(
-                            onClick = {
+                        QuietAwareSendButton(
+                            enabled = canSendText,
+                            quietArmed = quietArmed,
+                            rotationZ = if (motionEnabled) morphRotation else 0f,
+                            onSend = { silent ->
                                 val prepared = lensController.consumePreparedForSend(text)
-                                VipiHaptics.sendCommit(view)
-                                onSendText(prepared)
+                                quietArmed = false
+                                onSendText(prepared, silent)
                             },
-                            enabled =
-                                loaded &&
-                                    chat.ready &&
-                                    peer !in chat.peersNeedingRecovery &&
-                                    text.isNotBlank() &&
-                                    !messageTooLong,
-                            modifier =
-                                Modifier.size(48.dp)
-                                    .graphicsLayer {
-                                        rotationZ = if (motionEnabled) morphRotation else 0f
-                                    }
-                                    .testTag("message-send"),
-                        ) {
-                            Icon(
-                                Icons.Outlined.ArrowUpward,
-                                stringResource(R.string.send_message),
-                            )
-                        }
+                        )
                     } else if (photoRepository != null) {
                         key(chat, photoOwner, peer) {
                             androidx.compose.foundation.layout.Box(

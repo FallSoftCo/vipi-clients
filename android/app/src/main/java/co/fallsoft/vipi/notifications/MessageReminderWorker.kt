@@ -1,0 +1,239 @@
+package co.fallsoft.vipi.notifications
+
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
+import android.content.Intent
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
+import androidx.work.CoroutineWorker
+import androidx.work.ExistingWorkPolicy
+import androidx.work.OneTimeWorkRequestBuilder
+import androidx.work.WorkManager
+import androidx.work.WorkerParameters
+import androidx.work.workDataOf
+import co.fallsoft.vipi.MainActivity
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.PrivateDeletionStore
+import co.fallsoft.vipi.chat.ReminderPreset
+import co.fallsoft.vipi.chat.ReminderScheduleCalculator
+import co.fallsoft.vipi.chat.SavedMessageWorkName
+import co.fallsoft.vipi.immersion.ConversationRef
+import java.util.UUID
+import java.util.concurrent.TimeUnit
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+
+/**
+ * Local-only WorkManager worker for private "Remind me" message notifications.
+ *
+ * Security/privacy invariants:
+ * - Zero server state or network calls.
+ * - Zero message plaintext or contact names in WorkManager `InputData` or on the lock screen.
+ * - Verifies the active signed-in account and absence of pending account deletion before posting.
+ */
+class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
+    CoroutineWorker(context, parameters) {
+    override suspend fun doWork(): Result =
+        withContext(Dispatchers.IO) {
+            val app = applicationContext
+            if (
+                runCatching { PrivateDeletionStore(app).load() }
+                    .getOrElse {
+                        return@withContext Result.success()
+                    } != null
+            ) {
+                return@withContext Result.success()
+            }
+            val expectedAccount =
+                inputData.getString(KEY_ACCOUNT_USER_ID)?.takeIf { it.isNotBlank() }
+                    ?: return@withContext Result.success()
+            if (Authentication(app).userID != expectedAccount) {
+                return@withContext Result.success()
+            }
+            val conversationType =
+                inputData.getString(KEY_CONVERSATION_TYPE)?.takeIf {
+                    it == TYPE_DIRECT || it == TYPE_GROUP
+                } ?: return@withContext Result.success()
+            val targetId =
+                inputData.getString(KEY_TARGET_ID)?.takeIf { it.isNotBlank() }
+                    ?: return@withContext Result.success()
+            val messageId =
+                inputData.getString(KEY_MESSAGE_ID)?.takeIf { it.isNotBlank() }
+                    ?: return@withContext Result.success()
+            if (!PushDelivery.allowed(app)) {
+                return@withContext Result.success()
+            }
+            postReminderNotification(app, expectedAccount, conversationType, targetId, messageId)
+            Result.success()
+        }
+
+    companion object {
+        const val ACTION_OPEN_REMINDER = "co.fallsoft.vipi.OPEN_REMINDER"
+        const val EXTRA_ACCOUNT = "notification_account"
+        const val EXTRA_CONVERSATION_TYPE = "reminder_conversation_type"
+        const val EXTRA_TARGET_ID = "reminder_target_id"
+        const val EXTRA_MESSAGE_ID = "reminder_message_id"
+
+        internal const val TYPE_DIRECT = "direct"
+        internal const val TYPE_GROUP = "group"
+
+        private const val KEY_ACCOUNT_USER_ID = "account_user_id"
+        private const val KEY_CONVERSATION_TYPE = "conversation_type"
+        private const val KEY_TARGET_ID = "target_id"
+        private const val KEY_MESSAGE_ID = "message_id"
+        private const val REMINDER_ALERT_ID = 2
+        private const val REMINDER_TAG_PREFIX = "vipi-reminder-"
+
+        internal fun notificationTag(
+            conversationType: String,
+            targetId: String,
+            messageId: String,
+        ): String =
+            REMINDER_TAG_PREFIX +
+                UUID.nameUUIDFromBytes("$conversationType/$targetId/$messageId".toByteArray())
+
+        internal fun buildIntent(
+            context: Context,
+            accountUserId: String,
+            conversationType: String,
+            targetId: String,
+            messageId: String,
+        ): Intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION_OPEN_REMINDER)
+                .setIdentifier(notificationTag(conversationType, targetId, messageId))
+                .putExtra(EXTRA_ACCOUNT, accountUserId)
+                .putExtra(EXTRA_CONVERSATION_TYPE, conversationType)
+                .putExtra(EXTRA_TARGET_ID, targetId)
+                .putExtra(EXTRA_MESSAGE_ID, messageId)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+
+        private fun postReminderNotification(
+            context: Context,
+            accountUserId: String,
+            conversationType: String,
+            targetId: String,
+            messageId: String,
+        ) {
+            val tag = notificationTag(conversationType, targetId, messageId)
+            val intent = buildIntent(context, accountUserId, conversationType, targetId, messageId)
+            val requestCode = tag.hashCode()
+            val pending =
+                PendingIntent.getActivity(
+                    context,
+                    requestCode,
+                    intent,
+                    PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+                )
+            val title = context.getString(R.string.reminder_notification_title)
+            val body = context.getString(R.string.reminder_notification_body)
+            val publicVersion =
+                NotificationCompat.Builder(context, PushDelivery.CHANNEL)
+                    .setSmallIcon(R.drawable.vipi_notification)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+                    .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                    .build()
+            val notification =
+                NotificationCompat.Builder(context, PushDelivery.CHANNEL)
+                    .setSmallIcon(R.drawable.vipi_notification)
+                    .setContentTitle(title)
+                    .setContentText(body)
+                    .setContentIntent(pending)
+                    .setAutoCancel(true)
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                    .setPublicVersion(publicVersion)
+                    .setCategory(NotificationCompat.CATEGORY_REMINDER)
+                    .build()
+            try {
+                NotificationManagerCompat.from(context).notify(tag, REMINDER_ALERT_ID, notification)
+            } catch (_: SecurityException) {
+                // Notification permission revoked between check and post.
+            }
+        }
+
+        internal fun schedule(
+            context: Context,
+            accountUserId: String,
+            ref: ConversationRef,
+            messageId: UUID,
+            preset: ReminderPreset,
+            nowMs: Long = System.currentTimeMillis(),
+        ): Long {
+            val triggerAtMs = ReminderScheduleCalculator.computeTriggerEpochMs(preset, nowMs)
+            val delayMs = (triggerAtMs - nowMs).coerceAtLeast(1_000L)
+            val (convType, targetId) =
+                when (ref) {
+                    is ConversationRef.Direct -> TYPE_DIRECT to ref.peer.toString()
+                    is ConversationRef.Group -> TYPE_GROUP to ref.groupID.toString()
+                }
+            val workName = SavedMessageWorkName.uniqueWorkName(ref.storageKey, messageId.toString())
+            val request =
+                OneTimeWorkRequestBuilder<MessageReminderWorker>()
+                    .setInitialDelay(delayMs, TimeUnit.MILLISECONDS)
+                    .setInputData(
+                        workDataOf(
+                            KEY_ACCOUNT_USER_ID to accountUserId,
+                            KEY_CONVERSATION_TYPE to convType,
+                            KEY_TARGET_ID to targetId,
+                            KEY_MESSAGE_ID to messageId.toString(),
+                        )
+                    )
+                    .addTag(SavedMessageWorkName.GLOBAL_TAG)
+                    .addTag(SavedMessageWorkName.conversationTag(ref.storageKey))
+                    .build()
+            try {
+                WorkManager.getInstance(context.applicationContext)
+                    .enqueueUniqueWork(workName, ExistingWorkPolicy.REPLACE, request)
+            } catch (_: RuntimeException) {
+                // Uninitialized WorkManager in unit tests skips scheduling.
+            }
+            return triggerAtMs
+        }
+
+        internal fun cancelMessage(context: Context, ref: ConversationRef, messageId: UUID) {
+            val workName = SavedMessageWorkName.uniqueWorkName(ref.storageKey, messageId.toString())
+            try {
+                WorkManager.getInstance(context.applicationContext).cancelUniqueWork(workName)
+            } catch (_: RuntimeException) {
+                // Uninitialized WorkManager in unit tests.
+            }
+        }
+
+        internal fun cancelConversation(context: Context, ref: ConversationRef) {
+            val tag = SavedMessageWorkName.conversationTag(ref.storageKey)
+            try {
+                WorkManager.getInstance(context.applicationContext).cancelAllWorkByTag(tag)
+            } catch (_: RuntimeException) {
+                // Uninitialized WorkManager in unit tests.
+            }
+        }
+
+        internal fun cancelAll(context: Context) {
+            try {
+                WorkManager.getInstance(context.applicationContext)
+                    .cancelAllWorkByTag(SavedMessageWorkName.GLOBAL_TAG)
+            } catch (_: RuntimeException) {
+                // Uninitialized WorkManager in unit tests.
+            }
+            clearPostedReminders(context)
+        }
+
+        internal fun clearPostedReminders(context: Context) {
+            runCatching {
+                val nm = context.getSystemService(NotificationManager::class.java) ?: return
+                val compat = NotificationManagerCompat.from(context)
+                nm.activeNotifications
+                    .filter {
+                        it.id == REMINDER_ALERT_ID &&
+                            it.tag?.startsWith(REMINDER_TAG_PREFIX) == true
+                    }
+                    .forEach { compat.cancel(it.tag, it.id) }
+            }
+        }
+    }
+}

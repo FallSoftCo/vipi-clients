@@ -219,7 +219,7 @@ extension ChatSession {
                         _ = try core.queue(
                             id: draft.id, peer: draft.recipient, text: draft.text, createdAt: draft.createdAt, now: now,
                             attachments: draft.attachments ?? [], features: draft.features,
-                            senderName: profile?.display_name)
+                            senderName: profile?.display_name, silent: draft.silent == true)
                     } catch is CancellationError { throw CancellationError() } catch {
                         passHadNotice = true
                         notice = Self.explanation(error)
@@ -237,7 +237,7 @@ extension ChatSession {
                         let routed = try core.queue(
                             id: envelope.id, peer: envelope.recipient, text: saved.text, createdAt: envelope.createdAt,
                             now: now, attachments: saved.attachments ?? [], features: saved.features,
-                            senderName: profile?.display_name)
+                            senderName: profile?.display_name, silent: saved.silent == true)
                         let status: Status = try await request(
                             "POST", "/v1/messages", body: routed.sendData(), device: core.device)
                         if status.state == "identity_changed" { try recordIdentityChange(envelope.recipient) }

@@ -1,0 +1,302 @@
+package co.fallsoft.vipi.groups
+
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ArrowBack
+import androidx.compose.material.icons.outlined.Groups
+import androidx.compose.material.icons.outlined.Search
+import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.ConversationHeader
+import co.fallsoft.vipi.chat.ConversationSearch
+import co.fallsoft.vipi.chat.ConversationSearchSheet
+import co.fallsoft.vipi.chat.JumpBackAnchor
+import co.fallsoft.vipi.chat.JumpBackAnchorPolicy
+import co.fallsoft.vipi.chat.JumpBackSource
+import co.fallsoft.vipi.chat.MessageReminderTarget
+import co.fallsoft.vipi.chat.RemindMePresetDialog
+import co.fallsoft.vipi.chat.UnreadDigest
+import co.fallsoft.vipi.chat.animateOrJumpToItem
+import co.fallsoft.vipi.chat.buildGroupUnreadDigest
+import co.fallsoft.vipi.chat.buildTimelineEntries
+import co.fallsoft.vipi.chat.currentReadingAnchorMessageId
+import co.fallsoft.vipi.chat.formatGroupHeaderSubtitle
+import co.fallsoft.vipi.chat.groupMemberLanguageContexts
+import co.fallsoft.vipi.chat.scheduleMessageReminderWithFeedback
+import co.fallsoft.vipi.chat.streakCounts
+import co.fallsoft.vipi.chat.timelineItemIndexForId
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+/** Ephemeral QoL state holder for [GroupConversationScreen] keeping screen LOC compact. */
+internal class GroupConversationQolState {
+    var jumpBackAnchor by mutableStateOf<JumpBackAnchor?>(null)
+    var initialCaptured by mutableStateOf(false)
+    var unreadDigest by mutableStateOf<UnreadDigest?>(null)
+    var unreadDigestDismissed by mutableStateOf(false)
+    var showSearchSheet by mutableStateOf(false)
+    var remindTarget by mutableStateOf<MessageReminderTarget?>(null)
+
+    fun captureUnreadIfNeeded(
+        messages: List<GroupMessage>,
+        readIds: Set<UUID>,
+        selfAccountId: UUID,
+    ) {
+        if (initialCaptured) return
+        initialCaptured = true
+        unreadDigest = buildGroupUnreadDigest(messages, readIds, selfAccountId)
+    }
+
+    val activeDigest: UnreadDigest?
+        get() = if (unreadDigestDismissed) null else unreadDigest
+}
+
+internal fun jumpToGroupMessageWithAnchor(
+    qol: GroupConversationQolState,
+    targetId: UUID,
+    source: JumpBackSource,
+    messages: List<GroupMessage>,
+    heldCount: Int,
+    list: LazyListState,
+    followingLatest: Boolean,
+    onFollowingLatestChange: (Boolean) -> Unit,
+    onHighlight: (UUID?) -> Unit,
+    motionEnabled: Boolean,
+    scope: CoroutineScope,
+) {
+    val anchorId = currentReadingAnchorMessageId(list, messages.map { it.id }, followingLatest)
+    qol.jumpBackAnchor =
+        JumpBackAnchorPolicy.recordJump(
+            current = qol.jumpBackAnchor,
+            returnMessageID = anchorId?.toString(),
+            targetMessageID = targetId.toString(),
+            source = source,
+            nowMs = System.currentTimeMillis(),
+        )
+    val entries =
+        buildTimelineEntries(
+            messages,
+            { it.createdAt },
+            { it.id },
+            unreadDigest = qol.activeDigest,
+        )
+    val leading = (if (messages.isEmpty()) 1 else 0) + heldCount
+    val index = timelineItemIndexForId(entries, targetId, leadingItemCount = leading)
+    if (index >= 0) {
+        onFollowingLatestChange(false)
+        onHighlight(targetId)
+        scope.launch { list.animateOrJumpToItem(index, motionEnabled = motionEnabled) }
+    }
+}
+
+internal fun jumpBackInGroupConversation(
+    qol: GroupConversationQolState,
+    messages: List<GroupMessage>,
+    heldCount: Int,
+    list: LazyListState,
+    onJumpToLatest: () -> Unit,
+    onHighlight: (UUID?) -> Unit,
+    motionEnabled: Boolean,
+    scope: CoroutineScope,
+) {
+    val anchor = qol.jumpBackAnchor ?: return
+    qol.jumpBackAnchor = null
+    val targetUuid = runCatching { UUID.fromString(anchor.returnMessageID) }.getOrNull()
+    if (targetUuid == null || messages.lastOrNull()?.id == targetUuid) {
+        onJumpToLatest()
+        scope.launch {
+            list.animateOrJumpToItem(
+                (list.layoutInfo.totalItemsCount - 1).coerceAtLeast(0),
+                motionEnabled = motionEnabled,
+            )
+        }
+        return
+    }
+    val entries =
+        buildTimelineEntries(
+            messages,
+            { it.createdAt },
+            { it.id },
+            unreadDigest = qol.activeDigest,
+        )
+    val leading = (if (messages.isEmpty()) 1 else 0) + heldCount
+    val index = timelineItemIndexForId(entries, targetUuid, leadingItemCount = leading)
+    if (index >= 0) {
+        onHighlight(targetUuid)
+        scope.launch { list.animateOrJumpToItem(index, motionEnabled = motionEnabled) }
+    } else {
+        onJumpToLatest()
+    }
+}
+
+@Composable
+internal fun GroupConversationTopBar(
+    chat: ChatSession,
+    session: GroupsSession,
+    groupID: UUID,
+    group: GroupSnapshot?,
+    revision: Int,
+    messages: List<GroupMessage>,
+    translation: ConversationTranslation,
+    audio: ConversationAutoplay,
+    switcher: PracticeLanguageSwitcher,
+    source: String,
+    target: String,
+    defaultTarget: String,
+    targetUsesDefault: Boolean,
+    changeMode: (ImmersionMode) -> Unit,
+    onLanguage: (String) -> Unit,
+    onUseDefaultLanguage: () -> Unit,
+    onInfo: () -> Unit,
+    onOpenSearch: () -> Unit,
+    onOpenGesturesGuide: () -> Unit,
+    onBack: () -> Unit,
+) {
+    val context = LocalContext.current
+    val groupMemberContexts =
+        remember(revision, chat.revision, group, chat.blockedPeers, chat.peersNeedingRecovery) {
+            chat.groupMemberLanguageContexts(groupID, group, includeSelf = true)
+        }
+    val groupLanguageCount =
+        remember(groupMemberContexts) {
+            groupMemberContexts.values.mapNotNull { it.practice }.distinct().size
+        }
+    val groupHeaderSubtitle =
+        remember(context, group?.members?.size, groupLanguageCount) {
+            formatGroupHeaderSubtitle(
+                context,
+                memberCount = group?.members?.size ?: 0,
+                sharedLanguageCount = groupLanguageCount,
+            )
+        }
+    ConversationHeader(
+        group?.title ?: "Group",
+        groupID,
+        audio.enabled,
+        true,
+        subtitle = groupHeaderSubtitle?.full,
+        compactSubtitle = groupHeaderSubtitle?.compact,
+        onIdentityClick = onInfo,
+        identityClickLabel = stringResource(R.string.group_field_info),
+        streak =
+            streakCounts(session.store.vault, true, listOf(groupID), session.revision)[groupID]
+                ?: 0,
+        groupStreak = true,
+        onAutoplay = { audio.setAutoplayEnabled(!audio.enabled) },
+        mode = translation.mode,
+        onMode = {
+            audio.stopPlayback()
+            changeMode(
+                if (translation.mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
+                else ImmersionMode.FULL_MESSAGES
+            )
+        },
+        minHeight = 56.dp,
+        modifier = Modifier.fillMaxWidth().statusBarsPadding(),
+        languageSource = source,
+        languageTarget = target,
+        languageDefaultTarget = defaultTarget,
+        languageUsesDefault = targetUsesDefault,
+        onLanguage = { selected ->
+            switcher.switchLanguage(selected, messages.map { it.text }) { onLanguage(selected) }
+        },
+        onUseDefaultLanguage = {
+            switcher.switchLanguage(defaultTarget, messages.map { it.text }, onUseDefaultLanguage)
+        },
+        back = {
+            IconButton(onClick = onBack) {
+                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
+            }
+        },
+        overflow = {
+            Row {
+                IconButton(
+                    onClick = onOpenSearch,
+                    modifier = Modifier.testTag("group-conversation-search"),
+                ) {
+                    Icon(
+                        Icons.Outlined.Search,
+                        stringResource(R.string.conversation_search_action),
+                    )
+                }
+                IconButton(onClick = onOpenGesturesGuide) {
+                    Icon(Icons.Outlined.TouchApp, stringResource(R.string.group_message_gestures))
+                }
+                IconButton(onClick = onInfo) {
+                    Icon(Icons.Outlined.Groups, stringResource(R.string.group_field_info))
+                }
+            }
+        },
+    )
+}
+
+@Composable
+internal fun GroupConversationQolOverlays(
+    chat: ChatSession,
+    session: GroupsSession,
+    ref: ConversationRef.Group,
+    messages: List<GroupMessage>,
+    translation: ConversationTranslation,
+    qol: GroupConversationQolState,
+    author: (UUID) -> String,
+    onSelectSearchHit: (UUID) -> Unit,
+) {
+    val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    if (qol.showSearchSheet) {
+        ConversationSearchSheet(
+            author = author,
+            search = { query ->
+                ConversationSearch.searchGroupMessages(
+                    vault = session.store.vault,
+                    query = query,
+                    messages = messages,
+                    liveTranslation = { id, text -> translation.state(id, text)?.value },
+                )
+            },
+            onSelectHit = onSelectSearchHit,
+            onDismiss = { qol.showSearchSheet = false },
+        )
+    }
+    qol.remindTarget?.let { target ->
+        RemindMePresetDialog(
+            onSelectPreset = { preset ->
+                qol.remindTarget = null
+                scheduleMessageReminderWithFeedback(
+                    context = context,
+                    accountUserId = chat.userID,
+                    vault = session.store.vault,
+                    ref = ref,
+                    target = target,
+                    preset = preset,
+                    locale = locale,
+                    onChanged = { session.revision++ },
+                )
+            },
+            onDismiss = { qol.remindTarget = null },
+        )
+    }
+}

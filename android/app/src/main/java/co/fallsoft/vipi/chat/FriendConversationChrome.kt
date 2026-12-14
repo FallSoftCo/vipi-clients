@@ -213,6 +213,7 @@ internal fun FriendConversationTopBar(
     onOpenDeleteChat: () -> Unit = {},
     onOpenLanguageBridge: (() -> Unit)? = null,
     onOpenMediaDrawer: (() -> Unit)? = null,
+    onOpenSearch: (() -> Unit)? = null,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -314,6 +315,13 @@ internal fun FriendConversationTopBar(
                         onClick = onOpenMediaDrawer,
                     )
                 }
+                if (!isMessageRequest && onOpenSearch != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.conversation_search_action)) },
+                        modifier = Modifier.testTag("conversation-search"),
+                        onClick = onOpenSearch,
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.full_translation_copy_original)) },
                     enabled = messages.isNotEmpty(),
@@ -397,13 +405,19 @@ internal fun BoxScope.FriendConversationTimeline(
     onError: (String) -> Unit,
     onOpenGesturesGuide: () -> Unit,
     onDismissGesturesGuide: () -> Unit,
+    qol: DirectConversationQolState = remember(peer) { DirectConversationQolState() },
+    qolActions: DirectQolActions? = null,
+    savedMessageIds: Set<UUID> = emptySet(),
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val blur = rememberOverlayBlurModifiers(gestures.actions.overlay != null, motionEnabled)
     val backgroundBlurModifier = blur.backgroundModifier
     val rowBlurModifier = blur.rowModifier
+    val activeDigest = qol.activeDigest
     val timelineEntries =
-        remember(messages) { buildTimelineEntries(messages, { it.createdAt }, { it.id }) }
+        remember(messages, activeDigest) {
+            buildTimelineEntries(messages, { it.createdAt }, { it.id }, unreadDigest = activeDigest)
+        }
     val latestReactionHintId =
         remember(
             messages,
@@ -531,6 +545,14 @@ internal fun BoxScope.FriendConversationTimeline(
                         targetLanguage = translation?.target,
                         showingMeaning = gestures.meaning,
                     )
+                is TimelineDayEntry.UnreadDigestEntry ->
+                    UnreadDigestCard(
+                        digest = entry.digest,
+                        onJumpToMessage = { qolActions?.jumpFromDigest?.invoke(it) },
+                        onDismiss = { qol.unreadDigestDismissed = true },
+                        modifier = itemAnimModifier.then(rowBlurModifier),
+                        motionEnabled = motionEnabled,
+                    )
                 is TimelineDayEntry.Message -> {
                     val item = entry.item
                     val isSelected = gestures.actions.overlay?.id == item.id.toString()
@@ -559,6 +581,13 @@ internal fun BoxScope.FriendConversationTimeline(
                         inputFocus = inputFocus,
                         scope = scope,
                         author = author,
+                        saved = item.id in savedMessageIds,
+                        onToggleSave = qolActions?.toggleSave,
+                        onRemindMe = qolActions?.remind,
+                        autoPlayVoiceTrigger =
+                            if (qol.autoPlayVoiceMessageId == item.id) qol.autoPlayVoiceTrigger
+                            else 0,
+                        onVoiceNoteCompleted = { qolActions?.onVoiceCompleted?.invoke(it) },
                         onReportMessage = onReportMessage,
                         onJumpToQuote = onJumpToQuote,
                         onError = onError,
@@ -596,11 +625,14 @@ internal fun BoxScope.FriendConversationTimeline(
             }
         item(key = "history-bottom") { Spacer(Modifier.height(1.dp)) }
     }
-    JumpToLatestControl(
-        visible = !followingLatest && messages.isNotEmpty(),
+    TimelineFloatingControlsBar(
+        jumpBackAnchor = qol.jumpBackAnchor,
+        onJumpBack = { qolActions?.jumpBack?.invoke() },
+        onDismissJumpBack = { qol.jumpBackAnchor = null },
+        showJumpToLatest = !followingLatest && messages.isNotEmpty(),
         newMessagesBelow = newMessagesBelow,
-        onClick = onJumpToLatest,
-        modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).then(rowBlurModifier),
+        onJumpToLatest = onJumpToLatest,
+        modifier = rowBlurModifier,
         motionEnabled = motionEnabled,
     )
     ChatGesturesFloatingBanner(

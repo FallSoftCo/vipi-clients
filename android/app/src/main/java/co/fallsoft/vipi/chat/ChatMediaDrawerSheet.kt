@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Close
 import androidx.compose.material.icons.outlined.CollectionsBookmark
@@ -63,9 +64,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
-import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.LocalImmersionBrowserOpener
-import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
 import co.fallsoft.vipi.immersion.openInExternalBrowser
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
@@ -85,146 +84,6 @@ private data class ActiveDrawerPhoto(
     val placeholder: Bitmap?,
 )
 
-@Composable
-internal fun DirectConversationDrawerOverlays(
-    chat: ChatSession,
-    peer: UUID,
-    conversation: ConversationRef.Direct,
-    messages: List<ChatItem>,
-    source: String,
-    target: String,
-    blocked: Boolean,
-    drawerAllowed: Boolean,
-    showLanguageBridge: Boolean,
-    showMediaDrawer: Boolean,
-    photoRepository: AttachmentRepository?,
-    translation: ConversationTranslation?,
-    switcher: PracticeLanguageSwitcher,
-    onConversationLanguage: ((String) -> Unit)?,
-    author: (UUID) -> String,
-    onDismissLanguageBridge: () -> Unit,
-    onOpenMediaDrawer: () -> Unit,
-    onDismissMediaDrawer: () -> Unit,
-    onJumpToQuote: (ChatItem) -> Unit,
-) {
-    if (showLanguageBridge && drawerAllowed && !blocked) {
-        val peerLearningContext = remember(chat.revision, peer) { chat.peerLearningContext(peer) }
-        val globalSharing = remember(chat.revision) { chat.isGlobalLanguageSharingEnabled() }
-        val chatSharing =
-            remember(chat.revision, conversation) {
-                chat.isChatLanguageSharingEnabled(conversation)
-            }
-        val mediaCounts =
-            remember(chat.revision, peer) {
-                chat.streakVault?.let {
-                    runCatching { ChatMediaDrawerStore.readCounts(it, conversation) }.getOrNull()
-                }
-            }
-        LanguageBridgeSheet(
-            peerName = chat.name(peer),
-            youKnown = source,
-            youPractice = target,
-            youMode = translation?.mode ?: ImmersionMode.NEW_WORD,
-            peerContext = peerLearningContext,
-            globalSharingEnabled = globalSharing,
-            chatSharingEnabled = chatSharing,
-            onToggleChatSharing = { chat.setChatLanguageSharingEnabled(conversation, it) },
-            onMatchPeerLanguage = { selected ->
-                val apply =
-                    onConversationLanguage ?: { chat.setConversationLanguage(conversation, it) }
-                switcher.switchLanguage(selected, messages.map { it.text }) { apply(selected) }
-            },
-            mediaCounts = mediaCounts,
-            onOpenMediaDrawer = onOpenMediaDrawer,
-            onDismiss = onDismissLanguageBridge,
-        )
-    }
-    if (showMediaDrawer && drawerAllowed) {
-        DirectChatMediaDrawer(
-            chat = chat,
-            peer = peer,
-            photoRepository = photoRepository,
-            translation = translation,
-            author = author,
-            onJumpToMessage = { msgId ->
-                chat.sessionHistory?.find(peer, msgId)?.let(onJumpToQuote)
-            },
-            onDismiss = onDismissMediaDrawer,
-        )
-    }
-}
-
-@Composable
-internal fun DirectChatMediaDrawer(
-    chat: ChatSession,
-    peer: UUID,
-    photoRepository: AttachmentRepository?,
-    translation: ConversationTranslation?,
-    author: (UUID) -> String,
-    onJumpToMessage: (UUID) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val vault = chat.streakVault ?: return
-    val ref = remember(peer) { ConversationRef.Direct(peer) }
-    val canFetchPhoto =
-        chat.ready &&
-            peer !in chat.blockedPeers &&
-            !chat.needsReauthentication &&
-            peer !in chat.peersNeedingRecovery
-    ChatMediaDrawerSheet(
-        vault = vault,
-        ref = ref,
-        title = stringResource(R.string.drawer_title_direct),
-        isGroup = false,
-        blockedSenders = emptySet(),
-        photoRepository = photoRepository,
-        translation = translation,
-        author = author,
-        openPhoto =
-            photoRepository?.let { repo ->
-                { manifest ->
-                    repo.localPhotoPreview(manifest)
-                        ?: if (canFetchPhoto) chat.viewPhoto(peer, manifest, repo)
-                        else error("Photo unavailable")
-                }
-            },
-        onJumpToMessage = { msgId ->
-            onDismiss()
-            onJumpToMessage(msgId)
-        },
-        onDismiss = onDismiss,
-    )
-}
-
-@Composable
-internal fun GroupChatMediaDrawer(
-    vault: VaultStore,
-    groupID: UUID,
-    blockedPeers: Set<UUID>,
-    translation: ConversationTranslation?,
-    author: (UUID) -> String,
-    onJumpToMessage: (UUID) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val ref = remember(groupID) { ConversationRef.Group(groupID) }
-    ChatMediaDrawerSheet(
-        vault = vault,
-        ref = ref,
-        title = stringResource(R.string.drawer_title_group),
-        isGroup = true,
-        blockedSenders = blockedPeers,
-        photoRepository = null,
-        translation = translation,
-        author = author,
-        openPhoto = null,
-        onJumpToMessage = { msgId ->
-            onDismiss()
-            onJumpToMessage(msgId)
-        },
-        onDismiss = onDismiss,
-    )
-}
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ChatMediaDrawerSheet(
@@ -238,6 +97,7 @@ internal fun ChatMediaDrawerSheet(
     author: (UUID) -> String,
     openPhoto: (suspend (AttachmentManifest) -> Bitmap)?,
     onJumpToMessage: (UUID) -> Unit,
+    onSavedChanged: () -> Unit = {},
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -258,7 +118,19 @@ internal fun ChatMediaDrawerSheet(
     var backfilling by remember(vault, ref) { mutableStateOf(!counts.backfillComplete) }
     var backfillRevision by remember(vault, ref) { mutableIntStateOf(0) }
     var selectedBucket by remember(vault, ref) { mutableStateOf<DrawerBucket?>(null) }
+    var showSavedOnly by remember(vault, ref) { mutableStateOf(false) }
+    var savedRevision by remember(vault, ref) { mutableIntStateOf(0) }
+    var savedRecords by
+        remember(vault, ref) { mutableStateOf<List<SavedMessageRecord>>(emptyList()) }
     var searchQuery by remember(vault, ref) { mutableStateOf("") }
+
+    LaunchedEffect(vault, ref, blockedSenders, savedRevision) {
+        savedRecords =
+            withContext(Dispatchers.IO) {
+                runCatching { SavedMessageStore.listSaved(vault, ref, blockedSenders) }
+                    .getOrDefault(emptyList())
+            }
+    }
 
     var entries by remember(vault, ref) { mutableStateOf<List<DrawerEntry>>(emptyList()) }
     var nextCursors by
@@ -465,7 +337,7 @@ internal fun ChatMediaDrawerSheet(
             Spacer(Modifier.height(10.dp))
 
             val populated = counts.populatedBuckets
-            if (populated.isNotEmpty()) {
+            if (populated.isNotEmpty() || savedRecords.isNotEmpty()) {
                 val chipColors =
                     FilterChipDefaults.filterChipColors(
                         selectedContainerColor = palette.practiceFill,
@@ -479,8 +351,11 @@ internal fun ChatMediaDrawerSheet(
                 ) {
                     item(key = "chip-all") {
                         FilterChip(
-                            selected = selectedBucket == null,
-                            onClick = { selectedBucket = null },
+                            selected = selectedBucket == null && !showSavedOnly,
+                            onClick = {
+                                selectedBucket = null
+                                showSavedOnly = false
+                            },
                             label = {
                                 Text(
                                     "${stringResource(R.string.drawer_chip_all)} · ${counts.totalCount}"
@@ -490,10 +365,33 @@ internal fun ChatMediaDrawerSheet(
                             modifier = Modifier.testTag("drawer-chip-all"),
                         )
                     }
+                    item(key = "chip-saved") {
+                        FilterChip(
+                            selected = showSavedOnly,
+                            onClick = {
+                                showSavedOnly = !showSavedOnly
+                                if (showSavedOnly) selectedBucket = null
+                            },
+                            leadingIcon = {
+                                Icon(Icons.Outlined.BookmarkBorder, null, Modifier.size(16.dp))
+                            },
+                            label = {
+                                val savedLabel = stringResource(R.string.drawer_chip_saved)
+                                Text(
+                                    if (savedRecords.isNotEmpty())
+                                        "$savedLabel · ${savedRecords.size}"
+                                    else savedLabel
+                                )
+                            },
+                            colors = chipColors,
+                            modifier = Modifier.testTag("drawer-chip-saved"),
+                        )
+                    }
                     items(populated, key = { it.wire }) { bucket ->
                         FilterChip(
-                            selected = selectedBucket == bucket,
+                            selected = !showSavedOnly && selectedBucket == bucket,
                             onClick = {
+                                showSavedOnly = false
                                 selectedBucket = if (selectedBucket == bucket) null else bucket
                             },
                             leadingIcon = {
@@ -528,6 +426,23 @@ internal fun ChatMediaDrawerSheet(
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
+                    showSavedOnly ->
+                        DrawerSavedMessagesList(
+                            records = savedRecords,
+                            searchQuery = searchQuery,
+                            author = author,
+                            onJumpToMessage = onJumpToMessage,
+                            onUnsave = { msgId ->
+                                scope.launch {
+                                    withContext(Dispatchers.IO) {
+                                        runCatching { SavedMessageStore.unsave(vault, ref, msgId) }
+                                    }
+                                    savedRevision++
+                                    onSavedChanged()
+                                }
+                            },
+                            modifier = Modifier.align(Alignment.Center),
+                        )
                     entries.isEmpty() && !backfilling ->
                         DrawerEmptyState(
                             searchQuery.trim(),

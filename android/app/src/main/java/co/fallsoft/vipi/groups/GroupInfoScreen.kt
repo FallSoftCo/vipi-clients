@@ -26,6 +26,7 @@ import co.fallsoft.vipi.chat.setChatLanguageSharingEnabled
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ImmersionBrowserHost
+import co.fallsoft.vipi.notifications.MessageReminderWorker
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -554,6 +555,7 @@ internal fun GroupInfoScreen(
                     showMediaDrawer = false
                     onJumpToMessage?.invoke(msgId)
                 },
+                onSavedChanged = { session.revision++ },
                 onDismiss = { showMediaDrawer = false },
             )
         }
@@ -570,7 +572,13 @@ internal fun GroupInfoScreen(
                         if (group != null)
                             scope.launch {
                                 if (action.suffix == "/leave") {
-                                    if (session.leave(group)) onLeft()
+                                    if (session.leave(group)) {
+                                        MessageReminderWorker.cancelConversation(
+                                            chat.appContext,
+                                            groupRef,
+                                        )
+                                        onLeft()
+                                    }
                                 } else if (action.suffix.startsWith("/approve/"))
                                     session.approveJoin(
                                         group,

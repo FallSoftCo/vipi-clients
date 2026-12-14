@@ -678,7 +678,7 @@ struct HomeView: View {
         showingInvite = false
         choosingLanguage = false
         showingSettings = false
-        path = chat.flatMap { PushNotifications.shared.peerDestination(for: $0) }.map { [.friend($0)] } ?? []
+        path = chat.flatMap { PushNotifications.shared.navigationDestination(for: $0) }.map { [$0] } ?? []
         PushNotifications.shared.consumeInboxPresentation(request)
     }
 }

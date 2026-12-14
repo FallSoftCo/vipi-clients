@@ -37,6 +37,7 @@ import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.ConversationPhoto
 import co.fallsoft.vipi.media.InlineVoicePlayer
 import co.fallsoft.vipi.media.PrivateMediaPlayback
+import co.fallsoft.vipi.media.VoicePlaybackResumeStore
 import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.speech.ConversationAutoplay
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -68,6 +69,11 @@ internal fun FriendConversationRow(
     inputFocus: FocusRequester,
     scope: CoroutineScope,
     author: (UUID) -> String,
+    saved: Boolean = false,
+    onToggleSave: ((ChatItem) -> Unit)? = null,
+    onRemindMe: ((ChatItem) -> Unit)? = null,
+    autoPlayVoiceTrigger: Int = 0,
+    onVoiceNoteCompleted: ((UUID) -> Unit)? = null,
     onReportMessage: (ChatItem) -> Unit,
     onJumpToQuote: (ChatItem) -> Unit,
     onError: (String) -> Unit,
@@ -122,6 +128,9 @@ internal fun FriendConversationRow(
                             if (!item.outgoing && item.state != "imported") {
                                 { onReportMessage(item) }
                             } else null,
+                        saved = saved,
+                        onToggleSave = onToggleSave?.let { toggle -> { toggle(item) } },
+                        onRemindMe = onRemindMe?.let { remind -> { remind(item) } },
                         reply = quote,
                         react = { emoji ->
                             scope.launch {
@@ -136,7 +145,7 @@ internal fun FriendConversationRow(
                             }
                         },
                     ) {
-                        ChatMessageMetadata(item, locale)
+                        ChatMessageMetadata(item, locale, saved = saved)
                     }
                 }
             }
@@ -268,14 +277,58 @@ internal fun FriendConversationRow(
                                             ) {
                                                 if (attachment.kind == AttachmentKind.VOICE) {
                                                     val motionEnabled = rememberVipiMotionEnabled()
+                                                    val voiceDurationMs =
+                                                        attachment.durationMillis ?: 0L
+                                                    val resumeToken =
+                                                        remember(attachment.id) {
+                                                            VoicePlaybackResumeStore
+                                                                .currentDeletionToken()
+                                                        }
+                                                    val initialResumeMs =
+                                                        remember(chat.streakVault, attachment.id) {
+                                                            chat.streakVault?.let { vault ->
+                                                                runCatching {
+                                                                        VoicePlaybackResumeStore
+                                                                            .readPosition(
+                                                                                vault,
+                                                                                attachment.id
+                                                                                    .toString(),
+                                                                                voiceDurationMs,
+                                                                            )
+                                                                    }
+                                                                    .getOrDefault(0L)
+                                                            } ?: 0L
+                                                        }
                                                     InlineVoicePlayer(
-                                                        attachment.durationMillis ?: 0L,
+                                                        voiceDurationMs,
                                                         Modifier.padding(
                                                             start = 12.dp,
                                                             end = 12.dp,
                                                             top = 4.dp,
                                                         ),
                                                         motionEnabled = motionEnabled,
+                                                        initialPositionMs = initialResumeMs,
+                                                        autoPlayTrigger = autoPlayVoiceTrigger,
+                                                        onSaveResumePosition = { posMs, durMs ->
+                                                            chat.streakVault?.let { vault ->
+                                                                runCatching {
+                                                                    VoicePlaybackResumeStore
+                                                                        .savePosition(
+                                                                            vault = vault,
+                                                                            attachmentId =
+                                                                                attachment.id
+                                                                                    .toString(),
+                                                                            positionMs = posMs,
+                                                                            durationMs = durMs,
+                                                                            startedAtToken =
+                                                                                resumeToken,
+                                                                        )
+                                                                }
+                                                            }
+                                                        },
+                                                        onCompleted = {
+                                                            onVoiceNoteCompleted?.invoke(item.id)
+                                                        },
                                                         onPlaybackPositionChanged = {
                                                             voiceElapsedMs = it
                                                         },

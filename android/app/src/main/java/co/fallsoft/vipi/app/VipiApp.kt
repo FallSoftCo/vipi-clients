@@ -344,6 +344,8 @@ internal fun VipiApp(model: VipiModel) {
                         notificationPrompts = model.notificationPrompts,
                         notificationPreviews = activeChat.notificationPreviews,
                         onNotificationPermission = model::notificationPermissionChanged,
+                        initialJumpMessageId = model.pendingJumpMessageId,
+                        onConsumeInitialJumpMessage = { model.pendingJumpMessageId = null },
                     )
                 } else LaunchedEffect(Unit) { model.navigate(Screen.HOME) }
             }
@@ -380,6 +382,8 @@ internal fun VipiApp(model: VipiModel) {
                                 notificationEducation = model.replyNotificationEducation,
                                 onNotificationPermission = model::notificationPermissionChanged,
                                 downloadsEnabled = model.translationFactory == null,
+                                pendingJumpMessageId = model.pendingJumpMessageId,
+                                onConsumeJumpMessage = { model.pendingJumpMessageId = null },
                             ) {
                                 model.back()
                             }

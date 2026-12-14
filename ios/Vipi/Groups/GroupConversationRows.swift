@@ -27,6 +27,7 @@ extension GroupConversationView {
         let canReport =
             message.sender != groups.account && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+        let isSaved = savedMessageIDs.contains(message.id)
         return MessageActionFooter(
             target: target, account: groups.account, entries: entries,
             allowReaction: groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
@@ -39,13 +40,27 @@ extension GroupConversationView {
                     reporting = HumanReportSelection(
                         peer: message.sender, peerName: sender(message), groupMessage: message)
                 } : nil,
+            isSaved: isSaved,
+            onToggleSave: message.delivery != .withheld ? { toggleSaveGroupMessage(message) } : nil,
+            onRemind: message.delivery != .withheld
+                ? { preset in scheduleGroupReminder(message, preset: preset) } : nil,
             overlayRegistry: overlayRegistry,
             reply: { startReply(message) },
             react: { emoji in
                 guard let group else { throw GroupsFailure.notMember }
                 _ = try await groups.sendReaction(group, target: message, emoji: emoji)
             }, selected: $selectedActions
-        ) { Text(status(message)).font(.caption).foregroundStyle(VipiDesign.secondary) }
+        ) {
+            HStack(spacing: 4) {
+                if isSaved {
+                    Image(systemName: "bookmark.fill")
+                        .font(.system(size: 9, weight: .semibold))
+                        .foregroundStyle(VipiDesign.accent)
+                        .accessibilityLabel("Saved")
+                }
+                Text(status(message)).font(.caption).foregroundStyle(VipiDesign.secondary)
+            }
+        }
     }
 
     @ViewBuilder func replyDecoration(
@@ -62,6 +77,13 @@ extension GroupConversationView {
             ?? original?.text ?? reply.excerpt
         let jump: (() -> Void)? = original.map { orig in
             {
+                jumpBack.recordJump(
+                    from: currentGroupReadingAnchorID(),
+                    to: orig.id,
+                    wasFollowingLatest: followingLatest,
+                    source: .quotedReply
+                )
+                followingLatest = false
                 highlightedMessage = orig.id
                 withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
                     proxy.scrollTo(orig.id, anchor: .center)
@@ -106,10 +128,10 @@ extension GroupConversationView {
         let allowReaction =
             groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
             && group?.members.filter({ $0.id != groups.account }).allSatisfy({ $0.chat_features_version == 1 }) == true
-        let isActionTarget = selectedActions == message.id && allowReaction && message.delivery != .withheld
+        let isActionTarget = selectedActions == message.id && message.delivery != .withheld
         let isPressed = state.chatReading.pressedMessageID == message.renderID
         let isCornerArming =
-            state.chatReading.cornerArmingMessageID == message.id && allowReaction && message.delivery != .withheld
+            state.chatReading.cornerArmingMessageID == message.id && message.delivery != .withheld
         let canReport =
             !outgoing && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -253,8 +275,8 @@ extension GroupConversationView {
                 reply: { startReply(message) },
                 actions: { if message.delivery != .withheld { selectedActions = message.id } })
         )
-        .onChange(of: allowReaction) { _, allowed in
-            state.chatReading.setBubbleActionAllowed(message.id, allowed: allowed && message.delivery != .withheld)
+        .onChange(of: message.delivery == .withheld) { _, withheld in
+            state.chatReading.setBubbleActionAllowed(message.id, allowed: !withheld)
         }
         .onGeometryChange(for: CGRect.self) {
             $0.frame(in: .global)
@@ -262,7 +284,7 @@ extension GroupConversationView {
             state.chatReading.setBubbleFrame(frame, for: message.renderID)
             if message.delivery != .withheld {
                 state.chatReading.registerBubbleAction(
-                    .init(id: message.id, frame: frame, outgoing: outgoing, allowReaction: allowReaction) {
+                    .init(id: message.id, frame: frame, outgoing: outgoing, allowReaction: true) {
                         selectedActions = message.id
                     })
             }

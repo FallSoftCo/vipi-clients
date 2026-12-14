@@ -253,7 +253,16 @@ extension ChatMediaDrawerStore {
                     } else {
                         nil
                     }
-                let combinedSnippet = [entry.snippet, transcriptText]
+                let photoVisionText: String? =
+                    if entry.bucket == .photos, let attachmentID = entry.attachmentID,
+                        let meta = PhotoVisionCache.load(attachmentID: attachmentID, vault: vault),
+                        !meta.tags.isEmpty
+                    {
+                        meta.tags.map(\.label).joined(separator: " ")
+                    } else {
+                        nil
+                    }
+                let combinedSnippet = [entry.snippet, transcriptText, photoVisionText]
                     .compactMap { $0 }
                     .filter { !$0.isEmpty }
                     .joined(separator: " ")

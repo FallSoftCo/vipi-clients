@@ -204,6 +204,9 @@ internal fun ActionFooter(
     author: (UUID) -> String,
     copyText: String? = null,
     report: (() -> Unit)? = null,
+    saved: Boolean = false,
+    onToggleSave: (() -> Unit)? = null,
+    onRemindMe: (() -> Unit)? = null,
     reply: () -> Unit,
     react: (String?) -> Unit,
     meta: @Composable () -> Unit,
@@ -216,7 +219,7 @@ internal fun ActionFooter(
         picker = false
         react(emoji?.takeUnless { reactions[me] == it })
     }
-    LaunchedEffect(open, id, reactions) {
+    LaunchedEffect(open, id, reactions, saved) {
         if (open) {
             val bounds = actions.hits[id]?.bounds ?: Rect.Zero
             actions.overlay =
@@ -238,6 +241,23 @@ internal fun ActionFooter(
                         actions.overlay = null
                         picker = true
                     },
+                    saved = saved,
+                    onToggleSave =
+                        onToggleSave?.let { toggle ->
+                            {
+                                openChange(false)
+                                actions.overlay = null
+                                toggle()
+                            }
+                        },
+                    onRemindMe =
+                        onRemindMe?.let { remind ->
+                            {
+                                openChange(false)
+                                actions.overlay = null
+                                remind()
+                            }
+                        },
                     report =
                         report?.let { onReport ->
                             {
@@ -462,123 +482,145 @@ internal fun MessageReactionOverlayHost(gestures: FullMessageGestures) {
                             }
                         },
                 ) {
-                    Surface(
-                        shape = RoundedCornerShape(28.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        tonalElevation = 6.dp,
-                        shadowElevation = 8.dp,
-                        border =
-                            BorderStroke(
-                                1.dp,
-                                MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
-                            ),
+                    Column(
+                        horizontalAlignment =
+                            if (currentActive.outgoing) Alignment.End else Alignment.Start,
+                        verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        Row(
-                            Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
+                        Surface(
+                            shape = RoundedCornerShape(28.dp),
+                            color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                            tonalElevation = 6.dp,
+                            shadowElevation = 8.dp,
+                            border =
+                                BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.outline.copy(alpha = 0.2f),
+                                ),
                         ) {
-                            val emojis = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")
-                            emojis.forEachIndexed { index, emoji ->
-                                val selected = currentActive.reactions[currentActive.me] == emoji
-                                val isPicked = pickedEmoji == emoji
-                                val scaleAnim =
-                                    remember(currentActive.id, index) {
+                            Row(
+                                Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(2.dp),
+                            ) {
+                                val emojis = listOf("👍", "❤️", "😂", "😮", "😢", "🙏")
+                                emojis.forEachIndexed { index, emoji ->
+                                    val selected =
+                                        currentActive.reactions[currentActive.me] == emoji
+                                    val isPicked = pickedEmoji == emoji
+                                    val scaleAnim =
+                                        remember(currentActive.id, index) {
+                                            Animatable(if (motionEnabled) 0.55f else 1f)
+                                        }
+                                    val alphaAnim =
+                                        remember(currentActive.id, index) {
+                                            Animatable(if (motionEnabled) 0f else 1f)
+                                        }
+                                    LaunchedEffect(currentActive.id, motionEnabled, isPicked) {
+                                        if (!motionEnabled) {
+                                            scaleAnim.snapTo(1f)
+                                            alphaAnim.snapTo(1f)
+                                            return@LaunchedEffect
+                                        }
+                                        if (isPicked) {
+                                            scaleAnim.animateTo(
+                                                1.22f,
+                                                VipiMotion.bouncyMicroSpec(true),
+                                            )
+                                            return@LaunchedEffect
+                                        }
+                                        if (scaleAnim.value < 0.99f) {
+                                            delay(index * 18L)
+                                            launch {
+                                                alphaAnim.animateTo(1f, VipiMotion.fadeSpec(true))
+                                            }
+                                            scaleAnim.animateTo(
+                                                1f,
+                                                VipiMotion.bouncyMicroSpec(true),
+                                            )
+                                        }
+                                    }
+                                    Box(
+                                        Modifier.size(44.dp)
+                                            .graphicsLayer {
+                                                scaleX = scaleAnim.value
+                                                scaleY = scaleAnim.value
+                                                alpha = alphaAnim.value
+                                            }
+                                            .background(
+                                                if (selected)
+                                                    MaterialTheme.colorScheme.primaryContainer
+                                                else Color.Transparent,
+                                                CircleShape,
+                                            )
+                                            .clickable {
+                                                VipiHaptics.reactionPick(view)
+                                                pickedEmoji = emoji
+                                                currentActive.react(emoji)
+                                            },
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(emoji, fontSize = 24.sp)
+                                    }
+                                }
+                                val plusScale =
+                                    remember(currentActive.id) {
                                         Animatable(if (motionEnabled) 0.55f else 1f)
                                     }
-                                val alphaAnim =
-                                    remember(currentActive.id, index) {
+                                val plusAlpha =
+                                    remember(currentActive.id) {
                                         Animatable(if (motionEnabled) 0f else 1f)
                                     }
-                                LaunchedEffect(currentActive.id, motionEnabled, isPicked) {
+                                LaunchedEffect(currentActive.id, motionEnabled) {
                                     if (!motionEnabled) {
-                                        scaleAnim.snapTo(1f)
-                                        alphaAnim.snapTo(1f)
-                                        return@LaunchedEffect
-                                    }
-                                    if (isPicked) {
-                                        scaleAnim.animateTo(1.22f, VipiMotion.bouncyMicroSpec(true))
-                                        return@LaunchedEffect
-                                    }
-                                    if (scaleAnim.value < 0.99f) {
-                                        delay(index * 18L)
+                                        plusScale.snapTo(1f)
+                                        plusAlpha.snapTo(1f)
+                                    } else if (plusScale.value < 0.99f) {
+                                        delay(6 * 18L)
                                         launch {
-                                            alphaAnim.animateTo(1f, VipiMotion.fadeSpec(true))
+                                            plusAlpha.animateTo(1f, VipiMotion.fadeSpec(true))
                                         }
-                                        scaleAnim.animateTo(1f, VipiMotion.bouncyMicroSpec(true))
+                                        plusScale.animateTo(1f, VipiMotion.bouncyMicroSpec(true))
                                     }
                                 }
                                 Box(
-                                    Modifier.size(44.dp)
+                                    Modifier.padding(start = 2.dp)
+                                        .size(36.dp)
                                         .graphicsLayer {
-                                            scaleX = scaleAnim.value
-                                            scaleY = scaleAnim.value
-                                            alpha = alphaAnim.value
+                                            scaleX = plusScale.value
+                                            scaleY = plusScale.value
+                                            alpha = plusAlpha.value
                                         }
                                         .background(
-                                            if (selected) MaterialTheme.colorScheme.primaryContainer
-                                            else Color.Transparent,
+                                            MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
                                             CircleShape,
                                         )
-                                        .clickable {
-                                            VipiHaptics.reactionPick(view)
-                                            pickedEmoji = emoji
-                                            currentActive.react(emoji)
+                                        .clickable(
+                                            role = Role.Button,
+                                            onClickLabel =
+                                                stringResource(R.string.message_more_emoji),
+                                            onClick = currentActive.openEmojiPicker,
+                                        )
+                                        .semantics {
+                                            contentDescription =
+                                                context.getString(R.string.message_more_emoji)
                                         },
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    Text(emoji, fontSize = 24.sp)
-                                }
-                            }
-                            val plusScale =
-                                remember(currentActive.id) {
-                                    Animatable(if (motionEnabled) 0.55f else 1f)
-                                }
-                            val plusAlpha =
-                                remember(currentActive.id) {
-                                    Animatable(if (motionEnabled) 0f else 1f)
-                                }
-                            LaunchedEffect(currentActive.id, motionEnabled) {
-                                if (!motionEnabled) {
-                                    plusScale.snapTo(1f)
-                                    plusAlpha.snapTo(1f)
-                                } else if (plusScale.value < 0.99f) {
-                                    delay(6 * 18L)
-                                    launch { plusAlpha.animateTo(1f, VipiMotion.fadeSpec(true)) }
-                                    plusScale.animateTo(1f, VipiMotion.bouncyMicroSpec(true))
-                                }
-                            }
-                            Box(
-                                Modifier.padding(start = 2.dp)
-                                    .size(36.dp)
-                                    .graphicsLayer {
-                                        scaleX = plusScale.value
-                                        scaleY = plusScale.value
-                                        alpha = plusAlpha.value
-                                    }
-                                    .background(
-                                        MaterialTheme.colorScheme.onSurface.copy(alpha = 0.08f),
-                                        CircleShape,
+                                    Icon(
+                                        Icons.Outlined.Add,
+                                        null,
+                                        Modifier.size(20.dp),
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    .clickable(
-                                        role = Role.Button,
-                                        onClickLabel = stringResource(R.string.message_more_emoji),
-                                        onClick = currentActive.openEmojiPicker,
-                                    )
-                                    .semantics {
-                                        contentDescription =
-                                            context.getString(R.string.message_more_emoji)
-                                    },
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    Icons.Outlined.Add,
-                                    null,
-                                    Modifier.size(20.dp),
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
+                                }
                             }
                         }
+                        MessageOverlayQuickActionsBar(
+                            saved = currentActive.saved,
+                            onToggleSave = currentActive.onToggleSave,
+                            onRemindMe = currentActive.onRemindMe,
+                        )
                     }
                 }
             }

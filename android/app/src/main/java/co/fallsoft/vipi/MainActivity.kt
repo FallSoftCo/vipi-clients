@@ -15,6 +15,7 @@ import co.fallsoft.vipi.auth.FriendInvitationLink
 import co.fallsoft.vipi.auth.playInstallReferrer
 import co.fallsoft.vipi.chat.LocalAvatarChat
 import co.fallsoft.vipi.debug.PersistenceProbe
+import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.ui.VipiTheme
 import kotlinx.coroutines.launch
@@ -85,6 +86,14 @@ class MainActivity : ComponentActivity() {
             model.openNotification(
                 intent.getStringExtra("notification_peer"),
                 intent.getStringExtra("notification_account"),
+            )
+        if (intent.action == MessageReminderWorker.ACTION_OPEN_REMINDER)
+            model.openReminderNotification(
+                conversationType =
+                    intent.getStringExtra(MessageReminderWorker.EXTRA_CONVERSATION_TYPE),
+                targetId = intent.getStringExtra(MessageReminderWorker.EXTRA_TARGET_ID),
+                messageId = intent.getStringExtra(MessageReminderWorker.EXTRA_MESSAGE_ID),
+                account = intent.getStringExtra(MessageReminderWorker.EXTRA_ACCOUNT),
             )
     }
 }

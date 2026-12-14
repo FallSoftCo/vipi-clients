@@ -232,6 +232,7 @@ struct PrivacyPromiseView: View {
     var onSharingChanged: (() -> Void)? = nil
     @State private var automatic = false
     @State private var sharePracticeLanguage = true
+    @State private var shareLocalTime = true
     static let policy = URL(string: "https://mambovipi.app/privacy.html")!
     var body: some View {
         ScrollView {
@@ -265,6 +266,11 @@ struct PrivacyPromiseView: View {
                         isOn: $sharePracticeLanguage,
                         identifier: "privacy-share-learning-language",
                         onChanged: onSharingChanged)
+                    ShareLocalTimeToggle(
+                        vault: vault,
+                        isOn: $shareLocalTime,
+                        identifier: "privacy-share-local-time",
+                        onChanged: onSharingChanged)
                 }
                 Link("Privacy Policy", destination: Self.policy).frame(minHeight: 44)
             }
@@ -277,11 +283,13 @@ struct PrivacyPromiseView: View {
             guard let vault else {
                 automatic = false
                 sharePracticeLanguage = true
+                shareLocalTime = true
                 return
             }
             automatic =
                 (try? vault.transaction { try vault.get("privacy", "automatic-link-previews") == Data([1]) }) == true
             sharePracticeLanguage = PeerLearningStore.isGlobalSharingEnabled(in: vault)
+            shareLocalTime = PeerTimezoneStore.isSharingEnabled(in: vault)
         }
     }
 }

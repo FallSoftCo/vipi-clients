@@ -360,6 +360,7 @@ internal suspend fun jumpToQuotedTimelineMessage(
     onEarlierAvailable: (Boolean) -> Unit,
     onHighlight: (UUID) -> Unit,
     motionEnabled: Boolean = true,
+    unreadDigest: UnreadDigest? = null,
 ) {
     var messages = currentMessages()
     var before = messages.firstOrNull()?.cursor
@@ -375,7 +376,8 @@ internal suspend fun jumpToQuotedTimelineMessage(
         messages = (older + messages).distinctBy { it.id }.sortedBy { it.cursor }
         onMessagesUpdate(messages)
     }
-    val entries = buildTimelineEntries(messages, { it.createdAt }, { it.id })
+    val entries =
+        buildTimelineEntries(messages, { it.createdAt }, { it.id }, unreadDigest = unreadDigest)
     val targetIndex = timelineItemIndexForId(entries, row.id, leadingItemCount = 1)
     if (targetIndex >= 0) {
         onHighlight(row.id)
@@ -394,6 +396,7 @@ internal fun loadEarlierTimelineMessages(
     onEarlierAvailable: (Boolean) -> Unit,
     onFollowingLatestChange: (Boolean) -> Unit,
     onError: (String) -> Unit,
+    unreadDigest: UnreadDigest? = null,
 ) {
     try {
         val existing = messages.map { it.id }.toSet()
@@ -404,7 +407,13 @@ internal fun loadEarlierTimelineMessages(
         onEarlierAvailable(page.size == 50)
         if (anchor != null) {
             onFollowingLatestChange(false)
-            val entries = buildTimelineEntries(merged, { it.createdAt }, { it.id })
+            val entries =
+                buildTimelineEntries(
+                    merged,
+                    { it.createdAt },
+                    { it.id },
+                    unreadDigest = unreadDigest,
+                )
             val targetIndex = timelineItemIndexForId(entries, anchor.key, leadingItemCount = 1)
             if (targetIndex >= 0) list.requestScrollToItem(targetIndex, -anchor.offset)
         }

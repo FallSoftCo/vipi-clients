@@ -1,4 +1,5 @@
 import SwiftUI
+import VipiCore
 
 struct MessageActionTarget: Identifiable, Equatable {
     let id: UUID
@@ -17,6 +18,17 @@ struct MessageActionTarget: Identifiable, Equatable {
         let reply: () -> Void
         let react: (String?) async throws -> Void
         let onReport: (() -> Void)?
+        var isSaved: Bool = false
+        var onToggleSave: (() -> Void)? = nil
+        var onRemind: ((MessageReminderPreset) -> Void)? = nil
+
+        var hasSecondaryActions: Bool {
+            onToggleSave != nil || onRemind != nil
+        }
+
+        var canOpenOverlay: Bool {
+            allowReaction || hasSecondaryActions
+        }
     }
     var items: [UUID: Entry] = [:]
 }
@@ -93,6 +105,9 @@ struct MessageActionFooter<Metadata: View>: View {
     var outgoing: Bool = false
     var copyText: String? = nil
     var onReport: (() -> Void)? = nil
+    var isSaved: Bool = false
+    var onToggleSave: (() -> Void)? = nil
+    var onRemind: ((MessageReminderPreset) -> Void)? = nil
     var overlayRegistry: MessageOverlayRegistry? = nil
     let reply: () -> Void
     let react: (String?) async throws -> Void
@@ -104,7 +119,8 @@ struct MessageActionFooter<Metadata: View>: View {
     private func registerEntry() {
         overlayRegistry?.items[target.id] = .init(
             target: target, outgoing: outgoing, copyText: copyText, entries: entries,
-            allowReaction: allowReaction, mine: mine, reply: reply, react: react, onReport: onReport)
+            allowReaction: allowReaction, mine: mine, reply: reply, react: react, onReport: onReport,
+            isSaved: isSaved, onToggleSave: onToggleSave, onRemind: onRemind)
     }
 
     var body: some View {
@@ -112,6 +128,7 @@ struct MessageActionFooter<Metadata: View>: View {
             .onAppear { registerEntry() }
             .onChange(of: entries.count) { _, _ in registerEntry() }
             .onChange(of: allowReaction) { _, _ in registerEntry() }
+            .onChange(of: isSaved) { _, _ in registerEntry() }
             .onChange(of: selected) { _, value in if value == target.id { registerEntry() } }
     }
 }
@@ -132,11 +149,12 @@ struct WhatsAppMessageOverlayHost: View {
     @State private var busy = false
     @State private var error: String?
     @State private var pillSize = CGSize(width: 280, height: 52)
+    @State private var actionsSize = CGSize(width: 210, height: 48)
     private let choices = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
 
     var body: some View {
         let activeEntry: MessageOverlayRegistry.Entry? = selected.flatMap { id in
-            guard let entry = registry.items[id], entry.allowReaction else { return nil }
+            guard let entry = registry.items[id], entry.canOpenOverlay else { return nil }
             return entry
         }
         GeometryReader { screen in
@@ -165,6 +183,19 @@ struct WhatsAppMessageOverlayHost: View {
                     let fallbackBelowY = min(localBottom + gap, height - pillSize.height - margin)
                     let pillY = desiredAboveY >= margin ? desiredAboveY : max(margin, fallbackBelowY)
 
+                    let actionsX =
+                        entry.outgoing
+                        ? max(margin, min(localRight - actionsSize.width, width - actionsSize.width - margin))
+                        : max(margin, min(localLeft, width - actionsSize.width - margin))
+                    let desiredActionsBelowY = localBottom + gap
+                    let fallbackActionsAboveY = max(margin, localTop - actionsSize.height - gap)
+                    let actionsY =
+                        desiredActionsBelowY + actionsSize.height <= height - margin
+                        ? desiredActionsBelowY
+                        : (entry.allowReaction
+                            ? max(margin, pillY - actionsSize.height - gap)
+                            : fallbackActionsAboveY)
+
                     ZStack {
                         Rectangle().fill(.ultraThinMaterial)
                         Color.black.opacity(colorScheme == .dark ? 0.42 : 0.22)
@@ -181,96 +212,140 @@ struct WhatsAppMessageOverlayHost: View {
                             OverlayOutsideTapDismiss(reading: reading) { dismiss() }
                         }
 
-                    VStack(alignment: entry.outgoing ? .trailing : .leading, spacing: 8) {
-                        HStack(spacing: 2) {
-                            ForEach(Array(choices.enumerated()), id: \.element) { index, emoji in
+                    if entry.allowReaction {
+                        VStack(alignment: entry.outgoing ? .trailing : .leading, spacing: 8) {
+                            HStack(spacing: 2) {
+                                ForEach(Array(choices.enumerated()), id: \.element) { index, emoji in
+                                    Button {
+                                        apply(emoji, entry: entry)
+                                    } label: {
+                                        Text(emoji)
+                                            .font(.title2)
+                                            .frame(width: 40, height: 40)
+                                            .background(
+                                                emoji == entry.mine ? Color.primary.opacity(0.14) : .clear,
+                                                in: Circle())
+                                    }
+                                    .buttonStyle(VipiPressStyle())
+                                    .scaleEffect(emojiScale(index: index, emoji: emoji))
+                                    .opacity(reduceMotion || emojiRevealed[index] ? 1 : 0)
+                                    .disabled(busy)
+                                }
                                 Button {
-                                    apply(emoji, entry: entry)
+                                    withVipiAnimation(
+                                        VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
+                                    ) {
+                                        more.toggle()
+                                    }
                                 } label: {
-                                    Text(emoji)
-                                        .font(.title2)
-                                        .frame(width: 40, height: 40)
-                                        .background(
-                                            emoji == entry.mine ? Color.primary.opacity(0.14) : .clear,
-                                            in: Circle())
+                                    Image(systemName: "plus")
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(.secondary)
+                                        .rotationEffect(.degrees(more && !reduceMotion ? 45 : 0))
+                                        .frame(width: 34, height: 34)
+                                        .background(Color.primary.opacity(0.08), in: Circle())
                                 }
                                 .buttonStyle(VipiPressStyle())
-                                .scaleEffect(emojiScale(index: index, emoji: emoji))
-                                .opacity(reduceMotion || emojiRevealed[index] ? 1 : 0)
-                                .disabled(busy)
+                                .accessibilityLabel("More reactions")
                             }
-                            Button {
-                                withVipiAnimation(
-                                    VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade
-                                ) {
-                                    more.toggle()
-                                }
-                            } label: {
-                                Image(systemName: "plus")
-                                    .font(.subheadline.weight(.semibold))
-                                    .foregroundStyle(.secondary)
-                                    .rotationEffect(.degrees(more && !reduceMotion ? 45 : 0))
-                                    .frame(width: 34, height: 34)
-                                    .background(Color.primary.opacity(0.08), in: Circle())
-                            }
-                            .buttonStyle(VipiPressStyle())
-                            .accessibilityLabel("More reactions")
-                        }
-                        .padding(.horizontal, 8)
-                        .padding(.vertical, 6)
-                        .background(.regularMaterial, in: Capsule())
-                        .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
-                        .shadow(color: .black.opacity(0.14), radius: 12, y: 4)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 6)
+                            .background(.regularMaterial, in: Capsule())
+                            .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                            .shadow(color: .black.opacity(0.14), radius: 12, y: 4)
 
-                        if more {
-                            HStack(spacing: 8) {
-                                ReactionEmojiField(text: $input).frame(width: 150, height: 38)
-                                Button("Use emoji") { apply(input, entry: entry) }
-                                    .buttonStyle(.borderedProminent)
-                                    .disabled(!valid(input, target: entry.target) || busy)
+                            if more {
+                                HStack(spacing: 8) {
+                                    ReactionEmojiField(text: $input).frame(width: 150, height: 38)
+                                    Button("Use emoji") { apply(input, entry: entry) }
+                                        .buttonStyle(.borderedProminent)
+                                        .disabled(!valid(input, target: entry.target) || busy)
+                                }
+                                .padding(10)
+                                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
+                                .overlay(
+                                    RoundedRectangle(cornerRadius: 14).strokeBorder(
+                                        VipiDesign.bubbleBorder, lineWidth: 0.75)
+                                )
+                                .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
+                                .transition(
+                                    reduceMotion
+                                        ? .opacity
+                                        : .opacity
+                                            .combined(
+                                                with: .scale(
+                                                    scale: 0.94,
+                                                    anchor: entry.outgoing ? .topTrailing : .topLeading)
+                                            )
+                                            .combined(with: .move(edge: .top))
+                                )
                             }
-                            .padding(10)
-                            .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 14))
-                            .overlay(
-                                RoundedRectangle(cornerRadius: 14).strokeBorder(
-                                    VipiDesign.bubbleBorder, lineWidth: 0.75)
-                            )
-                            .shadow(color: .black.opacity(0.12), radius: 10, y: 4)
-                            .transition(
-                                reduceMotion
-                                    ? .opacity
-                                    : .opacity
-                                        .combined(
-                                            with: .scale(
-                                                scale: 0.94,
-                                                anchor: entry.outgoing ? .topTrailing : .topLeading)
-                                        )
-                                        .combined(with: .move(edge: .top))
-                            )
                         }
-                    }
-                    .onGeometryChange(for: CGSize.self) {
-                        $0.size
-                    } action: { newSize in
-                        if abs(pillSize.width - newSize.width) > 0.5 || abs(pillSize.height - newSize.height) > 0.5 {
-                            pillSize = newSize
+                        .onGeometryChange(for: CGSize.self) {
+                            $0.size
+                        } action: { newSize in
+                            if abs(pillSize.width - newSize.width) > 0.5 || abs(pillSize.height - newSize.height) > 0.5
+                            {
+                                pillSize = newSize
+                            }
                         }
+                        .onGeometryChange(for: CGRect.self) {
+                            $0.frame(in: .global)
+                        } action: { frame in
+                            reading.setOverlayInteractiveFrame("pill", frame: frame)
+                        }
+                        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: more)
+                        .padding(.leading, pillX)
+                        .padding(.top, pillY)
+                        .id(id)
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .scale(scale: 0.88, anchor: entry.outgoing ? .bottomTrailing : .bottomLeading)
+                                    .combined(with: .opacity)
+                        )
                     }
-                    .onGeometryChange(for: CGRect.self) {
-                        $0.frame(in: .global)
-                    } action: { frame in
-                        reading.setOverlayInteractiveFrame("pill", frame: frame)
+
+                    if entry.hasSecondaryActions {
+                        MessageOverlayQuickActions(
+                            isSaved: entry.isSaved,
+                            onToggleSave: entry.onToggleSave.map { toggle in
+                                {
+                                    toggle()
+                                    dismiss()
+                                }
+                            },
+                            onRemind: entry.onRemind.map { remind in
+                                { preset in
+                                    remind(preset)
+                                    dismiss()
+                                }
+                            }
+                        )
+                        .onGeometryChange(for: CGSize.self) {
+                            $0.size
+                        } action: { newSize in
+                            if abs(actionsSize.width - newSize.width) > 0.5
+                                || abs(actionsSize.height - newSize.height) > 0.5
+                            {
+                                actionsSize = newSize
+                            }
+                        }
+                        .onGeometryChange(for: CGRect.self) {
+                            $0.frame(in: .global)
+                        } action: { frame in
+                            reading.setOverlayInteractiveFrame("actions", frame: frame)
+                        }
+                        .padding(.leading, actionsX)
+                        .padding(.top, actionsY)
+                        .id("actions-\(id.uuidString)")
+                        .transition(
+                            reduceMotion
+                                ? .opacity
+                                : .scale(scale: 0.90, anchor: entry.outgoing ? .topTrailing : .topLeading)
+                                    .combined(with: .opacity)
+                        )
                     }
-                    .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: more)
-                    .padding(.leading, pillX)
-                    .padding(.top, pillY)
-                    .id(id)
-                    .transition(
-                        reduceMotion
-                            ? .opacity
-                            : .scale(scale: 0.88, anchor: entry.outgoing ? .bottomTrailing : .bottomLeading)
-                                .combined(with: .opacity)
-                    )
                 }
             }
             .animation(
@@ -283,7 +358,7 @@ struct WhatsAppMessageOverlayHost: View {
         .allowsHitTesting(activeEntry != nil)
         .sensoryFeedback(VipiHaptics.reactionPick, trigger: reactionPickCount)
         .onChange(of: selected) { _, newValue in
-            if let newValue, let entry = registry.items[newValue], entry.allowReaction {
+            if let newValue, let entry = registry.items[newValue], entry.canOpenOverlay {
                 present(entry)
             } else {
                 if newValue != nil {

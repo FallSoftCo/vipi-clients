@@ -13,7 +13,15 @@ import UserNotifications
     private(set) var hasCheckedAuthorization = false
     private(set) var enabled = true
     private(set) var busy = false
+    struct PendingMessageJump: Equatable {
+        let token: UUID
+        let ref: ConversationRef
+        let messageID: UUID
+        let timestampMs: Int64
+    }
     private var destination: (account: UUID?, peer: UUID?, message: UUID?)?
+    private var reminderTarget: ReminderNavigationTarget?
+    private(set) var pendingMessageJump: PendingMessageJump?
     private(set) var inboxPresentation: UUID?
     var notice: String?
     private var preferenceKey: String? {
@@ -139,24 +147,62 @@ import UserNotifications
         kind: String?, actionIdentifier: String, account: UUID? = nil, peer: UUID? = nil, message: UUID? = nil
     ) async {
         guard kind == "inbox_changed", actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        reminderTarget = nil
         destination = (account, peer, message)
         inboxPresentation = UUID()
         _ = await inboxChanged()
+    }
+    func reminderOpened(target: ReminderNavigationTarget, actionIdentifier: String) {
+        guard actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        destination = nil
+        reminderTarget = target
+        inboxPresentation = UUID()
+    }
+    func reminderOpened(userInfo: [AnyHashable: Any], actionIdentifier: String) {
+        guard let target = MessageReminderScheduler.parseNavigationTarget(from: userInfo) else { return }
+        reminderOpened(target: target, actionIdentifier: actionIdentifier)
     }
     func peerDestination(for chat: ChatSession) -> UUID? {
         guard let destination else { return nil }
         return chat.notificationDestination(
             account: destination.account, peer: destination.peer, message: destination.message)
     }
+    func navigationDestination(for chat: ChatSession) -> HomeDestination? {
+        if let target = reminderTarget {
+            guard chat.ready, !chat.needsReauthentication, !chat.closed, chat.profile?.id == target.account else {
+                return nil
+            }
+            switch target.ref {
+            case .direct(let peer):
+                guard !chat.blockedPeers.contains(peer), !chat.changedIdentities.contains(peer) else { return nil }
+                pendingMessageJump = PendingMessageJump(
+                    token: UUID(), ref: target.ref, messageID: target.messageID, timestampMs: target.timestampMs)
+                return .friend(peer)
+            case .group(let groupID):
+                guard chat.groups?.snapshot(groupID) != nil else { return nil }
+                pendingMessageJump = PendingMessageJump(
+                    token: UUID(), ref: target.ref, messageID: target.messageID, timestampMs: target.timestampMs)
+                return .group(groupID)
+            }
+        }
+        return peerDestination(for: chat).map(HomeDestination.friend)
+    }
+    func consumePendingMessageJump(for ref: ConversationRef) -> PendingMessageJump? {
+        guard let jump = pendingMessageJump, jump.ref == ref else { return nil }
+        pendingMessageJump = nil
+        return jump
+    }
     func consumeInboxPresentation(_ request: UUID) {
         if inboxPresentation == request {
             inboxPresentation = nil
             destination = nil
+            reminderTarget = nil
         }
     }
     func clearInboxPresentation() {
         inboxPresentation = nil
         destination = nil
+        reminderTarget = nil
     }
 }
 
@@ -193,6 +239,9 @@ import UserNotifications
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
+        if notification.request.content.userInfo["kind"] as? String == MessageReminderScheduler.notificationKind {
+            return [.banner, .sound]
+        }
         _ = await PushNotifications.shared.inboxChanged()
         // The visible conversation updates in place. No duplicate alert over it.
         return []
@@ -200,15 +249,24 @@ import UserNotifications
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, didReceive response: UNNotificationResponse
     ) async {
+        let userInfo = response.notification.request.content.userInfo
+        let kind = userInfo["kind"] as? String
+        if kind == MessageReminderScheduler.notificationKind {
+            let target = MessageReminderScheduler.parseNavigationTarget(from: userInfo)
+            let action = response.actionIdentifier
+            if let target {
+                await MainActor.run {
+                    PushNotifications.shared.reminderOpened(target: target, actionIdentifier: action)
+                }
+            }
+            return
+        }
         await PushNotifications.shared.notificationOpened(
-            kind: response.notification.request.content.userInfo["kind"] as? String,
+            kind: kind,
             actionIdentifier: response.actionIdentifier,
-            account: (response.notification.request.content.userInfo["local_account"] as? String).flatMap(
-                UUID.init(uuidString:)),
-            peer: (response.notification.request.content.userInfo["local_peer"] as? String).flatMap(
-                UUID.init(uuidString:)),
-            message: (response.notification.request.content.userInfo["local_message"] as? String).flatMap(
-                UUID.init(uuidString:)))
+            account: (userInfo["local_account"] as? String).flatMap(UUID.init(uuidString:)),
+            peer: (userInfo["local_peer"] as? String).flatMap(UUID.init(uuidString:)),
+            message: (userInfo["local_message"] as? String).flatMap(UUID.init(uuidString:)))
     }
 }
 

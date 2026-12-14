@@ -12,6 +12,7 @@ struct GroupInfoView: View {
     var targetLanguage: String = "es"
     var immersionMode: ImmersionMode = .incremental
     var onJumpToMessage: ((UUID) -> Void)? = nil
+    var onOpenSearch: (() -> Void)? = nil
     var onMemberBlocked: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -77,6 +78,19 @@ struct GroupInfoView: View {
             if let group {
                 if let immersion, let speech {
                     Section {
+                        if let onOpenSearch {
+                            Button {
+                                onOpenSearch()
+                            } label: {
+                                Label("Search in group", systemImage: "magnifyingglass")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(VipiDesign.ink)
+                                    .frame(maxWidth: .infinity, minHeight: 40, alignment: .leading)
+                                    .contentShape(Rectangle())
+                            }
+                            .buttonStyle(.plain)
+                            .accessibilityIdentifier("group-info-search")
+                        }
                         GroupMediaDrawerSummaryLink(
                             groups: groups,
                             groupID: group.id,

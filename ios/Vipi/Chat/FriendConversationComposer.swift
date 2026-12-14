@@ -31,12 +31,12 @@ extension FriendConversationView {
     var canSend: Bool {
         loaded && hasDraftText && text.utf8.count <= 32768
     }
-    func send() {
+    func send(silent: Bool = false) {
         do {
             cancelPageRestoration()
             let draft = text
             let prepared = composerLens.consumePreparedPreview(for: draft)
-            try chat.send(draft, peer: peer, features: actionDraft.composed(draft)) { messageID in
+            try chat.send(draft, peer: peer, features: actionDraft.composed(draft), silent: silent) { messageID in
                 if let prepared {
                     immersion.seedOutgoingTranslation(prepared, messageID: messageID.uuidString)
                 }
@@ -45,6 +45,8 @@ extension FriendConversationView {
             withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                 text = ""
                 actionDraft.reset()
+                sendQuietlyArmed = false
+                jumpBack.dismiss()
             }
             error = nil
             chat.composerActivity(peer, active: false)
@@ -175,6 +177,15 @@ extension FriendConversationView {
                     .padding(.horizontal, 14)
                     .accessibilityIdentifier("camera-permission-notice")
                 }
+                if !voice.active, let peerTZ = peerTimeZoneIDForWhisper {
+                    QuietHoursComposerWhisper(
+                        peerName: chat.name(peer),
+                        peerTimeZoneID: peerTZ,
+                        canSendNow: canSend,
+                        quietArmed: sendQuietlyArmed,
+                        onAction: handleQuietHoursWhisperTap
+                    )
+                }
                 HStack(alignment: .bottom, spacing: 6) {
                     if voice.active {
                         InlineVoiceStatus(voice: voice)
@@ -223,7 +234,9 @@ extension FriendConversationView {
                             composerLens.pause()
                             speech.stop()
                         },
-                        onSend: send
+                        onSend: { send(silent: false) },
+                        onSendQuietly: { send(silent: true) },
+                        quietArmed: sendQuietlyArmed
                     )
                 }
                 .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: voice.active)

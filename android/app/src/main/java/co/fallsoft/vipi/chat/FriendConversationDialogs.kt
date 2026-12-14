@@ -28,6 +28,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
@@ -37,6 +38,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.SecurityNumberSheet
 import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
+import co.fallsoft.vipi.immersion.ConversationRef
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -87,9 +89,30 @@ internal fun FriendConversationDialogs(
     onRefresh: () -> Unit,
     requestDialogs: MessageRequestDialogState = MessageRequestDialogState(),
     onConversationRemoved: () -> Unit = {},
+    remindTarget: MessageReminderTarget? = null,
+    onDismissRemind: () -> Unit = {},
     scope: CoroutineScope,
 ) {
     val context = LocalContext.current
+    val locale = LocalConfiguration.current.locales[0]
+    if (remindTarget != null) {
+        RemindMePresetDialog(
+            onSelectPreset = { preset ->
+                onDismissRemind()
+                scheduleMessageReminderWithFeedback(
+                    context = context,
+                    accountUserId = chat.userID,
+                    vault = chat.streakVault,
+                    ref = ConversationRef.Direct(peer),
+                    target = remindTarget,
+                    preset = preset,
+                    locale = locale,
+                    onChanged = { chat.bumpRevision() },
+                )
+            },
+            onDismiss = onDismissRemind,
+        )
+    }
     if (dialogs.showGesturesGuide)
         ChatGesturesGuideDialog {
             ChatGesturesGuideStore.dismiss(chat.streakVault)

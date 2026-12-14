@@ -58,6 +58,14 @@ extension FriendConversationView {
 
     var floatingGestureBanner: some View {
         VStack(spacing: 6) {
+            if let toast = qolToast {
+                ConversationQoLToastBanner(
+                    message: toast.message,
+                    showOpenSettings: toast.showOpenSettings,
+                    onDismiss: { qolToast = nil }
+                )
+                .vipiBannerTransition()
+            }
             ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: composing)
             ChatGesturesFloatingBanner(
                 reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
@@ -108,8 +116,21 @@ extension FriendConversationView {
                 ForEach(messages) { item in
                     let reactionEntries = messageReactions(item)
                     let allowReaction = supportsReactions && ["accepted", "delivered", "read"].contains(item.state)
-                    let isActionTarget = selectedActions == item.id && allowReaction && !isMessageRequest
+                    let isActionTarget = selectedActions == item.id && !isMessageRequest
                     VStack(spacing: 10) {
+                        if let digest = unreadDigest, digest.firstUnreadMessageID == item.id {
+                            UnreadDigestCard(
+                                digest: digest,
+                                onJump: { targetID, targetTs in
+                                    jumpToMessage(id: targetID, timestampMs: targetTs, source: .digest)
+                                },
+                                onDismiss: {
+                                    withVipiAnimation(VipiMotion.exitFast, reduceMotion: reduceMotion) {
+                                        unreadDigest = nil
+                                    }
+                                }
+                            )
+                        }
                         if dayStarts.contains(item.id) {
                             TimelineDayDivider(
                                 date: messageDate(item), targetLanguage: languageSelection.target,
@@ -128,7 +149,7 @@ extension FriendConversationView {
                                     state.chatReading.registerBubbleAction(
                                         .init(
                                             id: item.id, frame: frame, outgoing: item.outgoing,
-                                            allowReaction: allowReaction
+                                            allowReaction: true
                                         ) { selectedActions = item.id })
                                 }
                             },
@@ -183,7 +204,14 @@ extension FriendConversationView {
                                                 kind: attachment.kind, onAccept: acceptMessageRequest)
                                         } else {
                                             MediaPlaybackButton(
-                                                manifest: attachment, available: chat.canViewPhoto(peer: peer)
+                                                manifest: attachment, available: chat.canViewPhoto(peer: peer),
+                                                vault: chat.vault,
+                                                autoAdvance: attachment.kind == .voice ? voiceAutoAdvance : nil,
+                                                onVoiceFinished: attachment.kind == .voice
+                                                    ? { rate in
+                                                        handleVoiceNoteFinished(attachmentID: attachment.id, rate: rate)
+                                                    }
+                                                    : nil
                                             ) {
                                                 speech.stop()
                                                 return try await chat.openMedia(attachment, peer: peer)
@@ -224,8 +252,8 @@ extension FriendConversationView {
                                 reply: { if !isMessageRequest { startReply(item) } },
                                 actions: { if !isMessageRequest { selectedActions = item.id } })
                         )
-                        .onChange(of: allowReaction) { _, allowed in
-                            state.chatReading.setBubbleActionAllowed(item.id, allowed: !isMessageRequest && allowed)
+                        .onChange(of: isMessageRequest) { _, request in
+                            state.chatReading.setBubbleActionAllowed(item.id, allowed: !request)
                         }
                         .id(item.id)
                         .onGeometryChange(for: CGRect.self) {
@@ -369,6 +397,7 @@ extension FriendConversationView {
                         unseenIncoming.removeAll()
                         try? chat.markRead(peer)
                     }
+                    clearJumpBackIfReached()
                 }
                 reportVisibleMessages()
                 // Message changes arrive before lazy rows have their final
@@ -515,6 +544,7 @@ extension FriendConversationView {
 
     func jumpToLatestFromOverlay() {
         cancelPageRestoration()
+        jumpBack.dismiss()
         followingLatest = true
         unseenIncoming.removeAll()
         try? chat.markRead(peer)
@@ -561,40 +591,6 @@ extension FriendConversationView {
             .padding(.horizontal, 6).padding(.top, 8)
     }
 
-    func jumpToQuote(_ original: ChatItem) {
-        quoteJump?.cancel()
-        quoteJump = Task {
-            var pages: [ChatItem] = []
-            var head = messages.first?.cursor
-            while let cursor = head, original.cursor < cursor {
-                guard !Task.isCancelled else { return }
-                guard let page = try? chat.messages(peer, before: cursor), let oldest = page.first,
-                    oldest.cursor < cursor
-                else { break }
-                pages.append(contentsOf: page)
-                head = oldest.cursor
-                await Task.yield()
-            }
-            guard !Task.isCancelled, conversationActive else { return }
-            if !pages.isEmpty {
-                let visible = Set(messages.map(\.id))
-                messages = (pages.filter { !visible.contains($0.id) } + messages).sorted { $0.cursor < $1.cursor }
-            }
-            guard messages.contains(where: { $0.id == original.id }) else { return }
-            followingLatest = false
-            highlightedMessage = original.id
-            do { try await Task.sleep(for: .milliseconds(25)) } catch { return }
-            guard !Task.isCancelled else { return }
-            withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
-                position.scrollTo(id: original.id, anchor: .center)
-            }
-            try? await Task.sleep(for: .seconds(1))
-            if !Task.isCancelled {
-                highlightedMessage = nil
-                quoteJump = nil
-            }
-        }
-    }
     func quotedText(_ item: ChatItem, reply: ChatFeatures.Reply) -> String {
         if reply.kind != "text", let account = chat.profile?.id {
             return actionTarget(item, account: account).quote.excerpt
@@ -622,6 +618,9 @@ extension FriendConversationView {
                 outgoing: item.outgoing, copyText: item.text,
                 onReport: !item.outgoing && item.state != "imported"
                     ? { reporting = HumanReportSelection(message: item) } : nil,
+                isSaved: savedMessageIDs.contains(item.id),
+                onToggleSave: !isMessageRequest ? { toggleSaveMessage(item) } : nil,
+                onRemind: !isMessageRequest ? { preset in scheduleMessageReminder(item, preset: preset) } : nil,
                 overlayRegistry: overlayRegistry,
                 reply: { startReply(item) },
                 react: { emoji in
@@ -633,53 +632,4 @@ extension FriendConversationView {
             rowMetadata(item)
         }
     }
-    func rowMetadata(_ item: ChatItem) -> some View {
-        messageMetadata(item).font(.caption2)
-            .fixedSize(horizontal: false, vertical: true)
-            .foregroundStyle(VipiDesign.messageSecondary(item.outgoing))
-            .accessibilityElement(children: .contain)
-            .accessibilityRespondsToUserInteraction(false)
-            .accessibilityIdentifier("message-meta-" + item.id.uuidString)
-    }
-
-    @ViewBuilder func voiceNoteMetadata(_ item: ChatItem) -> some View {
-        if item.outgoing || item.state == "imported" {
-            actionMetadata(item)
-        } else {
-            actionMetadata(item)
-                .contextMenu {
-                    Button("Report message", systemImage: "flag") { reporting = HumanReportSelection(message: item) }
-                }
-                .accessibilityAction(named: "Report message") { reporting = HumanReportSelection(message: item) }
-        }
-    }
-
-    @ViewBuilder func messageMetadata(_ item: ChatItem) -> some View {
-        let index = messages.firstIndex { $0.id == item.id } ?? 0
-        let previous = index > 0 ? messageDate(messages[index - 1]) : nil
-        let time = MessageTimelineMetadata.timeLabel(for: messageDate(item), previous: previous)
-        let displayedTime = time ?? messageDate(item).formatted(date: .omitted, time: .shortened)
-        ViewThatFits(in: .horizontal) {
-            HStack(spacing: 4) {
-                Text(displayedTime).monospacedDigit().accessibilityRespondsToUserInteraction(false)
-                    .accessibilityIdentifier("message-time-" + item.id.uuidString)
-                if item.state == "imported" {
-                    Text("Saved history")
-                } else if item.outgoing {
-                    MessageDeliveryMark(state: item.state)
-                }
-            }.fixedSize(horizontal: true, vertical: false)
-            VStack(alignment: .leading, spacing: 2) {
-                Text(displayedTime).monospacedDigit().fixedSize(horizontal: false, vertical: true)
-                    .accessibilityRespondsToUserInteraction(false)
-                    .accessibilityIdentifier("message-time-" + item.id.uuidString)
-                if item.state == "imported" {
-                    Text("Saved history")
-                } else if item.outgoing {
-                    MessageDeliveryMark(state: item.state)
-                }
-            }
-        }.font(.caption2)
-    }
-
 }

@@ -8,6 +8,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.ServiceClient
@@ -264,6 +265,7 @@ internal class AccountDeletion(
     companion object {
         fun eraseLocal(context: Context, record: DeletionRecord) {
             ChatMediaDrawerStore.bumpGlobalPurgeEpoch()
+            MessageReminderWorker.cancelAll(context)
             PushDelivery.clearPosted(context)
             PrivateSpeechCache.erase(context)
             HistoryTransferFiles.erase(context, record.account)

@@ -11,9 +11,13 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Bookmark
 import androidx.compose.material3.Button
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextFieldDefaults
 import androidx.compose.material3.Text
@@ -120,6 +124,10 @@ internal fun GroupMessageRow(
     onReportMessage: ((GroupMessage) -> Unit)? = null,
     onReportPerson: ((UUID, String) -> Unit)? = null,
     onBlockSender: ((UUID, String) -> Unit)? = null,
+    saved: Boolean = false,
+    onToggleSave: ((GroupMessage) -> Unit)? = null,
+    onRemindMe: ((GroupMessage) -> Unit)? = null,
+    onJumpToQuote: ((UUID) -> Unit)? = null,
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val density = LocalDensity.current
@@ -232,6 +240,9 @@ internal fun GroupMessageRow(
                         onReportMessage = { onReportMessage(message) },
                         onReportPerson = { onReportPerson(message.sender, name) },
                         onBlock = { onBlockSender(message.sender, name) },
+                        saved = saved,
+                        onToggleSave = onToggleSave?.let { toggle -> { toggle(message) } },
+                        onRemindMe = onRemindMe?.let { remind -> { remind(message) } },
                     )
                 }
             }
@@ -277,14 +288,18 @@ internal fun GroupMessageRow(
                                     } ?: q.excerpt
                                 val quoteJump: (() -> Unit)? = original?.let { row ->
                                     {
-                                        onHighlight(row.id)
-                                        scope.launch {
-                                            val targetIndex = quoteJumpIndex(row.id)
-                                            if (targetIndex >= 0) {
-                                                list.animateOrJumpToItem(
-                                                    targetIndex,
-                                                    motionEnabled = motionEnabled,
-                                                )
+                                        if (onJumpToQuote != null) {
+                                            onJumpToQuote(row.id)
+                                        } else {
+                                            onHighlight(row.id)
+                                            scope.launch {
+                                                val targetIndex = quoteJumpIndex(row.id)
+                                                if (targetIndex >= 0) {
+                                                    list.animateOrJumpToItem(
+                                                        targetIndex,
+                                                        motionEnabled = motionEnabled,
+                                                    )
+                                                }
                                             }
                                         }
                                     }
@@ -337,6 +352,9 @@ internal fun GroupMessageRow(
                                     if (canModerate && onReportMessage != null) {
                                         { onReportMessage(message) }
                                     } else null,
+                                saved = saved,
+                                onToggleSave = onToggleSave?.let { toggle -> { toggle(message) } },
+                                onRemindMe = onRemindMe?.let { remind -> { remind(message) } },
                                 reply = quote,
                                 react = { emoji ->
                                     scope.launch {
@@ -356,6 +374,14 @@ internal fun GroupMessageRow(
                                     }
                                 },
                             ) {
+                                if (saved) {
+                                    Icon(
+                                        Icons.Outlined.Bookmark,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(13.dp),
+                                        tint = MaterialTheme.colorScheme.primary,
+                                    )
+                                }
                                 Text(status, style = MaterialTheme.typography.bodySmall)
                             }
                         }

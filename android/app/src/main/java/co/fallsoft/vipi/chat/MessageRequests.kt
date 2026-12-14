@@ -7,7 +7,9 @@ import co.fallsoft.vipi.immersion.PhotoVisionCache
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.media.VoicePlaybackResumeStore
 import co.fallsoft.vipi.media.VoiceTranscriptCache
+import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import java.util.UUID
 import org.json.JSONObject
@@ -387,11 +389,15 @@ internal object MessageRequests {
             vault.remove(VoiceDrafts.RECORD, key)
         }
 
-        // 6b. Purge per-attachment on-device photo vision, voice transcript, and media drawer rows.
+        // 6b. Purge per-attachment on-device photo vision, voice transcript, resume memory,
+        // saved bookmarks, and media drawer rows.
         val attachmentIds = attachments.map { it.id.toString() }
+        val directConversation = ConversationRef.Direct(peer)
         PhotoVisionCache.purgeAttachmentsInTransaction(vault, attachmentIds)
         VoiceTranscriptCache.purgeAttachmentsInTransaction(vault, attachmentIds)
-        ChatMediaDrawerStore.purgeConversationInTransaction(vault, ConversationRef.Direct(peer))
+        VoicePlaybackResumeStore.purgeAttachmentsInTransaction(vault, attachmentIds)
+        SavedMessageStore.purgeConversationInTransaction(vault, directConversation)
+        ChatMediaDrawerStore.purgeConversationInTransaction(vault, directConversation)
 
         // 7. Remove per-peer thread, draft, trust, language, notification, streak, and reaction
         // metadata. Intentionally preserve Signal ratchet/identity state (session, identity,
@@ -404,6 +410,7 @@ internal object MessageRequests {
         vault.remove("posted-notification", key)
         vault.remove("conversation-language", directRef)
         PeerLearningContextStore.wipeDirectInTransaction(vault, peer)
+        PeerTimezoneStore.wipeDirectInTransaction(vault, peer)
         for (streakKey in collectPrefixedKeys(vault, "streak-direct", "$key/")) {
             vault.remove("streak-direct", streakKey)
         }
@@ -535,6 +542,7 @@ internal fun ChatSession.deleteConversation(peer: UUID) {
         runCatching { repository.discardCached(manifest) }
     }
     sessionTranslations.forgetConversation(ConversationRef.Direct(peer), deleted.removedTexts)
+    MessageReminderWorker.cancelConversation(appContext, ConversationRef.Direct(peer))
     PushDelivery.clearPeer(appContext, userID, peer)
     sessionActivity?.composer(peer, false)
     if (!keepContact) contacts = contacts - peer

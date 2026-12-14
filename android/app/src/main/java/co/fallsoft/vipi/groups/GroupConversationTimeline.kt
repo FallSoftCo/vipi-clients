@@ -23,11 +23,15 @@ import androidx.compose.ui.zIndex
 import co.fallsoft.vipi.chat.BottomAnchoredTimeline
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ConversationReactions
-import co.fallsoft.vipi.chat.JumpToLatestControl
+import co.fallsoft.vipi.chat.JumpBackAnchor
+import co.fallsoft.vipi.chat.JumpBackSource
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.ReactionCornerHintStore
 import co.fallsoft.vipi.chat.TimelineDayDivider
 import co.fallsoft.vipi.chat.TimelineDayEntry
+import co.fallsoft.vipi.chat.TimelineFloatingControlsBar
+import co.fallsoft.vipi.chat.UnreadDigest
+import co.fallsoft.vipi.chat.UnreadDigestCard
 import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.buildTimelineEntries
 import co.fallsoft.vipi.chat.latestGroupReactionCornerHintMessageId
@@ -80,12 +84,23 @@ internal fun BoxScope.GroupConversationTimeline(
     onReportMessage: (GroupMessage) -> Unit,
     onReportPerson: (UUID, String) -> Unit,
     onBlockSender: (UUID, String) -> Unit,
+    unreadDigest: UnreadDigest? = null,
+    onDismissUnreadDigest: () -> Unit = {},
+    jumpBackAnchor: JumpBackAnchor? = null,
+    onJumpBack: () -> Unit = {},
+    onDismissJumpBack: () -> Unit = {},
+    savedMessageIds: Set<UUID> = emptySet(),
+    onToggleSaveMessage: ((GroupMessage) -> Unit)? = null,
+    onRemindMessage: ((GroupMessage) -> Unit)? = null,
+    onJumpToMessageWithSource: (UUID, JumpBackSource) -> Unit = { _, _ -> },
     scope: CoroutineScope,
 ) {
     val rowBlurModifier =
         rememberOverlayBlurModifiers(gestures.actions.overlay != null, motionEnabled).rowModifier
     val timelineEntries =
-        remember(messages) { buildTimelineEntries(messages, { it.createdAt }, { it.id }) }
+        remember(messages, unreadDigest) {
+            buildTimelineEntries(messages, { it.createdAt }, { it.id }, unreadDigest = unreadDigest)
+        }
     val latestReactionHintId =
         remember(messages, revision, blockedPeers, gestures.actions.reactionCornerOpens) {
             if (gestures.actions.reactionCornerOpens >= ReactionCornerHintStore.RETIREMENT_OPENS) {
@@ -171,6 +186,16 @@ internal fun BoxScope.GroupConversationTimeline(
                             targetLanguage = translation.target,
                             showingMeaning = gestures.meaning,
                         )
+                    is TimelineDayEntry.UnreadDigestEntry ->
+                        UnreadDigestCard(
+                            digest = entry.digest,
+                            onJumpToMessage = { targetId ->
+                                onJumpToMessageWithSource(targetId, JumpBackSource.DIGEST)
+                            },
+                            onDismiss = onDismissUnreadDigest,
+                            modifier = itemAnimModifier.then(rowBlurModifier),
+                            motionEnabled = motionEnabled,
+                        )
                     is TimelineDayEntry.Message -> {
                         val message = entry.item
                         val isSelected = gestures.actions.overlay?.id == message.id.toString()
@@ -213,16 +238,25 @@ internal fun BoxScope.GroupConversationTimeline(
                             onReportMessage = onReportMessage,
                             onReportPerson = onReportPerson,
                             onBlockSender = onBlockSender,
+                            saved = message.id in savedMessageIds,
+                            onToggleSave = onToggleSaveMessage,
+                            onRemindMe = onRemindMessage,
+                            onJumpToQuote = { targetId ->
+                                onJumpToMessageWithSource(targetId, JumpBackSource.QUOTE_REPLY)
+                            },
                         )
                     }
                 }
             }
         }
     }
-    JumpToLatestControl(
-        visible = !followingLatest && messages.isNotEmpty(),
+    TimelineFloatingControlsBar(
+        jumpBackAnchor = jumpBackAnchor,
+        onJumpBack = onJumpBack,
+        onDismissJumpBack = onDismissJumpBack,
+        showJumpToLatest = !followingLatest && messages.isNotEmpty(),
         newMessagesBelow = newMessagesBelow,
-        onClick = {
+        onJumpToLatest = {
             onJumpToLatest()
             scope.launch {
                 list.animateOrJumpToItem(
@@ -231,7 +265,7 @@ internal fun BoxScope.GroupConversationTimeline(
                 )
             }
         },
-        modifier = Modifier.align(Alignment.BottomEnd).padding(12.dp).then(rowBlurModifier),
+        modifier = rowBlurModifier,
         motionEnabled = motionEnabled,
     )
     ChatGesturesFloatingBanner(

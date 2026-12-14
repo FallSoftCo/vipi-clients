@@ -493,6 +493,7 @@ internal class ChatSession(
         peer: UUID,
         features: ChatFeatures,
         preparedTranslation: FullMessageTranslation? = null,
+        silent: Boolean = false,
     ): UUID {
         require(features.reaction == null)
         return enqueueOutgoingMessage(
@@ -501,6 +502,7 @@ internal class ChatSession(
             emptyList(),
             features = features,
             preparedTranslation = preparedTranslation,
+            silent = silent,
         )
     }
 
@@ -529,6 +531,7 @@ internal class ChatSession(
         manifest: AttachmentManifest,
         features: ChatFeatures,
         onCommitted: () -> Unit,
+        silent: Boolean = false,
     ): UUID {
         require(sessionMediaTransport != null && features.reaction == null)
         return enqueueOutgoingMessage(
@@ -538,6 +541,7 @@ internal class ChatSession(
             onCommitted,
             consumeVoiceDraft = manifest.kind == AttachmentKind.VOICE,
             features = features,
+            silent = silent,
         )
     }
 

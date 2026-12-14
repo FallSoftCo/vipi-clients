@@ -1,7 +1,6 @@
 package co.fallsoft.vipi.app
 
 import android.content.Intent
-import android.os.Build
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -29,7 +28,6 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -53,13 +51,9 @@ import co.fallsoft.vipi.chat.ChangeUsernameDialog
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ContactAvatar
 import co.fallsoft.vipi.chat.HumanReportStore
-import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.chat.ProfileAvatarEditor
 import co.fallsoft.vipi.chat.autoLinks
 import co.fallsoft.vipi.immersion.languageName
-import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
-import co.fallsoft.vipi.media.VoiceCaptionsOptInDialog
-import co.fallsoft.vipi.media.VoiceTranscriptMetadata
 import co.fallsoft.vipi.notifications.NotificationSetup
 import co.fallsoft.vipi.ui.Appearance
 import co.fallsoft.vipi.ui.ScreenSpot
@@ -237,89 +231,7 @@ internal fun SettingsView(model: VipiModel) {
     if (chat != null && chat.blockedPeers.isNotEmpty()) {
         BlockedPeopleSection(chat)
     }
-    chat?.streakVault?.let { vault ->
-        SettingsGroup(stringResource(R.string.settings_privacy)) {
-            val shareScope = rememberCoroutineScope()
-            val writeMutex = remember(vault) { Mutex() }
-            var shareLanguage by
-                remember(vault) {
-                    mutableStateOf(PeerLearningContextStore.isGlobalSharingEnabled(vault))
-                }
-            var shareError by remember(vault) { mutableStateOf(false) }
-            LaunchedEffect(vault, chat.revision) {
-                shareLanguage =
-                    withContext(Dispatchers.IO) {
-                        runCatching { PeerLearningContextStore.isGlobalSharingEnabled(vault) }
-                            .getOrDefault(true)
-                    }
-            }
-            SettingsSwitch(
-                stringResource(R.string.settings_share_learning_language),
-                shareLanguage,
-                "settings-share-learning-language",
-            ) { value ->
-                val previous = shareLanguage
-                shareLanguage = value
-                shareError = false
-                shareScope.launch {
-                    val saved = writeMutex.withLock {
-                        withContext(Dispatchers.IO) {
-                            runCatching {
-                                PeerLearningContextStore.setGlobalSharingEnabled(vault, value)
-                            }
-                                .isSuccess
-                        }
-                    }
-                    if (saved) chat.bumpRevision()
-                    else {
-                        shareLanguage = previous
-                        shareError = true
-                    }
-                }
-            }
-            if (shareError)
-                Text(
-                    stringResource(R.string.settings_save_failed),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
-                )
-            Text(
-                stringResource(R.string.settings_share_learning_language_detail),
-                style = MaterialTheme.typography.bodySmall,
-                color = secondary,
-            )
-            if (Build.VERSION.SDK_INT >= VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API) {
-                val optInStore = remember(context) { VoiceCaptionOptInPrefs.shared(context) }
-                val voiceCaptionsEnabled by optInStore.enabled.collectAsState()
-                var showVoiceCaptionsWarning by rememberSaveable { mutableStateOf(false) }
-                SettingsSwitch(
-                    stringResource(R.string.settings_voice_captions),
-                    voiceCaptionsEnabled,
-                    "settings-voice-captions",
-                ) { enabled ->
-                    if (enabled) {
-                        showVoiceCaptionsWarning = true
-                    } else {
-                        optInStore.setEnabled(false)
-                    }
-                }
-                Text(
-                    stringResource(R.string.settings_voice_captions_detail),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = secondary,
-                )
-                if (showVoiceCaptionsWarning) {
-                    VoiceCaptionsOptInDialog(
-                        onConfirm = {
-                            optInStore.setEnabled(true)
-                            showVoiceCaptionsWarning = false
-                        },
-                        onDismiss = { showVoiceCaptionsWarning = false },
-                    )
-                }
-            }
-        }
-    }
+    chat?.streakVault?.let { vault -> PrivacySettingsSection(chat, vault) }
     chat?.streakVault?.let { vault ->
         SettingsGroup(stringResource(R.string.message_auto_links)) {
             val autoLinksScope = rememberCoroutineScope()

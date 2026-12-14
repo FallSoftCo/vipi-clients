@@ -18,6 +18,7 @@ enum MessageRequests {
         let attachments: [AttachmentManifest]
         let removedMessages: Int
         let removedMessageIDs: Set<UUID>
+        var cancelledReminderIDs: [String] = []
     }
 
     private struct ThreadSummaryProbe: Decodable {
@@ -274,6 +275,7 @@ enum MessageRequests {
         for attachmentID in deletedAttachmentIDs {
             try vault.remove("photo-vision", attachmentID)
             try vault.remove("voice-transcript", attachmentID)
+            try vault.remove("voice-resume", attachmentID)
         }
         try SpacedExposureStore.wipeInTransaction(
             vault, attachmentIDs: deletedAttachmentIDs, messageIDs: removedIDs)
@@ -284,6 +286,7 @@ enum MessageRequests {
                 attachments.append(manifest)
                 if (1...512).contains(manifest.id.utf16.count) && !manifest.id.contains("\0") {
                     try vault.remove("voice-transcript", manifest.id)
+                    try vault.remove("voice-resume", manifest.id)
                 }
             }
             try vault.remove("voice-compose", peerKey)
@@ -302,6 +305,8 @@ enum MessageRequests {
         try vault.remove("sealed-sender-name", peerKey)
         try vault.remove("conversation-language", directStorageKey)
         try PeerLearningStore.wipeDirectInTransaction(vault, peer: peer)
+        try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
+        let cancelledReminders = try SavedMessageStore.purgeDirectInTransaction(vault, peer: peer)
         try ChatMediaDrawerStore.purgeDirectInTransaction(vault, peer: peer)
         let streakKey = "direct/" + peerKey
         try vault.remove("streak-cursor", streakKey)
@@ -322,7 +327,8 @@ enum MessageRequests {
         }
 
         return DeletedConversation(
-            attachments: attachments, removedMessages: removedIDs.count, removedMessageIDs: removedUUIDs)
+            attachments: attachments, removedMessages: removedIDs.count, removedMessageIDs: removedUUIDs,
+            cancelledReminderIDs: cancelledReminders)
     }
 
     private static func purgeTranslationCachesInTransaction(
@@ -449,6 +455,9 @@ extension ChatSession {
         let deleted =
             try core?.journal.deleteConversation(peer: peer, removeContact: !keepContact)
             ?? MessageRequests.deleteConversation(vault, peer: peer, removeContact: !keepContact)
+        if !deleted.cancelledReminderIDs.isEmpty {
+            MessageReminderScheduler.cancel(identifiers: deleted.cancelledReminderIDs)
+        }
         if let repository = try? AttachmentRepository(account: vault.account) {
             for manifest in deleted.attachments {
                 repository.discardCached(manifest)

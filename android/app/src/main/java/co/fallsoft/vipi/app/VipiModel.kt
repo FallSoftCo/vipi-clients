@@ -262,8 +262,11 @@ internal constructor(
         internal set
 
     internal var notificationPeer: UUID? = null
+    internal var notificationGroup: UUID? = null
+    internal var notificationMessageId: UUID? = null
     internal var notificationRequested = false
     internal var notificationAccount: String? = null
+    internal var pendingJumpMessageId by mutableStateOf<UUID?>(null)
     private var pushRegisteredDevice: Pair<String, UUID>? = null
 
     internal suspend fun activateChats() {
@@ -346,6 +349,13 @@ internal constructor(
 
     internal fun openNotification(peer: String?, account: String? = null) =
         queueNotificationNavigation(peer, account)
+
+    internal fun openReminderNotification(
+        conversationType: String?,
+        targetId: String?,
+        messageId: String?,
+        account: String?,
+    ) = queueReminderNotificationNavigation(conversationType, targetId, messageId, account)
 
     internal fun ensurePushRegistered() {
         if (deletion.active) return

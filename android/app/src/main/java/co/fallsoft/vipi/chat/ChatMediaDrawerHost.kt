@@ -1,0 +1,284 @@
+package co.fallsoft.vipi.chat
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.remember
+import androidx.compose.ui.res.stringResource
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.ImmersionMode
+import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
+import co.fallsoft.vipi.media.AttachmentRepository
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+
+/** Combined modal/overlay host for 1:1 conversations (reaction bar, drawers, search, dialogs). */
+@Composable
+internal fun DirectConversationOverlaysHost(
+    chat: ChatSession,
+    peer: UUID,
+    conversation: ConversationRef.Direct,
+    messages: List<ChatItem>,
+    source: String,
+    target: String,
+    blocked: Boolean,
+    drawerAllowed: Boolean,
+    showLanguageBridge: Boolean,
+    dialogs: FriendConversationDialogState,
+    requestDialogs: MessageRequestDialogState,
+    qolActions: DirectQolActions,
+    gestures: FullMessageGestures,
+    photoRepository: AttachmentRepository?,
+    translation: ConversationTranslation?,
+    switcher: PracticeLanguageSwitcher,
+    onConversationLanguage: ((String) -> Unit)?,
+    author: (UUID) -> String,
+    onDismissLanguageBridge: () -> Unit,
+    onDismissGesturesGuide: () -> Unit,
+    onErrorChange: (String?) -> Unit,
+    onRefresh: () -> Unit,
+    onConversationRemoved: () -> Unit,
+    scope: CoroutineScope,
+) {
+    val qol = qolActions.qol
+    MessageReactionOverlayHost(gestures)
+    DirectConversationDrawerOverlays(
+        chat = chat,
+        peer = peer,
+        conversation = conversation,
+        messages = messages,
+        source = source,
+        target = target,
+        blocked = blocked,
+        drawerAllowed = drawerAllowed,
+        showLanguageBridge = showLanguageBridge,
+        showMediaDrawer = dialogs.showMediaDrawer,
+        showSearchSheet = qol.showSearchSheet,
+        photoRepository = photoRepository,
+        translation = translation,
+        switcher = switcher,
+        onConversationLanguage = onConversationLanguage,
+        author = author,
+        onDismissLanguageBridge = onDismissLanguageBridge,
+        onOpenMediaDrawer = { dialogs.showMediaDrawer = true },
+        onDismissMediaDrawer = { dialogs.showMediaDrawer = false },
+        onDismissSearchSheet = { qol.showSearchSheet = false },
+        onJumpToQuote = { qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY) },
+        onJumpFromDrawer = { qolActions.jumpTo(it, JumpBackSource.MEDIA_DRAWER) },
+        onJumpFromSearch = { qolActions.jumpTo(it, JumpBackSource.SEARCH) },
+    )
+    FriendConversationDialogs(
+        chat = chat,
+        peer = peer,
+        messages = messages,
+        blocked = blocked,
+        dialogs = dialogs,
+        onDismissGesturesGuide = onDismissGesturesGuide,
+        onErrorChange = onErrorChange,
+        onRefresh = onRefresh,
+        requestDialogs = requestDialogs,
+        onConversationRemoved = onConversationRemoved,
+        remindTarget = qol.remindTarget,
+        onDismissRemind = { qol.remindTarget = null },
+        scope = scope,
+    )
+}
+
+/**
+ * Hosts the Language Bridge sheet, Smart Media & Link Drawer (including Saved bookmarks), and
+ * offline in-chat Search sheet for 1:1 conversations.
+ */
+@Composable
+internal fun DirectConversationDrawerOverlays(
+    chat: ChatSession,
+    peer: UUID,
+    conversation: ConversationRef.Direct,
+    messages: List<ChatItem>,
+    source: String,
+    target: String,
+    blocked: Boolean,
+    drawerAllowed: Boolean,
+    showLanguageBridge: Boolean,
+    showMediaDrawer: Boolean,
+    showSearchSheet: Boolean = false,
+    photoRepository: AttachmentRepository?,
+    translation: ConversationTranslation?,
+    switcher: PracticeLanguageSwitcher,
+    onConversationLanguage: ((String) -> Unit)?,
+    author: (UUID) -> String,
+    onDismissLanguageBridge: () -> Unit,
+    onOpenMediaDrawer: () -> Unit,
+    onDismissMediaDrawer: () -> Unit,
+    onDismissSearchSheet: () -> Unit = {},
+    onJumpToQuote: (ChatItem) -> Unit,
+    onJumpFromDrawer: (ChatItem) -> Unit = onJumpToQuote,
+    onJumpFromSearch: (ChatItem) -> Unit = onJumpToQuote,
+) {
+    if (showLanguageBridge && drawerAllowed && !blocked) {
+        val peerName = chat.name(peer)
+        val peerLearningContext = remember(chat.revision, peer) { chat.peerLearningContext(peer) }
+        val peerLocalTime =
+            rememberPeerLocalTimeStatus(
+                chat = chat,
+                peer = peer,
+                peerName = peerName,
+                enabled = true,
+            )
+        val globalSharing = remember(chat.revision) { chat.isGlobalLanguageSharingEnabled() }
+        val chatSharing =
+            remember(chat.revision, conversation) {
+                chat.isChatLanguageSharingEnabled(conversation)
+            }
+        val mediaCounts =
+            remember(chat.revision, peer) {
+                chat.streakVault?.let {
+                    runCatching { ChatMediaDrawerStore.readCounts(it, conversation) }.getOrNull()
+                }
+            }
+        LanguageBridgeSheet(
+            peerName = peerName,
+            youKnown = source,
+            youPractice = target,
+            youMode = translation?.mode ?: ImmersionMode.NEW_WORD,
+            peerContext = peerLearningContext,
+            peerLocalTime = peerLocalTime,
+            globalSharingEnabled = globalSharing,
+            chatSharingEnabled = chatSharing,
+            onToggleChatSharing = { chat.setChatLanguageSharingEnabled(conversation, it) },
+            onMatchPeerLanguage = { selected ->
+                val apply =
+                    onConversationLanguage ?: { chat.setConversationLanguage(conversation, it) }
+                switcher.switchLanguage(selected, messages.map { it.text }) { apply(selected) }
+            },
+            mediaCounts = mediaCounts,
+            onOpenMediaDrawer = onOpenMediaDrawer,
+            onDismiss = onDismissLanguageBridge,
+        )
+    }
+    if (showMediaDrawer && drawerAllowed) {
+        DirectChatMediaDrawer(
+            chat = chat,
+            peer = peer,
+            photoRepository = photoRepository,
+            translation = translation,
+            author = author,
+            onJumpToMessage = { msgId ->
+                chat.sessionHistory?.find(peer, msgId)?.let(onJumpFromDrawer)
+            },
+            onDismiss = onDismissMediaDrawer,
+        )
+    }
+    if (showSearchSheet && drawerAllowed) {
+        ConversationSearchSheet(
+            author = author,
+            search = { query ->
+                val allLoaded = buildList {
+                    addAll(messages)
+                    val history = chat.sessionHistory
+                    if (history != null && messages.size < 200) {
+                        var cursor = messages.firstOrNull()?.cursor
+                        val seen = messages.mapTo(HashSet()) { it.id }
+                        var pages = 0
+                        while (cursor != null && pages < 4) {
+                            val older = history.messages(peer, before = cursor, limit = 50)
+                            if (older.isEmpty()) break
+                            for (item in older) if (seen.add(item.id)) add(item)
+                            cursor = older.last().cursor
+                            if (older.size < 50) break
+                            pages++
+                        }
+                    }
+                }
+                    .sortedBy { it.cursor }
+                ConversationSearch.searchDirectMessages(
+                    vault = chat.streakVault,
+                    query = query,
+                    messages = allLoaded,
+                    selfAccountId = chat.profile?.id,
+                    peer = peer,
+                    liveTranslation = { id, text -> translation?.state(id, text)?.value },
+                )
+            },
+            onSelectHit = { msgId ->
+                chat.sessionHistory?.find(peer, msgId)?.let(onJumpFromSearch)
+            },
+            onDismiss = onDismissSearchSheet,
+        )
+    }
+}
+
+@Composable
+internal fun DirectChatMediaDrawer(
+    chat: ChatSession,
+    peer: UUID,
+    photoRepository: AttachmentRepository?,
+    translation: ConversationTranslation?,
+    author: (UUID) -> String,
+    onJumpToMessage: (UUID) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val vault = chat.streakVault ?: return
+    val ref = remember(peer) { ConversationRef.Direct(peer) }
+    val canFetchPhoto =
+        chat.ready &&
+            peer !in chat.blockedPeers &&
+            !chat.needsReauthentication &&
+            peer !in chat.peersNeedingRecovery
+    ChatMediaDrawerSheet(
+        vault = vault,
+        ref = ref,
+        title = stringResource(R.string.drawer_title_direct),
+        isGroup = false,
+        blockedSenders = emptySet(),
+        photoRepository = photoRepository,
+        translation = translation,
+        author = author,
+        openPhoto =
+            photoRepository?.let { repo ->
+                { manifest ->
+                    repo.localPhotoPreview(manifest)
+                        ?: if (canFetchPhoto) chat.viewPhoto(peer, manifest, repo)
+                        else error("Photo unavailable")
+                }
+            },
+        onJumpToMessage = { msgId ->
+            onDismiss()
+            onJumpToMessage(msgId)
+        },
+        onSavedChanged = { chat.bumpRevision() },
+        onDismiss = onDismiss,
+    )
+}
+
+@Composable
+internal fun GroupChatMediaDrawer(
+    vault: VaultStore,
+    groupID: UUID,
+    blockedPeers: Set<UUID>,
+    translation: ConversationTranslation?,
+    author: (UUID) -> String,
+    onJumpToMessage: (UUID) -> Unit,
+    onSavedChanged: () -> Unit = {},
+    onDismiss: () -> Unit,
+) {
+    val ref = remember(groupID) { ConversationRef.Group(groupID) }
+    ChatMediaDrawerSheet(
+        vault = vault,
+        ref = ref,
+        title = stringResource(R.string.drawer_title_group),
+        isGroup = true,
+        blockedSenders = blockedPeers,
+        photoRepository = null,
+        translation = translation,
+        author = author,
+        openPhoto = null,
+        onJumpToMessage = { msgId ->
+            onDismiss()
+            onJumpToMessage(msgId)
+        },
+        onSavedChanged = onSavedChanged,
+        onDismiss = onDismiss,
+    )
+}

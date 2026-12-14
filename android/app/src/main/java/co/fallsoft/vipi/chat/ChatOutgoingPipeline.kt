@@ -194,6 +194,7 @@ internal fun ChatSession.enqueueOutgoingMessage(
     consumeVoiceDraft: Boolean = false,
     features: ChatFeatures = ChatFeatures.EMPTY,
     preparedTranslation: FullMessageTranslation? = null,
+    silent: Boolean = false,
 ): UUID {
     ensureSessionOpen()
     val activeCore = sessionCore
@@ -212,6 +213,7 @@ internal fun ChatSession.enqueueOutgoingMessage(
         attachments = attachments,
         consumeVoiceDraft = consumeVoiceDraft,
         features = features,
+        silent = silent,
     )
     onCommitted()
     if (features.reaction == null) {

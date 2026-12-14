@@ -13,7 +13,10 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Bookmark
+import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MoreHoriz
 import androidx.compose.material.icons.outlined.Report
@@ -97,6 +100,9 @@ internal fun GroupMessageOptionsMenu(
     onReportMessage: () -> Unit,
     onReportPerson: () -> Unit,
     onBlock: () -> Unit,
+    saved: Boolean = false,
+    onToggleSave: (() -> Unit)? = null,
+    onRemindMe: (() -> Unit)? = null,
 ) {
     var expanded by remember(messageID) { mutableStateOf(false) }
     Box {
@@ -113,6 +119,38 @@ internal fun GroupMessageOptionsMenu(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (onToggleSave != null) {
+                DropdownMenuItem(
+                    text = {
+                        Text(
+                            stringResource(
+                                if (saved) R.string.message_unsave_action
+                                else R.string.message_save_action
+                            )
+                        )
+                    },
+                    leadingIcon = {
+                        Icon(
+                            if (saved) Icons.Filled.Bookmark else Icons.Outlined.BookmarkBorder,
+                            contentDescription = null,
+                        )
+                    },
+                    onClick = {
+                        expanded = false
+                        onToggleSave()
+                    },
+                )
+            }
+            if (onRemindMe != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.message_remind_me_action)) },
+                    leadingIcon = { Icon(Icons.Outlined.Alarm, contentDescription = null) },
+                    onClick = {
+                        expanded = false
+                        onRemindMe()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.group_report_message_action)) },
                 leadingIcon = { Icon(Icons.Outlined.Flag, contentDescription = null) },

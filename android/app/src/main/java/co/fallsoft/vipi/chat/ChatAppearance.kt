@@ -259,13 +259,15 @@ internal fun BubbleFooterColumn(
 
 /** A check is never a read assertion. Only the explicit remote 'read' state gets read tint. */
 @Composable
-internal fun ChatMessageMetadata(item: ChatItem, locale: Locale) {
+internal fun ChatMessageMetadata(item: ChatItem, locale: Locale, saved: Boolean = false) {
     ChatMessageMetadata(
         item.state,
         item.createdAt,
         item.outgoing,
         locale,
         "message-meta-${item.id}",
+        silent = item.silent,
+        saved = saved,
     )
 }
 
@@ -276,6 +278,8 @@ internal fun ChatMessageMetadata(
     outgoing: Boolean,
     locale: Locale,
     identifier: String,
+    silent: Boolean = false,
+    saved: Boolean = false,
 ) {
     val status = deliveryLabel(state, outgoing)
     val time = DateFormat.getTimeInstance(DateFormat.SHORT, locale).format(Date(createdAt))
@@ -296,6 +300,24 @@ internal fun ChatMessageMetadata(
         ) {
             Text(status, fontSize = 12.sp, lineHeight = 16.sp, color = ink)
             Spacer(Modifier.width(8.dp))
+        }
+        if (saved) {
+            Icon(
+                Icons.Outlined.Bookmark,
+                contentDescription = null,
+                modifier = Modifier.size(13.dp),
+                tint = palette.action,
+            )
+            Spacer(Modifier.width(4.dp))
+        }
+        if (silent) {
+            Icon(
+                Icons.Outlined.NotificationsOff,
+                contentDescription = null,
+                modifier = Modifier.size(13.dp).testTag("$identifier-silent"),
+                tint = ink,
+            )
+            Spacer(Modifier.width(4.dp))
         }
         Text(time, fontSize = 12.sp, lineHeight = 16.sp, color = ink)
         if (outgoing) {

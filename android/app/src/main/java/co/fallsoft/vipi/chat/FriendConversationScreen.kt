@@ -74,6 +74,8 @@ internal fun FriendConversationScreen(
     notificationEducation: ReplyNotificationEducation? = null,
     onNotificationPermission: () -> Unit = {},
     downloadsEnabled: Boolean = true,
+    pendingJumpMessageId: UUID? = null,
+    onConsumeJumpMessage: () -> Unit = {},
     back: () -> Unit,
 ) {
     var messages by remember(peer) { mutableStateOf<List<ChatItem>>(emptyList()) }
@@ -85,6 +87,7 @@ internal fun FriendConversationScreen(
     var loaded by remember(peer) { mutableStateOf(false) }
     var userRefreshing by remember(peer) { mutableStateOf(false) }
     val dialogs = remember(peer) { FriendConversationDialogState() }
+    val qol = remember(peer) { DirectConversationQolState() }
     var followingLatest by rememberSaveable(peer) { mutableStateOf(true) }
     var positioningLatest by remember(peer) { mutableStateOf(false) }
     var newMessagesBelow by remember(peer) { mutableIntStateOf(0) }
@@ -228,6 +231,13 @@ internal fun FriendConversationScreen(
                 text = chat.compose(peer)
                 earlierAvailable = current.size == 50
                 loaded = true
+                qol.captureUnreadIfNeeded(
+                    messages,
+                    chat.threads.firstOrNull { it.peer == peer }?.unread ?: 0,
+                    chat.profile?.id,
+                    isMessageRequest,
+                    blocked,
+                )
             }
             if (followingLatest) chat.markRead(peer)
         } catch (_: Exception) {
@@ -245,23 +255,33 @@ internal fun FriendConversationScreen(
             { earlierAvailable = it },
             { followingLatest = it },
             { error = it },
+            unreadDigest = qol.activeDigest,
         )
-    fun jumpToQuote(row: ChatItem) {
-        followingLatest = false
-        scope.launch {
-            jumpToQuotedTimelineMessage(
-                chat,
-                peer,
-                row,
-                list,
-                { messages },
-                { messages = it },
-                { earlierAvailable = it },
-                { highlight = it },
-                motionEnabled = motionEnabled,
-            )
-        }
-    }
+    val qolActions =
+        rememberDirectQolActions(
+            context,
+            chat,
+            peer,
+            conversation,
+            qol,
+            list,
+            loaded,
+            pendingJumpMessageId,
+            onConsumeJumpMessage,
+            followingLatest,
+            { followingLatest = it },
+            { messages },
+            { messages = it },
+            { earlierAvailable = it },
+            { highlight = it },
+            {
+                followingLatest = true
+                newMessagesBelow = 0
+                jumpRevision++
+            },
+            motionEnabled,
+            scope,
+        )
     DirectConversationOpenEffects(
         context = context,
         chat = chat,
@@ -298,7 +318,15 @@ internal fun FriendConversationScreen(
             chat.markRead(peer)
         }
     }
-    val overlayOpen = dialogs.overlayOpen || requestDialogs.anyOpen
+    val overlayOpen =
+        dialogs.overlayOpen ||
+            requestDialogs.anyOpen ||
+            qol.showSearchSheet ||
+            qol.remindTarget != null
+    val savedIds =
+        remember(chat.revision, peer) {
+            chat.streakVault?.let { SavedMessageStore.savedMessageIds(it, conversation) }.orEmpty()
+        }
     DirectConversationVisibleMessagesEffect(
         chat = chat,
         peer = peer,
@@ -364,6 +392,7 @@ internal fun FriendConversationScreen(
                 error = null
                 followingLatest = true
                 newMessagesBelow = 0
+                qol.jumpBackAnchor = null
                 jumpRevision++
                 refresh()
             }
@@ -382,14 +411,19 @@ internal fun FriendConversationScreen(
                         peer,
                         manifest,
                         draftActions.forSend(caption),
-                    ) {
-                        draftActions.clear()
-                        committed()
-                    }
+                        onCommitted = {
+                            draftActions.clear()
+                            committed()
+                        },
+                    )
                     recordDirectSendCommitted()
                     finishDirectSend()
                 }
             var voiceActive by remember(chat, peer) { mutableStateOf(false) }
+            fun menuOption(action: () -> Unit): () -> Unit = {
+                dialogs.options = false
+                action()
+            }
             Scaffold(
                 containerColor = MaterialTheme.colorScheme.background,
                 topBar = {
@@ -419,47 +453,41 @@ internal fun FriendConversationScreen(
                             dialogs.options = true
                         },
                         onDismissOptions = { dialogs.options = false },
-                        onCopyOriginal = {
-                            audio?.setAutoplayEnabled(false)
-                            // A hidden keyboard must not reopen when the modal returns focus to the
-                            // composer. Keep its text/selection; active typing restores normally.
-                            if (!dialogs.copyOriginImeVisible && dialogs.copyOriginComposerFocused)
-                                focusManager.clearFocus(force = true)
-                            dialogs.options = false
-                            dialogs.chooseCopy = true
-                        },
-                        onOpenGesturesGuide = {
-                            dialogs.options = false
-                            dialogs.showGesturesGuide = true
-                        },
-                        onOpenReport = {
-                            dialogs.options = false
-                            dialogs.chooseReport = true
-                        },
-                        onOpenSecurityNumber = {
-                            dialogs.options = false
-                            dialogs.showSecurityNumber = true
-                        },
-                        onOpenBlockConfirm = {
-                            dialogs.options = false
-                            if (isMessageRequest) requestDialogs.confirmBlockRequest = true
-                            else dialogs.confirmBlock = true
-                        },
-                        onOpenDeleteChat = {
-                            dialogs.options = false
-                            if (isMessageRequest) requestDialogs.confirmDeleteRequest = true
-                            else requestDialogs.confirmDeleteChat = true
-                        },
+                        onCopyOriginal =
+                            menuOption {
+                                audio?.setAutoplayEnabled(false)
+                                // A hidden keyboard must not reopen when the modal returns focus to
+                                // the
+                                // composer. Keep its text/selection; active typing restores
+                                // normally.
+                                if (
+                                    !dialogs.copyOriginImeVisible &&
+                                        dialogs.copyOriginComposerFocused
+                                )
+                                    focusManager.clearFocus(force = true)
+                                dialogs.chooseCopy = true
+                            },
+                        onOpenGesturesGuide = menuOption { dialogs.showGesturesGuide = true },
+                        onOpenReport = menuOption { dialogs.chooseReport = true },
+                        onOpenSecurityNumber = menuOption { dialogs.showSecurityNumber = true },
+                        onOpenBlockConfirm =
+                            menuOption {
+                                if (isMessageRequest) requestDialogs.confirmBlockRequest = true
+                                else dialogs.confirmBlock = true
+                            },
+                        onOpenDeleteChat =
+                            menuOption {
+                                if (isMessageRequest) requestDialogs.confirmDeleteRequest = true
+                                else requestDialogs.confirmDeleteChat = true
+                            },
                         onOpenLanguageBridge =
                             if (!isMessageRequest && !blocked) ({ showLanguageBridge = true })
                             else null,
                         onOpenMediaDrawer =
-                            if (drawerAllowed) {
-                                {
-                                    dialogs.options = false
-                                    dialogs.showMediaDrawer = true
-                                }
-                            } else null,
+                            if (drawerAllowed) menuOption { dialogs.showMediaDrawer = true }
+                            else null,
+                        onOpenSearch =
+                            if (drawerAllowed) menuOption { qol.showSearchSheet = true } else null,
                         onBack = back,
                     )
                 },
@@ -512,7 +540,7 @@ internal fun FriendConversationScreen(
                             }
                         },
                         sendMedia = sendMedia,
-                        onSendText = { prepared ->
+                        onSendText = { prepared, silent ->
                             if (!loaded) return@FriendConversationComposer
                             try {
                                 chat.sendWithFeatures(
@@ -520,6 +548,7 @@ internal fun FriendConversationScreen(
                                     peer,
                                     draftActions.forSend(text),
                                     preparedTranslation = prepared,
+                                    silent = silent,
                                 )
                                 draftActions.clear()
                                 text = ""
@@ -603,14 +632,20 @@ internal fun FriendConversationScreen(
                                     onJumpToLatest = {
                                         followingLatest = true
                                         newMessagesBelow = 0
+                                        qol.jumpBackAnchor = null
                                         jumpRevision++
                                     },
                                     onLoadEarlier = ::earlier,
                                     onReportMessage = dialogs::openReport,
-                                    onJumpToQuote = ::jumpToQuote,
+                                    onJumpToQuote = {
+                                        qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY)
+                                    },
                                     onError = { error = it },
                                     onOpenGesturesGuide = { dialogs.showGesturesGuide = true },
                                     onDismissGesturesGuide = { gesturesGuideDismissed = true },
+                                    qol = qol,
+                                    qolActions = qolActions,
+                                    savedMessageIds = savedIds,
                                 )
                             }
                         }
@@ -625,41 +660,32 @@ internal fun FriendConversationScreen(
                     }
                 }
             }
-            MessageReactionOverlayHost(gestures)
-            DirectConversationDrawerOverlays(
-                chat = chat,
-                peer = peer,
-                conversation = conversation,
-                messages = messages,
-                source = source,
-                target = target,
-                blocked = blocked,
-                drawerAllowed = drawerAllowed,
-                showLanguageBridge = showLanguageBridge,
-                showMediaDrawer = dialogs.showMediaDrawer,
-                photoRepository = photoRepository,
-                translation = translation,
-                switcher = switcher,
-                onConversationLanguage = onConversationLanguage,
-                author = ::author,
-                onDismissLanguageBridge = { showLanguageBridge = false },
-                onOpenMediaDrawer = { dialogs.showMediaDrawer = true },
-                onDismissMediaDrawer = { dialogs.showMediaDrawer = false },
-                onJumpToQuote = ::jumpToQuote,
+            DirectConversationOverlaysHost(
+                chat,
+                peer,
+                conversation,
+                messages,
+                source,
+                target,
+                blocked,
+                drawerAllowed,
+                showLanguageBridge,
+                dialogs,
+                requestDialogs,
+                qolActions,
+                gestures,
+                photoRepository,
+                translation,
+                switcher,
+                onConversationLanguage,
+                ::author,
+                { showLanguageBridge = false },
+                { gesturesGuideDismissed = true },
+                { error = it },
+                ::refresh,
+                back,
+                scope,
             )
         }
     }
-    FriendConversationDialogs(
-        chat = chat,
-        peer = peer,
-        messages = messages,
-        blocked = blocked,
-        dialogs = dialogs,
-        onDismissGesturesGuide = { gesturesGuideDismissed = true },
-        onErrorChange = { error = it },
-        onRefresh = ::refresh,
-        requestDialogs = requestDialogs,
-        onConversationRemoved = back,
-        scope = scope,
-    )
 }

@@ -65,6 +65,8 @@ internal fun GroupsNavigator(
     notificationPrompts: NotificationPromptCoordinator? = null,
     notificationPreviews: Boolean = true,
     onNotificationPermission: () -> Unit = {},
+    initialJumpMessageId: UUID? = null,
+    onConsumeInitialJumpMessage: () -> Unit = {},
 ) {
     var route by
         remember(session.account, entryGroup) {
@@ -78,6 +80,7 @@ internal fun GroupsNavigator(
         }
     var selected by remember(session.account, entryGroup) { mutableStateOf(entryGroup) }
     var pendingJumpMessageId by remember(session.account, selected) { mutableStateOf<UUID?>(null) }
+    val activeJumpMessageId = pendingJumpMessageId ?: initialJumpMessageId
     LaunchedEffect(route, selected) {
         if (route == "conversation") selected?.let(onVisitConversation)
     }
@@ -158,8 +161,11 @@ internal fun GroupsNavigator(
                                 notificationPrompts = notificationPrompts,
                                 notificationPreviews = notificationPreviews,
                                 onNotificationPermission = onNotificationPermission,
-                                pendingJumpMessageId = pendingJumpMessageId,
-                                onConsumeJumpMessage = { pendingJumpMessageId = null },
+                                pendingJumpMessageId = activeJumpMessageId,
+                                onConsumeJumpMessage = {
+                                    pendingJumpMessageId = null
+                                    onConsumeInitialJumpMessage()
+                                },
                             )
                         }
                     }

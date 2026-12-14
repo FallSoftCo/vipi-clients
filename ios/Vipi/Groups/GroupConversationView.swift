@@ -11,7 +11,7 @@ struct GroupConversationView: View {
     @Environment(AppState.self) var state
     @Environment(\.dismiss) private var dismiss
     @Environment(\.scenePhase) var scenePhase
-    @Environment(\.openURL) private var openURL
+    @Environment(\.openURL) var openURL
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.accessibilityReduceMotion) var reduceMotion
     @State var text = ""
@@ -34,29 +34,37 @@ struct GroupConversationView: View {
     @State private var gesturesGuideDismissed = false
     @State private var reactionCornerRetired = false
     @State private var translationHelp: TranslationPair?
-    @State private var followingLatest = true
-    @State private var scrolling = false
+    @State var followingLatest = true
+    @State var scrolling = false
     @State private var animateMessageInsertions = false
-    @State private var unseenIncoming = Set<UUID>()
-    @State private var scrollToLatestRevision = 0
+    @State var unseenIncoming = Set<UUID>()
+    @State var scrollToLatestRevision = 0
     @State private var sendFeedbackCount = 0
-    @State private var conversationActive = false
-    @State private var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
-    @State private var notificationTask: Task<Void, Never>?
+    @State var conversationActive = false
+    @State var notificationPrompt: NotificationPromptCoordinator.ConversationPrompt?
+    @State var notificationTask: Task<Void, Never>?
     @State private var foregroundResumeTask: Task<Void, Never>?
-    @State private var restoreNotificationFocus = false
+    @State var restoreNotificationFocus = false
     @State var reporting: HumanReportSelection?
     @State var blockingMember: GroupMemberBlockTarget?
     @State private var blockBusy = false
     @State private var dismissAfterBlock = false
     @State private var pendingDrawerJumpID: UUID?
-    @State private var activeDrawerJumpID: UUID?
+    @State var activeDrawerJumpID: UUID?
     @State private var drawerJumpTask: Task<Void, Never>?
+    @State var jumpBack = JumpBackStack()
+    @State var unreadDigest: UnreadDigest?
+    @State var didCaptureUnreadDigest = false
+    @State var savedMessageIDs: Set<UUID> = []
+    @State var showSearch = false
+    @State private var openSearchAfterInfoDismiss = false
+    @State var qolToast: QoLToastState?
+    @State var qolToastTask: Task<Void, Never>?
     var group: GroupSnapshot? { groups.snapshot(groupID) }
     var messages: [GroupMessage] {
         groups.messages(groupID).filter { !chat.blockedPeers.contains($0.sender) }
     }
-    private var isActiveMember: Bool { groups.isActive(groupID) && group?.role(for: groups.account) != nil }
+    var isActiveMember: Bool { groups.isActive(groupID) && group?.role(for: groups.account) != nil }
     private var hasReceivedMessages: Bool {
         isActiveMember && messages.contains { $0.delivery == .received && $0.sender != groups.account }
     }
@@ -101,6 +109,14 @@ struct GroupConversationView: View {
             ZStack(alignment: .top) {
                 conversationScroll
                 VStack(spacing: 6) {
+                    if let toast = qolToast {
+                        ConversationQoLToastBanner(
+                            message: toast.message,
+                            showOpenSettings: toast.showOpenSettings,
+                            onDismiss: { qolToast = nil }
+                        )
+                        .vipiBannerTransition()
+                    }
                     ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: composing)
                     ChatGesturesFloatingBanner(
                         reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
@@ -112,15 +128,20 @@ struct GroupConversationView: View {
                 }
             }
             .overlay {
-                ScrollToLatestOverlay(
-                    visible: !followingLatest && !messages.isEmpty,
-                    unreadCount: unseenIncoming.count
-                ) {
-                    followingLatest = true
-                    unseenIncoming.removeAll()
-                    groups.markRead(groupID, visible: visibleMessages.union(unseenIncoming))
-                    scrollToLatestRevision += 1
-                }
+                ConversationFloatingNavigationOverlay(
+                    showJumpToLatest: !followingLatest && !messages.isEmpty,
+                    unreadCount: unseenIncoming.count,
+                    jumpBackAnchor: jumpBack.current,
+                    onJumpToLatest: {
+                        jumpBack.dismiss()
+                        followingLatest = true
+                        unseenIncoming.removeAll()
+                        groups.markRead(groupID, visible: visibleMessages.union(unseenIncoming))
+                        scrollToLatestRevision += 1
+                    },
+                    onJumpBack: returnFromGroupJumpBack,
+                    onDismissJumpBack: { jumpBack.dismiss() }
+                )
             }
             VStack(spacing: 0) { conversationFooter }
                 .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
@@ -142,6 +163,14 @@ struct GroupConversationView: View {
             .immersionBrowserHost(
                 immersion: immersion, speech: speech, autoplay: autoplay, knownLanguage: state.knownLanguage,
                 targetLanguage: languageSelection.target, initialMode: state.immersionMode
+            )
+            .modifier(
+                GroupQoLHostModifier(
+                    groups: groups, groupID: groupID, chat: chat, memberDisplayName: authorName,
+                    showSearch: $showSearch, residentTranslations: residentGroupSearchTranslations,
+                    onSelectSearchResult: { jumpToGroupMessage($0.id, source: .search) },
+                    onReminderJump: { jumpToGroupMessage($0, source: .reminder, recordAnchor: false) },
+                    onRefreshSaved: reloadGroupSavedMessages)
             )
             .overlay {
                 WhatsAppMessageOverlayHost(
@@ -171,10 +200,12 @@ struct GroupConversationView: View {
                     if dismissAfterBlock {
                         dismissAfterBlock = false
                         dismiss()
+                    } else if openSearchAfterInfoDismiss {
+                        openSearchAfterInfoDismiss = false
+                        showSearch = true
                     } else if let target = pendingDrawerJumpID {
                         pendingDrawerJumpID = nil
-                        followingLatest = false
-                        activeDrawerJumpID = target
+                        jumpToGroupMessage(target, source: .mediaDrawer)
                     }
                 }
             ) {
@@ -187,6 +218,10 @@ struct GroupConversationView: View {
                             immersionMode: state.immersionMode,
                             onJumpToMessage: { messageID in
                                 pendingDrawerJumpID = messageID
+                                showInfo = false
+                            },
+                            onOpenSearch: {
+                                openSearchAfterInfoDismiss = true
                                 showInfo = false
                             }
                         ) {
@@ -248,6 +283,7 @@ struct GroupConversationView: View {
                 downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
                 gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(groups.store.vault)
                 reactionCornerRetired = ReactionCornerHintStore.isRetired(groups.store.vault)
+                captureGroupUnreadDigestIfNeeded()
             }
             .onChange(of: hasReceivedMessages, initial: true) { _, received in
                 if received { offerGroupNotifications(trigger: .receivedMessage) }
@@ -313,6 +349,8 @@ struct GroupConversationView: View {
             .onDisappear {
                 drawerJumpTask?.cancel()
                 drawerJumpTask = nil
+                qolToastTask?.cancel()
+                qolToastTask = nil
                 conversationActive = false
                 foregroundResumeTask?.cancel()
                 foregroundResumeTask = nil
@@ -368,11 +406,21 @@ struct GroupConversationView: View {
                             return allow && !hasReactions
                         }?.id
                     ForEach(messages) { message in
-                        let isActionTarget =
-                            selectedActions == message.id && message.delivery != .withheld
-                            && groups.isActive(groupID) && [.accepted, .received].contains(message.delivery)
-                            && supportsGroupReactions
+                        let isActionTarget = selectedActions == message.id && message.delivery != .withheld
                         VStack(alignment: .leading, spacing: 14) {
+                            if let digest = unreadDigest, digest.firstUnreadMessageID == message.id {
+                                UnreadDigestCard(
+                                    digest: digest,
+                                    onJump: { targetID, _ in
+                                        jumpToGroupMessage(targetID, source: .digest)
+                                    },
+                                    onDismiss: {
+                                        withVipiAnimation(VipiMotion.exitFast, reduceMotion: reduceMotion) {
+                                            unreadDigest = nil
+                                        }
+                                    }
+                                )
+                            }
                             if dayStarts.contains(message.id) {
                                 TimelineDayDivider(
                                     date: Date(timeIntervalSince1970: Double(message.createdAt) / 1000),
@@ -417,6 +465,7 @@ struct GroupConversationView: View {
                 if scrolling || nearBottom {
                     followingLatest = nearBottom
                     if nearBottom { unseenIncoming.removeAll() }
+                    jumpBack.clearIfReached(visibleMessageIDs: visibleMessages, nearBottom: nearBottom)
                 }
                 if abs(old.width - new.width) > 0.5, followingLatest, !scrolling, !messages.isEmpty {
                     Task { @MainActor in
@@ -551,6 +600,7 @@ struct GroupConversationView: View {
                         }
                         followingLatest = true
                         unseenIncoming.removeAll()
+                        jumpBack.dismiss()
                         offerGroupNotifications(trigger: .postSend)
                     }
                 }
@@ -598,57 +648,5 @@ struct GroupConversationView: View {
                 }
             }
         }
-    }
-    private func offerGroupNotifications(trigger: NotificationPromptCoordinator.ConversationTrigger) {
-        guard isActiveMember, notificationPrompt == nil else { return }
-        notificationTask?.cancel()
-        notificationTask = Task { @MainActor in
-            if trigger == .receivedMessage {
-                try? await Task.sleep(for: .milliseconds(550))
-                guard !Task.isCancelled, !scrolling else { return }
-            }
-            await PushNotifications.shared.refresh()
-            guard !Task.isCancelled, conversationActive,
-                autoplay.sceneActive && UIApplication.shared.applicationState == .active, isActiveMember
-            else { return }
-            if trigger == .receivedMessage, scrolling { return }
-            let notifications = PushNotifications.shared
-            guard NotificationPromptCoordinator.shared.canShowConversationPrompt(notifications: notifications)
-            else { return }
-            notificationPrompt = .init(targetName: group?.title ?? "", trigger: trigger, isGroup: true)
-        }
-    }
-    private func dismissGroupNotifications() {
-        notificationPrompt = nil
-        NotificationPromptCoordinator.shared.dismiss(.conversation)
-    }
-    private func enableGroupNotifications() {
-        let notifications = PushNotifications.shared
-        notificationPrompt = nil
-        NotificationPromptCoordinator.shared.recordConversationHandled()
-        if notifications.authorization == .denied {
-            openNotificationSettings(using: openURL)
-        } else {
-            restoreNotificationFocus = composing
-            notificationTask = Task { @MainActor in
-                await notifications.enable()
-                guard !Task.isCancelled, conversationActive else { return }
-                if autoplay.sceneActive && UIApplication.shared.applicationState == .active, restoreNotificationFocus {
-                    composing = true
-                    restoreNotificationFocus = false
-                }
-            }
-        }
-    }
-    private func toggleMode() {
-        autoplay.stop(speech: speech)
-        state.chatReading.cancelInteractions()
-        state.immersionMode = state.immersionMode.next
-    }
-    private func toggleAutoplay() {
-        state.chatReading.cancelPendingPlayback()
-        autoplay.toggle(
-            snapshot: messages.map { .init(id: $0.renderID, text: $0.text) },
-            immersion: immersion, speech: speech)
     }
 }

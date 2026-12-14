@@ -1,5 +1,6 @@
 import SwiftUI
 import UIKit
+import VipiCore
 
 struct FriendConversationView: View {
     @Environment(AppState.self) var state
@@ -43,6 +44,14 @@ struct FriendConversationView: View {
     @State var gesturesGuideDismissed = false
     @State var showLanguageBridge = false
     @State var showMediaDrawer = false
+    @State var showSearch = false
+    @State var jumpBack = JumpBackStack()
+    @State var unreadDigest: UnreadDigest?
+    @State var savedMessageIDs: Set<UUID> = []
+    @State var sendQuietlyArmed = false
+    @State var qolToast: QoLToastState?
+    @State var qolToastTask: Task<Void, Never>?
+    @State var voiceAutoAdvance = VoiceNoteAutoAdvanceCoordinator()
     @State var reactionCornerRetired = false
     @State var translationHelpPair: TranslationPair?
     @State var showMessageStatus = false
@@ -245,10 +254,13 @@ struct FriendConversationView: View {
             }
         }
         .overlay {
-            ScrollToLatestOverlay(
-                visible: !followingLatest && !messages.isEmpty,
+            ConversationFloatingNavigationOverlay(
+                showJumpToLatest: !followingLatest && !messages.isEmpty,
                 unreadCount: unseenIncoming.count,
-                onTap: jumpToLatestFromOverlay
+                jumpBackAnchor: jumpBack.current,
+                onJumpToLatest: jumpToLatestFromOverlay,
+                onJumpBack: returnFromJumpBack,
+                onDismissJumpBack: { jumpBack.dismiss() }
             )
         }
         .background {
@@ -439,6 +451,14 @@ struct FriendConversationView: View {
                     languageBridgeBuilder: { openDrawer in languageBridgeSheetContent(onOpenMediaDrawer: openDrawer) },
                     onJumpToMessage: jumpToDrawerMessage)
             )
+            .modifier(
+                DirectQoLHostModifier(
+                    chat: chat, peer: peer, loaded: loaded, isTrusted: canOpenMediaDrawer,
+                    showSearch: $showSearch, residentTranslations: residentSearchTranslations,
+                    onSelectSearchResult: { jumpToMessage(id: $0.id, timestampMs: $0.timestampMs, source: .search) },
+                    onReminderJump: { jumpToMessage(id: $0, timestampMs: $1, source: .reminder, recordAnchor: false) },
+                    onRefreshSaved: reloadSavedMessages)
+            )
             .immersionBrowserHost(
                 immersion: immersion, speech: speech, autoplay: autoplay, knownLanguage: state.knownLanguage,
                 targetLanguage: languageSelection.target, initialMode: state.immersionMode
@@ -523,6 +543,9 @@ struct FriendConversationView: View {
             .onDisappear {
                 quoteJump?.cancel()
                 quoteJump = nil
+                qolToastTask?.cancel()
+                qolToastTask = nil
+                voiceAutoAdvance.cancel()
                 foregroundResumeTask?.cancel()
                 foregroundResumeTask = nil
                 conversationActive = false

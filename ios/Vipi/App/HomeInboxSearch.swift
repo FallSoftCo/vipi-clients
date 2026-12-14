@@ -192,17 +192,16 @@ enum HomeInboxSearch {
                 (try? vault.transaction {
                     for item in page {
                         let idKey = item.id.uuidString
-                        var candidates = [item.text]
-                        if let title = item.features?.link_preview?.title, !title.isEmpty {
-                            candidates.append(title)
-                        }
-                        if let resident = residentByMessage[idKey.lowercased()] {
-                            candidates += resident
-                        }
-                        candidates += ConversationImmersion.cachedTranslationTextsInTransaction(vault, messageID: idKey)
-                        if candidates.contains(where: {
-                            BilingualSearchMatcher.matches(query: query, original: $0, translated: nil)
-                        }) {
+                        let resident = residentByMessage[idKey.lowercased()] ?? []
+                        if ConversationSearch.matchMessageInTransaction(
+                            vault,
+                            query: query,
+                            messageID: idKey,
+                            text: item.text,
+                            attachments: item.attachments,
+                            linkPreview: item.features?.link_preview,
+                            residentTranslations: resident
+                        ) != nil {
                             return true
                         }
                     }
@@ -228,17 +227,16 @@ enum HomeInboxSearch {
             (try? vault.transaction {
                 for message in recent where message.features?.reaction == nil && message.delivery != .withheld {
                     let renderID = message.renderID
-                    var candidates = [message.text]
-                    if let title = message.features?.link_preview?.title, !title.isEmpty {
-                        candidates.append(title)
-                    }
-                    if let resident = residentByMessage[renderID.lowercased()] {
-                        candidates += resident
-                    }
-                    candidates += ConversationImmersion.cachedTranslationTextsInTransaction(vault, messageID: renderID)
-                    if candidates.contains(where: {
-                        BilingualSearchMatcher.matches(query: query, original: $0, translated: nil)
-                    }) {
+                    let resident = residentByMessage[renderID.lowercased()] ?? []
+                    if ConversationSearch.matchMessageInTransaction(
+                        vault,
+                        query: query,
+                        messageID: renderID,
+                        text: message.text,
+                        attachments: [],
+                        linkPreview: message.features?.link_preview,
+                        residentTranslations: resident
+                    ) != nil {
                         return true
                     }
                 }

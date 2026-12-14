@@ -10,8 +10,10 @@ import VipiCore
 
     private(set) var counts = DrawerCategoryCounts()
     var selectedBucket: DrawerBucket? = nil
+    var showingSaved = false
     var searchQuery = ""
     private(set) var entries: [DrawerIndexEntry] = []
+    private(set) var savedMessages: [SavedMessageRecord] = []
     private(set) var searchResults: [DrawerIndexEntry] = []
     private(set) var hasMore = false
     private(set) var loadingPage = false
@@ -50,8 +52,30 @@ import VipiCore
         }
     }
 
+    var displayedSavedMessages: [SavedMessageRecord] {
+        guard isSearching else { return savedMessages }
+        return savedMessages.filter {
+            BilingualSearchMatcher.matches(query: searchQuery, original: $0.excerpt, translated: nil)
+        }
+    }
+
     var visibleBuckets: [DrawerBucket] {
         DrawerBucket.allCases.filter { counts[$0] > 0 || selectedBucket == $0 }
+    }
+
+    func reloadSaved() {
+        savedMessages = (try? SavedMessageStore.loadSaved(vault, ref: ref, blockedSenders: blockedSenders)) ?? []
+    }
+
+    func selectSaved() {
+        showingSaved = true
+        selectedBucket = nil
+        reloadSaved()
+    }
+
+    func unsave(_ record: SavedMessageRecord) {
+        try? SavedMessageStore.unsave(vault, ref: ref, messageID: record.messageID)
+        reloadSaved()
     }
 
     func start() {
@@ -59,6 +83,7 @@ import VipiCore
         if let initialCounts = try? ChatMediaDrawerStore.loadCounts(vault, ref: ref) {
             counts = initialCounts
         }
+        reloadSaved()
         reloadCurrentPage()
         loadedInitial = true
 
@@ -95,7 +120,8 @@ import VipiCore
     }
 
     func selectBucket(_ bucket: DrawerBucket?) {
-        guard selectedBucket != bucket else { return }
+        guard showingSaved || selectedBucket != bucket else { return }
+        showingSaved = false
         selectedBucket = bucket
         reloadCurrentPage()
         if isSearching {
@@ -361,13 +387,28 @@ struct ChatMediaDrawerView: View {
                         .padding(.top, 4)
                     }
 
-                    let items = model.displayedEntries
-                    if items.isEmpty {
-                        emptyState
-                    } else if model.selectedBucket == .photos && !isGroup {
-                        photoGrid(items)
+                    if model.showingSaved {
+                        DrawerSavedMessagesList(
+                            records: model.displayedSavedMessages,
+                            isSearching: model.isSearching,
+                            searchQuery: model.searchQuery,
+                            senderName: { senderName($0.drawerSenderProbe()) },
+                            onJump: { onJumpToMessage($0.messageID, $0.messageTimestampMs) },
+                            onUnsave: { record in
+                                withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                                    model.unsave(record)
+                                }
+                            }
+                        )
                     } else {
-                        entriesList(items)
+                        let items = model.displayedEntries
+                        if items.isEmpty {
+                            emptyState
+                        } else if model.selectedBucket == .photos && !isGroup {
+                            photoGrid(items)
+                        } else {
+                            entriesList(items)
+                        }
                     }
                 }
                 .padding(.horizontal, 16)
@@ -425,11 +466,23 @@ struct ChatMediaDrawerView: View {
                     title: String(localized: "All"),
                     symbol: nil,
                     count: model.counts.totalCount,
-                    selected: model.selectedBucket == nil,
+                    selected: !model.showingSaved && model.selectedBucket == nil,
                     id: "all"
                 ) {
                     withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                         model.selectBucket(nil)
+                    }
+                }
+
+                filterChip(
+                    title: String(localized: "Saved"),
+                    symbol: "bookmark.fill",
+                    count: model.savedMessages.count,
+                    selected: model.showingSaved,
+                    id: "saved"
+                ) {
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                        model.selectSaved()
                     }
                 }
 
@@ -438,7 +491,7 @@ struct ChatMediaDrawerView: View {
                         title: bucket.chipTitle,
                         symbol: bucket.symbolName,
                         count: model.counts[bucket],
-                        selected: model.selectedBucket == bucket,
+                        selected: !model.showingSaved && model.selectedBucket == bucket,
                         id: bucket.rawValue
                     ) {
                         withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {

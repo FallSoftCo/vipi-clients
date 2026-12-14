@@ -9,13 +9,19 @@ import VipiCore
 enum PhotoVisionCache {
     static let recordKind = "photo-vision"
 
+    static func loadInTransaction(attachmentID: String, vault: MessageVault) -> PhotoVisionMetadata? {
+        guard !attachmentID.isEmpty,
+            let bytes = try? vault.get(recordKind, attachmentID),
+            let decoded = try? JSONDecoder().decode(PhotoVisionMetadata.self, from: bytes),
+            decoded.schema == PhotoVisionMetadata.currentSchema
+        else { return nil }
+        return decoded
+    }
+
     static func load(attachmentID: String, vault: MessageVault) -> PhotoVisionMetadata? {
         guard !attachmentID.isEmpty else { return nil }
         return try? vault.transaction {
-            guard let bytes = try vault.get(recordKind, attachmentID) else { return nil }
-            let decoded = try JSONDecoder().decode(PhotoVisionMetadata.self, from: bytes)
-            guard decoded.schema == PhotoVisionMetadata.currentSchema else { return nil }
-            return decoded
+            loadInTransaction(attachmentID: attachmentID, vault: vault)
         }
     }
 

@@ -106,7 +106,10 @@ struct LocalMediaPlayer: View {
 struct MediaPlaybackButton: View {
     let manifest: AttachmentManifest
     let available: Bool
-    let load: () async throws -> URL
+    var vault: MessageVault? = nil
+    var autoAdvance: VoiceNoteAutoAdvanceCoordinator? = nil
+    var onVoiceFinished: ((Float) -> Void)? = nil
+    let load: @MainActor () async throws -> URL
     @State private var showing = false
     @State private var file: URL?
     @State private var failed = false
@@ -114,7 +117,14 @@ struct MediaPlaybackButton: View {
     @Environment(\.scenePhase) private var scenePhase
     var body: some View {
         if manifest.kind == .voice {
-            InlineVoiceNote(manifest: manifest, available: available, load: load)
+            InlineVoiceNote(
+                manifest: manifest,
+                available: available,
+                vault: vault,
+                autoAdvance: autoAdvance,
+                onFinished: onVoiceFinished,
+                load: load
+            )
         } else {
             videoButton
         }

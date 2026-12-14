@@ -8,6 +8,7 @@ struct SettingsView: View {
     @State private var showingPrivacy = false
     @State private var editingUsername = false
     @State private var sharePracticeLanguage = true
+    @State private var shareLocalTime = true
     var chat: ChatSession? = nil
     @Environment(AppState.self) private var state
     @Environment(AuthenticationManager.self) private var authentication
@@ -144,6 +145,11 @@ struct SettingsView: View {
                         isOn: $sharePracticeLanguage,
                         identifier: "settings-share-learning-language",
                         onChanged: { chat?.revision += 1 })
+                    ShareLocalTimeToggle(
+                        vault: vault,
+                        isOn: $shareLocalTime,
+                        identifier: "settings-share-local-time",
+                        onChanged: { chat?.revision += 1 })
                 }
                 if AppState.supportsOfflineVoiceCaptionsOS {
                     Toggle("On-device voice captions", isOn: $state.voiceNoteCaptionsEnabled)
@@ -214,6 +220,7 @@ struct SettingsView: View {
             }
             .task(id: "\(chat?.feedbackVault?.account.uuidString ?? "")-\(chat?.revision ?? 0)") {
                 sharePracticeLanguage = PeerLearningStore.isGlobalSharingEnabled(in: chat?.feedbackVault)
+                shareLocalTime = PeerTimezoneStore.isSharingEnabled(in: chat?.feedbackVault)
             }
             .toolbarBackground(VipiDesign.canvas, for: .navigationBar).toolbarBackground(.visible, for: .navigationBar)
             .navigationBarTitleDisplayMode(.inline)

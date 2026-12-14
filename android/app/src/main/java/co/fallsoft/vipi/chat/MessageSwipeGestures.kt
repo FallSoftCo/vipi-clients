@@ -54,6 +54,9 @@ internal data class MessageOverlayRequest(
     val reply: () -> Unit,
     val react: (String?) -> Unit,
     val openEmojiPicker: () -> Unit,
+    val saved: Boolean = false,
+    val onToggleSave: (() -> Unit)? = null,
+    val onRemindMe: (() -> Unit)? = null,
     val report: (() -> Unit)? = null,
     val dismiss: () -> Unit,
 )

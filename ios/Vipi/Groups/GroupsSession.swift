@@ -409,9 +409,12 @@ import Observation
             let accepted = try await api.leave(plan.group, request: plan.request, control: fanout)
             try controls.accepted(accepted, fanout: fanout)
             try controls.reconciled(fanout)
-            try store.vault.transaction {
+            let cancelledReminders = try store.vault.transaction {
                 try store.vault.remove("group-mutation", scope)
-                try GroupsStore.purgeDerivedIndexesInTransaction(store.vault, group: group.id)
+                return try GroupsStore.purgeDerivedIndexesInTransaction(store.vault, group: group.id)
+            }
+            if !cancelledReminders.isEmpty {
+                MessageReminderScheduler.cancel(identifiers: cancelledReminders)
             }
             groups.removeAll { $0.id == group.id }
             departedGroups.removeAll { $0.id == group.id }

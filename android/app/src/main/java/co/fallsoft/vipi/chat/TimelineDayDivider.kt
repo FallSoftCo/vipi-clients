@@ -48,6 +48,10 @@ internal sealed interface TimelineDayEntry<out T> {
         override val stableKey: String = "day-$day"
     }
 
+    data class UnreadDigestEntry(val digest: UnreadDigest) : TimelineDayEntry<Nothing> {
+        override val stableKey: String = "unread-digest-${digest.firstUnreadMessageId}"
+    }
+
     data class Message<T>(val item: T, val id: Any) : TimelineDayEntry<T> {
         override val stableKey: Any = id
     }
@@ -63,10 +67,13 @@ internal fun <T> buildTimelineEntries(
     timestampMs: (T) -> Long,
     id: (T) -> Any,
     zoneId: ZoneId = ZoneId.systemDefault(),
+    unreadDigest: UnreadDigest? = null,
 ): List<TimelineDayEntry<T>> {
     if (items.isEmpty()) return emptyList()
-    val entries = ArrayList<TimelineDayEntry<T>>(items.size + 4)
+    val entries = ArrayList<TimelineDayEntry<T>>(items.size + 5)
     var currentDay: LocalDate? = null
+    val digestTargetId = unreadDigest?.firstUnreadMessageId
+    var digestInserted = false
     for (item in items) {
         val created = timestampMs(item)
         val day = timelineDayKey(created, zoneId)
@@ -74,7 +81,12 @@ internal fun <T> buildTimelineEntries(
             entries.add(TimelineDayEntry.DayDivider(day, created))
             currentDay = day
         }
-        entries.add(TimelineDayEntry.Message(item, id(item)))
+        val itemId = id(item)
+        if (unreadDigest != null && !digestInserted && itemId.toString() == digestTargetId) {
+            entries.add(TimelineDayEntry.UnreadDigestEntry(unreadDigest))
+            digestInserted = true
+        }
+        entries.add(TimelineDayEntry.Message(item, itemId))
     }
     return entries
 }

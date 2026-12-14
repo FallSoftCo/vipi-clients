@@ -112,7 +112,22 @@ internal object LocalMessageSearch {
             val title = conversationTitles[convKey].orEmpty()
             val hits = items.any { msg ->
                 val live = liveTranslation?.invoke(ref, msg.id.toString(), msg.text)
-                val candidates = candidatesFor(msg.text, cached, title, live)
+                val attachmentSignals =
+                    if (msg.attachments.isNotEmpty())
+                        ConversationSearch.readAttachmentSignals(vault, msg.attachments)
+                    else ConversationSearch.AttachmentSignals()
+                val signals =
+                    ConversationSearch.collectSignals(
+                        text = msg.text,
+                        preview = msg.features.preview,
+                        cachedByOriginal = cached,
+                        liveTranslation = live,
+                        attachmentSignals = attachmentSignals,
+                    )
+                val candidates = buildList {
+                    if (title.isNotBlank()) add(title)
+                    addAll(signals.allCandidates())
+                }
                 BilingualSearchMatcher.matches(query, candidates)
             }
             if (hits) matched += convKey
@@ -124,7 +139,18 @@ internal object LocalMessageSearch {
             val title = conversationTitles[convKey].orEmpty()
             val hits = items.any { msg ->
                 val live = liveTranslation?.invoke(ref, msg.renderID, msg.text)
-                val candidates = candidatesFor(msg.text, cached, title, live)
+                val signals =
+                    ConversationSearch.collectSignals(
+                        text = msg.text,
+                        preview = msg.features.preview,
+                        cachedByOriginal = cached,
+                        liveTranslation = live,
+                        attachmentSignals = ConversationSearch.AttachmentSignals(),
+                    )
+                val candidates = buildList {
+                    if (title.isNotBlank()) add(title)
+                    addAll(signals.allCandidates())
+                }
                 BilingualSearchMatcher.matches(query, candidates)
             }
             if (hits) matched += convKey

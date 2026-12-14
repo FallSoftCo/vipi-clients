@@ -19,6 +19,7 @@ internal data class ChatItem(
     val cursor: String,
     val attachments: List<AttachmentManifest> = emptyList(),
     val features: ChatFeatures = ChatFeatures.EMPTY,
+    val silent: Boolean = false,
 )
 
 // Historical wire values inserted by either client when a voice recording had no caption.
@@ -119,6 +120,7 @@ internal class ConversationHistory(private val vault: MessageVault) {
                 cursor,
                 value.attachments,
                 value.features,
+                silent = value.silent,
             )
         }
         val value = StoredChat.parse(bytes)
@@ -133,6 +135,7 @@ internal class ConversationHistory(private val vault: MessageVault) {
             cursor,
             value.attachments,
             value.features,
+            silent = value.silent,
         )
     }
 

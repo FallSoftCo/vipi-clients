@@ -223,12 +223,14 @@ extension FriendConversationView {
                 messages = updated
             }
             if !loaded {
+                let initialUnreadCount = chat.threads.first(where: { $0.peer == peer })?.unread ?? 0
                 text = try chat.compose(peer)
                 actionDraft.restore(
                     MessageComposerContext.saved(
                         chat.feedbackVault, conversation: ConversationRef.direct(peer).storageKey))
                 earlierAvailable = current.count == 50
                 loaded = true
+                captureInitialUnreadDigestIfNeeded(initialUnreadCount: initialUnreadCount)
             }
             if followingLatest && scenePhase == .active { try chat.markRead(peer) }
             reportVisibleMessages()

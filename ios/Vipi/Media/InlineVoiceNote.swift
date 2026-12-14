@@ -65,8 +65,27 @@ import Observation
     private var file: URL?
     private var opening: Task<Void, Never>?
     private var ownsAudioSession = false
+    var onPositionSnapshot: ((Double, Double) -> Void)?
+    var onFinishedSuccessfully: ((Float) -> Void)?
     var elapsed: Double { player?.currentTime ?? savedPosition }
     var showsSpeedControl: Bool { state == .playing || state == .paused }
+
+    func seedSavedPosition(_ seconds: Double, duration expectedDuration: Double = 0) {
+        guard state == .idle, seconds.isFinite, seconds > 0 else { return }
+        if expectedDuration > 0, seconds >= expectedDuration - VoicePlaybackResumeStore.completionTailMarginSeconds {
+            return
+        }
+        objectWillChange.send()
+        savedPosition = seconds
+    }
+
+    func startAutoPlay(rate: Float = 1.0, load: @escaping @MainActor () async throws -> URL) {
+        guard state != .playing, state != .loading else { return }
+        if Self.speedOptions.contains(where: { abs($0 - rate) < 0.01 }) {
+            playbackRate = rate
+        }
+        toggle(load: load)
+    }
 
     static func speedLabel(for rate: Float) -> String {
         if abs(rate - 0.75) < 0.01 { return "0.75×" }
@@ -148,6 +167,9 @@ import Observation
         savedPosition = elapsed
         state = .paused
         releaseAudio()
+        if duration > 0 {
+            onPositionSnapshot?(savedPosition, duration)
+        }
     }
     private func releaseFile() {
         opening?.cancel()
@@ -167,7 +189,10 @@ import Observation
         releaseFile()
         if state == .loading { state = .idle }
     }
-    func clear() {
+    func clear(persistPosition: Bool = true) {
+        if persistPosition, (state == .playing || state == .paused), duration > 0 {
+            onPositionSnapshot?(elapsed, duration)
+        }
         releaseFile()
         savedPosition = 0
         duration = 0
@@ -181,8 +206,12 @@ import Observation
     func audioPlayerDidFinishPlaying(_ player: AVAudioPlayer, successfully flag: Bool) {
         guard player === self.player else { return }
         savedPosition = flag ? player.duration : player.currentTime
+        let completedRate = playbackRate
         releaseFile()
         state = flag ? .finished : .failed
+        if flag {
+            onFinishedSuccessfully?(completedRate)
+        }
     }
     func audioPlayerDecodeErrorDidOccur(_ player: AVAudioPlayer, error: Error?) {
         if player === self.player { fail() }
@@ -192,6 +221,9 @@ import Observation
 struct InlineVoiceNote: View {
     let manifest: AttachmentManifest
     let available: Bool
+    var vault: MessageVault? = nil
+    var autoAdvance: VoiceNoteAutoAdvanceCoordinator? = nil
+    var onFinished: ((Float) -> Void)? = nil
     let load: @MainActor () async throws -> URL
     @StateObject private var playback = VoiceNotePlayer()
     @Environment(\.scenePhase) private var scenePhase
@@ -240,7 +272,36 @@ struct InlineVoiceNote: View {
         .padding(.horizontal, 12)
         .padding(.top, 6)
         .frame(maxWidth: 225, alignment: .leading)
-        .onAppear { appeared = true }
+        .onAppear {
+            appeared = true
+            let attachmentID = manifest.id
+            let vaultRef = vault
+            playback.onPositionSnapshot = { pos, total in
+                VoicePlaybackResumeStore.save(
+                    attachmentID: attachmentID,
+                    positionSeconds: pos,
+                    durationSeconds: total,
+                    vault: vaultRef
+                )
+            }
+            playback.onFinishedSuccessfully = { rate in
+                VoicePlaybackResumeStore.clear(attachmentID: attachmentID, vault: vaultRef)
+                onFinished?(rate)
+            }
+            if let resumed = VoicePlaybackResumeStore.load(attachmentID: attachmentID, vault: vaultRef) {
+                let expected = Double(manifest.durationMillis ?? 0) / 1000
+                playback.seedSavedPosition(resumed, duration: expected)
+            }
+            if available, scenePhase == .active, let rate = autoAdvance?.consumeIfMatching(attachmentID) {
+                playback.startAutoPlay(rate: rate, load: load)
+            }
+        }
+        .onChange(of: autoAdvance?.pendingAttachmentID) { _, next in
+            guard next == manifest.id, appeared, available, scenePhase == .active,
+                let rate = autoAdvance?.consumeIfMatching(manifest.id)
+            else { return }
+            playback.startAutoPlay(rate: rate, load: load)
+        }
         .onChange(of: playback.state) { _, next in
             switch next {
             case .playing:
@@ -261,7 +322,7 @@ struct InlineVoiceNote: View {
                 VoiceNotePlaybackMonitor.shared.detach(attachmentID: manifest.id)
             }
         }
-        .onChange(of: available) { _, allowed in if !allowed { playback.clear() } }
+        .onChange(of: available) { _, allowed in if !allowed { playback.clear(persistPosition: false) } }
         .onChange(of: scenePhase) { _, phase in if phase != .active { playback.yieldPlayback() } }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
             if note.userInfo?[AVAudioSessionInterruptionTypeKey] as? UInt

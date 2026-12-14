@@ -15,6 +15,24 @@ enum VoiceTranscriptCache {
         (try? MessageRequests.isTrusted(vault, peer: peer)) == true
     }
 
+    static func loadInTransaction(
+        attachmentID: String,
+        vault: MessageVault,
+        languageCode: String? = nil
+    ) -> VoiceTranscriptMetadata? {
+        guard !attachmentID.isEmpty,
+            let bytes = try? vault.get(recordKind, attachmentID),
+            let decoded = try? JSONDecoder().decode(VoiceTranscriptMetadata.self, from: bytes),
+            decoded.schema == VoiceTranscriptMetadata.currentSchema
+        else { return nil }
+        if let languageCode {
+            let requested = VoiceTranscriptCatalog.canonicalBaseCode(languageCode)
+            let stored = VoiceTranscriptCatalog.canonicalBaseCode(decoded.languageCode)
+            guard !requested.isEmpty, requested == stored else { return nil }
+        }
+        return decoded
+    }
+
     static func load(
         attachmentID: String,
         vault: MessageVault,
@@ -22,15 +40,7 @@ enum VoiceTranscriptCache {
     ) -> VoiceTranscriptMetadata? {
         guard !attachmentID.isEmpty else { return nil }
         return try? vault.transaction {
-            guard let bytes = try vault.get(recordKind, attachmentID) else { return nil }
-            let decoded = try JSONDecoder().decode(VoiceTranscriptMetadata.self, from: bytes)
-            guard decoded.schema == VoiceTranscriptMetadata.currentSchema else { return nil }
-            if let languageCode {
-                let requested = VoiceTranscriptCatalog.canonicalBaseCode(languageCode)
-                let stored = VoiceTranscriptCatalog.canonicalBaseCode(decoded.languageCode)
-                guard !requested.isEmpty, requested == stored else { return nil }
-            }
-            return decoded
+            loadInTransaction(attachmentID: attachmentID, vault: vault, languageCode: languageCode)
         }
     }
 

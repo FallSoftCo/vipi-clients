@@ -3,6 +3,7 @@ package co.fallsoft.vipi.groups
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.ConversationStreaks
+import co.fallsoft.vipi.chat.SavedMessageStore
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -344,11 +345,10 @@ internal class GroupsStore(val vault: MessageVault) {
         }
 
         fun purgeGroupDerivedIndexesInTransaction(vault: VaultStore, group: UUID) {
+            val ref = ConversationRef.Group(group)
             purgeGroupHistoryInTransaction(vault, group)
-            ChatMediaDrawerStore.purgeConversationInTransaction(
-                vault,
-                ConversationRef.Group(group),
-            )
+            SavedMessageStore.purgeConversationInTransaction(vault, ref)
+            ChatMediaDrawerStore.purgeConversationInTransaction(vault, ref)
         }
 
         fun purgeAllGroupHistoryInTransaction(vault: VaultStore) {

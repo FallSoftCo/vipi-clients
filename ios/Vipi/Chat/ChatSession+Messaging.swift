@@ -46,9 +46,11 @@ extension ChatSession {
     func saveCompose(_ text: String, peer: UUID) throws { try history?.saveComposeDraft(text, peer: peer) }
     /// Returns only after the user's text and timeline row have committed locally.
     @discardableResult func send(
-        _ text: String, peer: UUID, features: ChatFeatures? = nil, beforeCommit: ((UUID) -> Void)? = nil
+        _ text: String, peer: UUID, features: ChatFeatures? = nil, silent: Bool = false,
+        beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
-        try enqueue(text, peer: peer, attachments: [], features: features, beforeCommit: beforeCommit)
+        try enqueue(
+            text, peer: peer, attachments: [], features: features, silent: silent, beforeCommit: beforeCommit)
     }
     /// Commit authenticated manifests before the lifecycle outbox uploads or
     /// encrypts an envelope. A retry never prepares a new key or blob ID.
@@ -193,7 +195,7 @@ extension ChatSession {
     }
     func enqueue(
         _ text: String, peer: UUID, attachments: [AttachmentManifest], consumeVoice: String? = nil,
-        features: ChatFeatures? = nil, beforeCommit: ((UUID) -> Void)? = nil
+        features: ChatFeatures? = nil, silent: Bool = false, beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
         try ensureOpen()
         guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
@@ -206,7 +208,7 @@ extension ChatSession {
         try core.journal.saveDraft(
             id: id, recipient: peer, text: text, createdAt: now, now: now,
             consumeCompose: features?.reaction == nil && attachments.isEmpty, consumeVoice: consumeVoice,
-            attachments: attachments, features: features)
+            attachments: attachments, features: features, silent: silent)
         beforeCommit?(id)
         if features?.reaction == nil {
             acceptedPeers.insert(peer)

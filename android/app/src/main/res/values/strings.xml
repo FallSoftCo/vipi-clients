@@ -858,4 +858,69 @@
         <item quantity="one">%1$d item</item>
         <item quantity="other">%1$d items</item>
     </plurals>
+
+    <!-- Wave 6A-2: Everyday Messaging QoL Pack -->
+    <string name="jump_back_to_reading" formatted="false">Back to reading ↓</string>
+    <string name="jump_back_dismiss" formatted="false">Dismiss jump back</string>
+
+    <string name="settings_share_local_time" formatted="false">Share local time</string>
+    <string name="settings_share_local_time_detail" formatted="false">Encrypted end-to-end. Friends in other timezones see your local time so they know when to send quietly.</string>
+    <string name="peer_local_time_for_name">%1$s for %2$s</string>
+    <string name="peer_local_time_quiet_note" formatted="false">Quiet hours · long-press Send to deliver without notifying</string>
+    <string name="send_quietly_action" formatted="false">Send quietly</string>
+    <string name="send_quietly_subtitle" formatted="false">Delivers without notifying</string>
+    <string name="send_quietly_armed" formatted="false">Sending quietly</string>
+    <string name="send_quietly_cancel" formatted="false">Cancel quiet send</string>
+    <string name="message_sent_quietly_desc" formatted="false">Sent quietly</string>
+
+    <string name="message_save_action" formatted="false">Save</string>
+    <string name="message_unsave_action" formatted="false">Unsave</string>
+    <string name="message_remind_me_action" formatted="false">Remind me</string>
+    <string name="message_saved_toast" formatted="false">Saved for later</string>
+    <string name="message_unsaved_toast" formatted="false">Removed from Saved</string>
+    <string name="remind_me_title" formatted="false">Remind me</string>
+    <string name="remind_me_privacy_note" formatted="false">Scheduled privately on this device. No message text appears on your lock screen.</string>
+    <string name="remind_me_in_1h" formatted="false">In 1 hour</string>
+    <string name="remind_me_tonight" formatted="false">Tonight · 8:00 PM</string>
+    <string name="remind_me_tomorrow" formatted="false">Tomorrow · 9:00 AM</string>
+    <string name="remind_me_scheduled_toast">Reminder set for %1$s</string>
+    <string name="reminder_notification_title" formatted="false">Reminder from Vipi</string>
+    <string name="reminder_notification_body" formatted="false">Tap to return to chat</string>
+    <string name="drawer_chip_saved" formatted="false">Saved</string>
+    <string name="drawer_saved_empty_title" formatted="false">No saved messages yet</string>
+    <string name="drawer_saved_empty_detail" formatted="false">Hold the top corner of any message and tap Save to bookmark it privately on this device.</string>
+    <string name="drawer_saved_reminder_badge">Reminder · %1$s</string>
+
+    <string name="unread_digest_title" formatted="false">Catch me up</string>
+    <string name="unread_digest_divider_label">%1$d unread</string>
+    <string name="unread_digest_jump_first" formatted="false">Jump to first unread</string>
+    <string name="unread_digest_expand" formatted="false">Expand unread summary</string>
+    <string name="unread_digest_collapse" formatted="false">Collapse unread summary</string>
+    <string name="unread_digest_dismiss" formatted="false">Dismiss unread summary</string>
+    <plurals name="unread_digest_replies">
+        <item quantity="one">%1$d reply to you</item>
+        <item quantity="other">%1$d replies to you</item>
+    </plurals>
+    <plurals name="unread_digest_links">
+        <item quantity="one">%1$d shared link or place</item>
+        <item quantity="other">%1$d shared links &amp; places</item>
+    </plurals>
+    <plurals name="unread_digest_photos">
+        <item quantity="one">%1$d photo</item>
+        <item quantity="other">%1$d photos</item>
+    </plurals>
+    <plurals name="unread_digest_voice">
+        <item quantity="one">%1$d voice note</item>
+        <item quantity="other">%1$d voice notes</item>
+    </plurals>
+
+    <string name="conversation_search_action" formatted="false">Search in chat</string>
+    <string name="conversation_search_placeholder" formatted="false">Search messages, photos, links…</string>
+    <string name="conversation_search_no_matches" formatted="false">No matches in this chat</string>
+    <string name="conversation_search_close" formatted="false">Close search</string>
+    <string name="search_badge_translation" formatted="false">Translation</string>
+    <string name="search_badge_photo_label" formatted="false">Photo</string>
+    <string name="search_badge_photo_ocr" formatted="false">Photo text</string>
+    <string name="search_badge_link" formatted="false">Link</string>
+    <string name="search_badge_voice" formatted="false">Voice caption</string>
 </resources>

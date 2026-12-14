@@ -29,8 +29,11 @@ struct StoredChat: Codable {
     var includedAvatarRevision: Int64? = nil
     var includedLearningContextRevision: Int64? = nil
     var includedLearningContextFingerprint: String? = nil
+    var includedTimezoneHintRevision: Int64? = nil
+    var includedTimezoneHintFingerprint: String? = nil
     var attachments: [AttachmentManifest]? = nil
     var features: ChatFeatures? = nil
+    var silent: Bool? = nil
 }
 struct DraftChat: Codable, Equatable {
     let id: UUID
@@ -40,6 +43,7 @@ struct DraftChat: Codable, Equatable {
     var state = "queued"
     var attachments: [AttachmentManifest]? = nil
     var features: ChatFeatures? = nil
+    var silent: Bool? = nil
 }
 private struct EncodedProfileAvatar: Codable {
     let value: PrivateProfileAvatar?
@@ -55,10 +59,11 @@ private struct ChatPayload: Codable {
     let createdAt: Int64
     let text: String
     var attachments: [AttachmentManifest]? = nil
-    // Decode the optional profile field independently. A malformed auxiliary
+    // Decode optional auxiliary fields independently. A malformed auxiliary
     // field must never discard an otherwise valid authenticated chat message.
     var profile_avatar: EncodedProfileAvatar? = nil
     var learning_context: EncodedLearningContext? = nil
+    var timezone_hint: EncodedTimezoneHint? = nil
     var chat_features: WireChatFeatures? = nil
     var sender_device_id: String? = nil
     var sender_name: String? = nil
@@ -110,11 +115,13 @@ final class MessageJournal {
     }
     func saveDraft(
         id: UUID, recipient: UUID, text: String, createdAt: Int64, now: Int64, consumeCompose: Bool = false,
-        consumeVoice: String? = nil, attachments: [AttachmentManifest] = [], features requested: ChatFeatures? = nil
+        consumeVoice: String? = nil, attachments: [AttachmentManifest] = [], features requested: ChatFeatures? = nil,
+        silent: Bool = false
     ) throws {
         let features = try featuresToSend(
             id: id, recipient: recipient, date: createdAt, text: text, attachments: attachments, requested: requested)
         try MessageAttachments.validate(attachments)
+        let silentFlag: Bool? = silent ? true : nil
         try vault.transaction {
             guard validTime(createdAt, now), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                 text.utf8.count <= 32768
@@ -122,13 +129,14 @@ final class MessageJournal {
             if let bytes = try vault.get("outgoing", key(id)) {
                 let saved = try decoder.decode(StoredChat.self, from: bytes)
                 guard saved.text == text, saved.features == features, (saved.attachments ?? []) == attachments,
-                    saved.envelope.recipient == recipient, saved.envelope.createdAt == createdAt
+                    saved.envelope.recipient == recipient, saved.envelope.createdAt == createdAt,
+                    (saved.silent == true) == silent
                 else { throw Failure.conflict }
                 return
             }
             let draft = DraftChat(
                 id: id, recipient: recipient, text: text, createdAt: createdAt,
-                attachments: attachments.isEmpty ? nil : attachments, features: features)
+                attachments: attachments.isEmpty ? nil : attachments, features: features, silent: silentFlag)
             if let bytes = try vault.get("draft", key(id)), try decoder.decode(DraftChat.self, from: bytes) != draft {
                 throw Failure.conflict
             }
@@ -176,18 +184,20 @@ final class MessageJournal {
     func queue(
         id: UUID, recipient: UUID, text: String, createdAt: Int64, now: Int64, attachments: [AttachmentManifest] = [],
         features requested: ChatFeatures? = nil, senderDevice: UUID? = nil, senderName: String? = nil,
-        encrypt: (Data) throws -> (Int, Data)
+        silent: Bool = false, encrypt: (Data) throws -> (Int, Data)
     ) throws -> ChatEnvelope {
         let features = try featuresToSend(
             id: id, recipient: recipient, date: createdAt, text: text, attachments: attachments, requested: requested)
         try saveDraft(
             id: id, recipient: recipient, text: text, createdAt: createdAt, now: now, attachments: attachments,
-            features: features)
+            features: features, silent: silent)
+        let silentFlag: Bool? = silent ? true : nil
         return try vault.transaction {
             if let bytes = try vault.get("outgoing", key(id)) {
                 let saved = try decoder.decode(StoredChat.self, from: bytes)
                 guard saved.text == text, saved.features == features, (saved.attachments ?? []) == attachments,
-                    saved.envelope.recipient == recipient, saved.envelope.createdAt == createdAt
+                    saved.envelope.recipient == recipient, saved.envelope.createdAt == createdAt,
+                    (saved.silent == true) == silent
                 else { throw Failure.conflict }
                 guard ["queued", "accepted"].contains(saved.state), validTime(createdAt, now) else {
                     throw Failure.terminal
@@ -221,6 +231,22 @@ final class MessageJournal {
                     payload.learning_context = nil
                 }
             }
+            var includedTZRevision: Int64?
+            var includedTZFingerprint: String?
+            if features?.reaction == nil,
+                let tzHint = try PeerTimezoneStore.outboundHintIfNeededInTransaction(
+                    vault, peer: recipient, now: now)
+            {
+                payload.timezone_hint = EncodedTimezoneHint(tzHint)
+                let decorated = try encoder.encode(payload)
+                if decorated.count <= 58 * 1024 {
+                    clear = decorated
+                    includedTZRevision = tzHint.revision
+                    includedTZFingerprint = tzHint.fingerprint
+                } else {
+                    payload.timezone_hint = nil
+                }
+            }
             let lastAvatar = try target.flatMap {
                 try vault.get("sent-avatar", key(recipient) + "/" + String(decoding: $0, as: UTF8.self))
             }
@@ -251,7 +277,10 @@ final class MessageJournal {
                         envelope: envelope, text: text, state: "queued", includedAvatarRevision: included,
                         includedLearningContextRevision: includedLCRevision,
                         includedLearningContextFingerprint: includedLCFingerprint,
-                        attachments: attachments.isEmpty ? nil : attachments, features: features)))
+                        includedTimezoneHintRevision: includedTZRevision,
+                        includedTimezoneHintFingerprint: includedTZFingerprint,
+                        attachments: attachments.isEmpty ? nil : attachments, features: features,
+                        silent: silentFlag)))
             try vault.put("pending", key(id), Data([1]))
             try vault.remove("draft", key(id))
             if features?.reaction == nil {
@@ -306,6 +335,9 @@ final class MessageJournal {
         if let lc = payload.learning_context?.value {
             try PeerLearningStore.receiveInTransaction(
                 vault, ref: .direct(envelope.sender), peer: envelope.sender, context: lc)
+        }
+        if let tzHint = payload.timezone_hint?.value {
+            try PeerTimezoneStore.receiveInTransaction(vault, peer: envelope.sender, hint: tzHint)
         }
         if let name = payload.sender_name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             try vault.put("sealed-sender-name", key(envelope.sender), Data(name.utf8))
@@ -392,6 +424,7 @@ final class MessageJournal {
             }
             try vault.put("blocked", key(peer), Data([1]))
             try PeerLearningStore.wipeBlockedPeerInTransaction(vault, peer: peer)
+            try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
             for id in try vault.ids("draft") {
                 guard let bytes = try vault.get("draft", id) else { continue }
                 var draft = try decoder.decode(DraftChat.self, from: bytes)
@@ -456,6 +489,19 @@ final class MessageJournal {
                 peerDeviceKey: String(decoding: target, as: UTF8.self),
                 revision: lcRevision,
                 fingerprint: lcFingerprint
+            )
+        }
+        if ["accepted", "delivered"].contains(state),
+            let tzRevision = saved.includedTimezoneHintRevision,
+            let tzFingerprint = saved.includedTimezoneHintFingerprint,
+            let target = try vault.get("outgoing-route", key(id))
+        {
+            try PeerTimezoneStore.markSentReceiptInTransaction(
+                vault,
+                peer: saved.envelope.recipient,
+                peerDeviceKey: String(decoding: target, as: UTF8.self),
+                revision: tzRevision,
+                fingerprint: tzFingerprint
             )
         }
         if ["accepted", "delivered"].contains(state) {

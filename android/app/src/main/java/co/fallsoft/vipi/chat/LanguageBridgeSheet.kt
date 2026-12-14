@@ -51,6 +51,7 @@ internal fun LanguageBridgeSheet(
     youPractice: String,
     youMode: ImmersionMode,
     peerContext: LearningContextPayload?,
+    peerLocalTime: PeerLocalTimeStatus? = null,
     globalSharingEnabled: Boolean,
     chatSharingEnabled: Boolean,
     onToggleChatSharing: (Boolean) -> Unit,
@@ -233,6 +234,9 @@ internal fun LanguageBridgeSheet(
                         )
                     )
                 }
+            }
+            if (peerLocalTime != null) {
+                LanguageBridgeLocalTimeRow(status = peerLocalTime, peerName = peerName)
             }
             if (onOpenMediaDrawer != null) {
                 DrawerSummaryCardRow(

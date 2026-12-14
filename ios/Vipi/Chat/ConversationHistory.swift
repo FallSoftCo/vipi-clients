@@ -10,6 +10,7 @@ struct ChatItem: Identifiable {
     let cursor: String
     var attachments: [AttachmentManifest] = []
     var features: ChatFeatures? = nil
+    var silent: Bool = false
     // Older clients serialized a localized title as the body of an uncaptioned voice note.
     private static let voiceTitles: Set<String> = [
         "Voice message", "Mensaje de voz", "Message vocal", "Sprachnachricht", "Messaggio vocale",
@@ -107,13 +108,15 @@ final class ConversationHistory {
             let value = try JSONDecoder().decode(DraftChat.self, from: bytes)
             return ChatItem(
                 id: value.id, peer: value.recipient, text: value.text, createdAt: value.createdAt, outgoing: true,
-                state: value.state, cursor: cursor, attachments: value.attachments ?? [], features: value.features)
+                state: value.state, cursor: cursor, attachments: value.attachments ?? [], features: value.features,
+                silent: value.silent == true)
         }
         let value = try JSONDecoder().decode(StoredChat.self, from: bytes), outgoing = ref.kind == "outgoing"
         return ChatItem(
             id: value.envelope.id, peer: outgoing ? value.envelope.recipient : value.envelope.sender,
             text: value.text, createdAt: value.envelope.createdAt, outgoing: outgoing, state: value.state,
-            cursor: cursor, attachments: value.attachments ?? [], features: value.features)
+            cursor: cursor, attachments: value.attachments ?? [], features: value.features,
+            silent: value.silent == true)
     }
     func original(_ target: UUID, peer: UUID, author: UUID) throws -> ChatItem? {
         guard author == vault.account || author == peer else { return nil }

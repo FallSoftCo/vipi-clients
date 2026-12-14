@@ -107,6 +107,10 @@ extension FriendConversationView {
     var conversationOptions: some View {
         Menu {
             if canOpenMediaDrawer {
+                Button("Search in chat", systemImage: "magnifyingglass") {
+                    showSearch = true
+                }
+                .accessibilityIdentifier("conversation-search")
                 Button("Shared media & links", systemImage: "square.grid.2x2") {
                     showMediaDrawer = true
                 }
@@ -165,42 +169,7 @@ extension FriendConversationView {
     }
 
     func jumpToDrawerMessage(id: UUID, timestampMs: Int64) {
-        let targetCursor =
-            peer.uuidString.lowercased() + "/" + String(format: "%019lld", max(0, timestampMs)) + "/"
-            + id.uuidString.lowercased()
-        quoteJump?.cancel()
-        quoteJump = Task {
-            var pages: [ChatItem] = []
-            var head = messages.first?.cursor
-            while !messages.contains(where: { $0.id == id }), let cursor = head, targetCursor < cursor {
-                guard !Task.isCancelled else { return }
-                guard let page = try? chat.messages(peer, before: cursor), let oldest = page.first,
-                    oldest.cursor < cursor
-                else { break }
-                pages.append(contentsOf: page)
-                if page.contains(where: { $0.id == id }) { break }
-                head = oldest.cursor
-                await Task.yield()
-            }
-            guard !Task.isCancelled, conversationActive else { return }
-            if !pages.isEmpty {
-                let visible = Set(messages.map(\.id))
-                messages = (pages.filter { !visible.contains($0.id) } + messages).sorted { $0.cursor < $1.cursor }
-            }
-            guard messages.contains(where: { $0.id == id }) else { return }
-            followingLatest = false
-            highlightedMessage = id
-            do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
-            guard !Task.isCancelled else { return }
-            withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
-                position.scrollTo(id: id, anchor: .center)
-            }
-            try? await Task.sleep(for: .milliseconds(1200))
-            if !Task.isCancelled {
-                highlightedMessage = nil
-                quoteJump = nil
-            }
-        }
+        jumpToMessage(id: id, timestampMs: timestampMs, source: .mediaDrawer, recordAnchor: true)
     }
 }
 

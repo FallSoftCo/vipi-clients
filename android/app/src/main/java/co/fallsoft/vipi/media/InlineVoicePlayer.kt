@@ -67,7 +67,12 @@ private enum class NoteState {
 }
 
 /** Only the current row owns a decoder or requests audio focus. All callbacks run on main. */
-private class NotePlayback(context: Context, private val scope: CoroutineScope) {
+private class NotePlayback(
+    context: Context,
+    private val scope: CoroutineScope,
+    initialPositionMs: Long = 0L,
+    private val expectedDurationMs: Long = 0L,
+) {
     companion object {
         private var active: NotePlayback? = null
 
@@ -76,10 +81,10 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
         }
     }
 
-    var state by mutableStateOf(NoteState.IDLE)
+    var state by mutableStateOf(if (initialPositionMs > 0L) NoteState.PAUSED else NoteState.IDLE)
         private set
 
-    var position by mutableLongStateOf(0L)
+    var position by mutableLongStateOf(initialPositionMs.coerceAtLeast(0L))
         private set
 
     var actualDuration by mutableLongStateOf(0L)
@@ -87,6 +92,12 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
 
     var speed by mutableFloatStateOf(VoiceNoteSpeedPolicy.SPEED_NORMAL)
         private set
+
+    var onPersistPosition: ((Long, Long) -> Unit)? = null
+    var onFinished: (() -> Unit)? = null
+
+    private fun effectiveDuration(): Long =
+        if (actualDuration > 0L) actualDuration else expectedDurationMs.coerceAtLeast(0L)
 
     private var appliedSpeed: Float = VoiceNoteSpeedPolicy.SPEED_NORMAL
 
@@ -144,6 +155,9 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
         if (state == NoteState.PLAYING) {
             samplePosition()
             state = NoteState.PAUSED
+            onPersistPosition?.invoke(position, effectiveDuration())
+        } else if (state == NoteState.PAUSED && position > 0L) {
+            onPersistPosition?.invoke(position, effectiveDuration())
         } else if (state == NoteState.LOADING) {
             state = if (position > 0) NoteState.PAUSED else NoteState.IDLE
         }
@@ -176,6 +190,7 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
             player?.pause()
             state = NoteState.PAUSED
             audio.abandonAudioFocusRequest(focus)
+            onPersistPosition?.invoke(position, effectiveDuration())
             return
         }
         if (active !== this) active?.yieldPlayback()
@@ -212,9 +227,12 @@ private class NotePlayback(context: Context, private val scope: CoroutineScope) 
                     }
                     media.setOnCompletionListener {
                         if (token == serial) {
-                            position = actualDuration
+                            val finishedDuration = actualDuration
+                            position = finishedDuration
                             release()
                             state = NoteState.FINISHED
+                            onPersistPosition?.invoke(0L, finishedDuration)
+                            onFinished?.invoke()
                         }
                     }
                     media.setOnErrorListener { _, _, _ ->
@@ -245,17 +263,40 @@ internal fun InlineVoicePlayer(
     duration: Long,
     modifier: Modifier = Modifier,
     motionEnabled: Boolean = defaultMediaMotionEnabled(),
+    initialPositionMs: Long = 0L,
+    autoPlayTrigger: Int = 0,
+    onSaveResumePosition: ((positionMs: Long, durationMs: Long) -> Unit)? = null,
+    onCompleted: (() -> Unit)? = null,
     onPlaybackPositionChanged: ((Long) -> Unit)? = null,
     open: suspend () -> ParcelFileDescriptor,
 ) {
     val context = LocalContext.current
     val lifecycle = LocalLifecycleOwner.current.lifecycle
     val scope = rememberCoroutineScope()
-    val note = remember(context, scope) { NotePlayback(context.applicationContext, scope) }
+    val note =
+        remember(context, scope) {
+            NotePlayback(context.applicationContext, scope, initialPositionMs, duration)
+        }
     val latestOpen by rememberUpdatedState(open)
     val latestOnPositionChanged by rememberUpdatedState(onPlaybackPositionChanged)
+    val latestOnSaveResume by rememberUpdatedState(onSaveResumePosition)
+    val latestOnCompleted by rememberUpdatedState(onCompleted)
+    SideEffect {
+        note.onPersistPosition = { pos, dur -> latestOnSaveResume?.invoke(pos, dur) }
+        note.onFinished = { latestOnCompleted?.invoke() }
+    }
     val motionSpecs = remember { MediaMotionSpecs() }
     LaunchedEffect(note.position) { latestOnPositionChanged?.invoke(note.position) }
+    LaunchedEffect(autoPlayTrigger) {
+        if (
+            autoPlayTrigger > 0 &&
+                lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED) &&
+                note.state != NoteState.PLAYING &&
+                note.state != NoteState.LOADING
+        ) {
+            note.activate { latestOpen() }
+        }
+    }
     DisposableEffect(lifecycle, note) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) note.yieldPlayback()
@@ -270,8 +311,15 @@ internal fun InlineVoicePlayer(
         if (note.state != NoteState.PLAYING) return@LaunchedEffect
         val pollDelayMs =
             if (motionEnabled) VOICE_PLAYBACK_POLL_MS else VOICE_PLAYBACK_REDUCED_POLL_MS
+        var lastCheckpointMs = 0L
         while (isActive && note.state == NoteState.PLAYING) {
             note.samplePosition()
+            val nowMs = System.currentTimeMillis()
+            if (nowMs - lastCheckpointMs >= 3_000L) {
+                lastCheckpointMs = nowMs
+                val dur = if (note.actualDuration > 0L) note.actualDuration else duration
+                latestOnSaveResume?.invoke(note.position, dur)
+            }
             delay(pollDelayMs)
         }
     }

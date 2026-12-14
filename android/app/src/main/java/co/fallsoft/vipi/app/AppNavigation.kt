@@ -170,6 +170,26 @@ internal fun VipiModel.queueNotificationNavigation(peer: String?, account: Strin
     notificationRequested = true
     notificationAccount = account
     notificationPeer = peer?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+    notificationGroup = null
+    notificationMessageId = null
+    clearInvitationUsername()
+    if (chat?.ready == true) openQueuedNotification()
+}
+
+internal fun VipiModel.queueReminderNotificationNavigation(
+    conversationType: String?,
+    targetId: String?,
+    messageId: String?,
+    account: String?,
+) {
+    if (deletion.active || (account != null && account != authentication.userID)) return
+    val parsedTarget = targetId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+    val parsedMessage = messageId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+    notificationRequested = true
+    notificationAccount = account
+    notificationPeer = if (conversationType == "direct") parsedTarget else null
+    notificationGroup = if (conversationType == "group") parsedTarget else null
+    notificationMessageId = parsedMessage
     clearInvitationUsername()
     if (chat?.ready == true) openQueuedNotification()
 }
@@ -178,15 +198,30 @@ internal fun VipiModel.openQueuedNotification() {
     if (!notificationRequested) return
     notificationRequested = false
     val peer = notificationPeer
+    val group = notificationGroup
+    val messageId = notificationMessageId
     notificationPeer = null
+    notificationGroup = null
+    notificationMessageId = null
     val session = chat ?: return
     if (notificationAccount != null && notificationAccount != session.userID) return
+    if (group != null) {
+        val groups = session.groups
+        if (groups != null && groups.group(group) != null) {
+            inboxGroup = group
+            createGroupOnEntry = false
+            pendingJumpMessageId = messageId
+            navigateToScreen(Screen.GROUPS)
+            return
+        }
+    }
     if (
         peer != null &&
             peer !in session.blockedPeers &&
             peer !in session.peersNeedingRecovery &&
             session.threads.any { it.peer == peer }
-    )
+    ) {
+        pendingJumpMessageId = messageId
         openDirectConversation(peer)
-    else navigateToScreen(Screen.HOME)
+    } else navigateToScreen(Screen.HOME)
 }

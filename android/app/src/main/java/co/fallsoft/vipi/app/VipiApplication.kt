@@ -19,6 +19,7 @@ import co.fallsoft.vipi.immersion.BergamotEnginePool
 import co.fallsoft.vipi.immersion.BergamotRuntimeContext
 import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.notifications.InboxWorker
+import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.NeuralSpeech
 import com.google.firebase.FirebaseApp
@@ -45,6 +46,8 @@ class VipiApplication : Application(), Configuration.Provider {
                                     InboxWorker(appContext, workerParameters)
                                 SessionKeepAliveWorker::class.java.name ->
                                     SessionKeepAliveWorker(appContext, workerParameters)
+                                MessageReminderWorker::class.java.name ->
+                                    MessageReminderWorker(appContext, workerParameters)
                                 else -> null
                             }
                     }

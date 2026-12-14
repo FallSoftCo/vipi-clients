@@ -308,6 +308,7 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
                 System.currentTimeMillis(),
                 draft.attachments,
                 draft.features,
+                silent = draft.silent,
             )
         } catch (error: CancellationException) {
             throw error
@@ -352,6 +353,7 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
                     System.currentTimeMillis(),
                     saved.attachments,
                     saved.features,
+                    silent = saved.silent,
                 )
             val state =
                 sessionRequest("POST", "/v1/messages", routed.sendJSON(), activeCore.device)
