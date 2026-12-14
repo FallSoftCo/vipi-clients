@@ -45,9 +45,7 @@ struct FriendConversationView: View {
     @State var showLanguageBridge = false
     @State var showMediaDrawer = false
     @State var showSearch = false
-    @State var showCallMeSheet = false
-    @State var showTabSplitSheet = false
-    @State var receiptSplitSeed: ReceiptParseResult?
+    @State var collab = CollabPlansSheetRouter()
     @State var jumpBack = JumpBackStack()
     @State var unreadDigest: UnreadDigest?
     @State var savedMessageIDs: Set<UUID> = []
@@ -450,7 +448,7 @@ struct FriendConversationView: View {
                     chat: chat, peer: peer, isTrusted: canOpenMediaDrawer, immersion: immersion, speech: speech,
                     autoplay: autoplay, knownLanguage: state.knownLanguage, targetLanguage: languageSelection.target,
                     immersionMode: state.immersionMode, showLanguageBridge: $showLanguageBridge,
-                    showMediaDrawer: $showMediaDrawer,
+                    showMediaDrawer: $showMediaDrawer, collabContext: directCollabContext,
                     languageBridgeBuilder: { openDrawer in languageBridgeSheetContent(onOpenMediaDrawer: openDrawer) },
                     onJumpToMessage: jumpToDrawerMessage)
             )
@@ -464,9 +462,9 @@ struct FriendConversationView: View {
             )
             .modifier(
                 DirectCollabHostModifier(
-                    chat: chat, peer: peer, isTrusted: canOpenMediaDrawer, showCallMeSheet: $showCallMeSheet,
-                    showTabSplitSheet: $showTabSplitSheet, receiptSeed: $receiptSplitSeed,
-                    onToast: { showQoLToast($0, openSettings: $1) }, onRefresh: refresh)
+                    chat: chat, peer: peer, isTrusted: canOpenMediaDrawer, collab: collab,
+                    collabContext: directCollabContext, onToast: { showQoLToast($0, openSettings: $1) },
+                    onRefresh: refresh)
             )
             .immersionBrowserHost(
                 immersion: immersion, speech: speech, autoplay: autoplay, knownLanguage: state.knownLanguage,

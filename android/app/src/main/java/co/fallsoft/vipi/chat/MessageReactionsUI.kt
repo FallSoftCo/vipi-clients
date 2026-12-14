@@ -207,6 +207,7 @@ internal fun ActionFooter(
     saved: Boolean = false,
     onToggleSave: (() -> Unit)? = null,
     onRemindMe: (() -> Unit)? = null,
+    onPinDecision: (() -> Unit)? = null,
     reply: () -> Unit,
     react: (String?) -> Unit,
     meta: @Composable () -> Unit,
@@ -256,6 +257,14 @@ internal fun ActionFooter(
                                 openChange(false)
                                 actions.overlay = null
                                 remind()
+                            }
+                        },
+                    onPinDecision =
+                        onPinDecision?.let { pin ->
+                            {
+                                openChange(false)
+                                actions.overlay = null
+                                pin()
                             }
                         },
                     report =
@@ -620,6 +629,7 @@ internal fun MessageReactionOverlayHost(gestures: FullMessageGestures) {
                             saved = currentActive.saved,
                             onToggleSave = currentActive.onToggleSave,
                             onRemindMe = currentActive.onRemindMe,
+                            onPinDecision = currentActive.onPinDecision,
                         )
                     }
                 }

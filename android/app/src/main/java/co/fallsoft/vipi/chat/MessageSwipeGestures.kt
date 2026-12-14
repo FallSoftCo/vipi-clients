@@ -57,6 +57,7 @@ internal data class MessageOverlayRequest(
     val saved: Boolean = false,
     val onToggleSave: (() -> Unit)? = null,
     val onRemindMe: (() -> Unit)? = null,
+    val onPinDecision: (() -> Unit)? = null,
     val report: (() -> Unit)? = null,
     val dismiss: () -> Unit,
 )

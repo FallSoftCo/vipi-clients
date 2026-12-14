@@ -24,6 +24,7 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.EventNote
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.ChatBubbleOutline
 import androidx.compose.material.icons.outlined.Close
@@ -98,6 +99,7 @@ internal fun ChatMediaDrawerSheet(
     openPhoto: (suspend (AttachmentManifest) -> Bitmap)?,
     onJumpToMessage: (UUID) -> Unit,
     onSavedChanged: () -> Unit = {},
+    onOpenPlan: ((CollabWireObject) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -119,15 +121,22 @@ internal fun ChatMediaDrawerSheet(
     var backfillRevision by remember(vault, ref) { mutableIntStateOf(0) }
     var selectedBucket by remember(vault, ref) { mutableStateOf<DrawerBucket?>(null) }
     var showSavedOnly by remember(vault, ref) { mutableStateOf(false) }
+    var showPlansOnly by remember(vault, ref) { mutableStateOf(false) }
     var savedRevision by remember(vault, ref) { mutableIntStateOf(0) }
     var savedRecords by
         remember(vault, ref) { mutableStateOf<List<SavedMessageRecord>>(emptyList()) }
+    var planObjects by remember(vault, ref) { mutableStateOf<List<CollabWireObject>>(emptyList()) }
     var searchQuery by remember(vault, ref) { mutableStateOf("") }
 
-    LaunchedEffect(vault, ref, blockedSenders, savedRevision) {
+    LaunchedEffect(vault, ref, blockedSenders, savedRevision, backfillRevision) {
         savedRecords =
             withContext(Dispatchers.IO) {
                 runCatching { SavedMessageStore.listSaved(vault, ref, blockedSenders) }
+                    .getOrDefault(emptyList())
+            }
+        planObjects =
+            withContext(Dispatchers.IO) {
+                runCatching { collectConversationPlansForDrawer(vault, ref) }
                     .getOrDefault(emptyList())
             }
     }
@@ -337,7 +346,7 @@ internal fun ChatMediaDrawerSheet(
             Spacer(Modifier.height(10.dp))
 
             val populated = counts.populatedBuckets
-            if (populated.isNotEmpty() || savedRecords.isNotEmpty()) {
+            if (populated.isNotEmpty() || savedRecords.isNotEmpty() || planObjects.isNotEmpty()) {
                 val chipColors =
                     FilterChipDefaults.filterChipColors(
                         selectedContainerColor = palette.practiceFill,
@@ -351,10 +360,11 @@ internal fun ChatMediaDrawerSheet(
                 ) {
                     item(key = "chip-all") {
                         FilterChip(
-                            selected = selectedBucket == null && !showSavedOnly,
+                            selected = selectedBucket == null && !showSavedOnly && !showPlansOnly,
                             onClick = {
                                 selectedBucket = null
                                 showSavedOnly = false
+                                showPlansOnly = false
                             },
                             label = {
                                 Text(
@@ -365,12 +375,44 @@ internal fun ChatMediaDrawerSheet(
                             modifier = Modifier.testTag("drawer-chip-all"),
                         )
                     }
+                    item(key = "chip-plans") {
+                        FilterChip(
+                            selected = showPlansOnly,
+                            onClick = {
+                                showPlansOnly = !showPlansOnly
+                                if (showPlansOnly) {
+                                    showSavedOnly = false
+                                    selectedBucket = null
+                                }
+                            },
+                            leadingIcon = {
+                                Icon(
+                                    Icons.AutoMirrored.Outlined.EventNote,
+                                    null,
+                                    Modifier.size(16.dp),
+                                )
+                            },
+                            label = {
+                                val plansLabel = stringResource(R.string.plans_drawer_chip)
+                                Text(
+                                    if (planObjects.isNotEmpty())
+                                        "$plansLabel · ${planObjects.size}"
+                                    else plansLabel
+                                )
+                            },
+                            colors = chipColors,
+                            modifier = Modifier.testTag("drawer-chip-plans"),
+                        )
+                    }
                     item(key = "chip-saved") {
                         FilterChip(
                             selected = showSavedOnly,
                             onClick = {
                                 showSavedOnly = !showSavedOnly
-                                if (showSavedOnly) selectedBucket = null
+                                if (showSavedOnly) {
+                                    showPlansOnly = false
+                                    selectedBucket = null
+                                }
                             },
                             leadingIcon = {
                                 Icon(Icons.Outlined.BookmarkBorder, null, Modifier.size(16.dp))
@@ -389,9 +431,10 @@ internal fun ChatMediaDrawerSheet(
                     }
                     items(populated, key = { it.wire }) { bucket ->
                         FilterChip(
-                            selected = !showSavedOnly && selectedBucket == bucket,
+                            selected = !showSavedOnly && !showPlansOnly && selectedBucket == bucket,
                             onClick = {
                                 showSavedOnly = false
+                                showPlansOnly = false
                                 selectedBucket = if (selectedBucket == bucket) null else bucket
                             },
                             leadingIcon = {
@@ -426,6 +469,16 @@ internal fun ChatMediaDrawerSheet(
 
             Box(Modifier.weight(1f).fillMaxWidth()) {
                 when {
+                    showPlansOnly ->
+                        DrawerPlansList(
+                            plans = planObjects,
+                            searchQuery = searchQuery,
+                            onOpenPlan = { obj ->
+                                onDismiss()
+                                onOpenPlan?.invoke(obj)
+                            },
+                            modifier = Modifier.align(Alignment.Center),
+                        )
                     showSavedOnly ->
                         DrawerSavedMessagesList(
                             records = savedRecords,

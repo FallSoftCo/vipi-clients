@@ -11,6 +11,9 @@ struct AttachmentComposeButton: View {
     var speech: SpeechPlayback? = nil
     let onOpen: () -> Void
     let onCommitted: () -> Void
+    var onPlanTrip: (() -> Void)? = nil
+    var onSharedList: (() -> Void)? = nil
+    var onFindTime: (() -> Void)? = nil
     var onSplitTab: (() -> Void)? = nil
     var onCameraDenied: ((String, Bool) -> Void)? = nil
     private enum Sheet: String, Identifiable {
@@ -33,13 +36,36 @@ struct AttachmentComposeButton: View {
         Menu {
             Button("Choose photo or video", systemImage: "photo.on.rectangle") { choose(.library) }
             Button("Camera", systemImage: "camera") { choose(.camera) }
-            if let onSplitTab {
+            if onPlanTrip != nil || onSharedList != nil || onFindTime != nil || onSplitTab != nil {
                 Divider()
-                Button("Split a tab", systemImage: "divide.circle") {
-                    onOpen()
-                    onSplitTab()
+                if let onPlanTrip {
+                    Button("Plan a trip", systemImage: "map") {
+                        onOpen()
+                        onPlanTrip()
+                    }
+                    .accessibilityIdentifier("chat-attach-plan-trip")
                 }
-                .accessibilityIdentifier("chat-attach-split-tab")
+                if let onSharedList {
+                    Button("Shared list", systemImage: "checklist") {
+                        onOpen()
+                        onSharedList()
+                    }
+                    .accessibilityIdentifier("chat-attach-shared-list")
+                }
+                if let onFindTime {
+                    Button("Find a time", systemImage: "calendar.badge.clock") {
+                        onOpen()
+                        onFindTime()
+                    }
+                    .accessibilityIdentifier("chat-attach-find-time")
+                }
+                if let onSplitTab {
+                    Button("Split a tab", systemImage: "divide.circle") {
+                        onOpen()
+                        onSplitTab()
+                    }
+                    .accessibilityIdentifier("chat-attach-split-tab")
+                }
             }
         } label: {
             Image(systemName: "camera").font(.title2).frame(minWidth: 46, minHeight: 46)

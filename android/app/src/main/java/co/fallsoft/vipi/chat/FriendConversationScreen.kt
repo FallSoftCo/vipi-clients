@@ -484,6 +484,7 @@ internal fun FriendConversationScreen(
                             if (drawerAllowed && !blocked)
                                 menuOption { dialogs.showCallMeSheet = true }
                             else null,
+                        plans = if (drawerAllowed && !blocked) dialogs.plans else null,
                         scope = scope,
                         onError = { error = it },
                         onBack = back,
@@ -539,6 +540,7 @@ internal fun FriendConversationScreen(
                         },
                         onOpenTabSplit =
                             if (drawerAllowed && !blocked) ({ dialogs.openTabSplit() }) else null,
+                        plans = if (drawerAllowed && !blocked) dialogs.plans else null,
                         sendMedia = sendMedia,
                         onSendText = { prepared, silent ->
                             if (!loaded) return@FriendConversationComposer
@@ -650,6 +652,7 @@ internal fun FriendConversationScreen(
                                     onSplitReceipt =
                                         if (drawerAllowed && !blocked) dialogs::openTabSplit
                                         else null,
+                                    plans = if (drawerAllowed && !blocked) dialogs.plans else null,
                                 )
                             }
                         }

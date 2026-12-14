@@ -68,7 +68,26 @@ internal fun DirectConversationOverlaysHost(
         onJumpToQuote = { qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY) },
         onJumpFromDrawer = { qolActions.jumpTo(it, JumpBackSource.MEDIA_DRAWER) },
         onJumpFromSearch = { qolActions.jumpTo(it, JumpBackSource.SEARCH) },
+        onOpenPlan = { dialogs.plans.openExisting(it) },
     )
+    if (drawerAllowed && !blocked) {
+        CollabPlansOverlaysHost(
+            chat = chat,
+            vault = chat.streakVault,
+            ref = conversation,
+            plans = dialogs.plans,
+            author = author,
+            translation = translation,
+            scope = scope,
+            onJumpToMessage = { msgId ->
+                chat.sessionHistory?.find(peer, msgId)?.let {
+                    qolActions.jumpTo(it, JumpBackSource.MEDIA_DRAWER)
+                }
+            },
+            onMutated = onRefresh,
+            onError = { onErrorChange(it) },
+        )
+    }
     FriendConversationDialogs(
         chat = chat,
         peer = peer,
@@ -147,6 +166,7 @@ internal fun DirectConversationDrawerOverlays(
     onJumpToQuote: (ChatItem) -> Unit,
     onJumpFromDrawer: (ChatItem) -> Unit = onJumpToQuote,
     onJumpFromSearch: (ChatItem) -> Unit = onJumpToQuote,
+    onOpenPlan: ((CollabWireObject) -> Unit)? = null,
 ) {
     if (showLanguageBridge && drawerAllowed && !blocked) {
         val peerName = chat.name(peer)
@@ -199,6 +219,7 @@ internal fun DirectConversationDrawerOverlays(
             onJumpToMessage = { msgId ->
                 chat.sessionHistory?.find(peer, msgId)?.let(onJumpFromDrawer)
             },
+            onOpenPlan = onOpenPlan,
             onDismiss = onDismissMediaDrawer,
         )
     }
@@ -249,6 +270,7 @@ internal fun DirectChatMediaDrawer(
     translation: ConversationTranslation?,
     author: (UUID) -> String,
     onJumpToMessage: (UUID) -> Unit,
+    onOpenPlan: ((CollabWireObject) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val vault = chat.streakVault ?: return
@@ -280,6 +302,7 @@ internal fun DirectChatMediaDrawer(
             onJumpToMessage(msgId)
         },
         onSavedChanged = { chat.bumpRevision() },
+        onOpenPlan = onOpenPlan,
         onDismiss = onDismiss,
     )
 }
@@ -293,6 +316,7 @@ internal fun GroupChatMediaDrawer(
     author: (UUID) -> String,
     onJumpToMessage: (UUID) -> Unit,
     onSavedChanged: () -> Unit = {},
+    onOpenPlan: ((CollabWireObject) -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val ref = remember(groupID) { ConversationRef.Group(groupID) }
@@ -311,6 +335,7 @@ internal fun GroupChatMediaDrawer(
             onJumpToMessage(msgId)
         },
         onSavedChanged = onSavedChanged,
+        onOpenPlan = onOpenPlan,
         onDismiss = onDismiss,
     )
 }

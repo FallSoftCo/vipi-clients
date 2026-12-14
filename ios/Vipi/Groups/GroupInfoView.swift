@@ -11,6 +11,7 @@ struct GroupInfoView: View {
     var knownLanguage: String = "en"
     var targetLanguage: String = "es"
     var immersionMode: ImmersionMode = .incremental
+    var collabContext: CollabConversationContext? = nil
     var onJumpToMessage: ((UUID) -> Void)? = nil
     var onOpenSearch: (() -> Void)? = nil
     var onMemberBlocked: () -> Void = {}
@@ -100,7 +101,8 @@ struct GroupInfoView: View {
                             speech: speech,
                             knownLanguage: knownLanguage,
                             targetLanguage: targetLanguage,
-                            immersionMode: immersionMode
+                            immersionMode: immersionMode,
+                            collabContext: collabContext
                         ) { messageID in
                             onJumpToMessage?(messageID)
                             dismiss()

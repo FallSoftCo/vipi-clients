@@ -51,10 +51,14 @@ import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.CollabKind
+import co.fallsoft.vipi.chat.CollabPlanInlineCard
+import co.fallsoft.vipi.chat.CollabPlanSheetState
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.LiveComposerLensInput
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageQuote
+import co.fallsoft.vipi.chat.PinDecisionTarget
+import co.fallsoft.vipi.chat.PlacesLinkAddToTripPill
 import co.fallsoft.vipi.chat.QuoteStrip
 import co.fallsoft.vipi.chat.SnapshotCard
 import co.fallsoft.vipi.chat.TabSplitAttachMenuButton
@@ -133,6 +137,7 @@ internal fun GroupMessageRow(
     onRemindMe: ((GroupMessage) -> Unit)? = null,
     onJumpToQuote: ((UUID) -> Unit)? = null,
     chat: ChatSession? = null,
+    plans: CollabPlanSheetState? = null,
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val density = LocalDensity.current
@@ -248,6 +253,13 @@ internal fun GroupMessageRow(
                         saved = saved,
                         onToggleSave = onToggleSave?.let { toggle -> { toggle(message) } },
                         onRemindMe = onRemindMe?.let { remind -> { remind(message) } },
+                        onPinDecision =
+                            if (plans != null && message.text.isNotBlank()) {
+                                {
+                                    plans.pinDecisionTarget =
+                                        PinDecisionTarget(message.id.toString(), message.text)
+                                }
+                            } else null,
                     )
                 }
             }
@@ -327,6 +339,16 @@ internal fun GroupMessageRow(
                                 showingMeaning = gestures.meaning,
                             )
                         }
+                        if (plans != null) {
+                            PlacesLinkAddToTripPill(
+                                vault = session.store.vault,
+                                ref = ref,
+                                revision = revision,
+                                text = message.text,
+                                preview = message.features.preview,
+                                onAddPlace = { plans.quickAddPlaceDraft = it },
+                            )
+                        }
                         val collab = message.features.collabObj
                         if (chat != null && collab != null && collab.kind == CollabKind.TAB_SPLIT) {
                             TabSplitSummaryCard(
@@ -337,6 +359,14 @@ internal fun GroupMessageRow(
                                 scope = scope,
                                 groupsSession = session,
                                 group = group,
+                            )
+                        } else if (collab != null && collab.kind != CollabKind.TAB_SPLIT) {
+                            CollabPlanInlineCard(
+                                vault = session.store.vault,
+                                ref = ref,
+                                revision = revision,
+                                wireObj = collab,
+                                onOpenPlan = { plans?.openExisting(it) },
                             )
                         }
                         FullMessageBubble(
@@ -372,6 +402,16 @@ internal fun GroupMessageRow(
                                 saved = saved,
                                 onToggleSave = onToggleSave?.let { toggle -> { toggle(message) } },
                                 onRemindMe = onRemindMe?.let { remind -> { remind(message) } },
+                                onPinDecision =
+                                    if (plans != null && message.text.isNotBlank()) {
+                                        {
+                                            plans.pinDecisionTarget =
+                                                PinDecisionTarget(
+                                                    message.id.toString(),
+                                                    message.text,
+                                                )
+                                        }
+                                    } else null,
                                 reply = quote,
                                 react = { emoji ->
                                     scope.launch {
@@ -465,6 +505,7 @@ internal fun GroupConversationComposer(
     onNotificationPermission: () -> Unit = {},
     onBeforeSpeak: () -> Unit = {},
     onOpenTabSplit: (() -> Unit)? = null,
+    plans: CollabPlanSheetState? = null,
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val view = LocalView.current
@@ -524,6 +565,9 @@ internal fun GroupConversationComposer(
                     TabSplitAttachMenuButton(
                         enabled = !session.busy,
                         onSplitTab = onOpenTabSplit,
+                        onPlanTrip = plans?.let { p -> { p.showCreateTrip = true } },
+                        onSharedChecklist = plans?.let { p -> { p.showCreateChecklist = true } },
+                        onFindATime = plans?.let { p -> { p.showCreateAvailability = true } },
                     )
                 }
                 LiveComposerLensInput(

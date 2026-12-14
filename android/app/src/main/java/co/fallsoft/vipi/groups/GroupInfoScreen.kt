@@ -14,6 +14,8 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.CollabPlanSheetState
+import co.fallsoft.vipi.chat.CollabPlansOverlaysHost
 import co.fallsoft.vipi.chat.DrawerSummaryCardRow
 import co.fallsoft.vipi.chat.GroupChatMediaDrawer
 import co.fallsoft.vipi.chat.MessageChoice
@@ -541,6 +543,7 @@ internal fun GroupInfoScreen(
                 item { GroupNotice(session) }
             }
         }
+        val drawerPlans = remember(groupID) { CollabPlanSheetState() }
         if (showMediaDrawer && group != null) {
             GroupChatMediaDrawer(
                 vault = session.store.vault,
@@ -556,7 +559,26 @@ internal fun GroupInfoScreen(
                     onJumpToMessage?.invoke(msgId)
                 },
                 onSavedChanged = { session.revision++ },
+                onOpenPlan = { drawerPlans.openExisting(it) },
                 onDismiss = { showMediaDrawer = false },
+            )
+        }
+        if (group != null) {
+            CollabPlansOverlaysHost(
+                chat = chat,
+                vault = session.store.vault,
+                ref = groupRef,
+                plans = drawerPlans,
+                author = { id ->
+                    if (id == session.account) chat.appContext.getString(R.string.message_self)
+                    else memberDisplayName(id)
+                },
+                translation = translation,
+                scope = scope,
+                groupsSession = session,
+                group = group,
+                onJumpToMessage = onJumpToMessage,
+                onMutated = { session.revision++ },
             )
         }
     }

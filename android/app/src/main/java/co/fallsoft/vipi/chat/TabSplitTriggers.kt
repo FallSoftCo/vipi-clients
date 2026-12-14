@@ -13,6 +13,9 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.Checklist
+import androidx.compose.material.icons.outlined.EventAvailable
+import androidx.compose.material.icons.outlined.Luggage
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.Icon
@@ -44,11 +47,16 @@ import co.fallsoft.vipi.immersion.PhotoTextRecognizer
 import co.fallsoft.vipi.media.PhotoViewportState
 import java.util.UUID
 
-/** Attachment `+` menu button shared by 1:1 and Group composers exposing `"Split a tab"`. */
+/**
+ * Attachment `+` menu button shared by 1:1 and Group composers exposing Plans & Tab Split actions.
+ */
 @Composable
 internal fun TabSplitAttachMenuButton(
     enabled: Boolean,
     onSplitTab: () -> Unit,
+    onPlanTrip: (() -> Unit)? = null,
+    onSharedChecklist: (() -> Unit)? = null,
+    onFindATime: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
@@ -64,6 +72,41 @@ internal fun TabSplitAttachMenuButton(
             )
         }
         DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            if (onPlanTrip != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plans_menu_trip)) },
+                    leadingIcon = { Icon(Icons.Outlined.Luggage, contentDescription = null) },
+                    modifier = Modifier.testTag("attach-menu-plan-trip"),
+                    onClick = {
+                        expanded = false
+                        onPlanTrip()
+                    },
+                )
+            }
+            if (onSharedChecklist != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plans_menu_checklist)) },
+                    leadingIcon = { Icon(Icons.Outlined.Checklist, contentDescription = null) },
+                    modifier = Modifier.testTag("attach-menu-shared-list"),
+                    onClick = {
+                        expanded = false
+                        onSharedChecklist()
+                    },
+                )
+            }
+            if (onFindATime != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plans_menu_availability)) },
+                    leadingIcon = {
+                        Icon(Icons.Outlined.EventAvailable, contentDescription = null)
+                    },
+                    modifier = Modifier.testTag("attach-menu-find-time"),
+                    onClick = {
+                        expanded = false
+                        onFindATime()
+                    },
+                )
+            }
             DropdownMenuItem(
                 text = { Text(stringResource(R.string.tab_split_menu_action)) },
                 leadingIcon = {

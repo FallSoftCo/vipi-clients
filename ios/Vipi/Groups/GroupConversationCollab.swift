@@ -1,13 +1,32 @@
 import SwiftUI
 import VipiCore
 
-/// Compact `+` attachment menu button in `GroupConversationView` offering `"Split a tab"`.
+/// Compact `+` attachment menu button in `GroupConversationView` offering Trip, Checklist,
+/// Availability Finder, and Tab Split creation.
 struct GroupComposerAttachMenu: View {
     let disabled: Bool
+    let onPlanTrip: () -> Void
+    let onSharedList: () -> Void
+    let onFindTime: () -> Void
     let onSplitTab: () -> Void
 
     var body: some View {
         Menu {
+            Button("Plan a trip", systemImage: "map") {
+                onPlanTrip()
+            }
+            .accessibilityIdentifier("group-menu-plan-trip")
+
+            Button("Shared list", systemImage: "checklist") {
+                onSharedList()
+            }
+            .accessibilityIdentifier("group-menu-shared-list")
+
+            Button("Find a time", systemImage: "calendar.badge.clock") {
+                onFindTime()
+            }
+            .accessibilityIdentifier("group-menu-find-time")
+
             Button("Split a tab", systemImage: "divide.circle") {
                 onSplitTab()
             }
@@ -24,37 +43,69 @@ struct GroupComposerAttachMenu: View {
     }
 }
 
-/// Hosts the Group Tab Split sheet while keeping `GroupConversationView.swift` under 700 LOC.
+/// Hosts Group Tab Split and Wave 6B-2 collaborative Plan sheets while keeping `GroupConversationView.swift` under 700 LOC.
 struct GroupCollabHostModifier: ViewModifier {
     let groups: GroupsSession
     let group: GroupSnapshot?
     let chat: ChatSession
-    @Binding var showTabSplitSheet: Bool
+    @Bindable var collab: CollabPlansSheetRouter
+    let collabContext: CollabConversationContext?
     let onToast: (String) -> Void
 
     func body(content: Content) -> some View {
-        content.sheet(isPresented: $showTabSplitSheet) {
-            if let group {
-                let members = group.members.map { member in
-                    TabSplitParticipant(
-                        id: member.user_id,
-                        displayName: member.display_name,
-                        isSelf: member.user_id == groups.account
-                    )
-                }
-                TabSplitSheet(
-                    chat: chat,
-                    group: group,
-                    participants: members
-                ) { toast in
-                    onToast(toast)
+        content
+            .sheet(isPresented: $collab.showTabSplitSheet) {
+                if let group {
+                    let members = group.members.map { member in
+                        TabSplitParticipant(
+                            id: member.user_id,
+                            displayName: member.display_name,
+                            isSelf: member.user_id == groups.account
+                        )
+                    }
+                    TabSplitSheet(
+                        chat: chat,
+                        group: group,
+                        participants: members
+                    ) { toast in
+                        onToast(toast)
+                    }
                 }
             }
-        }
+            .modifier(CollabPlansSheetsModifier(router: collab, context: collabContext))
     }
 }
 
 extension GroupConversationView {
+    var groupCollabContext: CollabConversationContext? {
+        guard isActiveMember else { return nil }
+        return CollabConversationContext(
+            chat: chat,
+            groups: groups,
+            group: group,
+            ref: .group(groupID),
+            accountID: groups.account,
+            immersion: immersion,
+            nameForID: authorName,
+            onRefresh: {},
+            onToast: { showGroupQoLToast($0) },
+            onJumpToMessage: { msgID in
+                jumpToGroupMessage(msgID, source: .mediaDrawer, recordAnchor: true)
+            }
+        )
+    }
+
+    @ViewBuilder var groupDecisionPinStrip: some View {
+        if let context = groupCollabContext {
+            DecisionPinStrip(
+                decisions: context.activeDecisions(),
+                dismissedIDs: collab.dismissedDecisionIDs,
+                onOpen: { collab.openDecision($0.decisionID) },
+                onDismiss: { collab.dismissDecisionBanner($0) }
+            )
+            .vipiBannerTransition()
+        }
+    }
     func sendGroupTabSplitConfirmPaid(splitID: String, debtorID: String) {
         guard let group else { return }
         let lastHlc = VipiCollabStore.load(groups.store.vault, ref: .group(groupID), objectID: splitID)?.hlc
@@ -106,11 +157,11 @@ extension GroupConversationView {
     }
 
     @ViewBuilder func groupCollabAttachmentCard(_ message: GroupMessage) -> some View {
-        if let collab = message.collabObj, collab.kind == .tabSplit {
+        if let collabObj = message.collabObj, collabObj.kind == .tabSplit {
             TabSplitSummaryCard(
                 vault: groups.store.vault,
                 ref: .group(groupID),
-                initialPayload: collab,
+                initialPayload: collabObj,
                 accountID: groups.account,
                 outgoing: message.sender == groups.account,
                 revision: groups.revision,
@@ -121,6 +172,20 @@ extension GroupConversationView {
                 onDebtorMarkSent: { splitID, railKind, _ in
                     sendGroupTabSplitMarkSent(splitID: splitID, railKind: railKind)
                 }
+            )
+            .padding(.horizontal, 6)
+        } else if let collabObj = message.collabObj {
+            CollabPlanTimelineCard(
+                vault: groups.store.vault,
+                ref: .group(groupID),
+                initialPayload: collabObj,
+                accountID: groups.account,
+                revision: groups.revision,
+                nowMs: chat.now,
+                onOpenTrip: { collab.openTrip($0) },
+                onOpenChecklist: { collab.openChecklist($0) },
+                onOpenAvailability: { collab.openAvailability($0) },
+                onOpenDecision: { collab.openDecision($0) }
             )
             .padding(.horizontal, 6)
         }

@@ -115,6 +115,7 @@ internal fun FriendConversationComposer(
     onBack: () -> Unit,
     onBeforeSpeak: () -> Unit = {},
     onOpenTabSplit: (() -> Unit)? = null,
+    plans: CollabPlanSheetState? = null,
     sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
     onSendText: (FullMessageTranslation?, Boolean) -> Unit,
 ) {
@@ -317,6 +318,10 @@ internal fun FriendConversationComposer(
                         TabSplitAttachMenuButton(
                             enabled = loaded && chat.ready && peer !in chat.peersNeedingRecovery,
                             onSplitTab = onOpenTabSplit,
+                            onPlanTrip = plans?.let { p -> { p.showCreateTrip = true } },
+                            onSharedChecklist =
+                                plans?.let { p -> { p.showCreateChecklist = true } },
+                            onFindATime = plans?.let { p -> { p.showCreateAvailability = true } },
                         )
                     }
                     if (photoRepository != null) {

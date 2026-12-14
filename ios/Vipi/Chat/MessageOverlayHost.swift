@@ -21,9 +21,10 @@ struct MessageActionTarget: Identifiable, Equatable {
         var isSaved: Bool = false
         var onToggleSave: (() -> Void)? = nil
         var onRemind: ((MessageReminderPreset) -> Void)? = nil
+        var onPinDecision: (() -> Void)? = nil
 
         var hasSecondaryActions: Bool {
-            onToggleSave != nil || onRemind != nil
+            onToggleSave != nil || onRemind != nil || onPinDecision != nil
         }
 
         var canOpenOverlay: Bool {
@@ -108,6 +109,7 @@ struct MessageActionFooter<Metadata: View>: View {
     var isSaved: Bool = false
     var onToggleSave: (() -> Void)? = nil
     var onRemind: ((MessageReminderPreset) -> Void)? = nil
+    var onPinDecision: (() -> Void)? = nil
     var overlayRegistry: MessageOverlayRegistry? = nil
     let reply: () -> Void
     let react: (String?) async throws -> Void
@@ -120,7 +122,7 @@ struct MessageActionFooter<Metadata: View>: View {
         overlayRegistry?.items[target.id] = .init(
             target: target, outgoing: outgoing, copyText: copyText, entries: entries,
             allowReaction: allowReaction, mine: mine, reply: reply, react: react, onReport: onReport,
-            isSaved: isSaved, onToggleSave: onToggleSave, onRemind: onRemind)
+            isSaved: isSaved, onToggleSave: onToggleSave, onRemind: onRemind, onPinDecision: onPinDecision)
     }
 
     var body: some View {
@@ -318,6 +320,12 @@ struct WhatsAppMessageOverlayHost: View {
                             onRemind: entry.onRemind.map { remind in
                                 { preset in
                                     remind(preset)
+                                    dismiss()
+                                }
+                            },
+                            onPinDecision: entry.onPinDecision.map { pin in
+                                {
+                                    pin()
                                     dismiss()
                                 }
                             }

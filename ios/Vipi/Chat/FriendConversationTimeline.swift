@@ -52,6 +52,7 @@ extension FriendConversationView {
             ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
                 .padding(.horizontal, 18)
             directCallMeStickyBanner
+            directDecisionPinStrip
         }
         .vipiBannerAnimation(isPresented: hasTopStatusItems, value: hasTopStatusItems)
         .frame(maxWidth: .infinity)
@@ -190,8 +191,8 @@ extension FriendConversationView {
                                                 zoomSourceID: "\(item.id.uuidString)-\(photo.id)",
                                                 zoomNamespace: photoZoomNamespace,
                                                 onSplitReceipt: { receipt in
-                                                    receiptSplitSeed = receipt
-                                                    showTabSplitSheet = true
+                                                    collab.receiptSplitSeed = receipt
+                                                    collab.showTabSplitSheet = true
                                                 }
                                             ) {
                                                 try await chat.viewPhoto(photo, peer: peer)
@@ -224,7 +225,7 @@ extension FriendConversationView {
                                         }
                                     }
                                     let hasStructuredCard =
-                                        item.paymentRequest != nil || item.collabObj?.kind == .tabSplit
+                                        item.paymentRequest != nil || item.collabObj != nil
                                         || (item.callMe != nil && item.callMe?.action == .request)
                                     if hasStructuredCard {
                                         directCollabAttachmentCards(item)
@@ -632,6 +633,9 @@ extension FriendConversationView {
                 isSaved: savedMessageIDs.contains(item.id),
                 onToggleSave: !isMessageRequest ? { toggleSaveMessage(item) } : nil,
                 onRemind: !isMessageRequest ? { preset in scheduleMessageReminder(item, preset: preset) } : nil,
+                onPinDecision: !isMessageRequest && !blocked && item.collabObj == nil
+                    && !item.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                    ? { collab.beginPinDecision(from: item.text, messageID: item.id) } : nil,
                 overlayRegistry: overlayRegistry,
                 reply: { startReply(item) },
                 react: { emoji in

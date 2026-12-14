@@ -969,4 +969,70 @@
     <string name="tab_split_confirm_paid" formatted="false">Confirm paid</string>
     <string name="tab_split_copy_instructions" formatted="false">Copy payment handle</string>
     <string name="tab_split_copied_toast" formatted="false">Payment handle copied</string>
+
+    <!-- Wave 6B-2: Trip Planner, Shared Checklists, Availability Finder, Decision Pins & Plans Drawer -->
+    <string name="plans_menu_trip" formatted="false">Plan a trip</string>
+    <string name="plans_menu_checklist" formatted="false">Shared list</string>
+    <string name="plans_menu_availability" formatted="false">Find a time</string>
+    <string name="plans_pin_decision_action" formatted="false">Pin as Decision</string>
+    <string name="plans_add_to_trip_pill" formatted="false">+ Add to Trip</string>
+    <string name="plans_drawer_chip" formatted="false">Plans</string>
+    <string name="plans_drawer_empty_title" formatted="false">No plans yet</string>
+    <string name="plans_drawer_empty_detail" formatted="false">Trips, shared lists, availability polls, tab splits, and pinned decisions appear here.</string>
+
+    <string name="trip_sheet_create_title" formatted="false">Plan a trip</string>
+    <string name="trip_title_hint" formatted="false">Trip name (e.g., Lisbon Weekend)</string>
+    <string name="trip_destination_hint" formatted="false">Destination (e.g., Lisbon, Portugal)</string>
+    <string name="trip_start_date_hint" formatted="false">Start date (YYYY-MM-DD)</string>
+    <string name="trip_end_date_hint" formatted="false">End date (YYYY-MM-DD)</string>
+    <string name="trip_tz_hint" formatted="false">Time zone (optional, e.g., Europe/Lisbon)</string>
+    <string name="trip_create_action" formatted="false">Create trip</string>
+    <string name="trip_add_stop_action" formatted="false">Add stop</string>
+    <string name="trip_save_stop_action" formatted="false">Save stop</string>
+    <string name="trip_stop_title_hint" formatted="false">Stop name (e.g., Osteria Mozza)</string>
+    <string name="trip_stop_time_hint" formatted="false">Time (optional, 24h HH:MM)</string>
+    <string name="trip_stop_url_hint" formatted="false">Link (optional https://…)</string>
+    <string name="trip_stop_url_invalid" formatted="false">Enter a valid public https:// link</string>
+    <string name="trip_stop_notes_hint" formatted="false">Notes (optional)</string>
+    <string name="trip_translate_stops_action" formatted="false">Translate stops</string>
+    <string name="trip_original_stops_action" formatted="false">Show original</string>
+    <string name="trip_open_link_action" formatted="false">Open link</string>
+    <string name="trip_day_all" formatted="false">All</string>
+    <string name="trip_day_label">Day %1$d</string>
+    <string name="trip_quick_add_title" formatted="false">Add place to trip</string>
+    <string name="trip_empty_day" formatted="false">No stops planned for this day yet.</string>
+
+    <string name="checklist_sheet_create_title" formatted="false">Shared list</string>
+    <string name="checklist_mode_regular" formatted="false">Checklist</string>
+    <string name="checklist_mode_claimable" formatted="false">Who’s bringing what?</string>
+    <string name="checklist_title_hint" formatted="false">List title (e.g., Beach packing)</string>
+    <string name="checklist_item_hint" formatted="false">Add an item…</string>
+    <string name="checklist_create_action" formatted="false">Create list</string>
+    <string name="checklist_claim_action" formatted="false">I’ll bring this</string>
+    <string name="checklist_claimed_action" formatted="false">Claimed</string>
+    <string name="checklist_empty" formatted="false">Add the first item below.</string>
+
+    <string name="availability_sheet_create_title" formatted="false">Find a time</string>
+    <string name="availability_title_hint" formatted="false">What are we scheduling? (e.g., Dinner)</string>
+    <string name="availability_note_hint" formatted="false">Optional note</string>
+    <string name="availability_slot_label_hint" formatted="false">Label (e.g., Fri dinner)</string>
+    <string name="availability_add_slot" formatted="false">Add option</string>
+    <string name="availability_send_action" formatted="false">Share options</string>
+    <string name="availability_yes" formatted="false">Yes</string>
+    <string name="availability_maybe" formatted="false">Maybe</string>
+    <string name="availability_no" formatted="false">No</string>
+    <string name="availability_best_badge" formatted="false">Best slot</string>
+    <string name="availability_locked_badge" formatted="false">Locked</string>
+    <string name="availability_lock_action" formatted="false">Lock as Decision</string>
+    <string name="availability_tz_caption">Times shown in %1$s</string>
+
+    <string name="decision_pin_title" formatted="false">Pin as Decision</string>
+    <string name="decision_summary_hint" formatted="false">Decision summary</string>
+    <string name="decision_date_optional" formatted="false">Event time (optional)</string>
+    <string name="decision_no_date" formatted="false">No date</string>
+    <string name="decision_pin_action" formatted="false">Pin decision</string>
+    <string name="decision_archive_action" formatted="false">Archive decision</string>
+    <string name="decision_archived_badge" formatted="false">Archived</string>
+    <string name="decision_jump_source" formatted="false">Jump to message</string>
+    <string name="decision_dismiss_desc" formatted="false">Dismiss pinned decision</string>
 </resources>

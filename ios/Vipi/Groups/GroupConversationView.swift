@@ -57,7 +57,7 @@ struct GroupConversationView: View {
     @State var didCaptureUnreadDigest = false
     @State var savedMessageIDs: Set<UUID> = []
     @State var showSearch = false
-    @State var showTabSplitSheet = false
+    @State var collab = CollabPlansSheetRouter()
     @State private var openSearchAfterInfoDismiss = false
     @State var qolToast: QoLToastState?
     @State var qolToastTask: Task<Void, Never>?
@@ -105,6 +105,7 @@ struct GroupConversationView: View {
                     }.padding().frame(maxWidth: .infinity, alignment: .leading).background(VipiDesign.surface)
                         .vipiBannerTransition()
                 }
+                groupDecisionPinStrip
             }
             .vipiBannerAnimation(isPresented: groups.notice != nil, value: groups.notice)
             ZStack(alignment: .top) {
@@ -160,7 +161,7 @@ struct GroupConversationView: View {
         .background { ConversationTranslationTask(immersion: immersion) }
         .modifier(
             GroupCollabHostModifier(
-                groups: groups, group: group, chat: chat, showTabSplitSheet: $showTabSplitSheet,
+                groups: groups, group: group, chat: chat, collab: collab, collabContext: groupCollabContext,
                 onToast: { showGroupQoLToast($0) })
         )
     }
@@ -221,7 +222,7 @@ struct GroupConversationView: View {
                             groups: groups, groupID: group.id, people: people, chat: chat,
                             reviewIdentity: reviewIdentity, immersion: immersion, speech: speech,
                             knownLanguage: state.knownLanguage, targetLanguage: languageSelection.target,
-                            immersionMode: state.immersionMode,
+                            immersionMode: state.immersionMode, collabContext: groupCollabContext,
                             onJumpToMessage: { messageID in
                                 pendingDrawerJumpID = messageID
                                 showInfo = false
@@ -563,10 +564,25 @@ struct GroupConversationView: View {
     }
     private var groupComposer: some View {
         HStack(alignment: .bottom, spacing: 10) {
-            GroupComposerAttachMenu(disabled: groups.busy) {
-                composing = false
-                showTabSplitSheet = true
-            }
+            GroupComposerAttachMenu(
+                disabled: groups.busy,
+                onPlanTrip: {
+                    composing = false
+                    collab.showNewTripSheet = true
+                },
+                onSharedList: {
+                    composing = false
+                    collab.showNewChecklistSheet = true
+                },
+                onFindTime: {
+                    composing = false
+                    collab.showNewAvailabilitySheet = true
+                },
+                onSplitTab: {
+                    composing = false
+                    collab.showTabSplitSheet = true
+                }
+            )
             LiveComposerLensInput(
                 text: $text,
                 placeholder: state.immersionMode == .fullMessages

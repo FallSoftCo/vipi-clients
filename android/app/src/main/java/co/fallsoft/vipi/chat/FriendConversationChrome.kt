@@ -215,6 +215,7 @@ internal fun FriendConversationTopBar(
     onOpenMediaDrawer: (() -> Unit)? = null,
     onOpenSearch: (() -> Unit)? = null,
     onOpenCallMe: (() -> Unit)? = null,
+    plans: CollabPlanSheetState? = null,
     scope: CoroutineScope = androidx.compose.runtime.rememberCoroutineScope(),
     onError: (String) -> Unit = {},
     onBack: () -> Unit,
@@ -381,6 +382,15 @@ internal fun FriendConversationTopBar(
             }
         }
         CallMeBanner(chat, peer, blocked, isMessageRequest, scope, onError)
+        UpcomingDecisionStrip(
+            vault = chat.streakVault,
+            ref = remember(peer) { ConversationRef.Direct(peer) },
+            revision = chat.revision,
+            dismissedIds = plans?.dismissedDecisionIds.orEmpty(),
+            enabled = !blocked && !isMessageRequest && plans != null,
+            onOpenDecision = { plans?.openDecisionId = it },
+            onDismissDecision = { plans?.dismissDecisionBanner(it) },
+        )
     }
 }
 
@@ -426,6 +436,7 @@ internal fun BoxScope.FriendConversationTimeline(
     savedMessageIds: Set<UUID> = emptySet(),
     onOpenSecurityNumber: () -> Unit = {},
     onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
+    plans: CollabPlanSheetState? = null,
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val blur = rememberOverlayBlurModifiers(gestures.actions.overlay != null, motionEnabled)
@@ -610,6 +621,7 @@ internal fun BoxScope.FriendConversationTimeline(
                         onJumpToQuote = onJumpToQuote,
                         onOpenSecurityNumber = onOpenSecurityNumber,
                         onSplitReceipt = onSplitReceipt,
+                        plans = plans,
                         onError = onError,
                     )
                 }

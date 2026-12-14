@@ -341,6 +341,7 @@ internal fun GroupConversationScreen(
                         onInfo = onInfo,
                         onOpenSearch = { qol.showSearchSheet = true },
                         onOpenGesturesGuide = { showGesturesGuide = true },
+                        plans = qol.plans,
                         onBack = onBack,
                     )
                 },
@@ -516,6 +517,7 @@ internal fun GroupConversationScreen(
                                 )
                             },
                             chat = chat,
+                            plans = qol.plans,
                             scope = scope,
                         )
                     }
@@ -576,6 +578,7 @@ internal fun GroupConversationScreen(
                             if (audio.enabled || audio.manualMessage != null) audio.stopPlayback()
                         },
                         onOpenTabSplit = { qol.showTabSplitSheet = true },
+                        plans = qol.plans,
                     )
                 }
             }

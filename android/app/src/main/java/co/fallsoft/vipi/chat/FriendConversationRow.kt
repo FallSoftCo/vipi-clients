@@ -78,6 +78,7 @@ internal fun FriendConversationRow(
     onJumpToQuote: (ChatItem) -> Unit,
     onOpenSecurityNumber: () -> Unit = {},
     onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
+    plans: CollabPlanSheetState? = null,
     onError: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -133,6 +134,18 @@ internal fun FriendConversationRow(
                         saved = saved,
                         onToggleSave = onToggleSave?.let { toggle -> { toggle(item) } },
                         onRemindMe = onRemindMe?.let { remind -> { remind(item) } },
+                        onPinDecision =
+                            if (
+                                !blocked &&
+                                    !isMessageRequest &&
+                                    plans != null &&
+                                    item.text.isNotBlank()
+                            ) {
+                                {
+                                    plans.pinDecisionTarget =
+                                        PinDecisionTarget(item.id.toString(), item.text)
+                                }
+                            } else null,
                         reply = quote,
                         react = { emoji ->
                             scope.launch {
@@ -234,6 +247,16 @@ internal fun FriendConversationRow(
                                 showingMeaning = gestures.meaning,
                             )
                         }
+                        if (!isMessageRequest && !blocked && plans != null) {
+                            PlacesLinkAddToTripPill(
+                                vault = chat.streakVault,
+                                ref = conversation,
+                                revision = chat.revision,
+                                text = item.text,
+                                preview = item.features.preview,
+                                onAddPlace = { plans.quickAddPlaceDraft = it },
+                            )
+                        }
                         if (!isMessageRequest) {
                             item.features.callMe?.let { ping -> CallMeInlinePill(ping) }
                             item.features.paymentRequest?.let { req ->
@@ -258,6 +281,17 @@ internal fun FriendConversationRow(
                                         wireObj = obj,
                                         author = author,
                                         scope = scope,
+                                    )
+                                }
+                            item.features.collabObj
+                                ?.takeIf { it.kind != CollabKind.TAB_SPLIT }
+                                ?.let { obj ->
+                                    CollabPlanInlineCard(
+                                        vault = chat.streakVault,
+                                        ref = conversation,
+                                        revision = chat.revision,
+                                        wireObj = obj,
+                                        onOpenPlan = { plans?.openExisting(it) },
                                     )
                                 }
                         }

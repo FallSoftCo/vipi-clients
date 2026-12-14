@@ -1,12 +1,13 @@
 import SwiftUI
 import VipiCore
 
-/// Compact secondary action card shown inside `WhatsAppMessageOverlayHost` for Save/Unsave
-/// and local "Remind me" presets (1 hour, Tonight 8:00 PM, Tomorrow 9:00 AM).
+/// Compact secondary action card shown inside `WhatsAppMessageOverlayHost` for Save/Unsave,
+/// local "Remind me" presets, and "Pin as Decision".
 struct MessageOverlayQuickActions: View {
     let isSaved: Bool
     let onToggleSave: (() -> Void)?
     let onRemind: ((MessageReminderPreset) -> Void)?
+    var onPinDecision: (() -> Void)? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var choosingReminder = false
@@ -71,29 +72,29 @@ struct MessageOverlayQuickActions: View {
                 )
                 .shadow(color: .black.opacity(0.14), radius: 12, y: 4)
             } else {
-                HStack(spacing: 4) {
+                VStack(alignment: .leading, spacing: 2) {
                     if let onToggleSave {
                         Button(action: onToggleSave) {
-                            HStack(spacing: 6) {
+                            HStack(spacing: 8) {
                                 Image(systemName: isSaved ? "bookmark.fill" : "bookmark")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(isSaved ? VipiDesign.accent : VipiDesign.ink)
+                                    .frame(width: 20)
                                 Text(isSaved ? "Unsave" : "Save")
                                     .font(.subheadline.weight(.medium))
                                     .foregroundStyle(VipiDesign.ink)
+                                Spacer(minLength: 8)
                             }
                             .padding(.horizontal, 12)
                             .frame(minHeight: 40)
-                            .contentShape(Capsule())
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(VipiPressStyle())
                         .accessibilityIdentifier("overlay-save-toggle")
                     }
 
-                    if onToggleSave != nil && onRemind != nil {
-                        Divider()
-                            .frame(height: 20)
-                            .overlay(VipiDesign.bubbleBorder)
+                    if onToggleSave != nil && (onRemind != nil || onPinDecision != nil) {
+                        Divider().overlay(VipiDesign.bubbleBorder)
                     }
 
                     if onRemind != nil {
@@ -102,26 +103,58 @@ struct MessageOverlayQuickActions: View {
                                 choosingReminder = true
                             }
                         } label: {
-                            HStack(spacing: 6) {
+                            HStack(spacing: 8) {
                                 Image(systemName: "bell.badge")
                                     .font(.subheadline.weight(.semibold))
                                     .foregroundStyle(VipiDesign.ink)
+                                    .frame(width: 20)
                                 Text("Remind me")
                                     .font(.subheadline.weight(.medium))
                                     .foregroundStyle(VipiDesign.ink)
+                                Spacer(minLength: 8)
+                                Image(systemName: "chevron.right")
+                                    .font(.caption2.weight(.semibold))
+                                    .foregroundStyle(VipiDesign.secondary)
                             }
                             .padding(.horizontal, 12)
                             .frame(minHeight: 40)
-                            .contentShape(Capsule())
+                            .contentShape(Rectangle())
                         }
                         .buttonStyle(VipiPressStyle())
                         .accessibilityIdentifier("overlay-remind-me")
                     }
+
+                    if onRemind != nil && onPinDecision != nil {
+                        Divider().overlay(VipiDesign.bubbleBorder)
+                    }
+
+                    if let onPinDecision {
+                        Button(action: onPinDecision) {
+                            HStack(spacing: 8) {
+                                Image(systemName: "checkmark.seal")
+                                    .font(.subheadline.weight(.semibold))
+                                    .foregroundStyle(VipiDesign.highlight)
+                                    .frame(width: 20)
+                                Text("Pin as Decision")
+                                    .font(.subheadline.weight(.medium))
+                                    .foregroundStyle(VipiDesign.ink)
+                                Spacer(minLength: 8)
+                            }
+                            .padding(.horizontal, 12)
+                            .frame(minHeight: 40)
+                            .contentShape(Rectangle())
+                        }
+                        .buttonStyle(VipiPressStyle())
+                        .accessibilityIdentifier("overlay-pin-decision")
+                    }
                 }
-                .padding(.horizontal, 6)
-                .padding(.vertical, 4)
-                .background(.regularMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+                .padding(6)
+                .frame(minWidth: 200)
+                .background(.regularMaterial, in: RoundedRectangle(cornerRadius: 16, style: .continuous))
+                .overlay(
+                    RoundedRectangle(cornerRadius: 16, style: .continuous)
+                        .strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
+                )
                 .shadow(color: .black.opacity(0.14), radius: 12, y: 4)
             }
         }

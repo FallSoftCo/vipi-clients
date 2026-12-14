@@ -1,21 +1,20 @@
 import SwiftUI
 import VipiCore
 
-/// Hosts 1:1 `"Call Me"` composer sheet and Tab Split sheet (including OCR receipt seeds)
+/// Hosts 1:1 `"Call Me"`, Tab Split, and Wave 6B-2 collaborative Plan sheets
 /// without pushing `FriendConversationView.swift` over the 700 LOC budget.
 struct DirectCollabHostModifier: ViewModifier {
     let chat: ChatSession
     let peer: UUID
     let isTrusted: Bool
-    @Binding var showCallMeSheet: Bool
-    @Binding var showTabSplitSheet: Bool
-    @Binding var receiptSeed: ReceiptParseResult?
+    @Bindable var collab: CollabPlansSheetRouter
+    let collabContext: CollabConversationContext?
     let onToast: (String, Bool) -> Void
     let onRefresh: () -> Void
 
     func body(content: Content) -> some View {
         content
-            .sheet(isPresented: $showCallMeSheet) {
+            .sheet(isPresented: $collab.showCallMeSheet) {
                 if isTrusted, let vault = chat.vault {
                     CallMeComposerSheet(
                         peerName: chat.name(peer),
@@ -44,8 +43,8 @@ struct DirectCollabHostModifier: ViewModifier {
                 }
             }
             .sheet(
-                isPresented: $showTabSplitSheet,
-                onDismiss: { receiptSeed = nil }
+                isPresented: $collab.showTabSplitSheet,
+                onDismiss: { collab.receiptSplitSeed = nil }
             ) {
                 if isTrusted, let selfProfile = chat.profile {
                     TabSplitSheet(
@@ -56,17 +55,48 @@ struct DirectCollabHostModifier: ViewModifier {
                                 id: selfProfile.id, displayName: selfProfile.display_name, isSelf: true),
                             TabSplitParticipant(id: peer, displayName: chat.name(peer), isSelf: false)
                         ],
-                        initialReceipt: receiptSeed
+                        initialReceipt: collab.receiptSplitSeed
                     ) { toast in
                         onRefresh()
                         onToast(toast, false)
                     }
                 }
             }
+            .modifier(CollabPlansSheetsModifier(router: collab, context: isTrusted ? collabContext : nil))
     }
 }
 
 extension FriendConversationView {
+    var directCollabContext: CollabConversationContext? {
+        guard canOpenMediaDrawer, !blocked, let selfID = chat.profile?.id else { return nil }
+        return CollabConversationContext(
+            chat: chat,
+            groups: chat.groups,
+            group: nil,
+            ref: .direct(peer),
+            accountID: selfID,
+            immersion: immersion,
+            nameForID: authorName,
+            onRefresh: refresh,
+            onToast: { showQoLToast($0) },
+            onJumpToMessage: { msgID in
+                jumpToMessage(id: msgID, timestampMs: nil, source: .mediaDrawer, recordAnchor: true)
+            }
+        )
+    }
+
+    @ViewBuilder var directDecisionPinStrip: some View {
+        if let context = directCollabContext {
+            DecisionPinStrip(
+                decisions: context.activeDecisions(),
+                dismissedIDs: collab.dismissedDecisionIDs,
+                onOpen: { collab.openDecision($0.decisionID) },
+                onDismiss: { collab.dismissDecisionBanner($0) }
+            )
+            .vipiBannerTransition()
+        }
+    }
+
     @ViewBuilder var directCallMeStickyBanner: some View {
         if !blocked, !isMessageRequest, let activePing = chat.activeCallMePing(for: peer) {
             CallMeStickyBanner(
@@ -238,11 +268,11 @@ extension FriendConversationView {
                     )
                 }
             )
-        } else if let collab = item.collabObj, collab.kind == .tabSplit, let selfID = chat.profile?.id {
+        } else if let collabObj = item.collabObj, collabObj.kind == .tabSplit, let selfID = chat.profile?.id {
             TabSplitSummaryCard(
                 vault: chat.vault,
                 ref: .direct(peer),
-                initialPayload: collab,
+                initialPayload: collabObj,
                 accountID: selfID,
                 outgoing: item.outgoing,
                 revision: chat.revision,
@@ -253,6 +283,19 @@ extension FriendConversationView {
                 onDebtorMarkSent: { splitID, railKind, groupID in
                     sendDirectTabSplitMarkSent(splitID: splitID, railKind: railKind, groupID: groupID)
                 }
+            )
+        } else if let collabObj = item.collabObj, let selfID = chat.profile?.id {
+            CollabPlanTimelineCard(
+                vault: chat.vault,
+                ref: .direct(peer),
+                initialPayload: collabObj,
+                accountID: selfID,
+                revision: chat.revision,
+                nowMs: chat.now,
+                onOpenTrip: { collab.openTrip($0) },
+                onOpenChecklist: { collab.openChecklist($0) },
+                onOpenAvailability: { collab.openAvailability($0) },
+                onOpenDecision: { collab.openDecision($0) }
             )
         } else if let callMe = item.callMe, callMe.action == .request {
             let active = chat.activeCallMePing(for: peer)?.payload.id == callMe.id

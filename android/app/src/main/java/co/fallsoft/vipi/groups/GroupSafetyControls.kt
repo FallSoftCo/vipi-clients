@@ -19,6 +19,7 @@ import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.BookmarkBorder
 import androidx.compose.material.icons.outlined.Flag
 import androidx.compose.material.icons.outlined.MoreHoriz
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Report
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.DropdownMenu
@@ -103,6 +104,7 @@ internal fun GroupMessageOptionsMenu(
     saved: Boolean = false,
     onToggleSave: (() -> Unit)? = null,
     onRemindMe: (() -> Unit)? = null,
+    onPinDecision: (() -> Unit)? = null,
 ) {
     var expanded by remember(messageID) { mutableStateOf(false) }
     Box {
@@ -148,6 +150,16 @@ internal fun GroupMessageOptionsMenu(
                     onClick = {
                         expanded = false
                         onRemindMe()
+                    },
+                )
+            }
+            if (onPinDecision != null) {
+                DropdownMenuItem(
+                    text = { Text(stringResource(R.string.plans_pin_decision_action)) },
+                    leadingIcon = { Icon(Icons.Outlined.PushPin, contentDescription = null) },
+                    onClick = {
+                        expanded = false
+                        onPinDecision()
                     },
                 )
             }

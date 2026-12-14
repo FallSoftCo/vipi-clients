@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.groups
 
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.statusBarsPadding
@@ -24,6 +25,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.CollabPlanSheetState
+import co.fallsoft.vipi.chat.CollabPlansOverlaysHost
 import co.fallsoft.vipi.chat.ConversationHeader
 import co.fallsoft.vipi.chat.ConversationSearch
 import co.fallsoft.vipi.chat.ConversationSearchSheet
@@ -35,6 +38,7 @@ import co.fallsoft.vipi.chat.RemindMePresetDialog
 import co.fallsoft.vipi.chat.TabSplitParticipant
 import co.fallsoft.vipi.chat.TabSplitSheet
 import co.fallsoft.vipi.chat.UnreadDigest
+import co.fallsoft.vipi.chat.UpcomingDecisionStrip
 import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.buildGroupUnreadDigest
 import co.fallsoft.vipi.chat.buildTimelineEntries
@@ -62,6 +66,7 @@ internal class GroupConversationQolState {
     var showSearchSheet by mutableStateOf(false)
     var showTabSplitSheet by mutableStateOf(false)
     var remindTarget by mutableStateOf<MessageReminderTarget?>(null)
+    val plans = CollabPlanSheetState()
 
     fun captureUnreadIfNeeded(
         messages: List<GroupMessage>,
@@ -176,6 +181,7 @@ internal fun GroupConversationTopBar(
     onInfo: () -> Unit,
     onOpenSearch: () -> Unit,
     onOpenGesturesGuide: () -> Unit,
+    plans: CollabPlanSheetState? = null,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -195,65 +201,83 @@ internal fun GroupConversationTopBar(
                 sharedLanguageCount = groupLanguageCount,
             )
         }
-    ConversationHeader(
-        group?.title ?: "Group",
-        groupID,
-        audio.enabled,
-        true,
-        subtitle = groupHeaderSubtitle?.full,
-        compactSubtitle = groupHeaderSubtitle?.compact,
-        onIdentityClick = onInfo,
-        identityClickLabel = stringResource(R.string.group_field_info),
-        streak =
-            streakCounts(session.store.vault, true, listOf(groupID), session.revision)[groupID]
-                ?: 0,
-        groupStreak = true,
-        onAutoplay = { audio.setAutoplayEnabled(!audio.enabled) },
-        mode = translation.mode,
-        onMode = {
-            audio.stopPlayback()
-            changeMode(
-                if (translation.mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
-                else ImmersionMode.FULL_MESSAGES
-            )
-        },
-        minHeight = 56.dp,
-        modifier = Modifier.fillMaxWidth().statusBarsPadding(),
-        languageSource = source,
-        languageTarget = target,
-        languageDefaultTarget = defaultTarget,
-        languageUsesDefault = targetUsesDefault,
-        onLanguage = { selected ->
-            switcher.switchLanguage(selected, messages.map { it.text }) { onLanguage(selected) }
-        },
-        onUseDefaultLanguage = {
-            switcher.switchLanguage(defaultTarget, messages.map { it.text }, onUseDefaultLanguage)
-        },
-        back = {
-            IconButton(onClick = onBack) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
-            }
-        },
-        overflow = {
-            Row {
-                IconButton(
-                    onClick = onOpenSearch,
-                    modifier = Modifier.testTag("group-conversation-search"),
-                ) {
-                    Icon(
-                        Icons.Outlined.Search,
-                        stringResource(R.string.conversation_search_action),
-                    )
+    Column(Modifier.fillMaxWidth()) {
+        ConversationHeader(
+            group?.title ?: "Group",
+            groupID,
+            audio.enabled,
+            true,
+            subtitle = groupHeaderSubtitle?.full,
+            compactSubtitle = groupHeaderSubtitle?.compact,
+            onIdentityClick = onInfo,
+            identityClickLabel = stringResource(R.string.group_field_info),
+            streak =
+                streakCounts(session.store.vault, true, listOf(groupID), session.revision)[groupID]
+                    ?: 0,
+            groupStreak = true,
+            onAutoplay = { audio.setAutoplayEnabled(!audio.enabled) },
+            mode = translation.mode,
+            onMode = {
+                audio.stopPlayback()
+                changeMode(
+                    if (translation.mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
+                    else ImmersionMode.FULL_MESSAGES
+                )
+            },
+            minHeight = 56.dp,
+            modifier = Modifier.fillMaxWidth().statusBarsPadding(),
+            languageSource = source,
+            languageTarget = target,
+            languageDefaultTarget = defaultTarget,
+            languageUsesDefault = targetUsesDefault,
+            onLanguage = { selected ->
+                switcher.switchLanguage(selected, messages.map { it.text }) { onLanguage(selected) }
+            },
+            onUseDefaultLanguage = {
+                switcher.switchLanguage(
+                    defaultTarget,
+                    messages.map { it.text },
+                    onUseDefaultLanguage,
+                )
+            },
+            back = {
+                IconButton(onClick = onBack) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
                 }
-                IconButton(onClick = onOpenGesturesGuide) {
-                    Icon(Icons.Outlined.TouchApp, stringResource(R.string.group_message_gestures))
+            },
+            overflow = {
+                Row {
+                    IconButton(
+                        onClick = onOpenSearch,
+                        modifier = Modifier.testTag("group-conversation-search"),
+                    ) {
+                        Icon(
+                            Icons.Outlined.Search,
+                            stringResource(R.string.conversation_search_action),
+                        )
+                    }
+                    IconButton(onClick = onOpenGesturesGuide) {
+                        Icon(
+                            Icons.Outlined.TouchApp,
+                            stringResource(R.string.group_message_gestures),
+                        )
+                    }
+                    IconButton(onClick = onInfo) {
+                        Icon(Icons.Outlined.Groups, stringResource(R.string.group_field_info))
+                    }
                 }
-                IconButton(onClick = onInfo) {
-                    Icon(Icons.Outlined.Groups, stringResource(R.string.group_field_info))
-                }
-            }
-        },
-    )
+            },
+        )
+        UpcomingDecisionStrip(
+            vault = session.store.vault,
+            ref = remember(groupID) { ConversationRef.Group(groupID) },
+            revision = revision,
+            dismissedIds = plans?.dismissedDecisionIds.orEmpty(),
+            enabled = plans != null && session.isActive(groupID),
+            onOpenDecision = { plans?.openDecisionId = it },
+            onDismissDecision = { plans?.dismissDecisionBanner(it) },
+        )
+    }
 }
 
 @Composable
@@ -326,4 +350,18 @@ internal fun GroupConversationQolOverlays(
             onDismiss = { qol.remindTarget = null },
         )
     }
+    CollabPlansOverlaysHost(
+        chat = chat,
+        vault = session.store.vault,
+        ref = ref,
+        plans = qol.plans,
+        author = author,
+        translation = translation,
+        scope = activeScope,
+        groupsSession = session,
+        group = group,
+        onJumpToMessage = onSelectSearchHit,
+        onMutated = { session.revision++ },
+        onError = onError,
+    )
 }

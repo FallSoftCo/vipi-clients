@@ -206,9 +206,12 @@ extension FriendConversationView {
                                 offerReplyNotificationsAfterSend()
                                 Task { await chat.synchronize() }
                             },
+                            onPlanTrip: { collab.showNewTripSheet = true },
+                            onSharedList: { collab.showNewChecklistSheet = true },
+                            onFindTime: { collab.showNewAvailabilitySheet = true },
                             onSplitTab: {
-                                receiptSplitSeed = nil
-                                showTabSplitSheet = true
+                                collab.receiptSplitSeed = nil
+                                collab.showTabSplitSheet = true
                             },
                             onCameraDenied: { message, showSettings in
                                 cameraNotice = (message, showSettings)

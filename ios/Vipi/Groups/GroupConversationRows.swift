@@ -1,4 +1,5 @@
 import SwiftUI
+import VipiCore
 
 extension GroupConversationView {
     func authorName(_ id: UUID) -> String {
@@ -44,6 +45,9 @@ extension GroupConversationView {
             onToggleSave: message.delivery != .withheld ? { toggleSaveGroupMessage(message) } : nil,
             onRemind: message.delivery != .withheld
                 ? { preset in scheduleGroupReminder(message, preset: preset) } : nil,
+            onPinDecision: isActiveMember && message.delivery != .withheld && message.collabObj == nil
+                && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                ? { collab.beginPinDecision(from: message.text, messageID: message.id) } : nil,
             overlayRegistry: overlayRegistry,
             reply: { startReply(message) },
             react: { emoji in
@@ -108,10 +112,32 @@ extension GroupConversationView {
     }
 
     @ViewBuilder func linkDecoration(_ message: GroupMessage) -> some View {
-        if let preview = message.features?.link_preview {
-            ImmersionLinkPreviewRow(
-                preview: preview, messageID: message.renderID, immersion: immersion, reading: state.chatReading
+        let preview = message.features?.link_preview
+        let activeTrip =
+            (isActiveMember && message.delivery != .withheld && message.collabObj == nil)
+            ? groupCollabContext?.activeTrips().first : nil
+        let placeSuggestion: TripPlaceSuggestion? =
+            activeTrip != nil
+            ? TripPlaceSuggestion.detect(
+                previewURL: preview?.url,
+                previewTitle: preview?.title,
+                messageText: message.text
             )
+            : nil
+
+        if preview != nil || placeSuggestion != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                if let preview {
+                    ImmersionLinkPreviewRow(
+                        preview: preview, messageID: message.renderID, immersion: immersion, reading: state.chatReading
+                    )
+                }
+                if let suggestion = placeSuggestion, let trip = activeTrip {
+                    AddPlaceToTripPill(suggestion: suggestion, activeTripTitle: trip.title) {
+                        collab.openAddPlaceToTrip(suggestion)
+                    }
+                }
+            }
             .padding(.horizontal, 6)
         }
     }
@@ -182,7 +208,7 @@ extension GroupConversationView {
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         linkDecoration(message)
-                        if message.collabObj?.kind == .tabSplit {
+                        if message.collabObj != nil {
                             groupCollabAttachmentCard(message)
                         } else {
                             ConversationImmersionText(

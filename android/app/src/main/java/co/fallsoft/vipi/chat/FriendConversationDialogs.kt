@@ -62,6 +62,7 @@ internal class FriendConversationDialogState {
     var showCallMeSheet by mutableStateOf(false)
     var showTabSplitSheet by mutableStateOf(false)
     var splitReceiptDraft by mutableStateOf<ParsedReceipt?>(null)
+    val plans = CollabPlanSheetState()
 
     val overlayOpen: Boolean
         get() =
@@ -72,6 +73,7 @@ internal class FriendConversationDialogState {
                 showMediaDrawer ||
                 showCallMeSheet ||
                 showTabSplitSheet ||
+                plans.anyOpen ||
                 confirmBlock ||
                 reportedMessage != null
 

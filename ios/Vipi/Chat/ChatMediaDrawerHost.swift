@@ -15,6 +15,7 @@ struct DirectMediaDrawerHostModifier: ViewModifier {
     let immersionMode: ImmersionMode
     @Binding var showLanguageBridge: Bool
     @Binding var showMediaDrawer: Bool
+    var collabContext: CollabConversationContext? = nil
     let languageBridgeBuilder: (@escaping () -> Void) -> LanguageBridgeSheet
     let onJumpToMessage: (UUID, Int64) -> Void
 
@@ -66,6 +67,7 @@ struct DirectMediaDrawerHostModifier: ViewModifier {
                                 speech.stop()
                                 return try await chat.openMedia(manifest, peer: peer)
                             },
+                            collabContext: collabContext,
                             onJumpToMessage: { messageID, timestampMs in
                                 pendingJump = (messageID, timestampMs)
                                 showMediaDrawer = false
@@ -109,7 +111,7 @@ extension FriendConversationView {
             if canOpenMediaDrawer {
                 if !blocked {
                     Button("Ask for a call back", systemImage: "phone.arrow.up.right") {
-                        showCallMeSheet = true
+                        collab.showCallMeSheet = true
                     }
                     .accessibilityIdentifier("conversation-call-me")
                 }
@@ -190,6 +192,7 @@ struct GroupMediaDrawerSummaryLink: View {
     let knownLanguage: String
     let targetLanguage: String
     let immersionMode: ImmersionMode
+    var collabContext: CollabConversationContext? = nil
     let onJumpToMessage: (UUID) -> Void
 
     @State private var counts = DrawerCategoryCounts()
@@ -208,6 +211,7 @@ struct GroupMediaDrawerSummaryLink: View {
                     return memberDisplayName(senderID)
                 },
                 canOpenAttachment: false,
+                collabContext: collabContext,
                 onJumpToMessage: { messageID, _ in
                     onJumpToMessage(messageID)
                 },

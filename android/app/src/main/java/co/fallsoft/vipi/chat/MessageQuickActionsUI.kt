@@ -4,6 +4,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -15,6 +17,7 @@ import androidx.compose.material.icons.filled.Bookmark
 import androidx.compose.material.icons.outlined.Alarm
 import androidx.compose.material.icons.outlined.Bedtime
 import androidx.compose.material.icons.outlined.BookmarkBorder
+import androidx.compose.material.icons.outlined.PushPin
 import androidx.compose.material.icons.outlined.Schedule
 import androidx.compose.material.icons.outlined.WbSunny
 import androidx.compose.material3.AlertDialog
@@ -48,17 +51,19 @@ internal data class MessageReminderTarget(
 )
 
 /**
- * Compact Guava quick-actions pill row (`Save` / `Unsave` and `Remind me`) mounted underneath the
- * reaction emoji bar inside [MessageReactionOverlayHost].
+ * Compact Guava quick-actions pill row (`Save` / `Unsave`, `Remind me`, and `Pin as Decision`)
+ * mounted underneath the reaction emoji bar inside [MessageReactionOverlayHost].
  */
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun MessageOverlayQuickActionsBar(
     saved: Boolean,
     onToggleSave: (() -> Unit)?,
     onRemindMe: (() -> Unit)?,
+    onPinDecision: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
-    if (onToggleSave == null && onRemindMe == null) return
+    if (onToggleSave == null && onRemindMe == null && onPinDecision == null) return
     val palette = vipiPalette()
     Surface(
         shape = RoundedCornerShape(22.dp),
@@ -68,10 +73,10 @@ internal fun MessageOverlayQuickActionsBar(
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline.copy(alpha = 0.2f)),
         modifier = modifier,
     ) {
-        Row(
+        FlowRow(
             Modifier.padding(horizontal = 6.dp, vertical = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(2.dp),
         ) {
             if (onToggleSave != null) {
                 OverlayQuickActionChip(
@@ -93,6 +98,15 @@ internal fun MessageOverlayQuickActionsBar(
                     tint = MaterialTheme.colorScheme.onSurface,
                     tag = "message-action-remind",
                     onClick = onRemindMe,
+                )
+            }
+            if (onPinDecision != null) {
+                OverlayQuickActionChip(
+                    icon = Icons.Outlined.PushPin,
+                    label = stringResource(R.string.plans_pin_decision_action),
+                    tint = MaterialTheme.colorScheme.onSurface,
+                    tag = "message-action-pin-decision",
+                    onClick = onPinDecision,
                 )
             }
         }

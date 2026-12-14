@@ -11,9 +11,11 @@ import VipiCore
     private(set) var counts = DrawerCategoryCounts()
     var selectedBucket: DrawerBucket? = nil
     var showingSaved = false
+    var showingPlans = false
     var searchQuery = ""
     private(set) var entries: [DrawerIndexEntry] = []
     private(set) var savedMessages: [SavedMessageRecord] = []
+    var planItems: [CollabPlanDrawerItem] = []
     private(set) var searchResults: [DrawerIndexEntry] = []
     private(set) var hasMore = false
     private(set) var loadingPage = false
@@ -69,6 +71,7 @@ import VipiCore
 
     func selectSaved() {
         showingSaved = true
+        showingPlans = false
         selectedBucket = nil
         reloadSaved()
     }
@@ -84,6 +87,7 @@ import VipiCore
             counts = initialCounts
         }
         reloadSaved()
+        reloadPlans()
         reloadCurrentPage()
         loadedInitial = true
 
@@ -120,8 +124,9 @@ import VipiCore
     }
 
     func selectBucket(_ bucket: DrawerBucket?) {
-        guard showingSaved || selectedBucket != bucket else { return }
+        guard showingSaved || showingPlans || selectedBucket != bucket else { return }
         showingSaved = false
+        showingPlans = false
         selectedBucket = bucket
         reloadCurrentPage()
         if isSearching {
@@ -240,6 +245,7 @@ struct ChatMediaDrawerView: View {
     var canOpenAttachment = true
     var loadPhoto: ((AttachmentManifest) async throws -> CGImage)? = nil
     var openMedia: ((AttachmentManifest) async throws -> URL)? = nil
+    var collabContext: CollabConversationContext? = nil
     let onJumpToMessage: (UUID, Int64) -> Void
     var showsCloseButton = true
 
@@ -262,6 +268,7 @@ struct ChatMediaDrawerView: View {
         canOpenAttachment: Bool = true,
         loadPhoto: ((AttachmentManifest) async throws -> CGImage)? = nil,
         openMedia: ((AttachmentManifest) async throws -> URL)? = nil,
+        collabContext: CollabConversationContext? = nil,
         onJumpToMessage: @escaping (UUID, Int64) -> Void,
         showsCloseButton: Bool = true
     ) {
@@ -274,6 +281,7 @@ struct ChatMediaDrawerView: View {
         self.canOpenAttachment = canOpenAttachment
         self.loadPhoto = loadPhoto
         self.openMedia = openMedia
+        self.collabContext = collabContext
         self.onJumpToMessage = onJumpToMessage
         self.showsCloseButton = showsCloseButton
         _model = State(initialValue: ChatMediaDrawerModel(vault: vault, ref: ref, blockedSenders: blockedSenders))
@@ -387,7 +395,13 @@ struct ChatMediaDrawerView: View {
                         .padding(.top, 4)
                     }
 
-                    if model.showingSaved {
+                    if model.showingPlans {
+                        DrawerPlansSection(
+                            items: model.displayedPlans, isSearching: model.isSearching,
+                            searchQuery: model.searchQuery, collabContext: collabContext,
+                            onReload: { model.reloadPlans() }
+                        )
+                    } else if model.showingSaved {
                         DrawerSavedMessagesList(
                             records: model.displayedSavedMessages,
                             isSearching: model.isSearching,
@@ -466,11 +480,23 @@ struct ChatMediaDrawerView: View {
                     title: String(localized: "All"),
                     symbol: nil,
                     count: model.counts.totalCount,
-                    selected: !model.showingSaved && model.selectedBucket == nil,
+                    selected: !model.showingSaved && !model.showingPlans && model.selectedBucket == nil,
                     id: "all"
                 ) {
                     withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                         model.selectBucket(nil)
+                    }
+                }
+
+                filterChip(
+                    title: String(localized: "Plans"),
+                    symbol: "calendar.badge.checkmark",
+                    count: model.planItems.count,
+                    selected: model.showingPlans,
+                    id: "plans"
+                ) {
+                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                        model.selectPlans()
                     }
                 }
 
@@ -491,7 +517,7 @@ struct ChatMediaDrawerView: View {
                         title: bucket.chipTitle,
                         symbol: bucket.symbolName,
                         count: model.counts[bucket],
-                        selected: !model.showingSaved && model.selectedBucket == bucket,
+                        selected: !model.showingSaved && !model.showingPlans && model.selectedBucket == bucket,
                         id: bucket.rawValue
                     ) {
                         withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {

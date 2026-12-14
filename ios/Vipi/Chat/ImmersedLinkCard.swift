@@ -217,11 +217,33 @@ struct ImmersedLinkCard: View {
 
 extension FriendConversationView {
     @ViewBuilder func linkDecoration(_ item: ChatItem) -> some View {
-        if let preview = item.features?.link_preview {
-            ImmersionLinkPreviewRow(
-                preview: preview, messageID: item.id.uuidString, immersion: immersion,
-                reading: state.chatReading, showThumbnail: !isMessageRequest
+        let preview = item.features?.link_preview
+        let activeTrip =
+            (!isMessageRequest && !blocked && item.collabObj == nil)
+            ? directCollabContext?.activeTrips().first : nil
+        let placeSuggestion: TripPlaceSuggestion? =
+            activeTrip != nil
+            ? TripPlaceSuggestion.detect(
+                previewURL: preview?.url,
+                previewTitle: preview?.title,
+                messageText: item.text
             )
+            : nil
+
+        if preview != nil || placeSuggestion != nil {
+            VStack(alignment: .leading, spacing: 6) {
+                if let preview {
+                    ImmersionLinkPreviewRow(
+                        preview: preview, messageID: item.id.uuidString, immersion: immersion,
+                        reading: state.chatReading, showThumbnail: !isMessageRequest
+                    )
+                }
+                if let suggestion = placeSuggestion, let trip = activeTrip {
+                    AddPlaceToTripPill(suggestion: suggestion, activeTripTitle: trip.title) {
+                        collab.openAddPlaceToTrip(suggestion)
+                    }
+                }
+            }
             .padding(.horizontal, 6).padding(.top, 6)
         }
     }
