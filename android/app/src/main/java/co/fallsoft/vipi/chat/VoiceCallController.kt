@@ -59,7 +59,7 @@ internal class VoiceCallController(
     internal var activeEngine: VoiceCallMediaEngine? = null
     private var activeAudio: CallAudioController? = null
     internal var activeClipPlayer: InstantClipRecorderPlayer? = null
-    private var attachedSession: ChatSession? = null
+    private var attachedSession: CallSessionHandle? = null
     private var activeAccountId: UUID? = null
     private var healthJob: Job? = null
     private var ringTimeoutJob: Job? = null
@@ -69,8 +69,8 @@ internal class VoiceCallController(
     @Volatile private var cachedMuted = false
     private val pendingOutboundSignals = ArrayDeque<Pair<UUID, CallSignalPayload>>()
 
-    fun attachSession(session: ChatSession?) {
-        val nextAccount = session?.profile?.id
+    fun attachSession(session: CallSessionHandle?) {
+        val nextAccount = session?.sessionAccountId
         if (nextAccount != null && activeAccountId != null && nextAccount != activeAccountId) {
             onAccountSignedOut()
         }
@@ -83,8 +83,8 @@ internal class VoiceCallController(
                 !session.isSessionClosed &&
                 activeCall?.sessionState?.isActiveSession == true
         ) {
-            if (activeBridge == null || activeBridge is ChatSessionCallBridge) {
-                reattachBridge(ChatSessionCallBridge(session))
+            if (activeBridge == null || activeBridge?.sessionHandle != null) {
+                reattachBridge(session.createCallSignalingBridge())
             }
         }
     }
@@ -104,20 +104,14 @@ internal class VoiceCallController(
         }
     }
 
-    internal fun detachBridge(bridge: CallSignalingBridge) {
-        if (activeBridge === bridge) activeBridge = null
-        if (activeCall?.sessionState?.isActiveSession != true) dismissEndedCall()
-    }
-
     /**
-     * Detaches a closing [ChatSession] (e.g. background `InboxWorker` releasing its transient
-     * session) WITHOUT hanging up an active incoming/connecting/connected call. Active calls are
-     * only torn down on explicit [onAccountSignedOut] or user/peer hangup.
+     * Detaches a closing [CallSessionHandle] (e.g. background `InboxWorker` releasing its transient
+     * `ChatSession`) WITHOUT hanging up an active incoming/connecting/connected call. Active calls
+     * are only torn down on explicit [onAccountSignedOut] or user/peer hangup.
      */
-    fun onSessionClosed(session: ChatSession) {
+    fun onSessionClosed(session: CallSessionHandle) {
         if (attachedSession === session) attachedSession = null
-        val bridge = activeBridge
-        if (bridge is ChatSessionCallBridge && bridge.wraps(session)) {
+        if (activeBridge?.sessionHandle === session) {
             activeBridge = null
         }
         if (activeCall?.sessionState?.isActiveSession != true) dismissEndedCall()
@@ -137,9 +131,9 @@ internal class VoiceCallController(
         activeAccountId = null
     }
 
-    fun startOutgoingCall(session: ChatSession, peer: UUID): CallTrustGateResult {
+    fun startOutgoingCall(session: CallSessionHandle, peer: UUID): CallTrustGateResult {
         attachedSession = session
-        return startOutgoingCall(ChatSessionCallBridge(session), peer)
+        return startOutgoingCall(session.createCallSignalingBridge(), peer)
     }
 
     fun startOutgoingCall(bridge: CallSignalingBridge, peer: UUID): CallTrustGateResult {
@@ -176,13 +170,13 @@ internal class VoiceCallController(
     }
 
     fun onIncomingSignal(
-        session: ChatSession,
+        session: CallSessionHandle,
         peer: UUID,
         signal: CallSignalPayload,
         nowMs: Long = wallClockMs(),
     ): Boolean {
         attachedSession = session
-        return onIncomingSignal(ChatSessionCallBridge(session), peer, signal, nowMs)
+        return onIncomingSignal(session.createCallSignalingBridge(), peer, signal, nowMs)
     }
 
     fun onIncomingSignal(

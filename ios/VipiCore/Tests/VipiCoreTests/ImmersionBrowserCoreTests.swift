@@ -25,6 +25,10 @@ final class ImmersionBrowserCoreTests: XCTestCase {
         XCTAssertFalse(ImmersionBrowserUrlPolicy.isAllowedHttpsUrl("https://[::ffff:127.0.0.1]/mapped"))
         XCTAssertFalse(ImmersionBrowserUrlPolicy.isAllowedHttpsUrl("https://example.local/internal"))
         XCTAssertFalse(ImmersionBrowserUrlPolicy.isAllowedHttpsUrl("https://example.com:8443/"))
+        XCTAssertFalse(ImmersionBrowserUrlPolicy.isAllowedHttpsUrl("https://0177.0.0.1/"))
+        XCTAssertFalse(ImmersionBrowserUrlPolicy.isAllowedHttpsUrl("https://0x7f000001/"))
+        XCTAssertFalse(ImmersionBrowserUrlPolicy.isAllowedHttpsUrl("https://0x7f.0.0.1/"))
+        XCTAssertFalse(ImmersionBrowserUrlPolicy.isAllowedHttpsUrl("https://127.1/"))
     }
 
     func testShallowOnlyLiveModePolicyNeverEncodesDeepToWebView() throws {

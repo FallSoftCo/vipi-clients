@@ -53,12 +53,19 @@ import XCTest
         var iceRestartAnswersCreated = 0
         var sentHealthPackets: [VipiHealthPacket] = []
 
+        private static let sha256Offer =
+            "A1:B2:C3:D4:E5:F6:07:18:29:3A:4B:5C:6D:7E:8F:90:01:12:23:34:45:56:67:78:89:9A:AB:BC:CD:DE:EF:F0"
+        private static let sha256Answer =
+            "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00"
+        private static let sha256Restart =
+            "55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44"
+
         func startOutgoingOffer(iceServers: [TurnIceServer], forceRelay: Bool) async throws -> String {
             _ = (iceServers, forceRelay)
             isLocalAudioEnabled = true
             isRemotePlayoutEnabled = true
             return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 AA:BB:CC:DD\r\na=rtpmap:111 opus/48000/2\r\n"
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.sha256Offer)\r\na=rtpmap:111 opus/48000/2\r\n"
         }
 
         func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws {
@@ -74,7 +81,7 @@ import XCTest
             isLocalAudioEnabled = true
             isRemotePlayoutEnabled = true
             return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 11:22:33:44\r\na=rtpmap:111 opus/48000/2\r\n"
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.sha256Answer)\r\na=rtpmap:111 opus/48000/2\r\n"
         }
 
         func applyRemoteAnswer(sdp: String) async throws {
@@ -85,7 +92,7 @@ import XCTest
             iceRestartAnswersCreated += 1
             currentRemoteSdpFingerprint = SdpAudioPolicy.extractDtlsFingerprint(from: sdp)
             return
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 55:66:77:88\r\na=rtpmap:111 opus/48000/2\r\n"
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.sha256Restart)\r\na=rtpmap:111 opus/48000/2\r\n"
         }
 
         func triggerIceRestart(packetLossPercent: Double, spottyTier1: Bool) async throws -> String {
@@ -351,10 +358,12 @@ import XCTest
         let now = Int64(Date().timeIntervalSince1970 * 1000)
 
         let callID = UUID()
+        let sha256Offer =
+            "A1:B2:C3:D4:E5:F6:07:18:29:3A:4B:5C:6D:7E:8F:90:01:12:23:34:45:56:67:78:89:9A:AB:BC:CD:DE:EF:F0"
         let offer = CallSignalPayload.makeOffer(
             callID: callID,
             sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 AA:BB:CC:DD\r\na=rtpmap:111 opus/48000/2\r\n",
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(sha256Offer)\r\na=rtpmap:111 opus/48000/2\r\n",
             sentAtMs: now,
             preRingWarm: true
         )
@@ -364,17 +373,46 @@ import XCTest
             silent: false, callSignal: offer)
         let envelope = routed.envelope
 
-        // Simulate NSE background pre-decryption already persisting the offer in Bob's vault
-        // and writing the `notification-sync` handoff marker so foreground sync sees
-        // `inserted == false` and `notificationArrival == true`.
-        _ = try env.bobCore.receive(routed, now: now)
-        try env.bobVault.transaction {
-            try env.bobVault.put("notification-sync", envelope.id.uuidString.lowercased(), Data([1]))
-        }
-
         let isoFormatter = ISO8601DateFormatter()
         isoFormatter.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
         let createdISO = isoFormatter.string(from: Date(timeIntervalSince1970: Double(envelope.createdAt) / 1_000.0))
+
+        // Exercise REAL NotificationEnvelope.previewWithPeer end-to-end (no manual vault hacks):
+        // decrypts the incoming call_signal offer on a separate extension vault connection, persists
+        // the `notification-sync` handoff marker, does NOT pollute ConversationHistory, and returns
+        // a privacy-safe incoming-call preview.
+        let consent = NotificationConsent(now: Date(timeIntervalSinceNow: -2))
+        try env.bobVault.transaction {
+            try env.bobVault.put("local", "registered-device", Data(env.bobCore.device.id.uuidString.lowercased().utf8))
+            try env.bobVault.put("local", "outside-previews", JSONEncoder().encode(consent))
+        }
+        let bobVaultKey = try XCTUnwrap(KeychainStore.read(account: "messages-" + env.bob.uuidString.lowercased()))
+        let grant = NotificationGrant(account: env.bob, epoch: consent.epoch, key: bobVaultKey)
+        let extensionVault = try MessageVault(
+            account: env.bob, directory: env.root.appendingPathComponent("b"), previewKey: grant.key)
+        defer { try? extensionVault.close() }
+
+        let wireMessage = RoutedMessage.Received(
+            id: envelope.id, sender_id: envelope.sender, sender_device_id: routed.senderDevice,
+            recipient_device_id: routed.recipientDevice, created_at: createdISO,
+            cipher_type: envelope.type, ciphertext: envelope.ciphertext,
+            group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil)
+        let nseEnvelope = NotificationEnvelope(
+            id: envelope.id, peer: env.alice, display_name: "Alice",
+            accepted_at: Double(now) / 1_000.0, messages: [wireMessage])
+        let preview = try nseEnvelope.previewWithPeer(
+            grant: grant, vault: extensionVault, device: env.bobCore.device, nowMs: now
+        ) { grant }
+        XCTAssertEqual(preview.sender, "Alice")
+        XCTAssertEqual(preview.body, String(localized: "Incoming voice call"))
+        XCTAssertFalse(preview.repeated)
+        XCTAssertNil(preview.immersion)
+        XCTAssertEqual(preview.peer, env.alice)
+        let handoffMarker = try env.bobVault.transaction {
+            try env.bobVault.get("notification-sync", envelope.id.uuidString.lowercased())
+        }
+        XCTAssertEqual(handoffMarker, Data([1]))
+        XCTAssertTrue(try ConversationHistory(vault: env.bobVault).messages(peer: env.alice).isEmpty)
 
         let transport = MockSyncTransport()
         transport.inboxMessages = [
@@ -698,10 +736,12 @@ import XCTest
 
         // 2. Incoming offer + in-app Answer routes through CallKit requestAnswerCall.
         let call1 = UUID()
+        let fp1 =
+            "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
         let offer1 = CallSignalPayload.makeOffer(
             callID: call1,
             sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 AA:BB\r\na=rtpmap:111 opus/48000/2\r\n",
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(fp1)\r\na=rtpmap:111 opus/48000/2\r\n",
             sentAtMs: now
         )
         controller.handleIncomingSignal(offer1, from: env.alice, nowMs: now)
@@ -735,10 +775,12 @@ import XCTest
         XCTAssertTrue(router.zeroPcmFault)
 
         // 4. Mid-call ice_restart creates answer and updates fingerprint.
+        let fp2 =
+            "CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB"
         let restartOffer = CallSignalPayload.makeIceRestart(
             callID: call1,
             sdp:
-                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 CC:DD\r\na=rtpmap:111 opus/48000/2\r\n",
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(fp2)\r\na=rtpmap:111 opus/48000/2\r\n",
             sentAtMs: now + 1_500
         )
         controller.handleIncomingSignal(restartOffer, from: env.alice, nowMs: now + 1_500)

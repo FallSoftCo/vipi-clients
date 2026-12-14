@@ -49,6 +49,11 @@ import XCTest
     var sentHealthPackets: [VipiHealthPacket] = []
     var sentInstantClips: [InstantClipWirePacket] = []
 
+    private static let sha256Offer =
+        "AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99"
+    private static let sha256Answer =
+        "11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:00"
+
     func startOutgoingOffer(iceServers: [TurnIceServer], forceRelay: Bool) async throws -> String {
         _ = forceRelay
         startOutgoingOfferCount += 1
@@ -56,7 +61,7 @@ import XCTest
         isLocalAudioEnabled = true
         isRemotePlayoutEnabled = true
         return
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 AA:BB:CC:DD:EE:FF\r\na=rtpmap:111 opus/48000/2\r\n"
+            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.sha256Offer)\r\na=rtpmap:111 opus/48000/2\r\n"
     }
 
     func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws {
@@ -76,7 +81,7 @@ import XCTest
         isLocalAudioEnabled = true
         isRemotePlayoutEnabled = true
         return
-            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 11:22:33:44:55:66\r\na=rtpmap:111 opus/48000/2\r\n"
+            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.sha256Answer)\r\na=rtpmap:111 opus/48000/2\r\n"
     }
 
     func applyRemoteAnswer(sdp: String) async throws {
@@ -334,7 +339,8 @@ import XCTest
         let callID = UUID()
         let freshOffer = CallSignalPayload.makeOffer(
             callID: callID,
-            sdp: "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 12:34:56:78\r\n",
+            sdp:
+                "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0:12:34:56:78:9A:BC:DE:F0\r\n",
             sentAtMs: now - 2_000
         )
         controller.handleIncomingSignal(freshOffer, from: env.bob, nowMs: now)

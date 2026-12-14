@@ -160,9 +160,16 @@ extension ChatTransport {
 extension AuthenticationManager: ChatAccessTokenSource {}
 
 @MainActor final class ServiceClient: ChatTransport {
-    static func draftInvitation() async throws -> OutgoingInvitation {
-        let session = URLSession(
-            configuration: .ephemeral, delegate: NoServiceRedirects(), delegateQueue: nil)
+    private static func makeEphemeralSession(protocolClasses: [AnyClass]? = nil) -> URLSession {
+        let config = URLSessionConfiguration.ephemeral
+        config.urlCache = nil
+        config.httpCookieStorage = nil
+        if let protocolClasses { config.protocolClasses = protocolClasses }
+        return URLSession(configuration: config, delegate: NoServiceRedirects(), delegateQueue: nil)
+    }
+
+    static func draftInvitation(protocolClasses: [AnyClass]? = nil) async throws -> OutgoingInvitation {
+        let session = makeEphemeralSession(protocolClasses: protocolClasses)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: URL(string: "https://api.mambovipi.app/v1/invitations/draft")!)
         request.httpMethod = "POST"
@@ -183,9 +190,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         return try JSONDecoder().decode(OutgoingInvitation.self, from: data)
     }
 
-    static func startMagicAuth(email: String) async throws {
-        let session = URLSession(
-            configuration: .ephemeral, delegate: NoServiceRedirects(), delegateQueue: nil)
+    static func startMagicAuth(email: String, protocolClasses: [AnyClass]? = nil) async throws {
+        let session = makeEphemeralSession(protocolClasses: protocolClasses)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: URL(string: "https://api.mambovipi.app/v1/auth/magic/start")!)
         request.httpMethod = "POST"
@@ -213,9 +219,10 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         }
     }
 
-    static func verifyMagicAuth(email: String, code: String) async throws -> MagicAuthSessionResponse {
-        let session = URLSession(
-            configuration: .ephemeral, delegate: NoServiceRedirects(), delegateQueue: nil)
+    static func verifyMagicAuth(
+        email: String, code: String, protocolClasses: [AnyClass]? = nil
+    ) async throws -> MagicAuthSessionResponse {
+        let session = makeEphemeralSession(protocolClasses: protocolClasses)
         defer { session.invalidateAndCancel() }
         var request = URLRequest(url: URL(string: "https://api.mambovipi.app/v1/auth/magic/verify")!)
         request.httpMethod = "POST"
@@ -255,7 +262,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
     let media: CiphertextTransport
     init(
         authentication: any ChatAccessTokenSource, userID: String,
-        endpoint: URL = URL(string: "https://api.mambovipi.app")!, responseTimeout: TimeInterval = 30
+        endpoint: URL = URL(string: "https://api.mambovipi.app")!, responseTimeout: TimeInterval = 30,
+        protocolClasses: [AnyClass]? = nil
     ) throws {
         var permitted = endpoint.scheme == "https"
         #if DEBUG
@@ -268,7 +276,8 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         self.authentication = authentication
         self.userID = userID
         self.endpoint = endpoint
-        media = try CiphertextTransport(endpoint: endpoint) { [authentication, userID] rejected in
+        media = try CiphertextTransport(endpoint: endpoint, protocolClasses: protocolClasses) {
+            [authentication, userID] rejected in
             try await authentication.accessToken(for: userID, rejected: rejected)
         }
         let config = URLSessionConfiguration.ephemeral
@@ -276,6 +285,7 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         config.httpCookieStorage = nil
         config.timeoutIntervalForRequest = max(25, min(90, responseTimeout))
         config.timeoutIntervalForResource = max(30, min(90, responseTimeout))
+        if let protocolClasses { config.protocolClasses = protocolClasses }
         http = URLSession(configuration: config, delegate: NoServiceRedirects(), delegateQueue: nil)
         let events = URLSessionConfiguration.ephemeral
         events.urlCache = nil

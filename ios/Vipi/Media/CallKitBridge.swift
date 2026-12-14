@@ -54,6 +54,9 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     nonisolated(unsafe) private let provider: CXProvider
     private let controller: CXCallController
 
+    var providerConfiguration: CXProviderConfiguration { provider.configuration }
+    var cxProvider: CXProvider { provider }
+
     override init() {
         let config = CXProviderConfiguration()
         config.supportsVideo = false

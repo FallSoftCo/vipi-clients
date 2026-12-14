@@ -531,7 +531,7 @@ internal fun isPaymentRequestIdentityLocked(
 ): Boolean {
     if (!isDebtor) return false
     val creditorUuid = runCatching { UUID.fromString(creditorId) }.getOrNull()
-    if (creditorUuid != null && creditorUuid != peer) return true
+    if (creditorUuid == null || creditorUuid != peer) return true
     if (vault == null) return false
     return PeerPaymentProfileStore.hasUnverifiedIdentityChange(vault, peer)
 }

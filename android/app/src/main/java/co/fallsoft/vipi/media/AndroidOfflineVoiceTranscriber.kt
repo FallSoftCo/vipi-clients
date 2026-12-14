@@ -411,7 +411,7 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
      * [FileDescriptor] into 16 kHz mono 16-bit signed little-endian PCM suitable for
      * `EXTRA_AUDIO_SOURCE`.
      */
-    private suspend fun decodeToMono16kPcm16(fd: FileDescriptor): ByteArray {
+    internal suspend fun decodeToMono16kPcm16(fd: FileDescriptor): ByteArray {
         val execution = currentCoroutineContext()
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
@@ -594,34 +594,62 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                 putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
             }
 
+        internal data class OnDeviceFileRecognitionIntentSpec(
+            val action: String,
+            val stringExtras: Map<String, String>,
+            val booleanExtras: Map<String, Boolean>,
+            val intExtras: Map<String, Int>,
+        )
+
         @SuppressLint("InlinedApi")
-        internal fun buildOnDeviceFileRecognitionIntent(
+        internal fun buildOnDeviceFileRecognitionSpec(
             localeIdentifier: String,
-            audioSource: ParcelFileDescriptor,
             apiLevel: Int = Build.VERSION.SDK_INT,
-        ): Intent {
+        ): OnDeviceFileRecognitionIntentSpec {
             require(apiLevel >= VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API) {
                 "EXTRA_AUDIO_SOURCE requires API 33+"
             }
-            return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
-                putExtra(
-                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
-                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+            val boolExtras =
+                linkedMapOf(
+                    RecognizerIntent.EXTRA_PREFER_OFFLINE to true,
+                    RecognizerIntent.EXTRA_PARTIAL_RESULTS to false,
                 )
-                putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeIdentifier)
-                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, audioSource)
-                putExtra(
-                    RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING,
-                    AudioFormat.ENCODING_PCM_16BIT,
-                )
-                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, PCM_SAMPLE_RATE_HZ)
-                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, PCM_CHANNEL_COUNT)
-                if (apiLevel >= 34) {
-                    putExtra(RecognizerIntent.EXTRA_REQUEST_WORD_TIMING, true)
-                    putExtra(RecognizerIntent.EXTRA_REQUEST_WORD_CONFIDENCE, true)
-                }
+            if (apiLevel >= 34) {
+                boolExtras[RecognizerIntent.EXTRA_REQUEST_WORD_TIMING] = true
+                boolExtras[RecognizerIntent.EXTRA_REQUEST_WORD_CONFIDENCE] = true
+            }
+            return OnDeviceFileRecognitionIntentSpec(
+                action = RecognizerIntent.ACTION_RECOGNIZE_SPEECH,
+                stringExtras =
+                    linkedMapOf(
+                        RecognizerIntent.EXTRA_LANGUAGE_MODEL to
+                            RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                        RecognizerIntent.EXTRA_LANGUAGE to localeIdentifier,
+                    ),
+                booleanExtras = boolExtras,
+                intExtras =
+                    linkedMapOf(
+                        RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING to
+                            AudioFormat.ENCODING_PCM_16BIT,
+                        RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE to PCM_SAMPLE_RATE_HZ,
+                        RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT to PCM_CHANNEL_COUNT,
+                    ),
+            )
+        }
+
+        @SuppressLint("InlinedApi")
+        internal fun buildOnDeviceFileRecognitionIntent(
+            localeIdentifier: String,
+            audioSource: ParcelFileDescriptor?,
+            apiLevel: Int = Build.VERSION.SDK_INT,
+        ): Intent {
+            val spec = buildOnDeviceFileRecognitionSpec(localeIdentifier, apiLevel)
+            val source = requireNotNull(audioSource) { "Audio source descriptor is required" }
+            return Intent(spec.action).apply {
+                spec.stringExtras.forEach { (k, v) -> putExtra(k, v) }
+                spec.booleanExtras.forEach { (k, v) -> putExtra(k, v) }
+                spec.intExtras.forEach { (k, v) -> putExtra(k, v) }
+                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, source)
             }
         }
     }

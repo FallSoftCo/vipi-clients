@@ -1,8 +1,10 @@
 package co.fallsoft.vipi
 
+import androidx.compose.animation.core.AnimationVector1D
 import androidx.compose.animation.core.SnapSpec
 import androidx.compose.animation.core.SpringSpec
 import androidx.compose.animation.core.TweenSpec
+import androidx.compose.animation.core.VectorConverter
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.unit.IntOffset
 import co.fallsoft.vipi.chat.SWIPE_ARM_THRESHOLD_DP
@@ -27,19 +29,112 @@ import org.junit.Test
 
 class VipiMotionTest {
     @Test
-    fun motionTokensMatchUnifiedSpringAndTweenSpecs() {
-        assertEquals(0.86f, VipiMotion.Snappy.dampingRatio, 0.0001f)
-        assertEquals(685.4f, VipiMotion.Snappy.stiffness, 0.01f)
-        assertEquals(0.90f, VipiMotion.Smooth.dampingRatio, 0.0001f)
-        assertEquals(341.5f, VipiMotion.Smooth.stiffness, 0.01f)
-        assertEquals(0.92f, VipiMotion.Gentle.dampingRatio, 0.0001f)
-        assertEquals(203.9f, VipiMotion.Gentle.stiffness, 0.01f)
-        assertEquals(0.68f, VipiMotion.BouncyMicro.dampingRatio, 0.0001f)
-        assertEquals(503.6f, VipiMotion.BouncyMicro.stiffness, 0.01f)
-        assertEquals(1.00f, VipiMotion.ExitFast.dampingRatio, 0.0001f)
-        assertEquals(1218.5f, VipiMotion.ExitFast.stiffness, 0.01f)
-        assertEquals(200, VipiMotion.InkCrossfade.durationMillis)
-        assertEquals(120, VipiMotion.ReducedFade.durationMillis)
+    fun motionTokensExhibitRealRuntimeSpringAndTweenPhysics() {
+        val zero = AnimationVector1D(0f)
+        val one = AnimationVector1D(1f)
+        val vel0 = AnimationVector1D(0f)
+
+        fun springDurationMs(spec: SpringSpec<Float>): Long =
+            spec.vectorize(Float.VectorConverter).getDurationNanos(zero, one, vel0) / 1_000_000L
+
+        fun springMaxValue(spec: SpringSpec<Float>): Float {
+            val vec = spec.vectorize(Float.VectorConverter)
+            val durNs = vec.getDurationNanos(zero, one, vel0)
+            var peak = 0f
+            for (step in 0..40) {
+                val t = (durNs * step) / 40L
+                val v = vec.getValueFromNanos(t, zero, one, vel0).value
+                if (v > peak) peak = v
+            }
+            return peak
+        }
+
+        fun springValueAtMs(spec: SpringSpec<Float>, ms: Long): Float =
+            spec
+                .vectorize(Float.VectorConverter)
+                .getValueFromNanos(ms * 1_000_000L, zero, one, vel0)
+                .value
+
+        // Real settling time ordering: ExitFast < Snappy < Smooth < Gentle.
+        val exitMs = springDurationMs(VipiMotion.ExitFast)
+        val snappyMs = springDurationMs(VipiMotion.Snappy)
+        val smoothMs = springDurationMs(VipiMotion.Smooth)
+        val gentleMs = springDurationMs(VipiMotion.Gentle)
+        assertTrue(
+            "Expected ExitFast($exitMs) < Snappy($snappyMs) < Smooth($smoothMs) < Gentle($gentleMs)",
+            exitMs < snappyMs && snappyMs < smoothMs && smoothMs < gentleMs,
+        )
+
+        // Critically damped ExitFast never overshoots target 1f; BouncyMicro genuinely overshoots.
+        val exitPeak = springMaxValue(VipiMotion.ExitFast)
+        val bouncyPeak = springMaxValue(VipiMotion.BouncyMicro)
+        val gentlePeak = springMaxValue(VipiMotion.Gentle)
+        assertTrue("ExitFast must not overshoot ($exitPeak)", exitPeak <= 1.001f)
+        assertTrue("BouncyMicro must overshoot target ($bouncyPeak)", bouncyPeak > 1.03f)
+        assertTrue("BouncyMicro must overshoot more than Gentle", bouncyPeak > gentlePeak)
+
+        // All springs start at 0 and settle at 1 at their computed duration.
+        for (spec in
+            listOf(
+                VipiMotion.Snappy,
+                VipiMotion.Smooth,
+                VipiMotion.Gentle,
+                VipiMotion.BouncyMicro,
+                VipiMotion.ExitFast,
+            )) {
+            val vec = spec.vectorize(Float.VectorConverter)
+            val durNs = vec.getDurationNanos(zero, one, vel0)
+            assertEquals(0f, vec.getValueFromNanos(0L, zero, one, vel0).value, 0.001f)
+            assertEquals(1f, vec.getValueFromNanos(durNs, zero, one, vel0).value, 0.02f)
+            assertEquals(1f, vec.getValueFromNanos(durNs * 2L, zero, one, vel0).value, 0.001f)
+        }
+
+        // At 120ms, Snappy advances further than Smooth, which advances further than Gentle.
+        assertTrue(
+            springValueAtMs(VipiMotion.Snappy, 120L) > springValueAtMs(VipiMotion.Smooth, 120L)
+        )
+        assertTrue(
+            springValueAtMs(VipiMotion.Smooth, 120L) > springValueAtMs(VipiMotion.Gentle, 120L)
+        )
+
+        // InkCrossfade uses FastOutSlowInEasing (non-linear acceleration past 0.5 at midpoint),
+        // whereas ReducedFade uses strictly LinearEasing and finishes faster.
+        val inkVec = VipiMotion.InkCrossfade.vectorize(Float.VectorConverter)
+        val reducedVec = VipiMotion.ReducedFade.vectorize(Float.VectorConverter)
+        val inkDurNs = inkVec.getDurationNanos(zero, one, vel0)
+        val reducedDurNs = reducedVec.getDurationNanos(zero, one, vel0)
+        assertTrue("ReducedFade must finish faster than InkCrossfade", reducedDurNs < inkDurNs)
+        val inkMid = inkVec.getValueFromNanos(inkDurNs / 2L, zero, one, vel0).value
+        val reducedMid = reducedVec.getValueFromNanos(reducedDurNs / 2L, zero, one, vel0).value
+        assertTrue("FastOutSlowIn midpoint ($inkMid) must exceed linear 0.5", inkMid > 0.65f)
+        assertEquals(0.5f, reducedMid, 0.001f)
+        assertEquals(
+            0.25f,
+            reducedVec.getValueFromNanos(reducedDurNs / 4L, zero, one, vel0).value,
+            0.001f,
+        )
+        assertEquals(
+            0.75f,
+            reducedVec.getValueFromNanos((reducedDurNs * 3L) / 4L, zero, one, vel0).value,
+            0.001f,
+        )
+
+        // Reduced-motion SnapSpec finishes in 0ns; enabled helper specs return Springs/Transitions.
+        val snapVec = VipiMotion.snappySpec<Float>(false).vectorize(Float.VectorConverter)
+        assertEquals(0L, snapVec.getDurationNanos(zero, one, vel0))
+        assertTrue(VipiMotion.snappyIntOffset(true) is SpringSpec)
+        assertTrue(VipiMotion.snappyIntOffset(false) is SnapSpec)
+        assertTrue(VipiMotion.smoothIntOffset(true) is SpringSpec)
+        assertTrue(VipiMotion.exitFastIntOffset(true) is SpringSpec)
+        assertTrue(VipiMotion.bouncyMicroIntOffset(true) is SpringSpec)
+        assertTrue(VipiMotion.smoothIntSize(true) is SpringSpec)
+        assertTrue(VipiMotion.snappyIntSize(true) is SpringSpec)
+        assertTrue(VipiMotion.exitFastIntSize(true) is SpringSpec)
+        assertTrue(VipiMotion.snappyDp(true) is SpringSpec)
+        assertTrue(VipiMotion.gentleDp(true) is SpringSpec)
+        assertTrue(VipiMotion.inkCrossfadeSpec<Float>(true) is TweenSpec)
+        assertTrue(VipiMotion.bannerEnter(true) != VipiMotion.bannerEnter(false))
+        assertTrue(VipiMotion.bannerExit(true) != VipiMotion.bannerExit(false))
     }
 
     @Test

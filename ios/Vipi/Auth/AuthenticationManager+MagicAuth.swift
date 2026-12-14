@@ -11,7 +11,9 @@ extension AuthenticationManager {
     private static let emailPattern = "^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$"
     private static let codePattern = "^\\d{6}$"
 
-    func requestMagicAuthCode(email: String) async -> MagicAuthStartResult {
+    func requestMagicAuthCode(
+        email: String, protocolClasses: [AnyClass]? = nil
+    ) async -> MagicAuthStartResult {
         guard !busy else { return .failed }
         let normalized = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         guard normalized.range(of: Self.emailPattern, options: .regularExpression) != nil else {
@@ -22,7 +24,7 @@ extension AuthenticationManager {
         errorMessage = nil
         defer { setAuthBusy(false) }
         do {
-            try await ServiceClient.startMagicAuth(email: normalized)
+            try await ServiceClient.startMagicAuth(email: normalized, protocolClasses: protocolClasses)
             return .codeSent
         } catch is CancellationError {
             return .failed
@@ -46,7 +48,9 @@ extension AuthenticationManager {
         }
     }
 
-    func verifyMagicAuthCode(email: String, code: String, expectedUser: String? = nil) async -> Bool {
+    func verifyMagicAuthCode(
+        email: String, code: String, expectedUser: String? = nil, protocolClasses: [AnyClass]? = nil
+    ) async -> Bool {
         guard !busy else { return false }
         let normalizedEmail = email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let normalizedCode = code.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -63,7 +67,8 @@ extension AuthenticationManager {
         let started = currentSessionGeneration()
         defer { setAuthBusy(false) }
         do {
-            let result = try await ServiceClient.verifyMagicAuth(email: normalizedEmail, code: normalizedCode)
+            let result = try await ServiceClient.verifyMagicAuth(
+                email: normalizedEmail, code: normalizedCode, protocolClasses: protocolClasses)
             return try commitVerifiedSession(
                 userID: result.user_id,
                 accessToken: result.access_token,

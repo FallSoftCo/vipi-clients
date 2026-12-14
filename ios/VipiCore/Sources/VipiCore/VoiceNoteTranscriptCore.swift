@@ -59,6 +59,44 @@ public struct VoiceTranscriptSegment: Codable, Equatable, Hashable, Sendable {
         case durationMs = "duration_ms"
         case confidence
     }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let rawIndex = try c.decode(Int.self, forKey: .index)
+        let rawText = try c.decode(String.self, forKey: .text)
+        let rawStartMs = try c.decode(Int64.self, forKey: .startMs)
+        let rawDurationMs = try c.decode(Int64.self, forKey: .durationMs)
+        let rawConfidence = try c.decodeIfPresent(Float.self, forKey: .confidence)
+
+        guard rawIndex >= 0 else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .index, in: c, debugDescription: "Segment index must be >= 0")
+        }
+        guard !rawText.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .text, in: c, debugDescription: "Segment text must not be blank")
+        }
+        guard rawStartMs >= 0, rawStartMs <= VoiceTranscriptMetadata.vipiMaxVoiceDurationMs else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .startMs, in: c, debugDescription: "Segment start_ms out of bounds")
+        }
+        guard rawDurationMs >= 0, rawDurationMs <= VoiceTranscriptMetadata.vipiMaxVoiceDurationMs else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .durationMs, in: c, debugDescription: "Segment duration_ms out of bounds")
+        }
+        if let rawConfidence {
+            guard rawConfidence.isFinite, rawConfidence >= 0, rawConfidence <= 1 else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .confidence, in: c, debugDescription: "Segment confidence must be in 0...1")
+            }
+        }
+
+        self.index = rawIndex
+        self.text = rawText
+        self.startMs = rawStartMs
+        self.durationMs = rawDurationMs
+        self.confidence = rawConfidence
+    }
 }
 
 /// Versioned encrypted-at-rest transcript record for one voice note attachment.
@@ -92,8 +130,8 @@ public struct VoiceTranscriptMetadata: Codable, Equatable, Sendable {
         self.engine = engine
         self.languageCode = languageCode
         self.localeIdentifier = localeIdentifier
-        self.audioDurationMs = max(0, audioDurationMs)
-        self.truncatedAtMs = truncatedAtMs.flatMap { $0 > 0 ? $0 : nil }
+        self.audioDurationMs = min(max(0, audioDurationMs), Self.vipiMaxVoiceDurationMs)
+        self.truncatedAtMs = truncatedAtMs.flatMap { $0 > 0 ? min($0, Self.vipiMaxVoiceDurationMs) : nil }
         self.segments = segments
         self.fullText = fullText
         self.generatedAtEpochMs = max(0, generatedAtEpochMs)
@@ -113,6 +151,60 @@ public struct VoiceTranscriptMetadata: Codable, Equatable, Sendable {
         case segments
         case fullText = "full_text"
         case generatedAtEpochMs = "generated_at_epoch_ms"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        let rawSchema = try c.decode(Int.self, forKey: .schema)
+        let rawEngine = try c.decode(String.self, forKey: .engine)
+        let rawLanguageCode = try c.decode(String.self, forKey: .languageCode)
+        let rawLocaleIdentifier = try c.decode(String.self, forKey: .localeIdentifier)
+        let rawAudioDurationMs = try c.decode(Int64.self, forKey: .audioDurationMs)
+        let rawTruncatedAtMs = try c.decodeIfPresent(Int64.self, forKey: .truncatedAtMs)
+        let rawSegments = try c.decode([VoiceTranscriptSegment].self, forKey: .segments)
+        let rawFullText = try c.decode(String.self, forKey: .fullText)
+        let rawGeneratedAtEpochMs = try c.decode(Int64.self, forKey: .generatedAtEpochMs)
+
+        guard rawSchema == Self.currentSchema else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .schema, in: c, debugDescription: "Unsupported transcript schema version")
+        }
+        guard !rawEngine.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .engine, in: c, debugDescription: "Transcript engine must not be blank")
+        }
+        guard !rawLanguageCode.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .languageCode, in: c, debugDescription: "Language code must not be blank")
+        }
+        guard !rawLocaleIdentifier.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .localeIdentifier, in: c, debugDescription: "Locale identifier must not be blank")
+        }
+        guard rawAudioDurationMs >= 0, rawAudioDurationMs <= Self.vipiMaxVoiceDurationMs else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .audioDurationMs, in: c, debugDescription: "audio_duration_ms out of bounds")
+        }
+        if let rawTruncatedAtMs {
+            guard rawTruncatedAtMs > 0, rawTruncatedAtMs <= Self.vipiMaxVoiceDurationMs else {
+                throw DecodingError.dataCorruptedError(
+                    forKey: .truncatedAtMs, in: c, debugDescription: "truncated_at_ms out of bounds")
+            }
+        }
+        guard rawGeneratedAtEpochMs >= 0 else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .generatedAtEpochMs, in: c, debugDescription: "generated_at_epoch_ms must be >= 0")
+        }
+
+        self.schema = rawSchema
+        self.engine = rawEngine
+        self.languageCode = rawLanguageCode
+        self.localeIdentifier = rawLocaleIdentifier
+        self.audioDurationMs = rawAudioDurationMs
+        self.truncatedAtMs = rawTruncatedAtMs
+        self.segments = rawSegments
+        self.fullText = rawFullText
+        self.generatedAtEpochMs = rawGeneratedAtEpochMs
     }
 }
 

@@ -143,7 +143,7 @@ final class AuditHardeningCoreTests: XCTestCase {
         )
     }
 
-    func testTitleMergesOnObjHlcAndCanonicalDoubleFormattingMatchesAndroid() throws {
+    func testTitleMergesOnObjHlcAndCanonicalDoubleFormatting() throws {
         let objID = UUID().uuidString.lowercased()
         let hlcOlder = VipiCollabHLC(epochMs: 1_700_000_000_000, seq: 1, actor: "alice000")!.rawValue
         let hlcNewer = VipiCollabHLC(epochMs: 1_700_000_005_000, seq: 1, actor: "bob00000")!.rawValue

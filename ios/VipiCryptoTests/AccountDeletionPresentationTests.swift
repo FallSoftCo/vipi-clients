@@ -40,23 +40,9 @@ import XCTest
         }
     }
     func testDeletionStatesThemesAndLargeType() async throws {
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let config = documents.appendingPathComponent("deletion-ui-run.txt")
-        let run: String
-        if FileManager.default.fileExists(atPath: config.path) {
-            run = try String(contentsOf: config, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines)
-            guard run.range(of: "^[0-9]{3}$", options: .regularExpression) != nil else {
-                throw OutputReceiptError.invalid
-            }
-        } else {
-            let existing = Set(try FileManager.default.contentsOfDirectory(atPath: documents.path))
-            run = try XCTUnwrap(
-                (1...999).lazy.map { String(format: "%03d", $0) }.first { !existing.contains("deletion-ui-" + $0) },
-                "No unused numbered capture directory in this simulator")
-        }
-        let output = documents.appendingPathComponent("deletion-ui-" + run)
-        guard !FileManager.default.fileExists(atPath: output.path) else { throw OutputReceiptError.invalid }
-        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: false)
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("deletion-ui-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: output) }
         let api = Transport(), store = Store(), user = "delete-ui-" + UUID().uuidString
         let authentication = AuthenticationManager()
         let chat = try ChatSession(api: api, userID: user)

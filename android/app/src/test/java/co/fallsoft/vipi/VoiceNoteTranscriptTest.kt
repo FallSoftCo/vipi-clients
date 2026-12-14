@@ -632,36 +632,88 @@ class VoiceNoteTranscriptTest {
     }
 
     @Test
-    fun androidOnDeviceFileIntentRejectsApiBelow33() {
-        var threw = false
-        try {
-            val method =
-                AndroidOfflineVoiceTranscriber.Companion::class
-                    .java
-                    .getDeclaredMethod(
-                        "buildOnDeviceFileRecognitionIntent\$app_debugUnitTest",
-                        String::class.java,
-                        ParcelFileDescriptor::class.java,
-                        Int::class.javaPrimitiveType,
-                    )
-            assertNotNull(method)
-        } catch (_: NoSuchMethodException) {
-            // Direct Kotlin call verifies API 32 rejection below.
+    fun androidOnDeviceFileIntentRejectsApiBelow33AndPopulatesApi33And34Extras() {
+        // Direct Kotlin invocation of buildOnDeviceFileRecognitionIntent on API 32 MUST throw
+        // IllegalArgumentException immediately (zero reflection).
+        val api32Failure = runCatching {
+            AndroidOfflineVoiceTranscriber.buildOnDeviceFileRecognitionIntent(
+                localeIdentifier = "es-ES",
+                audioSource = null,
+                apiLevel = 32,
+            )
         }
-        try {
-            // Even before creating an Android Intent, API 32 must fail precondition cleanly.
-            val gate =
-                VoiceTranscriptCatalog.resolveAndroidCaptionGate(
+            .exceptionOrNull()
+        assertTrue(
+            "Expected IllegalArgumentException for API 32, got $api32Failure",
+            api32Failure is IllegalArgumentException,
+        )
+
+        // Direct invocation of buildOnDeviceFileRecognitionSpec for API 32 also rejects cleanly.
+        assertTrue(
+            runCatching {
+                AndroidOfflineVoiceTranscriber.buildOnDeviceFileRecognitionSpec(
+                    localeIdentifier = "es-ES",
                     apiLevel = 32,
-                    onDeviceServiceAvailable = true,
-                    isPeerTrusted = true,
-                    optInEnabled = true,
                 )
-            assertEquals(co.fallsoft.vipi.media.VoiceCaptionGateDecision.HIDDEN_UNAVAILABLE, gate)
-        } catch (_: Throwable) {
-            threw = true
+            }
+                .exceptionOrNull() is IllegalArgumentException
+        )
+
+        // API 33 populates offline 16kHz mono PCM16 audio-source extras without API 34+ word
+        // timing/confidence keys.
+        val spec33 =
+            AndroidOfflineVoiceTranscriber.buildOnDeviceFileRecognitionSpec(
+                localeIdentifier = "es-ES",
+                apiLevel = 33,
+            )
+        assertEquals("android.speech.action.RECOGNIZE_SPEECH", spec33.action)
+        assertEquals("free_form", spec33.stringExtras["android.speech.extra.LANGUAGE_MODEL"])
+        assertEquals("es-ES", spec33.stringExtras["android.speech.extra.LANGUAGE"])
+        assertEquals(true, spec33.booleanExtras["android.speech.extra.PREFER_OFFLINE"])
+        assertEquals(false, spec33.booleanExtras["android.speech.extra.PARTIAL_RESULTS"])
+        assertEquals(2, spec33.intExtras["android.speech.extra.AUDIO_SOURCE_ENCODING"])
+        assertEquals(
+            AndroidOfflineVoiceTranscriber.PCM_SAMPLE_RATE_HZ,
+            spec33.intExtras["android.speech.extra.AUDIO_SOURCE_SAMPLING_RATE"],
+        )
+        assertEquals(
+            AndroidOfflineVoiceTranscriber.PCM_CHANNEL_COUNT,
+            spec33.intExtras["android.speech.extra.AUDIO_SOURCE_CHANNEL_COUNT"],
+        )
+        assertFalse(spec33.booleanExtras.containsKey("android.speech.extra.REQUEST_WORD_TIMING"))
+        assertFalse(
+            spec33.booleanExtras.containsKey("android.speech.extra.REQUEST_WORD_CONFIDENCE")
+        )
+
+        // API 34+ adds word timing and word confidence extras.
+        val spec34 =
+            AndroidOfflineVoiceTranscriber.buildOnDeviceFileRecognitionSpec(
+                localeIdentifier = "ja-JP",
+                apiLevel = 34,
+            )
+        assertEquals("ja-JP", spec34.stringExtras["android.speech.extra.LANGUAGE"])
+        assertEquals(true, spec34.booleanExtras["android.speech.extra.REQUEST_WORD_TIMING"])
+        assertEquals(true, spec34.booleanExtras["android.speech.extra.REQUEST_WORD_CONFIDENCE"])
+
+        // Null audioSource on API 33+ also fails precondition cleanly.
+        val missingAudioFailure = runCatching {
+            AndroidOfflineVoiceTranscriber.buildOnDeviceFileRecognitionIntent(
+                localeIdentifier = "es-ES",
+                audioSource = null,
+                apiLevel = 33,
+            )
         }
-        assertFalse(threw)
+            .exceptionOrNull()
+        assertTrue(missingAudioFailure is IllegalArgumentException)
+
+        val gate =
+            VoiceTranscriptCatalog.resolveAndroidCaptionGate(
+                apiLevel = 32,
+                onDeviceServiceAvailable = true,
+                isPeerTrusted = true,
+                optInEnabled = true,
+            )
+        assertEquals(co.fallsoft.vipi.media.VoiceCaptionGateDecision.HIDDEN_UNAVAILABLE, gate)
     }
 
     @Test

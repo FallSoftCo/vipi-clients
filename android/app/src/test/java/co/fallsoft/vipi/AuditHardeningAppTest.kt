@@ -9,12 +9,14 @@ import co.fallsoft.vipi.chat.CallMePayload
 import co.fallsoft.vipi.chat.CallMeStore
 import co.fallsoft.vipi.chat.CallMeUrgency
 import co.fallsoft.vipi.chat.CallMeWindow
+import co.fallsoft.vipi.chat.CallSessionHandle
 import co.fallsoft.vipi.chat.CallSignalingBridge
 import co.fallsoft.vipi.chat.ChatEnvelope
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.MessageRequests
 import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.chat.PeerPaymentProfileStore
+import co.fallsoft.vipi.chat.PeerTimezoneHint
 import co.fallsoft.vipi.chat.PeerTimezoneStore
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.chat.TabSettlementState
@@ -64,7 +66,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -301,6 +302,7 @@ class AuditHardeningAppTest {
             TurnCredentialsResult(emptyList(), ttlSeconds = 300, fromFallback = false)
         },
         val sentSignals: MutableList<Pair<UUID, CallSignalPayload>> = mutableListOf(),
+        override val sessionHandle: CallSessionHandle? = null,
     ) : CallSignalingBridge {
         override val accountId: UUID = vault.account
         override var blockedPeers: Set<UUID> = emptySet()
@@ -315,6 +317,17 @@ class AuditHardeningAppTest {
         }
 
         override fun resolveCallMeOnConnected(peer: UUID, nowMs: Long) = Unit
+    }
+
+    private class FakeSessionHandle(
+        private val vault: VaultStore,
+        override val sessionAccountId: UUID = vault.account,
+        val sentSignals: MutableList<Pair<UUID, CallSignalPayload>> = mutableListOf(),
+    ) : CallSessionHandle {
+        override var isSessionClosed: Boolean = false
+
+        override fun createCallSignalingBridge(): CallSignalingBridge =
+            RecordingBridge(vault = vault, sentSignals = sentSignals, sessionHandle = this)
     }
 
     private fun seedTrustedPeer(vault: VaultStore, peer: UUID) {
@@ -389,15 +402,16 @@ class AuditHardeningAppTest {
         val vault = InMemoryVaultStore()
         val peer = UUID.randomUUID()
         seedTrustedPeer(vault, peer)
-        val backgroundBridge = RecordingBridge(vault)
+        val backgroundSession = FakeSessionHandle(vault)
         val engine = TestVoiceEngine()
         val audio = TestAudioController()
         val now = AtomicLong(1_700_000_000_000L)
         val controller = newController(engine = engine, audio = audio, nowMs = now)
 
         val callId = UUID.randomUUID().toString()
+        controller.attachSession(backgroundSession)
         controller.onIncomingSignal(
-            bridge = backgroundBridge,
+            session = backgroundSession,
             peer = peer,
             signal =
                 CallSignalPayload(
@@ -410,29 +424,62 @@ class AuditHardeningAppTest {
         )
         assertEquals(CallSessionState.INCOMING_RINGING, controller.activeCall?.sessionState)
 
-        // Simulate InboxWorker finishing its transient ChatSession: bridge detaches, call MUST STAY
-        // ALIVE!
-        controller.detachBridge(backgroundBridge)
+        // Simulate InboxWorker finishing its transient ChatSession via real onSessionClosed:
+        // call MUST STAY ALIVE without hanging up!
+        backgroundSession.isSessionClosed = true
+        controller.onSessionClosed(backgroundSession)
+        assertNull(controller.activeBridge)
         assertEquals(CallSessionState.INCOMING_RINGING, controller.activeCall?.sessionState)
         assertFalse(engine.closed)
-        assertTrue(backgroundBridge.sentSignals.none { it.second.type == CallSignalType.HANGUP })
+        assertTrue(backgroundSession.sentSignals.none { it.second.type == CallSignalType.HANGUP })
 
-        // Answering while bridge is momentarily detached buffers ANSWER until foreground bridge
-        // attaches
+        // Answering while bridge is momentarily detached buffers ANSWER until foreground session
+        // attaches via real attachSession(...)
         controller.answerIncomingCall()
         assertEquals(CallSessionState.CONNECTING, controller.activeCall?.sessionState)
 
-        val foregroundBridge = RecordingBridge(vault)
-        controller.reattachBridge(foregroundBridge)
+        val foregroundSession = FakeSessionHandle(vault)
+        controller.attachSession(foregroundSession)
+        assertNotNull(controller.activeBridge)
         assertTrue(
-            "Buffered ANSWER must flush to newly attached foreground bridge",
-            foregroundBridge.sentSignals.any { it.second.type == CallSignalType.ANSWER },
+            "Buffered ANSWER must flush to newly attached foreground session",
+            foregroundSession.sentSignals.any { it.second.type == CallSignalType.ANSWER },
         )
+
+        // Transition to CONNECTED and verify another transient session close STILL preserves call
+        engine.listener?.onConnectionStateChanged(
+            connected = true,
+            disconnected = false,
+            failed = false,
+        )
+        assertEquals(CallSessionState.CONNECTED, controller.activeCall?.sessionState)
+        foregroundSession.isSessionClosed = true
+        controller.onSessionClosed(foregroundSession)
+        assertEquals(CallSessionState.CONNECTED, controller.activeCall?.sessionState)
+        assertFalse(engine.closed)
+
+        // Reattaching a fresh session for the same account keeps call alive
+        val resumedSession = FakeSessionHandle(vault)
+        controller.attachSession(resumedSession)
+        assertEquals(CallSessionState.CONNECTED, controller.activeCall?.sessionState)
 
         // Explicit account sign-out MUST tear down the active call
         controller.onAccountSignedOut()
         assertNull(controller.activeCall)
         assertTrue(engine.closed)
+
+        // Switching to a different account session also terminates any active call
+        val engine2 = TestVoiceEngine()
+        val controller2 =
+            newController(engine = engine2, audio = TestAudioController(), nowMs = now)
+        val sameAcctSession = FakeSessionHandle(vault)
+        controller2.startOutgoingCall(sameAcctSession, peer)
+        assertEquals(CallSessionState.OUTGOING_DIALING, controller2.activeCall?.sessionState)
+        val differentAcctSession =
+            FakeSessionHandle(InMemoryVaultStore(account = UUID.randomUUID()))
+        controller2.attachSession(differentAcctSession)
+        assertNull("Account switch must terminate previous account's call", controller2.activeCall)
+        assertTrue(engine2.closed)
     }
 
     @Test
@@ -540,9 +587,17 @@ class AuditHardeningAppTest {
 
         // Initially unlocked for authentic peer creditor
         assertFalse(isPaymentRequestIdentityLocked(vault, peer, peer.toString(), isDebtor = true))
-        // Spoofed creditorId != peer in a 1:1 DM is ALWAYS hard-locked
+        // Spoofed creditorId != peer AND non-UUID creditorId in a 1:1 DM are ALWAYS hard-locked
         assertTrue(
             isPaymentRequestIdentityLocked(vault, peer, attacker.toString(), isDebtor = true)
+        )
+        assertTrue(
+            "Non-UUID creditorId must fail closed",
+            isPaymentRequestIdentityLocked(vault, peer, "not-a-uuid", isDebtor = true),
+        )
+        assertTrue(
+            "Blank creditorId must fail closed",
+            isPaymentRequestIdentityLocked(vault, peer, "", isDebtor = true),
         )
 
         // Persist timezone & Call Me before identity change
@@ -595,13 +650,29 @@ class AuditHardeningAppTest {
                 now = 3_000L,
             )
         }
-        assertFalse(out.has("tz_hint"))
+        assertFalse(out.has(PeerTimezoneHint.FIELD_NAME))
 
-        // Verification clears lock across all stores
+        // Verification clears lock across all stores and re-enables outgoing timezone attach
         vault.transaction { PeerPaymentProfileStore.clearIdentityChangeInTransaction(vault, peer) }
         assertFalse(isPaymentRequestIdentityLocked(vault, peer, peer.toString(), isDebtor = true))
         assertNotNull(PeerTimezoneStore.peerTimezone(vault, peer))
         assertNotNull(CallMeStore.activeForPeer(vault, peer, nowMs = 4_000L))
+        val outAfterVerify = JSONObject().put("text", "hi again")
+        vault.transaction {
+            PeerTimezoneStore.attachIfNeededInTransaction(
+                vault,
+                outAfterVerify,
+                peer,
+                "dev-1",
+                UUID.randomUUID(),
+                currentZoneId = "America/New_York",
+                now = 4_500L,
+            )
+        }
+        assertTrue(
+            "Verified peer must resume emitting canonical timezone_hint",
+            outAfterVerify.has(PeerTimezoneHint.FIELD_NAME),
+        )
     }
 
     @Test
@@ -1038,32 +1109,39 @@ class AuditHardeningAppTest {
                 enteredNetwork.complete(Unit)
                 releaseNetwork.await()
                 JSONObject()
+                    .put("user", JSONObject().put("id", "user_lock_1"))
                     .put("access_token", jwt(nowMs / 1000L + 3600L))
                     .put("refresh_token", "rt-resurrected")
             }
 
             val refreshJob =
                 async(Dispatchers.IO) {
-                    runCatching { auth.accessToken("user_lock_1", expiredJwt) }
+                    try {
+                        auth.accessToken("user_lock_1", expiredJwt)
+                        null
+                    } catch (err: Throwable) {
+                        err
+                    }
                 }
 
             enteredNetwork.await()
-            val signOutJob =
-                async(Dispatchers.IO) {
-                    auth.signOutLocally()
-                    signOutDone.set(true)
-                }
+            // signOutLocally() MUST return immediately without blocking on in-flight network I/O
+            // (prevents Main-thread ANR when signing out during slow refresh).
+            auth.signOutLocally()
+            signOutDone.set(true)
+            assertTrue("signOutLocally must not block on in-flight refresh", signOutDone.get())
+            assertNull("userID must clear immediately on sign-out", auth.userID)
+            assertNull("Session record must clear immediately on sign-out", records.read("session"))
 
-            // While refresh holds refreshLock, signOutLocally must wait for refreshLock (cannot
-            // interleave)
-            delay(60)
-            assertFalse("signOutLocally must wait on refreshLock", signOutDone.get())
-
+            // Release the valid WorkOS refresh response and verify generation check rejects it
+            // with SignInRequired (NOT JSONException) and NEVER resurrects the session.
             releaseNetwork.complete(Unit)
-            refreshJob.await()
-            signOutJob.await()
+            val refreshError = refreshJob.await()
+            assertTrue(
+                "In-flight refresh must fail with SignInRequired on generation mismatch (got $refreshError)",
+                refreshError is Authentication.SignInRequired,
+            )
 
-            assertTrue(signOutDone.get())
             assertNull("Signed-out userID must remain null", auth.userID)
             assertNull(
                 "Session record must NEVER be resurrected after signOutLocally",

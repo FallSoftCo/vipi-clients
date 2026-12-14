@@ -102,6 +102,7 @@ internal object VipiCollabStore {
         val existing = readKeyInTransaction(vault, key)
         val sanitized =
             VipiCollabCore.sanitizeIncomingForSender(incoming, sender.toString(), existing)
+                ?: return null
         val merged =
             if (existing != null && existing.kind == sanitized.kind) {
                 VipiCollabCore.merge(existing, sanitized)
@@ -114,6 +115,7 @@ internal object VipiCollabStore {
             ref,
             sanitized,
             authenticatedSender = sender,
+            hintGroupId = TabSplitCollabCodec.groupId(incoming),
         )
         return merged
     }
@@ -205,9 +207,10 @@ internal object VipiCollabStore {
         sourceRef: ConversationRef,
         patch: CollabWireObject,
         authenticatedSender: UUID?,
+        hintGroupId: String? = null,
     ) {
         if (patch.kind != CollabKind.TAB_SPLIT) return
-        val groupIdStr = TabSplitCollabCodec.groupId(patch)
+        val groupIdStr = TabSplitCollabCodec.groupId(patch) ?: hintGroupId
         val parsedGroupId = groupIdStr?.let { runCatching { UUID.fromString(it) }.getOrNull() }
         val groupTargetKey = parsedGroupId?.let { objectKey(ConversationRef.Group(it), patch.id) }
         if (
@@ -229,7 +232,7 @@ internal object VipiCollabStore {
                             patch,
                             authenticatedSender.toString(),
                             existingGroup,
-                        )
+                        ) ?: return
                     } else patch
                 writeKeyInTransaction(
                     vault,
@@ -261,7 +264,7 @@ internal object VipiCollabStore {
                                     patch,
                                     authenticatedSender.toString(),
                                     existingGroup,
-                                )
+                                ) ?: continue
                             } else patch
                         writeKeyInTransaction(
                             vault,

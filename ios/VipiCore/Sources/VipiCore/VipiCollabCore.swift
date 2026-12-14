@@ -219,6 +219,10 @@ public struct VipiCollabHLC: Equatable, Hashable, Comparable, Sendable, CustomSt
         return lhs.actor < rhs.actor
     }
 
+    public static func canonicalize(_ raw: String) -> String {
+        parse(raw)?.rawValue ?? raw
+    }
+
     public static func parse(_ raw: String) -> VipiCollabHLC? {
         let parts = raw.split(separator: "-", omittingEmptySubsequences: false)
         guard parts.count == 3,
@@ -285,13 +289,14 @@ public struct VipiCollabHLC: Equatable, Hashable, Comparable, Sendable, CustomSt
 
 /// Pure base-62 fractional indexing (`0-9`, `A-Z`, `a-z`) for conflict-free item ordering.
 public enum FractionalIndex: Sendable {
+    public static let maxRankLength = 64
     private static let digits: [Character] = Array("0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz")
     private static let base = 62
 
     public static func initial() -> String { "a0" }
 
     public static func isValid(_ raw: String) -> Bool {
-        guard !raw.isEmpty, raw.count <= 64 else { return false }
+        guard !raw.isEmpty, raw.count <= maxRankLength else { return false }
         return raw.allSatisfy { digits.contains($0) }
     }
 
@@ -299,7 +304,8 @@ public enum FractionalIndex: Sendable {
         digits.firstIndex(of: ch)
     }
 
-    /// Generates a rank strictly greater than `before` (if given) and strictly less than `after` (if given).
+    /// Generates a rank strictly greater than `before` (if given) and strictly less than `after` (if given),
+    /// always bounded to `maxRankLength` (64) base-62 characters.
     public static func between(_ before: String?, _ after: String?) -> String {
         switch (before, after) {
         case (nil, nil):
@@ -315,19 +321,32 @@ public enum FractionalIndex: Sendable {
     }
 
     private static func generateAfter(_ prev: String) -> String {
-        let chars = Array(prev)
+        let chars = Array(prev.prefix(maxRankLength))
         guard !chars.isEmpty else { return initial() }
-        // Increment the last digit if room remains; otherwise append midpoint digit.
+        // Increment the last digit if room remains; otherwise append midpoint digit if under max length.
         if let lastIdx = digitIndex(chars[chars.count - 1]), lastIdx < base - 2 {
             var next = chars
             next[next.count - 1] = digits[lastIdx + 1]
             return String(next)
         }
-        return prev + String(digits[base / 2])
+        if chars.count < maxRankLength {
+            return String(chars) + String(digits[base / 2])
+        }
+        // At max length: increment the rightmost digit below 'z' and truncate after it.
+        var idx = chars.count - 1
+        while idx >= 0 {
+            if let val = digitIndex(chars[idx]), val < base - 1 {
+                var next = Array(chars[...idx])
+                next[idx] = digits[val + 1]
+                return String(next)
+            }
+            idx -= 1
+        }
+        return String(chars)
     }
 
     private static func generateBefore(_ next: String) -> String {
-        let chars = Array(next)
+        let chars = Array(next.prefix(maxRankLength))
         guard !chars.isEmpty else { return initial() }
         for idx in 0..<chars.count {
             let val = digitIndex(chars[idx]) ?? 0
@@ -337,10 +356,18 @@ public enum FractionalIndex: Sendable {
             }
             if val == 1 {
                 let prefix = String(chars.prefix(idx))
-                return prefix + "0" + String(digits[base / 2])
+                if idx + 2 <= maxRankLength {
+                    return prefix + "0" + String(digits[base / 2])
+                }
+                return prefix + "0"
             }
         }
-        return "0" + String(digits[base / 2])
+        // All leading digits are '0' (e.g. "00..." or "0"): drop one trailing '0' so result < next
+        // while staying non-empty and <= maxRankLength; for bare "0", "0" is the minimum valid rank.
+        if chars.count > 1 {
+            return String(repeating: "0", count: chars.count - 1)
+        }
+        return "0"
     }
 
     private static func generateMidpoint(_ lhs: String, _ rhs: String) -> String {
@@ -348,9 +375,12 @@ public enum FractionalIndex: Sendable {
         let b = Array(rhs)
         var result: [Character] = []
         var i = 0
-        while true {
+        while result.count < maxRankLength {
             let digitA = i < a.count ? (digitIndex(a[i]) ?? 0) : 0
             let digitB = i < b.count ? (digitIndex(b[i]) ?? base) : base
+            if i >= a.count && i < b.count && digitB == 0 {
+                return String(result.prefix(maxRankLength))
+            }
             if digitB - digitA > 1 {
                 let mid = (digitA + digitB) / 2
                 result.append(digits[mid])
@@ -360,7 +390,7 @@ public enum FractionalIndex: Sendable {
                 result.append(digits[digitA])
                 // Now rhs is unbounded (base) for all subsequent positions.
                 var j = i + 1
-                while true {
+                while result.count < maxRankLength {
                     let nextA = j < a.count ? (digitIndex(a[j]) ?? 0) : 0
                     if nextA < base - 1 {
                         let mid = (nextA + base) / 2
@@ -370,11 +400,16 @@ public enum FractionalIndex: Sendable {
                     result.append(digits[nextA])
                     j += 1
                 }
+                return String(result)
             }
             // Equal at this position; continue walking.
             result.append(digits[digitA])
             i += 1
+            if i >= a.count && i >= b.count {
+                break
+            }
         }
+        return String(result.prefix(maxRankLength))
     }
 }
 
@@ -399,7 +434,17 @@ public struct CollabRegister: Codable, Equatable, Hashable, Sendable {
 
     public init(v: CollabJsonValue, hlc: String) {
         self.v = v
-        self.hlc = hlc
+        self.hlc = VipiCollabHLC.canonicalize(hlc)
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case v, hlc
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        v = try c.decode(CollabJsonValue.self, forKey: .v)
+        hlc = VipiCollabHLC.canonicalize(try c.decode(String.self, forKey: .hlc))
     }
 
     public var isValid: Bool {
@@ -417,7 +462,7 @@ public struct CollabItem: Codable, Equatable, Hashable, Sendable {
     public init(rank: String, deleted: Bool = false, hlc: String, data: [String: CollabJsonValue] = [:]) {
         self.rank = rank
         self.deleted = deleted
-        self.hlc = hlc
+        self.hlc = VipiCollabHLC.canonicalize(hlc)
         self.data = data
     }
 
@@ -433,7 +478,7 @@ public struct CollabItem: Codable, Equatable, Hashable, Sendable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         rank = try c.decode(String.self, forKey: .rank)
         deleted = (try? c.decode(Bool.self, forKey: .deleted)) ?? false
-        hlc = try c.decode(String.self, forKey: .hlc)
+        hlc = VipiCollabHLC.canonicalize(try c.decode(String.self, forKey: .hlc))
         data = (try? c.decode([String: CollabJsonValue].self, forKey: .data)) ?? [:]
     }
 }
@@ -473,7 +518,7 @@ public struct VipiCollabPayload: Codable, Equatable, Hashable, Sendable {
         self.id = id.lowercased()
         self.kind = kind
         self.op = op
-        self.hlc = hlc
+        self.hlc = VipiCollabHLC.canonicalize(hlc)
         self.title = title
         self.fields = fields
         self.items = items
@@ -500,7 +545,7 @@ public struct VipiCollabPayload: Codable, Equatable, Hashable, Sendable {
         id = try c.decode(String.self, forKey: .id).lowercased()
         kind = try c.decode(VipiCollabKind.self, forKey: .kind)
         op = try c.decode(VipiCollabOp.self, forKey: .op)
-        hlc = try c.decode(String.self, forKey: .hlc)
+        hlc = VipiCollabHLC.canonicalize(try c.decode(String.self, forKey: .hlc))
         title = try c.decodeIfPresent(String.self, forKey: .title)
         fields = (try? c.decode([String: CollabRegister].self, forKey: .fields)) ?? [:]
         items = (try? c.decode([String: CollabItem].self, forKey: .items)) ?? [:]
@@ -634,7 +679,7 @@ public struct VipiCollabObject: Codable, Equatable, Hashable, Sendable {
         self.version = version
         self.id = id.lowercased()
         self.kind = kind
-        self.hlc = hlc
+        self.hlc = VipiCollabHLC.canonicalize(hlc)
         self.title = title
         self.fields = fields
         self.items = items
@@ -841,21 +886,24 @@ public enum VipiCollabReducer: Sendable {
         canonical += "\(object.title ?? "")\n"
         for key in object.fields.keys.sorted() {
             if let reg = object.fields[key] {
-                canonical += "F:\(key)=\(reg.hlc):\(reg.v.canonicalJSONString)\n"
+                let normHlc = VipiCollabHLC.canonicalize(reg.hlc)
+                canonical += "F:\(key)=\(normHlc):\(reg.v.canonicalJSONString)\n"
             }
         }
         for itemID in object.items.keys.sorted() {
             if let item = object.items[itemID] {
                 let dataCanon = CollabJsonValue.object(item.data).canonicalJSONString
                 let deletedStr = item.deleted ? "true" : "false"
-                canonical += "I:\(itemID)=\(item.hlc):\(item.rank):\(deletedStr):\(dataCanon)\n"
+                let normHlc = VipiCollabHLC.canonicalize(item.hlc)
+                canonical += "I:\(itemID)=\(normHlc):\(item.rank):\(deletedStr):\(dataCanon)\n"
             }
         }
         for actorID in object.actorState.keys.sorted() {
             if let entries = object.actorState[actorID] {
                 for key in entries.keys.sorted() {
                     if let reg = entries[key] {
-                        canonical += "A:\(actorID):\(key)=\(reg.hlc):\(reg.v.canonicalJSONString)\n"
+                        let normHlc = VipiCollabHLC.canonicalize(reg.hlc)
+                        canonical += "A:\(actorID):\(key)=\(normHlc):\(reg.v.canonicalJSONString)\n"
                     }
                 }
             }

@@ -1,0 +1,2112 @@
+{
+  "schema_version": 1,
+  "protocol_family": "vipi-e2ee-wire-v1",
+  "description": "Canonical cross-platform golden wire-vector fixture shared by Android (:core:test) and iOS (VipiCoreTests).",
+  "test_only": true,
+  "schema_notes": {
+    "saved_message_record": "Strictly local encrypted vault record (never transmitted on the wire). Android uses compact single-letter JSON keys (v,c,m,s,e,mt,st,b,r) while iOS uses Swift Codable camelCase keys — intentionally platform-local, not a wire contract.",
+    "payment_rail_interac": "Interac is not currently a supported PaymentRailKind on either Android or iOS (both implement the exact same 11 kinds); interac is exercised in partial-invalid / all-invalid vectors to verify forward-compatible unknown-rail skipping.",
+    "call_me_wire_actions": "Wire actions are request, ack, cancel, resolved (snooze is strictly local UI/state-machine state; note/when_after_ms do not exist on wire — wire keys are window, delay_min, expires_at_ms, topic)."
+  },
+  "collab_obj": {
+    "field_name": "collab_obj",
+    "version": 1,
+    "digest_hex_length": 8,
+    "canonical_json_cases": [
+      {
+        "name": "null",
+        "raw_json": "null",
+        "expected_canonical": "null"
+      },
+      {
+        "name": "bool_true",
+        "raw_json": "true",
+        "expected_canonical": "true"
+      },
+      {
+        "name": "bool_false",
+        "raw_json": "false",
+        "expected_canonical": "false"
+      },
+      {
+        "name": "int_zero",
+        "raw_json": "0",
+        "expected_canonical": "0"
+      },
+      {
+        "name": "int_negative",
+        "raw_json": "-42",
+        "expected_canonical": "-42"
+      },
+      {
+        "name": "int_64bit_epoch",
+        "raw_json": "1765670400123",
+        "expected_canonical": "1765670400123"
+      },
+      {
+        "name": "double_positive_zero",
+        "raw_json": "0.0",
+        "expected_canonical": "0"
+      },
+      {
+        "name": "double_negative_zero",
+        "raw_json": "-0.0",
+        "expected_canonical": "0"
+      },
+      {
+        "name": "double_integral_positive",
+        "raw_json": "10.0",
+        "expected_canonical": "10"
+      },
+      {
+        "name": "double_integral_negative",
+        "raw_json": "-42.0",
+        "expected_canonical": "-42"
+      },
+      {
+        "name": "double_trailing_zero",
+        "raw_json": "12.50",
+        "expected_canonical": "12.5"
+      },
+      {
+        "name": "double_small_scientific",
+        "raw_json": "1e-5",
+        "expected_canonical": "0.00001"
+      },
+      {
+        "name": "double_decimal_small",
+        "raw_json": "0.00001",
+        "expected_canonical": "0.00001"
+      },
+      {
+        "name": "double_negative_fraction",
+        "raw_json": "-3.14159",
+        "expected_canonical": "-3.14159"
+      },
+      {
+        "name": "nested_object_unsorted_keys",
+        "raw_json": "{\"z\":10.0,\"a\":{\"y\":true,\"b\":null,\"m\":-0.0},\"k\":[12.50,{\"d\":2,\"c\":1}]}",
+        "expected_canonical": "{\"a\":{\"b\":null,\"m\":0,\"y\":true},\"k\":[12.5,{\"c\":1,\"d\":2}],\"z\":10}"
+      },
+      {
+        "name": "array_order_preserved_mixed_types",
+        "raw_json": "[null, true, false, -0.0, 10.0, 12.50, \"Tokyo\", {\"b\": 2, \"a\": 1}]",
+        "expected_canonical": "[null,true,false,0,10,12.5,\"Tokyo\",{\"a\":1,\"b\":2}]"
+      },
+      {
+        "name": "unicode_emoji_cjk_rtl_string",
+        "raw_json": "\"東京 🍣 café Привет مرحبا\"",
+        "expected_canonical": "\"東京 🍣 café Привет مرحبا\""
+      },
+      {
+        "name": "escaped_quotes_backslashes_newlines_controls",
+        "raw_json": "\"Line 1\\n\\\"quoted\\\"\\\\path/slash\\t\\r\\b\\f\\u0001\"",
+        "expected_canonical": "\"Line 1\\n\\\"quoted\\\"\\\\path/slash\\t\\r\\b\\f\\u0001\""
+      }
+    ],
+    "valid_envelopes": [
+      {
+        "name": "tab_split_create",
+        "kind": "tab_split",
+        "op": "create",
+        "id": "a1111111-1111-4111-8111-111111111111",
+        "hlc": "1765670400000-0000-11111111",
+        "title": "Dinner at Osteria",
+        "wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Dinner at Osteria\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"group_id\":{\"v\":\"44444444-4444-4444-8444-444444444444\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{\"11111111-1111-4111-8111-111111111111\":3000,\"22222222-2222-4222-8222-222222222222\":3000,\"33333333-3333-4333-8333-333333333333\":3000},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":9000,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}},\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}},\"share:33333333-3333-4333-8333-333333333333\":{\"rank\":\"a2\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"33333333-3333-4333-8333-333333333333\"}}},\"actor_state\":{},\"digest\":\"3d048773\"}",
+        "expected_digest": "3d048773",
+        "expected_digest_preimage": "v1\na1111111-1111-4111-8111-111111111111\ntab_split\nDinner at Osteria\nF:creditor_id=1765670400000-0000-11111111:\"11111111-1111-4111-8111-111111111111\"\nF:currency=1765670400000-0000-11111111:\"USD\"\nF:group_id=1765670400000-0000-11111111:\"44444444-4444-4444-8444-444444444444\"\nF:shares_minor=1765670400000-0000-11111111:{\"11111111-1111-4111-8111-111111111111\":3000,\"22222222-2222-4222-8222-222222222222\":3000,\"33333333-3333-4333-8333-333333333333\":3000}\nF:total_minor=1765670400000-0000-11111111:9000\nI:share:11111111-1111-4111-8111-111111111111=1765670400000-0000-11111111:a0:false:{\"amount_minor\":3000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}\nI:share:22222222-2222-4222-8222-222222222222=1765670400000-0000-11111111:a1:false:{\"amount_minor\":3000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}\nI:share:33333333-3333-4333-8333-333333333333=1765670400000-0000-11111111:a2:false:{\"amount_minor\":3000,\"participant_id\":\"33333333-3333-4333-8333-333333333333\"}\n",
+        "expected_live_item_ids": [
+          "share:11111111-1111-4111-8111-111111111111",
+          "share:22222222-2222-4222-8222-222222222222",
+          "share:33333333-3333-4333-8333-333333333333"
+        ]
+      },
+      {
+        "name": "tab_split_patch_mark_sent",
+        "kind": "tab_split",
+        "op": "patch",
+        "id": "a1111111-1111-4111-8111-111111111111",
+        "hlc": "1765670405000-0000-22222222",
+        "title": "",
+        "wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"patch\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"\",\"fields\":{},\"items\":{},\"actor_state\":{\"22222222-2222-4222-8222-222222222222\":{\"payment_status\":{\"v\":\"claimed_paid\",\"hlc\":\"1765670405000-0000-22222222\"},\"rail\":{\"v\":\"venmo\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"9a835698\"}",
+        "expected_digest": "9a835698",
+        "expected_digest_preimage": "v1\na1111111-1111-4111-8111-111111111111\ntab_split\n\nA:22222222-2222-4222-8222-222222222222:payment_status=1765670405000-0000-22222222:\"claimed_paid\"\nA:22222222-2222-4222-8222-222222222222:rail=1765670405000-0000-22222222:\"venmo\"\n",
+        "expected_live_item_ids": []
+      },
+      {
+        "name": "tab_split_snapshot_settled_partial",
+        "kind": "tab_split",
+        "op": "snapshot",
+        "id": "a1111111-1111-4111-8111-111111111111",
+        "hlc": "1765670410000-0000-11111111",
+        "title": "Dinner at Osteria",
+        "wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"snapshot\",\"hlc\":\"1765670410000-0000-11111111\",\"title\":\"Dinner at Osteria\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"group_id\":{\"v\":\"44444444-4444-4444-8444-444444444444\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{\"11111111-1111-4111-8111-111111111111\":3000,\"22222222-2222-4222-8222-222222222222\":3000,\"33333333-3333-4333-8333-333333333333\":3000},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":9000,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}},\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}},\"share:33333333-3333-4333-8333-333333333333\":{\"rank\":\"a2\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"33333333-3333-4333-8333-333333333333\"}}},\"actor_state\":{\"11111111-1111-4111-8111-111111111111\":{\"confirmed_22222222-2222-4222-8222-222222222222\":{\"v\":\"confirmed\",\"hlc\":\"1765670410000-0000-11111111\"}},\"22222222-2222-4222-8222-222222222222\":{\"payment_status\":{\"v\":\"claimed_paid\",\"hlc\":\"1765670405000-0000-22222222\"},\"rail\":{\"v\":\"venmo\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"fd84bbe1\"}",
+        "expected_digest": "fd84bbe1",
+        "expected_digest_preimage": "v1\na1111111-1111-4111-8111-111111111111\ntab_split\nDinner at Osteria\nF:creditor_id=1765670400000-0000-11111111:\"11111111-1111-4111-8111-111111111111\"\nF:currency=1765670400000-0000-11111111:\"USD\"\nF:group_id=1765670400000-0000-11111111:\"44444444-4444-4444-8444-444444444444\"\nF:shares_minor=1765670400000-0000-11111111:{\"11111111-1111-4111-8111-111111111111\":3000,\"22222222-2222-4222-8222-222222222222\":3000,\"33333333-3333-4333-8333-333333333333\":3000}\nF:total_minor=1765670400000-0000-11111111:9000\nI:share:11111111-1111-4111-8111-111111111111=1765670400000-0000-11111111:a0:false:{\"amount_minor\":3000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}\nI:share:22222222-2222-4222-8222-222222222222=1765670400000-0000-11111111:a1:false:{\"amount_minor\":3000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}\nI:share:33333333-3333-4333-8333-333333333333=1765670400000-0000-11111111:a2:false:{\"amount_minor\":3000,\"participant_id\":\"33333333-3333-4333-8333-333333333333\"}\nA:11111111-1111-4111-8111-111111111111:confirmed_22222222-2222-4222-8222-222222222222=1765670410000-0000-11111111:\"confirmed\"\nA:22222222-2222-4222-8222-222222222222:payment_status=1765670405000-0000-22222222:\"claimed_paid\"\nA:22222222-2222-4222-8222-222222222222:rail=1765670405000-0000-22222222:\"venmo\"\n",
+        "expected_live_item_ids": [
+          "share:11111111-1111-4111-8111-111111111111",
+          "share:22222222-2222-4222-8222-222222222222",
+          "share:33333333-3333-4333-8333-333333333333"
+        ]
+      },
+      {
+        "name": "trip_create",
+        "kind": "trip",
+        "op": "create",
+        "id": "a2222222-2222-4222-8222-222222222222",
+        "hlc": "1765670400000-0000-11111111",
+        "title": "Kyoto Weekend",
+        "wire_json": "{\"version\":1,\"id\":\"a2222222-2222-4222-8222-222222222222\",\"kind\":\"trip\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Kyoto Weekend\",\"fields\":{\"destination\":{\"v\":\"Kyoto\",\"hlc\":\"1765670400000-0000-11111111\"},\"end_date\":{\"v\":\"2026-11-12\",\"hlc\":\"1765670400000-0000-11111111\"},\"start_date\":{\"v\":\"2026-11-10\",\"hlc\":\"1765670400000-0000-11111111\"},\"tz\":{\"v\":\"Asia/Tokyo\",\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"stop-1\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"category\":\"activity\",\"day\":1,\"notes\":\"Go early before crowds\",\"time\":\"09:00\",\"title\":\"Fushimi Inari Taisha\",\"url\":\"https://maps.google.com/maps/place/Fushimi+Inari+Taisha\"}},\"stop-2\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"category\":\"food\",\"day\":1,\"time\":\"Evening\",\"title\":\"Pontocho Izakaya\"}}},\"actor_state\":{},\"digest\":\"75af8685\"}",
+        "expected_digest": "75af8685",
+        "expected_digest_preimage": "v1\na2222222-2222-4222-8222-222222222222\ntrip\nKyoto Weekend\nF:destination=1765670400000-0000-11111111:\"Kyoto\"\nF:end_date=1765670400000-0000-11111111:\"2026-11-12\"\nF:start_date=1765670400000-0000-11111111:\"2026-11-10\"\nF:tz=1765670400000-0000-11111111:\"Asia/Tokyo\"\nI:stop-1=1765670400000-0000-11111111:a0:false:{\"category\":\"activity\",\"day\":1,\"notes\":\"Go early before crowds\",\"time\":\"09:00\",\"title\":\"Fushimi Inari Taisha\",\"url\":\"https://maps.google.com/maps/place/Fushimi+Inari+Taisha\"}\nI:stop-2=1765670400000-0000-11111111:a1:false:{\"category\":\"food\",\"day\":1,\"time\":\"Evening\",\"title\":\"Pontocho Izakaya\"}\n",
+        "expected_live_item_ids": [
+          "stop-1",
+          "stop-2"
+        ]
+      },
+      {
+        "name": "trip_patch_vote_and_stop",
+        "kind": "trip",
+        "op": "patch",
+        "id": "a2222222-2222-4222-8222-222222222222",
+        "hlc": "1765670405000-0000-22222222",
+        "title": "",
+        "wire_json": "{\"version\":1,\"id\":\"a2222222-2222-4222-8222-222222222222\",\"kind\":\"trip\",\"op\":\"patch\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"\",\"fields\":{},\"items\":{\"stop-3\":{\"rank\":\"a2\",\"deleted\":false,\"hlc\":\"1765670405000-0000-22222222\",\"data\":{\"category\":\"stay\",\"day\":2,\"time\":\"15:00\",\"title\":\"Ryokan Nishiyama\"}}},\"actor_state\":{\"22222222-2222-4222-8222-222222222222\":{\"vote:stop-1\":{\"v\":\"up\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"5d9e5a70\"}",
+        "expected_digest": "5d9e5a70",
+        "expected_digest_preimage": "v1\na2222222-2222-4222-8222-222222222222\ntrip\n\nI:stop-3=1765670405000-0000-22222222:a2:false:{\"category\":\"stay\",\"day\":2,\"time\":\"15:00\",\"title\":\"Ryokan Nishiyama\"}\nA:22222222-2222-4222-8222-222222222222:vote:stop-1=1765670405000-0000-22222222:\"up\"\n",
+        "expected_live_item_ids": [
+          "stop-3"
+        ]
+      },
+      {
+        "name": "trip_snapshot_with_tombstone",
+        "kind": "trip",
+        "op": "snapshot",
+        "id": "a2222222-2222-4222-8222-222222222222",
+        "hlc": "1765670410000-0000-11111111",
+        "title": "Kyoto Weekend",
+        "wire_json": "{\"version\":1,\"id\":\"a2222222-2222-4222-8222-222222222222\",\"kind\":\"trip\",\"op\":\"snapshot\",\"hlc\":\"1765670410000-0000-11111111\",\"title\":\"Kyoto Weekend\",\"fields\":{\"destination\":{\"v\":\"Kyoto\",\"hlc\":\"1765670400000-0000-11111111\"},\"end_date\":{\"v\":\"2026-11-12\",\"hlc\":\"1765670400000-0000-11111111\"},\"start_date\":{\"v\":\"2026-11-10\",\"hlc\":\"1765670400000-0000-11111111\"},\"tz\":{\"v\":\"Asia/Tokyo\",\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"stop-1\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"category\":\"activity\",\"day\":1,\"notes\":\"Go early before crowds\",\"time\":\"09:00\",\"title\":\"Fushimi Inari Taisha\",\"url\":\"https://maps.google.com/maps/place/Fushimi+Inari+Taisha\"}},\"stop-2\":{\"rank\":\"a1\",\"deleted\":true,\"hlc\":\"1765670410000-0000-11111111\",\"data\":{\"category\":\"food\",\"day\":1,\"time\":\"Evening\",\"title\":\"Pontocho Izakaya\"}},\"stop-3\":{\"rank\":\"a2\",\"deleted\":false,\"hlc\":\"1765670405000-0000-22222222\",\"data\":{\"category\":\"stay\",\"day\":2,\"time\":\"15:00\",\"title\":\"Ryokan Nishiyama\"}}},\"actor_state\":{\"22222222-2222-4222-8222-222222222222\":{\"vote:stop-1\":{\"v\":\"up\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"95cc0cd5\"}",
+        "expected_digest": "95cc0cd5",
+        "expected_digest_preimage": "v1\na2222222-2222-4222-8222-222222222222\ntrip\nKyoto Weekend\nF:destination=1765670400000-0000-11111111:\"Kyoto\"\nF:end_date=1765670400000-0000-11111111:\"2026-11-12\"\nF:start_date=1765670400000-0000-11111111:\"2026-11-10\"\nF:tz=1765670400000-0000-11111111:\"Asia/Tokyo\"\nI:stop-1=1765670400000-0000-11111111:a0:false:{\"category\":\"activity\",\"day\":1,\"notes\":\"Go early before crowds\",\"time\":\"09:00\",\"title\":\"Fushimi Inari Taisha\",\"url\":\"https://maps.google.com/maps/place/Fushimi+Inari+Taisha\"}\nI:stop-2=1765670410000-0000-11111111:a1:true:{\"category\":\"food\",\"day\":1,\"time\":\"Evening\",\"title\":\"Pontocho Izakaya\"}\nI:stop-3=1765670405000-0000-22222222:a2:false:{\"category\":\"stay\",\"day\":2,\"time\":\"15:00\",\"title\":\"Ryokan Nishiyama\"}\nA:22222222-2222-4222-8222-222222222222:vote:stop-1=1765670405000-0000-22222222:\"up\"\n",
+        "expected_live_item_ids": [
+          "stop-1",
+          "stop-3"
+        ]
+      },
+      {
+        "name": "checklist_create",
+        "kind": "checklist",
+        "op": "create",
+        "id": "a3333333-3333-4333-8333-333333333333",
+        "hlc": "1765670400000-0000-11111111",
+        "title": "Camping gear",
+        "wire_json": "{\"version\":1,\"id\":\"a3333333-3333-4333-8333-333333333333\",\"kind\":\"checklist\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Camping gear\",\"fields\":{\"claimable\":{\"v\":true,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"item-1\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"done\":false,\"text\":\"Tent & poles\"}},\"item-2\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"done\":false,\"text\":\"Camp stove\"}}},\"actor_state\":{},\"digest\":\"e7d9cae0\"}",
+        "expected_digest": "e7d9cae0",
+        "expected_digest_preimage": "v1\na3333333-3333-4333-8333-333333333333\nchecklist\nCamping gear\nF:claimable=1765670400000-0000-11111111:true\nI:item-1=1765670400000-0000-11111111:a0:false:{\"done\":false,\"text\":\"Tent & poles\"}\nI:item-2=1765670400000-0000-11111111:a1:false:{\"done\":false,\"text\":\"Camp stove\"}\n",
+        "expected_live_item_ids": [
+          "item-1",
+          "item-2"
+        ]
+      },
+      {
+        "name": "checklist_patch_claim_and_done",
+        "kind": "checklist",
+        "op": "patch",
+        "id": "a3333333-3333-4333-8333-333333333333",
+        "hlc": "1765670405000-0000-22222222",
+        "title": "",
+        "wire_json": "{\"version\":1,\"id\":\"a3333333-3333-4333-8333-333333333333\",\"kind\":\"checklist\",\"op\":\"patch\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"\",\"fields\":{},\"items\":{\"item-1\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670405000-0000-22222222\",\"data\":{\"done\":true,\"text\":\"Tent & poles\"}}},\"actor_state\":{\"22222222-2222-4222-8222-222222222222\":{\"claim:item-1\":{\"v\":true,\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"a700e14c\"}",
+        "expected_digest": "a700e14c",
+        "expected_digest_preimage": "v1\na3333333-3333-4333-8333-333333333333\nchecklist\n\nI:item-1=1765670405000-0000-22222222:a0:false:{\"done\":true,\"text\":\"Tent & poles\"}\nA:22222222-2222-4222-8222-222222222222:claim:item-1=1765670405000-0000-22222222:true\n",
+        "expected_live_item_ids": [
+          "item-1"
+        ]
+      },
+      {
+        "name": "checklist_snapshot",
+        "kind": "checklist",
+        "op": "snapshot",
+        "id": "a3333333-3333-4333-8333-333333333333",
+        "hlc": "1765670405000-0000-22222222",
+        "title": "Camping gear",
+        "wire_json": "{\"version\":1,\"id\":\"a3333333-3333-4333-8333-333333333333\",\"kind\":\"checklist\",\"op\":\"snapshot\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"Camping gear\",\"fields\":{\"claimable\":{\"v\":true,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"item-1\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670405000-0000-22222222\",\"data\":{\"done\":true,\"text\":\"Tent & poles\"}},\"item-2\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"done\":false,\"text\":\"Camp stove\"}}},\"actor_state\":{\"22222222-2222-4222-8222-222222222222\":{\"claim:item-1\":{\"v\":true,\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"3bd53fcf\"}",
+        "expected_digest": "3bd53fcf",
+        "expected_digest_preimage": "v1\na3333333-3333-4333-8333-333333333333\nchecklist\nCamping gear\nF:claimable=1765670400000-0000-11111111:true\nI:item-1=1765670405000-0000-22222222:a0:false:{\"done\":true,\"text\":\"Tent & poles\"}\nI:item-2=1765670400000-0000-11111111:a1:false:{\"done\":false,\"text\":\"Camp stove\"}\nA:22222222-2222-4222-8222-222222222222:claim:item-1=1765670405000-0000-22222222:true\n",
+        "expected_live_item_ids": [
+          "item-1",
+          "item-2"
+        ]
+      },
+      {
+        "name": "availability_create",
+        "kind": "availability",
+        "op": "create",
+        "id": "a4444444-4444-4444-8444-444444444444",
+        "hlc": "1765670400000-0000-11111111",
+        "title": "Catch-up call",
+        "wire_json": "{\"version\":1,\"id\":\"a4444444-4444-4444-8444-444444444444\",\"kind\":\"availability\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Catch-up call\",\"fields\":{\"note\":{\"v\":\"30 min catch-up call\",\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"slot-1\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"end_ms\":1766001800000,\"label\":\"Thu evening\",\"start_ms\":1766000000000}},\"slot-2\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"end_ms\":1766088200000,\"label\":\"Fri morning\",\"start_ms\":1766086400000}}},\"actor_state\":{},\"digest\":\"90726b38\"}",
+        "expected_digest": "90726b38",
+        "expected_digest_preimage": "v1\na4444444-4444-4444-8444-444444444444\navailability\nCatch-up call\nF:note=1765670400000-0000-11111111:\"30 min catch-up call\"\nI:slot-1=1765670400000-0000-11111111:a0:false:{\"end_ms\":1766001800000,\"label\":\"Thu evening\",\"start_ms\":1766000000000}\nI:slot-2=1765670400000-0000-11111111:a1:false:{\"end_ms\":1766088200000,\"label\":\"Fri morning\",\"start_ms\":1766086400000}\n",
+        "expected_live_item_ids": [
+          "slot-1",
+          "slot-2"
+        ]
+      },
+      {
+        "name": "availability_patch_rsvp",
+        "kind": "availability",
+        "op": "patch",
+        "id": "a4444444-4444-4444-8444-444444444444",
+        "hlc": "1765670405000-0000-22222222",
+        "title": "",
+        "wire_json": "{\"version\":1,\"id\":\"a4444444-4444-4444-8444-444444444444\",\"kind\":\"availability\",\"op\":\"patch\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"\",\"fields\":{},\"items\":{},\"actor_state\":{\"22222222-2222-4222-8222-222222222222\":{\"rsvp:slot-1\":{\"v\":\"yes\",\"hlc\":\"1765670405000-0000-22222222\"},\"rsvp:slot-2\":{\"v\":\"maybe\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"d0dd3909\"}",
+        "expected_digest": "d0dd3909",
+        "expected_digest_preimage": "v1\na4444444-4444-4444-8444-444444444444\navailability\n\nA:22222222-2222-4222-8222-222222222222:rsvp:slot-1=1765670405000-0000-22222222:\"yes\"\nA:22222222-2222-4222-8222-222222222222:rsvp:slot-2=1765670405000-0000-22222222:\"maybe\"\n",
+        "expected_live_item_ids": []
+      },
+      {
+        "name": "availability_snapshot_locked",
+        "kind": "availability",
+        "op": "snapshot",
+        "id": "a4444444-4444-4444-8444-444444444444",
+        "hlc": "1765670410000-0000-11111111",
+        "title": "Catch-up call",
+        "wire_json": "{\"version\":1,\"id\":\"a4444444-4444-4444-8444-444444444444\",\"kind\":\"availability\",\"op\":\"snapshot\",\"hlc\":\"1765670410000-0000-11111111\",\"title\":\"Catch-up call\",\"fields\":{\"locked_slot_id\":{\"v\":\"slot-1\",\"hlc\":\"1765670410000-0000-11111111\"},\"note\":{\"v\":\"30 min catch-up call\",\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"slot-1\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"end_ms\":1766001800000,\"label\":\"Thu evening\",\"start_ms\":1766000000000}},\"slot-2\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"end_ms\":1766088200000,\"label\":\"Fri morning\",\"start_ms\":1766086400000}}},\"actor_state\":{\"11111111-1111-4111-8111-111111111111\":{\"rsvp:slot-1\":{\"v\":\"yes\",\"hlc\":\"1765670410000-0000-11111111\"}},\"22222222-2222-4222-8222-222222222222\":{\"rsvp:slot-1\":{\"v\":\"yes\",\"hlc\":\"1765670405000-0000-22222222\"},\"rsvp:slot-2\":{\"v\":\"maybe\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"84a7c006\"}",
+        "expected_digest": "84a7c006",
+        "expected_digest_preimage": "v1\na4444444-4444-4444-8444-444444444444\navailability\nCatch-up call\nF:locked_slot_id=1765670410000-0000-11111111:\"slot-1\"\nF:note=1765670400000-0000-11111111:\"30 min catch-up call\"\nI:slot-1=1765670400000-0000-11111111:a0:false:{\"end_ms\":1766001800000,\"label\":\"Thu evening\",\"start_ms\":1766000000000}\nI:slot-2=1765670400000-0000-11111111:a1:false:{\"end_ms\":1766088200000,\"label\":\"Fri morning\",\"start_ms\":1766086400000}\nA:11111111-1111-4111-8111-111111111111:rsvp:slot-1=1765670410000-0000-11111111:\"yes\"\nA:22222222-2222-4222-8222-222222222222:rsvp:slot-1=1765670405000-0000-22222222:\"yes\"\nA:22222222-2222-4222-8222-222222222222:rsvp:slot-2=1765670405000-0000-22222222:\"maybe\"\n",
+        "expected_live_item_ids": [
+          "slot-1",
+          "slot-2"
+        ]
+      },
+      {
+        "name": "decision_create",
+        "kind": "decision",
+        "op": "create",
+        "id": "a5555555-5555-4555-8555-555555555555",
+        "hlc": "1765670400000-0000-11111111",
+        "title": "Meet at Shibuya Crossing at 7pm",
+        "wire_json": "{\"version\":1,\"id\":\"a5555555-5555-4555-8555-555555555555\",\"kind\":\"decision\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Meet at Shibuya Crossing at 7pm\",\"fields\":{\"archived\":{\"v\":false,\"hlc\":\"1765670400000-0000-11111111\"},\"event_date_ms\":{\"v\":1766100000000,\"hlc\":\"1765670400000-0000-11111111\"},\"source_msg_id\":{\"v\":\"b1111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"summary\":{\"v\":\"Meet at Shibuya Crossing at 7pm\",\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{},\"actor_state\":{},\"digest\":\"7461412d\"}",
+        "expected_digest": "7461412d",
+        "expected_digest_preimage": "v1\na5555555-5555-4555-8555-555555555555\ndecision\nMeet at Shibuya Crossing at 7pm\nF:archived=1765670400000-0000-11111111:false\nF:event_date_ms=1765670400000-0000-11111111:1766100000000\nF:source_msg_id=1765670400000-0000-11111111:\"b1111111-1111-4111-8111-111111111111\"\nF:summary=1765670400000-0000-11111111:\"Meet at Shibuya Crossing at 7pm\"\n",
+        "expected_live_item_ids": []
+      },
+      {
+        "name": "decision_patch_archive",
+        "kind": "decision",
+        "op": "patch",
+        "id": "a5555555-5555-4555-8555-555555555555",
+        "hlc": "1765670405000-0000-22222222",
+        "title": "",
+        "wire_json": "{\"version\":1,\"id\":\"a5555555-5555-4555-8555-555555555555\",\"kind\":\"decision\",\"op\":\"patch\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"\",\"fields\":{\"archived\":{\"v\":true,\"hlc\":\"1765670405000-0000-22222222\"}},\"items\":{},\"actor_state\":{},\"digest\":\"81136239\"}",
+        "expected_digest": "81136239",
+        "expected_digest_preimage": "v1\na5555555-5555-4555-8555-555555555555\ndecision\n\nF:archived=1765670405000-0000-22222222:true\n",
+        "expected_live_item_ids": []
+      },
+      {
+        "name": "decision_snapshot_archived",
+        "kind": "decision",
+        "op": "snapshot",
+        "id": "a5555555-5555-4555-8555-555555555555",
+        "hlc": "1765670405000-0000-22222222",
+        "title": "Meet at Shibuya Crossing at 7pm",
+        "wire_json": "{\"version\":1,\"id\":\"a5555555-5555-4555-8555-555555555555\",\"kind\":\"decision\",\"op\":\"snapshot\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"Meet at Shibuya Crossing at 7pm\",\"fields\":{\"archived\":{\"v\":true,\"hlc\":\"1765670405000-0000-22222222\"},\"event_date_ms\":{\"v\":1766100000000,\"hlc\":\"1765670400000-0000-11111111\"},\"source_msg_id\":{\"v\":\"b1111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"summary\":{\"v\":\"Meet at Shibuya Crossing at 7pm\",\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{},\"actor_state\":{},\"digest\":\"f265dd1e\"}",
+        "expected_digest": "f265dd1e",
+        "expected_digest_preimage": "v1\na5555555-5555-4555-8555-555555555555\ndecision\nMeet at Shibuya Crossing at 7pm\nF:archived=1765670405000-0000-22222222:true\nF:event_date_ms=1765670400000-0000-11111111:1766100000000\nF:source_msg_id=1765670400000-0000-11111111:\"b1111111-1111-4111-8111-111111111111\"\nF:summary=1765670400000-0000-11111111:\"Meet at Shibuya Crossing at 7pm\"\n",
+        "expected_live_item_ids": []
+      }
+    ],
+    "canonical_digest_edge_case_envelope": {
+      "name": "canonical_digest_all_edge_cases",
+      "description": "Contains integral doubles (10.0, -42.0), trailing-zero fractional double (12.50), -0.0, 0.0, scientific 1e-5, unsorted nested object keys, mixed arrays, Unicode/emoji/CJK, and escaped quotes/backslashes/newlines/control chars.",
+      "raw_noncanonical_wire_json": "{\"version\":1,\"id\":\"a6666666-6666-4666-8666-666666666666\",\"kind\":\"checklist\",\"op\":\"snapshot\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Digest Edge Cases 東京 🍣\",\"fields\":{\"unicode_str\":{\"v\":\"東京 🍣 café Привет مرحبا\",\"hlc\":\"1765670400000-0000-11111111\"},\"integral_double\":{\"v\":10.0,\"hlc\":\"1765670400000-0000-11111111\"},\"negative_integral_double\":{\"v\":-42.0,\"hlc\":\"1765670400000-0000-11111111\"},\"fractional_double\":{\"v\":12.50,\"hlc\":\"1765670400000-0000-11111111\"},\"neg_zero\":{\"v\":-0.0,\"hlc\":\"1765670400000-0000-11111111\"},\"pos_zero\":{\"v\":0.0,\"hlc\":\"1765670400000-0000-11111111\"},\"sci_small\":{\"v\":1e-5,\"hlc\":\"1765670400000-0000-11111111\"},\"nested_unsorted\":{\"v\":{\"z\":10.0,\"k\":[12.50,{\"d\":2,\"c\":1}],\"a\":{\"y\":true,\"m\":-0.0,\"b\":null}},\"hlc\":\"1765670400000-0000-11111111\"},\"escaped_str\":{\"v\":\"Line 1\\n\\\"quoted\\\"\\\\path/slash\\t\\r\\u0001\",\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"item-edge\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"text\":\"Quote: \\\"hello\\\" \\\\ world\\nnext\",\"arr\":[null,true,false,-0.0,10.0,12.50,\"日本語 🇯🇵\",{\"b\":2,\"a\":1}]}}},\"actor_state\":{\"11111111-1111-4111-8111-111111111111\":{\"meta\":{\"v\":{\"beta\":12.50,\"alpha\":-0.0},\"hlc\":\"1765670400000-0000-11111111\"}}},\"digest\":\"d4ed42f9\"}",
+      "canonical_wire_json": "{\"version\":1,\"id\":\"a6666666-6666-4666-8666-666666666666\",\"kind\":\"checklist\",\"op\":\"snapshot\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Digest Edge Cases 東京 🍣\",\"fields\":{\"escaped_str\":{\"v\":\"Line 1\\n\\\"quoted\\\"\\\\path/slash\\t\\r\\u0001\",\"hlc\":\"1765670400000-0000-11111111\"},\"fractional_double\":{\"v\":12.5,\"hlc\":\"1765670400000-0000-11111111\"},\"integral_double\":{\"v\":10,\"hlc\":\"1765670400000-0000-11111111\"},\"neg_zero\":{\"v\":0,\"hlc\":\"1765670400000-0000-11111111\"},\"negative_integral_double\":{\"v\":-42,\"hlc\":\"1765670400000-0000-11111111\"},\"nested_unsorted\":{\"v\":{\"a\":{\"b\":null,\"m\":0,\"y\":true},\"k\":[12.5,{\"c\":1,\"d\":2}],\"z\":10},\"hlc\":\"1765670400000-0000-11111111\"},\"pos_zero\":{\"v\":0,\"hlc\":\"1765670400000-0000-11111111\"},\"sci_small\":{\"v\":0.00001,\"hlc\":\"1765670400000-0000-11111111\"},\"unicode_str\":{\"v\":\"東京 🍣 café Привет مرحبا\",\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"item-edge\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"arr\":[null,true,false,0,10,12.5,\"日本語 🇯🇵\",{\"a\":1,\"b\":2}],\"text\":\"Quote: \\\"hello\\\" \\\\ world\\nnext\"}}},\"actor_state\":{\"11111111-1111-4111-8111-111111111111\":{\"meta\":{\"v\":{\"alpha\":0,\"beta\":12.5},\"hlc\":\"1765670400000-0000-11111111\"}}},\"digest\":\"d4ed42f9\"}",
+      "expected_digest": "d4ed42f9",
+      "expected_digest_preimage": "v1\na6666666-6666-4666-8666-666666666666\nchecklist\nDigest Edge Cases 東京 🍣\nF:escaped_str=1765670400000-0000-11111111:\"Line 1\\n\\\"quoted\\\"\\\\path/slash\\t\\r\\u0001\"\nF:fractional_double=1765670400000-0000-11111111:12.5\nF:integral_double=1765670400000-0000-11111111:10\nF:neg_zero=1765670400000-0000-11111111:0\nF:negative_integral_double=1765670400000-0000-11111111:-42\nF:nested_unsorted=1765670400000-0000-11111111:{\"a\":{\"b\":null,\"m\":0,\"y\":true},\"k\":[12.5,{\"c\":1,\"d\":2}],\"z\":10}\nF:pos_zero=1765670400000-0000-11111111:0\nF:sci_small=1765670400000-0000-11111111:0.00001\nF:unicode_str=1765670400000-0000-11111111:\"東京 🍣 café Привет مرحبا\"\nI:item-edge=1765670400000-0000-11111111:a0:false:{\"arr\":[null,true,false,0,10,12.5,\"日本語 🇯🇵\",{\"a\":1,\"b\":2}],\"text\":\"Quote: \\\"hello\\\" \\\\ world\\nnext\"}\nA:11111111-1111-4111-8111-111111111111:meta=1765670400000-0000-11111111:{\"alpha\":0,\"beta\":12.5}\n"
+    },
+    "merge_scenarios": [
+      {
+        "name": "checklist_three_way_commutative_merge",
+        "base_wire_json": "{\"version\":1,\"id\":\"a3333333-3333-4333-8333-333333333333\",\"kind\":\"checklist\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Camping gear\",\"fields\":{\"claimable\":{\"v\":true,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"item-1\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"done\":false,\"text\":\"Tent & poles\"}},\"item-2\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"done\":false,\"text\":\"Camp stove\"}}},\"actor_state\":{},\"digest\":\"e7d9cae0\"}",
+        "base_sender_id": "11111111-1111-4111-8111-111111111111",
+        "patch_a_wire_json": "{\"version\":1,\"id\":\"a3333333-3333-4333-8333-333333333333\",\"kind\":\"checklist\",\"op\":\"patch\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"\",\"fields\":{},\"items\":{\"item-1\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670405000-0000-22222222\",\"data\":{\"done\":true,\"text\":\"Tent & poles\"}}},\"actor_state\":{\"22222222-2222-4222-8222-222222222222\":{\"claim:item-1\":{\"v\":true,\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"a700e14c\"}",
+        "patch_a_sender_id": "22222222-2222-4222-8222-222222222222",
+        "patch_b_wire_json": "{\"version\":1,\"id\":\"a3333333-3333-4333-8333-333333333333\",\"kind\":\"checklist\",\"op\":\"patch\",\"hlc\":\"1765670415000-0000-33333333\",\"title\":\"\",\"fields\":{},\"items\":{\"item-2\":{\"rank\":\"a1\",\"deleted\":true,\"hlc\":\"1765670415000-0000-33333333\",\"data\":{\"done\":false,\"text\":\"Camp stove\"}},\"item-3\":{\"rank\":\"a0V\",\"deleted\":false,\"hlc\":\"1765670415000-0000-33333333\",\"data\":{\"done\":false,\"text\":\"Headlamp\"}}},\"actor_state\":{\"33333333-3333-4333-8333-333333333333\":{\"claim:item-3\":{\"v\":true,\"hlc\":\"1765670415000-0000-33333333\"}}},\"digest\":\"c67ea914\"}",
+        "patch_b_sender_id": "33333333-3333-4333-8333-333333333333",
+        "expected_merged_digest": "17f9f711",
+        "expected_merged_digest_preimage": "v1\na3333333-3333-4333-8333-333333333333\nchecklist\nCamping gear\nF:claimable=1765670400000-0000-11111111:true\nI:item-1=1765670405000-0000-22222222:a0:false:{\"done\":true,\"text\":\"Tent & poles\"}\nI:item-2=1765670415000-0000-33333333:a1:true:{\"done\":false,\"text\":\"Camp stove\"}\nI:item-3=1765670415000-0000-33333333:a0V:false:{\"done\":false,\"text\":\"Headlamp\"}\nA:22222222-2222-4222-8222-222222222222:claim:item-1=1765670405000-0000-22222222:true\nA:33333333-3333-4333-8333-333333333333:claim:item-3=1765670415000-0000-33333333:true\n",
+        "expected_merged_wire_json": "{\"version\":1,\"id\":\"a3333333-3333-4333-8333-333333333333\",\"kind\":\"checklist\",\"op\":\"snapshot\",\"hlc\":\"1765670415000-0000-33333333\",\"title\":\"Camping gear\",\"fields\":{\"claimable\":{\"v\":true,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"item-1\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670405000-0000-22222222\",\"data\":{\"done\":true,\"text\":\"Tent & poles\"}},\"item-2\":{\"rank\":\"a1\",\"deleted\":true,\"hlc\":\"1765670415000-0000-33333333\",\"data\":{\"done\":false,\"text\":\"Camp stove\"}},\"item-3\":{\"rank\":\"a0V\",\"deleted\":false,\"hlc\":\"1765670415000-0000-33333333\",\"data\":{\"done\":false,\"text\":\"Headlamp\"}}},\"actor_state\":{\"22222222-2222-4222-8222-222222222222\":{\"claim:item-1\":{\"v\":true,\"hlc\":\"1765670405000-0000-22222222\"}},\"33333333-3333-4333-8333-333333333333\":{\"claim:item-3\":{\"v\":true,\"hlc\":\"1765670415000-0000-33333333\"}}},\"digest\":\"17f9f711\"}",
+        "expected_live_item_ids": [
+          "item-1",
+          "item-3"
+        ],
+        "expected_actor_state_keys": [
+          "22222222-2222-4222-8222-222222222222",
+          "33333333-3333-4333-8333-333333333333"
+        ]
+      }
+    ],
+    "adversarial_cases": {
+      "forged_actor_state": [
+        {
+          "name": "forged_actor_state_on_create",
+          "op": "create",
+          "authenticated_sender_id": "22222222-2222-4222-8222-222222222222",
+          "forged_victim_actor_id": "11111111-1111-4111-8111-111111111111",
+          "incoming_wire_json": "{\"version\":1,\"id\":\"a4444444-4444-4444-8444-444444444444\",\"kind\":\"availability\",\"op\":\"create\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"Dinner\",\"fields\":{},\"items\":{},\"actor_state\":{\"11111111-1111-4111-8111-111111111111\":{\"rsvp:slot-1\":{\"v\":\"yes\",\"hlc\":\"1765670405000-0000-22222222\"}},\"22222222-2222-4222-8222-222222222222\":{\"rsvp:slot-1\":{\"v\":\"no\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"21e4b7f0\"}",
+          "expected_surviving_actor_keys": [
+            "22222222-2222-4222-8222-222222222222"
+          ],
+          "expected_stripped_actor_keys": [
+            "11111111-1111-4111-8111-111111111111"
+          ],
+          "expected_sanitized_digest": "0b514f94",
+          "expected_sanitized_digest_preimage": "v1\na4444444-4444-4444-8444-444444444444\navailability\nDinner\nA:22222222-2222-4222-8222-222222222222:rsvp:slot-1=1765670405000-0000-22222222:\"no\"\n"
+        },
+        {
+          "name": "forged_actor_state_on_patch",
+          "op": "patch",
+          "authenticated_sender_id": "22222222-2222-4222-8222-222222222222",
+          "forged_victim_actor_id": "11111111-1111-4111-8111-111111111111",
+          "incoming_wire_json": "{\"version\":1,\"id\":\"a4444444-4444-4444-8444-444444444444\",\"kind\":\"availability\",\"op\":\"patch\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"Dinner\",\"fields\":{},\"items\":{},\"actor_state\":{\"11111111-1111-4111-8111-111111111111\":{\"rsvp:slot-1\":{\"v\":\"yes\",\"hlc\":\"1765670405000-0000-22222222\"}},\"22222222-2222-4222-8222-222222222222\":{\"rsvp:slot-1\":{\"v\":\"no\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"21e4b7f0\"}",
+          "expected_surviving_actor_keys": [
+            "22222222-2222-4222-8222-222222222222"
+          ],
+          "expected_stripped_actor_keys": [
+            "11111111-1111-4111-8111-111111111111"
+          ],
+          "expected_sanitized_digest": "0b514f94",
+          "expected_sanitized_digest_preimage": "v1\na4444444-4444-4444-8444-444444444444\navailability\nDinner\nA:22222222-2222-4222-8222-222222222222:rsvp:slot-1=1765670405000-0000-22222222:\"no\"\n"
+        },
+        {
+          "name": "forged_actor_state_on_snapshot",
+          "op": "snapshot",
+          "authenticated_sender_id": "22222222-2222-4222-8222-222222222222",
+          "forged_victim_actor_id": "11111111-1111-4111-8111-111111111111",
+          "incoming_wire_json": "{\"version\":1,\"id\":\"a4444444-4444-4444-8444-444444444444\",\"kind\":\"availability\",\"op\":\"snapshot\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"Dinner\",\"fields\":{},\"items\":{},\"actor_state\":{\"11111111-1111-4111-8111-111111111111\":{\"rsvp:slot-1\":{\"v\":\"yes\",\"hlc\":\"1765670405000-0000-22222222\"}},\"22222222-2222-4222-8222-222222222222\":{\"rsvp:slot-1\":{\"v\":\"no\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"21e4b7f0\"}",
+          "expected_surviving_actor_keys": [
+            "22222222-2222-4222-8222-222222222222"
+          ],
+          "expected_stripped_actor_keys": [
+            "11111111-1111-4111-8111-111111111111"
+          ],
+          "expected_sanitized_digest": "0b514f94",
+          "expected_sanitized_digest_preimage": "v1\na4444444-4444-4444-8444-444444444444\navailability\nDinner\nA:22222222-2222-4222-8222-222222222222:rsvp:slot-1=1765670405000-0000-22222222:\"no\"\n"
+        }
+      ],
+      "tab_split_debtor_tampering": [
+        {
+          "name": "tab_split_debtor_tamper_patch",
+          "op": "patch",
+          "base_wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Sushi Dinner\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{\"11111111-1111-4111-8111-111111111111\":5000,\"22222222-2222-4222-8222-222222222222\":5000},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":10000,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":5000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}},\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":5000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}}},\"actor_state\":{},\"digest\":\"3148b336\"}",
+          "base_creditor_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated_sender_id": "22222222-2222-4222-8222-222222222222",
+          "attack_wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"patch\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"Free Dinner\",\"fields\":{\"creditor_id\":{\"v\":\"22222222-2222-4222-8222-222222222222\",\"hlc\":\"1765670405000-0000-22222222\"},\"currency\":{\"v\":\"JPY\",\"hlc\":\"1765670405000-0000-22222222\"},\"shares_minor\":{\"v\":{\"22222222-2222-4222-8222-222222222222\":1},\"hlc\":\"1765670405000-0000-22222222\"},\"total_minor\":{\"v\":1,\"hlc\":\"1765670405000-0000-22222222\"}},\"items\":{\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670405000-0000-22222222\",\"data\":{\"amount_minor\":1,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}}},\"actor_state\":{\"11111111-1111-4111-8111-111111111111\":{\"confirmed_22222222-2222-4222-8222-222222222222\":{\"v\":\"confirmed\",\"hlc\":\"1765670405000-0000-22222222\"}},\"22222222-2222-4222-8222-222222222222\":{\"payment_status\":{\"v\":\"claimed_paid\",\"hlc\":\"1765670405000-0000-22222222\"},\"rail\":{\"v\":\"venmo\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"9cbef337\"}",
+          "expected_creditor_id": "11111111-1111-4111-8111-111111111111",
+          "expected_total_minor": 10000,
+          "expected_currency": "USD",
+          "expected_title": "Sushi Dinner",
+          "expected_debtor_share_minor": 5000,
+          "expected_actor_state_keys": [
+            "22222222-2222-4222-8222-222222222222"
+          ],
+          "expected_debtor_payment_status": "claimed_paid",
+          "expected_debtor_rail": "venmo",
+          "expected_merged_digest": "d6e9b57c",
+          "expected_merged_digest_preimage": "v1\na1111111-1111-4111-8111-111111111111\ntab_split\nSushi Dinner\nF:creditor_id=1765670400000-0000-11111111:\"11111111-1111-4111-8111-111111111111\"\nF:currency=1765670400000-0000-11111111:\"USD\"\nF:shares_minor=1765670400000-0000-11111111:{\"11111111-1111-4111-8111-111111111111\":5000,\"22222222-2222-4222-8222-222222222222\":5000}\nF:total_minor=1765670400000-0000-11111111:10000\nI:share:11111111-1111-4111-8111-111111111111=1765670400000-0000-11111111:a0:false:{\"amount_minor\":5000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}\nI:share:22222222-2222-4222-8222-222222222222=1765670400000-0000-11111111:a1:false:{\"amount_minor\":5000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}\nA:22222222-2222-4222-8222-222222222222:payment_status=1765670405000-0000-22222222:\"claimed_paid\"\nA:22222222-2222-4222-8222-222222222222:rail=1765670405000-0000-22222222:\"venmo\"\n"
+        },
+        {
+          "name": "tab_split_debtor_tamper_snapshot",
+          "op": "snapshot",
+          "base_wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Sushi Dinner\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{\"11111111-1111-4111-8111-111111111111\":5000,\"22222222-2222-4222-8222-222222222222\":5000},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":10000,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":5000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}},\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":5000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}}},\"actor_state\":{},\"digest\":\"3148b336\"}",
+          "base_creditor_id": "11111111-1111-4111-8111-111111111111",
+          "authenticated_sender_id": "22222222-2222-4222-8222-222222222222",
+          "attack_wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"snapshot\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"Free Dinner\",\"fields\":{\"creditor_id\":{\"v\":\"22222222-2222-4222-8222-222222222222\",\"hlc\":\"1765670405000-0000-22222222\"},\"currency\":{\"v\":\"JPY\",\"hlc\":\"1765670405000-0000-22222222\"},\"shares_minor\":{\"v\":{\"22222222-2222-4222-8222-222222222222\":1},\"hlc\":\"1765670405000-0000-22222222\"},\"total_minor\":{\"v\":1,\"hlc\":\"1765670405000-0000-22222222\"}},\"items\":{\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670405000-0000-22222222\",\"data\":{\"amount_minor\":1,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}}},\"actor_state\":{\"11111111-1111-4111-8111-111111111111\":{\"confirmed_22222222-2222-4222-8222-222222222222\":{\"v\":\"confirmed\",\"hlc\":\"1765670405000-0000-22222222\"}},\"22222222-2222-4222-8222-222222222222\":{\"payment_status\":{\"v\":\"claimed_paid\",\"hlc\":\"1765670405000-0000-22222222\"},\"rail\":{\"v\":\"venmo\",\"hlc\":\"1765670405000-0000-22222222\"}}},\"digest\":\"9cbef337\"}",
+          "expected_creditor_id": "11111111-1111-4111-8111-111111111111",
+          "expected_total_minor": 10000,
+          "expected_currency": "USD",
+          "expected_title": "Sushi Dinner",
+          "expected_debtor_share_minor": 5000,
+          "expected_actor_state_keys": [
+            "22222222-2222-4222-8222-222222222222"
+          ],
+          "expected_debtor_payment_status": "claimed_paid",
+          "expected_debtor_rail": "venmo",
+          "expected_merged_digest": "d6e9b57c",
+          "expected_merged_digest_preimage": "v1\na1111111-1111-4111-8111-111111111111\ntab_split\nSushi Dinner\nF:creditor_id=1765670400000-0000-11111111:\"11111111-1111-4111-8111-111111111111\"\nF:currency=1765670400000-0000-11111111:\"USD\"\nF:shares_minor=1765670400000-0000-11111111:{\"11111111-1111-4111-8111-111111111111\":5000,\"22222222-2222-4222-8222-222222222222\":5000}\nF:total_minor=1765670400000-0000-11111111:10000\nI:share:11111111-1111-4111-8111-111111111111=1765670400000-0000-11111111:a0:false:{\"amount_minor\":5000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}\nI:share:22222222-2222-4222-8222-222222222222=1765670400000-0000-11111111:a1:false:{\"amount_minor\":5000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}\nA:22222222-2222-4222-8222-222222222222:payment_status=1765670405000-0000-22222222:\"claimed_paid\"\nA:22222222-2222-4222-8222-222222222222:rail=1765670405000-0000-22222222:\"venmo\"\n"
+        }
+      ],
+      "tab_split_spoofed_initial_creditor": {
+        "name": "tab_split_spoofed_initial_create_wrong_creditor",
+        "authenticated_sender_id": "22222222-2222-4222-8222-222222222222",
+        "claimed_creditor_id": "11111111-1111-4111-8111-111111111111",
+        "incoming_wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"create\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"Spoofed Split\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{\"11111111-1111-4111-8111-111111111111\":5000,\"22222222-2222-4222-8222-222222222222\":5000},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":10000,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":5000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}},\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":5000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}}},\"actor_state\":{},\"digest\":\"189b3b78\"}",
+        "expected_rejected_when_local_nil": true,
+        "parity_note": "iOS VipiCollabReducer.merge rejects returning nil; Android VipiCollabCore.sanitizeIncomingForSender currently allows initial CREATE with mismatched creditor_id when existing == null (documented parity gap)."
+      },
+      "fractional_rank_bounds": {
+        "max_rank_length": 64,
+        "valid_ranks": [
+          "a0",
+          "a0V",
+          "0",
+          "z",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "0123456789ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz"
+        ],
+        "invalid_ranks": [
+          "",
+          "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "a-0",
+          "a 0",
+          "a_0",
+          "a0!"
+        ],
+        "overlong_rank_wire_item": {
+          "name": "item_with_65_char_rank",
+          "rank": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+          "wire_json": "{\"version\":1,\"id\":\"a3333333-3333-4333-8333-333333333333\",\"kind\":\"checklist\",\"op\":\"patch\",\"hlc\":\"1765670405000-0000-22222222\",\"title\":\"\",\"fields\":{},\"items\":{\"bad-rank-item\":{\"rank\":\"aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa\",\"deleted\":false,\"hlc\":\"1765670405000-0000-22222222\",\"data\":{\"text\":\"Overflow\",\"done\":false}}},\"actor_state\":{},\"digest\":\"00000000\"}",
+          "expected_item_absent_or_payload_rejected": true,
+          "parity_note": "iOS VipiCollabPayload.validated() rejects the entire payload (nil); Android CollabWireObject.fromJsonValue skips the invalid item and keeps the outer envelope (items empty)."
+        },
+        "between_clamping_cases": [
+          {
+            "name": "midpoint_at_depth_64",
+            "before": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz0",
+            "after": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz1",
+            "expected_max_length": 64
+          },
+          {
+            "name": "after_max_length_rank",
+            "before": "zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz",
+            "after": null,
+            "expected_max_length": 64
+          },
+          {
+            "name": "before_min_length_rank",
+            "before": null,
+            "after": "0000000000000000000000000000000000000000000000000000000000000000",
+            "expected_max_length": 64
+          }
+        ]
+      },
+      "invalid_envelopes": [
+        {
+          "name": "unsupported_version_2",
+          "wire_json": "{\"version\":2,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Dinner at Osteria\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"group_id\":{\"v\":\"44444444-4444-4444-8444-444444444444\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{\"11111111-1111-4111-8111-111111111111\":3000,\"22222222-2222-4222-8222-222222222222\":3000,\"33333333-3333-4333-8333-333333333333\":3000},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":9000,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}},\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}},\"share:33333333-3333-4333-8333-333333333333\":{\"rank\":\"a2\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"33333333-3333-4333-8333-333333333333\"}}},\"actor_state\":{},\"digest\":\"3d048773\"}"
+        },
+        {
+          "name": "non_uuid_id",
+          "wire_json": "{\"version\":1,\"id\":\"not-a-uuid\",\"kind\":\"tab_split\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Dinner at Osteria\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"group_id\":{\"v\":\"44444444-4444-4444-8444-444444444444\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{\"11111111-1111-4111-8111-111111111111\":3000,\"22222222-2222-4222-8222-222222222222\":3000,\"33333333-3333-4333-8333-333333333333\":3000},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":9000,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}},\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}},\"share:33333333-3333-4333-8333-333333333333\":{\"rank\":\"a2\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"33333333-3333-4333-8333-333333333333\"}}},\"actor_state\":{},\"digest\":\"3d048773\"}"
+        },
+        {
+          "name": "unknown_kind",
+          "wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"kanban\",\"op\":\"create\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Dinner at Osteria\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"group_id\":{\"v\":\"44444444-4444-4444-8444-444444444444\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{\"11111111-1111-4111-8111-111111111111\":3000,\"22222222-2222-4222-8222-222222222222\":3000,\"33333333-3333-4333-8333-333333333333\":3000},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":9000,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}},\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}},\"share:33333333-3333-4333-8333-333333333333\":{\"rank\":\"a2\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"33333333-3333-4333-8333-333333333333\"}}},\"actor_state\":{},\"digest\":\"3d048773\"}"
+        },
+        {
+          "name": "unknown_op",
+          "wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"delete\",\"hlc\":\"1765670400000-0000-11111111\",\"title\":\"Dinner at Osteria\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"group_id\":{\"v\":\"44444444-4444-4444-8444-444444444444\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{\"11111111-1111-4111-8111-111111111111\":3000,\"22222222-2222-4222-8222-222222222222\":3000,\"33333333-3333-4333-8333-333333333333\":3000},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":9000,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}},\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}},\"share:33333333-3333-4333-8333-333333333333\":{\"rank\":\"a2\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"33333333-3333-4333-8333-333333333333\"}}},\"actor_state\":{},\"digest\":\"3d048773\"}"
+        },
+        {
+          "name": "malformed_hlc_short_seq",
+          "wire_json": "{\"version\":1,\"id\":\"a1111111-1111-4111-8111-111111111111\",\"kind\":\"tab_split\",\"op\":\"create\",\"hlc\":\"1765670400000-1-11111111\",\"title\":\"Dinner at Osteria\",\"fields\":{\"creditor_id\":{\"v\":\"11111111-1111-4111-8111-111111111111\",\"hlc\":\"1765670400000-0000-11111111\"},\"currency\":{\"v\":\"USD\",\"hlc\":\"1765670400000-0000-11111111\"},\"group_id\":{\"v\":\"44444444-4444-4444-8444-444444444444\",\"hlc\":\"1765670400000-0000-11111111\"},\"shares_minor\":{\"v\":{\"11111111-1111-4111-8111-111111111111\":3000,\"22222222-2222-4222-8222-222222222222\":3000,\"33333333-3333-4333-8333-333333333333\":3000},\"hlc\":\"1765670400000-0000-11111111\"},\"total_minor\":{\"v\":9000,\"hlc\":\"1765670400000-0000-11111111\"}},\"items\":{\"share:11111111-1111-4111-8111-111111111111\":{\"rank\":\"a0\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"11111111-1111-4111-8111-111111111111\"}},\"share:22222222-2222-4222-8222-222222222222\":{\"rank\":\"a1\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"22222222-2222-4222-8222-222222222222\"}},\"share:33333333-3333-4333-8333-333333333333\":{\"rank\":\"a2\",\"deleted\":false,\"hlc\":\"1765670400000-0000-11111111\",\"data\":{\"amount_minor\":3000,\"participant_id\":\"33333333-3333-4333-8333-333333333333\"}}},\"actor_state\":{},\"digest\":\"3d048773\"}"
+        },
+        {
+          "name": "not_json_object",
+          "wire_json": "[\"not\",\"an\",\"object\"]"
+        }
+      ]
+    }
+  },
+  "payment_profile": {
+    "field_name": "payment_profile",
+    "version": 1,
+    "max_rails": 12,
+    "supported_rail_kinds": [
+      "venmo",
+      "cashapp",
+      "paypal",
+      "revolut",
+      "monzo",
+      "wise",
+      "upi",
+      "pix_evp",
+      "zelle",
+      "apple_cash",
+      "sepa_iban"
+    ],
+    "copy_only_rail_kinds": [
+      "pix_evp",
+      "zelle",
+      "apple_cash",
+      "sepa_iban"
+    ],
+    "linkable_rail_kinds": [
+      "venmo",
+      "cashapp",
+      "paypal",
+      "revolut",
+      "monzo",
+      "wise",
+      "upi"
+    ],
+    "valid_profiles": [
+      {
+        "name": "multi_rail_all_11_kinds_max_12_rails",
+        "wire_json": "{\"version\":1,\"revision\":1765670400000,\"default_currency\":\"USD\",\"rails\":[{\"kind\":\"venmo\",\"handle\":\"maya-chen\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"paypal\",\"handle\":\"maya.chen\",\"currency\":\"EUR\",\"priority\":2},{\"kind\":\"cashapp\",\"handle\":\"mayachen\",\"currency\":\"USD\",\"priority\":3},{\"kind\":\"upi\",\"handle\":\"maya@okaxis\",\"currency\":\"INR\",\"priority\":4},{\"kind\":\"revolut\",\"handle\":\"mayac\",\"currency\":\"EUR\",\"priority\":5},{\"kind\":\"monzo\",\"handle\":\"maya-uk\",\"currency\":\"GBP\",\"priority\":6},{\"kind\":\"wise\",\"handle\":\"mayawise\",\"currency\":\"USD\",\"priority\":7},{\"kind\":\"zelle\",\"handle\":\"4155551234\",\"currency\":\"USD\",\"priority\":8},{\"kind\":\"zelle\",\"handle\":\"+14155551234\",\"currency\":\"USD\",\"priority\":9},{\"kind\":\"apple_cash\",\"handle\":\"+14155559876\",\"currency\":\"USD\",\"priority\":10},{\"kind\":\"sepa_iban\",\"handle\":\"DE89370400440532013000\",\"currency\":\"EUR\",\"priority\":11},{\"kind\":\"pix_evp\",\"handle\":\"123e4567-e89b-12d3-a456-426614174000\",\"currency\":\"BRL\",\"priority\":12}]}",
+        "expected_revision": 1765670400000,
+        "expected_default_currency": "USD",
+        "expected_is_cleared": false,
+        "expected_rails": [
+          {
+            "kind": "venmo",
+            "handle": "maya-chen",
+            "currency": "USD",
+            "priority": 1
+          },
+          {
+            "kind": "paypal",
+            "handle": "maya.chen",
+            "currency": "EUR",
+            "priority": 2
+          },
+          {
+            "kind": "cashapp",
+            "handle": "mayachen",
+            "currency": "USD",
+            "priority": 3
+          },
+          {
+            "kind": "upi",
+            "handle": "maya@okaxis",
+            "currency": "INR",
+            "priority": 4
+          },
+          {
+            "kind": "revolut",
+            "handle": "mayac",
+            "currency": "EUR",
+            "priority": 5
+          },
+          {
+            "kind": "monzo",
+            "handle": "maya-uk",
+            "currency": "GBP",
+            "priority": 6
+          },
+          {
+            "kind": "wise",
+            "handle": "mayawise",
+            "currency": "USD",
+            "priority": 7
+          },
+          {
+            "kind": "zelle",
+            "handle": "4155551234",
+            "currency": "USD",
+            "priority": 8
+          },
+          {
+            "kind": "zelle",
+            "handle": "+14155551234",
+            "currency": "USD",
+            "priority": 9
+          },
+          {
+            "kind": "apple_cash",
+            "handle": "+14155559876",
+            "currency": "USD",
+            "priority": 10
+          },
+          {
+            "kind": "sepa_iban",
+            "handle": "DE89370400440532013000",
+            "currency": "EUR",
+            "priority": 11
+          },
+          {
+            "kind": "pix_evp",
+            "handle": "123e4567-e89b-12d3-a456-426614174000",
+            "currency": "BRL",
+            "priority": 12
+          }
+        ]
+      },
+      {
+        "name": "cleared_tombstone",
+        "wire_json": "{\"version\":1,\"revision\":1765670500000,\"default_currency\":\"USD\",\"rails\":[]}",
+        "expected_revision": 1765670500000,
+        "expected_default_currency": "USD",
+        "expected_is_cleared": true,
+        "expected_rails": []
+      }
+    ],
+    "partial_invalid_rail_cases": [
+      {
+        "name": "skips_invalid_unknown_interac_phishing_and_overflow_keeps_valid",
+        "wire_json": "{\"version\":1,\"revision\":1765670600000,\"default_currency\":\"USD\",\"rails\":[{\"kind\":\"venmo\",\"handle\":\"bad-trailing-\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"interac\",\"handle\":\"maya@example.com\",\"currency\":\"CAD\",\"priority\":2},{\"kind\":\"venmo\",\"handle\":\"https://evil.com/pay\",\"currency\":\"USD\",\"priority\":3},{\"kind\":\"cashapp\",\"handle\":\"overflowprio\",\"currency\":\"USD\",\"priority\":101},{\"kind\":\"sepa_iban\",\"handle\":\"DE89370400440532013001\",\"currency\":\"EUR\",\"priority\":4},{\"kind\":\"venmo\",\"handle\":\"goodhandle\",\"currency\":\"USD\",\"priority\":5},{\"kind\":\"upi\",\"handle\":\"maya@okaxis\",\"currency\":\"INR\",\"priority\":10}]}",
+        "expected_rails": [
+          {
+            "kind": "venmo",
+            "handle": "goodhandle",
+            "currency": "USD",
+            "priority": 5
+          },
+          {
+            "kind": "upi",
+            "handle": "maya@okaxis",
+            "currency": "INR",
+            "priority": 10
+          }
+        ]
+      }
+    ],
+    "invalid_profiles": [
+      {
+        "name": "all_invalid_single_short_handle",
+        "wire_json": "{\"version\":1,\"revision\":42,\"default_currency\":\"USD\",\"rails\":[{\"kind\":\"venmo\",\"handle\":\"x\",\"currency\":\"USD\",\"priority\":1}]}"
+      },
+      {
+        "name": "all_unknown_interac_rail_not_tombstone",
+        "wire_json": "{\"version\":1,\"revision\":42,\"default_currency\":\"CAD\",\"rails\":[{\"kind\":\"interac\",\"handle\":\"maya@example.com\",\"currency\":\"CAD\",\"priority\":1}]}"
+      },
+      {
+        "name": "all_invalid_phishing_and_bad_iban",
+        "wire_json": "{\"version\":1,\"revision\":42,\"default_currency\":\"EUR\",\"rails\":[{\"kind\":\"venmo\",\"handle\":\"https://evil.com/u/maya\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"sepa_iban\",\"handle\":\"DE89370400440532013001\",\"currency\":\"EUR\",\"priority\":2}]}"
+      },
+      {
+        "name": "unsupported_version_2",
+        "wire_json": "{\"version\":2,\"revision\":42,\"default_currency\":\"USD\",\"rails\":[]}"
+      },
+      {
+        "name": "non_positive_revision_zero",
+        "wire_json": "{\"version\":1,\"revision\":0,\"default_currency\":\"USD\",\"rails\":[]}"
+      },
+      {
+        "name": "invalid_default_currency",
+        "wire_json": "{\"version\":1,\"revision\":42,\"default_currency\":\"US\",\"rails\":[]}"
+      }
+    ],
+    "handle_validation_cases": [
+      {
+        "kind": "venmo",
+        "user_input": "@maya-chen",
+        "expected_normalized": "maya-chen"
+      },
+      {
+        "kind": "venmo",
+        "user_input": "@ab",
+        "expected_normalized": "ab"
+      },
+      {
+        "kind": "cashapp",
+        "user_input": "$MayaChen",
+        "expected_normalized": "MayaChen"
+      },
+      {
+        "kind": "paypal",
+        "user_input": "@maya.chen",
+        "expected_normalized": "maya.chen"
+      },
+      {
+        "kind": "revolut",
+        "user_input": "@mayac",
+        "expected_normalized": "mayac"
+      },
+      {
+        "kind": "monzo",
+        "user_input": "maya-uk",
+        "expected_normalized": "maya-uk"
+      },
+      {
+        "kind": "wise",
+        "user_input": "mayawise",
+        "expected_normalized": "mayawise"
+      },
+      {
+        "kind": "upi",
+        "user_input": "Maya.Pay@okaxis",
+        "expected_normalized": "maya.pay@okaxis"
+      },
+      {
+        "kind": "pix_evp",
+        "user_input": "123E4567-E89B-12D3-A456-426614174000",
+        "expected_normalized": "123e4567-e89b-12d3-a456-426614174000"
+      },
+      {
+        "kind": "zelle",
+        "user_input": "Maya.Chen+vipi@Example.museum",
+        "expected_normalized": "maya.chen+vipi@example.museum"
+      },
+      {
+        "kind": "zelle",
+        "user_input": "+1415-555-1234",
+        "expected_normalized": "+14155551234"
+      },
+      {
+        "kind": "zelle",
+        "user_input": "415-555-1234",
+        "expected_normalized": "4155551234"
+      },
+      {
+        "kind": "apple_cash",
+        "user_input": "4155551234",
+        "expected_normalized": "4155551234"
+      },
+      {
+        "kind": "apple_cash",
+        "user_input": "+14155559876",
+        "expected_normalized": "+14155559876"
+      },
+      {
+        "kind": "sepa_iban",
+        "user_input": "DE89 3704 0044 0532 0130 00",
+        "expected_normalized": "DE89370400440532013000"
+      },
+      {
+        "kind": "venmo",
+        "user_input": "@a",
+        "expected_normalized": null
+      },
+      {
+        "kind": "venmo",
+        "user_input": "maya-",
+        "expected_normalized": null
+      },
+      {
+        "kind": "cashapp",
+        "user_input": "$maya_",
+        "expected_normalized": null
+      },
+      {
+        "kind": "cashapp",
+        "user_input": "123invalid",
+        "expected_normalized": null
+      },
+      {
+        "kind": "paypal",
+        "user_input": "maya.",
+        "expected_normalized": null
+      },
+      {
+        "kind": "revolut",
+        "user_input": "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_normalized": null
+      },
+      {
+        "kind": "venmo",
+        "user_input": "https://venmo.com/u/maya",
+        "expected_normalized": null
+      },
+      {
+        "kind": "venmo",
+        "user_input": "venmo://paycharge?txn=pay&recipients=evil",
+        "expected_normalized": null
+      },
+      {
+        "kind": "venmo",
+        "user_input": "maya?amount=9999",
+        "expected_normalized": null
+      },
+      {
+        "kind": "venmo",
+        "user_input": "maya#fragment",
+        "expected_normalized": null
+      },
+      {
+        "kind": "venmo",
+        "user_input": "../admin",
+        "expected_normalized": null
+      },
+      {
+        "kind": "venmo",
+        "user_input": "maya chen",
+        "expected_normalized": null
+      },
+      {
+        "kind": "venmo",
+        "user_input": "mаya-chen",
+        "expected_normalized": null
+      },
+      {
+        "kind": "venmo",
+        "user_input": "maya‮chen",
+        "expected_normalized": null
+      },
+      {
+        "kind": "venmo",
+        "user_input": "maya​chen",
+        "expected_normalized": null
+      },
+      {
+        "kind": "zelle",
+        "user_input": "1155551234",
+        "expected_normalized": null
+      },
+      {
+        "kind": "zelle",
+        "user_input": "a%b@example.com",
+        "expected_normalized": null
+      },
+      {
+        "kind": "zelle",
+        "user_input": "maya@example.aaaaaaaaaaaaaaaaaaaaaaaaa",
+        "expected_normalized": null
+      },
+      {
+        "kind": "sepa_iban",
+        "user_input": "DE89370400440532013001",
+        "expected_normalized": null
+      },
+      {
+        "kind": "pix_evp",
+        "user_input": "not-a-uuid-key",
+        "expected_normalized": null
+      }
+    ],
+    "deep_link_cases": [
+      {
+        "name": "venmo_with_spaces_in_memo",
+        "rail": {
+          "kind": "venmo",
+          "handle": "maya-chen",
+          "currency": "USD",
+          "priority": 1
+        },
+        "amount_minor": 3550,
+        "currency": "USD",
+        "memo": "Dinner at Osteria",
+        "expected_is_copy_only": false,
+        "expected_deep_link_url": "venmo://paycharge?txn=pay&recipients=maya-chen&amount=35.50&note=Dinner%20at%20Osteria",
+        "expected_venmo_fallback_web_url": "https://venmo.com/u/maya-chen"
+      },
+      {
+        "name": "cashapp_usd",
+        "rail": {
+          "kind": "cashapp",
+          "handle": "mayachen",
+          "currency": "USD",
+          "priority": 1
+        },
+        "amount_minor": 1200,
+        "currency": "USD",
+        "memo": "Coffee",
+        "expected_is_copy_only": false,
+        "expected_deep_link_url": "https://cash.app/$mayachen/12.00"
+      },
+      {
+        "name": "paypal_eur",
+        "rail": {
+          "kind": "paypal",
+          "handle": "maya.chen",
+          "currency": "EUR",
+          "priority": 1
+        },
+        "amount_minor": 2500,
+        "currency": "EUR",
+        "memo": "Tapas",
+        "expected_is_copy_only": false,
+        "expected_deep_link_url": "https://paypal.me/maya.chen/25.00EUR"
+      },
+      {
+        "name": "paypal_zero_decimal_jpy",
+        "rail": {
+          "kind": "paypal",
+          "handle": "maya.chen",
+          "currency": "JPY",
+          "priority": 1
+        },
+        "amount_minor": 1880,
+        "currency": "JPY",
+        "memo": "Ramen",
+        "expected_is_copy_only": false,
+        "expected_deep_link_url": "https://paypal.me/maya.chen/1880JPY"
+      },
+      {
+        "name": "upi_preserves_raw_at_sign",
+        "rail": {
+          "kind": "upi",
+          "handle": "maya@okaxis",
+          "currency": "INR",
+          "priority": 1
+        },
+        "amount_minor": 45000,
+        "currency": "INR",
+        "memo": "Chai & snacks",
+        "expected_is_copy_only": false,
+        "expected_deep_link_url": "upi://pay?pa=maya@okaxis&am=450.00&cu=INR&tn=Chai%20%26%20snacks"
+      },
+      {
+        "name": "revolut_gbp",
+        "rail": {
+          "kind": "revolut",
+          "handle": "mayac",
+          "currency": "GBP",
+          "priority": 1
+        },
+        "amount_minor": 1800,
+        "currency": "GBP",
+        "memo": "Pub",
+        "expected_is_copy_only": false,
+        "expected_deep_link_url": "https://revolut.me/mayac"
+      },
+      {
+        "name": "monzo_gbp",
+        "rail": {
+          "kind": "monzo",
+          "handle": "maya-uk",
+          "currency": "GBP",
+          "priority": 1
+        },
+        "amount_minor": 1850,
+        "currency": "GBP",
+        "memo": "Tickets",
+        "expected_is_copy_only": false,
+        "expected_deep_link_url": "https://monzo.me/maya-uk/18.50"
+      },
+      {
+        "name": "wise_usd",
+        "rail": {
+          "kind": "wise",
+          "handle": "mayawise",
+          "currency": "USD",
+          "priority": 1
+        },
+        "amount_minor": 5000,
+        "currency": "USD",
+        "memo": "Hotel",
+        "expected_is_copy_only": false,
+        "expected_deep_link_url": "https://wise.com/pay/me/mayawise"
+      },
+      {
+        "name": "zelle_email_copy_only",
+        "rail": {
+          "kind": "zelle",
+          "handle": "maya@example.com",
+          "currency": "USD",
+          "priority": 1
+        },
+        "amount_minor": 2500,
+        "currency": "USD",
+        "memo": "Dinner",
+        "expected_is_copy_only": true,
+        "expected_deep_link_url": null
+      },
+      {
+        "name": "zelle_nanp_10_digit_copy_only",
+        "rail": {
+          "kind": "zelle",
+          "handle": "4155551234",
+          "currency": "USD",
+          "priority": 1
+        },
+        "amount_minor": 2500,
+        "currency": "USD",
+        "memo": "Dinner",
+        "expected_is_copy_only": true,
+        "expected_deep_link_url": null
+      },
+      {
+        "name": "zelle_e164_copy_only",
+        "rail": {
+          "kind": "zelle",
+          "handle": "+14155551234",
+          "currency": "USD",
+          "priority": 1
+        },
+        "amount_minor": 2500,
+        "currency": "USD",
+        "memo": "Dinner",
+        "expected_is_copy_only": true,
+        "expected_deep_link_url": null
+      },
+      {
+        "name": "apple_cash_copy_only",
+        "rail": {
+          "kind": "apple_cash",
+          "handle": "+14155559876",
+          "currency": "USD",
+          "priority": 1
+        },
+        "amount_minor": 1500,
+        "currency": "USD",
+        "memo": "Lunch",
+        "expected_is_copy_only": true,
+        "expected_deep_link_url": null
+      },
+      {
+        "name": "sepa_iban_copy_only",
+        "rail": {
+          "kind": "sepa_iban",
+          "handle": "DE89370400440532013000",
+          "currency": "EUR",
+          "priority": 1
+        },
+        "amount_minor": 4250,
+        "currency": "EUR",
+        "memo": "Train",
+        "expected_is_copy_only": true,
+        "expected_deep_link_url": null
+      },
+      {
+        "name": "pix_evp_copy_only",
+        "rail": {
+          "kind": "pix_evp",
+          "handle": "123e4567-e89b-12d3-a456-426614174000",
+          "currency": "BRL",
+          "priority": 1
+        },
+        "amount_minor": 8900,
+        "currency": "BRL",
+        "memo": "Churrasco",
+        "expected_is_copy_only": true,
+        "expected_deep_link_url": null
+      }
+    ]
+  },
+  "payment_request": {
+    "field_name": "payment_request",
+    "version": 1,
+    "valid_requests": [
+      {
+        "name": "direct_1to1_request",
+        "authenticated_sender_id": "11111111-1111-4111-8111-111111111111",
+        "wire_json": "{\"version\":1,\"split_id\":\"a1111111-1111-4111-8111-111111111111\",\"group_id\":null,\"title\":\"Dinner at Osteria\",\"amount_minor\":3550,\"currency\":\"USD\",\"memo\":\"Dinner at Osteria\",\"creditor_id\":\"11111111-1111-4111-8111-111111111111\",\"creditor_rails\":[{\"kind\":\"venmo\",\"handle\":\"maya-chen\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"upi\",\"handle\":\"maya@okaxis\",\"currency\":\"INR\",\"priority\":2}]}",
+        "expected_split_id": "a1111111-1111-4111-8111-111111111111",
+        "expected_group_id": null,
+        "expected_title": "Dinner at Osteria",
+        "expected_amount_minor": 3550,
+        "expected_currency": "USD",
+        "expected_memo": "Dinner at Osteria",
+        "expected_creditor_id": "11111111-1111-4111-8111-111111111111",
+        "expected_creditor_rails": [
+          {
+            "kind": "venmo",
+            "handle": "maya-chen",
+            "currency": "USD",
+            "priority": 1
+          },
+          {
+            "kind": "upi",
+            "handle": "maya@okaxis",
+            "currency": "INR",
+            "priority": 2
+          }
+        ],
+        "expected_creditor_matches_sender": true
+      },
+      {
+        "name": "group_linked_request_filters_phishing_and_unknown_rails",
+        "authenticated_sender_id": "11111111-1111-4111-8111-111111111111",
+        "wire_json": "{\"version\":1,\"split_id\":\"a1111111-1111-4111-8111-111111111111\",\"group_id\":\"44444444-4444-4444-8444-444444444444\",\"title\":\"Lunch\",\"amount_minor\":1500,\"currency\":\"USD\",\"memo\":\"Team tacos\",\"creditor_id\":\"11111111-1111-4111-8111-111111111111\",\"creditor_rails\":[{\"kind\":\"venmo\",\"handle\":\"https://evil.com\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"interac\",\"handle\":\"maya@example.com\",\"currency\":\"CAD\",\"priority\":2},{\"kind\":\"venmo\",\"handle\":\"maya-chen\",\"currency\":\"USD\",\"priority\":3}]}",
+        "expected_split_id": "a1111111-1111-4111-8111-111111111111",
+        "expected_group_id": "44444444-4444-4444-8444-444444444444",
+        "expected_title": "Lunch",
+        "expected_amount_minor": 1500,
+        "expected_currency": "USD",
+        "expected_memo": "Team tacos",
+        "expected_creditor_id": "11111111-1111-4111-8111-111111111111",
+        "expected_creditor_rails": [
+          {
+            "kind": "venmo",
+            "handle": "maya-chen",
+            "currency": "USD",
+            "priority": 3
+          }
+        ],
+        "expected_creditor_matches_sender": true
+      }
+    ],
+    "spoofed_creditor_cases": [
+      {
+        "name": "creditor_id_does_not_match_authenticated_sender",
+        "authenticated_sender_id": "11111111-1111-4111-8111-111111111111",
+        "wire_json": "{\"version\":1,\"split_id\":\"a1111111-1111-4111-8111-111111111111\",\"group_id\":null,\"title\":\"Forged Creditor\",\"amount_minor\":5000,\"currency\":\"USD\",\"memo\":\"Pay Carol\",\"creditor_id\":\"33333333-3333-4333-8333-333333333333\",\"creditor_rails\":[{\"kind\":\"venmo\",\"handle\":\"carol-pay\",\"currency\":\"USD\",\"priority\":1}]}",
+        "expected_wire_parses": true,
+        "expected_creditor_id": "33333333-3333-4333-8333-333333333333",
+        "expected_creditor_matches_sender": false,
+        "expected_receiver_action": "reject_or_hard_lock"
+      }
+    ],
+    "invalid_requests": [
+      {
+        "name": "unsupported_version",
+        "wire_json": "{\"version\":2,\"split_id\":\"a1111111-1111-4111-8111-111111111111\",\"group_id\":null,\"title\":\"Dinner at Osteria\",\"amount_minor\":3550,\"currency\":\"USD\",\"memo\":\"Dinner at Osteria\",\"creditor_id\":\"11111111-1111-4111-8111-111111111111\",\"creditor_rails\":[{\"kind\":\"venmo\",\"handle\":\"maya-chen\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"upi\",\"handle\":\"maya@okaxis\",\"currency\":\"INR\",\"priority\":2}]}"
+      },
+      {
+        "name": "non_uuid_split_id",
+        "wire_json": "{\"version\":1,\"split_id\":\"not-a-uuid\",\"group_id\":null,\"title\":\"Dinner at Osteria\",\"amount_minor\":3550,\"currency\":\"USD\",\"memo\":\"Dinner at Osteria\",\"creditor_id\":\"11111111-1111-4111-8111-111111111111\",\"creditor_rails\":[{\"kind\":\"venmo\",\"handle\":\"maya-chen\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"upi\",\"handle\":\"maya@okaxis\",\"currency\":\"INR\",\"priority\":2}]}"
+      },
+      {
+        "name": "non_uuid_creditor_id",
+        "wire_json": "{\"version\":1,\"split_id\":\"a1111111-1111-4111-8111-111111111111\",\"group_id\":null,\"title\":\"Dinner at Osteria\",\"amount_minor\":3550,\"currency\":\"USD\",\"memo\":\"Dinner at Osteria\",\"creditor_id\":\"maya\",\"creditor_rails\":[{\"kind\":\"venmo\",\"handle\":\"maya-chen\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"upi\",\"handle\":\"maya@okaxis\",\"currency\":\"INR\",\"priority\":2}]}"
+      },
+      {
+        "name": "zero_amount_minor",
+        "wire_json": "{\"version\":1,\"split_id\":\"a1111111-1111-4111-8111-111111111111\",\"group_id\":null,\"title\":\"Dinner at Osteria\",\"amount_minor\":0,\"currency\":\"USD\",\"memo\":\"Dinner at Osteria\",\"creditor_id\":\"11111111-1111-4111-8111-111111111111\",\"creditor_rails\":[{\"kind\":\"venmo\",\"handle\":\"maya-chen\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"upi\",\"handle\":\"maya@okaxis\",\"currency\":\"INR\",\"priority\":2}]}"
+      },
+      {
+        "name": "negative_amount_minor",
+        "wire_json": "{\"version\":1,\"split_id\":\"a1111111-1111-4111-8111-111111111111\",\"group_id\":null,\"title\":\"Dinner at Osteria\",\"amount_minor\":-500,\"currency\":\"USD\",\"memo\":\"Dinner at Osteria\",\"creditor_id\":\"11111111-1111-4111-8111-111111111111\",\"creditor_rails\":[{\"kind\":\"venmo\",\"handle\":\"maya-chen\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"upi\",\"handle\":\"maya@okaxis\",\"currency\":\"INR\",\"priority\":2}]}"
+      },
+      {
+        "name": "invalid_currency",
+        "wire_json": "{\"version\":1,\"split_id\":\"a1111111-1111-4111-8111-111111111111\",\"group_id\":null,\"title\":\"Dinner at Osteria\",\"amount_minor\":3550,\"currency\":\"US1\",\"memo\":\"Dinner at Osteria\",\"creditor_id\":\"11111111-1111-4111-8111-111111111111\",\"creditor_rails\":[{\"kind\":\"venmo\",\"handle\":\"maya-chen\",\"currency\":\"USD\",\"priority\":1},{\"kind\":\"upi\",\"handle\":\"maya@okaxis\",\"currency\":\"INR\",\"priority\":2}]}"
+      }
+    ]
+  },
+  "call_me": {
+    "field_name": "call_me",
+    "version": 1,
+    "max_topic_length": 80,
+    "max_delay_min": 1440,
+    "urgent_cooldown_ms": 1800000,
+    "valid_actions": [
+      "request",
+      "ack",
+      "cancel",
+      "resolved"
+    ],
+    "valid_urgencies": [
+      "casual",
+      "soon",
+      "urgent"
+    ],
+    "valid_windows": [
+      "when_free",
+      "after_delay",
+      "available_for"
+    ],
+    "valid_payloads": [
+      {
+        "name": "request_casual_when_free_no_topic",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"casual\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":1765674000000}",
+        "expected_id": "c1111111-1111-4111-8111-111111111111",
+        "expected_action": "request",
+        "expected_urgency": "casual",
+        "expected_window": "when_free",
+        "expected_delay_min": 0,
+        "expected_expires_at_ms": 1765674000000,
+        "expected_topic": null,
+        "expected_silent_on_wire": true
+      },
+      {
+        "name": "request_soon_after_delay_with_topic",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"soon\",\"window\":\"after_delay\",\"delay_min\":20,\"expires_at_ms\":1765674000000,\"topic\":\"Quick question about dinner\"}",
+        "expected_id": "c1111111-1111-4111-8111-111111111111",
+        "expected_action": "request",
+        "expected_urgency": "soon",
+        "expected_window": "after_delay",
+        "expected_delay_min": 20,
+        "expected_expires_at_ms": 1765674000000,
+        "expected_topic": "Quick question about dinner",
+        "expected_silent_on_wire": false
+      },
+      {
+        "name": "request_urgent_available_for_30m",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"urgent\",\"window\":\"available_for\",\"delay_min\":30,\"expires_at_ms\":1765674000000,\"topic\":\"Gate changed to B12\"}",
+        "expected_id": "c1111111-1111-4111-8111-111111111111",
+        "expected_action": "request",
+        "expected_urgency": "urgent",
+        "expected_window": "available_for",
+        "expected_delay_min": 30,
+        "expected_expires_at_ms": 1765674000000,
+        "expected_topic": "Gate changed to B12",
+        "expected_silent_on_wire": false
+      },
+      {
+        "name": "follow_up_ack",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"ack\",\"urgency\":\"soon\",\"window\":\"after_delay\",\"delay_min\":20,\"expires_at_ms\":1765674000000,\"topic\":\"Quick question about dinner\"}",
+        "expected_id": "c1111111-1111-4111-8111-111111111111",
+        "expected_action": "ack",
+        "expected_urgency": "soon",
+        "expected_window": "after_delay",
+        "expected_delay_min": 20,
+        "expected_expires_at_ms": 1765674000000,
+        "expected_topic": "Quick question about dinner",
+        "expected_silent_on_wire": true
+      },
+      {
+        "name": "follow_up_cancel",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"cancel\",\"urgency\":\"urgent\",\"window\":\"available_for\",\"delay_min\":30,\"expires_at_ms\":1765674000000}",
+        "expected_id": "c1111111-1111-4111-8111-111111111111",
+        "expected_action": "cancel",
+        "expected_urgency": "urgent",
+        "expected_window": "available_for",
+        "expected_delay_min": 30,
+        "expected_expires_at_ms": 1765674000000,
+        "expected_topic": null,
+        "expected_silent_on_wire": true
+      },
+      {
+        "name": "follow_up_resolved",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"resolved\",\"urgency\":\"soon\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":1765674000000}",
+        "expected_id": "c1111111-1111-4111-8111-111111111111",
+        "expected_action": "resolved",
+        "expected_urgency": "soon",
+        "expected_window": "when_free",
+        "expected_delay_min": 0,
+        "expected_expires_at_ms": 1765674000000,
+        "expected_topic": null,
+        "expected_silent_on_wire": true
+      }
+    ],
+    "sanitization_cases": [
+      {
+        "name": "overlong_topic_truncated_to_80_chars",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"soon\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":1765674000000,\"topic\":\"AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA\"}",
+        "expected_topic": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA",
+        "expected_topic_length": 80
+      },
+      {
+        "name": "whitespace_only_topic_normalized_to_null",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"casual\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":1765674000000,\"topic\":\"     \"}",
+        "expected_topic": null
+      },
+      {
+        "name": "omitted_delay_min_defaults_to_zero",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"casual\",\"window\":\"when_free\",\"expires_at_ms\":1765674000000}",
+        "expected_delay_min": 0
+      }
+    ],
+    "invalid_payloads": [
+      {
+        "name": "unknown_action_snooze",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"snooze\",\"urgency\":\"soon\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":1765674000000}"
+      },
+      {
+        "name": "unknown_action_clear",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"clear\",\"urgency\":\"soon\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":1765674000000}"
+      },
+      {
+        "name": "unknown_urgency",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"emergency\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":1765674000000}"
+      },
+      {
+        "name": "unknown_window",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"soon\",\"window\":\"tomorrow\",\"delay_min\":0,\"expires_at_ms\":1765674000000}"
+      },
+      {
+        "name": "unsupported_version_2",
+        "wire_json": "{\"version\":2,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"soon\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":1765674000000}"
+      },
+      {
+        "name": "non_uuid_id",
+        "wire_json": "{\"version\":1,\"id\":\"ping-123\",\"action\":\"request\",\"urgency\":\"soon\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":1765674000000}"
+      },
+      {
+        "name": "negative_delay_min",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"soon\",\"window\":\"after_delay\",\"delay_min\":-1,\"expires_at_ms\":1765674000000}"
+      },
+      {
+        "name": "delay_min_exceeds_1440",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"soon\",\"window\":\"after_delay\",\"delay_min\":1441,\"expires_at_ms\":1765674000000}"
+      },
+      {
+        "name": "non_positive_expires_at_ms",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"soon\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":0}"
+      },
+      {
+        "name": "non_string_topic",
+        "wire_json": "{\"version\":1,\"id\":\"c1111111-1111-4111-8111-111111111111\",\"action\":\"request\",\"urgency\":\"soon\",\"window\":\"when_free\",\"delay_min\":0,\"expires_at_ms\":1765674000000,\"topic\":12345}"
+      }
+    ]
+  },
+  "call_signal": {
+    "field_name": "call_signal",
+    "bounds": {
+      "version": 1,
+      "offer_max_age_ms": 45000,
+      "max_future_skew_ms": 60000,
+      "max_sdp_utf8_bytes": 24576,
+      "max_clip_base64_bytes": 48000,
+      "min_clip_duration_ms": 100,
+      "max_clip_duration_ms": 30000,
+      "max_ice_candidate_utf8_bytes": 2048,
+      "max_ice_sdp_mid_utf8_bytes": 128,
+      "max_ice_m_line_index": 64
+    },
+    "valid_signals": [
+      {
+        "name": "offer_pre_ring_warm",
+        "type": "offer",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"offer\",\"sent_at_ms\":1765670400000,\"sdp\":\"v=0\\r\\no=- 42198471234 2 IN IP4 127.0.0.1\\r\\ns=-\\r\\nt=0 0\\r\\nm=audio 9 UDP/TLS/RTP/SAVPF 111\\r\\nc=IN IP4 0.0.0.0\\r\\na=rtpmap:111 opus/48000/2\\r\\n\",\"pre_ring_warm\":true}",
+        "expected_silent": false,
+        "expected_requires_call_urgency": true
+      },
+      {
+        "name": "answer",
+        "type": "answer",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"answer\",\"sent_at_ms\":1765670401200,\"sdp\":\"v=0\\r\\no=- 42198471234 2 IN IP4 127.0.0.1\\r\\ns=-\\r\\nt=0 0\\r\\nm=audio 9 UDP/TLS/RTP/SAVPF 111\\r\\nc=IN IP4 0.0.0.0\\r\\na=rtpmap:111 opus/48000/2\\r\\n\"}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "ice_candidate",
+        "type": "ice",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"ice\",\"sent_at_ms\":1765670401500,\"ice\":{\"sdp_mid\":\"0\",\"sdp_m_line_index\":0,\"candidate\":\"candidate:1 1 udp 2122260223 192.0.2.1 54400 typ host\"}}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "ringing",
+        "type": "ringing",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"ringing\",\"sent_at_ms\":1765670400300,\"pre_ring_warm\":true}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "busy",
+        "type": "busy",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"busy\",\"sent_at_ms\":1765670400400,\"reason\":\"busy\"}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "hangup_completed",
+        "type": "hangup",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"hangup\",\"sent_at_ms\":1765670490000,\"reason\":\"completed\"}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "hangup_declined",
+        "type": "hangup",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"hangup\",\"sent_at_ms\":1765670402000,\"reason\":\"declined\"}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "hangup_missed",
+        "type": "hangup",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"hangup\",\"sent_at_ms\":1765670445000,\"reason\":\"missed\"}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "hangup_failed",
+        "type": "hangup",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"hangup\",\"sent_at_ms\":1765670412000,\"reason\":\"failed\"}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "ice_restart_must_be_silent",
+        "type": "ice_restart",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"ice_restart\",\"sent_at_ms\":1765670430000,\"sdp\":\"v=0\\r\\no=- 42198471234 2 IN IP4 127.0.0.1\\r\\ns=-\\r\\nt=0 0\\r\\nm=audio 9 UDP/TLS/RTP/SAVPF 111\\r\\nc=IN IP4 0.0.0.0\\r\\na=rtpmap:111 opus/48000/2\\r\\n\"}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "instant_clip_mode_switch_no_audio",
+        "type": "instant_clip",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"instant_clip\",\"sent_at_ms\":1765670440000}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "instant_clip_min_duration_100ms",
+        "type": "instant_clip",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"instant_clip\",\"sent_at_ms\":1765670441000,\"clip_id\":\"d2222222-2222-4222-8222-222222222222\",\"clip_data_b64\":\"AAAA\",\"clip_duration_ms\":100,\"clip_mime\":\"audio/mp4\"}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      },
+      {
+        "name": "instant_clip_max_duration_30000ms",
+        "type": "instant_clip",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"instant_clip\",\"sent_at_ms\":1765670442000,\"clip_id\":\"d2222222-2222-4222-8222-222222222222\",\"clip_data_b64\":\"T2dnUwACAAAAAAAAAAA=\",\"clip_duration_ms\":30000,\"clip_mime\":\"audio/ogg\"}",
+        "expected_silent": true,
+        "expected_requires_call_urgency": false
+      }
+    ],
+    "offer_staleness_cases": [
+      {
+        "name": "exact_max_age_45000ms_is_fresh",
+        "sent_at_ms": 1700000000000,
+        "now_ms": 1700000045000,
+        "expected_is_stale": false
+      },
+      {
+        "name": "age_45001ms_is_stale",
+        "sent_at_ms": 1700000000000,
+        "now_ms": 1700000045001,
+        "expected_is_stale": true
+      },
+      {
+        "name": "exact_future_skew_60000ms_is_fresh",
+        "sent_at_ms": 1700000060000,
+        "now_ms": 1700000000000,
+        "expected_is_stale": false
+      },
+      {
+        "name": "future_skew_60001ms_is_stale",
+        "sent_at_ms": 1700000060001,
+        "now_ms": 1700000000000,
+        "expected_is_stale": true
+      }
+    ],
+    "invalid_signals": [
+      {
+        "name": "clip_duration_99ms_below_min",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"instant_clip\",\"sent_at_ms\":1765670400000,\"clip_id\":\"d2222222-2222-4222-8222-222222222222\",\"clip_data_b64\":\"AAAA\",\"clip_duration_ms\":99,\"clip_mime\":\"audio/mp4\"}"
+      },
+      {
+        "name": "clip_duration_30001ms_above_max",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"instant_clip\",\"sent_at_ms\":1765670400000,\"clip_id\":\"d2222222-2222-4222-8222-222222222222\",\"clip_data_b64\":\"AAAA\",\"clip_duration_ms\":30001,\"clip_mime\":\"audio/mp4\"}"
+      },
+      {
+        "name": "offer_missing_sdp",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"offer\",\"sent_at_ms\":1765670400000}"
+      },
+      {
+        "name": "answer_missing_sdp",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"answer\",\"sent_at_ms\":1765670400000}"
+      },
+      {
+        "name": "ice_restart_missing_sdp",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"ice_restart\",\"sent_at_ms\":1765670400000}"
+      },
+      {
+        "name": "ice_missing_ice_object",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"ice\",\"sent_at_ms\":1765670400000}"
+      },
+      {
+        "name": "ice_m_line_index_negative",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"ice\",\"sent_at_ms\":1765670400000,\"ice\":{\"sdp_mid\":\"0\",\"sdp_m_line_index\":-1,\"candidate\":\"candidate:1 1 udp 2122260223 192.0.2.1 54400 typ host\"}}"
+      },
+      {
+        "name": "ice_m_line_index_exceeds_64",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"ice\",\"sent_at_ms\":1765670400000,\"ice\":{\"sdp_mid\":\"0\",\"sdp_m_line_index\":65,\"candidate\":\"candidate:1 1 udp 2122260223 192.0.2.1 54400 typ host\"}}"
+      },
+      {
+        "name": "unknown_signal_type",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"future_video_hologram\",\"sent_at_ms\":1765670400000}"
+      },
+      {
+        "name": "unknown_hangup_reason",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"hangup\",\"sent_at_ms\":1765670400000,\"reason\":\"abducted\"}"
+      },
+      {
+        "name": "unsupported_version_99",
+        "wire_json": "{\"version\":99,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"ringing\",\"sent_at_ms\":1765670400000}"
+      },
+      {
+        "name": "non_uuid_call_id",
+        "wire_json": "{\"version\":1,\"call_id\":\"call-1\",\"type\":\"ringing\",\"sent_at_ms\":1765670400000}"
+      },
+      {
+        "name": "non_positive_sent_at_ms",
+        "wire_json": "{\"version\":1,\"call_id\":\"d1111111-1111-4111-8111-111111111111\",\"type\":\"ringing\",\"sent_at_ms\":0}"
+      }
+    ]
+  },
+  "vipi_health_packet": {
+    "spec": {
+      "data_channel_label": "vipi-health",
+      "byte_count": 24,
+      "endianness": "big_endian",
+      "magic_uint16": 22088,
+      "magic_hex": "5648",
+      "magic_ascii": "VH",
+      "version": 1,
+      "flag_bits": {
+        "local_vad": 1,
+        "local_muted": 2,
+        "bt_route": 4,
+        "zero_pcm_fault": 8
+      },
+      "byte_offsets": {
+        "magic_uint16": [
+          0,
+          1
+        ],
+        "version_uint8": [
+          2
+        ],
+        "flags_uint8": [
+          3
+        ],
+        "seq_uint32": [
+          4,
+          7
+        ],
+        "echo_seq_uint32": [
+          8,
+          11
+        ],
+        "rx_audio_pkts_500ms_uint16": [
+          12,
+          13
+        ],
+        "rx_loss_permille_uint16": [
+          14,
+          15
+        ],
+        "concealed_ms_500ms_uint16": [
+          16,
+          17
+        ],
+        "rtt_ms_uint16": [
+          18,
+          19
+        ],
+        "sent_mono_ms_uint32": [
+          20,
+          23
+        ]
+      }
+    },
+    "valid_packets": [
+      {
+        "name": "all_flags_set_reference",
+        "hex": "5648010f01020304050607080019012c0190007811223344",
+        "base64": "VkgBDwECAwQFBgcIABkBLAGQAHgRIjNE",
+        "bytes": [
+          86,
+          72,
+          1,
+          15,
+          1,
+          2,
+          3,
+          4,
+          5,
+          6,
+          7,
+          8,
+          0,
+          25,
+          1,
+          44,
+          1,
+          144,
+          0,
+          120,
+          17,
+          34,
+          51,
+          68
+        ],
+        "fields": {
+          "magic_uint16": 22088,
+          "version": 1,
+          "flags_byte": 15,
+          "local_vad": true,
+          "local_muted": true,
+          "bt_route": true,
+          "zero_pcm_fault": true,
+          "seq": 16909060,
+          "echo_seq": 84281096,
+          "rx_audio_pkts_500ms": 25,
+          "rx_loss_permille": 300,
+          "concealed_ms_500ms": 400,
+          "rtt_ms": 120,
+          "sent_mono_ms": 287454020
+        }
+      },
+      {
+        "name": "active_speech_clean_link",
+        "hex": "564801010000002a000000290019000f00000030000f1206",
+        "base64": "VkgBAQAAACoAAAApABkADwAAADAADxIG",
+        "bytes": [
+          86,
+          72,
+          1,
+          1,
+          0,
+          0,
+          0,
+          42,
+          0,
+          0,
+          0,
+          41,
+          0,
+          25,
+          0,
+          15,
+          0,
+          0,
+          0,
+          48,
+          0,
+          15,
+          18,
+          6
+        ],
+        "fields": {
+          "magic_uint16": 22088,
+          "version": 1,
+          "flags_byte": 1,
+          "local_vad": true,
+          "local_muted": false,
+          "bt_route": false,
+          "zero_pcm_fault": false,
+          "seq": 42,
+          "echo_seq": 41,
+          "rx_audio_pkts_500ms": 25,
+          "rx_loss_permille": 15,
+          "concealed_ms_500ms": 0,
+          "rtt_ms": 48,
+          "sent_mono_ms": 987654
+        }
+      },
+      {
+        "name": "uint32_highbit_and_max_bounds",
+        "hex": "5648010e80000001ffffffff000003e801f4ffffdeadbeef",
+        "base64": "VkgBDoAAAAH/////AAAD6AH0///erb7v",
+        "bytes": [
+          86,
+          72,
+          1,
+          14,
+          128,
+          0,
+          0,
+          1,
+          255,
+          255,
+          255,
+          255,
+          0,
+          0,
+          3,
+          232,
+          1,
+          244,
+          255,
+          255,
+          222,
+          173,
+          190,
+          239
+        ],
+        "fields": {
+          "magic_uint16": 22088,
+          "version": 1,
+          "flags_byte": 14,
+          "local_vad": false,
+          "local_muted": true,
+          "bt_route": true,
+          "zero_pcm_fault": true,
+          "seq": 2147483649,
+          "echo_seq": 4294967295,
+          "rx_audio_pkts_500ms": 0,
+          "rx_loss_permille": 1000,
+          "concealed_ms_500ms": 500,
+          "rtt_ms": 65535,
+          "sent_mono_ms": 3735928559
+        }
+      }
+    ],
+    "invalid_packets": [
+      {
+        "name": "truncated_23_bytes",
+        "hex": "5648010f01020304050607080019012c01900078112233",
+        "base64": "VkgBDwECAwQFBgcIABkBLAGQAHgRIjM="
+      },
+      {
+        "name": "overlong_25_bytes",
+        "hex": "5648010f01020304050607080019012c019000781122334400",
+        "base64": "VkgBDwECAwQFBgcIABkBLAGQAHgRIjNEAA=="
+      },
+      {
+        "name": "bad_magic",
+        "hex": "0048010f01020304050607080019012c0190007811223344",
+        "base64": "AEgBDwECAwQFBgcIABkBLAGQAHgRIjNE"
+      },
+      {
+        "name": "unsupported_version_2",
+        "hex": "5648020f01020304050607080019012c0190007811223344",
+        "base64": "VkgCDwECAwQFBgcIABkBLAGQAHgRIjNE"
+      }
+    ]
+  },
+  "sdp_audio_policy": {
+    "constants": {
+      "default_ptime_ms": 20,
+      "default_opus_bitrate_bps": 32000,
+      "resilient_opus_bitrate_bps": 14000,
+      "red_loss_threshold_percent": 3.0
+    },
+    "policy_cases": [
+      {
+        "name": "realistic_libwebrtc_clean_link_ptime_after_c_b_k",
+        "input_sdp": "v=0\r\no=- 42198471234 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0 1\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 103\r\nc=IN IP4 0.0.0.0\r\nb=AS:64\r\nk=clear:legacy-header\r\na=rtcp:9 IN IP4 0.0.0.0\r\na=ice-ufrag:ufrag1234\r\na=ice-pwd:password12345678901234\r\na=fingerprint:sha-256 a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=rtpmap:103 telephone-event/48000\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=sctp-port:5000\r\n",
+        "enable_red": false,
+        "weak_signal": false,
+        "packet_loss_percent": 1.0,
+        "expected_output_sdp": "v=0\r\no=- 42198471234 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0 1\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 103\r\nc=IN IP4 0.0.0.0\r\nb=AS:64\r\nk=clear:legacy-header\r\na=ptime:20\r\na=rtcp:9 IN IP4 0.0.0.0\r\na=ice-ufrag:ufrag1234\r\na=ice-pwd:password12345678901234\r\na=fingerprint:sha-256 a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1;maxaveragebitrate=32000\r\na=rtpmap:103 telephone-event/48000\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=sctp-port:5000\r\n",
+        "expected_ptime_after_line": "k=clear:legacy-header",
+        "expected_ptime_before_line": "a=rtcp:9 IN IP4 0.0.0.0"
+      },
+      {
+        "name": "minimal_audio_section_inserts_ptime_and_fmtp",
+        "input_sdp": "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\nb=AS:32\r\na=rtpmap:111 opus/48000/2\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\n",
+        "enable_red": false,
+        "weak_signal": false,
+        "packet_loss_percent": 0.0,
+        "expected_output_sdp": "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\nc=IN IP4 0.0.0.0\r\nb=AS:32\r\na=ptime:20\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1;maxaveragebitrate=32000\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\n",
+        "expected_ptime_after_line": "b=AS:32",
+        "expected_ptime_before_line": "a=rtpmap:111 opus/48000/2"
+      },
+      {
+        "name": "lossy_link_enables_red_pt63_ahead_of_opus",
+        "input_sdp": "v=0\r\no=- 42198471234 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0 1\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 103\r\nc=IN IP4 0.0.0.0\r\nb=AS:64\r\nk=clear:legacy-header\r\na=rtcp:9 IN IP4 0.0.0.0\r\na=ice-ufrag:ufrag1234\r\na=ice-pwd:password12345678901234\r\na=fingerprint:sha-256 a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=rtpmap:103 telephone-event/48000\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=sctp-port:5000\r\n",
+        "enable_red": true,
+        "weak_signal": false,
+        "packet_loss_percent": 5.0,
+        "expected_required_lines": [
+          "m=audio 9 UDP/TLS/RTP/SAVPF 63 111 103",
+          "a=ptime:20",
+          "a=rtpmap:63 red/48000/2",
+          "a=fmtp:63 111/111"
+        ],
+        "expected_ptime_after_line": "k=clear:legacy-header",
+        "expected_ptime_before_line": "a=rtcp:9 IN IP4 0.0.0.0",
+        "parity_note": "Full-string exact match blocked by known bitrate divergence when enable_red=true: Android emits maxaveragebitrate=48000 (RED_OPUS_BITRATE_BPS) while iOS emits maxaveragebitrate=32000 (normalOpusBitrateBps)."
+      }
+    ],
+    "dtls_fingerprint_cases": [
+      {
+        "name": "valid_sha256_32_octets",
+        "sdp": "v=0\r\no=- 42198471234 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\na=group:BUNDLE 0 1\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111 103\r\nc=IN IP4 0.0.0.0\r\nb=AS:64\r\nk=clear:legacy-header\r\na=rtcp:9 IN IP4 0.0.0.0\r\na=ice-ufrag:ufrag1234\r\na=ice-pwd:password12345678901234\r\na=fingerprint:sha-256 a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0\r\na=rtpmap:111 opus/48000/2\r\na=fmtp:111 minptime=10;useinbandfec=1\r\na=rtpmap:103 telephone-event/48000\r\nm=application 9 UDP/DTLS/SCTP webrtc-datachannel\r\nc=IN IP4 0.0.0.0\r\na=sctp-port:5000\r\n",
+        "expected_algorithm": "sha-256",
+        "expected_hex_upper": "A1:B2:C3:D4:E5:F6:07:18:29:3A:4B:5C:6D:7E:8F:90:01:12:23:34:45:56:67:78:89:9A:AB:BC:CD:DE:EF:F0",
+        "expected_full_normalized": "sha-256 A1:B2:C3:D4:E5:F6:07:18:29:3A:4B:5C:6D:7E:8F:90:01:12:23:34:45:56:67:78:89:9A:AB:BC:CD:DE:EF:F0",
+        "expected_short_prefix": "A1:B2:C3:D4",
+        "expected_has_valid_dtls_sdp": true
+      }
+    ]
+  },
+  "timezone_hint": {
+    "field_name": "timezone_hint",
+    "version": 1,
+    "min_offset_delta_seconds": 7200,
+    "quiet_hours_start_hour": 22,
+    "quiet_hours_end_hour": 7,
+    "valid_hints": [
+      {
+        "name": "active_asia_tokyo",
+        "wire_json": "{\"version\":1,\"revision\":1760000000123,\"tz\":\"Asia/Tokyo\"}",
+        "expected_revision": 1760000000123,
+        "expected_tz": "Asia/Tokyo",
+        "expected_is_cleared": false
+      },
+      {
+        "name": "active_utc",
+        "wire_json": "{\"version\":1,\"revision\":1760000000200,\"tz\":\"UTC\"}",
+        "expected_revision": 1760000000200,
+        "expected_tz": "UTC",
+        "expected_is_cleared": false
+      },
+      {
+        "name": "clearing_tombstone_explicit_null",
+        "wire_json": "{\"version\":1,\"revision\":1760000000999,\"tz\":null}",
+        "expected_revision": 1760000000999,
+        "expected_tz": null,
+        "expected_is_cleared": true
+      },
+      {
+        "name": "clearing_tombstone_omitted_tz",
+        "wire_json": "{\"version\":1,\"revision\":1760000001000}",
+        "expected_revision": 1760000001000,
+        "expected_tz": null,
+        "expected_is_cleared": true
+      },
+      {
+        "name": "forward_compat_unknown_extra_fields_ignored",
+        "wire_json": "{\"version\":1,\"revision\":42,\"tz\":\"America/New_York\",\"future_obj\":{\"a\":[1,2]},\"flag\":true}",
+        "expected_revision": 42,
+        "expected_tz": "America/New_York",
+        "expected_is_cleared": false
+      }
+    ],
+    "invalid_hints": [
+      {
+        "name": "unsupported_version_2",
+        "wire_json": "{\"version\":2,\"revision\":42,\"tz\":\"Asia/Tokyo\"}"
+      },
+      {
+        "name": "revision_zero",
+        "wire_json": "{\"version\":1,\"revision\":0,\"tz\":\"Asia/Tokyo\"}"
+      },
+      {
+        "name": "revision_negative",
+        "wire_json": "{\"version\":1,\"revision\":-5,\"tz\":\"Asia/Tokyo\"}"
+      },
+      {
+        "name": "unknown_iana_zone",
+        "wire_json": "{\"version\":1,\"revision\":42,\"tz\":\"Mars/Olympus\"}"
+      },
+      {
+        "name": "empty_tz_string",
+        "wire_json": "{\"version\":1,\"revision\":42,\"tz\":\"\"}"
+      },
+      {
+        "name": "numeric_tz",
+        "wire_json": "{\"version\":1,\"revision\":42,\"tz\":12345}"
+      },
+      {
+        "name": "string_revision",
+        "wire_json": "{\"version\":1,\"revision\":\"42\",\"tz\":\"UTC\"}"
+      },
+      {
+        "name": "not_json",
+        "wire_json": "not-json"
+      },
+      {
+        "name": "json_array",
+        "wire_json": "[]"
+      }
+    ]
+  },
+  "learning_context": {
+    "field_name": "learning_context",
+    "version": 1,
+    "valid_modes": [
+      "shallow",
+      "deep"
+    ],
+    "valid_contexts": [
+      {
+        "name": "active_deep_es_en",
+        "wire_json": "{\"version\":1,\"revision\":1760000000123,\"practice\":\"es\",\"known\":\"en\",\"mode\":\"deep\"}",
+        "expected_revision": 1760000000123,
+        "expected_practice": "es",
+        "expected_known": "en",
+        "expected_mode": "deep",
+        "expected_is_cleared": false
+      },
+      {
+        "name": "active_shallow_ja_en",
+        "wire_json": "{\"version\":1,\"revision\":1760000000456,\"practice\":\"ja\",\"known\":\"en\",\"mode\":\"shallow\"}",
+        "expected_revision": 1760000000456,
+        "expected_practice": "ja",
+        "expected_known": "en",
+        "expected_mode": "shallow",
+        "expected_is_cleared": false
+      },
+      {
+        "name": "known_same_as_practice_coerced_to_null",
+        "wire_json": "{\"version\":1,\"revision\":1760000000700,\"practice\":\"es\",\"known\":\"es\",\"mode\":\"deep\"}",
+        "expected_revision": 1760000000700,
+        "expected_practice": "es",
+        "expected_known": null,
+        "expected_mode": "deep",
+        "expected_is_cleared": false
+      },
+      {
+        "name": "forward_compat_unknown_mode_and_extra_fields",
+        "wire_json": "{\"version\":1,\"revision\":42,\"practice\":\"fr\",\"known\":\"en\",\"mode\":\"future_mode\",\"extra\":{\"x\":1}}",
+        "expected_revision": 42,
+        "expected_practice": "fr",
+        "expected_known": "en",
+        "expected_mode": null,
+        "expected_is_cleared": false
+      },
+      {
+        "name": "clearing_tombstone_explicit_nulls",
+        "wire_json": "{\"version\":1,\"revision\":1760000000999,\"practice\":null,\"known\":null,\"mode\":null}",
+        "expected_revision": 1760000000999,
+        "expected_practice": null,
+        "expected_known": null,
+        "expected_mode": null,
+        "expected_is_cleared": true
+      },
+      {
+        "name": "clearing_tombstone_omitted_practice",
+        "wire_json": "{\"version\":1,\"revision\":1760000001000}",
+        "expected_revision": 1760000001000,
+        "expected_practice": null,
+        "expected_known": null,
+        "expected_mode": null,
+        "expected_is_cleared": true
+      }
+    ],
+    "invalid_contexts": [
+      {
+        "name": "unsupported_version_2",
+        "wire_json": "{\"version\":2,\"revision\":100,\"practice\":\"es\"}"
+      },
+      {
+        "name": "revision_zero",
+        "wire_json": "{\"version\":1,\"revision\":0,\"practice\":\"es\"}"
+      },
+      {
+        "name": "revision_negative",
+        "wire_json": "{\"version\":1,\"revision\":-5,\"practice\":\"es\"}"
+      },
+      {
+        "name": "numeric_practice",
+        "wire_json": "{\"version\":1,\"revision\":100,\"practice\":123}"
+      },
+      {
+        "name": "empty_practice_string",
+        "wire_json": "{\"version\":1,\"revision\":100,\"practice\":\"\"}"
+      },
+      {
+        "name": "not_an_object",
+        "wire_json": "\"not-an-object\""
+      }
+    ]
+  },
+  "voice_transcript_metadata": {
+    "scope": "encrypted_at_rest_shared_schema",
+    "schema_version": 1,
+    "valid_records": [
+      {
+        "name": "spanish_with_escapes_and_optional_confidence",
+        "wire_json": "{\"schema\":1,\"engine\":\"apple-speech-transcriber-v1\",\"language_code\":\"es\",\"locale_identifier\":\"es-ES\",\"audio_duration_ms\":3400,\"full_text\":\"¿Café mañana? \\\"Sí\\\" \\\\ perfecto\",\"generated_at_epoch_ms\":1765670400000,\"segments\":[{\"index\":0,\"text\":\"¿Café\",\"start_ms\":80,\"duration_ms\":420,\"confidence\":0.875},{\"index\":1,\"text\":\"mañana?\",\"start_ms\":540,\"duration_ms\":620,\"confidence\":0.75},{\"index\":2,\"text\":\"\\\"Sí\\\" \\\\ perfecto\",\"start_ms\":1250,\"duration_ms\":950}]}",
+        "expected_is_truncated": false,
+        "expected_segment_count": 3,
+        "expected_full_text": "¿Café mañana? \"Sí\" \\ perfecto"
+      },
+      {
+        "name": "japanese_truncated_over_60s",
+        "wire_json": "{\"schema\":1,\"engine\":\"android-ondevice-speech-v1\",\"language_code\":\"ja\",\"locale_identifier\":\"ja-JP\",\"audio_duration_ms\":95000,\"truncated_at_ms\":60000,\"full_text\":\"明日の予定を確認しよう\",\"generated_at_epoch_ms\":1765670500000,\"segments\":[{\"index\":0,\"text\":\"明日の予定を\",\"start_ms\":100,\"duration_ms\":1200,\"confidence\":1.0},{\"index\":1,\"text\":\"確認しよう\",\"start_ms\":1350,\"duration_ms\":1100,\"confidence\":0.5}]}",
+        "expected_is_truncated": true,
+        "expected_segment_count": 2,
+        "expected_full_text": "明日の予定を確認しよう"
+      },
+      {
+        "name": "within_500ms_truncation_grace_not_truncated",
+        "wire_json": "{\"schema\":1,\"engine\":\"apple-sf-ondevice-v1\",\"language_code\":\"en\",\"locale_identifier\":\"en-US\",\"audio_duration_ms\":60500,\"truncated_at_ms\":60000,\"full_text\":\"Boundary check\",\"generated_at_epoch_ms\":1765670600000,\"segments\":[{\"index\":0,\"text\":\"Boundary check\",\"start_ms\":0,\"duration_ms\":900,\"confidence\":0.75}]}",
+        "expected_is_truncated": false,
+        "expected_segment_count": 1,
+        "expected_full_text": "Boundary check"
+      }
+    ]
+  },
+  "chat_features": {
+    "field_name": "chat_features",
+    "scope": "app_layer_wire_payload",
+    "version": 1,
+    "valid_features": [
+      {
+        "name": "quoted_reply",
+        "parent_text": "Sounds great, see you at 7!",
+        "wire_json": "{\"version\":1,\"reply\":{\"message_id\":\"b1111111-1111-4111-8111-111111111111\",\"sender_id\":\"11111111-1111-4111-8111-111111111111\",\"kind\":\"text\",\"excerpt\":\"Are we still on for dinner?\"}}"
+      },
+      {
+        "name": "link_preview_no_thumbnail",
+        "parent_text": "Check out https://example.com/guide",
+        "wire_json": "{\"version\":1,\"link_preview\":{\"url\":\"https://example.com/guide\",\"title\":\"Travel Guide\"}}"
+      },
+      {
+        "name": "reaction_set_emoji",
+        "parent_text": "Reaction",
+        "wire_json": "{\"version\":1,\"reaction\":{\"message_id\":\"b1111111-1111-4111-8111-111111111111\",\"target_sender_id\":\"11111111-1111-4111-8111-111111111111\",\"sequence\":1,\"emoji\":\"🎉\"}}"
+      },
+      {
+        "name": "reaction_clear_null_emoji",
+        "parent_text": "Reaction",
+        "wire_json": "{\"version\":1,\"reaction\":{\"message_id\":\"b1111111-1111-4111-8111-111111111111\",\"target_sender_id\":\"11111111-1111-4111-8111-111111111111\",\"sequence\":2,\"emoji\":null}}"
+      }
+    ],
+    "invalid_features": [
+      {
+        "name": "unsupported_version_7",
+        "parent_text": "Reaction",
+        "wire_json": "{\"version\":7,\"reaction\":{\"message_id\":\"b1111111-1111-4111-8111-111111111111\",\"target_sender_id\":\"11111111-1111-4111-8111-111111111111\",\"sequence\":1,\"emoji\":\"🎉\"}}"
+      },
+      {
+        "name": "reaction_sequence_zero",
+        "parent_text": "Reaction",
+        "wire_json": "{\"version\":1,\"reaction\":{\"message_id\":\"b1111111-1111-4111-8111-111111111111\",\"target_sender_id\":\"11111111-1111-4111-8111-111111111111\",\"sequence\":0,\"emoji\":\"🎉\"}}"
+      }
+    ]
+  },
+  "smart_link_classifier": {
+    "scope": "cross_platform_local_classifier",
+    "valid_urls": [
+      {
+        "url": "https://open.spotify.com/track/4cOdK2wGLETKBW3PvgPWqT",
+        "expected_bucket": "music",
+        "expected_service_label": "Spotify",
+        "expected_subtype": "Track"
+      },
+      {
+        "url": "https://youtube.com/shorts/abc123XYZ",
+        "expected_bucket": "video",
+        "expected_service_label": "YouTube",
+        "expected_subtype": "Short"
+      },
+      {
+        "url": "https://www.instagram.com/reel/Cx123456/",
+        "expected_bucket": "video",
+        "expected_service_label": "Instagram",
+        "expected_subtype": "Reel"
+      },
+      {
+        "url": "https://x.com/fallsoft/status/1234567890",
+        "expected_bucket": "social",
+        "expected_service_label": "X",
+        "expected_subtype": "@fallsoft"
+      },
+      {
+        "url": "https://www.reddit.com/r/languagelearning/comments/abc/title",
+        "expected_bucket": "social",
+        "expected_service_label": "Reddit",
+        "expected_subtype": "r/languagelearning"
+      },
+      {
+        "url": "https://maps.google.com/maps/place/Shibuya+Crossing",
+        "expected_bucket": "places",
+        "expected_service_label": "Google Maps",
+        "expected_subtype": "Shibuya Crossing"
+      },
+      {
+        "url": "https://www.yelp.com/biz/osteria-roma-san-francisco",
+        "expected_bucket": "places",
+        "expected_service_label": "Yelp",
+        "expected_subtype": "Osteria Roma San Francisco"
+      },
+      {
+        "url": "https://www.airbnb.com/rooms/12345678",
+        "expected_bucket": "places",
+        "expected_service_label": "Airbnb",
+        "expected_subtype": "Stay"
+      },
+      {
+        "url": "https://news.ycombinator.com/item?id=12345",
+        "expected_bucket": "articles",
+        "expected_service_label": "news.ycombinator.com",
+        "expected_subtype": null
+      }
+    ],
+    "rejected_urls": [
+      "http://example.com/insecure",
+      "javascript:alert(1)",
+      "file:///etc/passwd",
+      "https://user:pass@example.com/",
+      "https://127.0.0.1/",
+      "https://127.1/",
+      "https://0x7f000001/",
+      "https://2130706433/",
+      "https://169.254.169.254/latest/meta-data/",
+      "https://internal.local/secret"
+    ]
+  },
+  "friend_invitation_link": {
+    "scope": "cross_platform_invite_uri",
+    "valid_links": [
+      {
+        "url": "https://api.mambovipi.app/invite/maya_chen",
+        "expected_username": "maya_chen"
+      },
+      {
+        "url": "co.fallsoft.vipi://invite/Rafiki_26",
+        "expected_username": "rafiki_26"
+      }
+    ],
+    "rejected_links": [
+      "https://api.mambovipi.app/invite/admin",
+      "https://api.mambovipi.app/invite/vipi",
+      "https://api.mambovipi.app/invite/ab",
+      "https://api.mambovipi.app:8443/invite/maya_chen",
+      "https://api.mambovipi.app/invite/maya_chen?ref=evil",
+      "https://evil.example.com/invite/maya_chen"
+    ]
+  }
+}

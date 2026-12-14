@@ -17,6 +17,7 @@ public struct VipiHealthPacket: Equatable, Hashable, Sendable {
     public static let byteCount = 24
     public static let magic: UInt16 = 0x5648
     public static let version: UInt8 = 1
+    public static let validFlagsMask: UInt8 = 0x0F
 
     public struct Flags: OptionSet, Equatable, Hashable, Sendable {
         public let rawValue: UInt8
@@ -50,7 +51,7 @@ public struct VipiHealthPacket: Equatable, Hashable, Sendable {
         rttMs: UInt16,
         sentMonoMs: UInt32
     ) {
-        self.flags = flags
+        self.flags = Flags(rawValue: flags.rawValue & Self.validFlagsMask)
         self.seq = seq
         self.echoSeq = echoSeq
         self.rxAudioPkts500ms = rxAudioPkts500ms
@@ -68,7 +69,7 @@ public struct VipiHealthPacket: Equatable, Hashable, Sendable {
         var bytes = [UInt8](repeating: 0, count: Self.byteCount)
         writeUInt16BE(Self.magic, into: &bytes, at: 0)
         bytes[2] = Self.version
-        bytes[3] = flags.rawValue
+        bytes[3] = flags.rawValue & Self.validFlagsMask
         writeUInt32BE(seq, into: &bytes, at: 4)
         writeUInt32BE(echoSeq, into: &bytes, at: 8)
         writeUInt16BE(rxAudioPkts500ms, into: &bytes, at: 12)
@@ -86,7 +87,7 @@ public struct VipiHealthPacket: Equatable, Hashable, Sendable {
             bytes[2] == Self.version
         else { return nil }
         return VipiHealthPacket(
-            flags: Flags(rawValue: bytes[3]),
+            flags: Flags(rawValue: bytes[3] & Self.validFlagsMask),
             seq: readUInt32BE(bytes, at: 4),
             echoSeq: readUInt32BE(bytes, at: 8),
             rxAudioPkts500ms: readUInt16BE(bytes, at: 12),

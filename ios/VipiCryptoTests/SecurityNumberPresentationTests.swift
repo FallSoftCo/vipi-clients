@@ -32,15 +32,9 @@ import XCTest
     }
     func testEncryptionDetailsThemesAndLargeType() async throws {
         let transport = Transport(), userID = "security-presentation-" + UUID().uuidString
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let config = documents.appendingPathComponent("security-ui-run.txt")
-        let run =
-            FileManager.default.fileExists(atPath: config.path)
-            ? try String(contentsOf: config, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines) : "001"
-        guard run.range(of: "^[0-9]{3}$", options: .regularExpression) != nil else { throw OutputReceiptError.invalid }
-        let output = documents.appendingPathComponent("security-ui-" + run)
-        guard !FileManager.default.fileExists(atPath: output.path) else { throw OutputReceiptError.invalid }
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("security-ui-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: output) }
         let ownerID = transport.owner.uuidString.lowercased()
         addTeardownBlock { @MainActor in
             KeychainStore.delete(account: "profile-" + userID)
@@ -130,10 +124,10 @@ import XCTest
             registration_id: publication.registration_id, identity_key: publication.identity_key,
             signed: publication.signed, one_time: publication.one_time[0])
         let review = try core.keys.reviewReplacement(peer: api.peer, requestID: request, response: response)
-        let docs = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let folder = docs.appendingPathComponent("device-recovery-ui-" + UUID().uuidString)
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "device-recovery-ui-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
-        try Data(folder.lastPathComponent.utf8).write(to: docs.appendingPathComponent("device-recovery-ui-latest.txt"))
+        defer { try? FileManager.default.removeItem(at: folder) }
         let scene = try XCTUnwrap(UIApplication.shared.connectedScenes.compactMap { $0 as? UIWindowScene }.first)
         let previous = scene.windows.first { $0.isKeyWindow }, window = UIWindow(windowScene: scene)
         window.frame = scene.screen.bounds

@@ -8,6 +8,27 @@ import XCTest
 @testable import Vipi
 
 @MainActor final class ChatMotionTests: XCTestCase {
+    private func assertSwiftUIIntrinsicLayout<V: View>(
+        _ view: V,
+        proposalWidth: CGFloat = 390,
+        proposalHeight: CGFloat = .greatestFiniteMagnitude,
+        minWidth: CGFloat = 20,
+        minHeight: CGFloat = 20,
+        file: StaticString = #filePath,
+        line: UInt = #line
+    ) {
+        let host = UIHostingController(rootView: view)
+        let fitted = host.sizeThatFits(in: CGSize(width: proposalWidth, height: proposalHeight))
+        XCTAssertTrue(
+            fitted.width.isFinite && fitted.height.isFinite, "Non-finite SwiftUI layout size", file: file, line: line)
+        XCTAssertGreaterThanOrEqual(
+            fitted.width, minWidth, "Expected rendered width >= \(minWidth), got \(fitted.width)", file: file,
+            line: line)
+        XCTAssertGreaterThanOrEqual(
+            fitted.height, minHeight, "Expected rendered height >= \(minHeight), got \(fitted.height)", file: file,
+            line: line)
+    }
+
     func testMotionTokensAndComponentsRenderInHostingController() {
         let now = Date()
         let account = UUID()
@@ -17,60 +38,56 @@ import XCTest
             MessageReactions.Entry(actor: account, device: UUID(), event: UUID(), sequence: 1, emoji: "👍"),
             MessageReactions.Entry(actor: UUID(), device: UUID(), event: UUID(), sequence: 1, emoji: "❤️")
         ]
-        let host = UIHostingController(
-            rootView: VStack(spacing: 12) {
-                TimelineDayDivider(date: now)
-                TypingIndicatorBubble()
-                ScrollToLatestPill(unreadCount: 0, onTap: {})
-                ScrollToLatestPill(unreadCount: 3, onTap: {})
-                MessageDeliveryMark(state: "queued")
-                MessageDeliveryMark(state: "accepted")
-                MessageDeliveryMark(state: "delivered")
-                MessageDeliveryMark(state: "read")
-                MessageBubbleRow(
-                    outgoing: true,
-                    highlighted: false,
-                    isActionTarget: true,
-                    topOuterBadge: AnyView(
-                        AppliedReactionsBadge(
-                            targetID: targetID,
-                            account: account,
-                            entries: reactions,
-                            allowReaction: true,
-                            name: { _ in "Friend" },
-                            onOpenBar: {}
-                        )
+        let view = VStack(spacing: 12) {
+            TimelineDayDivider(date: now)
+            TypingIndicatorBubble()
+            ScrollToLatestPill(unreadCount: 0, onTap: {})
+            ScrollToLatestPill(unreadCount: 3, onTap: {})
+            MessageDeliveryMark(state: "queued")
+            MessageDeliveryMark(state: "accepted")
+            MessageDeliveryMark(state: "delivered")
+            MessageDeliveryMark(state: "read")
+            MessageBubbleRow(
+                outgoing: true,
+                highlighted: false,
+                isActionTarget: true,
+                topOuterBadge: AnyView(
+                    AppliedReactionsBadge(
+                        targetID: targetID,
+                        account: account,
+                        entries: reactions,
+                        allowReaction: true,
+                        name: { _ in "Friend" },
+                        onOpenBar: {}
                     )
-                ) {
-                    Text("Salama")
-                        .padding(10)
-                }
-                .vipiMessageInsertionTransition(active: true, outgoing: true)
-                ComposerTrailingAction(
-                    showsSend: false,
-                    canSend: false,
-                    voice: voice,
-                    micEnabled: true,
-                    prepareMic: {},
-                    onSend: {}
                 )
-                ComposerTrailingAction(
-                    showsSend: true,
-                    canSend: true,
-                    voice: voice,
-                    micEnabled: true,
-                    prepareMic: {},
-                    onSend: {}
-                )
-                .vipiAnimation(VipiMotion.gentle, value: true)
-                .vipiAnimation(VipiMotion.exitFast, value: true)
+            ) {
+                Text("Salama")
+                    .padding(10)
             }
-            .padding()
-            .vipiAnimation(VipiMotion.snappy, value: true)
-        )
-        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        host.view.layoutIfNeeded()
-        XCTAssertGreaterThan(host.view.bounds.height, 0)
+            .vipiMessageInsertionTransition(active: true, outgoing: true)
+            ComposerTrailingAction(
+                showsSend: false,
+                canSend: false,
+                voice: voice,
+                micEnabled: true,
+                prepareMic: {},
+                onSend: {}
+            )
+            ComposerTrailingAction(
+                showsSend: true,
+                canSend: true,
+                voice: voice,
+                micEnabled: true,
+                prepareMic: {},
+                onSend: {}
+            )
+            .vipiAnimation(VipiMotion.gentle, value: true)
+            .vipiAnimation(VipiMotion.exitFast, value: true)
+        }
+        .padding()
+        .vipiAnimation(VipiMotion.snappy, value: true)
+        assertSwiftUIIntrinsicLayout(view, minWidth: 100, minHeight: 180)
     }
 
     func testDayDividerIDsIdentifyTransitionsAcrossTimestamps() {
@@ -88,14 +105,10 @@ import XCTest
     }
 
     func testPhase2MediaVoiceAndImmersionMotionComponentsAndHaptics() {
-        VipiHaptics.prepareVoiceRecordStart()
-        VipiHaptics.voiceRecordStart()
-        VipiHaptics.prepareVoiceLockSnap()
-        VipiHaptics.voiceLockSnap()
-        VipiHaptics.prepareVoiceDiscard()
-        VipiHaptics.voiceDiscard()
-        VipiHaptics.immersionRevealHold()
-        VipiHaptics.scriptSwitchDoubleTap()
+        XCTAssertEqual(VipiHaptics.reactionPick, SensoryFeedback.selection)
+        XCTAssertEqual(VipiHaptics.voiceDiscardFeedback, SensoryFeedback.warning)
+        XCTAssertEqual(VipiHaptics.sendCommit, SensoryFeedback.impact(weight: .light, intensity: 0.7))
+        XCTAssertEqual(VipiHaptics.scrollToLatestTap, SensoryFeedback.impact(weight: .light, intensity: 0.6))
 
         let voice = InlineVoiceComposer()
         let manifest = AttachmentManifest(
@@ -132,33 +145,29 @@ import XCTest
             targetLanguage: "es"
         )
 
-        let host = UIHostingController(
-            rootView: VStack(spacing: 12) {
-                VoiceRecordingHalo(active: true)
-                VoiceLevelVisualizer(isRecording: true) { 0.42 }
-                InlineVoiceStatus(voice: voice)
-                InlineVoiceNote(manifest: manifest, available: true) {
-                    URL(fileURLWithPath: "/dev/null")
-                }
-                ConversationPhotoButton(available: true) { cgImage }
-                PhotoVisionLabelsToggleButton(
-                    labelsVisible: .constant(true),
-                    isAnalyzing: false,
-                    tagCount: 3
-                )
-                PhotoVisionOverlay(
-                    image: cgImage,
-                    viewport: PhotoViewportState(containerSize: CGSize(width: 390, height: 400)),
-                    model: visionModel,
-                    labelsVisible: true
-                )
-                FullScreenPhotoViewer(load: { cgImage })
+        let view = VStack(spacing: 12) {
+            VoiceRecordingHalo(active: true)
+            VoiceLevelVisualizer(isRecording: true) { 0.42 }
+            InlineVoiceStatus(voice: voice)
+            InlineVoiceNote(manifest: manifest, available: true) {
+                URL(fileURLWithPath: "/dev/null")
             }
-            .padding()
-        )
-        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        host.view.layoutIfNeeded()
-        XCTAssertGreaterThan(host.view.bounds.height, 0)
+            ConversationPhotoButton(available: true) { cgImage }
+            PhotoVisionLabelsToggleButton(
+                labelsVisible: .constant(true),
+                isAnalyzing: false,
+                tagCount: 3
+            )
+            PhotoVisionOverlay(
+                image: cgImage,
+                viewport: PhotoViewportState(containerSize: CGSize(width: 390, height: 400)),
+                model: visionModel,
+                labelsVisible: true
+            )
+            FullScreenPhotoViewer(load: { cgImage })
+        }
+        .padding()
+        assertSwiftUIIntrinsicLayout(view, proposalHeight: 844, minWidth: 100, minHeight: 150)
     }
 
     func testChatReadingStatePressTrackingAndRevealEligibility() {
@@ -209,10 +218,6 @@ import XCTest
     }
 
     func testPhase3NavigationInboxOnboardingAndChromeMotion() {
-        VipiHaptics.prepareSelection()
-        VipiHaptics.selectionChanged()
-        VipiHaptics.prepareValidationError()
-        VipiHaptics.validationFailed()
         XCTAssertEqual(VipiHaptics.selection, SensoryFeedback.selection)
         XCTAssertEqual(VipiHaptics.validationError, SensoryFeedback.error)
 
@@ -224,58 +229,54 @@ import XCTest
         let account = UUID()
         let friend = ChatProfile(id: UUID(), username: "amina_sw", display_name: "Amina")
 
-        let host = UIHostingController(
-            rootView: VStack(spacing: 12) {
-                ForegroundMessageBanner(title: "Amina", message: "Habari yako?", onTap: {})
-                    .vipiBannerAnimation(isPresented: true, value: true)
-                InboxUnreadBadge(count: 4, accessibilityLabelText: "4 unread messages")
-                    .vipiBadgePopTransition()
-                    .vipiBadgePopAnimation(visible: true, value: 4)
-                ConversationStreakLabel(count: 7, scope: .direct)
-                PrimaryButton(title: "Continue") {}
-                Button("Create group") {}
-                    .buttonStyle(VipiProminentButtonStyle())
-                ImmersionModeChoices(mode: .incremental, onSelect: { _ in })
-                Text("Page step")
-                    .vipiStepSlideTransition(direction: .forward)
-                Text("Validation error")
-                    .vipiValidationErrorTransition()
-                    .vipiValidationErrorAnimation(hasError: true, value: true)
-                    .vipiValidationErrorFeedback(trigger: "error") { $0 != nil }
-                List {
-                    GroupPeoplePicker(
-                        people: [friend],
-                        account: account,
-                        selected: .constant([friend.id]),
-                        notice: .constant(nil)
-                    )
-                }
-                .frame(height: 120)
+        let chromeView = VStack(spacing: 12) {
+            ForegroundMessageBanner(title: "Amina", message: "Habari yako?", onTap: {})
+                .vipiBannerAnimation(isPresented: true, value: true)
+            InboxUnreadBadge(count: 4, accessibilityLabelText: "4 unread messages")
+                .vipiBadgePopTransition()
+                .vipiBadgePopAnimation(visible: true, value: 4)
+            ConversationStreakLabel(count: 7, scope: .direct)
+            PrimaryButton(title: "Continue") {}
+            Button("Create group") {}
+                .buttonStyle(VipiProminentButtonStyle())
+            ImmersionModeChoices(mode: .incremental, onSelect: { _ in })
+            Text("Page step")
+                .vipiStepSlideTransition(direction: .forward)
+            Text("Validation error")
+                .vipiValidationErrorTransition()
+                .vipiValidationErrorAnimation(hasError: true, value: true)
+                .vipiValidationErrorFeedback(trigger: "error") { $0 != nil }
+            List {
+                GroupPeoplePicker(
+                    people: [friend],
+                    account: account,
+                    selected: .constant([friend.id]),
+                    notice: .constant(nil)
+                )
             }
-            .vipiInboxReorderAnimation(ids: [friend.id])
-            .vipiRootCrossfade(value: RootScreenKind.authenticated)
-            .padding()
-        )
-        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        host.view.layoutIfNeeded()
-        XCTAssertGreaterThan(host.view.bounds.height, 0)
+            .frame(height: 120)
+        }
+        .vipiInboxReorderAnimation(ids: [friend.id])
+        .vipiRootCrossfade(value: RootScreenKind.authenticated)
+        .padding()
+        assertSwiftUIIntrinsicLayout(chromeView, minWidth: 200, minHeight: 300)
 
-        let onboardingHost = UIHostingController(
-            rootView: OnboardingView()
+        assertSwiftUIIntrinsicLayout(
+            OnboardingView()
                 .environment(appState)
-                .environment(authentication)
+                .environment(authentication),
+            proposalHeight: 844,
+            minWidth: 200,
+            minHeight: 200
         )
-        onboardingHost.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        onboardingHost.view.layoutIfNeeded()
-        XCTAssertGreaterThan(onboardingHost.view.bounds.height, 0)
 
-        let accountHost = UIHostingController(
-            rootView: OnboardingAccountSheet()
-                .environment(authentication)
+        assertSwiftUIIntrinsicLayout(
+            OnboardingAccountSheet()
+                .environment(authentication),
+            proposalHeight: 844,
+            minWidth: 200,
+            minHeight: 150
         )
-        accountHost.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        accountHost.view.layoutIfNeeded()
-        XCTAssertGreaterThan(accountHost.view.bounds.height, 0)
     }
 
     func testChatReadingStateCornerArmingTrackingAndHintRetirement() throws {
@@ -352,49 +353,45 @@ import XCTest
                 GroupLanguagePillItem(code: "en", name: "English", count: 1),
                 GroupLanguagePillItem(code: "es", name: "Spanish", count: 1)
             ])
-        let host = UIHostingController(
-            rootView: VStack(spacing: 12) {
-                ConversationStreakLabel(
-                    count: 14, scope: .direct, headerName: "Alex",
-                    headerSubtitle: "EN ⇄ ES · Learning English",
-                    compactHeaderSubtitle: "EN ⇄ ES",
-                    onIdentityTap: {})
-                ConversationStreakLabel(
-                    count: 0, scope: .group, headerName: "Book club",
-                    headerSubtitle: "3 people · 2 languages",
-                    compactHeaderSubtitle: "2 languages",
-                    onIdentityTap: {})
-                MessageBubbleRow(
-                    outgoing: false,
-                    isCornerArming: false,
-                    showRestingCornerHint: true
-                ) {
-                    Text("Hola").padding(10)
-                }
-                MessageBubbleRow(
-                    outgoing: true,
-                    isCornerArming: true,
-                    showRestingCornerHint: false
-                ) {
-                    Text("Hello").padding(10)
-                }
-                GroupLanguagesPillStrip(summary: summary)
-                PrivacyPromiseView(vault: nil)
-                LanguageBridgeSheet(
-                    peerName: "Alex",
-                    myKnown: "en",
-                    myPractice: "fr",
-                    myMode: .fullMessages,
-                    peerContext: peerContext,
-                    globalSharingEnabled: true,
-                    chatSharingEnabled: .constant(true),
-                    onMatchLanguage: { _ in })
+        let view = VStack(spacing: 12) {
+            ConversationStreakLabel(
+                count: 14, scope: .direct, headerName: "Alex",
+                headerSubtitle: "EN ⇄ ES · Learning English",
+                compactHeaderSubtitle: "EN ⇄ ES",
+                onIdentityTap: {})
+            ConversationStreakLabel(
+                count: 0, scope: .group, headerName: "Book club",
+                headerSubtitle: "3 people · 2 languages",
+                compactHeaderSubtitle: "2 languages",
+                onIdentityTap: {})
+            MessageBubbleRow(
+                outgoing: false,
+                isCornerArming: false,
+                showRestingCornerHint: true
+            ) {
+                Text("Hola").padding(10)
             }
-            .padding()
-        )
-        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        host.view.layoutIfNeeded()
-        XCTAssertGreaterThan(host.view.bounds.height, 0)
+            MessageBubbleRow(
+                outgoing: true,
+                isCornerArming: true,
+                showRestingCornerHint: false
+            ) {
+                Text("Hello").padding(10)
+            }
+            GroupLanguagesPillStrip(summary: summary)
+            PrivacyPromiseView(vault: nil)
+            LanguageBridgeSheet(
+                peerName: "Alex",
+                myKnown: "en",
+                myPractice: "fr",
+                myMode: .fullMessages,
+                peerContext: peerContext,
+                globalSharingEnabled: true,
+                chatSharingEnabled: .constant(true),
+                onMatchLanguage: { _ in })
+        }
+        .padding()
+        assertSwiftUIIntrinsicLayout(view, proposalHeight: 844, minWidth: 200, minHeight: 200)
     }
 
     func testLiveComposerLensHostingControllerRender() async throws {
@@ -443,7 +440,8 @@ import XCTest
         }
 
         host.view.layoutIfNeeded()
-        XCTAssertGreaterThan(host.view.bounds.height, 0)
+        let initialSize = host.sizeThatFits(in: CGSize(width: 390, height: CGFloat.greatestFiniteMagnitude))
+        XCTAssertGreaterThanOrEqual(initialSize.height, 36)
 
         let renderDeadline = ContinuousClock.now.advanced(by: .seconds(3))
         while !controller.lensVisible && ContinuousClock.now < renderDeadline {
@@ -454,8 +452,16 @@ import XCTest
             controller.lensVisible,
             "pairReady=\(controller.pairReady) phase=\(controller.phase) eligible=\(controller.isEligible) preview=\(String(describing: controller.preview?.displayText))"
         )
+        XCTAssertTrue(controller.isEligible)
         XCTAssertEqual(controller.preview?.displayText, "Hola amigo")
-        XCTAssertGreaterThan(host.view.bounds.height, 0)
+        let expandedSize = host.sizeThatFits(in: CGSize(width: 390, height: CGFloat.greatestFiniteMagnitude))
+        XCTAssertGreaterThanOrEqual(expandedSize.width, 200)
+        XCTAssertGreaterThanOrEqual(expandedSize.height, 80)
+        XCTAssertLessThan(expandedSize.height, 400)
+
+        controller.handleTextChange("")
+        XCTAssertFalse(controller.lensVisible)
+        XCTAssertNil(controller.preview)
     }
 
     func testLiveComposerLensBidirectionalShallowReadOnlyRevealAndSendSeed() async throws {
@@ -832,16 +838,15 @@ import XCTest
 
         let preview = ChatFeatures.Preview(url: "https://example.com/coffee", title: "Morning Coffee Recipe")
         let reading = ChatReadingState()
-        let host = UIHostingController(
-            rootView: VStack(spacing: 12) {
+        assertSwiftUIIntrinsicLayout(
+            VStack(spacing: 12) {
                 TimelineDayDivider(date: now, targetLanguage: "es", showingMeaning: false)
                 TimelineDayDivider(date: now, targetLanguage: "es", showingMeaning: true)
                 ImmersedLinkCard(preview: preview, messageID: "link-1", immersion: reopened, reading: reading)
-            }.padding()
+            }.padding(),
+            minWidth: 160,
+            minHeight: 80
         )
-        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 400)
-        host.view.layoutIfNeeded()
-        XCTAssertGreaterThan(host.view.bounds.height, 0)
 
         try reopened.forget(messageIDs: ["link-1"])
         XCTAssertNil(reopened.cachedLinkTitle(messageID: "link-1", title: "Morning Coffee Recipe"))

@@ -75,6 +75,13 @@ internal data class ActiveVoiceCallState(
     val endReason: CallEndReason? = null,
 )
 
+internal interface CallSessionHandle {
+    val sessionAccountId: UUID?
+    val isSessionClosed: Boolean
+
+    fun createCallSignalingBridge(): CallSignalingBridge
+}
+
 internal interface CallSignalingBridge {
     val accountId: UUID?
     val vault: VaultStore?
@@ -82,6 +89,9 @@ internal interface CallSignalingBridge {
     val peersNeedingRecovery: Set<UUID>
     val isUsable: Boolean
         get() = true
+
+    val sessionHandle: CallSessionHandle?
+        get() = null
 
     fun peerDisplayName(peer: UUID): String
 
@@ -107,6 +117,9 @@ internal class ChatSessionCallBridge(private val session: ChatSession) : CallSig
 
     override val isUsable: Boolean
         get() = !session.isSessionClosed && session.ready
+
+    override val sessionHandle: CallSessionHandle
+        get() = session
 
     fun wraps(candidate: ChatSession): Boolean = session === candidate
 

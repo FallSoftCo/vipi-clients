@@ -5,12 +5,13 @@ import XCTest
 
 final class SwahiliSpeechTests: XCTestCase {
     @MainActor func testLocalSwahiliAndEnglishJoinIntoOnePCMFile() async throws {
-        let root = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let output = root.appendingPathComponent("swahili-speech-001.json")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: output.path))
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("swahili-speech-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: root) }
+        let output = root.appendingPathComponent("swahili-speech.json")
         let begin = ContinuousClock.now
         let pair = try LocalSpeechPair(
-            source: "en", target: "sw", root: root.appendingPathComponent("swahili-speech-001"))
+            source: "en", target: "sw", root: root.appendingPathComponent("pair"))
         try await pair.prepare(warmups: ["en": "Hello", "sw": "Habari"])
         let prepared = begin.duration(to: .now).components
         let renderStart = ContinuousClock.now
@@ -25,8 +26,9 @@ final class SwahiliSpeechTests: XCTestCase {
         let voice = try await LocalVoice(language: "sw")
         let swahili = try await voice.render(
             "Habari! Ninakunywa maji sasa. Tutakutana kesho.",
-            to: root.appendingPathComponent("swahili-speech-001.caf"))
+            to: root.appendingPathComponent("swahili-speech.caf"))
         XCTAssertGreaterThan(swahili.milliseconds, 500)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: swahili.file.path))
         try JSONSerialization.data(
             withJSONObject: [
                 "schema": "vipi-swahili-speech-1", "voice": voice.identifier,
@@ -38,5 +40,6 @@ final class SwahiliSpeechTests: XCTestCase {
             ], options: [.prettyPrinted, .sortedKeys]
         )
         .write(to: output, options: .withoutOverwriting)
+        XCTAssertTrue(FileManager.default.fileExists(atPath: output.path))
     }
 }

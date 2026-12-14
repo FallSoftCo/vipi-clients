@@ -94,11 +94,11 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
     var active: Bool { pending != nil || loadFailed }
     private let store: any DeletionStore
     private let service: any DeletionTransport
-    private let erase: (DeletionRecord) throws -> Void
+    private let erase: (DeletionRecord) async throws -> Void
     private let signOut: (String) throws -> Void
     init(
         store: any DeletionStore, service: any DeletionTransport,
-        erase: @escaping (DeletionRecord) throws -> Void, signOut: @escaping (String) throws -> Void
+        erase: @escaping (DeletionRecord) async throws -> Void, signOut: @escaping (String) throws -> Void
     ) {
         self.store = store
         self.service = service
@@ -117,7 +117,13 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
             try authentication.eraseLocalSession(for: userID)
         }
     }
-    static func eraseLocal(_ record: DeletionRecord) throws {
+    static func eraseLocal(_ record: DeletionRecord) async throws {
+        try await eraseLocal(record, reminderCenter: SystemLocalReminderNotificationCenter())
+    }
+    static func eraseLocal(
+        _ record: DeletionRecord,
+        reminderCenter: any LocalReminderNotificationCenter
+    ) async throws {
         // The chat coordinator must be closed before entering this operation.
         try KeychainStore.deleteChecked(account: "messages-" + record.account.uuidString.lowercased())
         if try NotificationAccess.grant()?.account == record.account { try NotificationAccess.revoke() }
@@ -136,13 +142,11 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         // as the vault. Public downloaded voices and language packs are separate.
         try MessageSpeechCache.erase()
         try KeychainStore.deleteChecked(account: "profile-" + record.userID)
-        Task {
-            await VoiceTranscriptCoordinator.shared.reset()
-            await ChatMediaDrawerThumbnailCache.shared.reset()
-            await LocalPhotoVision.shared.reset()
-            await MessageReminderScheduler.cancelAll(forAccount: record.account)
-            await CallMeSnoozeScheduler.cancelAll(forAccount: record.account)
-        }
+        await VoiceTranscriptCoordinator.shared.reset()
+        await ChatMediaDrawerThumbnailCache.shared.reset()
+        await LocalPhotoVision.shared.reset()
+        await MessageReminderScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
+        await CallMeSnoozeScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
     }
     func begin(account: UUID, userID: String, closeChat: () throws -> Void) throws {
         guard !active, !busy else { throw ServiceFailure(status: 0, code: "deletion_in_progress") }
@@ -168,10 +172,10 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         try store.save(next)
         pending = next
     }
-    private func eraseIfConfirmed() throws {
+    private func eraseIfConfirmed() async throws {
         guard var record = pending, record.phase != .prepared else { return }
         if !record.localErased {
-            try erase(record)
+            try await erase(record)
             try signOut(record.userID)
             record.localErased = true
             try store.save(record)
@@ -187,7 +191,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         needsSignIn = false
         defer { busy = false }
         do {
-            try eraseIfConfirmed()
+            try await eraseIfConfirmed()
             let record = pending!
             if record.phase == .completed { return }
             do { try accept(await service.status(record), for: record) } catch let error as ServiceFailure
@@ -196,7 +200,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
             {
                 try accept(await service.submit(record), for: record)
             }
-            try eraseIfConfirmed()
+            try await eraseIfConfirmed()
         } catch is CancellationError {
             notice = String(localized: "The request was interrupted. Check its status to continue.")
         } catch let error as ServiceFailure

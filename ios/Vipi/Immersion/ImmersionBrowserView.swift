@@ -412,7 +412,7 @@ struct ImmersionBrowserView: View {
     }
 }
 
-private struct ImmersionWKWebView: UIViewRepresentable {
+struct ImmersionWKWebView: UIViewRepresentable {
     let initialURL: URL
     let model: ImmersionBrowserModel
     let proxy: ImmersionWebViewProxy
@@ -422,7 +422,13 @@ private struct ImmersionWKWebView: UIViewRepresentable {
         Coordinator(model: model, proxy: proxy, openExternal: openExternal)
     }
 
-    func makeUIView(context: Context) -> WKWebView {
+    static func makeConfiguredWebView(
+        initialURL: URL,
+        model: ImmersionBrowserModel,
+        proxy: ImmersionWebViewProxy,
+        coordinator: Coordinator,
+        loadInitialURL: Bool = true
+    ) -> WKWebView {
         let controller = WKUserContentController()
         let domScript = ImmersionBrowserModel.loadDomScript()
         if !domScript.isEmpty {
@@ -434,7 +440,7 @@ private struct ImmersionWKWebView: UIViewRepresentable {
             controller.addUserScript(script)
         }
         controller.add(
-            WeakImmersionMessageHandler(context.coordinator),
+            WeakImmersionMessageHandler(coordinator),
             contentWorld: .defaultClient,
             name: "vipiImmersion")
 
@@ -444,13 +450,24 @@ private struct ImmersionWKWebView: UIViewRepresentable {
         configuration.defaultWebpagePreferences.allowsContentJavaScript = true
 
         let webView = WKWebView(frame: .zero, configuration: configuration)
-        webView.navigationDelegate = context.coordinator
-        webView.uiDelegate = context.coordinator
+        webView.navigationDelegate = coordinator
+        webView.uiDelegate = coordinator
         webView.allowsBackForwardNavigationGestures = true
         proxy.webView = webView
-        context.coordinator.observeWebView(webView)
-        webView.load(URLRequest(url: initialURL))
+        coordinator.observeWebView(webView)
+        if loadInitialURL {
+            webView.load(URLRequest(url: initialURL))
+        }
         return webView
+    }
+
+    func makeUIView(context: Context) -> WKWebView {
+        Self.makeConfiguredWebView(
+            initialURL: initialURL,
+            model: model,
+            proxy: proxy,
+            coordinator: context.coordinator
+        )
     }
 
     func updateUIView(_ uiView: WKWebView, context: Context) {
@@ -521,13 +538,10 @@ private struct ImmersionWKWebView: UIViewRepresentable {
             webView.uiDelegate = nil
         }
 
-        func userContentController(
-            _ userContentController: WKUserContentController,
-            didReceive message: WKScriptMessage
-        ) {
-            guard message.frameInfo.isMainFrame,
-                message.name == "vipiImmersion",
-                let raw = message.body as? String,
+        func handleScriptMessage(name: String, body: Any, isMainFrame: Bool) {
+            guard isMainFrame,
+                name == "vipiImmersion",
+                let raw = body as? String,
                 let decoded = ImmersionBrowserBridgeCodec.decodeInbound(raw)
             else { return }
             model.handleInbound(decoded) { [weak proxy] outboundJson in
@@ -535,22 +549,45 @@ private struct ImmersionWKWebView: UIViewRepresentable {
             }
         }
 
-        func webView(
-            _ webView: WKWebView,
-            decidePolicyFor navigationAction: WKNavigationAction
-        ) async -> WKNavigationActionPolicy {
-            guard let url = navigationAction.request.url else { return .cancel }
+        func userContentController(
+            _ userContentController: WKUserContentController,
+            didReceive message: WKScriptMessage
+        ) {
+            handleScriptMessage(
+                name: message.name,
+                body: message.body,
+                isMainFrame: message.frameInfo.isMainFrame
+            )
+        }
+
+        func evaluateNavigationPolicy(
+            url: URL?,
+            navigationType: WKNavigationType,
+            targetIsMainFrame: Bool?
+        ) -> WKNavigationActionPolicy {
+            guard let url else { return .cancel }
             if url.absoluteString == "about:blank" { return .allow }
             if ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(url.absoluteString) {
                 return .allow
             }
-            if navigationAction.navigationType == .linkActivated,
-                navigationAction.targetFrame?.isMainFrame ?? true,
+            if navigationType == .linkActivated,
+                targetIsMainFrame ?? true,
                 ["mailto", "tel"].contains(url.scheme?.lowercased() ?? "")
             {
                 openExternal(url)
             }
             return .cancel
+        }
+
+        func webView(
+            _ webView: WKWebView,
+            decidePolicyFor navigationAction: WKNavigationAction
+        ) async -> WKNavigationActionPolicy {
+            evaluateNavigationPolicy(
+                url: navigationAction.request.url,
+                navigationType: navigationAction.navigationType,
+                targetIsMainFrame: navigationAction.targetFrame?.isMainFrame
+            )
         }
 
         func webView(_ webView: WKWebView, didStartProvisionalNavigation navigation: WKNavigation!) {
@@ -583,21 +620,37 @@ private struct ImmersionWKWebView: UIViewRepresentable {
             }
         }
 
+        func handleCreateWebView(
+            in webView: WKWebView,
+            url: URL?,
+            navigationType: WKNavigationType,
+            sourceIsMainFrame: Bool,
+            targetFrameIsNil: Bool
+        ) -> WKWebView? {
+            if targetFrameIsNil,
+                navigationType == .linkActivated,
+                sourceIsMainFrame,
+                let url,
+                ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(url.absoluteString)
+            {
+                webView.load(URLRequest(url: url))
+            }
+            return nil
+        }
+
         func webView(
             _ webView: WKWebView,
             createWebViewWith configuration: WKWebViewConfiguration,
             for navigationAction: WKNavigationAction,
             windowFeatures: WKWindowFeatures
         ) -> WKWebView? {
-            if navigationAction.targetFrame == nil,
-                navigationAction.navigationType == .linkActivated,
-                navigationAction.sourceFrame.isMainFrame,
-                let url = navigationAction.request.url,
-                ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(url.absoluteString)
-            {
-                webView.load(URLRequest(url: url))
-            }
-            return nil
+            handleCreateWebView(
+                in: webView,
+                url: navigationAction.request.url,
+                navigationType: navigationAction.navigationType,
+                sourceIsMainFrame: navigationAction.sourceFrame.isMainFrame,
+                targetFrameIsNil: navigationAction.targetFrame == nil
+            )
         }
     }
 }

@@ -21,11 +21,22 @@ enum SenderLinkPreview {
         func started() { requests += 1 }
     }
     #endif
+    typealias AddressResolver = @Sendable (_ host: String) async throws -> String
+    typealias RawFetcher = @Sendable (_ url: URL, _ address: String, _ request: Data, _ limit: Int) async throws -> Data
+
     static func load(_ url: URL) async throws -> ChatFeatures.Preview {
+        try await load(url, resolveAddress: nil, rawFetch: nil)
+    }
+
+    static func load(
+        _ url: URL,
+        resolveAddress: AddressResolver?,
+        rawFetch: RawFetcher?
+    ) async throws -> ChatFeatures.Preview {
         #if DEBUG
         await Qualification.shared.started()
         #endif
-        let result = try await fetch(url, image: false)
+        let result = try await fetch(url, image: false, resolveAddress: resolveAddress, rawFetch: rawFetch)
         guard result.headers["content-type"]?.lowercased().hasPrefix("text/html") == true,
             let html = String(data: result.body, encoding: .utf8)
         else { throw Failure.unavailable }
@@ -38,7 +49,7 @@ enum SenderLinkPreview {
             url: url.absoluteString, title: ChatFeatures.excerpt(plain.isEmpty ? (url.host ?? "") : plain))
         if let raw = meta("og:image", html), let image = URL(string: raw, relativeTo: result.url)?.absoluteURL,
             image.host?.lowercased() == result.url.host?.lowercased(),
-            let response = try? await fetch(image, image: true),
+            let response = try? await fetch(image, image: true, resolveAddress: resolveAddress, rawFetch: rawFetch),
             response.headers["content-type"]?.hasPrefix("image/") == true
         {
             preview.thumbnail_jpeg = thumbnail(response.body)
@@ -119,14 +130,16 @@ enum SenderLinkPreview {
             return result
         }.value
     }
-    private static func fetch(_ first: URL, image: Bool) async throws -> Response {
+    private static func fetch(
+        _ first: URL, image: Bool, resolveAddress: AddressResolver?, rawFetch: RawFetcher?
+    ) async throws -> Response {
         var url = first
         for _ in 0..<3 {
             try Task.checkCancellation()
             guard ChatFeatures.Preview.publicURL(url), let host = url.host,
                 let parts = URLComponents(url: url, resolvingAgainstBaseURL: true)
             else { throw Failure.unavailable }
-            let address = try await publicAddress(host)
+            let address = try await (resolveAddress ?? publicAddress)(host)
             try Task.checkCancellation()
             let path =
                 (parts.percentEncodedPath.isEmpty ? "/" : parts.percentEncodedPath)
@@ -135,8 +148,15 @@ enum SenderLinkPreview {
                 "GET " + path + " HTTP/1.0\r\nHost: " + host
                 + "\r\nConnection: close\r\nAccept-Encoding: identity\r\nAccept: " + (image ? "image/*" : "text/html")
                 + "\r\n\r\n"
-            let client = PinnedRead(address: address, host: host)
-            let raw = try await client.read(Data(request.utf8), limit: image ? 256 * 1024 : 128 * 1024)
+            let limit = image ? 256 * 1024 : 128 * 1024
+            let raw: Data
+            if let rawFetch {
+                raw = try await rawFetch(url, address, Data(request.utf8), limit)
+                guard raw.count <= limit else { throw Failure.unavailable }
+            } else {
+                let client = PinnedRead(address: address, host: host)
+                raw = try await client.read(Data(request.utf8), limit: limit)
+            }
             guard let divider = raw.range(of: Data("\r\n\r\n".utf8)), divider.lowerBound < 16_384,
                 let header = String(data: raw[..<divider.lowerBound], encoding: .isoLatin1)
             else { throw Failure.unavailable }

@@ -9,6 +9,7 @@ import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
@@ -284,6 +285,14 @@ internal class AccountDeletion(
         fun eraseLocal(context: Context, record: DeletionRecord) {
             ChatMediaDrawerStore.bumpGlobalPurgeEpoch()
             Wave6BChatHooks.onAccountEraseLocal(context)
+            VoiceCaptionOptInPrefs.clearForAccountErase(context)
+            context
+                .getSharedPreferences("preferences", Context.MODE_PRIVATE)
+                .edit()
+                .remove("photo_vision_labels_enabled")
+                .remove("pendingNotificationPreviews")
+                .remove("invitationUsername")
+                .apply()
             MessageReminderWorker.cancelAll(context)
             PushDelivery.clearPosted(context)
             PrivateSpeechCache.erase(context)

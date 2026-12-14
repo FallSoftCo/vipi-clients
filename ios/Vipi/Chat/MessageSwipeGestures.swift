@@ -7,7 +7,7 @@ struct MessagePan: UIGestureRecognizerRepresentable {
     let changed: (CGFloat, CGFloat) -> Void
     let finish: (Bool, Bool) -> Void
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Delegate { Delegate(outgoing: outgoing, rtl: rtl) }
-    final class Pan: UIPanGestureRecognizer {
+    class Pan: UIPanGestureRecognizer {
         var startedAt: TimeInterval = 0
         var startWindowX: CGFloat = .greatestFiniteMagnitude
         var windowWidth: CGFloat = 0

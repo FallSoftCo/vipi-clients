@@ -160,7 +160,7 @@ struct ConversationArtifactSwipeGesture: UIGestureRecognizerRepresentable {
         Delegate(enabled: enabled, currentPageIndex: currentPageIndex, rtl: rtl)
     }
 
-    final class Pan: UIPanGestureRecognizer {
+    class Pan: UIPanGestureRecognizer {
         var startWindowX: CGFloat = .greatestFiniteMagnitude
         var windowWidth: CGFloat = 0
         var startedInsideHorizontalScrollView = false
@@ -191,7 +191,7 @@ struct ConversationArtifactSwipeGesture: UIGestureRecognizerRepresentable {
             )
         }
 
-        private static func hasHorizontallyScrollableAncestor(_ view: UIView, stoppingAt root: UIView) -> Bool {
+        static func hasHorizontallyScrollableAncestor(_ view: UIView, stoppingAt root: UIView) -> Bool {
             var current: UIView? = view
             while let node = current, node !== root {
                 if let scrollView = node as? UIScrollView,
@@ -240,11 +240,28 @@ struct ConversationArtifactSwipeGesture: UIGestureRecognizerRepresentable {
             _ gestureRecognizer: UIGestureRecognizer,
             shouldBeRequiredToFailBy otherGestureRecognizer: UIGestureRecognizer
         ) -> Bool {
-            guard enabled, currentPageIndex > 0 else { return false }
-            if otherGestureRecognizer is UIScreenEdgePanGestureRecognizer { return true }
-            let className = NSStringFromClass(type(of: otherGestureRecognizer))
-            return className.contains("ScreenEdge") || className.contains("EdgePan")
-                || className.contains("Navigation")
+            guard enabled, let pan = gestureRecognizer as? Pan else { return false }
+            if currentPageIndex > 0 {
+                if otherGestureRecognizer is UIScreenEdgePanGestureRecognizer { return true }
+                let className = NSStringFromClass(type(of: otherGestureRecognizer))
+                if className.contains("ScreenEdge") || className.contains("EdgePan")
+                    || className.contains("Navigation")
+                {
+                    return true
+                }
+            }
+            // Yield vertical ScrollViews (timeline, plans, media) to horizontal paging once our
+            // strict horizontal-dominance check succeeds, while never blocking horizontal chip strips
+            // or the NavigationStack left back-edge.
+            if !pan.startedInsideHorizontalScrollView,
+                !(currentPageIndex <= 0 && pan.isInLeadingBackEdge(rtl: rtl)),
+                let scrollView = otherGestureRecognizer.view as? UIScrollView,
+                otherGestureRecognizer === scrollView.panGestureRecognizer,
+                scrollView.contentSize.width <= scrollView.bounds.width + 2
+            {
+                return true
+            }
+            return false
         }
     }
 

@@ -14,12 +14,14 @@ import co.fallsoft.vipi.chat.PaymentDeepLinkBuilder
 import co.fallsoft.vipi.chat.PaymentHandleValidator
 import co.fallsoft.vipi.chat.PaymentRail
 import co.fallsoft.vipi.chat.PaymentRailKind
+import co.fallsoft.vipi.chat.PaymentRequestPayload
 import co.fallsoft.vipi.chat.PeerPaymentProfile
 import co.fallsoft.vipi.chat.TabSplitCollabCodec
 import co.fallsoft.vipi.chat.TripStopCategory
 import co.fallsoft.vipi.chat.TripStopDraft
 import co.fallsoft.vipi.chat.VipiCollabCore
 import co.fallsoft.vipi.immersion.ImmersionBrowserUrlPolicy
+import co.fallsoft.vipi.media.CallHealthPacket
 import co.fallsoft.vipi.media.CallSignalPayload
 import co.fallsoft.vipi.media.CallSignalType
 import co.fallsoft.vipi.media.SdpAudioPolicy
@@ -317,10 +319,12 @@ class AuditHardeningCoreTest {
                     actorState = forgedActorStates,
                 )
             val sanitized =
-                VipiCollabCore.sanitizeIncomingForSender(
-                    incoming = adversarial,
-                    authenticatedSenderId = mallory,
-                    existing = null,
+                requireNotNull(
+                    VipiCollabCore.sanitizeIncomingForSender(
+                        incoming = adversarial,
+                        authenticatedSenderId = mallory,
+                        existing = null,
+                    )
                 )
             assertEquals(
                 "op=$op must strip forged actor_state",
@@ -331,9 +335,10 @@ class AuditHardeningCoreTest {
     }
 
     @Test
-    fun collabCoreProtectsTabSplitCreditorFieldsFromDebtorTampering() {
+    fun collabCoreRejectsSpoofedInitialTabSplitAndProtectsAllSevenFieldsAndShareReceiptItems() {
         val creditor = "aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa"
         val debtor = "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"
+        val groupId = "cccccccc-cccc-cccc-cccc-cccccccccccc"
         val baseSplit =
             TabSplitCollabCodec.createSplitObject(
                 splitId = "split-1",
@@ -342,12 +347,62 @@ class AuditHardeningCoreTest {
                 totalMinor = 10_000L,
                 creditorId = creditor,
                 sharesMinor = mapOf(creditor to 5_000L, debtor to 5_000L),
-                groupId = null,
+                groupId = groupId,
                 nowMs = 10_000L,
             )
+        val baseWithReceiptAndMeta =
+            baseSplit.copy(
+                fields =
+                    baseSplit.fields +
+                        mapOf(
+                            "mode" to
+                                CollabLwwRegister(CollabJsonValue.Str("itemized"), baseSplit.hlc),
+                            "creditor_rails" to
+                                CollabLwwRegister(CollabJsonValue.Str("venmo"), baseSplit.hlc),
+                        ),
+                items =
+                    baseSplit.items +
+                        mapOf(
+                            "receipt:r1" to
+                                CollabItem(
+                                    rank = "b0",
+                                    deleted = false,
+                                    hlc = baseSplit.hlc,
+                                    data = mapOf("label" to CollabJsonValue.Str("Ramen")),
+                                )
+                        ),
+            )
 
-        // Debtor tries to hijack creditor_id, lower total_minor, mutate share items, and rename
-        // title
+        // Spoofed initial CREATE / SNAPSHOT (existing == null) with mismatched or missing
+        // creditor_id MUST return null (iOS parity).
+        for (op in listOf(CollabOp.CREATE, CollabOp.SNAPSHOT)) {
+            assertNull(
+                "op=$op with spoofed creditor must be rejected",
+                VipiCollabCore.sanitizeIncomingForSender(
+                    incoming = baseSplit.copy(op = op),
+                    authenticatedSenderId = debtor,
+                    existing = null,
+                ),
+            )
+            assertNull(
+                "op=$op missing creditor_id must be rejected",
+                VipiCollabCore.sanitizeIncomingForSender(
+                    incoming = baseSplit.copy(op = op, fields = baseSplit.fields - "creditor_id"),
+                    authenticatedSenderId = creditor,
+                    existing = null,
+                ),
+            )
+            assertNotNull(
+                "op=$op from authentic creditor succeeds",
+                VipiCollabCore.sanitizeIncomingForSender(
+                    incoming = baseSplit.copy(op = op),
+                    authenticatedSenderId = creditor,
+                    existing = null,
+                ),
+            )
+        }
+
+        // Debtor tries to hijack all 7 protected fields, share:* AND receipt:* items, and title.
         val attackHlc = CollabHlc(20_000L, 0, CollabHlc.actor8FromId(debtor))
         for (op in listOf(CollabOp.PATCH, CollabOp.SNAPSHOT)) {
             val attack =
@@ -364,11 +419,19 @@ class AuditHardeningCoreTest {
                             "total_minor" to
                                 CollabLwwRegister(CollabJsonValue.IntNum(1L), attackHlc),
                             "currency" to CollabLwwRegister(CollabJsonValue.Str("JPY"), attackHlc),
+                            "mode" to CollabLwwRegister(CollabJsonValue.Str("equal"), attackHlc),
                             "shares_minor" to
                                 CollabLwwRegister(
                                     CollabJsonValue.Obj(
                                         mapOf(debtor to CollabJsonValue.IntNum(1L))
                                     ),
+                                    attackHlc,
+                                ),
+                            "creditor_rails" to
+                                CollabLwwRegister(CollabJsonValue.Str("evil"), attackHlc),
+                            "group_id" to
+                                CollabLwwRegister(
+                                    CollabJsonValue.Str("dddddddd-dddd-dddd-dddd-dddddddddddd"),
                                     attackHlc,
                                 ),
                             "note" to CollabLwwRegister(CollabJsonValue.Str("paid"), attackHlc),
@@ -381,7 +444,21 @@ class AuditHardeningCoreTest {
                                     deleted = false,
                                     hlc = attackHlc,
                                     data = mapOf("amount_minor" to CollabJsonValue.IntNum(1L)),
-                                )
+                                ),
+                            "receipt:r1" to
+                                CollabItem(
+                                    rank = "b0",
+                                    deleted = true,
+                                    hlc = attackHlc,
+                                    data = mapOf("label" to CollabJsonValue.Str("Tampered")),
+                                ),
+                            "comment:c1" to
+                                CollabItem(
+                                    rank = "c0",
+                                    deleted = false,
+                                    hlc = attackHlc,
+                                    data = mapOf("text" to CollabJsonValue.Str("Thanks!")),
+                                ),
                         ),
                     actorState =
                         mapOf(
@@ -412,12 +489,14 @@ class AuditHardeningCoreTest {
                 )
 
             val sanitized =
-                VipiCollabCore.sanitizeIncomingForSender(
-                    incoming = attack,
-                    authenticatedSenderId = debtor,
-                    existing = baseSplit,
+                requireNotNull(
+                    VipiCollabCore.sanitizeIncomingForSender(
+                        incoming = attack,
+                        authenticatedSenderId = debtor,
+                        existing = baseWithReceiptAndMeta,
+                    )
                 )
-            val merged = VipiCollabCore.merge(baseSplit, sanitized)
+            val merged = VipiCollabCore.merge(baseWithReceiptAndMeta, sanitized)
 
             assertEquals(
                 "op=$op creditor unchanged",
@@ -426,17 +505,105 @@ class AuditHardeningCoreTest {
             )
             assertEquals("op=$op total unchanged", 10_000L, TabSplitCollabCodec.totalMinor(merged))
             assertEquals("op=$op currency unchanged", "USD", TabSplitCollabCodec.currency(merged))
+            assertEquals("op=$op group unchanged", groupId, TabSplitCollabCodec.groupId(merged))
+            assertEquals("itemized", merged.fields["mode"]?.value?.asStringOrNull())
+            assertEquals("venmo", merged.fields["creditor_rails"]?.value?.asStringOrNull())
             assertEquals("op=$op title unchanged", "Sushi Dinner", merged.title)
             assertEquals(
                 "op=$op debtor share unchanged",
                 5_000L,
                 TabSplitCollabCodec.sharesMinor(merged)[debtor],
             )
-            // Debtor's own mark_sent actor_state IS preserved, while forged creditor confirmation
-            // is stripped
+            assertFalse("op=$op receipt:* cannot be deleted", merged.items["receipt:r1"]!!.deleted)
+            assertEquals(
+                "Ramen",
+                merged.items["receipt:r1"]!!.data["label"]?.asStringOrNull(),
+            )
+            // Non-protected fields/items and debtor's own actor_state survive
+            assertEquals("paid", merged.fields["note"]?.value?.asStringOrNull())
+            assertNotNull(merged.items["comment:c1"])
             assertEquals(setOf(debtor), sanitized.actorState.keys)
             assertNull(merged.actorState[creditor])
         }
+    }
+
+    @Test
+    fun paymentRequestAndCallSignalingAndHealthPacketMatchIosParityBounds() {
+        val splitId = "a1111111-1111-4111-8111-111111111111"
+        val creditorId = "11111111-1111-4111-8111-111111111111"
+        val baseReq =
+            """{"version":1,"split_id":"$splitId","group_id":null,"title":"Dinner","amount_minor":3550,"currency":"USD","memo":"Osteria","creditor_id":"$creditorId","creditor_rails":[]}"""
+        assertNotNull(PaymentRequestPayload.parseJson(baseReq))
+        // Reject amount > 1_000_000_000
+        assertNull(PaymentRequestPayload.parseJson(baseReq.replace("3550", "1000000001")))
+        assertNotNull(PaymentRequestPayload.parseJson(baseReq.replace("3550", "1000000000")))
+        // Reject blank title
+        assertNull(PaymentRequestPayload.parseJson(baseReq.replace("\"Dinner\"", "\"   \"")))
+        // Reject non-UUID group_id string (must NOT coerce to null)
+        assertNull(
+            PaymentRequestPayload.parseJson(
+                baseReq.replace("\"group_id\":null", "\"group_id\":\"not-a-uuid\"")
+            )
+        )
+        // Cap title and memo at 120 chars
+        val long200 = "A".repeat(200)
+        val longParsed =
+            requireNotNull(
+                PaymentRequestPayload.parseJson(
+                    baseReq.replace("Dinner", long200).replace("Osteria", long200)
+                )
+            )
+        assertEquals(120, longParsed.title.length)
+        assertEquals(120, longParsed.memo.length)
+
+        // Instant clip all-or-nothing presence of (clip_id, clip_data_b64, clip_duration_ms)
+        val callId = "d1111111-1111-4111-8111-111111111111"
+        val clipId = "d2222222-2222-4222-8222-222222222222"
+        assertNotNull(
+            CallSignalPayload.parseJson(
+                """{"version":1,"call_id":"$callId","type":"instant_clip","sent_at_ms":1765670400000}"""
+            )
+        )
+        assertNull(
+            "clip_id alone must be rejected",
+            CallSignalPayload.parseJson(
+                """{"version":1,"call_id":"$callId","type":"instant_clip","sent_at_ms":1765670400000,"clip_id":"$clipId"}"""
+            ),
+        )
+        assertNull(
+            "missing clip_duration_ms must be rejected",
+            CallSignalPayload.parseJson(
+                """{"version":1,"call_id":"$callId","type":"instant_clip","sent_at_ms":1765670400000,"clip_id":"$clipId","clip_data_b64":"AAAA"}"""
+            ),
+        )
+        assertNull(
+            "clip_mime without clip payload must be rejected",
+            CallSignalPayload.parseJson(
+                """{"version":1,"call_id":"$callId","type":"instant_clip","sent_at_ms":1765670400000,"clip_mime":"audio/mp4"}"""
+            ),
+        )
+
+        // CallHealthPacket clamps decoded rxLossPermille > 1000 to 1000
+        val raw =
+            CallHealthPacket(
+                    localVad = true,
+                    localMuted = false,
+                    btRoute = false,
+                    zeroPcmFault = false,
+                    seq = 1,
+                    echoSeq = 0,
+                    rxAudioPkts500ms = 25,
+                    rxLossPermille = 500,
+                    concealedMs500ms = 0,
+                    rttMs = 40,
+                    sentMonoMs = 1000,
+                )
+                .encode()
+        // Overwrite rx_loss_permille bytes [14..15] with 0xFFFF (65535)
+        raw[14] = 0xFF.toByte()
+        raw[15] = 0xFF.toByte()
+        val decoded = requireNotNull(CallHealthPacket.decode(raw))
+        assertEquals(1_000, decoded.rxLossPermille)
     }
 
     @Test

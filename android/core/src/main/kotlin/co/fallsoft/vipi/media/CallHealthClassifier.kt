@@ -48,7 +48,7 @@ data class CallHealthPacket(
         putUint32Be(out, 4, seq)
         putUint32Be(out, 8, echoSeq)
         putUint16Be(out, 12, rxAudioPkts500ms.coerceIn(0, 0xFFFF))
-        putUint16Be(out, 14, rxLossPermille.coerceIn(0, 0xFFFF))
+        putUint16Be(out, 14, rxLossPermille.coerceIn(0, 1_000))
         putUint16Be(out, 16, concealedMs500ms.coerceIn(0, 0xFFFF))
         putUint16Be(out, 18, rttMs.coerceIn(0, 0xFFFF))
         putUint32Be(out, 20, sentMonoMs)
@@ -80,7 +80,7 @@ data class CallHealthPacket(
                 seq = readUint32Be(bytes, 4),
                 echoSeq = readUint32Be(bytes, 8),
                 rxAudioPkts500ms = readUint16Be(bytes, 12),
-                rxLossPermille = readUint16Be(bytes, 14),
+                rxLossPermille = readUint16Be(bytes, 14).coerceIn(0, 1_000),
                 concealedMs500ms = readUint16Be(bytes, 16),
                 rttMs = readUint16Be(bytes, 18),
                 sentMonoMs = readUint32Be(bytes, 20),

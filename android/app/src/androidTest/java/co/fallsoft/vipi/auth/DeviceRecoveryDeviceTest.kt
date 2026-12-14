@@ -6,6 +6,8 @@ import co.fallsoft.vipi.auth.DeviceRecovery
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ConversationHistory
+import co.fallsoft.vipi.chat.PeerPaymentProfileStore
+import co.fallsoft.vipi.chat.isPaymentRequestIdentityLocked
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.RetiredPeerMessage
@@ -142,6 +144,19 @@ class DeviceRecoveryDeviceTest {
                         )
                         assertEquals(newBob.device.id, a.keys.confirmRecovery(candidate, response))
                         assertFalse(a.securityNumber(bob)!!.verified)
+                        assertTrue(
+                            "confirmRecovery must mark peer identity change unverified for payment safety lock",
+                            PeerPaymentProfileStore.hasUnverifiedIdentityChange(av, bob),
+                        )
+                        assertTrue(
+                            "Payment requests from recovered peer must be locked until re-verified",
+                            isPaymentRequestIdentityLocked(
+                                av,
+                                bob,
+                                bob.toString(),
+                                isDebtor = true,
+                            ),
+                        )
                         assertEquals(
                             "Already saved old-device reply",
                             a.receive(savedIncoming, now + 1).text,
@@ -188,6 +203,13 @@ class DeviceRecoveryDeviceTest {
                             newBob.receive(fresh, now + 1).text,
                         )
                         assertEquals(3, ConversationHistory(av).messages(bob).size)
+                        // Re-verifying the new security number must clear the payment identity
+                        // lock.
+                        a.setIdentityVerified(true, bob, requireNotNull(a.securityNumber(bob)))
+                        assertFalse(PeerPaymentProfileStore.hasUnverifiedIdentityChange(av, bob))
+                        assertFalse(
+                            isPaymentRequestIdentityLocked(av, bob, bob.toString(), isDebtor = true)
+                        )
                     }
                 }
             }

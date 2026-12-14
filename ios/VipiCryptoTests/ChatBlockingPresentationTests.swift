@@ -37,18 +37,9 @@ import SwiftUI
     }
     func testBlockedConversationThemesAndLargeType() async throws {
         let transport = Transport(), userID = "block-presentation-" + UUID().uuidString
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let config = documents.appendingPathComponent("block-ui-run.txt")
-        let run =
-            FileManager.default.fileExists(atPath: config.path)
-            ? try String(contentsOf: config, encoding: .utf8).trimmingCharacters(in: .whitespacesAndNewlines) : "001"
-        guard run.range(of: "^[0-9]{3}$", options: .regularExpression) != nil else { throw OutputReceiptError.invalid }
-        let output = documents.appendingPathComponent("block-ui-" + run)
-        guard !FileManager.default.fileExists(atPath: output.path) else {
-            XCTFail("Preserve existing visual receipts")
-            throw OutputReceiptError.invalid
-        }
+        let output = FileManager.default.temporaryDirectory.appendingPathComponent("block-ui-" + UUID().uuidString)
         try FileManager.default.createDirectory(at: output, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: output) }
         let ownerID = transport.owner.uuidString.lowercased()
         // Keep the tiny encrypted QA database until the test process exits.
         // SwiftUI tasks can outlive the test method; in-process unlink is unsafe.

@@ -76,8 +76,8 @@ public enum CallMeTimingPreset: String, Equatable, Hashable, CaseIterable, Ident
     public var ttlMs: Int64 {
         switch self {
         case .whenFree: return 12 * 60 * 60 * 1000
-        case .in20Min: return 4 * 60 * 60 * 1000
-        case .after1Hr: return 6 * 60 * 60 * 1000
+        case .in20Min: return (6 * 60 + 20) * 60 * 1000
+        case .after1Hr: return (6 * 60 + 60) * 60 * 1000
         case .freeFor30m: return 30 * 60 * 1000
         }
     }
@@ -189,16 +189,17 @@ public struct CallMePayload: Codable, Equatable, Hashable, Sendable {
 
     public static func sanitizeTopic(_ raw: String?) -> String? {
         guard let raw else { return nil }
-        let stripped = String(
-            raw.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }
-        )
-        let collapsed =
-            stripped
+        let normalizedNewlines =
+            raw
+            .replacingOccurrences(of: "\r\n", with: " ")
             .replacingOccurrences(of: "\n", with: " ")
             .replacingOccurrences(of: "\r", with: " ")
-            .trimmingCharacters(in: .whitespacesAndNewlines)
-        guard !collapsed.isEmpty else { return nil }
-        return String(collapsed.prefix(maxTopicLength))
+        let stripped = String(
+            normalizedNewlines.unicodeScalars.filter { !CharacterSet.controlCharacters.contains($0) }
+        )
+        let trimmed = stripped.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return nil }
+        return String(trimmed.prefix(maxTopicLength))
     }
 
     public func validated() -> CallMePayload? {

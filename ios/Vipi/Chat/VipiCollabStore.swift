@@ -241,6 +241,14 @@ enum VipiCollabStore {
                 return directObj
             }
             if let groupID {
+                switch primaryRef {
+                case .direct(let peer):
+                    guard try isApprovedGroupMemberInTransaction(vault, groupID: groupID, memberID: peer) else {
+                        return nil
+                    }
+                case .group(let existingGroup):
+                    guard existingGroup == groupID else { return nil }
+                }
                 let groupKey = recordKey(ref: .group(groupID), objectID: splitID)
                 return try vault.get(objectKind, groupKey).flatMap {
                     try? decoder.decode(VipiCollabObject.self, from: $0)

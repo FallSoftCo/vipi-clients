@@ -63,6 +63,23 @@ internal object VoiceCaptionOptInPrefs {
                     .also { instance = it }
         }
     }
+
+    fun clearForAccountErase(context: Context) {
+        synchronized(lock) {
+            instance?.setEnabled(false)
+            instance = null
+        }
+        context
+            .getSharedPreferences("preferences", Context.MODE_PRIVATE)
+            .edit()
+            .remove(PREF_VOICE_CAPTIONS_OPT_IN)
+            .apply()
+        context
+            .getSharedPreferences("vipi_voice_captions", Context.MODE_PRIVATE)
+            .edit()
+            .clear()
+            .apply()
+    }
 }
 
 /**

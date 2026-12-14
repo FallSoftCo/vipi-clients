@@ -34,7 +34,11 @@ final class CiphertextTransport: Sendable {
     private let endpoint: URL
     private let http: URLSession
     private let authorize: @MainActor @Sendable (String?) async throws -> String
-    init(endpoint: URL, authorize: @escaping @MainActor @Sendable (String?) async throws -> String) throws {
+    init(
+        endpoint: URL,
+        protocolClasses: [AnyClass]? = nil,
+        authorize: @escaping @MainActor @Sendable (String?) async throws -> String
+    ) throws {
         var permitted = endpoint.scheme == "https"
         #if DEBUG
         permitted = permitted || (endpoint.scheme == "http" && endpoint.host == "127.0.0.1")
@@ -51,6 +55,7 @@ final class CiphertextTransport: Sendable {
         configuration.timeoutIntervalForRequest = 30
         configuration.timeoutIntervalForResource = 120
         configuration.httpMaximumConnectionsPerHost = 2
+        if let protocolClasses { configuration.protocolClasses = protocolClasses }
         http = URLSession(configuration: configuration, delegate: NoCiphertextRedirects(), delegateQueue: nil)
     }
     deinit { http.invalidateAndCancel() }

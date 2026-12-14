@@ -10,6 +10,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -147,98 +148,108 @@ internal fun CallScreen(
         color = palette.canvas,
         contentColor = palette.ink,
     ) {
-        Column(
-            modifier =
-                Modifier.fillMaxSize()
-                    .statusBarsPadding()
-                    .navigationBarsPadding()
-                    .padding(horizontal = 24.dp, vertical = 20.dp),
-            horizontalAlignment = Alignment.CenterHorizontally,
+        BoxWithConstraints(
+            modifier = Modifier.fillMaxSize().statusBarsPadding().navigationBarsPadding()
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            val compactHeight = maxHeight < 560.dp
+            Column(
+                modifier =
+                    Modifier.fillMaxSize()
+                        .padding(
+                            horizontal = 24.dp,
+                            vertical = if (compactHeight) 8.dp else 20.dp,
+                        ),
+                horizontalAlignment = Alignment.CenterHorizontally,
             ) {
-                Icon(
-                    Icons.Outlined.Lock,
-                    contentDescription = null,
-                    tint = palette.secondary,
-                    modifier = Modifier.size(15.dp),
-                )
-                Text(
-                    stringResource(R.string.call_encrypted_subtitle),
-                    style = MaterialTheme.typography.labelMedium,
-                    color = palette.secondary,
-                )
-            }
-
-            Spacer(Modifier.height(24.dp))
-            ContactAvatar(call.peerName, call.peer, 84.dp)
-            Spacer(Modifier.height(14.dp))
-            Text(
-                text = call.peerName,
-                style = MaterialTheme.typography.headlineMedium,
-                fontWeight = FontWeight.SemiBold,
-                color = palette.ink,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.testTag("call-peer-name"),
-            )
-            Spacer(Modifier.height(6.dp))
-            Text(
-                text = formatCallStatusLine(call, elapsedSec),
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.secondary,
-                modifier = Modifier.testTag("call-status-line"),
-            )
-            if (call.sessionState == CallSessionState.INCOMING_RINGING && call.isPreRingWarm) {
-                Spacer(Modifier.height(6.dp))
-                Text(
-                    text = stringResource(R.string.call_pre_ring_warm),
-                    style = MaterialTheme.typography.labelSmall,
-                    color = palette.action,
-                    modifier = Modifier.testTag("call-prering-warm-label"),
-                )
-            }
-
-            Spacer(Modifier.height(18.dp))
-            CallHealthBannerSlot(
-                call = call,
-                onUsePhoneMic = controller::usePhoneMic,
-                onSwitchInstantClips = controller::switchToInstantClips,
-            )
-
-            Box(
-                modifier = Modifier.weight(1f).fillMaxWidth(),
-                contentAlignment = Alignment.Center,
-            ) {
-                when {
-                    call.sessionState == CallSessionState.INSTANT_CLIPS ->
-                        InstantClipsSection(call = call, controller = controller)
-                    call.sessionState == CallSessionState.ENDED && call.showLeaveCallMeOffer ->
-                        MissedCallLeaveCardPrompt(
-                            onLeaveCard = onOpenLeaveCallMe,
-                            onDismiss = controller::dismissEndedCall,
-                        )
-                }
-            }
-
-            when (call.sessionState) {
-                CallSessionState.INCOMING_RINGING ->
-                    IncomingCallActions(
-                        onDecline = controller::declineIncomingCall,
-                        onAnswer = ::answerWithMicCheck,
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                ) {
+                    Icon(
+                        Icons.Outlined.Lock,
+                        contentDescription = null,
+                        tint = palette.secondary,
+                        modifier = Modifier.size(15.dp),
                     )
-                CallSessionState.ENDED ->
-                    OutlinedButton(
-                        onClick = controller::dismissEndedCall,
-                        modifier = Modifier.testTag("call-done-button"),
-                    ) {
-                        Text(stringResource(R.string.call_action_close))
+                    Text(
+                        stringResource(R.string.call_encrypted_subtitle),
+                        style = MaterialTheme.typography.labelMedium,
+                        color = palette.secondary,
+                    )
+                }
+
+                Spacer(Modifier.height(if (compactHeight) 6.dp else 24.dp))
+                if (!compactHeight || call.sessionState != CallSessionState.INSTANT_CLIPS) {
+                    ContactAvatar(call.peerName, call.peer, if (compactHeight) 44.dp else 84.dp)
+                    Spacer(Modifier.height(if (compactHeight) 4.dp else 14.dp))
+                }
+                Text(
+                    text = call.peerName,
+                    style =
+                        if (compactHeight) MaterialTheme.typography.titleLarge
+                        else MaterialTheme.typography.headlineMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = palette.ink,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.testTag("call-peer-name"),
+                )
+                Spacer(Modifier.height(if (compactHeight) 2.dp else 6.dp))
+                Text(
+                    text = formatCallStatusLine(call, elapsedSec),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.secondary,
+                    modifier = Modifier.testTag("call-status-line"),
+                )
+                if (call.sessionState == CallSessionState.INCOMING_RINGING && call.isPreRingWarm) {
+                    Spacer(Modifier.height(if (compactHeight) 2.dp else 6.dp))
+                    Text(
+                        text = stringResource(R.string.call_pre_ring_warm),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = palette.action,
+                        modifier = Modifier.testTag("call-prering-warm-label"),
+                    )
+                }
+
+                Spacer(Modifier.height(if (compactHeight) 6.dp else 18.dp))
+                CallHealthBannerSlot(
+                    call = call,
+                    onUsePhoneMic = controller::usePhoneMic,
+                    onSwitchInstantClips = controller::switchToInstantClips,
+                )
+
+                Box(
+                    modifier = Modifier.weight(1f).fillMaxWidth(),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    when {
+                        call.sessionState == CallSessionState.INSTANT_CLIPS ->
+                            InstantClipsSection(call = call, controller = controller)
+                        call.sessionState == CallSessionState.ENDED && call.showLeaveCallMeOffer ->
+                            MissedCallLeaveCardPrompt(
+                                onLeaveCard = onOpenLeaveCallMe,
+                                onDismiss = controller::dismissEndedCall,
+                            )
                     }
-                else -> ActiveCallControls(call = call, controller = controller)
+                }
+
+                when (call.sessionState) {
+                    CallSessionState.INCOMING_RINGING ->
+                        IncomingCallActions(
+                            onDecline = controller::declineIncomingCall,
+                            onAnswer = ::answerWithMicCheck,
+                        )
+                    CallSessionState.ENDED ->
+                        OutlinedButton(
+                            onClick = controller::dismissEndedCall,
+                            modifier = Modifier.testTag("call-done-button"),
+                        ) {
+                            Text(stringResource(R.string.call_action_close))
+                        }
+                    else -> ActiveCallControls(call = call, controller = controller)
+                }
+                Spacer(Modifier.height(if (compactHeight) 4.dp else 12.dp))
             }
-            Spacer(Modifier.height(12.dp))
         }
     }
 }

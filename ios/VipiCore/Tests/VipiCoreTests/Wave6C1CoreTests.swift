@@ -449,37 +449,50 @@ struct Wave6C1CoreTests {
         #expect(wrapped.value == nil)
     }
 
-    @Test("SdpAudioPolicy enforces Opus FEC, ptime=20, dynamic RFC 2198 RED (>3% loss), and DTLS extraction")
+    @Test("SdpAudioPolicy enforces Opus FEC, ptime=20, dynamic RFC 2198 RED (>3% loss), and RFC 4572 DTLS extraction")
     func sdpAudioPolicyMungingAndFingerprint() {
+        let fullSha256 =
+            "a1:b2:c3:d4:e5:f6:07:18:29:3a:4b:5c:6d:7e:8f:90:01:12:23:34:45:56:67:78:89:9a:ab:bc:cd:de:ef:f0"
         let baseSdp = [
             "v=0",
             "o=- 4611731400430051336 2 IN IP4 127.0.0.1",
             "s=-",
             "t=0 0",
             "m=audio 9 UDP/TLS/RTP/SAVPF 111 103 0",
-            "a=fingerprint:sha-256 aa:bb:cc:dd:ee:ff:00:11",
+            "a=fingerprint:sha-256 \(fullSha256)",
             "a=rtpmap:111 opus/48000/2",
             "a=fmtp:111 minptime=10",
             "a=rtpmap:103 ISAC/16000",
             ""
         ].joined(separator: "\r\n")
 
-        // Clean link (loss 1% <= 3%): Opus stays first, FEC + ptime=20 added, no forced RED
+        // Clean link (loss 1% <= 3%): Opus stays first, FEC + ptime=20 + 32kbps added, no forced RED
         let clean = SdpAudioPolicy.configureAudioSdp(baseSdp, packetLossPercent: 1.0)
         #expect(clean.contains("a=ptime:20"))
         #expect(clean.contains("useinbandfec=1"))
+        #expect(clean.contains("maxaveragebitrate=32000"))
         #expect(clean.contains("m=audio 9 UDP/TLS/RTP/SAVPF 111 "))
         #expect(!clean.contains("red/48000/2"))
 
-        // Lossy link (loss 5% > 3%): RFC 2198 audio/red injected and prioritized ahead of Opus!
+        // Lossy link (loss 5% > 3%): RFC 2198 audio/red injected ahead of Opus with 48kbps RED bitrate!
         let lossy = SdpAudioPolicy.configureAudioSdp(baseSdp, packetLossPercent: 5.0)
         #expect(lossy.contains("a=rtpmap:63 red/48000/2"))
         #expect(lossy.contains("a=fmtp:63 111/111"))
+        #expect(lossy.contains("maxaveragebitrate=48000"))
         #expect(lossy.contains("m=audio 9 UDP/TLS/RTP/SAVPF 63 111"))
 
-        // DTLS fingerprint normalization & compact display prefix
-        #expect(SdpAudioPolicy.extractDtlsFingerprint(from: baseSdp) == "sha-256 AA:BB:CC:DD:EE:FF:00:11")
-        #expect(SdpAudioPolicy.shortFingerprintPrefix(from: baseSdp) == "AA:BB:CC:DD")
+        // Weak signal without RED drops to resilient 14kbps + DTX.
+        let weakNoRed = SdpAudioPolicy.applyAudioPolicy(baseSdp, enableRed: false, weakSignal: true)
+        #expect(weakNoRed.contains("maxaveragebitrate=14000"))
+        #expect(weakNoRed.contains("usedtx=1"))
+
+        // DTLS fingerprint normalization & compact display prefix (RFC 4572 32-octet SHA-256)
+        #expect(SdpAudioPolicy.extractDtlsFingerprint(from: baseSdp) == "sha-256 \(fullSha256.uppercased())")
+        #expect(SdpAudioPolicy.shortFingerprintPrefix(from: baseSdp) == "A1:B2:C3:D4")
+
+        // Truncated/invalid fingerprint MUST be rejected
+        let truncatedSdp = "v=0\r\na=fingerprint:sha-256 aa:bb:cc:dd\r\n"
+        #expect(SdpAudioPolicy.extractDtlsFingerprint(from: truncatedSdp) == nil)
     }
 
     @Test("CallSessionStateMachine enforces Pre-Ring ICE Warm-Up mic-disabled-until-answer invariant")

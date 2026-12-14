@@ -5,6 +5,7 @@ import androidx.work.CoroutineWorker
 import androidx.work.WorkerParameters
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.DeletionRecord
 import co.fallsoft.vipi.auth.PrivateDeletionStore
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.transport.DeliverySessions
@@ -88,30 +89,50 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
     CoroutineWorker(context, parameters) {
     override suspend fun doWork(): Result =
         withContext(Dispatchers.IO) {
-            if (!BuildConfig.FIREBASE_CONFIGURED) return@withContext Result.success()
-            val auth = Authentication(applicationContext)
+            val testConfig = if (BuildConfig.DEBUG) debugTestConfig else null
+            val firebaseConfigured =
+                BuildConfig.FIREBASE_CONFIGURED || testConfig?.forceFirebaseConfigured == true
+            if (!firebaseConfigured) return@withContext Result.success()
+            val auth =
+                testConfig?.authFactory?.invoke(applicationContext)
+                    ?: Authentication(applicationContext)
             val user = auth.userID ?: return@withContext Result.success()
-            if (
-                runCatching { PrivateDeletionStore(applicationContext).load() }
-                    .getOrElse {
-                        return@withContext Result.failure()
-                    } != null
-            )
-                return@withContext Result.success()
+            val pendingDeletion = runCatching {
+                testConfig?.deletionLoader?.invoke(applicationContext)
+                    ?: PrivateDeletionStore(applicationContext).load()
+            }
+                .getOrElse {
+                    return@withContext Result.failure()
+                }
+            if (pendingDeletion != null) return@withContext Result.success()
             if (!inputData.getBoolean("registration", false)) {
-                return@withContext if (
-                    syncInboxAndNotify(
-                        applicationContext,
-                        timeoutMs = 90_000,
-                        preloadedAuth = auth,
-                        preloadedUser = user,
-                    )
-                ) {
+                val synced =
+                    if (testConfig?.syncExecutor != null) {
+                        testConfig.syncExecutor.invoke(applicationContext, 90_000L, auth, user)
+                    } else {
+                        syncInboxAndNotify(
+                            applicationContext,
+                            timeoutMs = 90_000,
+                            preloadedAuth = auth,
+                            preloadedUser = user,
+                        )
+                    }
+                return@withContext if (synced) {
                     Result.success()
                 } else if (runAttemptCount < 3) {
                     Result.retry()
                 } else {
                     Result.failure()
+                }
+            }
+            if (testConfig?.registerExecutor != null) {
+                return@withContext try {
+                    testConfig.registerExecutor.invoke(applicationContext, auth, user)
+                    Result.success()
+                } catch (cancelled: CancellationException) {
+                    throw cancelled
+                } catch (_: Exception) {
+                    if (runAttemptCount < 3) Result.retry() else Result.failure()
                 }
             }
             var chat: ChatSession? = null
@@ -147,4 +168,21 @@ class InboxWorker(context: Context, parameters: WorkerParameters) :
                 }
             }
         }
+
+    internal data class DebugTestConfig(
+        val forceFirebaseConfigured: Boolean = true,
+        val authFactory: ((Context) -> Authentication)? = null,
+        val deletionLoader: ((Context) -> DeletionRecord?)? = null,
+        val syncExecutor: (suspend (Context, Long, Authentication, String) -> Boolean)? = null,
+        val registerExecutor: (suspend (Context, Authentication, String) -> Unit)? = null,
+    )
+
+    companion object {
+        @Volatile
+        internal var debugTestConfig: DebugTestConfig? = null
+            set(value) {
+                check(BuildConfig.DEBUG)
+                field = value
+            }
+    }
 }

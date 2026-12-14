@@ -277,10 +277,19 @@ data class CallSignalPayload(
                 CallSignalType.ANSWER,
                 CallSignalType.ICE_RESTART -> if (sdp == null) return null
                 CallSignalType.ICE -> if (ice == null) return null
+                CallSignalType.INSTANT_CLIP -> {
+                    val hasAnyClipField =
+                        clipId != null ||
+                            clipBase64 != null ||
+                            clipDurationMs != null ||
+                            clipMime != null
+                    val hasCompleteClip =
+                        clipId != null && clipBase64 != null && clipDurationMs != null
+                    if (hasAnyClipField && !hasCompleteClip) return null
+                }
                 CallSignalType.RINGING,
                 CallSignalType.BUSY,
-                CallSignalType.HANGUP,
-                CallSignalType.INSTANT_CLIP -> Unit
+                CallSignalType.HANGUP -> Unit
             }
 
             return CallSignalPayload(

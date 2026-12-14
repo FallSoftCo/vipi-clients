@@ -32,7 +32,6 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -95,6 +94,8 @@ internal constructor(
         val generation = AtomicReference(UUID.randomUUID())
         val lastRefreshEpochMs = AtomicLong(0L)
         val lastSkewedRefresh = AtomicReference<Pair<String, Long>?>(null)
+        val refreshFlightLock = Mutex()
+        val sessionStateLock = Any()
     }
 
     internal val publicHTTP =
@@ -318,7 +319,7 @@ internal constructor(
             val nextRecord = sessionRecord(result, resultUser, authority)
             var mismatch = false
             withContext(NonCancellable) {
-                refreshLock.withLock {
+                synchronized(coordinator.sessionStateLock) {
                     if (started != generation) throw SignInRequired()
                     val existing = records.read("session")
                     if (
@@ -327,7 +328,7 @@ internal constructor(
                                 existing.getString("userID") != resultUser)
                     ) {
                         mismatch = true
-                        return@withLock
+                        return@synchronized
                     }
                     stage = "private-session-save"
                     if (userID != resultUser) appContextOrNull?.let { PrivateSpeechCache.erase(it) }
@@ -375,15 +376,19 @@ internal constructor(
         currentCoroutineContext().ensureActive()
         return authScope
             .async(ioDispatcher) {
-                refreshLock.withLock {
-                    val current = records.read("session") ?: throw SignInRequired()
-                    val authority = IdentityAuthority.read(current)
-                    if (
-                        current.getString("userID") != expectedUser ||
-                            (userID != null && userID != expectedUser)
-                    )
-                        throw SignInRequired()
-                    val token = current.getString("accessToken")
+                coordinator.refreshFlightLock.withLock {
+                    val (started, current, authority, token) =
+                        synchronized(coordinator.sessionStateLock) {
+                            val gen = generation
+                            val saved = records.read("session") ?: throw SignInRequired()
+                            val auth = IdentityAuthority.read(saved)
+                            if (
+                                saved.getString("userID") != expectedUser ||
+                                    (userID != null && userID != expectedUser)
+                            )
+                                throw SignInRequired()
+                            Snapshot(gen, saved, auth, saved.getString("accessToken"))
+                        }
                     val nowMs = clockMs()
                     val skipSkewLoop = isRecentSkewedRefresh(token, nowMs)
                     val shouldRefresh =
@@ -392,11 +397,19 @@ internal constructor(
                                 !skipSkewLoop &&
                                 isJwtExpiredOrExpiringSoon(token, nowMs / 1000L))
                     if (!shouldRefresh) return@withLock token
-                    refreshSessionLocked(expectedUser, authority, current).getString("accessToken")
+                    refreshSessionLocked(started, expectedUser, authority, current)
+                        .getString("accessToken")
                 }
             }
             .await()
     }
+
+    private data class Snapshot(
+        val started: UUID,
+        val current: JSONObject,
+        val authority: IdentityAuthority,
+        val token: String,
+    )
 
     suspend fun refreshSessionIfNeeded(
         expectedUser: String,
@@ -405,32 +418,38 @@ internal constructor(
         currentCoroutineContext().ensureActive()
         return authScope
             .async(ioDispatcher) {
-                refreshLock.withLock {
-                    val current = records.read("session") ?: return@withLock false
-                    val authority = runCatching {
-                        IdentityAuthority.read(current)
-                    }
-                        .getOrElse {
-                            return@withLock false
-                        }
-                    if (
-                        current.getString("userID") != expectedUser ||
-                            (userID != null && userID != expectedUser)
-                    )
-                        return@withLock false
-                    val token = current.getString("accessToken")
+                coordinator.refreshFlightLock.withLock {
+                    val snapshot =
+                        synchronized(coordinator.sessionStateLock) {
+                            val gen = generation
+                            val saved = records.read("session") ?: return@synchronized null
+                            val auth =
+                                runCatching { IdentityAuthority.read(saved) }.getOrNull()
+                                    ?: return@synchronized null
+                            if (
+                                saved.getString("userID") != expectedUser ||
+                                    (userID != null && userID != expectedUser)
+                            )
+                                return@synchronized null
+                            Snapshot(gen, saved, auth, saved.getString("accessToken"))
+                        } ?: return@withLock false
                     val nowMs = clockMs()
-                    val savedRefreshedAt = current.optLong("refreshedAtMs", 0L)
+                    val savedRefreshedAt = snapshot.current.optLong("refreshedAtMs", 0L)
                     val lastRefreshed =
                         if (savedRefreshedAt > 0L) savedRefreshedAt
                         else coordinator.lastRefreshEpochMs.get()
                     val ageExceeded = lastRefreshed <= 0L || (nowMs - lastRefreshed) >= maxAgeMs
                     val expiredOrExpiring =
-                        !isRecentSkewedRefresh(token, nowMs) &&
-                            isJwtExpiredOrExpiringSoon(token, nowMs / 1000L)
+                        !isRecentSkewedRefresh(snapshot.token, nowMs) &&
+                            isJwtExpiredOrExpiringSoon(snapshot.token, nowMs / 1000L)
                     if (!ageExceeded && !expiredOrExpiring) return@withLock true
                     try {
-                        refreshSessionLocked(expectedUser, authority, current)
+                        refreshSessionLocked(
+                            snapshot.started,
+                            expectedUser,
+                            snapshot.authority,
+                            snapshot.current,
+                        )
                         true
                     } catch (_: SignInRequired) {
                         false
@@ -455,11 +474,11 @@ internal constructor(
     }
 
     private suspend fun refreshSessionLocked(
+        started: UUID,
         expectedUser: String,
         authority: IdentityAuthority,
         current: JSONObject,
     ): JSONObject {
-        val started = generation
         val refreshToken =
             current
                 .takeIf { !it.isNull("refreshToken") }
@@ -468,23 +487,32 @@ internal constructor(
         // The pinned Android SDK has no public-client refresh helper. Use
         // WorkOS's public refresh endpoint without any client secret.
         val result =
-            exchange(
-                JSONObject()
-                    .put("client_id", authority.clientID)
-                    .put("grant_type", "refresh_token")
-                    .put("refresh_token", refreshToken)
+            try {
+                exchange(
+                    JSONObject()
+                        .put("client_id", authority.clientID)
+                        .put("grant_type", "refresh_token")
+                        .put("refresh_token", refreshToken)
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (failure: Exception) {
+                if (generation != started) throw SignInRequired()
+                throw failure
+            }
+        return synchronized(coordinator.sessionStateLock) {
+            if (
+                generation != started ||
+                    records.read("session") == null ||
+                    (userID != null && userID != expectedUser) ||
+                    result.getJSONObject("user").getString("id") != expectedUser
             )
-        if (
-            generation != started ||
-                records.read("session") == null ||
-                (userID != null && userID != expectedUser) ||
-                result.getJSONObject("user").getString("id") != expectedUser
-        )
-            throw SignInRequired()
-        val next = sessionRecord(result, expectedUser, authority)
-        records.write("session", next)
-        recordRefreshTimestamp(next.getString("accessToken"))
-        return next
+                throw SignInRequired()
+            val next = sessionRecord(result, expectedUser, authority)
+            records.write("session", next)
+            recordRefreshTimestamp(next.getString("accessToken"))
+            next
+        }
     }
 
     internal suspend fun refreshCandidateRecord(candidate: JSONObject): JSONObject {
@@ -497,7 +525,7 @@ internal constructor(
                 ?.takeIf { it.isNotBlank() } ?: throw SignInRequired()
         return authScope
             .async(ioDispatcher) {
-                refreshLock.withLock {
+                coordinator.refreshFlightLock.withLock {
                     val result =
                         exchange(
                             JSONObject()
@@ -520,7 +548,7 @@ internal constructor(
         candidate: JSONObject,
     ) {
         withContext(NonCancellable) {
-            refreshLock.withLock {
+            synchronized(coordinator.sessionStateLock) {
                 if (generation != started || userID != expectedOldUser) throw SignInRequired()
                 records.write("session", candidate)
                 val saved = requireNotNull(records.read("session"))
@@ -608,35 +636,33 @@ internal constructor(
         .getOrDefault(false)
 
     fun signOutLocally() {
-        // Bump generation immediately so any in-flight refresh holding refreshLock fails closed
-        // before attempting to persist refreshed tokens, then acquire refreshLock to guarantee
-        // local session erasure completes strictly after any concurrent refresh exits.
+        // Bump generation immediately and cancel in-flight HTTP calls without blocking Main/UI on
+        // network I/O; sessionStateLock is never held across network calls and guarantees zero
+        // session resurrection against any concurrent refresh commit.
         generation = UUID.randomUUID()
-        runBlocking {
-            refreshLock.withLock {
-                generation = UUID.randomUUID()
-                appContextOrNull?.let {
-                    PushDelivery.clearPosted(it)
-                    PrivateSpeechCache.erase(it)
-                }
-                VoiceCallController.onAccountSignedOutIfInitialized()
-                onKeepAliveChanged(false)
-                coordinator.lastRefreshEpochMs.set(0L)
-                coordinator.lastSkewedRefresh.set(null)
-                records.remove("session")
-                records.remove("pending-sign-in")
-                records.remove("pending-identity-link")
-                userID = null
-                signInRevision++
-            }
+        publicHTTP.dispatcher.cancelAll()
+        synchronized(coordinator.sessionStateLock) {
+            generation = UUID.randomUUID()
+            coordinator.lastRefreshEpochMs.set(0L)
+            coordinator.lastSkewedRefresh.set(null)
+            records.remove("session")
+            records.remove("pending-sign-in")
+            records.remove("pending-identity-link")
+            userID = null
+            signInRevision++
         }
+        appContextOrNull?.let {
+            PushDelivery.clearPosted(it)
+            PrivateSpeechCache.erase(it)
+        }
+        VoiceCallController.onAccountSignedOutIfInitialized()
+        onKeepAliveChanged(false)
     }
 
     companion object {
         private const val WORKOS_AUTHENTICATE_URL =
             "https://api.workos.com/user_management/authenticate"
         internal const val DEFAULT_KEEP_ALIVE_AGE_MS = 12L * 60L * 60L * 1000L
-        private val refreshLock = Mutex()
         private val authScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
         private val storeCoordinators = ConcurrentHashMap<String, StoreCoordinator>()
     }

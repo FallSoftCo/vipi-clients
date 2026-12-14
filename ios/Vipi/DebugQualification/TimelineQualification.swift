@@ -148,6 +148,15 @@ struct TimelineQualificationView: View {
                 chat = value
                 return
             }
+            if ProcessInfo.processInfo.arguments.contains("-vipi-wave6-qa"),
+                let vault = value.feedbackVault
+            {
+                try seedWave6Interactions(vault)
+                await value.synchronize()
+                value.notice = nil
+                chat = value
+                return
+            }
             if ProcessInfo.processInfo.arguments.contains("-vipi-message-actions-qa"),
                 let vault = value.feedbackVault
             {
@@ -307,6 +316,60 @@ struct TimelineQualificationView: View {
                 event: UUID(),
                 reaction: .init(message_id: second, target_sender_id: owner, sequence: 1, emoji: "❤️"), targetKnown: true
             )
+        }
+    }
+    private func seedWave6Interactions(_ vault: MessageVault) throws {
+        let now = Int64(Date().timeIntervalSince1970 * 1_000)
+        let incomingID = UUID(), outgoingID = UUID(), linkID = UUID()
+        let linkURL = "https://example.com/kyoto-guide"
+        let linkText = "Read this guide: \(linkURL)"
+        let linkFeatures = ChatFeatures(link_preview: .init(url: linkURL, title: "Kyoto Travel Guide"))
+        let splitPayload = TabSplitCollabCodec.makeCreatePayload(
+            splitID: UUID(),
+            groupID: nil,
+            title: "Osteria Dinner",
+            currency: "USD",
+            totalMinor: 6_400,
+            creditorID: owner,
+            mode: .equal,
+            sharesMinor: [owner.uuidString.lowercased(): 3_200, peer.uuidString.lowercased(): 3_200],
+            creditorRails: [],
+            nowMs: now - 120_000
+        )
+        let tripPayload = VipiCollabPayload(
+            version: 1,
+            id: UUID().uuidString.lowercased(),
+            kind: .trip,
+            op: .create,
+            hlc: VipiCollabHLC.next(nowMs: now - 60_000, last: nil, actorID: owner.uuidString).rawValue,
+            title: "Kyoto Weekend"
+        )
+        try vault.transaction {
+            try MessageRequests.markAcceptedInTransaction(vault, peer: peer)
+            try vault.put(
+                "peer-device", peer.uuidString.lowercased(),
+                Data(TimelineTransport.actionDevice.uuidString.lowercased().utf8))
+            func record(_ id: UUID, _ outgoing: Bool, _ body: String, _ date: Int64, _ features: ChatFeatures? = nil)
+                throws
+            {
+                let envelope = ChatEnvelope(
+                    id: id, sender: outgoing ? owner : peer, recipient: outgoing ? peer : owner, createdAt: date,
+                    type: 2, ciphertext: Data(repeating: 7, count: 32))
+                let row = StoredChat(envelope: envelope, text: body, state: "delivered", features: features)
+                let kind = outgoing ? "outgoing" : "incoming"
+                try vault.put(kind, id.uuidString.lowercased(), JSONEncoder().encode(row))
+                try ConversationHistory.record(vault, kind: kind, id: id, peer: peer, createdAt: date)
+                _ = try ChatMediaDrawerStore.indexDirectMessageInTransaction(
+                    vault, peer: peer, messageID: id, text: body, createdAt: date,
+                    outgoing: outgoing, attachments: [], features: features)
+            }
+            try record(incomingID, false, "Ready for Kyoto tomorrow?", now - 180_000)
+            try record(linkID, false, linkText, now - 120_000, linkFeatures)
+            try record(outgoingID, true, "Yes, packed and ready!", now - 60_000)
+            _ = try VipiCollabStore.applyOutgoingInTransaction(
+                vault, ref: .direct(peer), payload: splitPayload, now: now - 120_000)
+            _ = try VipiCollabStore.applyOutgoingInTransaction(
+                vault, ref: .direct(peer), payload: tripPayload, now: now - 60_000)
         }
     }
     private func seedVoiceLayout(_ vault: MessageVault) async throws {

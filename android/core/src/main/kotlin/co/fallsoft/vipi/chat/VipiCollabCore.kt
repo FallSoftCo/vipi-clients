@@ -416,19 +416,23 @@ object VipiCollabCore {
             TabSplitCollabCodec.FIELD_CREDITOR_ID,
             TabSplitCollabCodec.FIELD_TOTAL_MINOR,
             TabSplitCollabCodec.FIELD_CURRENCY,
+            "mode",
             "shares_minor",
+            "creditor_rails",
+            TabSplitCollabCodec.FIELD_GROUP_ID,
         )
 
     /**
      * Restricts ALL incoming collaborative operations (`CREATE`, `PATCH`, and `SNAPSHOT`) so that
-     * `actor_state` updates may ONLY target [authenticatedSenderId], and enforces `tab_split`
-     * creator/creditor field & share protection against debtor tampering.
+     * `actor_state` updates may ONLY target [authenticatedSenderId], rejects initial `tab_split`
+     * `CREATE`/`SNAPSHOT` whose `creditor_id` does not match [authenticatedSenderId], and enforces
+     * `tab_split` creator/creditor field & share/receipt item protection against debtor tampering.
      */
     fun sanitizeIncomingForSender(
         incoming: CollabWireObject,
         authenticatedSenderId: String,
         existing: CollabWireObject? = null,
-    ): CollabWireObject {
+    ): CollabWireObject? {
         val normalizedSender = authenticatedSenderId.lowercase()
         val own =
             incoming.actorState[normalizedSender] ?: incoming.actorState[authenticatedSenderId]
@@ -438,6 +442,13 @@ object VipiCollabCore {
         var filteredItems = incoming.items
         var safeTitle = incoming.title
         if (incoming.kind == CollabKind.TAB_SPLIT) {
+            if (
+                existing == null &&
+                    (incoming.op == CollabOp.CREATE || incoming.op == CollabOp.SNAPSHOT)
+            ) {
+                val claimedCreditor = TabSplitCollabCodec.creditorId(incoming)
+                if (claimedCreditor != normalizedSender) return null
+            }
             val existingCreditor = existing?.let { TabSplitCollabCodec.creditorId(it) }
             val stripProtected =
                 when {
@@ -448,7 +459,10 @@ object VipiCollabCore {
                 }
             if (stripProtected) {
                 filteredFields = incoming.fields.filterKeys { it !in TAB_SPLIT_PROTECTED_FIELDS }
-                filteredItems = incoming.items.filterKeys { !it.startsWith("share:") }
+                filteredItems =
+                    incoming.items.filterKeys {
+                        !it.startsWith("share:") && !it.startsWith("receipt:")
+                    }
                 if (existing != null) safeTitle = existing.title
             }
         }

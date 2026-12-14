@@ -194,7 +194,8 @@ struct Wave6B1CoreTests {
         #expect(json["urgency"] as? String == "soon")
         #expect(json["window"] as? String == "after_delay")
         #expect(json["delay_min"] as? Int == 20)
-        #expect(json["expires_at_ms"] as? Int64 == nowMs + 4 * 60 * 60 * 1000)
+        #expect(json["expires_at_ms"] as? Int64 == nowMs + (6 * 60 + 20) * 60 * 1000)
+        #expect(CallMeTimingPreset.after1Hr.ttlMs == (6 * 60 + 60) * 60 * 1000)
         #expect(json["topic"] as? String == "Quick question about dinner")
 
         let decoded = try JSONDecoder().decode(CallMePayload.self, from: data)
@@ -211,10 +212,12 @@ struct Wave6B1CoreTests {
         #expect(urgent.makeFollowUp(action: .cancel).shouldSendSilently)
         #expect(urgent.makeFollowUp(action: .resolved).shouldSendSilently)
 
-        // Topic sanitization truncates to 80 chars and strips control characters.
+        // Topic sanitization replaces CR/LF with space BEFORE stripping controls, and truncates to 80 chars.
         let longTopic = String(repeating: "a", count: 120) + "\u{0007}\u{0000}"
         let sanitized = CallMePayload.sanitizeTopic(longTopic)
         #expect(sanitized?.count == 80)
+        #expect(CallMePayload.sanitizeTopic("Hello\nworld") == "Hello world")
+        #expect(CallMePayload.sanitizeTopic("Line1\r\nLine2\rLine3") == "Line1 Line2 Line3")
 
         // Expiry and snooze actionability checks.
         var record = CallMeActiveRecord(

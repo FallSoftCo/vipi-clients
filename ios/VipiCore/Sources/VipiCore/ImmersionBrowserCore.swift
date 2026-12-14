@@ -252,7 +252,14 @@ public enum ImmersionBrowserUrlPolicy {
         else { return false }
 
         let parts = host.split(separator: ".", omittingEmptySubsequences: false)
-        if parts.count == 4, parts.allSatisfy({ Int($0) != nil }) {
+        // Reject non-canonical numeric/octal/hex/short IPv4 host forms (e.g. 0177.0.0.1, 0x7f.0.0.1, 127.1).
+        if (1...4).contains(parts.count), parts.allSatisfy({ isIPv4NumericLabel($0) }) {
+            guard parts.count == 4,
+                parts.allSatisfy({ label in
+                    !label.isEmpty && label.allSatisfy(\.isASCII) && label.allSatisfy(\.isNumber)
+                        && (label.count == 1 || !label.hasPrefix("0"))
+                })
+            else { return false }
             let octets = parts.compactMap { Int($0) }
             guard octets.count == 4, octets.allSatisfy({ (0...255).contains($0) }) else { return false }
             let a = octets[0]
@@ -269,6 +276,15 @@ public enum ImmersionBrowserUrlPolicy {
             if blockedIp { return false }
         }
         return true
+    }
+
+    private static func isIPv4NumericLabel(_ label: Substring) -> Bool {
+        guard !label.isEmpty else { return false }
+        if label.hasPrefix("0x") {
+            let hex = label.dropFirst(2)
+            return !hex.isEmpty && hex.allSatisfy(\.isHexDigit)
+        }
+        return label.allSatisfy { $0.isASCII && $0.isNumber }
     }
 
     public static func displayHost(_ rawUrl: String) -> String {

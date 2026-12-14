@@ -478,9 +478,11 @@ import XCTest
                 PhotoTextTranslatedSheet(controller: controller)
                     .frame(width: 390, height: 320)
             })
-        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        host.view.layoutIfNeeded()
-        XCTAssertGreaterThan(host.view.bounds.height, 0)
+        let fitted = host.sizeThatFits(in: CGSize(width: 390, height: CGFloat.greatestFiniteMagnitude))
+        XCTAssertGreaterThanOrEqual(fitted.width, 390)
+        XCTAssertGreaterThanOrEqual(fitted.height, 640)
+        XCTAssertEqual(controller.translatedCount, 1)
+        XCTAssertEqual(controller.resolvedBlocks.first?.translatedText, "Hola")
     }
 }
 

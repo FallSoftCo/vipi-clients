@@ -23,11 +23,17 @@ final class SwahiliCapabilityTests: XCTestCase {
             "apple_translation_languages": languages, "english_swahili_status": status,
             "installed_swahili_voices": voices, "execution_evidence": false
         ]
-        let documents = FileManager.default.urls(for: .documentDirectory, in: .userDomainMask)[0]
-        let output = documents.appendingPathComponent("swahili-capabilities-001.json")
-        XCTAssertFalse(FileManager.default.fileExists(atPath: output.path), "Preserve earlier capability receipts")
+        let folder = FileManager.default.temporaryDirectory.appendingPathComponent(
+            "swahili-capabilities-" + UUID().uuidString)
+        try FileManager.default.createDirectory(at: folder, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: folder) }
+        let output = folder.appendingPathComponent("swahili-capabilities.json")
         try JSONSerialization.data(withJSONObject: result, options: [.sortedKeys, .prettyPrinted]).write(
             to: output, options: .withoutOverwriting)
+        let saved = try XCTUnwrap(
+            JSONSerialization.jsonObject(with: try Data(contentsOf: output)) as? [String: Any]
+        )
+        XCTAssertEqual(saved["schema"] as? String, "vipi-swahili-capabilities-1")
         XCTAssertFalse(languages.isEmpty)
     }
 }

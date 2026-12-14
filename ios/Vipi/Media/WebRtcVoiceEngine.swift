@@ -202,7 +202,8 @@ private enum WebRtcSSLBootstrap {
         for sender in pc.senders where sender.track?.kind == kRTCMediaStreamTrackKindAudio {
             let params = sender.parameters
             for encoding in params.encodings {
-                encoding.maxBitrateBps = NSNumber(value: enableRed ? max(targetBps, 48_000) : targetBps)
+                encoding.maxBitrateBps = NSNumber(
+                    value: enableRed ? max(targetBps, SdpAudioPolicy.redOpusBitrateBps) : targetBps)
             }
             sender.parameters = params
         }

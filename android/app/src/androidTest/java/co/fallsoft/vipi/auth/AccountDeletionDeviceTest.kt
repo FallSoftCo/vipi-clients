@@ -1,7 +1,14 @@
 package co.fallsoft.vipi
 
+import android.Manifest
+import android.app.NotificationManager
+import android.content.Context
 import android.content.ContextWrapper
+import androidx.core.app.NotificationCompat
+import androidx.core.app.NotificationManagerCompat
 import androidx.test.platform.app.InstrumentationRegistry
+import androidx.work.WorkInfo
+import androidx.work.WorkManager
 import co.fallsoft.vipi.auth.AccountDeletion
 import co.fallsoft.vipi.auth.DeletionRecord
 import co.fallsoft.vipi.auth.DeletionStore
@@ -10,9 +17,26 @@ import co.fallsoft.vipi.backup.HistoryBackupCodec
 import co.fallsoft.vipi.backup.HistoryBackupModel
 import co.fallsoft.vipi.backup.HistoryBackupStore
 import co.fallsoft.vipi.backup.HistoryTransferFiles
+import co.fallsoft.vipi.chat.CallSignalingBridge
+import co.fallsoft.vipi.chat.ChatMediaDrawerStore
+import co.fallsoft.vipi.chat.MessageRequests
+import co.fallsoft.vipi.chat.ReminderPreset
+import co.fallsoft.vipi.chat.SavedMessageWorkName
+import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.CallSignalPayload
+import co.fallsoft.vipi.media.CallSignalType
+import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
+import co.fallsoft.vipi.notifications.CallMeReminderWorker
+import co.fallsoft.vipi.notifications.MessageReminderWorker
+import co.fallsoft.vipi.notifications.PushDelivery
+import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.ServiceFailure
+import co.fallsoft.vipi.transport.TurnCredentialsClient
+import co.fallsoft.vipi.transport.TurnCredentialsResult
 import java.io.File
 import java.io.IOException
 import java.security.KeyStore
@@ -410,6 +434,211 @@ class AccountDeletionDeviceTest {
             manager.finish()
             assertFalse(manager.active)
             assertEquals(2, attempts)
+        }
+    }
+
+    @Test
+    fun eraseLocalWipesPhase6ArtifactsWorkersNotificationsPrefsAndActiveCall() {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val base = instrumentation.targetContext
+        instrumentation.uiAutomation.grantRuntimePermission(
+            base.packageName,
+            Manifest.permission.POST_NOTIFICATIONS,
+        )
+        val root = File(base.cacheDir, "delete-phase6-${UUID.randomUUID()}").apply { mkdirs() }
+        val isolated =
+            object : ContextWrapper(base) {
+                override fun getNoBackupFilesDir() = File(root, "private").apply { mkdirs() }
+            }
+        val account = UUID.randomUUID()
+        val peer = UUID.randomUUID()
+        val msgId = UUID.randomUUID()
+        val user = "delete-phase6-${UUID.randomUUID().toString().take(8)}"
+        val clipsDir = File(base.cacheDir, "call-instant-clips").apply { mkdirs() }
+        val clipFile =
+            File(clipsDir, "clip-erasure-test.m4a").apply { writeBytes(byteArrayOf(1, 2, 3)) }
+        val speechLease = PrivateSpeechCache.register(base, files = true) {}
+        val speechFile = speechLease.access { dir ->
+            File(dir, "tts-secret.wav").apply { writeText("secret") }
+        }
+        val nm = base.getSystemService(NotificationManager::class.java)
+        val wm = WorkManager.getInstance(base)
+        val mainPrefs = base.getSharedPreferences("preferences", Context.MODE_PRIVATE)
+        val legacyCaptionPrefs =
+            base.getSharedPreferences("vipi_voice_captions", Context.MODE_PRIVATE)
+        val controller = VoiceCallController.ensureInitialized(base)
+
+        try {
+            // Seed pending CallMeReminderWorker & MessageReminderWorker jobs.
+            CallMeReminderWorker.scheduleSnooze(
+                base,
+                user,
+                peer,
+                "ping-erase-1",
+                delayMs = 300_000L,
+            )
+            MessageReminderWorker.schedule(
+                context = base,
+                accountUserId = user,
+                ref = ConversationRef.Direct(peer),
+                messageId = msgId,
+                preset = ReminderPreset.IN_ONE_HOUR,
+            )
+            // Wait until WorkManager records them as ENQUEUED.
+            val enqueuedDeadline = System.currentTimeMillis() + 5_000L
+            while (System.currentTimeMillis() < enqueuedDeadline) {
+                val cm =
+                    wm.getWorkInfosByTag(CallMeReminderWorker.GLOBAL_TAG).get(2, TimeUnit.SECONDS)
+                val mr =
+                    wm.getWorkInfosByTag(SavedMessageWorkName.GLOBAL_TAG).get(2, TimeUnit.SECONDS)
+                if (
+                    cm.any { it.state == WorkInfo.State.ENQUEUED } &&
+                        mr.any { it.state == WorkInfo.State.ENQUEUED }
+                )
+                    break
+                Thread.sleep(30L)
+            }
+
+            // Seed posted message notification (ID=1, tag prefix "vipi-message-").
+            val postedTag = "vipi-message-${UUID.randomUUID()}"
+            val notif =
+                NotificationCompat.Builder(base, PushDelivery.CHANNEL)
+                    .setSmallIcon(R.drawable.vipi_notification)
+                    .setContentTitle("Test")
+                    .setContentText("Secret")
+                    .build()
+            NotificationManagerCompat.from(base).notify(postedTag, 1, notif)
+            val postedDeadline = System.currentTimeMillis() + 3_000L
+            while (
+                nm.activeNotifications.none { it.tag == postedTag } &&
+                    System.currentTimeMillis() < postedDeadline
+            ) {
+                Thread.sleep(30L)
+            }
+            assertTrue(nm.activeNotifications.any { it.tag == postedTag })
+
+            // Seed SharedPreferences (voice captions opt-in, vision labels, previews, invite,
+            // legacy).
+            VoiceCaptionOptInPrefs.shared(base).setEnabled(true)
+            mainPrefs
+                .edit()
+                .putBoolean("photo_vision_labels_enabled", true)
+                .putBoolean("pendingNotificationPreviews", true)
+                .putString("invitationUsername", "secret_friend")
+                .commit()
+            legacyCaptionPrefs.edit().putBoolean("enabled", true).commit()
+
+            // Seed an active incoming call in VoiceCallController via real onIncomingSignal()
+            // backed by a real SQLCipher vault with peer marked trusted.
+            val tokenBefore = ChatMediaDrawerStore.currentPurgeToken()
+            val offerSdp =
+                "v=0\r\no=- 1 2 IN IP4 127.0.0.1\r\ns=-\r\nt=0 0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n" +
+                    "a=ice-ufrag:testufrag\r\na=ice-pwd:testpassword123456789012\r\n" +
+                    "a=fingerprint:sha-256 00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF:" +
+                    "00:11:22:33:44:55:66:77:88:99:AA:BB:CC:DD:EE:FF\r\na=rtpmap:111 opus/48000/2\r\n"
+            MessageVault(isolated, account).use { trustVault ->
+                trustVault.transaction {
+                    MessageRequests.markAcceptedInTransaction(trustVault, peer)
+                }
+                val callBridge =
+                    object : CallSignalingBridge {
+                        override val accountId: UUID = account
+                        override val vault: VaultStore = trustVault
+                        override val blockedPeers: Set<UUID> = emptySet()
+                        override val peersNeedingRecovery: Set<UUID> = emptySet()
+
+                        override fun peerDisplayName(peer: UUID): String = "Alice"
+
+                        override suspend fun fetchTurnCredentials(): TurnCredentialsResult =
+                            TurnCredentialsClient.fallbackResult()
+
+                        override fun sendSignal(peer: UUID, signal: CallSignalPayload) = Unit
+
+                        override fun resolveCallMeOnConnected(peer: UUID, nowMs: Long) = Unit
+                    }
+                val nowMs = System.currentTimeMillis()
+                val offerSignal =
+                    CallSignalPayload(
+                        callId = UUID.randomUUID().toString(),
+                        type = CallSignalType.OFFER,
+                        sentAtMs = nowMs,
+                        sdp = offerSdp,
+                    )
+                instrumentation.runOnMainSync {
+                    assertTrue(controller.onIncomingSignal(callBridge, peer, offerSignal, nowMs))
+                }
+            }
+            assertNotNull("Active call must exist before eraseLocal", controller.activeCall)
+
+            // Execute real AccountDeletion.eraseLocal!
+            val record =
+                DeletionRecord(
+                    account,
+                    user,
+                    "a".repeat(43),
+                    System.currentTimeMillis(),
+                    DeletionRecord.Phase.REQUESTED,
+                )
+            AccountDeletion.eraseLocal(isolated, record)
+            // Wait for main-looper onAccountSignedOut() teardown posted by eraseLocal.
+            instrumentation.runOnMainSync {}
+
+            // Verify EVERY single Phase 6 artifact is wiped/cancelled/bumped!
+            assertFalse("call-instant-clips file must be deleted", clipFile.exists())
+            assertFalse("call-instant-clips directory must be deleted", clipsDir.exists())
+            assertFalse("PrivateSpeechCache file must be deleted", speechFile.exists())
+            assertTrue(
+                "ChatMediaDrawerStore purge epoch must advance",
+                ChatMediaDrawerStore.currentPurgeToken() > tokenBefore,
+            )
+            assertNull("Active voice call must be torn down on eraseLocal", controller.activeCall)
+
+            assertFalse(VoiceCaptionOptInPrefs.shared(base).isEnabled())
+            assertFalse(mainPrefs.contains("voice_note_captions_opt_in_enabled"))
+            assertFalse(mainPrefs.contains("photo_vision_labels_enabled"))
+            assertFalse(mainPrefs.contains("pendingNotificationPreviews"))
+            assertFalse(mainPrefs.contains("invitationUsername"))
+            assertTrue(legacyCaptionPrefs.all.isEmpty())
+
+            // Verify both WorkManager reminder queues are cancelled.
+            val cancelDeadline = System.currentTimeMillis() + 5_000L
+            var cmActive = true
+            var mrActive = true
+            while ((cmActive || mrActive) && System.currentTimeMillis() < cancelDeadline) {
+                cmActive =
+                    wm.getWorkInfosByTag(CallMeReminderWorker.GLOBAL_TAG)
+                        .get(2, TimeUnit.SECONDS)
+                        .any { !it.state.isFinished }
+                mrActive =
+                    wm.getWorkInfosByTag(SavedMessageWorkName.GLOBAL_TAG)
+                        .get(2, TimeUnit.SECONDS)
+                        .any { !it.state.isFinished }
+                if (cmActive || mrActive) Thread.sleep(40L)
+            }
+            assertFalse("CallMeReminderWorker jobs must be cancelled", cmActive)
+            assertFalse("MessageReminderWorker jobs must be cancelled", mrActive)
+
+            // Verify posted notification is cleared.
+            val notifClearDeadline = System.currentTimeMillis() + 3_000L
+            while (
+                nm.activeNotifications.any { it.tag == postedTag } &&
+                    System.currentTimeMillis() < notifClearDeadline
+            ) {
+                Thread.sleep(30L)
+            }
+            assertFalse(
+                "Posted notification must be cleared on eraseLocal",
+                nm.activeNotifications.any { it.tag == postedTag },
+            )
+        } finally {
+            runCatching { speechLease.close() }
+            runCatching { controller.onAccountSignedOut() }
+            runCatching { NotificationManagerCompat.from(base).cancelAll() }
+            root.deleteRecursively()
+            KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                deleteEntry("co.fallsoft.vipi.messages.$account")
+            }
         }
     }
 }

@@ -257,7 +257,8 @@ class Wave6B1CoreTest {
                             ),
                     ),
             )
-        val sanitized = VipiCollabCore.sanitizeIncomingForSender(forgedPatch, "attacker")
+        val sanitized =
+            requireNotNull(VipiCollabCore.sanitizeIncomingForSender(forgedPatch, "attacker"))
         assertEquals(setOf("attacker"), sanitized.actorState.keys)
         assertNull(sanitized.actorState["creditor"])
     }

@@ -168,7 +168,7 @@ import XCTest
         XCTAssertTrue(unreadable.active)
         XCTAssertTrue(unreadable.loadFailed)
     }
-    func testErasureOnlyRemovesConfirmedAccountsFilesAndKeys() throws {
+    func testErasureOnlyRemovesConfirmedAccountsFilesAndKeys() async throws {
         let account = UUID(), other = UUID(), user = "delete-fixture-" + UUID().uuidString
         let target = try MessageVault(account: account), preserved = try MessageVault(account: other)
         let folder = target.url.deletingLastPathComponent(), otherFolder = preserved.url.deletingLastPathComponent()
@@ -194,8 +194,8 @@ import XCTest
         let record = DeletionRecord(
             account: account, userID: user, secret: String(repeating: "a", count: 43), createdAt: Date(),
             phase: .requested)
-        try AccountDeletion.eraseLocal(record)
-        try AccountDeletion.eraseLocal(record)
+        try await AccountDeletion.eraseLocal(record)
+        try await AccountDeletion.eraseLocal(record)
         XCTAssertFalse(FileManager.default.fileExists(atPath: folder.path))
         XCTAssertFalse(FileManager.default.fileExists(atPath: privateSpeech.path))
         let newSpeech = MessageSpeechCache.directory

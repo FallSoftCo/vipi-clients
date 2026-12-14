@@ -13,12 +13,22 @@ import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.Worker
 import androidx.work.WorkerParameters
+import androidx.work.workDataOf
 import co.fallsoft.vipi.app.VipiApplication
+import co.fallsoft.vipi.auth.Authentication
+import co.fallsoft.vipi.auth.DeletionRecord
+import co.fallsoft.vipi.auth.IdentityAuthority
+import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.notifications.InboxWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.notifications.VipiMessagingService
+import java.io.File
+import java.util.UUID
 import java.util.concurrent.CountDownLatch
 import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicInteger
+import java.util.concurrent.atomic.AtomicReference
+import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
@@ -73,18 +83,109 @@ class PushWorkManagerUpgradeDeviceTest {
     fun workManagerExecutesInboxWorkerEndToEnd() {
         val context = InstrumentationRegistry.getInstrumentation().targetContext
         val workManager = WorkManager.getInstance(context)
-        val request = OneTimeWorkRequestBuilder<InboxWorker>().build()
-        workManager.enqueue(request).result.get(10, TimeUnit.SECONDS)
+        val root =
+            File(context.cacheDir, "inbox-worker-e2e-${UUID.randomUUID()}").apply { mkdirs() }
+        val isolatedContext =
+            object : android.content.ContextWrapper(context) {
+                override fun getNoBackupFilesDir(): File = File(root, "private").apply { mkdirs() }
+            }
+        val expectedUser = "user_inbox_worker_${UUID.randomUUID().toString().take(8)}"
+        PrivateRecords(isolatedContext)
+            .write(
+                "session",
+                IdentityAuthority.VIPI_PRODUCTION.tag(
+                    JSONObject()
+                        .put("userID", expectedUser)
+                        .put("accessToken", "tok-inbox")
+                        .put("refreshToken", "rt-inbox")
+                        .put("refreshedAtMs", System.currentTimeMillis())
+                ),
+            )
+        val syncCalls = AtomicInteger(0)
+        val syncedUser = AtomicReference<String?>(null)
+        val regCalls = AtomicInteger(0)
+        try {
+            // 1. Real WorkManager enqueue executes InboxWorker sync path (not FIREBASE_CONFIGURED
+            //    no-op!) and passes the authenticated user into syncExecutor.
+            InboxWorker.debugTestConfig =
+                InboxWorker.DebugTestConfig(
+                    forceFirebaseConfigured = true,
+                    authFactory = { Authentication(isolatedContext) },
+                    deletionLoader = { null },
+                    syncExecutor = { _, _, _, user ->
+                        syncedUser.set(user)
+                        syncCalls.incrementAndGet()
+                        true
+                    },
+                    registerExecutor = { _, _, _ -> regCalls.incrementAndGet() },
+                )
+            val syncReq = OneTimeWorkRequestBuilder<InboxWorker>().build()
+            workManager.enqueue(syncReq).result.get(10, TimeUnit.SECONDS)
+            val syncInfo = awaitFinishedWork(workManager, syncReq.id)
+            assertEquals(WorkInfo.State.SUCCEEDED, syncInfo.state)
+            assertEquals("InboxWorker must actually execute sync path", 1, syncCalls.get())
+            assertEquals(expectedUser, syncedUser.get())
+            assertEquals(0, regCalls.get())
 
+            // 2. Pending account deletion short-circuits sync cleanly without touching network.
+            InboxWorker.debugTestConfig =
+                InboxWorker.DebugTestConfig(
+                    forceFirebaseConfigured = true,
+                    authFactory = { Authentication(isolatedContext) },
+                    deletionLoader = {
+                        DeletionRecord(
+                            account = UUID.randomUUID(),
+                            userID = expectedUser,
+                            secret = "s".repeat(43),
+                            createdAt = System.currentTimeMillis(),
+                        )
+                    },
+                    syncExecutor = { _, _, _, _ ->
+                        syncCalls.incrementAndGet()
+                        true
+                    },
+                )
+            val blockedReq = OneTimeWorkRequestBuilder<InboxWorker>().build()
+            workManager.enqueue(blockedReq).result.get(10, TimeUnit.SECONDS)
+            assertEquals(
+                WorkInfo.State.SUCCEEDED,
+                awaitFinishedWork(workManager, blockedReq.id).state,
+            )
+            assertEquals("Pending deletion must prevent sync execution", 1, syncCalls.get())
+
+            // 3. Registration inputData routes through registration branch.
+            InboxWorker.debugTestConfig =
+                InboxWorker.DebugTestConfig(
+                    forceFirebaseConfigured = true,
+                    authFactory = { Authentication(isolatedContext) },
+                    deletionLoader = { null },
+                    registerExecutor = { _, _, user ->
+                        assertEquals(expectedUser, user)
+                        regCalls.incrementAndGet()
+                    },
+                )
+            val regReq =
+                OneTimeWorkRequestBuilder<InboxWorker>()
+                    .setInputData(workDataOf("registration" to true))
+                    .build()
+            workManager.enqueue(regReq).result.get(10, TimeUnit.SECONDS)
+            assertEquals(WorkInfo.State.SUCCEEDED, awaitFinishedWork(workManager, regReq.id).state)
+            assertEquals("Registration branch must execute", 1, regCalls.get())
+        } finally {
+            InboxWorker.debugTestConfig = null
+            root.deleteRecursively()
+        }
+    }
+
+    private fun awaitFinishedWork(workManager: WorkManager, id: UUID): WorkInfo {
         val deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(15)
         var info: WorkInfo? = null
         while (System.nanoTime() < deadline) {
-            info = workManager.getWorkInfoById(request.id).get(5, TimeUnit.SECONDS)
-            if (info?.state?.isFinished == true) break
+            info = workManager.getWorkInfoById(id).get(5, TimeUnit.SECONDS)
+            if (info?.state?.isFinished == true) return info
             Thread.sleep(100)
         }
-        assertNotNull(info)
-        assertEquals(WorkInfo.State.SUCCEEDED, info!!.state)
+        error("Timed out waiting for WorkInfo $id (last state=${info?.state})")
     }
 
     @Test

@@ -201,7 +201,7 @@ import Foundation
                 // than relying on bootstrap or a later service.status binding.
                 try Self.validateSavedAuthority(ledger, expected: record)
                 try Self.requireDisposableAudio()
-                try AccountDeletion.eraseLocal(record)
+                try await AccountDeletion.eraseLocal(record)
             }
         ) { user in
             try authentication.eraseLocalSession(for: user)

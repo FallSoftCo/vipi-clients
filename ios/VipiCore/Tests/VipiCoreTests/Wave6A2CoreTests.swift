@@ -61,7 +61,7 @@ final class Wave6A2CoreTests: XCTestCase {
 
     // MARK: - PeerTimezoneHint Wire Parity & Cross-Timezone Policy
 
-    func testPeerTimezoneHintWireSchemaMatchesAndroidByteForByte() throws {
+    func testPeerTimezoneHintWireRoundTripAndFaultTolerance() throws {
         struct WireContainer: Codable {
             let text: String
             let timezone_hint: EncodedTimezoneHint?

@@ -615,6 +615,8 @@ data class PaymentRequestPayload(
     companion object {
         const val FIELD_NAME = "payment_request"
         const val VERSION = 1
+        const val MAX_AMOUNT_MINOR = 1_000_000_000L
+        const val MAX_TEXT_LENGTH = 120
 
         fun parseJson(json: String): PaymentRequestPayload? {
             val root = CollabJsonValue.parse(json) as? CollabJsonValue.Obj ?: return null
@@ -630,14 +632,26 @@ data class PaymentRequestPayload(
                     CollabJsonValue.Null -> null
                     is CollabJsonValue.Str ->
                         runCatching { UUID.fromString(g.value.trim()).toString() }.getOrNull()
+                            ?: return null
                     else -> return null
                 }
-            val title = CollabWireObject.sanitizeTitle(e["title"]?.asStringOrNull() ?: "")
-            val amountMinor = e["amount_minor"]?.asLongOrNull()?.takeIf { it > 0L } ?: return null
+            val rawTitle = e["title"]?.asStringOrNull() ?: return null
+            val title = CollabWireObject.sanitizeTitle(rawTitle).take(MAX_TEXT_LENGTH)
+            if (title.isBlank()) return null
+            val amountMinor =
+                e["amount_minor"]?.asLongOrNull()?.takeIf { it in 1L..MAX_AMOUNT_MINOR }
+                    ?: return null
             val currency =
                 PaymentHandleValidator.validateCurrency(e["currency"]?.asStringOrNull())
                     ?: return null
-            val memo = CollabWireObject.sanitizeTitle(e["memo"]?.asStringOrNull() ?: title)
+            val rawMemo =
+                when (val m = e["memo"]) {
+                    null,
+                    CollabJsonValue.Null -> title
+                    is CollabJsonValue.Str -> m.value
+                    else -> return null
+                }
+            val memo = CollabWireObject.sanitizeTitle(rawMemo).take(MAX_TEXT_LENGTH)
             val creditorId =
                 e["creditor_id"]?.asStringOrNull()?.trim()?.let {
                     runCatching { UUID.fromString(it).toString() }.getOrNull()

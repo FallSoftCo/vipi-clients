@@ -224,6 +224,7 @@ targets:
       - path: Vipi/Notifications/NotificationAccess.swift
       - path: Vipi/Notifications/NotificationEnvelope.swift
       - path: Vipi/Notifications/NotificationImmersion.swift
+      - path: Vipi/Notifications/NotificationServiceProcessor.swift
       - path: Vipi/Immersion/IncrementalWords.swift
       - path: Vipi/Immersion/SpacedExposureStore.swift
       - path: Vipi/Immersion/ConversationLanguages.swift
@@ -294,6 +295,8 @@ targets:
       - path: ../qa/immersion/speech.json
         buildPhase: resources
       - path: ../qa/immersion/speech-lengths.json
+        buildPhase: resources
+      - path: ../qa/protocol/wire-vectors-v1.json
         buildPhase: resources
     dependencies:
       - target: Vipi

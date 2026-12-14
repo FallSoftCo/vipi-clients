@@ -84,6 +84,9 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
     public static let maxClipBase64Bytes = 48_000
     public static let minClipDurationMs = 100
     public static let maxClipDurationMs = 30_000
+    public static let allowedClipMimes: Set<String> = [
+        "audio/mp4", "audio/aac", "audio/ogg", "audio/opus", "audio/webm"
+    ]
 
     public let version: Int
     public let callID: String
@@ -218,6 +221,7 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
             validatedIce = nil
         }
 
+        var validatedClipMime = clipMime
         switch type {
         case .offer, .answer, .iceRestart:
             guard validatedSdp != nil else { return nil }
@@ -228,6 +232,11 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
         case .instantClip:
             if clipID == nil && clipDataBase64 == nil && clipDurationMs == nil {
                 // Mode-switch notification without embedded audio bytes (cross-platform Android parity).
+                if let clipMime {
+                    let normalized = clipMime.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                    guard Self.allowedClipMimes.contains(normalized) else { return nil }
+                    validatedClipMime = normalized
+                }
                 break
             }
             guard let clipID, UUID(uuidString: clipID) != nil,
@@ -237,8 +246,10 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
                 let duration = clipDurationMs,
                 (Self.minClipDurationMs...Self.maxClipDurationMs).contains(duration)
             else { return nil }
-            if let clipMime, clipMime.utf8.count > 64 || clipMime.contains("\0") {
-                return nil
+            if let clipMime {
+                let normalized = clipMime.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+                guard Self.allowedClipMimes.contains(normalized) else { return nil }
+                validatedClipMime = normalized
             }
         }
 
@@ -254,7 +265,7 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
             clipID: clipID.flatMap { UUID(uuidString: $0)?.uuidString.lowercased() },
             clipDataBase64: clipDataBase64,
             clipDurationMs: clipDurationMs,
-            clipMime: clipMime
+            clipMime: validatedClipMime
         )
     }
 
@@ -403,8 +414,43 @@ public struct EncodedCallSignal: Codable, Equatable, Sendable {
 public enum SdpAudioPolicy: Sendable {
     public static let defaultPtimeMs = 20
     public static let normalOpusBitrateBps = 32_000
+    public static let redOpusBitrateBps = 48_000
     public static let resilientOpusBitrateBps = 14_000
     public static let redLossThresholdPercent = 3.0
+
+    private static let dtlsAlgorithmOctetCount: [String: Int] = [
+        "sha-256": 32,
+        "sha-384": 48,
+        "sha-512": 64
+    ]
+
+    /// Applies Opus In-Band FEC, packetization time (`ptime=20`), bitrate target (`48_000` with RED,
+    /// `14_000` on weak signal without RED, `32_000` otherwise), and dynamic RFC 2198 RED.
+    public static func applyAudioPolicy(
+        _ sdp: String,
+        enableRed: Bool = false,
+        weakSignal: Bool = false
+    ) -> String {
+        let bitrate: Int
+        if enableRed {
+            bitrate = redOpusBitrateBps
+        } else if weakSignal {
+            bitrate = resilientOpusBitrateBps
+        } else {
+            bitrate = normalOpusBitrateBps
+        }
+        let withOpus = preferOpusFec(
+            in: sdp,
+            ptimeMs: defaultPtimeMs,
+            maxAverageBitrateBps: bitrate,
+            enableDtx: weakSignal
+        )
+        return applyDynamicRed(
+            in: withOpus,
+            packetLossPercent: enableRed ? redLossThresholdPercent + 1.0 : 0.0,
+            lossThresholdPercent: redLossThresholdPercent
+        )
+    }
 
     /// Applies Opus In-Band FEC, packetization time (`ptime=20`), bitrate target, and dynamic RED
     /// when smoothed packet loss exceeds `3%` (or Tier-1 spotty fallback is engaged).
@@ -413,23 +459,16 @@ public enum SdpAudioPolicy: Sendable {
         packetLossPercent: Double = 0.0,
         spottyTier1: Bool = false
     ) -> String {
-        let bitrate = spottyTier1 ? resilientOpusBitrateBps : normalOpusBitrateBps
-        let withOpus = preferOpusFec(
-            in: sdp,
-            ptimeMs: defaultPtimeMs,
-            maxAverageBitrateBps: bitrate,
-            enableDtx: spottyTier1
-        )
         let effectiveLoss = spottyTier1 ? max(packetLossPercent, redLossThresholdPercent + 1.0) : packetLossPercent
-        return applyDynamicRed(
-            in: withOpus,
-            packetLossPercent: effectiveLoss,
-            lossThresholdPercent: redLossThresholdPercent
+        return applyAudioPolicy(
+            sdp,
+            enableRed: effectiveLoss > redLossThresholdPercent,
+            weakSignal: spottyTier1
         )
     }
 
     /// Ensures Opus `a=fmtp` sets `useinbandfec=1`, `minptime=10`, `maxaveragebitrate`, optional `usedtx=1`,
-    /// and sets `a=ptime:<ptimeMs>` in the `m=audio` section.
+    /// and sets `a=ptime:<ptimeMs>` strictly after `i=`/`c=`/`b=`/`k=` lines in the `m=audio` section.
     public static func preferOpusFec(
         in sdp: String,
         ptimeMs: Int = defaultPtimeMs,
@@ -471,26 +510,29 @@ public enum SdpAudioPolicy: Sendable {
         let refreshedAudioEnd =
             lines[(audioStart + 1)...].firstIndex(where: { $0.hasPrefix("m=") }) ?? lines.endIndex
         let ptimeLine = "a=ptime:\(max(10, ptimeMs))"
-        if let existingPtime = lines[audioStart..<refreshedAudioEnd].firstIndex(where: { $0.hasPrefix("a=ptime:") }) {
-            lines[existingPtime] = ptimeLine
-        } else {
-            // RFC 4566 §5: attribute (`a=`) lines MUST follow `m=`, `i=`, `c=`, `b=`, `k=` lines.
-            var insertAt = audioStart + 1
-            while insertAt < refreshedAudioEnd {
-                let line = lines[insertAt]
-                if line.hasPrefix("i=") || line.hasPrefix("c=") || line.hasPrefix("b=") || line.hasPrefix("k=") {
-                    insertAt += 1
-                } else {
-                    break
-                }
+        // RFC 4566 §5: attribute (`a=`) lines MUST follow `m=`, `i=`, `c=`, `b=`, `k=` lines.
+        var lastMediaHeaderIdx = audioStart
+        for idx in (audioStart + 1)..<refreshedAudioEnd {
+            let line = lines[idx]
+            if line.hasPrefix("i=") || line.hasPrefix("c=") || line.hasPrefix("b=") || line.hasPrefix("k=") {
+                lastMediaHeaderIdx = idx
             }
-            lines.insert(ptimeLine, at: insertAt)
+        }
+        if let existingPtime = lines[audioStart..<refreshedAudioEnd].firstIndex(where: { $0.hasPrefix("a=ptime:") }) {
+            if existingPtime > lastMediaHeaderIdx {
+                lines[existingPtime] = ptimeLine
+            } else {
+                lines.remove(at: existingPtime)
+                lines.insert(ptimeLine, at: lastMediaHeaderIdx)
+            }
+        } else {
+            lines.insert(ptimeLine, at: lastMediaHeaderIdx + 1)
         }
 
         return joinSdpLines(lines, trailingNewline: trailingNewline)
     }
 
-    /// Dynamically prioritizes RFC 2198 `audio/red` (wrapping Opus) ahead of bare Opus when
+    /// Dynamically prioritizes RFC 2198 `audio/red` (wrapping Opus) immediately ahead of Opus when
     /// `packetLossPercent > lossThresholdPercent`, or restores Opus-first ordering on clean links.
     public static func applyDynamicRed(
         in sdp: String,
@@ -522,7 +564,8 @@ public enum SdpAudioPolicy: Sendable {
                 let used = Set(payloads.compactMap(Int.init))
                 let chosen = chooseFreeDynamicPayloadType(excluding: used)
                 redPt = chosen
-                payloads.insert(chosen, at: 0)
+                let insertPos = payloads.firstIndex(of: opusPt) ?? 0
+                payloads.insert(chosen, at: insertPos)
                 if let opusRtpmapIdx = lines[audioStart..<audioEnd].firstIndex(where: {
                     $0.hasPrefix("a=rtpmap:\(opusPt) ")
                 }) {
@@ -531,7 +574,8 @@ public enum SdpAudioPolicy: Sendable {
                 }
             } else if let existingRed = redPt {
                 payloads.removeAll { $0 == existingRed }
-                payloads.insert(existingRed, at: 0)
+                let insertPos = payloads.firstIndex(of: opusPt) ?? 0
+                payloads.insert(existingRed, at: insertPos)
                 let redFmtpPrefix = "a=fmtp:\(existingRed) "
                 let currentEnd =
                     lines[(audioStart + 1)...].firstIndex(where: { $0.hasPrefix("m=") }) ?? lines.endIndex
@@ -553,7 +597,8 @@ public enum SdpAudioPolicy: Sendable {
         return joinSdpLines(lines, trailingNewline: trailingNewline)
     }
 
-    /// Extracts normalized DTLS-SRTP fingerprint (`a=fingerprint:<alg> <HEX>`) from an SDP description.
+    /// Extracts normalized RFC 4572 DTLS-SRTP fingerprint (`a=fingerprint:<alg> <HEX>`) from an SDP description,
+    /// enforcing exact octet counts for `sha-256` (32), `sha-384` (48), and `sha-512` (64).
     public static func extractDtlsFingerprint(from sdp: String) -> String? {
         let (lines, _) = splitSdpLines(sdp)
         for line in lines where line.hasPrefix("a=fingerprint:") {
@@ -561,8 +606,17 @@ public enum SdpAudioPolicy: Sendable {
             let comps = value.split(separator: " ", maxSplits: 1).map(String.init)
             guard comps.count == 2 else { continue }
             let alg = comps[0].lowercased()
-            let hex = comps[1].uppercased()
-            guard !alg.isEmpty, !hex.isEmpty else { continue }
+            guard let expectedOctets = dtlsAlgorithmOctetCount[alg] else { continue }
+            let hex = comps[1].trimmingCharacters(in: .whitespacesAndNewlines).uppercased()
+            let octets = hex.split(separator: ":", omittingEmptySubsequences: false)
+            guard octets.count == expectedOctets,
+                octets.allSatisfy({ octet in
+                    octet.count == 2
+                        && octet.unicodeScalars.allSatisfy { s in
+                            (s.value >= 0x30 && s.value <= 0x39) || (s.value >= 0x41 && s.value <= 0x46)
+                        }
+                })
+            else { continue }
             return "\(alg) \(hex)"
         }
         return nil
@@ -635,6 +689,9 @@ public enum SdpAudioPolicy: Sendable {
     private static func chooseFreeDynamicPayloadType(excluding used: Set<Int>) -> String {
         if !used.contains(63) { return "63" }
         for pt in 96...127 where !used.contains(pt) {
+            return String(pt)
+        }
+        for pt in 64...95 where !used.contains(pt) {
             return String(pt)
         }
         return "63"

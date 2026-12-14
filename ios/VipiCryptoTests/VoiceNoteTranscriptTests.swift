@@ -551,8 +551,9 @@ import XCTest
             }
             .padding()
         )
-        host.view.frame = CGRect(x: 0, y: 0, width: 390, height: 844)
-        host.view.layoutIfNeeded()
-        XCTAssertGreaterThan(host.view.bounds.height, 0)
+        let fitted = host.sizeThatFits(in: CGSize(width: 390, height: CGFloat.greatestFiniteMagnitude))
+        XCTAssertGreaterThanOrEqual(fitted.width, 120)
+        XCTAssertGreaterThanOrEqual(fitted.height, 44)
+        XCTAssertLessThan(fitted.height, 600)
     }
 }

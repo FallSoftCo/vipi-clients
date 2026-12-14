@@ -8,7 +8,7 @@ final class PeerLearningContextTests: XCTestCase {
         let learning_context: EncodedLearningContext?
     }
 
-    func testWireRoundTripMatchesAndroidContractAndIncludesExplicitNullsOnClear() throws {
+    func testWireRoundTripIncludesExplicitNullsOnClear() throws {
         let active = try PeerLearningContext(
             revision: 1_734_029_390_000,
             practice: "ES",

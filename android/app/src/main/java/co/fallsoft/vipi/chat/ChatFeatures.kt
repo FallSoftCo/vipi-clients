@@ -254,12 +254,12 @@ internal data class ChatFeatures(
             if (f.has("reaction")) {
                 val r = f.getJSONObject("reaction")
                 require(f.length() == 2 && text == EVENT_BODY && r.has("emoji"))
-                val emoji =
-                    if (r.isNull("emoji")) null
-                    else (r.get("emoji") as String).also { require(validEmoji(it)) }
                 val seq =
                     (r.get("sequence") as? Int)?.takeIf { it > 0 }
                         ?: error("Invalid reaction sequence")
+                val emoji =
+                    if (r.isNull("emoji")) null
+                    else (r.get("emoji") as String).also { require(validEmoji(it)) }
                 return ChatFeatures(
                     reaction =
                         MessageReaction(

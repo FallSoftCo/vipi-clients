@@ -64,7 +64,7 @@ internal class ChatSession(
     val userID: String,
     internal val sessionMediaTransport: CiphertextTransport? =
         (sessionApi as? ServiceClient)?.media,
-) : Closeable {
+) : Closeable, CallSessionHandle {
     constructor(
         context: Context,
         authentication: Authentication,
@@ -189,7 +189,13 @@ internal class ChatSession(
         internal set
 
     internal var syncDone: CompletableDeferred<Unit>? = null
-    @Volatile internal var isSessionClosed = false
+    @Volatile override var isSessionClosed = false
+
+    override val sessionAccountId: UUID?
+        get() = profile?.id
+
+    override fun createCallSignalingBridge(): CallSignalingBridge = ChatSessionCallBridge(this)
+
     internal var historyBusy = false
     internal var historyDone: CompletableDeferred<Unit>? = null
     internal var groupProtocolChecked = false
