@@ -138,6 +138,9 @@ private enum WebRtcSSLBootstrap {
         guard let pc = peerConnection else {
             throw ServiceFailure(status: 0, code: "call_not_prepared")
         }
+        if pc.signalingState == .haveLocalOffer {
+            try await setLocalSdp(on: pc, type: .rollback, sdp: "")
+        }
         currentRemoteSdpFingerprint = SdpAudioPolicy.extractDtlsFingerprint(from: sdp)
         try await setRemoteSdp(on: pc, type: .offer, sdp: sdp)
         let rawAnswer = try await createSdpAnswer(on: pc)

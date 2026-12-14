@@ -640,7 +640,9 @@ internal class MessageJournal(private val vault: MessageVault) {
                     reactions.record(ref, change, vault.account, UUID.fromString(actorDevice), id)
             }
         }
-        if (state != "accepted") vault.remove("pending", id.toString())
+        // Sealed-sender (cipher_type == 4) rows are deleted on the server upon recipient receipt,
+        // so once accepted they must leave the retry queue and advance via sealed receipts only.
+        if (state != "accepted" || saved.envelope.type == 4) vault.remove("pending", id.toString())
     }
 
     fun queueSealedDeliveryReceiptInTransaction(id: UUID, peer: UUID) {

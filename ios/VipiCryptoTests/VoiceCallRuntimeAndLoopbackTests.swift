@@ -619,7 +619,7 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         XCTAssertEqual(receivedHealth, sentHealth)
         XCTAssertEqual(receivedClip, sentClip)
 
-        // 8. Dynamic RED policy + mute/unmute + clean ICE restart offer generation.
+        // 8. Dynamic RED policy + mute/unmute + simultaneous ICE restart SDP glare rollback recovery.
         caller.setDynamicRedPolicy(enableRed: true, spottyTier1: false)
         caller.setLocalAudioEnabled(false)
         XCTAssertFalse(caller.isLocalAudioEnabled)
@@ -628,11 +628,60 @@ final class VoiceCallRuntimeAndLoopbackTests: XCTestCase {
         let restartSdp = try await caller.triggerIceRestart(packetLossPercent: 6.0, spottyTier1: false)
         XCTAssertTrue(restartSdp.contains("a=rtpmap:63 red/48000/2"))
         XCTAssertTrue(restartSdp.contains("maxaveragebitrate=48000"))
+        // Induce real SDP glare on callee (have-local-offer) and verify rollback + answer recovery!
+        _ = try await callee.triggerIceRestart(packetLossPercent: 0.0, spottyTier1: false)
+        let restartAnswer = try await callee.applyRemoteOfferAndCreateAnswer(sdp: restartSdp)
+        try await caller.applyRemoteAnswer(sdp: restartAnswer)
 
         // 9. Clean teardown.
         caller.close()
         callee.close()
         XCTAssertFalse(caller.isLocalAudioEnabled)
         XCTAssertFalse(callee.isLocalAudioEnabled)
+    }
+
+    func testHealthTickDoesNotTriggerProactiveIceRestartBeforeFirstConnect() async throws {
+        let env = try makeChatSession()
+        defer {
+            try? env.session.close()
+            try? env.vault.close()
+            try? FileManager.default.removeItem(at: env.root)
+            KeychainStore.delete(account: "messages-" + env.account.uuidString.lowercased())
+        }
+        var clock: Int64 = 1_765_670_400_000
+        let engine = SpyVoiceEngine()
+        let callKit = SpyCallKit()
+        let router = SpyAudioRouter()
+        let controller = VoiceCallController(
+            chat: env.session,
+            engine: engine,
+            callKit: callKit,
+            audioRouter: router,
+            clockMs: { clock },
+            autoSync: false
+        )
+        defer { controller.close() }
+        let callID = UUID()
+        let offerSdp =
+            "v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\na=fingerprint:sha-256 \(Self.validSha256B)\r\na=rtpmap:111 opus/48000/2\r\n"
+        controller.handleIncomingSignal(
+            CallSignalPayload.makeOffer(callID: callID, sdp: offerSdp, sentAtMs: clock),
+            from: env.peer,
+            nowMs: clock
+        )
+        try await Task.sleep(for: .milliseconds(30))
+        // User answers 8 seconds later -> still `.connecting`, not yet `.connected`.
+        clock += 8_000
+        await controller.answerIncomingCallAsync()
+        XCTAssertEqual(controller.activeCall?.state, .connecting)
+        // Health ticks during `.connecting` must NOT fire premature ICE restart before initial connect.
+        controller.processHealthTick(
+            stats: VoiceEngineStatsSnapshot(
+                rxAudioPkts500ms: 0, rxLossPermille: 0, concealedMs500ms: 0, rttMs: 0, receivedMediaNow: false
+            ),
+            nowMs: clock + 500
+        )
+        try await Task.sleep(for: .milliseconds(30))
+        XCTAssertEqual(engine.iceRestartCount, 0)
     }
 }

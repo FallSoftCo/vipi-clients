@@ -171,7 +171,9 @@ extension VoiceCallController {
     // MARK: - Bidirectional Health Tick
 
     func processHealthTick(stats: VoiceEngineStatsSnapshot, nowMs: Int64? = nil) {
-        guard let call = activeCall, call.state.isActive, call.state != .incomingRinging else { return }
+        guard let call = activeCall,
+            call.state == .connected || call.state == .reconnecting || call.state == .instantClips
+        else { return }
         let now = nowMs ?? clockMs()
         if stats.receivedMediaNow {
             lastRemoteActivityMs = now
@@ -274,7 +276,8 @@ extension VoiceCallController {
         packetLossPercent: Double,
         spottyTier1: Bool
     ) {
-        guard let call = activeCall, call.state.isActive, call.state != .incomingRinging,
+        guard let call = activeCall,
+            call.state == .connected || call.state == .reconnecting || call.state == .instantClips,
             nowMs - lastIceRestartMs >= 4_000
         else { return }
         lastIceRestartMs = nowMs

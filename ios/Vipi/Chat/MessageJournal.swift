@@ -605,7 +605,9 @@ final class MessageJournal {
         }
         saved.state = state
         try vault.put("outgoing", key(id), encoder.encode(saved))
-        if state != "accepted" { try vault.remove("pending", key(id)) }
+        // Sealed-sender (cipher_type == 4) rows are deleted on the server upon recipient receipt,
+        // so once accepted they must leave the retry queue and advance via sealed receipts only.
+        if state != "accepted" || saved.envelope.type == 4 { try vault.remove("pending", key(id)) }
     }
 
     func markOutgoingReadInTransaction(_ ids: [UUID], from peer: UUID) throws -> Bool {

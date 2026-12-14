@@ -296,5 +296,15 @@ final class SealedSenderTests: XCTestCase {
                 group_id: nil, group_epoch: nil, group_message_id: nil, group_kind: nil),
             account: alice, now: now + 7000)
         XCTAssertEqual(aliceOutcome.chat?.text, "reply to v2")
+
+        // Accepted Sealed Sender (cipher_type == 4) envelopes must immediately leave the pending retry queue
+        // so clients never re-POST them after the server deletes the row on recipient receipt acknowledgement.
+        XCTAssertTrue(try bobCore.journal.pending(now: now + 7000).contains { $0.id == replyID })
+        try bobCore.journal.applyStatus(replyID, state: "accepted")
+        XCTAssertFalse(try bobCore.journal.pending(now: now + 7000).contains { $0.id == replyID })
+        XCTAssertEqual(try bobCore.journal.outgoing(replyID)?.state, "accepted")
+        // Delivery progression still advances cleanly via sealed receipt after leaving pending.
+        try bobCore.journal.applyStatus(replyID, state: "delivered")
+        XCTAssertEqual(try bobCore.journal.outgoing(replyID)?.state, "delivered")
     }
 }

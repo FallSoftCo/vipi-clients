@@ -118,6 +118,12 @@ class SealedSenderDeviceTest {
             val msgId = UUID.randomUUID()
             val outgoing = aliceCore.queue(msgId, bob, "Hello Android Sealed Sender", now, now)
             assertEquals(4, outgoing.envelope.type)
+            assertTrue(aliceCore.journal.pending(now).any { it.id == msgId })
+            // Accepted Sealed Sender envelopes must leave the pending retry queue immediately so
+            // they are never re-POSTed after the server deletes the row upon recipient receipt.
+            aliceCore.journal.applyStatus(msgId, "accepted")
+            assertFalse(aliceCore.journal.pending(now).any { it.id == msgId })
+            assertEquals("accepted", aliceCore.journal.outgoing(msgId)?.state)
 
             // Simulate server inbox item WITHOUT sender_id / sender_device_id
             val wire =

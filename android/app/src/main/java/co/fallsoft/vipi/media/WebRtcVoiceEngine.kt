@@ -181,19 +181,30 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             preRingPreparedAnswerSdp = null
             preRingAnswerInFlight = false
             preRingAnswerRequested = false
-            pc.setRemoteDescription(
-                SimpleWebRtcSdpObserver(
-                    onSuccess = {
-                        runOnEngine {
-                            remoteDescriptionSet = true
-                            flushPendingRemoteIce(pc)
-                            createAndSetLocalAnswer(pc, isPreRingWarmup = false)
-                        }
-                    },
-                    onFailure = { runOnEngine { notifyFailure() } },
-                ),
-                SessionDescription(SessionDescription.Type.OFFER, remoteOfferSdp),
-            )
+            val applyOffer = {
+                pc.setRemoteDescription(
+                    SimpleWebRtcSdpObserver(
+                        onSuccess = {
+                            runOnEngine {
+                                remoteDescriptionSet = true
+                                flushPendingRemoteIce(pc)
+                                createAndSetLocalAnswer(pc, isPreRingWarmup = false)
+                            }
+                        },
+                        onFailure = { runOnEngine { notifyFailure() } },
+                    ),
+                    SessionDescription(SessionDescription.Type.OFFER, remoteOfferSdp),
+                )
+            }
+            if (pc.signalingState() == PeerConnection.SignalingState.HAVE_LOCAL_OFFER) {
+                pc.setLocalDescription(
+                    SimpleWebRtcSdpObserver(
+                        onSuccess = { runOnEngine { applyOffer() } },
+                        onFailure = { runOnEngine { notifyFailure() } },
+                    ),
+                    SessionDescription(SessionDescription.Type.ROLLBACK, ""),
+                )
+            } else applyOffer()
         }
     }
 
