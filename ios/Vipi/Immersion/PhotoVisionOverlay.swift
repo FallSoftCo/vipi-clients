@@ -3,8 +3,9 @@ import SwiftUI
 import UIKit
 import VipiCore
 
-/// Conversation photo button that presents the edge-to-edge `FullScreenPhotoViewer`
-/// wired with receiver-side on-device vision tags, offline immersion, and speech playback.
+/// Conversation photo button that presents the edge-to-edge `FullScreenPhotoViewer` clean by
+/// default (zero auto-overlay clutter) with on-demand Photo Text OCR ("Read text") and Photo
+/// Vision Labels toggles in top chrome.
 struct ImmersionPhotoButton: View {
     let photo: AttachmentManifest
     let available: Bool
@@ -20,8 +21,18 @@ struct ImmersionPhotoButton: View {
     var zoomNamespace: Namespace.ID? = nil
     let load: () async throws -> CGImage
 
-    @AppStorage("vipi.photoVision.labelsVisible") private var labelsVisible = true
+    @State private var labelsVisible = false
+    @State private var textReadingActive = false
     @State private var model: PhotoVisionOverlayModel?
+    @State private var textController: PhotoTextOverlayController?
+
+    private var scriptCanRunOcr: Bool {
+        if let textController { return textController.scriptSupport.canRunOcr }
+        return PhotoTextOverlayLayout.assessScriptSupport(
+            practiceLanguage: targetLanguage,
+            nativeLanguage: knownLanguage
+        ).canRunOcr
+    }
 
     var body: some View {
         ConversationPhotoButton(
@@ -34,13 +45,28 @@ struct ImmersionPhotoButton: View {
             onDismiss: {
                 model?.teardown()
                 model = nil
+                textController?.teardown()
+                textController = nil
+                labelsVisible = false
+                textReadingActive = false
             },
             load: load
         ) {
-            PhotoVisionLabelsToggleButton(
-                labelsVisible: $labelsVisible,
-                isAnalyzing: model?.isAnalyzing ?? false,
-                tagCount: model?.tags.count ?? 0)
+            HStack(spacing: 8) {
+                PhotoTextReadToggleButton(
+                    isActive: textReadingActive,
+                    isLoading: textController?.isLoading ?? false,
+                    blockCount: textController?.resolvedBlocks.count ?? 0,
+                    canRunOcr: scriptCanRunOcr
+                ) {
+                    textReadingActive.toggle()
+                }
+
+                PhotoVisionLabelsToggleButton(
+                    labelsVisible: $labelsVisible,
+                    isAnalyzing: model?.isAnalyzing ?? false,
+                    tagCount: labelsVisible ? (model?.tags.count ?? 0) : 0)
+            }
         } viewportOverlay: { image, viewport in
             PhotoVisionOverlayHost(
                 image: image,
@@ -52,7 +78,9 @@ struct ImmersionPhotoButton: View {
                 knownLanguage: knownLanguage,
                 targetLanguage: targetLanguage,
                 labelsVisible: labelsVisible,
-                model: $model)
+                textReadingActive: textReadingActive,
+                model: $model,
+                textController: $textController)
         }
     }
 }
@@ -74,7 +102,7 @@ struct PhotoVisionLabelsToggleButton: View {
                 labelsVisible.toggle()
             }
         } label: {
-            HStack(spacing: 6) {
+            HStack(spacing: 5) {
                 if isAnalyzing {
                     ProgressView()
                         .controlSize(.mini)
@@ -98,7 +126,7 @@ struct PhotoVisionLabelsToggleButton: View {
                 }
             }
             .foregroundStyle(labelsVisible ? .white : .white.opacity(0.76))
-            .padding(.horizontal, 14)
+            .padding(.horizontal, 12)
             .frame(minHeight: 44)
             .background {
                 ZStack {
@@ -121,8 +149,8 @@ struct PhotoVisionLabelsToggleButton: View {
     }
 }
 
-/// Mounts the per-viewer `PhotoVisionOverlayModel`, hidden `ConversationTranslationTask`,
-/// and interactive floating tag pills inside `FullScreenPhotoViewer`'s viewport slot.
+/// Mounts the per-viewer `PhotoVisionOverlayModel`, `PhotoTextOverlayController`, hidden
+/// `ConversationTranslationTask` owners, and interactive overlays inside `FullScreenPhotoViewer`.
 private struct PhotoVisionOverlayHost: View {
     let image: CGImage
     let viewport: PhotoViewportState
@@ -133,45 +161,102 @@ private struct PhotoVisionOverlayHost: View {
     let knownLanguage: String
     let targetLanguage: String
     let labelsVisible: Bool
+    let textReadingActive: Bool
     @Binding var model: PhotoVisionOverlayModel?
+    @Binding var textController: PhotoTextOverlayController?
+
+    private var fittedHeightPx: Double {
+        let fitted = PhotoVisionLayout.fittedImageRect(
+            imageSize: PhotoVisionSize(width: Double(image.width), height: Double(image.height)),
+            containerSize: PhotoVisionSize(
+                width: Double(viewport.containerSize.width),
+                height: Double(viewport.containerSize.height)))
+        return fitted.height > 0 ? fitted.height : max(480.0, Double(viewport.containerSize.height))
+    }
 
     var body: some View {
-        Group {
+        ZStack {
             if let activeModel = model {
                 PhotoVisionOverlay(
                     image: image,
                     viewport: viewport,
                     model: activeModel,
-                    labelsVisible: labelsVisible
+                    labelsVisible: labelsVisible,
+                    textController: textController
                 )
                 .background { ConversationTranslationTask(immersion: activeModel.photoImmersion) }
             }
+
+            if let activeText = textController {
+                PhotoTextOverlayView(
+                    image: image,
+                    viewport: viewport,
+                    controller: activeText
+                )
+                .background { ConversationTranslationTask(immersion: activeText.textImmersion) }
+            }
         }
         .task(id: "\(attachmentID)-\(knownLanguage)-\(targetLanguage)") {
-            let created = PhotoVisionOverlayModel(
+            let createdModel = PhotoVisionOverlayModel(
+                attachmentID: attachmentID,
+                immersion: immersion,
+                speech: speech,
+                knownLanguage: knownLanguage,
+                targetLanguage: targetLanguage)
+            let createdText = PhotoTextOverlayController(
                 attachmentID: attachmentID,
                 immersion: immersion,
                 speech: speech,
                 knownLanguage: knownLanguage,
                 targetLanguage: targetLanguage)
             model?.teardown()
-            model = created
-            created.start(image: image, vault: vault)
+            textController?.teardown()
+            model = createdModel
+            textController = createdText
+            if labelsVisible {
+                createdModel.start(image: image, vault: vault)
+            }
+            if textReadingActive {
+                createdText.activate(
+                    image: image,
+                    viewportImageHeightPx: fittedHeightPx,
+                    objectTags: createdModel.tags.filter { $0.kind == .object })
+            }
+        }
+        .onChange(of: labelsVisible) { _, visible in
+            if visible {
+                model?.start(image: image, vault: vault)
+            }
+        }
+        .onChange(of: textReadingActive) { _, active in
+            guard let textController else { return }
+            if active {
+                textController.activate(
+                    image: image,
+                    viewportImageHeightPx: fittedHeightPx,
+                    objectTags: model?.tags.filter { $0.kind == .object } ?? [])
+            } else {
+                textController.deactivate()
+            }
         }
         .onDisappear {
             model?.teardown()
             model = nil
+            textController?.teardown()
+            textController = nil
         }
     }
 }
 
-/// Renders active tag bounding-box highlights, collision-free floating tag pills,
-/// subtle leader dots for nudged pins, and the frosted peek card on long-press.
+/// Renders active tag bounding-box highlights, collision-free floating tag pills (coexisting cleanly
+/// with scene-routed OCR regions by suppressing overlapping container pins and nudging concrete pins
+/// clear), subtle leader dots, and the frosted peek card on long-press.
 struct PhotoVisionOverlay: View {
     let image: CGImage
     let viewport: PhotoViewportState
     let model: PhotoVisionOverlayModel
     let labelsVisible: Bool
+    var textController: PhotoTextOverlayController? = nil
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @State private var measuredPillSizes: [String: CGSize] = [:]
@@ -205,45 +290,64 @@ struct PhotoVisionOverlay: View {
         return PhotoVisionRect(x: horizontalMargin, y: topMargin, width: width, height: height)
     }
 
-    private var placements: [PhotoVisionPinPlacement] {
+    private var activeLayout: (tags: [PhotoVisionTag], placements: [PhotoVisionPinPlacement]) {
         guard labelsVisible, !model.tags.isEmpty, containerSize.width > 0, containerSize.height > 0 else {
-            return []
+            return ([], [])
         }
         let maxPillWidth = max(120.0, min(220.0, containerSize.width - 48.0))
-        let inputs: [PhotoVisionPinInput] = model.tags.enumerated().map { idx, tag in
+        func pillSize(for tag: PhotoVisionTag) -> PhotoVisionSize {
             let resolved = model.resolved(for: tag)
             let showingReading = model.romanizedTagIDs.contains(tag.id)
             let label = resolved.displayedText(showingReading: showingReading)
             let measured = measuredPillSizes[tag.id]
             let estimatedWidth = min(maxPillWidth, max(64.0, Double(label.count) * 9.2 + 34.0))
-            let pillSize = PhotoVisionSize(
+            return PhotoVisionSize(
                 width: Double(measured?.width ?? CGFloat(estimatedWidth)),
                 height: Double(measured?.height ?? 34.0))
+        }
+
+        if let tc = textController, tc.isActive, !tc.resolvedBlocks.isEmpty {
+            let objectTags = model.tags.filter { $0.kind == .object }
+            guard !objectTags.isEmpty else { return ([], []) }
+            let sizes = Dictionary(uniqueKeysWithValues: objectTags.map { ($0.id, pillSize(for: $0)) })
+            let plan = tc.coexistencePlan(
+                objectTags: objectTags,
+                imageSize: imageSize,
+                containerSize: containerSize,
+                transform: transform,
+                safeBounds: safeBounds,
+                pillSizesByID: sizes)
+            return (plan.keptObjects, plan.resolvedPins)
+        }
+
+        let inputs: [PhotoVisionPinInput] = model.tags.enumerated().map { idx, tag in
             let anchorPt = PhotoVisionLayout.viewportPoint(
                 for: tag.anchor, imageSize: imageSize, containerSize: containerSize, transform: transform)
             return PhotoVisionPinInput(
-                id: tag.id, anchor: anchorPt, pillSize: pillSize, priority: model.tags.count - idx)
+                id: tag.id, anchor: anchorPt, pillSize: pillSize(for: tag), priority: model.tags.count - idx)
         }
-        return PhotoVisionLayout.resolvePinLayout(pins: inputs, safeBounds: safeBounds, spacing: 8.0)
+        return (model.tags, PhotoVisionLayout.resolvePinLayout(pins: inputs, safeBounds: safeBounds, spacing: 8.0))
     }
 
-    private var highlightedTag: PhotoVisionTag? {
-        if let peeking = model.peekingTagID, let tag = model.tags.first(where: { $0.id == peeking }) {
+    private func highlightedTag(in tags: [PhotoVisionTag]) -> PhotoVisionTag? {
+        if let peeking = model.peekingTagID, let tag = tags.first(where: { $0.id == peeking }) {
             return tag
         }
-        if let active = model.activeTagID, let tag = model.tags.first(where: { $0.id == active }) {
+        if let active = model.activeTagID, let tag = tags.first(where: { $0.id == active }) {
             return tag
         }
-        return model.tags.first { model.isSpeaking($0.id) }
+        return tags.first { model.isSpeaking($0.id) }
     }
 
     var body: some View {
-        let resolvedPlacements = placements
+        let layout = activeLayout
+        let visibleTags = layout.tags
+        let resolvedPlacements = layout.placements
         let placementByID = Dictionary(uniqueKeysWithValues: resolvedPlacements.map { ($0.id, $0) })
-        let tagIndexByID = Dictionary(uniqueKeysWithValues: model.tags.enumerated().map { ($1.id, $0) })
+        let tagIndexByID = Dictionary(uniqueKeysWithValues: visibleTags.enumerated().map { ($1.id, $0) })
 
         ZStack {
-            if labelsVisible, let focused = highlightedTag, !focused.id.hasPrefix("av-scene-") {
+            if labelsVisible, let focused = highlightedTag(in: visibleTags), !focused.id.hasPrefix("av-scene-") {
                 let boxRect = PhotoVisionLayout.viewportRect(
                     for: focused.bbox, imageSize: imageSize, containerSize: containerSize, transform: transform)
                 PhotoTagBoundingBoxView(rect: boxRect)
@@ -263,7 +367,7 @@ struct PhotoVisionOverlay: View {
                 }
 
                 Group {
-                    ForEach(Array(model.tags.enumerated()), id: \.element.id) { index, tag in
+                    ForEach(Array(visibleTags.enumerated()), id: \.element.id) { index, tag in
                         if let placement = placementByID[tag.id], placement.isVisibleInViewport {
                             let resolved = model.resolved(for: tag)
                             let showingReading = model.romanizedTagIDs.contains(tag.id)
@@ -304,7 +408,7 @@ struct PhotoVisionOverlay: View {
                 .allowsHitTesting(!viewport.isInteracting)
 
                 if let peekingID = model.peekingTagID,
-                    let tag = model.tags.first(where: { $0.id == peekingID }),
+                    let tag = visibleTags.first(where: { $0.id == peekingID }),
                     let placement = placementByID[peekingID]
                 {
                     let resolved = model.resolved(for: tag)
@@ -331,104 +435,6 @@ struct PhotoVisionOverlay: View {
         )
         .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: labelsVisible)
         .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade, value: viewport.chromeVisible)
-    }
-}
-
-private enum PhotoVisionStyle {
-    static let pillFill = Color(red: 0.08, green: 0.08, blue: 0.09, opacity: 0.80)
-    static let peekTint = Color(red: 0.08, green: 0.08, blue: 0.09, opacity: 0.72)
-    static let pillBorder = Color.white.opacity(0.18)
-    static let warmAccent = Color(red: 0.96, green: 0.86, blue: 0.55)
-}
-
-private struct PhotoTagBoundingBoxView: View {
-    let rect: PhotoVisionRect
-
-    var body: some View {
-        RoundedRectangle(cornerRadius: 12, style: .continuous)
-            .fill(PhotoVisionStyle.warmAccent.opacity(0.10))
-            .overlay(
-                RoundedRectangle(cornerRadius: 12, style: .continuous)
-                    .strokeBorder(PhotoVisionStyle.warmAccent.opacity(0.88), lineWidth: 1.75)
-            )
-            .shadow(color: .black.opacity(0.5), radius: 3)
-            .frame(width: CGFloat(max(20.0, rect.width)), height: CGFloat(max(20.0, rect.height)))
-            .position(x: CGFloat(rect.midX), y: CGFloat(rect.midY))
-            .allowsHitTesting(false)
-            .accessibilityHidden(true)
-    }
-}
-
-private struct PhotoTagLeaderView: View {
-    let anchor: PhotoVisionPoint
-    let pillCenter: PhotoVisionPoint
-    let pillRect: PhotoVisionRect
-    let staggerIndex: Int
-
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-    @State private var appeared = false
-
-    /// Terminates the leader line cleanly at the outer edge of the pill capsule so it never
-    /// bleeds through the translucent pill fill.
-    private var pillEdgePoint: CGPoint? {
-        let dx = pillCenter.x - anchor.x
-        let dy = pillCenter.y - anchor.y
-        guard hypot(dx, dy) > 1.0 else { return nil }
-        let expanded = PhotoVisionRect(
-            x: pillRect.x - 1.0,
-            y: pillRect.y - 1.0,
-            width: pillRect.width + 2.0,
-            height: pillRect.height + 2.0)
-        guard !expanded.contains(anchor) else { return nil }
-        let halfW = expanded.width * 0.5
-        let halfH = expanded.height * 0.5
-        let tx = abs(dx) > 1e-4 ? halfW / abs(dx) : .infinity
-        let ty = abs(dy) > 1e-4 ? halfH / abs(dy) : .infinity
-        let tExit = min(1.0, min(tx, ty))
-        return CGPoint(x: pillCenter.x - dx * tExit, y: pillCenter.y - dy * tExit)
-    }
-
-    var body: some View {
-        ZStack {
-            if let endPoint = pillEdgePoint {
-                let startPoint = CGPoint(x: anchor.x, y: anchor.y)
-                Path { path in
-                    path.move(to: startPoint)
-                    path.addLine(to: endPoint)
-                }
-                .stroke(Color.black.opacity(0.45), style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-
-                Path { path in
-                    path.move(to: startPoint)
-                    path.addLine(to: endPoint)
-                }
-                .stroke(Color.white.opacity(0.48), style: StrokeStyle(lineWidth: 1.0, lineCap: .round))
-            }
-
-            Circle()
-                .fill(Color.white.opacity(0.92))
-                .frame(width: 6, height: 6)
-                .overlay(Circle().strokeBorder(Color.black.opacity(0.55), lineWidth: 1))
-                .position(x: CGFloat(anchor.x), y: CGFloat(anchor.y))
-        }
-        .opacity(appeared ? 1 : 0)
-        .allowsHitTesting(false)
-        .accessibilityHidden(true)
-        .task(id: staggerIndex) {
-            if reduceMotion {
-                withAnimation(VipiMotion.reducedFade) { appeared = true }
-                return
-            }
-            appeared = false
-            let delay = PhotoVisionPinStagger.delaySeconds(forIndex: staggerIndex, reduceMotion: false)
-            if delay > 0 {
-                do { try await Task.sleep(for: .seconds(delay)) } catch { return }
-            }
-            guard !Task.isCancelled else { return }
-            withAnimation(VipiMotion.snappy) {
-                appeared = true
-            }
-        }
     }
 }
 
@@ -581,92 +587,5 @@ private struct PhotoTagTapModifier: ViewModifier {
                     if !shouldIgnoreTap() { onTap() }
                 })
         }
-    }
-}
-
-private struct PhotoTagPeekCard: View {
-    let resolved: ResolvedPhotoTag
-    let pillPlacement: PhotoVisionPinPlacement
-    let safeBounds: PhotoVisionRect
-
-    @State private var measuredSize = CGSize(width: 200, height: 72)
-
-    private var cardPosition: CGPoint {
-        let cardW = Double(measuredSize.width)
-        let cardH = Double(measuredSize.height)
-        let halfW = cardW * 0.5
-        let halfH = cardH * 0.5
-        let minX = safeBounds.minX + halfW
-        let maxX = safeBounds.maxX - halfW
-        let clampedX = minX <= maxX ? min(max(pillPlacement.pillCenter.x, minX), maxX) : safeBounds.midX
-        let spaceAbove = pillPlacement.pillRect.minY - safeBounds.minY
-        let showAbove = spaceAbove >= cardH + 18.0
-        let preferredY =
-            showAbove
-            ? (pillPlacement.pillRect.minY - halfH - 14.0)
-            : (pillPlacement.pillRect.maxY + halfH + 14.0)
-        let minY = safeBounds.minY + halfH
-        let maxY = safeBounds.maxY - halfH
-        let clampedY = minY <= maxY ? min(max(preferredY, minY), maxY) : safeBounds.midY
-        return CGPoint(x: clampedX, y: clampedY)
-    }
-
-    var body: some View {
-        VStack(alignment: .leading, spacing: 4) {
-            Text(verbatim: resolved.targetText)
-                .font(.headline.weight(.semibold))
-                .foregroundStyle(.white)
-                .lineLimit(2)
-
-            if let reading = resolved.reading, !reading.isEmpty {
-                Text(verbatim: reading)
-                    .font(.footnote.weight(.medium))
-                    .foregroundStyle(PhotoVisionStyle.warmAccent)
-                    .lineLimit(2)
-            }
-
-            if let known = resolved.knownText, !known.isEmpty {
-                Text(verbatim: known)
-                    .font(.subheadline)
-                    .foregroundStyle(.white.opacity(0.86))
-                    .lineLimit(2)
-            } else if resolved.reading == nil {
-                Text(
-                    resolved.tag.kind == .text
-                        ? String(localized: "Text in photo")
-                        : String(localized: "Detected object")
-                )
-                .font(.caption)
-                .foregroundStyle(.white.opacity(0.68))
-            }
-        }
-        .padding(.horizontal, 14)
-        .padding(.vertical, 10)
-        .frame(
-            minWidth: 140,
-            maxWidth: CGFloat(min(260.0, max(160.0, safeBounds.width - 24.0))),
-            alignment: .leading
-        )
-        .background {
-            ZStack {
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(.ultraThinMaterial)
-                RoundedRectangle(cornerRadius: 14, style: .continuous).fill(PhotoVisionStyle.peekTint)
-            }
-        }
-        .overlay(
-            RoundedRectangle(cornerRadius: 14, style: .continuous)
-                .strokeBorder(Color.white.opacity(0.22), lineWidth: 0.75)
-        )
-        .shadow(color: Color.black.opacity(0.42), radius: 12, y: 4)
-        .onGeometryChange(for: CGSize.self) {
-            $0.size
-        } action: { newSize in
-            if abs(measuredSize.width - newSize.width) > 0.5 || abs(measuredSize.height - newSize.height) > 0.5 {
-                measuredSize = newSize
-            }
-        }
-        .position(cardPosition)
-        .allowsHitTesting(false)
-        .accessibilityElement(children: .combine)
     }
 }

@@ -71,7 +71,7 @@ internal class PhotoVisionOverlayState(
     private val prefs =
         context.applicationContext.getSharedPreferences("preferences", Context.MODE_PRIVATE)
 
-    var labelsEnabled by mutableStateOf(prefs.getBoolean(PREF_PHOTO_LABELS_ENABLED, true))
+    var labelsEnabled by mutableStateOf(prefs.getBoolean(PREF_PHOTO_LABELS_ENABLED, false))
         private set
 
     var analyzing by mutableStateOf(false)
@@ -196,6 +196,7 @@ internal fun PhotoVisionViewportOverlay(
     state: PhotoVisionOverlayState,
     bitmap: Bitmap,
     viewport: PhotoViewportState,
+    activeOcrBlocks: List<MergedOcrBlock> = emptyList(),
 ) {
     val context = LocalContext.current
     val app = context.applicationContext
@@ -248,6 +249,7 @@ internal fun PhotoVisionViewportOverlay(
                             bitmap = bitmap,
                             targetLanguage = state.targetLanguage,
                             knownLanguage = state.knownLanguage,
+                            context = app,
                         )
                     }
                     if (!fullInstalled) {
@@ -416,35 +418,61 @@ internal fun PhotoVisionViewportOverlay(
     val basePadWidthPx = with(density) { 36.dp.toPx() }
 
     val resolvedById = remember(state.resolvedTags) { state.resolvedTags.associateBy { it.tag.id } }
-    val pinInputs =
-        state.resolvedTags.map { resolved ->
-            val anchor = PhotoVisionLayout.mapAnchor(resolved.tag.anchor, transform)
-            val measured = measuredSizes[resolved.tag.id]
-            val shown = resolved.displayText(resolved.tag.id in state.showReadingIds)
-            val width =
-                measured?.width?.toFloat()?.takeIf { it > 0f }
-                    ?: (shown.length * charWidthPx + basePadWidthPx).coerceIn(
-                        minPillWidthPx,
-                        maxPillWidthPx,
+    val placedPins =
+        if (activeOcrBlocks.isNotEmpty()) {
+            val objectResolved = state.resolvedTags.filter { it.tag.kind == PhotoVisionKind.OBJECT }
+            val measuredMap = objectResolved.associate { resolved ->
+                val measured = measuredSizes[resolved.tag.id]
+                val shown = resolved.displayText(resolved.tag.id in state.showReadingIds)
+                val width =
+                    measured?.width?.toFloat()?.takeIf { it > 0f }
+                        ?: (shown.length * charWidthPx + basePadWidthPx).coerceIn(
+                            minPillWidthPx,
+                            maxPillWidthPx,
+                        )
+                val height = measured?.height?.toFloat()?.takeIf { it > 0f } ?: defaultPillHeightPx
+                resolved.tag.id to (width to height)
+            }
+            PhotoTextOverlayLayout.resolveCoexistence(
+                    blocks = activeOcrBlocks,
+                    objectTags = objectResolved.map { it.tag },
+                    transform = transform,
+                    safeBounds = safeBounds,
+                    pinSpacing = spacingPx,
+                    measuredSizes = measuredMap,
+                )
+                .resolvedPins
+        } else {
+            val pinInputs =
+                state.resolvedTags.map { resolved ->
+                    val anchor = PhotoVisionLayout.mapAnchor(resolved.tag.anchor, transform)
+                    val measured = measuredSizes[resolved.tag.id]
+                    val shown = resolved.displayText(resolved.tag.id in state.showReadingIds)
+                    val width =
+                        measured?.width?.toFloat()?.takeIf { it > 0f }
+                            ?: (shown.length * charWidthPx + basePadWidthPx).coerceIn(
+                                minPillWidthPx,
+                                maxPillWidthPx,
+                            )
+                    val height =
+                        measured?.height?.toFloat()?.takeIf { it > 0f } ?: defaultPillHeightPx
+                    PinLayoutInput(
+                        id = resolved.tag.id,
+                        anchorX = anchor.x,
+                        anchorY = anchor.y,
+                        width = width,
+                        height = height,
+                        priority = resolved.tag.score,
                     )
-            val height = measured?.height?.toFloat()?.takeIf { it > 0f } ?: defaultPillHeightPx
-            PinLayoutInput(
-                id = resolved.tag.id,
-                anchorX = anchor.x,
-                anchorY = anchor.y,
-                width = width,
-                height = height,
-                priority = resolved.tag.score,
+                }
+            PhotoVisionLayout.resolvePinLayout(
+                items = pinInputs,
+                safeBounds = safeBounds,
+                spacing = spacingPx,
+                excludeOffscreen = viewport.scale > 1.05f,
+                offscreenMargin = offscreenMarginPx,
             )
         }
-    val placedPins =
-        PhotoVisionLayout.resolvePinLayout(
-            items = pinInputs,
-            safeBounds = safeBounds,
-            spacing = spacingPx,
-            excludeOffscreen = viewport.scale > 1.05f,
-            offscreenMargin = offscreenMarginPx,
-        )
 
     val activeHighlightId = state.peekingTagId ?: speakingTagId ?: state.selectedTagId
     val activeHighlightTag = activeHighlightId?.let { resolvedById[it] }

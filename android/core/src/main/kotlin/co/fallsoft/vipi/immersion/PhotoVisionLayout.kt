@@ -90,7 +90,15 @@ object PhotoVisionLayout {
     }
 
     /** Maps a normalized `0..1000` photo point into live viewport pixels. */
-    fun mapPoint(normX: Int, normY: Int, transform: PhotoViewportTransform): ViewportPoint {
+    fun mapPoint(normX: Int, normY: Int, transform: PhotoViewportTransform): ViewportPoint =
+        mapPointFloat(normX.toFloat(), normY.toFloat(), transform)
+
+    /** Maps a normalized floating-point `0..1000` photo point into live viewport pixels. */
+    fun mapPointFloat(
+        normX: Float,
+        normY: Float,
+        transform: PhotoViewportTransform,
+    ): ViewportPoint {
         val fitted =
             fittedImageRect(
                 transform.containerWidth,

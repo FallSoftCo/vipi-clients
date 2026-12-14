@@ -4,6 +4,21 @@ import Foundation
 import VipiCore
 @preconcurrency import Vision
 
+/// Result of on-demand full-scene Apple Vision `.accurate` OCR with oriented 4-corner quads
+/// and local `CGImage` backdrop luminance statistics for scene-routed overlay rendering.
+struct PhotoTextOcrSnapshot: Equatable, Sendable {
+    let lines: [OcrLineInput]
+    let mergedBlocks: [MergedOcrBlock]
+    let backgroundStatsByBlockID: [String: BackgroundSampleStats]
+    let recognitionLanguages: [String]
+
+    static let empty = PhotoTextOcrSnapshot(
+        lines: [],
+        mergedBlocks: [],
+        backgroundStatsByBlockID: [:],
+        recognitionLanguages: [])
+}
+
 /// Ownership: Receiver-side on-device photo tagging coordinator combining Apple's 0 MB
 /// built-in Vision engine (`VNRecognizeTextRequest` + `VNGenerateForegroundInstanceMaskRequest`
 /// + `VNClassifyImageRequest`) with the optional CoreML `D-FINE-S + SigLIP2` upgrade engine.
@@ -19,6 +34,7 @@ actor LocalPhotoVision {
     private let store: PhotoVisionStore
     private let coreMLEngine: CoreMLPhotoVisionEngine
     private var inFlight: [String: (token: UUID, task: Task<PhotoVisionMetadata?, Never>)] = [:]
+    private var ocrInFlight: [String: (token: UUID, task: Task<PhotoTextOcrSnapshot, Never>)] = [:]
     private var purgedIDs: Set<String> = []
     private var purgedOrder: [String] = []
 
@@ -52,6 +68,10 @@ actor LocalPhotoVision {
                 purgedOrder.append(id)
             }
             inFlight.removeValue(forKey: id)?.task.cancel()
+            let ocrPrefix = "\(id)|"
+            for key in ocrInFlight.keys where key.hasPrefix(ocrPrefix) {
+                ocrInFlight.removeValue(forKey: key)?.task.cancel()
+            }
             if let vault {
                 PhotoVisionCache.remove(attachmentID: id, vault: vault)
             }
@@ -420,5 +440,205 @@ actor LocalPhotoVision {
         ).intersection(CGRect(x: 0, y: 0, width: w, height: h))
         guard cropRect.width >= 2, cropRect.height >= 2 else { return nil }
         return image.cropping(to: cropRect)
+    }
+
+    // MARK: - On-Demand Scoped Accurate OCR + Oriented Quads + Backdrop Sampling
+
+    /// Queries Apple Vision's runtime-supported `.accurate` recognition languages at the latest revision.
+    static func supportedAccurateRecognitionLanguages() -> [String] {
+        let request = VNRecognizeTextRequest()
+        request.revision = VNRecognizeTextRequest.currentRevision
+        request.recognitionLevel = .accurate
+        if let langs = try? request.supportedRecognitionLanguages(), !langs.isEmpty {
+            return langs
+        }
+        request.revision = VNRecognizeTextRequestRevision3
+        return (try? request.supportedRecognitionLanguages()) ?? []
+    }
+
+    /// Runs on-demand scoped `.accurate` OCR with oriented 4-corner quads and local backdrop
+    /// luminance/stdev sampling for scene-routed overlay rendering.
+    func recognizeSceneText(
+        in image: CGImage,
+        attachmentID: String,
+        practiceLanguage: String,
+        nativeLanguage: String
+    ) async -> PhotoTextOcrSnapshot {
+        guard !attachmentID.isEmpty, !purgedIDs.contains(attachmentID) else { return .empty }
+        let practice = PhotoTextOverlayLayout.canonicalLanguageCode(practiceLanguage)
+        let native = PhotoTextOverlayLayout.canonicalLanguageCode(nativeLanguage)
+        let cacheKey = "\(attachmentID)|\(practice)|\(native)"
+        if let existing = ocrInFlight[cacheKey] {
+            return await existing.task.value
+        }
+        let token = UUID()
+        let task = Task.detached(priority: .userInitiated) { () -> PhotoTextOcrSnapshot in
+            Self.runScopedAccurateOCR(
+                in: image,
+                practiceLanguage: practice,
+                nativeLanguage: native)
+        }
+        ocrInFlight[cacheKey] = (token, task)
+        let snapshot = await task.value
+        if ocrInFlight[cacheKey]?.token == token {
+            ocrInFlight.removeValue(forKey: cacheKey)
+        }
+        guard !Task.isCancelled, !purgedIDs.contains(attachmentID) else { return .empty }
+        return snapshot
+    }
+
+    /// Synchronous scoped `.accurate` OCR extraction using `[practiceLang, nativeLang, "en-US"]`
+    /// intersected with Vision's `supportedRecognitionLanguages` (never unconstrained auto-detect).
+    static func runScopedAccurateOCR(
+        in image: CGImage,
+        practiceLanguage: String,
+        nativeLanguage: String,
+        supportedLanguagesOverride: [String]? = nil
+    ) -> PhotoTextOcrSnapshot {
+        guard !Task.isCancelled else { return .empty }
+        let supported = supportedLanguagesOverride ?? supportedAccurateRecognitionLanguages()
+        let support = PhotoTextOverlayLayout.assessScriptSupport(
+            practiceLanguage: practiceLanguage,
+            nativeLanguage: nativeLanguage,
+            supportedVisionLanguages: supported)
+        guard support.canRunOcr else { return .empty }
+
+        let request = VNRecognizeTextRequest()
+        request.revision = VNRecognizeTextRequest.currentRevision
+        request.recognitionLevel = .accurate
+        request.usesLanguageCorrection = true
+        request.automaticallyDetectsLanguage = false
+        request.recognitionLanguages = support.recognitionLanguages
+
+        let handler = VNImageRequestHandler(cgImage: image, options: [:])
+        do {
+            try handler.perform([request])
+        } catch {
+            return .empty
+        }
+        guard !Task.isCancelled, let observations = request.results, !observations.isEmpty else {
+            return PhotoTextOcrSnapshot(
+                lines: [],
+                mergedBlocks: [],
+                backgroundStatsByBlockID: [:],
+                recognitionLanguages: support.recognitionLanguages)
+        }
+
+        var lines: [OcrLineInput] = []
+        lines.reserveCapacity(observations.count)
+        for (index, observation) in observations.enumerated() {
+            guard let candidate = observation.topCandidates(1).first else { continue }
+            guard candidate.confidence >= 0.30 else { continue }
+            let collapsed =
+                candidate.string
+                .components(separatedBy: .whitespacesAndNewlines)
+                .filter { !$0.isEmpty }
+                .joined(separator: " ")
+            guard !collapsed.isEmpty else { continue }
+
+            let quad = OcrQuad(
+                topLeft: visionToTopLeftNorm(observation.topLeft),
+                topRight: visionToTopLeftNorm(observation.topRight),
+                bottomRight: visionToTopLeftNorm(observation.bottomRight),
+                bottomLeft: visionToTopLeftNorm(observation.bottomLeft))
+            let bounds = quad.axisAlignedBounds
+            guard bounds.width >= 6, bounds.height >= 4 else { continue }
+
+            lines.append(
+                OcrLineInput(
+                    id: "ocr-line-\(index)",
+                    text: collapsed,
+                    confidence: Double(candidate.confidence),
+                    quad: quad,
+                    script: dominantScriptName(for: collapsed)))
+        }
+
+        let mergedBlocks = PhotoTextOverlayLayout.mergeLines(lines)
+        let backgroundStats = sampleBorderBackgroundStats(in: image, blocks: mergedBlocks)
+        return PhotoTextOcrSnapshot(
+            lines: lines,
+            mergedBlocks: mergedBlocks,
+            backgroundStatsByBlockID: backgroundStats,
+            recognitionLanguages: support.recognitionLanguages)
+    }
+
+    /// Converts an Apple Vision normalized bottom-left point `(0...1)` into UIKit top-left `0...1000`.
+    static func visionToTopLeftNorm(_ point: CGPoint) -> NormPoint {
+        NormPoint(
+            x: min(max(Double(point.x) * 1000.0, 0.0), 1000.0),
+            y: min(max((1.0 - Double(point.y)) * 1000.0, 0.0), 1000.0))
+    }
+
+    /// Samples border pixels around each content OCR block from a single compact downsampled RGBA8
+    /// raster (`<= 256px` longest edge) to drive WCAG AA backdrop matching and busy-meme detection.
+    static func sampleBorderBackgroundStats(
+        in image: CGImage,
+        blocks: [MergedOcrBlock]
+    ) -> [String: BackgroundSampleStats] {
+        let contentBlocks = blocks.filter { $0.role == .content }
+        guard !contentBlocks.isEmpty, image.width > 0, image.height > 0 else { return [:] }
+
+        let maxDim = 256.0
+        let scale = min(1.0, maxDim / Double(max(image.width, image.height)))
+        let sampleW = max(1, Int((Double(image.width) * scale).rounded()))
+        let sampleH = max(1, Int((Double(image.height) * scale).rounded()))
+        let bytesPerRow = sampleW * 4
+        var pixels = [UInt8](repeating: 0, count: bytesPerRow * sampleH)
+
+        let bitmapInfo = CGImageAlphaInfo.premultipliedLast.rawValue | CGBitmapInfo.byteOrder32Big.rawValue
+        let drawn: Bool = pixels.withUnsafeMutableBytes { rawBuffer in
+            guard let baseAddress = rawBuffer.baseAddress,
+                let context = CGContext(
+                    data: baseAddress,
+                    width: sampleW,
+                    height: sampleH,
+                    bitsPerComponent: 8,
+                    bytesPerRow: bytesPerRow,
+                    space: CGColorSpaceCreateDeviceRGB(),
+                    bitmapInfo: bitmapInfo)
+            else { return false }
+            context.interpolationQuality = .low
+            context.draw(image, in: CGRect(x: 0, y: 0, width: sampleW, height: sampleH))
+            return true
+        }
+        guard drawn else { return [:] }
+
+        func pixelARGB(x: Int, y: Int) -> UInt32 {
+            let cx = min(max(x, 0), sampleW - 1)
+            let cy = min(max(y, 0), sampleH - 1)
+            let offset = (cy * sampleW + cx) * 4
+            let r = UInt32(pixels[offset])
+            let g = UInt32(pixels[offset + 1])
+            let b = UInt32(pixels[offset + 2])
+            return (0xFF << 24) | (r << 16) | (g << 8) | b
+        }
+
+        let pad = 2
+        var result: [String: BackgroundSampleStats] = [:]
+        result.reserveCapacity(contentBlocks.count)
+        for block in contentBlocks {
+            let x1 = min(max(Int((Double(block.bounds.x1) / 1000.0) * Double(sampleW)) - pad, 0), sampleW - 1)
+            let y1 = min(max(Int((Double(block.bounds.y1) / 1000.0) * Double(sampleH)) - pad, 0), sampleH - 1)
+            let x2 = min(max(Int((Double(block.bounds.x2) / 1000.0) * Double(sampleW)) + pad, x1), sampleW - 1)
+            let y2 = min(max(Int((Double(block.bounds.y2) / 1000.0) * Double(sampleH)) + pad, y1), sampleH - 1)
+            let stepX = max(1, (x2 - x1) / 20)
+            let stepY = max(1, (y2 - y1) / 10)
+            var samples: [UInt32] = []
+            samples.reserveCapacity(64)
+            var x = x1
+            while x <= x2 {
+                samples.append(pixelARGB(x: x, y: y1))
+                samples.append(pixelARGB(x: x, y: y2))
+                x += stepX
+            }
+            var y = y1
+            while y <= y2 {
+                samples.append(pixelARGB(x: x1, y: y))
+                samples.append(pixelARGB(x: x2, y: y))
+                y += stepY
+            }
+            result[block.id] = PhotoTextOverlayLayout.analyzeBackgroundSamples(samples)
+        }
+        return result
     }
 }

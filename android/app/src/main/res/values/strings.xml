@@ -704,6 +704,29 @@
     <string name="photo_vision_action_peek" formatted="false">Show meaning</string>
     <string name="photo_vision_action_toggle_reading" formatted="false">Switch script and reading</string>
 
+    <!-- On-Demand Photo Text OCR Immersion -->
+    <string name="photo_text_toggle" formatted="false">Text</string>
+    <string name="photo_text_toggle_on" formatted="false">Hide photo text</string>
+    <string name="photo_text_toggle_off" formatted="false">Read text in photo</string>
+    <string name="photo_text_downloading_model" formatted="false">Downloading text recognition model…</string>
+    <string name="photo_text_downloading_model_pct">Downloading text recognition model… %1$d%%</string>
+    <string name="photo_text_downloading_background" formatted="false">Text recognition model is downloading in the background. Try again in a moment.</string>
+    <string name="photo_text_unsupported_script">Photo text reading doesn’t support %1$s on this device yet. Supported scripts: Latin, Chinese, Japanese, Korean, and Devanagari.</string>
+    <string name="photo_text_unavailable" formatted="false">Text recognition isn’t available on this device right now.</string>
+    <string name="photo_text_no_text" formatted="false">No readable text found in this photo.</string>
+    <string name="photo_text_original_badge" formatted="false">Original</string>
+    <string name="photo_text_hold_original" formatted="false">Hold for original</string>
+    <string name="photo_text_sheet_title" formatted="false">Translated text</string>
+    <string name="photo_text_sheet_open_pill">Translated text · %1$d</string>
+    <string name="photo_text_sheet_count">%1$d sections · On-device</string>
+    <string name="photo_text_sheet_count_one" formatted="false">1 section · On-device</string>
+    <string name="photo_text_speak_all" formatted="false">Speak all</string>
+    <string name="photo_text_stop_speaking" formatted="false">Stop speaking</string>
+    <string name="photo_text_speak_block" formatted="false">Speak text</string>
+    <string name="photo_text_toggle_reading" formatted="false">Reading</string>
+    <string name="photo_text_dismiss_status" formatted="false">Dismiss status</string>
+    <string name="photo_text_caption_peek_original" formatted="false">Tap to compare original · Hold to reveal photo</string>
+
     <!-- Group Safety & Blocked People -->
     <string name="settings_blocked_people" formatted="false">Blocked people</string>
     <string name="blocked_person_fallback" formatted="false">Blocked person</string>

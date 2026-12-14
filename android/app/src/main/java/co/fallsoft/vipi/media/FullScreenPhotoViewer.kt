@@ -110,6 +110,7 @@ internal fun FullScreenPhotoViewer(
     motionSpecs: MediaMotionSpecs = MediaMotionSpecs(),
     onLoaded: () -> Unit = {},
     headerAction: @Composable () -> Unit = {},
+    headerSecondaryAction: @Composable () -> Unit = {},
     viewportOverlay: @Composable (Bitmap, PhotoViewportState) -> Unit = { _, _ -> },
     onDismiss: () -> Unit,
 ) {
@@ -577,7 +578,13 @@ internal fun FullScreenPhotoViewer(
                             )
                         }
                     }
-                    headerAction()
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(2.dp),
+                    ) {
+                        headerSecondaryAction()
+                        headerAction()
+                    }
                 }
             }
 

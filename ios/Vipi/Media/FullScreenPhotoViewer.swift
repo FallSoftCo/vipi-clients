@@ -225,7 +225,7 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
     }
 
     private var topBar: some View {
-        HStack(spacing: 12) {
+        HStack(spacing: 10) {
             Button {
                 dismiss()
             } label: {
@@ -259,6 +259,7 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                             .lineLimit(1)
                     }
                 }
+                .frame(minWidth: 0, alignment: .leading)
             }
 
             Spacer(minLength: 0)

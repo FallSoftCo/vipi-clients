@@ -23,9 +23,13 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageBubble
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.PhotoTextHeaderToggle
+import co.fallsoft.vipi.immersion.PhotoTextViewportOverlay
 import co.fallsoft.vipi.immersion.PhotoVisionHeaderToggle
+import co.fallsoft.vipi.immersion.PhotoVisionKind
 import co.fallsoft.vipi.immersion.PhotoVisionViewportOverlay
 import co.fallsoft.vipi.immersion.registerBubblePlayback
+import co.fallsoft.vipi.immersion.rememberPhotoTextOverlayController
 import co.fallsoft.vipi.immersion.rememberPhotoVisionOverlayState
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentRepository
@@ -304,14 +308,27 @@ internal fun FriendConversationRow(
                                                         ?.state(item.id.toString(), item.text)
                                                         ?.value
                                                         ?.practiceText ?: item.text
+                                            val photoTargetLanguage =
+                                                translation?.target
+                                                    ?: chat.targetLanguage(conversation)
+                                            val photoKnownLanguage = translation?.source ?: "en"
+                                            val photoImmersionAvailable =
+                                                translation != null &&
+                                                    photoTargetLanguage.isNotBlank()
                                             val visionState =
                                                 rememberPhotoVisionOverlayState(
                                                     attachmentId = attachment.id.toString(),
                                                     vault = chat.streakVault,
-                                                    targetLanguage =
-                                                        translation?.target
-                                                            ?: chat.targetLanguage(conversation),
-                                                    knownLanguage = translation?.source ?: "en",
+                                                    targetLanguage = photoTargetLanguage,
+                                                    knownLanguage = photoKnownLanguage,
+                                                    translation = translation,
+                                                    audio = audio,
+                                                )
+                                            val textController =
+                                                rememberPhotoTextOverlayController(
+                                                    attachmentId = attachment.id.toString(),
+                                                    targetLanguage = photoTargetLanguage,
+                                                    knownLanguage = photoKnownLanguage,
                                                     translation = translation,
                                                     audio = audio,
                                                 )
@@ -342,12 +359,39 @@ internal fun FriendConversationRow(
                                                 viewerHeaderAction = {
                                                     PhotoVisionHeaderToggle(visionState)
                                                 },
+                                                viewerSecondaryHeaderAction = {
+                                                    if (photoImmersionAvailable) {
+                                                        PhotoTextHeaderToggle(textController)
+                                                    }
+                                                },
                                                 viewerOverlay = { loadedBitmap, viewportState ->
+                                                    val activeOcrBlocks =
+                                                        if (photoImmersionAvailable) {
+                                                            textController.activeContentBlocks
+                                                        } else {
+                                                            emptyList()
+                                                        }
+                                                    val detectedObjects =
+                                                        visionState.metadata
+                                                            ?.tags
+                                                            .orEmpty()
+                                                            .filter {
+                                                                it.kind == PhotoVisionKind.OBJECT
+                                                            }
                                                     PhotoVisionViewportOverlay(
                                                         state = visionState,
                                                         bitmap = loadedBitmap,
                                                         viewport = viewportState,
+                                                        activeOcrBlocks = activeOcrBlocks,
                                                     )
+                                                    if (photoImmersionAvailable) {
+                                                        PhotoTextViewportOverlay(
+                                                            controller = textController,
+                                                            bitmap = loadedBitmap,
+                                                            viewport = viewportState,
+                                                            objectTags = detectedObjects,
+                                                        )
+                                                    }
                                                 },
                                             ) {
                                                 chat.viewPhoto(peer, attachment, photoRepository)

@@ -221,6 +221,7 @@ internal fun ConversationPhoto(
     motionEnabled: Boolean = defaultMediaMotionEnabled(),
     motionSpecs: MediaMotionSpecs = MediaMotionSpecs(),
     viewerHeaderAction: @Composable () -> Unit = {},
+    viewerSecondaryHeaderAction: @Composable () -> Unit = {},
     viewerOverlay: @Composable (Bitmap, PhotoViewportState) -> Unit = { _, _ -> },
     open: suspend () -> Bitmap,
 ) {
@@ -333,6 +334,7 @@ internal fun ConversationPhoto(
         motionSpecs = motionSpecs,
         onLoaded = { refreshRevision++ },
         headerAction = viewerHeaderAction,
+        headerSecondaryAction = viewerSecondaryHeaderAction,
         viewportOverlay = viewerOverlay,
         onDismiss = { showing = false },
     )
