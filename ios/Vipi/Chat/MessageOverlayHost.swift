@@ -308,7 +308,7 @@ struct WhatsAppMessageOverlayHost: View {
                         )
                     }
 
-                    if entry.hasSecondaryActions {
+                    if entry.hasSecondaryActions && !more {
                         MessageOverlayQuickActions(
                             isSaved: entry.isSaved,
                             onToggleSave: entry.onToggleSave.map { toggle in
@@ -365,6 +365,11 @@ struct WhatsAppMessageOverlayHost: View {
         }
         .allowsHitTesting(activeEntry != nil)
         .sensoryFeedback(VipiHaptics.reactionPick, trigger: reactionPickCount)
+        .onChange(of: more) { _, expanded in
+            if expanded {
+                reading.setOverlayInteractiveFrame("actions", frame: .zero)
+            }
+        }
         .onChange(of: selected) { _, newValue in
             if let newValue, let entry = registry.items[newValue], entry.canOpenOverlay {
                 present(entry)

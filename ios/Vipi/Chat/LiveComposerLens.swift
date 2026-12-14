@@ -401,11 +401,11 @@ struct LiveComposerLensInput: View {
                     controller.handleMarkedTextChange(marked)
                 },
                 hideVisualText: showLens,
-                accessibilityHintText: editorHint
+                accessibilityHintText: editorHint,
+                accessibilityIdentifier: accessibilityIdentifier
             )
             .disabled(!enabled)
             .id(typeSize)
-            .accessibilityIdentifier(accessibilityIdentifier)
 
             if showLens, let preview = controller.preview {
                 previewTextView(preview)

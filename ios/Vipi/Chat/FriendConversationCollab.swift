@@ -106,11 +106,13 @@ extension FriendConversationView {
     }
 
     @ViewBuilder var directHeaderCallButton: some View {
-        if canOpenMediaDrawer, !blocked, !chat.changedIdentities.contains(peer) {
+        if canOpenMediaDrawer, !blocked, !chat.changedIdentities.contains(peer),
+            headerViewport == 0 || headerViewport >= 360
+        {
             Image(systemName: "phone.fill")
                 .font(.subheadline.weight(.semibold))
                 .foregroundStyle(VipiDesign.ink)
-                .frame(width: 40, height: 44)
+                .frame(width: 44, height: 44)
                 .contentShape(Rectangle())
                 .onTapGesture { startDirectVoiceCall() }
                 .onLongPressGesture(minimumDuration: 0.45) {

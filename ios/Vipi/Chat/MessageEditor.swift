@@ -12,6 +12,7 @@ struct MessageEditor: View {
     var onMarkedTextChange: ((Bool) -> Void)? = nil
     var hideVisualText: Bool = false
     var accessibilityHintText: String? = nil
+    var accessibilityIdentifier: String? = nil
 
     var body: some View {
         NativeMessageEditor(
@@ -20,7 +21,8 @@ struct MessageEditor: View {
             onSelectionChange: onSelectionChange,
             onMarkedTextChange: onMarkedTextChange,
             hideVisualText: hideVisualText,
-            accessibilityHintText: accessibilityHintText
+            accessibilityHintText: accessibilityHintText,
+            accessibilityIdentifier: accessibilityIdentifier
         )
         .overlay(alignment: .topLeading) {
             if text.isEmpty && !hideVisualText {
@@ -47,6 +49,7 @@ struct NativeMessageEditor: UIViewRepresentable {
     var onMarkedTextChange: ((Bool) -> Void)? = nil
     var hideVisualText: Bool = false
     var accessibilityHintText: String? = nil
+    var accessibilityIdentifier: String? = nil
     @Environment(\.isEnabled) private var enabled
     @Environment(\.dynamicTypeSize) private var typeSize
     @Environment(\.verticalSizeClass) private var verticalSizeClass
@@ -74,6 +77,9 @@ struct NativeMessageEditor: UIViewRepresentable {
         view.tintColor = hideVisualText ? .clear : VipiPalette.uiColor(.focus)
         view.accessibilityLabel = placeholder
         view.accessibilityHint = accessibilityHintText
+        if let accessibilityIdentifier {
+            view.accessibilityIdentifier = accessibilityIdentifier
+        }
         view.isEditable = enabled
         var didReplaceText = false
         if view.text != text, view.markedTextRange == nil {

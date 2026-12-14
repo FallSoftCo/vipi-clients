@@ -111,6 +111,12 @@ extension FriendConversationView {
         Menu {
             if canOpenMediaDrawer {
                 if !blocked {
+                    if headerViewport > 0 && headerViewport < 360 {
+                        Button("Voice call", systemImage: "phone.fill") {
+                            startDirectVoiceCall()
+                        }
+                        .accessibilityIdentifier("conversation-voice-call-menu")
+                    }
                     Button("Ask for a call back", systemImage: "phone.arrow.up.right") {
                         collab.showCallMeSheet = true
                     }

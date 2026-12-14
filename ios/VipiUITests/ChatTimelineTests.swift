@@ -65,6 +65,11 @@ final class ChatTimelineTests: XCTestCase {
             thenHoldForDuration: 0)
         XCTAssertFalse(app.buttons["Cancel reply"].exists)
         XCTAssertFalse(app.buttons["More reactions"].exists)
+        // Wave 6 swipe-left pages Chat -> Plans; return to Chat before testing back-edge and swipe-right reply.
+        if app.buttons["footer-mode-chat"].exists {
+            app.buttons["footer-mode-chat"].tap()
+            XCTAssertTrue(incomingText.waitForExistence(timeout: 4))
+        }
         // Starting inside the leading back-edge zone must yield to swipe-to-exit rather than swiping the bubble.
         let backEdge = app.coordinate(withNormalizedOffset: .zero).withOffset(
             CGVector(dx: 16, dy: incomingText.frame.midY))
@@ -78,14 +83,18 @@ final class ChatTimelineTests: XCTestCase {
             thenHoldForDuration: 0)
         XCTAssertTrue(app.buttons["Cancel reply"].waitForExistence(timeout: 4), app.debugDescription)
         app.buttons["Cancel reply"].tap()
-        // Outgoing bubble (`boundBy: 1`): right swipe is ignored; left swipe (inward) replies.
+        // Outgoing bubble (`boundBy: 1`): unidirectional swipe-right replies; swipe-left never arms reply.
         let outgoingOrigin = outgoingBubble.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
         outgoingOrigin.press(
-            forDuration: 0.04, thenDragTo: outgoingOrigin.withOffset(.init(dx: 106, dy: 0)), withVelocity: .fast,
+            forDuration: 0.04, thenDragTo: outgoingOrigin.withOffset(.init(dx: -106, dy: 0)), withVelocity: .fast,
             thenHoldForDuration: 0)
         XCTAssertFalse(app.buttons["Cancel reply"].exists)
+        if app.buttons["footer-mode-chat"].exists {
+            app.buttons["footer-mode-chat"].tap()
+            XCTAssertTrue(outgoingBubble.waitForExistence(timeout: 4))
+        }
         outgoingOrigin.press(
-            forDuration: 0.04, thenDragTo: outgoingOrigin.withOffset(.init(dx: -106, dy: 0)), withVelocity: .fast,
+            forDuration: 0.04, thenDragTo: outgoingOrigin.withOffset(.init(dx: 106, dy: 0)), withVelocity: .fast,
             thenHoldForDuration: 0)
         XCTAssertTrue(app.buttons["Cancel reply"].waitForExistence(timeout: 4), app.debugDescription)
         app.buttons["Cancel reply"].tap()
@@ -170,11 +179,24 @@ final class ChatTimelineTests: XCTestCase {
             durations.lifetime = .keepAlways
             add(durations)
             let first = controls.element(boundBy: 0), second = controls.element(boundBy: 1)
-            for button in [first, second] {
-                XCTAssertGreaterThanOrEqual(button.frame.width + 0.001, 44)
-                XCTAssertGreaterThanOrEqual(button.frame.height + 0.001, 44)
-                XCTAssertTrue(app.frame.contains(button.frame), "Playback button outside the window")
+            let timeline = app.scrollViews["conversation-timeline"].firstMatch
+            if scenario != "normal" && !app.frame.contains(first.frame) && timeline.exists {
+                timeline.swipeDown()
             }
+            XCTAssertGreaterThanOrEqual(first.frame.width + 0.001, 44)
+            XCTAssertGreaterThanOrEqual(first.frame.height + 0.001, 44)
+            XCTAssertTrue(app.frame.contains(first.frame), "Playback button outside the window")
+            if scenario != "normal" {
+                let latest = app.buttons["conversation-latest"]
+                if latest.exists && latest.isHittable {
+                    latest.tap()
+                } else if timeline.exists {
+                    timeline.swipeUp()
+                }
+            }
+            XCTAssertGreaterThanOrEqual(second.frame.width + 0.001, 44)
+            XCTAssertGreaterThanOrEqual(second.frame.height + 0.001, 44)
+            XCTAssertTrue(app.frame.contains(second.frame), "Playback button outside the window")
             for index in 0..<2 {
                 let button = controls.element(boundBy: index).frame
                 let timer = positions.element(boundBy: index).frame
@@ -538,10 +560,10 @@ final class ChatTimelineTests: XCTestCase {
         XCTAssertEqual(input.frame.minY, emptyInputFrame.minY, accuracy: 1.5)
         XCTAssertEqual(tail.frame.minY, emptyTailFrame.minY, accuracy: 1.5)
 
-        // Swipe left (inward) on outgoing tail bubble to open Quote bar above input.
-        let origin = tail.coordinate(withNormalizedOffset: .init(dx: 0.5, dy: 0.5))
+        // Unidirectional swipe-right on outgoing tail bubble opens Quote bar above input.
+        let origin = tail.coordinate(withNormalizedOffset: .init(dx: 0.35, dy: 0.5))
         origin.press(
-            forDuration: 0.04, thenDragTo: origin.withOffset(.init(dx: -110, dy: 0)), withVelocity: .fast,
+            forDuration: 0.04, thenDragTo: origin.withOffset(.init(dx: 120, dy: 0)), withVelocity: .fast,
             thenHoldForDuration: 0)
         let cancelReply = app.buttons["Cancel reply"]
         XCTAssertTrue(cancelReply.waitForExistence(timeout: 4), app.debugDescription)

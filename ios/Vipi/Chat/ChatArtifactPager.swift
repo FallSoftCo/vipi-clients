@@ -331,15 +331,19 @@ struct ConversationPagedModesContainer<ChatContent: View, PlansContent: View, Me
                     .accessibilityHidden(activeIndex != 0)
 
                 if allowArtifactPages {
-                    plansPage()
-                        .frame(width: width, height: height)
-                        .offset(x: directionSign * ((1 - pageIndexFloat) * width + interactiveOffset))
-                        .accessibilityHidden(activeIndex != 1)
+                    if activeIndex == 1 || interactiveOffset != 0 {
+                        plansPage()
+                            .frame(width: width, height: height)
+                            .offset(x: directionSign * ((1 - pageIndexFloat) * width + interactiveOffset))
+                            .accessibilityHidden(activeIndex != 1)
+                    }
 
-                    mediaPage()
-                        .frame(width: width, height: height)
-                        .offset(x: directionSign * ((2 - pageIndexFloat) * width + interactiveOffset))
-                        .accessibilityHidden(activeIndex != 2)
+                    if activeIndex == 2 || interactiveOffset != 0 {
+                        mediaPage()
+                            .frame(width: width, height: height)
+                            .offset(x: directionSign * ((2 - pageIndexFloat) * width + interactiveOffset))
+                            .accessibilityHidden(activeIndex != 2)
+                    }
                 }
             }
             .frame(width: width, height: height)

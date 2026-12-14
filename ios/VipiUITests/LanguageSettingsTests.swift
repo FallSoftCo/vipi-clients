@@ -36,7 +36,7 @@ final class LanguageSettingsTests: XCTestCase {
                     return false
                 }
                 let choice = app.buttons[last]
-                for _ in 0..<6 {
+                for _ in 0..<14 {
                     if choice.exists && choice.isHittable { break }
                     app.swipeUp()
                 }
@@ -125,26 +125,27 @@ final class LanguageSettingsTests: XCTestCase {
             let status = app.staticTexts["language-download-status"]
             XCTAssertTrue(status.waitForExistence(timeout: 10))
             let ready = XCTNSPredicateExpectation(
-                predicate: NSPredicate(
-                    format: "label ENDSWITH %@", "English and Swahili are ready for offline translation."),
+                predicate: NSPredicate(format: "label ENDSWITH %@", "Languages downloaded"),
                 object: status)
             XCTAssertEqual(XCTWaiter.wait(for: [ready], timeout: 10), .completed)
+            XCTAssertTrue(app.buttons["language-source-picker"].label.contains("English"))
+            XCTAssertTrue(app.buttons["language-target-picker"].label.contains("Swahili"))
             XCTAssertFalse(app.buttons["language-download-start"].exists)
             if appearance != "large" {
                 app.buttons["language-source-picker"].tap()
                 XCTAssertTrue(app.buttons["Spanish"].waitForExistence(timeout: 5))
                 app.buttons["Spanish"].tap()
                 let changed = XCTNSPredicateExpectation(
-                    predicate: NSPredicate(
-                        format: "label ENDSWITH %@", "Spanish and Swahili are ready for offline translation."),
+                    predicate: NSPredicate(format: "label ENDSWITH %@", "Languages downloaded"),
                     object: status)
                 XCTAssertEqual(XCTWaiter.wait(for: [changed], timeout: 10), .completed)
+                XCTAssertTrue(app.buttons["language-source-picker"].label.contains("Spanish"))
             }
             if appearance == "light" {
                 app.buttons["Remove these translation downloads"].tap()
                 XCTAssertTrue(app.alerts["Remove downloads?"].waitForExistence(timeout: 5))
                 app.buttons["Keep downloads"].tap()
-                XCTAssertTrue(status.label.hasSuffix("Spanish and Swahili are ready for offline translation."))
+                XCTAssertTrue(status.label.hasSuffix("Languages downloaded"))
             }
             if appearance != "large" {
                 // Verify persisted pair and its accessibility after a real app
@@ -158,10 +159,11 @@ final class LanguageSettingsTests: XCTestCase {
                 app.buttons["language-settings-link"].tap()
                 XCTAssertTrue(status.waitForExistence(timeout: 10))
                 let persisted = XCTNSPredicateExpectation(
-                    predicate: NSPredicate(
-                        format: "label ENDSWITH %@", "Spanish and Swahili are ready for offline translation."),
+                    predicate: NSPredicate(format: "label ENDSWITH %@", "Languages downloaded"),
                     object: status)
                 XCTAssertEqual(XCTWaiter.wait(for: [persisted], timeout: 10), .completed)
+                XCTAssertTrue(app.buttons["language-source-picker"].label.contains("Spanish"))
+                XCTAssertTrue(app.buttons["language-target-picker"].label.contains("Swahili"))
             }
             XCTAssertFalse(app.alerts["Remove downloads?"].exists)
             Thread.sleep(forTimeInterval: 0.5)  // Native modal dismissal is outside the app's layout clock.

@@ -99,6 +99,9 @@ final class ConversationStreakUITests: XCTestCase {
                 let group = app.buttons.matching(
                     NSPredicate(format: "identifier BEGINSWITH 'group-thread-' AND label CONTAINS 'Book club'")
                 ).firstMatch
+                if !group.waitForExistence(timeout: 3), app.scrollViews.firstMatch.exists {
+                    app.scrollViews.firstMatch.swipeUp()
+                }
                 XCTAssertTrue(group.waitForExistence(timeout: 8))
                 capture("groups-in-inbox")
                 group.tap()

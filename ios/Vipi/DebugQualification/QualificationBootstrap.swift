@@ -55,7 +55,8 @@ import VipiCore
     }
 
     static var shouldIgnoreAuthSessionChange: Bool {
-        ProcessInfo.processInfo.arguments.contains("-vipi-preview-home")
+        let arguments = ProcessInfo.processInfo.arguments
+        return arguments.contains("-vipi-preview-home") || arguments.contains("-vipi-welcome")
     }
 
     @ViewBuilder static func rootView(state: AppState) -> some View {

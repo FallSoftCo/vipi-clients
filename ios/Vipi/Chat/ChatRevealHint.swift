@@ -114,7 +114,7 @@ struct ChatRevealCue: View {
                         visit.dismiss()
                     } label: {
                         Image(systemName: "xmark").font(.caption2.weight(.semibold))
-                            .frame(width: 28, height: 28).contentShape(Rectangle())
+                            .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())
                     }.buttonStyle(.plain).accessibilityLabel("Dismiss hint")
                 }
                 .foregroundStyle(VipiDesign.ink)
@@ -183,33 +183,38 @@ struct ChatGesturesFloatingBanner: View {
     var body: some View {
         ZStack {
             if visible {
-                let shape = RoundedRectangle(cornerRadius: typeSize.isAccessibilitySize ? 18 : 22)
-                HStack(spacing: 6) {
+                let shape = Capsule()
+                HStack(spacing: 4) {
                     Button(action: onOpenGuide) {
                         HStack(spacing: 6) {
                             Image(systemName: "hand.tap")
                                 .font(.caption.weight(.semibold))
                                 .foregroundStyle(VipiDesign.highlight)
                             if typeSize.isAccessibilitySize {
-                                VStack(alignment: .leading, spacing: 2) {
-                                    Text("Message gestures")
-                                        .font(.caption.weight(.medium))
-                                        .fixedSize(horizontal: false, vertical: true)
-                                    Text("Guide")
-                                        .font(.caption.weight(.semibold))
-                                        .foregroundStyle(VipiDesign.highlight)
-                                }
-                            } else {
-                                Text("Tap · Hold · Double-tap · Swipe · React")
+                                Text("Message gestures")
                                     .font(.caption.weight(.medium))
-                                    .fixedSize(horizontal: false, vertical: true)
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.8)
                                 Text("Guide")
                                     .font(.caption.weight(.semibold))
                                     .foregroundStyle(VipiDesign.highlight)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
+                            } else {
+                                Text("Tap · Hold · Double-tap · Swipe · React")
+                                    .font(.caption.weight(.medium))
+                                    .lineLimit(1)
+                                    .minimumScaleFactor(0.85)
+                                Text("Guide")
+                                    .font(.caption.weight(.semibold))
+                                    .foregroundStyle(VipiDesign.highlight)
+                                    .lineLimit(1)
+                                    .fixedSize(horizontal: true, vertical: false)
                             }
                         }
+                        .dynamicTypeSize(...DynamicTypeSize.xLarge)
                         .padding(.leading, 12)
-                        .padding(.vertical, 6)
+                        .frame(minHeight: 44)
                         .contentShape(Rectangle())
                     }
                     .buttonStyle(.plain)

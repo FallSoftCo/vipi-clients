@@ -180,8 +180,11 @@ final class ImmersionBrowserAndVisionGestureTests: XCTestCase {
 
         // Real WKWebView blocked navigation (http:// and https://127.0.0.1) triggers real decidePolicyFor -> .cancel!
         webView.load(URLRequest(url: URL(string: "http://example.com/blocked")!))
-        try await Task.sleep(for: .milliseconds(80))
+        for _ in 0..<40 where webView.isLoading || webView.url?.scheme == "http" {
+            try await Task.sleep(for: .milliseconds(50))
+        }
         XCTAssertNotEqual(webView.url?.scheme, "http")
+        XCTAssertEqual(webView.url, initialURL)
 
         // createWebViewWith / handleCreateWebView blocks non-HTTPS / SSRF / subframe popups and always returns nil.
         let urlBeforePopups = webView.url

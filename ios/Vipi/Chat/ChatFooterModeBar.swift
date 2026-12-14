@@ -9,6 +9,7 @@ struct ChatFooterModeBar: View {
     let isHidden: Bool
 
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
+    @Environment(\.dynamicTypeSize) private var typeSize
 
     var body: some View {
         if !isHidden {
@@ -26,32 +27,15 @@ struct ChatFooterModeBar: View {
                             mode = option
                         }
                     } label: {
-                        HStack(spacing: 5) {
-                            Image(systemName: option.symbolName)
-                                .font(.caption2.weight(.semibold))
-                            Text(option.title)
-                                .font(.caption.weight(.semibold))
-                                .lineLimit(1)
-                            if count > 0 {
-                                Text(verbatim: "\(min(count, 99))")
-                                    .font(.caption2.weight(.bold))
-                                    .monospacedDigit()
-                                    .padding(.horizontal, 5)
-                                    .padding(.vertical, 1)
-                                    .background(
-                                        selected ? VipiDesign.onHighlight.opacity(0.22) : VipiDesign.subdued,
-                                        in: Capsule()
-                                    )
-                            }
-                        }
-                        .foregroundStyle(selected ? VipiDesign.onHighlight : VipiDesign.secondary)
-                        .frame(maxWidth: .infinity, minHeight: 32)
-                        .padding(.horizontal, 6)
-                        .background(
-                            selected ? VipiDesign.highlight : Color.clear,
-                            in: Capsule()
-                        )
-                        .contentShape(Capsule())
+                        tabLabel(option: option, selected: selected, count: count)
+                            .foregroundStyle(selected ? VipiDesign.onHighlight : VipiDesign.secondary)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .padding(.horizontal, 6)
+                            .background(
+                                selected ? VipiDesign.highlight : Color.clear,
+                                in: Capsule()
+                            )
+                            .contentShape(Capsule())
                     }
                     .buttonStyle(.plain)
                     .accessibilityAddTraits(selected ? [.isSelected] : [])
@@ -59,14 +43,72 @@ struct ChatFooterModeBar: View {
                     .accessibilityIdentifier("footer-mode-\(option.rawValue)")
                 }
             }
-            .padding(3)
+            .padding(2)
             .background(VipiDesign.surface, in: Capsule())
             .overlay(Capsule().strokeBorder(VipiDesign.outline.opacity(0.8), lineWidth: 0.75))
             .padding(.horizontal, 14)
-            .padding(.vertical, 4)
+            .padding(.vertical, 2)
             .accessibilityElement(children: .contain)
             .accessibilityIdentifier("footer-mode-bar")
         }
+    }
+
+    @ViewBuilder
+    private func tabLabel(option: ConversationFooterMode, selected: Bool, count: Int) -> some View {
+        if typeSize.isAccessibilitySize {
+            HStack(spacing: 4) {
+                Image(systemName: option.symbolName)
+                    .font(.callout.weight(.semibold))
+                    .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                if count > 0 {
+                    badgePill(count: count, selected: selected)
+                        .dynamicTypeSize(...DynamicTypeSize.xxLarge)
+                }
+            }
+        } else {
+            ViewThatFits(in: .horizontal) {
+                HStack(spacing: 5) {
+                    Image(systemName: option.symbolName)
+                        .font(.caption2.weight(.semibold))
+                    Text(option.title)
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                    if count > 0 {
+                        badgePill(count: count, selected: selected)
+                    }
+                }
+                HStack(spacing: 4) {
+                    Text(option.title)
+                        .font(.caption.weight(.semibold))
+                        .lineLimit(1)
+                        .fixedSize(horizontal: true, vertical: false)
+                    if count > 0 {
+                        badgePill(count: count, selected: selected)
+                    }
+                }
+                HStack(spacing: 3) {
+                    Image(systemName: option.symbolName)
+                        .font(.caption.weight(.semibold))
+                    if count > 0 {
+                        badgePill(count: count, selected: selected)
+                    }
+                }
+            }
+            .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
+        }
+    }
+
+    private func badgePill(count: Int, selected: Bool) -> some View {
+        Text(verbatim: "\(min(count, 99))")
+            .font(.caption2.weight(.bold))
+            .monospacedDigit()
+            .padding(.horizontal, 5)
+            .padding(.vertical, 1)
+            .background(
+                selected ? VipiDesign.onHighlight.opacity(0.22) : VipiDesign.subdued,
+                in: Capsule()
+            )
     }
 
     private func badgeCount(for option: ConversationFooterMode) -> Int {

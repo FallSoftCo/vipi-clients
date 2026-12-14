@@ -100,7 +100,7 @@ extension FriendConversationView {
                     Button("Earlier messages", action: earlier).font(.footnote).padding(8).background(
                         VipiDesign.canvas, in: Capsule())
                 }
-                if messages.isEmpty {
+                if loaded && messages.isEmpty {
                     VStack(spacing: 12) {
                         Image(systemName: "lock.shield").font(.title2)
                         Text("Just between you two").font(.headline)

@@ -144,6 +144,13 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         if args.contains("-vipi-welcome") {
             onboarding = .welcome
             guestMode = false
+            invitationUsername = nil
+        }
+        if args.contains("-vipi-timeline-qa") {
+            invitationUsername = nil
+            if !args.contains("-immersionMode") {
+                immersionMode = .incremental
+            }
         }
         if args.contains("-vipi-language") { onboarding = .language }
         if let index = args.firstIndex(of: "-vipi-source"), args.indices.contains(index + 1),

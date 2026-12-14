@@ -74,12 +74,18 @@ struct ConversationHeaderActions<Identity: View, CallAction: View, Options: View
     }
 
     var body: some View {
-        HStack(spacing: 2) {
+        let compactPhone = viewportWidth > 0 && viewportWidth < 400
+        HStack(spacing: compactPhone ? 0 : 2) {
             ViewThatFits(in: .horizontal) {
                 row(actionTitles: true, shortLanguage: false, showsAvatar: true)
                 row(actionTitles: false, shortLanguage: false, showsAvatar: true)
                 row(actionTitles: false, shortLanguage: false, showsAvatar: false, identityWidth: 68)
-                row(actionTitles: false, shortLanguage: true, showsAvatar: false, identityWidth: 44)
+                row(
+                    actionTitles: false, shortLanguage: false, showsAvatar: false, identityWidth: 44,
+                    leadingPadding: 8, actionSpacing: 0)
+                row(
+                    actionTitles: false, shortLanguage: true, showsAvatar: false, identityWidth: 44,
+                    leadingPadding: 8, actionSpacing: compactPhone ? 0 : 2)
             }
             callAction()
             options()
@@ -127,12 +133,14 @@ struct ConversationHeaderActions<Identity: View, CallAction: View, Options: View
     }
 
     private var toolbarInsets: CGFloat {
-        VipiDesign.hasNarrowPadToolbar(viewportWidth) ? 136 : 84
+        if VipiDesign.hasNarrowPadToolbar(viewportWidth) { return 136 }
+        return viewportWidth > 0 && viewportWidth < 400 ? 68 : 84
     }
 
-    private func row(actionTitles: Bool, shortLanguage: Bool, showsAvatar: Bool, identityWidth: CGFloat? = nil)
-        -> some View
-    {
+    private func row(
+        actionTitles: Bool, shortLanguage: Bool, showsAvatar: Bool, identityWidth: CGFloat? = nil,
+        leadingPadding: CGFloat = 10, actionSpacing: CGFloat = 2
+    ) -> some View {
         HStack(spacing: 0) {
             if let identityWidth {
                 identity(showsAvatar)
@@ -141,13 +149,13 @@ struct ConversationHeaderActions<Identity: View, CallAction: View, Options: View
                 identity(showsAvatar).fixedSize(horizontal: true, vertical: false)
                 Spacer(minLength: 0)
             }
-            HStack(spacing: 2) {
+            HStack(spacing: actionSpacing) {
                 ConversationLanguageButton(language: language, shortLabel: shortLanguage) { choosingLanguage = true }
                 ImmersionModeToggle(mode: mode, showTitle: actionTitles, onToggle: toggleMode)
                 ChatAutoplayButton(enabled: autoplay, showTitle: actionTitles, toggle: toggleAutoplay)
             }
             .fixedSize(horizontal: true, vertical: false)
-            .padding(.leading, 10)
+            .padding(.leading, leadingPadding)
         }
     }
 
@@ -165,14 +173,14 @@ private struct ConversationLanguageButton: View {
 
     var body: some View {
         Button(action: openPicker) {
-            HStack(spacing: 3) {
+            HStack(spacing: 2) {
                 Text(verbatim: shortLabel ? code : name).lineLimit(1)
                 Image(systemName: "chevron.down").font(.caption2.weight(.bold)).accessibilityHidden(true)
             }
             .font(.subheadline.weight(.semibold))
             .dynamicTypeSize(...DynamicTypeSize.xxxLarge)
             .fixedSize()
-            .padding(.horizontal, 4).padding(.vertical, 5)
+            .padding(.horizontal, 3).padding(.vertical, 5)
             .foregroundStyle(language.usesDefault ? VipiDesign.ink : VipiDesign.onHighlight)
             .background(language.usesDefault ? Color.clear : VipiDesign.highlight, in: Capsule())
             .frame(minWidth: 44, minHeight: 44).contentShape(Rectangle())

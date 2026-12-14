@@ -63,7 +63,8 @@ final class ChatImmersionTests: XCTestCase {
             app.launchArguments = ["-vipi-timeline-qa", "-vipi-timeline-cleanup"]
             app.launch()
         }
-        let metadata = app.staticTexts.matching(NSPredicate(format: "identifier BEGINSWITH 'message-meta-'"))
+        let metadata = app.descendants(matching: .any).matching(
+            NSPredicate(format: "identifier BEGINSWITH 'message-meta-'"))
         XCTAssertTrue(metadata.firstMatch.waitForExistence(timeout: 20))
         let normal = metadata.firstMatch.frame.height
         XCTAssertGreaterThan(normal, 0)
@@ -91,7 +92,12 @@ final class ChatImmersionTests: XCTestCase {
         XCTAssertTrue(oldestBody.isHittable)
         XCTAssertTrue(metadata.firstMatch.isHittable)
         XCTAssertGreaterThan(metadata.firstMatch.frame.height, normal * 1.5)
-        XCTAssertTrue(metadata.firstMatch.label.contains("Waiting to send"))
+        XCTAssertTrue(
+            metadata.firstMatch.label.contains("Waiting to send")
+                || metadata.firstMatch.descendants(matching: .any)
+                    .matching(NSPredicate(format: "label CONTAINS %@", "Waiting to send"))
+                    .firstMatch.exists
+        )
         XCTAssertGreaterThanOrEqual(metadata.firstMatch.frame.minX, timeline.frame.minX)
         XCTAssertLessThanOrEqual(metadata.firstMatch.frame.maxX, timeline.frame.maxX)
         capture("ios-largest-text-oldest-message")
