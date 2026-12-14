@@ -1,5 +1,6 @@
 import CoreGraphics
 import Foundation
+import VipiCore
 
 extension ChatSession {
     func observeNewMessages(_ callback: @escaping (ChatMessageArrival) -> Void) -> UUID {
@@ -47,10 +48,13 @@ extension ChatSession {
     /// Returns only after the user's text and timeline row have committed locally.
     @discardableResult func send(
         _ text: String, peer: UUID, features: ChatFeatures? = nil, silent: Bool = false,
+        collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
+        paymentRequest: PaymentRequestPayload? = nil,
         beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
         try enqueue(
-            text, peer: peer, attachments: [], features: features, silent: silent, beforeCommit: beforeCommit)
+            text, peer: peer, attachments: [], features: features, silent: silent, collabObj: collabObj,
+            callMe: callMe, paymentRequest: paymentRequest, beforeCommit: beforeCommit)
     }
     /// Commit authenticated manifests before the lifecycle outbox uploads or
     /// encrypts an envelope. A retry never prepares a new key or blob ID.
@@ -195,7 +199,9 @@ extension ChatSession {
     }
     func enqueue(
         _ text: String, peer: UUID, attachments: [AttachmentManifest], consumeVoice: String? = nil,
-        features: ChatFeatures? = nil, silent: Bool = false, beforeCommit: ((UUID) -> Void)? = nil
+        features: ChatFeatures? = nil, silent: Bool = false, collabObj: VipiCollabPayload? = nil,
+        callMe: CallMePayload? = nil, paymentRequest: PaymentRequestPayload? = nil,
+        beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
         try ensureOpen()
         guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
@@ -205,12 +211,17 @@ extension ChatSession {
             throw ServiceFailure(status: 0, code: "peer_identity_review_required")
         }
         let id = UUID()
+        let silentControl = MessageJournal.isSilentControlMessage(
+            features: features, collabObj: collabObj, callMe: callMe)
         try core.journal.saveDraft(
             id: id, recipient: peer, text: text, createdAt: now, now: now,
-            consumeCompose: features?.reaction == nil && attachments.isEmpty, consumeVoice: consumeVoice,
-            attachments: attachments, features: features, silent: silent)
+            consumeCompose: !silentControl && attachments.isEmpty && collabObj == nil && callMe == nil
+                && paymentRequest == nil,
+            consumeVoice: consumeVoice,
+            attachments: attachments, features: features, silent: silent,
+            collabObj: collabObj, callMe: callMe, paymentRequest: paymentRequest)
         beforeCommit?(id)
-        if features?.reaction == nil {
+        if !silentControl {
             acceptedPeers.insert(peer)
             pendingRequestPeers.remove(peer)
             messageCommitted(.init(id: id.uuidString, text: text, peer: peer))

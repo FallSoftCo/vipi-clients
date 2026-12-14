@@ -51,6 +51,7 @@ extension FriendConversationView {
                 .padding(.horizontal, 18)
             ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
                 .padding(.horizontal, 18)
+            directCallMeStickyBanner
         }
         .vipiBannerAnimation(isPresented: hasTopStatusItems, value: hasTopStatusItems)
         .frame(maxWidth: .infinity)
@@ -187,7 +188,11 @@ extension FriendConversationView {
                                                 knownLanguage: state.knownLanguage,
                                                 targetLanguage: languageSelection.target,
                                                 zoomSourceID: "\(item.id.uuidString)-\(photo.id)",
-                                                zoomNamespace: photoZoomNamespace
+                                                zoomNamespace: photoZoomNamespace,
+                                                onSplitReceipt: { receipt in
+                                                    receiptSplitSeed = receipt
+                                                    showTabSplitSheet = true
+                                                }
                                             ) {
                                                 try await chat.viewPhoto(photo, peer: peer)
                                             }
@@ -218,7 +223,13 @@ extension FriendConversationView {
                                             }
                                         }
                                     }
-                                    if !item.hasVoiceOnlyPlaceholder {
+                                    let hasStructuredCard =
+                                        item.paymentRequest != nil || item.collabObj?.kind == .tabSplit
+                                        || (item.callMe != nil && item.callMe?.action == .request)
+                                    if hasStructuredCard {
+                                        directCollabAttachmentCards(item)
+                                            .padding(.horizontal, 6).padding(.top, 6)
+                                    } else if !item.hasVoiceOnlyPlaceholder {
                                         ConversationImmersionText(
                                             text: item.text, id: item.id.uuidString, immersion: immersion,
                                             speech: speech, paused: scrolling || (composing && !text.isEmpty),

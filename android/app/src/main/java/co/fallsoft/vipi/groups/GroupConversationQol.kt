@@ -32,6 +32,8 @@ import co.fallsoft.vipi.chat.JumpBackAnchorPolicy
 import co.fallsoft.vipi.chat.JumpBackSource
 import co.fallsoft.vipi.chat.MessageReminderTarget
 import co.fallsoft.vipi.chat.RemindMePresetDialog
+import co.fallsoft.vipi.chat.TabSplitParticipant
+import co.fallsoft.vipi.chat.TabSplitSheet
 import co.fallsoft.vipi.chat.UnreadDigest
 import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.buildGroupUnreadDigest
@@ -58,6 +60,7 @@ internal class GroupConversationQolState {
     var unreadDigest by mutableStateOf<UnreadDigest?>(null)
     var unreadDigestDismissed by mutableStateOf(false)
     var showSearchSheet by mutableStateOf(false)
+    var showTabSplitSheet by mutableStateOf(false)
     var remindTarget by mutableStateOf<MessageReminderTarget?>(null)
 
     fun captureUnreadIfNeeded(
@@ -258,14 +261,38 @@ internal fun GroupConversationQolOverlays(
     chat: ChatSession,
     session: GroupsSession,
     ref: ConversationRef.Group,
+    group: GroupSnapshot? = null,
     messages: List<GroupMessage>,
     translation: ConversationTranslation,
     qol: GroupConversationQolState,
     author: (UUID) -> String,
+    scope: CoroutineScope? = null,
+    onError: (String) -> Unit = {},
     onSelectSearchHit: (UUID) -> Unit,
 ) {
     val context = LocalContext.current
     val locale = LocalConfiguration.current.locales[0]
+    val activeScope = scope ?: androidx.compose.runtime.rememberCoroutineScope()
+    if (qol.showTabSplitSheet && group != null) {
+        val participants =
+            group.members.map { m ->
+                TabSplitParticipant(
+                    id = m.id,
+                    name = if (m.id == session.account) author(m.id) else m.name,
+                    isSelf = m.id == session.account,
+                )
+            }
+        TabSplitSheet(
+            chat = chat,
+            participants = participants,
+            group = group,
+            groupsSession = session,
+            scope = activeScope,
+            onCompleted = { session.revision++ },
+            onError = onError,
+            onDismiss = { qol.showTabSplitSheet = false },
+        )
+    }
     if (qol.showSearchSheet) {
         ConversationSearchSheet(
             author = author,

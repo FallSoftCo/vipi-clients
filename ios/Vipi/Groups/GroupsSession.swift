@@ -89,7 +89,7 @@ import Observation
             return cached.visible
         }
         guard let loaded = try? store.messages(id) else { return nil }
-        let visible = loaded.filter { $0.features?.reaction == nil }
+        let visible = loaded.filter { $0.features?.reaction == nil && $0.collabObj?.op != .patch }
         messageCache[id] = (version, revision, visible)
         return visible
     }

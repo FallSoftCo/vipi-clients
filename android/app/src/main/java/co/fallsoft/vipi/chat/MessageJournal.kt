@@ -227,10 +227,11 @@ internal class MessageJournal(private val vault: MessageVault) {
             vault.remove(VoiceDrafts.RECORD, recipient.toString())
         }
         vault.put("draft", id.toString(), draft.encode())
-        if (consumeCompose && features != ChatFeatures.EMPTY)
+        if (consumeCompose && (features.reply != null || features.preview != null))
             vault.remove("action-compose", ConversationRef.Direct(recipient).storageKey)
         if (features.reaction == null) {
             MessageRequests.markAcceptedInTransaction(vault, recipient)
+            Wave6BChatHooks.onDirectSaveDraftInTransaction(vault, recipient, features, now)
             ConversationHistory.record(vault, "draft", id, recipient, createdAt)
             ChatMediaDrawerStore.indexDirectMessageInTransaction(
                 vault = vault,
@@ -349,6 +350,15 @@ internal class MessageJournal(private val vault: MessageVault) {
                                 peerDevice = peerDevice,
                                 messageId = id,
                                 now = now,
+                            )
+                            Wave6BChatHooks.onDirectQueuePayloadInTransaction(
+                                vault,
+                                it,
+                                recipient,
+                                peerDevice,
+                                id,
+                                features,
+                                now,
                             )
                         }
                         if (senderDevice != null)
@@ -476,6 +486,13 @@ internal class MessageJournal(private val vault: MessageVault) {
                         now = now,
                     )
                 }
+                Wave6BChatHooks.onDirectReceiveInTransaction(
+                    vault,
+                    envelope.sender,
+                    payload,
+                    it.features,
+                    now,
+                )
                 vault.put("incoming", envelope.id.toString(), it.encode())
                 val ref = ConversationRef.Direct(envelope.sender)
                 val reactions = ConversationReactions(vault)
@@ -550,6 +567,7 @@ internal class MessageJournal(private val vault: MessageVault) {
         vault.put("blocked", peer.toString(), byteArrayOf(1))
         PeerLearningContextStore.wipePeerEverywhereInTransaction(vault, peer)
         PeerTimezoneStore.wipePeerEverywhereInTransaction(vault, peer)
+        Wave6BChatHooks.onPeerBlockedInTransaction(vault, peer)
         for (id in vault.ids("draft")) {
             val draft = vault.get("draft", id)?.let(DraftChat::parse) ?: continue
             if (draft.recipient == peer && draft.state == "queued")
@@ -604,6 +622,7 @@ internal class MessageJournal(private val vault: MessageVault) {
             messageId = id,
             status = state,
         )
+        Wave6BChatHooks.onDirectOutgoingStatusInTransaction(vault, id, state)
         val updated = saved.copy(state = state)
         ConversationStreaks.outgoing(vault, updated)
         vault.put("outgoing", id.toString(), updated.encode())

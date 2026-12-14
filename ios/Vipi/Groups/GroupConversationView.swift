@@ -57,6 +57,7 @@ struct GroupConversationView: View {
     @State var didCaptureUnreadDigest = false
     @State var savedMessageIDs: Set<UUID> = []
     @State var showSearch = false
+    @State var showTabSplitSheet = false
     @State private var openSearchAfterInfoDismiss = false
     @State var qolToast: QoLToastState?
     @State var qolToastTask: Task<Void, Never>?
@@ -157,6 +158,11 @@ struct GroupConversationView: View {
         .background(VipiDesign.canvas)
         .background { ChatNavigationPopGuard() }
         .background { ConversationTranslationTask(immersion: immersion) }
+        .modifier(
+            GroupCollabHostModifier(
+                groups: groups, group: group, chat: chat, showTabSplitSheet: $showTabSplitSheet,
+                onToast: { showGroupQoLToast($0) })
+        )
     }
     var body: some View {
         conversationBody
@@ -556,7 +562,11 @@ struct GroupConversationView: View {
         }.padding(16).background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18))
     }
     private var groupComposer: some View {
-        HStack(alignment: .bottom, spacing: 12) {
+        HStack(alignment: .bottom, spacing: 10) {
+            GroupComposerAttachMenu(disabled: groups.busy) {
+                composing = false
+                showTabSplitSheet = true
+            }
             LiveComposerLensInput(
                 text: $text,
                 placeholder: state.immersionMode == .fullMessages

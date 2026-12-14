@@ -45,6 +45,9 @@ struct FriendConversationView: View {
     @State var showLanguageBridge = false
     @State var showMediaDrawer = false
     @State var showSearch = false
+    @State var showCallMeSheet = false
+    @State var showTabSplitSheet = false
+    @State var receiptSplitSeed: ReceiptParseResult?
     @State var jumpBack = JumpBackStack()
     @State var unreadDigest: UnreadDigest?
     @State var savedMessageIDs: Set<UUID> = []
@@ -458,6 +461,12 @@ struct FriendConversationView: View {
                     onSelectSearchResult: { jumpToMessage(id: $0.id, timestampMs: $0.timestampMs, source: .search) },
                     onReminderJump: { jumpToMessage(id: $0, timestampMs: $1, source: .reminder, recordAnchor: false) },
                     onRefreshSaved: reloadSavedMessages)
+            )
+            .modifier(
+                DirectCollabHostModifier(
+                    chat: chat, peer: peer, isTrusted: canOpenMediaDrawer, showCallMeSheet: $showCallMeSheet,
+                    showTabSplitSheet: $showTabSplitSheet, receiptSeed: $receiptSplitSeed,
+                    onToast: { showQoLToast($0, openSettings: $1) }, onRefresh: refresh)
             )
             .immersionBrowserHost(
                 immersion: immersion, speech: speech, autoplay: autoplay, knownLanguage: state.knownLanguage,

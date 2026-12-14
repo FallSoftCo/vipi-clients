@@ -59,6 +59,9 @@ internal class FriendConversationDialogState {
     var showVoiceHelp by mutableStateOf(false)
     var showGesturesGuide by mutableStateOf(false)
     var showMediaDrawer by mutableStateOf(false)
+    var showCallMeSheet by mutableStateOf(false)
+    var showTabSplitSheet by mutableStateOf(false)
+    var splitReceiptDraft by mutableStateOf<ParsedReceipt?>(null)
 
     val overlayOpen: Boolean
         get() =
@@ -67,8 +70,15 @@ internal class FriendConversationDialogState {
                 chooseReport ||
                 showSecurityNumber ||
                 showMediaDrawer ||
+                showCallMeSheet ||
+                showTabSplitSheet ||
                 confirmBlock ||
                 reportedMessage != null
+
+    fun openTabSplit(receipt: ParsedReceipt? = null) {
+        splitReceiptDraft = receipt
+        showTabSplitSheet = true
+    }
 
     fun openReport(message: ChatItem) {
         reportedMessage = message

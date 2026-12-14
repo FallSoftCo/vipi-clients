@@ -22,6 +22,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.zIndex
 import co.fallsoft.vipi.chat.BottomAnchoredTimeline
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.JumpBackAnchor
 import co.fallsoft.vipi.chat.JumpBackSource
@@ -93,6 +94,7 @@ internal fun BoxScope.GroupConversationTimeline(
     onToggleSaveMessage: ((GroupMessage) -> Unit)? = null,
     onRemindMessage: ((GroupMessage) -> Unit)? = null,
     onJumpToMessageWithSource: (UUID, JumpBackSource) -> Unit = { _, _ -> },
+    chat: ChatSession? = null,
     scope: CoroutineScope,
 ) {
     val rowBlurModifier =
@@ -244,6 +246,7 @@ internal fun BoxScope.GroupConversationTimeline(
                             onJumpToQuote = { targetId ->
                                 onJumpToMessageWithSource(targetId, JumpBackSource.QUOTE_REPLY)
                             },
+                            chat = chat,
                         )
                     }
                 }

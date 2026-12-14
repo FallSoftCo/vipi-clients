@@ -1,0 +1,573 @@
+package co.fallsoft.vipi.chat
+
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
+import androidx.compose.material.icons.outlined.Add
+import androidx.compose.material3.Button
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateMapOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.groups.GroupSnapshot
+import co.fallsoft.vipi.groups.GroupsSession
+import java.util.UUID
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.launch
+
+internal data class TabSplitParticipant(
+    val id: UUID,
+    val name: String,
+    val isSelf: Boolean,
+)
+
+internal enum class TabSplitMode {
+    EQUAL,
+    CUSTOM,
+    RECEIPT,
+}
+
+/**
+ * Calm three-mode Tab Split modal sheet (`Equal` / `Custom` / `Receipt`) shared by 1:1 chats, Group
+ * chats, and `FullScreenPhotoViewer`'s `"Split receipt?"` entry point.
+ */
+@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun TabSplitSheet(
+    chat: ChatSession,
+    participants: List<TabSplitParticipant>,
+    group: GroupSnapshot? = null,
+    groupsSession: GroupsSession? = null,
+    initialReceipt: ParsedReceipt? = null,
+    scope: CoroutineScope,
+    onCompleted: () -> Unit,
+    onError: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val context = LocalContext.current
+    val vault = chat.streakVault
+    val selfId = chat.profile?.id ?: return
+    val ownConfig =
+        remember(vault, chat.revision) {
+            vault?.let { PeerPaymentProfileStore.readOwnConfig(it) }
+                ?: PeerPaymentProfileStore.OwnPaymentProfileConfig()
+        }
+    var showManageHandles by remember { mutableStateOf(false) }
+    var mode by
+        remember(initialReceipt) {
+            mutableStateOf(if (initialReceipt != null) TabSplitMode.RECEIPT else TabSplitMode.EQUAL)
+        }
+    var title by
+        remember(initialReceipt) {
+            mutableStateOf(if (initialReceipt != null) "Receipt split" else "")
+        }
+    var currency by
+        remember(initialReceipt, ownConfig.defaultCurrency) {
+            mutableStateOf(initialReceipt?.currency ?: ownConfig.defaultCurrency)
+        }
+    var totalInput by
+        remember(initialReceipt) {
+            mutableStateOf(
+                initialReceipt
+                    ?.computedTotalMinor
+                    ?.takeIf { it > 0L }
+                    ?.let {
+                        PaymentDeepLinkBuilder.formatDecimalAmount(it, initialReceipt.currency)
+                    } ?: ""
+            )
+        }
+    var selectedIds by remember(participants) { mutableStateOf(participants.map { it.id }.toSet()) }
+
+    // Custom mode state (exact amounts vs share multipliers)
+    var customByWeights by remember { mutableStateOf(false) }
+    val customInputs =
+        remember(participants) {
+            mutableStateMapOf<UUID, String>().apply {
+                participants.forEach { put(it.id, if (customByWeights) "1" else "") }
+            }
+        }
+
+    // Receipt mode state
+    var receiptItems by remember(initialReceipt) { mutableStateOf(initialReceipt?.items.orEmpty()) }
+    var taxInput by
+        remember(initialReceipt) {
+            mutableStateOf(
+                initialReceipt
+                    ?.taxMinor
+                    ?.takeIf { it > 0L }
+                    ?.let {
+                        PaymentDeepLinkBuilder.formatDecimalAmount(it, initialReceipt.currency)
+                    } ?: ""
+            )
+        }
+    var tipInput by
+        remember(initialReceipt) {
+            mutableStateOf(
+                initialReceipt
+                    ?.tipMinor
+                    ?.takeIf { it > 0L }
+                    ?.let {
+                        PaymentDeepLinkBuilder.formatDecimalAmount(it, initialReceipt.currency)
+                    } ?: ""
+            )
+        }
+    val itemClaims =
+        remember(initialReceipt, participants) {
+            mutableStateMapOf<String, Set<String>>().apply {
+                val all = participants.map { it.id.toString() }.toSet()
+                initialReceipt?.items.orEmpty().forEach { put(it.id, all) }
+            }
+        }
+    var newItemLabel by remember { mutableStateOf("") }
+    var newItemPrice by remember { mutableStateOf("") }
+
+    val computedShares: Map<String, Long> =
+        when (mode) {
+            TabSplitMode.EQUAL -> {
+                val totalMinor =
+                    TabSplitCalculator.parseMajorInputToMinor(totalInput, currency) ?: 0L
+                val chosen = participants.filter { it.id in selectedIds }.map { it.id.toString() }
+                TabSplitCalculator.computeEqualShares(totalMinor, chosen, selfId.toString())
+            }
+            TabSplitMode.CUSTOM -> {
+                if (customByWeights) {
+                    val totalMinor =
+                        TabSplitCalculator.parseMajorInputToMinor(totalInput, currency) ?: 0L
+                    val weights = participants.associate { p ->
+                        val w = customInputs[p.id]?.trim()?.toDoubleOrNull() ?: 0.0
+                        p.id.toString() to w
+                    }
+                    TabSplitCalculator.computeWeightedShares(totalMinor, weights)
+                } else {
+                    participants
+                        .mapNotNull { p ->
+                            val amt =
+                                TabSplitCalculator.parseMajorInputToMinor(
+                                    customInputs[p.id].orEmpty(),
+                                    currency,
+                                )
+                            if (amt != null && amt > 0L) p.id.toString() to amt else null
+                        }
+                        .toMap()
+                }
+            }
+            TabSplitMode.RECEIPT -> {
+                val taxMinor = TabSplitCalculator.parseMajorInputToMinor(taxInput, currency) ?: 0L
+                val tipMinor = TabSplitCalculator.parseMajorInputToMinor(tipInput, currency) ?: 0L
+                val svcMinor = initialReceipt?.serviceMinor ?: 0L
+                TabSplitCalculator.computeReceiptShares(
+                        items = receiptItems,
+                        claimsByItemId = itemClaims.toMap(),
+                        taxMinor = taxMinor,
+                        tipMinor = tipMinor,
+                        serviceMinor = svcMinor,
+                        fallbackParticipants = participants.map { it.id.toString() },
+                    )
+                    .mapValues { it.value.totalMinor }
+            }
+        }
+    val effectiveTotalMinor = computedShares.values.sum()
+    val hasDebtorShare = computedShares.any { (id, amt) -> id != selfId.toString() && amt > 0L }
+    val ownRails =
+        remember(vault, chat.revision) {
+            vault?.let { PeerPaymentProfileStore.railsForOutboundSplit(it) }.orEmpty()
+        }
+
+    ModalBottomSheet(onDismissRequest = onDismiss) {
+        Column(
+            modifier =
+                Modifier.fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 20.dp, vertical = 8.dp)
+                    .testTag("tab-split-sheet"),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Icon(
+                    Icons.AutoMirrored.Outlined.ReceiptLong,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                )
+                Text(
+                    stringResource(R.string.tab_split_sheet_title),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.SemiBold,
+                )
+            }
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                        TabSplitMode.EQUAL to R.string.tab_split_mode_equal,
+                        TabSplitMode.CUSTOM to R.string.tab_split_mode_custom,
+                        TabSplitMode.RECEIPT to R.string.tab_split_mode_receipt,
+                    )
+                    .forEach { (m, labelRes) ->
+                        FilterChip(
+                            selected = mode == m,
+                            onClick = { mode = m },
+                            label = { Text(stringResource(labelRes)) },
+                            modifier = Modifier.testTag("tab-split-mode-${m.name.lowercase()}"),
+                        )
+                    }
+            }
+
+            OutlinedTextField(
+                value = title,
+                onValueChange = { title = it.replace("\n", " ").take(80) },
+                label = { Text(stringResource(R.string.tab_split_title_hint)) },
+                singleLine = true,
+                modifier = Modifier.fillMaxWidth().testTag("tab-split-title-input"),
+            )
+
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                listOf("USD", "EUR", "GBP", "JPY", "INR", "BRL", "CHF").forEach { code ->
+                    FilterChip(
+                        selected = currency == code,
+                        onClick = { currency = code },
+                        label = { Text(code) },
+                    )
+                }
+            }
+
+            when (mode) {
+                TabSplitMode.EQUAL -> {
+                    OutlinedTextField(
+                        value = totalInput,
+                        onValueChange = { totalInput = it },
+                        label = { Text("Total ($currency)") },
+                        singleLine = true,
+                        keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                        modifier = Modifier.fillMaxWidth().testTag("tab-split-amount-input"),
+                    )
+                    Text(
+                        "Split between",
+                        style = MaterialTheme.typography.labelLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    )
+                    FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        participants.forEach { p ->
+                            val selected = p.id in selectedIds
+                            FilterChip(
+                                selected = selected,
+                                onClick = {
+                                    selectedIds =
+                                        if (selected && selectedIds.size > 1) selectedIds - p.id
+                                        else selectedIds + p.id
+                                },
+                                label = { Text(p.name) },
+                            )
+                        }
+                    }
+                }
+                TabSplitMode.CUSTOM -> {
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        FilterChip(
+                            selected = !customByWeights,
+                            onClick = { customByWeights = false },
+                            label = { Text("Exact amounts") },
+                        )
+                        FilterChip(
+                            selected = customByWeights,
+                            onClick = {
+                                customByWeights = true
+                                participants.forEach { p ->
+                                    if (customInputs[p.id].isNullOrBlank()) customInputs[p.id] = "1"
+                                }
+                            },
+                            label = { Text("Shares (1×, 2×)") },
+                        )
+                    }
+                    if (customByWeights) {
+                        OutlinedTextField(
+                            value = totalInput,
+                            onValueChange = { totalInput = it },
+                            label = { Text("Total ($currency)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                    participants.forEach { p ->
+                        OutlinedTextField(
+                            value = customInputs[p.id].orEmpty(),
+                            onValueChange = { customInputs[p.id] = it },
+                            label = {
+                                Text(
+                                    if (customByWeights) "${p.name} shares (e.g. 1 or 2)"
+                                    else "${p.name} ($currency)"
+                                )
+                            },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.fillMaxWidth(),
+                        )
+                    }
+                }
+                TabSplitMode.RECEIPT -> {
+                    receiptItems.forEach { item ->
+                        val claimants = itemClaims[item.id].orEmpty()
+                        Surface(
+                            shape = RoundedCornerShape(12.dp),
+                            color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.5f),
+                            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Column(
+                                Modifier.padding(10.dp),
+                                verticalArrangement = Arrangement.spacedBy(6.dp),
+                            ) {
+                                Row(Modifier.fillMaxWidth()) {
+                                    Text(
+                                        item.label,
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        fontWeight = FontWeight.Medium,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Text(
+                                        PaymentDeepLinkBuilder.formatDisplayAmount(
+                                            item.amountMinor,
+                                            currency,
+                                        ),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.SemiBold,
+                                    )
+                                }
+                                FlowRow(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    participants.forEach { p ->
+                                        val pid = p.id.toString()
+                                        val active = pid in claimants
+                                        FilterChip(
+                                            selected = active,
+                                            onClick = {
+                                                val next =
+                                                    if (active && claimants.size > 1)
+                                                        claimants - pid
+                                                    else claimants + pid
+                                                itemClaims[item.id] = next
+                                            },
+                                            label = { Text(p.name) },
+                                        )
+                                    }
+                                }
+                            }
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        OutlinedTextField(
+                            value = newItemLabel,
+                            onValueChange = { newItemLabel = it },
+                            label = { Text("Add item") },
+                            singleLine = true,
+                            modifier = Modifier.weight(1.3f),
+                        )
+                        OutlinedTextField(
+                            value = newItemPrice,
+                            onValueChange = { newItemPrice = it },
+                            label = { Text("Price") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(0.8f),
+                        )
+                        TextButton(
+                            onClick = {
+                                val minor =
+                                    TabSplitCalculator.parseMajorInputToMinor(
+                                        newItemPrice,
+                                        currency,
+                                    ) ?: return@TextButton
+                                val lbl =
+                                    newItemLabel.trim().ifBlank { "Item ${receiptItems.size + 1}" }
+                                val id = "manual-${UUID.randomUUID()}"
+                                receiptItems =
+                                    receiptItems + ParsedReceiptLineItem(id, lbl, minor, currency)
+                                itemClaims[id] = participants.map { it.id.toString() }.toSet()
+                                newItemLabel = ""
+                                newItemPrice = ""
+                            }
+                        ) {
+                            Icon(Icons.Outlined.Add, contentDescription = "Add item")
+                        }
+                    }
+                    Row(
+                        Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        OutlinedTextField(
+                            value = taxInput,
+                            onValueChange = { taxInput = it },
+                            label = { Text("Tax ($currency)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f),
+                        )
+                        OutlinedTextField(
+                            value = tipInput,
+                            onValueChange = { tipInput = it },
+                            label = { Text("Tip ($currency)") },
+                            singleLine = true,
+                            keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Decimal),
+                            modifier = Modifier.weight(1f),
+                        )
+                    }
+                }
+            }
+
+            if (effectiveTotalMinor > 0L) {
+                HorizontalDivider()
+                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                    Text(
+                        "Summary · ${PaymentDeepLinkBuilder.formatDisplayAmount(effectiveTotalMinor, currency)}",
+                        style = MaterialTheme.typography.titleSmall,
+                        fontWeight = FontWeight.SemiBold,
+                    )
+                    participants.forEach { p ->
+                        val amt = computedShares[p.id.toString()] ?: 0L
+                        if (amt > 0L) {
+                            Row(Modifier.fillMaxWidth()) {
+                                Text(
+                                    p.name,
+                                    style = MaterialTheme.typography.bodySmall,
+                                    modifier = Modifier.weight(1f),
+                                )
+                                Text(
+                                    PaymentDeepLinkBuilder.formatDisplayAmount(amt, currency),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.45f),
+                modifier =
+                    Modifier.fillMaxWidth().clickable {
+                        if (vault != null) showManageHandles = true
+                    },
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Column(Modifier.weight(1f)) {
+                        Text(
+                            if (ownRails.isEmpty()) "No payment handle saved (Cash / IOU tab)"
+                            else "Pay via: ${ownRails.joinToString(", ") { it.kind.displayName }}",
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Medium,
+                        )
+                        Text(
+                            "Tap to manage your encrypted payment handles",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.End,
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                TextButton(onClick = onDismiss) {
+                    Text(stringResource(R.string.cancel_action))
+                }
+                Button(
+                    onClick = {
+                        val cleanTitle = title.trim().ifBlank { "Tab split" }
+                        scope.launch {
+                            try {
+                                if (group != null && groupsSession != null) {
+                                    TabSplitDispatcher.dispatchGroupSplit(
+                                        chat = chat,
+                                        groupsSession = groupsSession,
+                                        group = group,
+                                        title = cleanTitle,
+                                        currency = currency,
+                                        sharesMinor = computedShares,
+                                        creditorRails = ownRails,
+                                    )
+                                } else {
+                                    val peerId =
+                                        participants.firstOrNull { !it.isSelf }?.id ?: return@launch
+                                    TabSplitDispatcher.dispatchDirectSplit(
+                                        chat = chat,
+                                        peer = peerId,
+                                        title = cleanTitle,
+                                        currency = currency,
+                                        sharesMinor = computedShares,
+                                        creditorRails = ownRails,
+                                    )
+                                }
+                                onDismiss()
+                                onCompleted()
+                            } catch (failure: Exception) {
+                                onError(ChatSession.explanation(context, failure))
+                            }
+                        }
+                    },
+                    enabled = effectiveTotalMinor > 0L && hasDebtorShare && chat.ready,
+                    modifier = Modifier.testTag("tab-split-send-button"),
+                ) {
+                    Text(stringResource(R.string.tab_split_send_action))
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+    }
+
+    if (showManageHandles && vault != null) {
+        PaymentProfileSettingsSheet(
+            vault = vault,
+            onChanged = { chat.bumpRevision() },
+            onDismiss = { showManageHandles = false },
+        )
+    }
+}

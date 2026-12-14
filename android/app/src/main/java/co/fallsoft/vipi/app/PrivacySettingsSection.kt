@@ -32,8 +32,11 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.PaymentProfileSettingsSheet
 import co.fallsoft.vipi.chat.PeerLearningContextStore
+import co.fallsoft.vipi.chat.PeerPaymentProfileStore
 import co.fallsoft.vipi.chat.PeerTimezoneStore
+import co.fallsoft.vipi.chat.formatPaymentProfileSummary
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.media.VoiceCaptionsOptInDialog
@@ -181,6 +184,31 @@ internal fun PrivacySettingsSection(chat: ChatSession, vault: MessageVault) {
                     onDismiss = { showVoiceCaptionsWarning = false },
                 )
             }
+        }
+
+        var showPaymentHandles by rememberSaveable { mutableStateOf(false) }
+        val paymentSummary =
+            remember(vault, chat.revision) {
+                formatPaymentProfileSummary(PeerPaymentProfileStore.readOwnConfig(vault))
+            }
+        SettingsAction(
+            title = stringResource(R.string.payment_handles_title),
+            modifier = Modifier.testTag("settings-payment-handles"),
+            value = paymentSummary,
+        ) {
+            showPaymentHandles = true
+        }
+        Text(
+            stringResource(R.string.payment_handles_subtitle),
+            style = MaterialTheme.typography.bodySmall,
+            color = secondary,
+        )
+        if (showPaymentHandles) {
+            PaymentProfileSettingsSheet(
+                vault = vault,
+                onChanged = { chat.bumpRevision() },
+                onDismiss = { showPaymentHandles = false },
+            )
         }
     }
 }

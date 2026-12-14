@@ -214,6 +214,9 @@ internal fun FriendConversationTopBar(
     onOpenLanguageBridge: (() -> Unit)? = null,
     onOpenMediaDrawer: (() -> Unit)? = null,
     onOpenSearch: (() -> Unit)? = null,
+    onOpenCallMe: (() -> Unit)? = null,
+    scope: CoroutineScope = androidx.compose.runtime.rememberCoroutineScope(),
+    onError: (String) -> Unit = {},
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -231,140 +234,153 @@ internal fun FriendConversationTopBar(
             if (isMessageRequest || blocked) null
             else formatDirectHeaderSubtitle(context, source, target, peerLearningContext)
         }
-    ConversationHeader(
-        chat.name(peer),
-        peer,
-        audio?.enabled == true,
-        audio != null,
-        subtitle = if (isMessageRequest) requestHandle else learningSubtitle?.full,
-        compactSubtitle = if (isMessageRequest) null else learningSubtitle?.compact,
-        onIdentityClick = if (!isMessageRequest && !blocked) onOpenLanguageBridge else null,
-        identityClickLabel =
-            if (!isMessageRequest && !blocked && onOpenLanguageBridge != null)
-                stringResource(R.string.language_bridge_open_desc)
-            else null,
-        streak = streakCounts(chat.streakVault, false, listOf(peer), chat.revision)[peer] ?: 0,
-        onAutoplay = {
-            val enable = audio?.enabled != true
-            audio?.setAutoplayEnabled(enable)
-            if (enable && audio?.enabled == true)
-                Toast.makeText(context, R.string.autoplay_on_notice, Toast.LENGTH_SHORT).show()
-        },
-        mode = mode,
-        onMode =
-            onImmersionMode?.let { change ->
-                {
-                    audio?.stopPlayback()
-                    change(
-                        if (mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
-                        else ImmersionMode.FULL_MESSAGES
-                    )
-                }
+    Column(Modifier.fillMaxWidth().onSizeChanged { onTopBarHeightChanged(it.height) }) {
+        ConversationHeader(
+            chat.name(peer),
+            peer,
+            audio?.enabled == true,
+            audio != null,
+            subtitle = if (isMessageRequest) requestHandle else learningSubtitle?.full,
+            compactSubtitle = if (isMessageRequest) null else learningSubtitle?.compact,
+            onIdentityClick = if (!isMessageRequest && !blocked) onOpenLanguageBridge else null,
+            identityClickLabel =
+                if (!isMessageRequest && !blocked && onOpenLanguageBridge != null)
+                    stringResource(R.string.language_bridge_open_desc)
+                else null,
+            streak = streakCounts(chat.streakVault, false, listOf(peer), chat.revision)[peer] ?: 0,
+            onAutoplay = {
+                val enable = audio?.enabled != true
+                audio?.setAutoplayEnabled(enable)
+                if (enable && audio?.enabled == true)
+                    Toast.makeText(context, R.string.autoplay_on_notice, Toast.LENGTH_SHORT).show()
             },
-        minHeight = if (compact) compactBarHeight else TopAppBarDefaults.TopAppBarExpandedHeight,
-        languageSource = source,
-        languageTarget = target,
-        languageDefaultTarget = chat.defaultTargetLanguage(),
-        languageUsesDefault = targetUsesDefault,
-        onLanguage =
-            onConversationLanguage?.let { select ->
-                { selected ->
-                    switcher.switchLanguage(selected, messages.map { it.text }) { select(selected) }
-                }
-            },
-        onUseDefaultLanguage =
-            onUseDefaultConversationLanguage?.let { reset ->
-                {
-                    switcher.switchLanguage(
-                        chat.defaultTargetLanguage(),
-                        messages.map { it.text },
-                        reset,
-                    )
-                }
-            },
-        modifier =
-            Modifier.fillMaxWidth()
-                .onSizeChanged { onTopBarHeightChanged(it.height) }
-                .background(MaterialTheme.colorScheme.background)
-                .windowInsetsPadding(TopAppBarDefaults.windowInsets)
-                .padding(horizontal = 4.dp),
-        back = {
-            IconButton(onBack, Modifier.size(48.dp)) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
-            }
-        },
-    ) {
-        Box {
-            IconButton(
-                onClick = onOpenOptions,
-                enabled = !blockBusy,
-                modifier = Modifier.size(48.dp).testTag("conversation-options"),
-            ) {
-                if (blockBusy) CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
-                else
-                    Icon(
-                        Icons.Outlined.MoreVert,
-                        stringResource(R.string.chat_options_content_desc),
-                    )
-            }
-            DropdownMenu(options, onDismissRequest = onDismissOptions) {
-                if (!isMessageRequest && onOpenMediaDrawer != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.drawer_title_direct)) },
-                        modifier = Modifier.testTag("conversation-media-drawer"),
-                        onClick = onOpenMediaDrawer,
-                    )
-                }
-                if (!isMessageRequest && onOpenSearch != null) {
-                    DropdownMenuItem(
-                        text = { Text(stringResource(R.string.conversation_search_action)) },
-                        modifier = Modifier.testTag("conversation-search"),
-                        onClick = onOpenSearch,
-                    )
-                }
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.full_translation_copy_original)) },
-                    enabled = messages.isNotEmpty(),
-                    modifier = Modifier.testTag("conversation-copy"),
-                    onClick = onCopyOriginal,
-                )
-                DropdownMenuItem(
-                    text = { Text("Message gestures") },
-                    modifier = Modifier.testTag("conversation-gestures-guide"),
-                    onClick = onOpenGesturesGuide,
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.report_message)) },
-                    enabled = messages.any { !it.outgoing && it.state != "imported" },
-                    modifier = Modifier.testTag("conversation-report"),
-                    onClick = onOpenReport,
-                )
-                DropdownMenuItem(
-                    text = { Text(stringResource(R.string.security_verify_title)) },
-                    onClick = onOpenSecurityNumber,
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            if (blocked) stringResource(R.string.chat_unblock_action)
-                            else stringResource(R.string.chat_block_action)
+            mode = mode,
+            onMode =
+                onImmersionMode?.let { change ->
+                    {
+                        audio?.stopPlayback()
+                        change(
+                            if (mode == ImmersionMode.FULL_MESSAGES) ImmersionMode.NEW_WORD
+                            else ImmersionMode.FULL_MESSAGES
                         )
-                    },
-                    onClick = onOpenBlockConfirm,
-                )
-                DropdownMenuItem(
-                    text = {
-                        Text(
-                            stringResource(R.string.delete_chat_action),
-                            color = MaterialTheme.colorScheme.error,
+                    }
+                },
+            minHeight =
+                if (compact) compactBarHeight else TopAppBarDefaults.TopAppBarExpandedHeight,
+            languageSource = source,
+            languageTarget = target,
+            languageDefaultTarget = chat.defaultTargetLanguage(),
+            languageUsesDefault = targetUsesDefault,
+            onLanguage =
+                onConversationLanguage?.let { select ->
+                    { selected ->
+                        switcher.switchLanguage(selected, messages.map { it.text }) {
+                            select(selected)
+                        }
+                    }
+                },
+            onUseDefaultLanguage =
+                onUseDefaultConversationLanguage?.let { reset ->
+                    {
+                        switcher.switchLanguage(
+                            chat.defaultTargetLanguage(),
+                            messages.map { it.text },
+                            reset,
                         )
-                    },
-                    enabled = messages.isNotEmpty() || chat.threads.any { it.peer == peer },
-                    modifier = Modifier.testTag("conversation-delete-chat"),
-                    onClick = onOpenDeleteChat,
-                )
+                    }
+                },
+            modifier =
+                Modifier.fillMaxWidth()
+                    .background(MaterialTheme.colorScheme.background)
+                    .windowInsetsPadding(TopAppBarDefaults.windowInsets)
+                    .padding(horizontal = 4.dp),
+            back = {
+                IconButton(onBack, Modifier.size(48.dp)) {
+                    Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))
+                }
+            },
+        ) {
+            Box {
+                IconButton(
+                    onClick = onOpenOptions,
+                    enabled = !blockBusy,
+                    modifier = Modifier.size(48.dp).testTag("conversation-options"),
+                ) {
+                    if (blockBusy)
+                        CircularProgressIndicator(Modifier.size(20.dp), strokeWidth = 2.dp)
+                    else
+                        Icon(
+                            Icons.Outlined.MoreVert,
+                            stringResource(R.string.chat_options_content_desc),
+                        )
+                }
+                DropdownMenu(options, onDismissRequest = onDismissOptions) {
+                    if (!isMessageRequest && !blocked && onOpenCallMe != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.callme_menu_action)) },
+                            modifier = Modifier.testTag("conversation-call-me"),
+                            onClick = onOpenCallMe,
+                        )
+                    }
+                    if (!isMessageRequest && onOpenMediaDrawer != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.drawer_title_direct)) },
+                            modifier = Modifier.testTag("conversation-media-drawer"),
+                            onClick = onOpenMediaDrawer,
+                        )
+                    }
+                    if (!isMessageRequest && onOpenSearch != null) {
+                        DropdownMenuItem(
+                            text = { Text(stringResource(R.string.conversation_search_action)) },
+                            modifier = Modifier.testTag("conversation-search"),
+                            onClick = onOpenSearch,
+                        )
+                    }
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.full_translation_copy_original)) },
+                        enabled = messages.isNotEmpty(),
+                        modifier = Modifier.testTag("conversation-copy"),
+                        onClick = onCopyOriginal,
+                    )
+                    DropdownMenuItem(
+                        text = { Text("Message gestures") },
+                        modifier = Modifier.testTag("conversation-gestures-guide"),
+                        onClick = onOpenGesturesGuide,
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.report_message)) },
+                        enabled = messages.any { !it.outgoing && it.state != "imported" },
+                        modifier = Modifier.testTag("conversation-report"),
+                        onClick = onOpenReport,
+                    )
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.security_verify_title)) },
+                        onClick = onOpenSecurityNumber,
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                if (blocked) stringResource(R.string.chat_unblock_action)
+                                else stringResource(R.string.chat_block_action)
+                            )
+                        },
+                        onClick = onOpenBlockConfirm,
+                    )
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                stringResource(R.string.delete_chat_action),
+                                color = MaterialTheme.colorScheme.error,
+                            )
+                        },
+                        enabled = messages.isNotEmpty() || chat.threads.any { it.peer == peer },
+                        modifier = Modifier.testTag("conversation-delete-chat"),
+                        onClick = onOpenDeleteChat,
+                    )
+                }
             }
         }
+        CallMeBanner(chat, peer, blocked, isMessageRequest, scope, onError)
     }
 }
 
@@ -408,6 +424,8 @@ internal fun BoxScope.FriendConversationTimeline(
     qol: DirectConversationQolState = remember(peer) { DirectConversationQolState() },
     qolActions: DirectQolActions? = null,
     savedMessageIds: Set<UUID> = emptySet(),
+    onOpenSecurityNumber: () -> Unit = {},
+    onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val blur = rememberOverlayBlurModifiers(gestures.actions.overlay != null, motionEnabled)
@@ -590,6 +608,8 @@ internal fun BoxScope.FriendConversationTimeline(
                         onVoiceNoteCompleted = { qolActions?.onVoiceCompleted?.invoke(it) },
                         onReportMessage = onReportMessage,
                         onJumpToQuote = onJumpToQuote,
+                        onOpenSecurityNumber = onOpenSecurityNumber,
+                        onSplitReceipt = onSplitReceipt,
                         onError = onError,
                     )
                 }

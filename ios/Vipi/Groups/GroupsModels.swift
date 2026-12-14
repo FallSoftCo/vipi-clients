@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 enum GroupsUpgrade {
     static let protocolVersion = 1
@@ -107,6 +108,7 @@ struct GroupMessage: Codable, Identifiable, Equatable {
     var delivery: GroupDelivery
     var withheldReason: String? = nil
     var features: ChatFeatures? = nil
+    var collabObj: VipiCollabPayload? = nil
     var renderID: String { "group:\(groupID.uuidString.lowercased()):\(id.uuidString.lowercased())" }
 }
 struct GroupLocalPreferences: Codable {

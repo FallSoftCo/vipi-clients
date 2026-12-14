@@ -4,6 +4,7 @@ import co.fallsoft.vipi.app.LaunchFeedback
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.chat.PeerLearningContextStore
+import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
@@ -206,6 +207,16 @@ internal class GroupsCrypto(
                         peerDevice = device.toString(),
                         messageId = id,
                     )
+                    Wave6BChatHooks.onGroupPreparePayloadInTransaction(
+                        vault = vault,
+                        payload = payload,
+                        groupId = roster.id,
+                        peer = member.id,
+                        peerDevice = device.toString(),
+                        messageId = id,
+                        features = message.features,
+                        nowMs = now,
+                    )
                 }
                 val cipher =
                     SessionCipher(core.store, local, SignalProtocolAddress(member.id.toString(), 1))
@@ -300,6 +311,11 @@ internal class GroupsCrypto(
                     messageId = delivery.uuid("id"),
                     status = delivery.getString("state"),
                     acceptOnAccepted = true,
+                )
+                Wave6BChatHooks.onGroupDeliveryStatusInTransaction(
+                    vault = vault,
+                    deliveryId = delivery.uuid("id"),
+                    status = delivery.getString("state"),
                 )
             }
             if (deliveries.all { it.getString("state") in setOf("accepted", "delivered") })
@@ -464,6 +480,14 @@ internal class GroupsCrypto(
                     raw = rawContext,
                 )
             }
+            Wave6BChatHooks.onGroupReceiveInTransaction(
+                vault = vault,
+                groupId = item.group,
+                sender = envelope.sender,
+                payload = payload,
+                features = features,
+                nowMs = now,
+            )
         }
         vault.put(
             "peer-device",
@@ -521,6 +545,7 @@ internal class GroupsCrypto(
             .map { message ->
                 message.copy(delivery = GroupDelivery.RECEIVED, withheldReason = null).also {
                     storage.saveMessageInTransaction(it)
+                    Wave6BChatHooks.onGroupReleaseAuthorizedInTransaction(vault, it)
                     holdBudget.releaseInTransaction("quarantine", "${it.group}/${it.id}")
                     vault.remove("group-quarantine-proof", "${it.group}/${it.id}")
                 }

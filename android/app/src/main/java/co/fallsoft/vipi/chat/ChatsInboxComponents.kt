@@ -237,6 +237,13 @@ internal fun InboxConversationRow(
     modifier: Modifier = Modifier,
     open: () -> Unit,
 ) {
+    val activeCallMe =
+        remember(chat.revision, thread.peer) {
+            val now = System.currentTimeMillis()
+            chat.streakVault
+                ?.let { CallMeStore.activeForPeer(it, thread.peer, now) }
+                ?.takeIf { CallMeStateMachine.isInboxBadgeVisible(it, now) }
+        }
     InboxRow(
         thread.peer,
         chat.name(thread.peer),
@@ -247,11 +254,15 @@ internal fun InboxConversationRow(
         open,
         modifier = modifier,
     ) {
-        val latest = thread.latest
-        if (latest == null) Text(stringResource(R.string.invitation_empty_thread))
-        else {
-            if (latest.outgoing) ChatDeliveryIcon(latest.state, deliveryLabel(latest.state))
-            HomeTranslationPreview(chat, thread.peer, latest, thread.unread > 0)
+        if (activeCallMe != null) {
+            CallMeInboxBadge(activeCallMe)
+        } else {
+            val latest = thread.latest
+            if (latest == null) Text(stringResource(R.string.invitation_empty_thread))
+            else {
+                if (latest.outgoing) ChatDeliveryIcon(latest.state, deliveryLabel(latest.state))
+                HomeTranslationPreview(chat, thread.peer, latest, thread.unread > 0)
+            }
         }
     }
 }

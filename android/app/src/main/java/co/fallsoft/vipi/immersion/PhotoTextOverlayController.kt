@@ -139,6 +139,10 @@ internal class PhotoTextOverlayController(
             phase is PhotoTextOverlayPhase.Recognizing ||
                 phase is PhotoTextOverlayPhase.DownloadingModel
 
+    /** Raw normalized OCR lines from the latest completed scan (reused by receipt detection). */
+    val recognizedRawLines: List<OcrLineInput>
+        get() = cachedRecognition?.rawLines.orEmpty()
+
     /** Active OCR content blocks exposed to `PhotoVisionOverlay` for object-pin coexistence. */
     val activeContentBlocks: List<MergedOcrBlock>
         get() =

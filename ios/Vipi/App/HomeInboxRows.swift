@@ -101,6 +101,7 @@ struct HomeConversationRow: View {
                     if !textSize.isAccessibilitySize { timestamp.fixedSize(horizontal: true, vertical: false) }
                 }
                 if textSize.isAccessibilitySize { timestamp }
+                CallMeInboxBadge(vault: vault, peer: thread.peer, revision: revision)
                 HStack(alignment: .top, spacing: 6) {
                     if let latest = thread.latest {
                         if latest.outgoing { MessageDeliveryMark(state: latest.state) }

@@ -49,12 +49,16 @@ import co.fallsoft.vipi.chat.AppliedReactionsBadge
 import co.fallsoft.vipi.chat.BubbleFooterColumn
 import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.ChatProfile
+import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.CollabKind
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.LiveComposerLensInput
 import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageQuote
 import co.fallsoft.vipi.chat.QuoteStrip
 import co.fallsoft.vipi.chat.SnapshotCard
+import co.fallsoft.vipi.chat.TabSplitAttachMenuButton
+import co.fallsoft.vipi.chat.TabSplitSummaryCard
 import co.fallsoft.vipi.chat.animateOrJumpToItem
 import co.fallsoft.vipi.chat.autoLinks
 import co.fallsoft.vipi.chat.bubbleHighlight
@@ -128,6 +132,7 @@ internal fun GroupMessageRow(
     onToggleSave: ((GroupMessage) -> Unit)? = null,
     onRemindMe: ((GroupMessage) -> Unit)? = null,
     onJumpToQuote: ((UUID) -> Unit)? = null,
+    chat: ChatSession? = null,
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val density = LocalDensity.current
@@ -322,6 +327,18 @@ internal fun GroupMessageRow(
                                 showingMeaning = gestures.meaning,
                             )
                         }
+                        val collab = message.features.collabObj
+                        if (chat != null && collab != null && collab.kind == CollabKind.TAB_SPLIT) {
+                            TabSplitSummaryCard(
+                                chat = chat,
+                                ref = ref,
+                                wireObj = collab,
+                                author = author,
+                                scope = scope,
+                                groupsSession = session,
+                                group = group,
+                            )
+                        }
                         FullMessageBubble(
                             message.text,
                             message.renderID,
@@ -447,6 +464,7 @@ internal fun GroupConversationComposer(
     notificationPreviews: Boolean = true,
     onNotificationPermission: () -> Unit = {},
     onBeforeSpeak: () -> Unit = {},
+    onOpenTabSplit: (() -> Unit)? = null,
 ) {
     val motionEnabled = rememberVipiMotionEnabled()
     val view = LocalView.current
@@ -502,6 +520,12 @@ internal fun GroupConversationComposer(
                 verticalAlignment = Alignment.Bottom,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
+                if (onOpenTabSplit != null) {
+                    TabSplitAttachMenuButton(
+                        enabled = !session.busy,
+                        onSplitTab = onOpenTabSplit,
+                    )
+                }
                 LiveComposerLensInput(
                     text = text,
                     onTextChange = onTextChange,

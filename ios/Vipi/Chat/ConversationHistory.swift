@@ -1,4 +1,5 @@
 import Foundation
+import VipiCore
 
 struct ChatItem: Identifiable {
     let id: UUID
@@ -11,6 +12,9 @@ struct ChatItem: Identifiable {
     var attachments: [AttachmentManifest] = []
     var features: ChatFeatures? = nil
     var silent: Bool = false
+    var collabObj: VipiCollabPayload? = nil
+    var callMe: CallMePayload? = nil
+    var paymentRequest: PaymentRequestPayload? = nil
     // Older clients serialized a localized title as the body of an uncaptioned voice note.
     private static let voiceTitles: Set<String> = [
         "Voice message", "Mensaje de voz", "Message vocal", "Sprachnachricht", "Messaggio vocale",
@@ -109,14 +113,16 @@ final class ConversationHistory {
             return ChatItem(
                 id: value.id, peer: value.recipient, text: value.text, createdAt: value.createdAt, outgoing: true,
                 state: value.state, cursor: cursor, attachments: value.attachments ?? [], features: value.features,
-                silent: value.silent == true)
+                silent: value.silent == true, collabObj: value.collabObj, callMe: value.callMe,
+                paymentRequest: value.paymentRequest)
         }
         let value = try JSONDecoder().decode(StoredChat.self, from: bytes), outgoing = ref.kind == "outgoing"
         return ChatItem(
             id: value.envelope.id, peer: outgoing ? value.envelope.recipient : value.envelope.sender,
             text: value.text, createdAt: value.envelope.createdAt, outgoing: outgoing, state: value.state,
             cursor: cursor, attachments: value.attachments ?? [], features: value.features,
-            silent: value.silent == true)
+            silent: value.silent == true, collabObj: value.collabObj, callMe: value.callMe,
+            paymentRequest: value.paymentRequest)
     }
     func original(_ target: UUID, peer: UUID, author: UUID) throws -> ChatItem? {
         guard author == vault.account || author == peer else { return nil }

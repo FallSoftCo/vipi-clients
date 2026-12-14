@@ -1,0 +1,260 @@
+package co.fallsoft.vipi.chat
+
+/**
+ * Pure-JVM canonical JSON AST and recursive-descent parser shared across `:core` Wave 6B codecs.
+ */
+sealed interface CollabJsonValue {
+    data object Null : CollabJsonValue
+
+    data class Bool(val value: Boolean) : CollabJsonValue
+
+    data class IntNum(val value: Long) : CollabJsonValue
+
+    data class DoubleNum(val value: Double) : CollabJsonValue
+
+    data class Str(val value: String) : CollabJsonValue
+
+    data class Arr(val items: List<CollabJsonValue>) : CollabJsonValue
+
+    data class Obj(val entries: Map<String, CollabJsonValue>) : CollabJsonValue
+
+    fun asStringOrNull(): String? = (this as? Str)?.value
+
+    fun asLongOrNull(): Long? =
+        when (this) {
+            is IntNum -> value
+            is DoubleNum -> if (value.isFinite() && value % 1.0 == 0.0) value.toLong() else null
+            else -> null
+        }
+
+    fun asBoolOrNull(): Boolean? = (this as? Bool)?.value
+
+    fun toCanonicalJson(): String {
+        val sb = StringBuilder()
+        appendJson(sb, this)
+        return sb.toString()
+    }
+
+    companion object {
+        fun appendJson(sb: StringBuilder, value: CollabJsonValue) {
+            when (value) {
+                Null -> sb.append("null")
+                is Bool -> sb.append(if (value.value) "true" else "false")
+                is IntNum -> sb.append(value.value)
+                is DoubleNum -> {
+                    val d = value.value
+                    if (!d.isFinite()) sb.append("null") else sb.append(d)
+                }
+                is Str -> appendEscapedString(sb, value.value)
+                is Arr -> {
+                    sb.append('[')
+                    value.items.forEachIndexed { idx, elem ->
+                        if (idx > 0) sb.append(',')
+                        appendJson(sb, elem)
+                    }
+                    sb.append(']')
+                }
+                is Obj -> {
+                    sb.append('{')
+                    value.entries.keys.sorted().forEachIndexed { idx, key ->
+                        if (idx > 0) sb.append(',')
+                        appendEscapedString(sb, key)
+                        sb.append(':')
+                        appendJson(sb, value.entries[key] ?: Null)
+                    }
+                    sb.append('}')
+                }
+            }
+        }
+
+        fun appendEscapedString(sb: StringBuilder, text: String) {
+            sb.append('"')
+            for (ch in text) {
+                when (ch) {
+                    '"' -> sb.append("\\\"")
+                    '\\' -> sb.append("\\\\")
+                    '\b' -> sb.append("\\b")
+                    '\u000C' -> sb.append("\\f")
+                    '\n' -> sb.append("\\n")
+                    '\r' -> sb.append("\\r")
+                    '\t' -> sb.append("\\t")
+                    else -> {
+                        if (ch.code < 0x20) {
+                            sb.append("\\u").append(ch.code.toString(16).padStart(4, '0'))
+                        } else {
+                            sb.append(ch)
+                        }
+                    }
+                }
+            }
+            sb.append('"')
+        }
+
+        fun parse(json: String): CollabJsonValue? = CollabJsonReader(json).parseRoot()
+    }
+}
+
+private class CollabJsonReader(private val src: String) {
+    private var pos = 0
+
+    fun parseRoot(): CollabJsonValue? {
+        val value = parseValue(depth = 0) ?: return null
+        skipWs()
+        return if (pos == src.length) value else null
+    }
+
+    private fun skipWs() {
+        while (pos < src.length && src[pos].isWhitespace()) pos++
+    }
+
+    private fun parseValue(depth: Int): CollabJsonValue? {
+        if (depth > 24) return null
+        skipWs()
+        if (pos >= src.length) return null
+        return when (src[pos]) {
+            '{' -> parseObject(depth + 1)
+            '[' -> parseArray(depth + 1)
+            '"' -> parseString()?.let { CollabJsonValue.Str(it) }
+            't' ->
+                if (src.startsWith("true", pos)) {
+                    pos += 4
+                    CollabJsonValue.Bool(true)
+                } else null
+            'f' ->
+                if (src.startsWith("false", pos)) {
+                    pos += 5
+                    CollabJsonValue.Bool(false)
+                } else null
+            'n' ->
+                if (src.startsWith("null", pos)) {
+                    pos += 4
+                    CollabJsonValue.Null
+                } else null
+            else -> parseNumber()
+        }
+    }
+
+    private fun parseObject(depth: Int): CollabJsonValue.Obj? {
+        if (pos >= src.length || src[pos] != '{') return null
+        pos++
+        skipWs()
+        val map = LinkedHashMap<String, CollabJsonValue>()
+        if (pos < src.length && src[pos] == '}') {
+            pos++
+            return CollabJsonValue.Obj(map)
+        }
+        while (pos < src.length) {
+            skipWs()
+            val key = parseString() ?: return null
+            skipWs()
+            if (pos >= src.length || src[pos] != ':') return null
+            pos++
+            val value = parseValue(depth) ?: return null
+            map[key] = value
+            skipWs()
+            if (pos >= src.length) return null
+            when (src[pos]) {
+                ',' -> pos++
+                '}' -> {
+                    pos++
+                    return CollabJsonValue.Obj(map)
+                }
+                else -> return null
+            }
+        }
+        return null
+    }
+
+    private fun parseArray(depth: Int): CollabJsonValue.Arr? {
+        if (pos >= src.length || src[pos] != '[') return null
+        pos++
+        skipWs()
+        val items = ArrayList<CollabJsonValue>()
+        if (pos < src.length && src[pos] == ']') {
+            pos++
+            return CollabJsonValue.Arr(items)
+        }
+        while (pos < src.length) {
+            val elem = parseValue(depth) ?: return null
+            items.add(elem)
+            skipWs()
+            if (pos >= src.length) return null
+            when (src[pos]) {
+                ',' -> pos++
+                ']' -> {
+                    pos++
+                    return CollabJsonValue.Arr(items)
+                }
+                else -> return null
+            }
+        }
+        return null
+    }
+
+    private fun parseString(): String? {
+        if (pos >= src.length || src[pos] != '"') return null
+        pos++
+        val out = StringBuilder()
+        while (pos < src.length) {
+            val c = src[pos++]
+            when (c) {
+                '"' -> return out.toString()
+                '\\' -> {
+                    if (pos >= src.length) return null
+                    when (val esc = src[pos++]) {
+                        '"',
+                        '\\',
+                        '/' -> out.append(esc)
+                        'b' -> out.append('\b')
+                        'f' -> out.append('\u000C')
+                        'n' -> out.append('\n')
+                        'r' -> out.append('\r')
+                        't' -> out.append('\t')
+                        'u' -> {
+                            if (pos + 4 > src.length) return null
+                            val code = src.substring(pos, pos + 4).toIntOrNull(16) ?: return null
+                            out.append(code.toChar())
+                            pos += 4
+                        }
+                        else -> return null
+                    }
+                }
+                else -> if (c.code < 0x20) return null else out.append(c)
+            }
+        }
+        return null
+    }
+
+    private fun parseNumber(): CollabJsonValue? {
+        val start = pos
+        if (src[pos] == '-') pos++
+        val digitsStart = pos
+        while (pos < src.length && src[pos].isDigit()) pos++
+        if (pos == digitsStart) return null
+        var isFloat = false
+        if (pos < src.length && src[pos] == '.') {
+            isFloat = true
+            pos++
+            val fracStart = pos
+            while (pos < src.length && src[pos].isDigit()) pos++
+            if (pos == fracStart) return null
+        }
+        if (pos < src.length && (src[pos] == 'e' || src[pos] == 'E')) {
+            isFloat = true
+            pos++
+            if (pos < src.length && (src[pos] == '+' || src[pos] == '-')) pos++
+            val expStart = pos
+            while (pos < src.length && src[pos].isDigit()) pos++
+            if (pos == expStart) return null
+        }
+        val token = src.substring(start, pos)
+        return if (isFloat) {
+            val d = token.toDoubleOrNull()?.takeIf { it.isFinite() } ?: return null
+            CollabJsonValue.DoubleNum(d)
+        } else {
+            val l = token.toLongOrNull()
+            if (l != null) CollabJsonValue.IntNum(l)
+            else token.toDoubleOrNull()?.takeIf { it.isFinite() }?.let(CollabJsonValue::DoubleNum)
+        }
+    }
+}

@@ -1,0 +1,259 @@
+package co.fallsoft.vipi.chat
+
+import co.fallsoft.vipi.crypto.VaultStore
+import co.fallsoft.vipi.immersion.ConversationRef
+import java.util.UUID
+import java.util.concurrent.atomic.AtomicLong
+import org.json.JSONObject
+
+/*
+ * VipiCollabStore — encrypted local vault persistence and CRDT merge coordinator for unified
+ * E2EE collaborative objects (`collab_obj`).
+ *
+ * Ownership: Stores merged `CollabWireObject` JSON records in `VaultStore` under
+ * `kind = "collab-object"` keyed `<scope_conv>/<obj_id>`.
+ * Security/failure invariants: Strictly fails closed on unaccepted Message Requests (`!isTrusted`),
+ * blocked peers, and peers needing identity recovery; enforces authenticated actor ownership on
+ * incoming `PATCH` operations; atomically purged on conversation delete, group leave, and account
+ * deletion.
+ */
+internal object VipiCollabStore {
+    const val KIND_OBJECT = "collab-object"
+    private const val MAX_WIRED_PAYLOAD_BYTES = 62_000
+    private val globalPurgeEpoch = AtomicLong(0L)
+
+    fun currentPurgeEpoch(): Long = globalPurgeEpoch.get()
+
+    fun bumpGlobalPurgeEpoch() {
+        globalPurgeEpoch.incrementAndGet()
+    }
+
+    fun objectKey(ref: ConversationRef, objectId: String): String = "${ref.storageKey}/$objectId"
+
+    fun toJson(obj: CollabWireObject): JSONObject = JSONObject(obj.encodeJson())
+
+    fun parseJson(raw: Any?): CollabWireObject? {
+        val jsonStr =
+            when (raw) {
+                is JSONObject -> raw.toString()
+                is String -> raw
+                else -> return null
+            }
+        return CollabWireObject.parseJson(jsonStr)
+    }
+
+    fun writeWireIfFits(payload: JSONObject, obj: CollabWireObject): Boolean {
+        val json = toJson(obj)
+        payload.put(CollabWireObject.FIELD_NAME, json)
+        if (payload.toString().toByteArray(Charsets.UTF_8).size > MAX_WIRED_PAYLOAD_BYTES) {
+            payload.remove(CollabWireObject.FIELD_NAME)
+            return false
+        }
+        return true
+    }
+
+    /** Optimistically merges and persists a locally created or edited collaborative object. */
+    fun applyLocal(
+        vault: VaultStore,
+        ref: ConversationRef,
+        incoming: CollabWireObject,
+    ): CollabWireObject = vault.transaction { applyLocalInTransaction(vault, ref, incoming) }
+
+    fun applyLocalInTransaction(
+        vault: VaultStore,
+        ref: ConversationRef,
+        incoming: CollabWireObject,
+    ): CollabWireObject {
+        val key = objectKey(ref, incoming.id)
+        val existing = readKeyInTransaction(vault, key)
+        val merged =
+            if (existing != null && existing.kind == incoming.kind) {
+                VipiCollabCore.merge(existing, incoming)
+            } else {
+                incoming.withComputedDigest()
+            }
+        writeKeyInTransaction(vault, key, merged)
+        mirrorCrossScopeTabSplitPatchInTransaction(vault, ref, incoming)
+        return merged
+    }
+
+    /**
+     * Merges an incoming E2EE `collab_obj` payload inside a vault transaction.
+     *
+     * Strictly fails closed on unaccepted direct Message Requests (`!isTrusted`), blocked peers,
+     * and peers needing identity recovery.
+     */
+    fun receiveInTransaction(
+        vault: VaultStore,
+        ref: ConversationRef,
+        sender: UUID,
+        incoming: CollabWireObject,
+    ): CollabWireObject? {
+        if (sender == vault.account) return null
+        if (vault.get("blocked", sender.toString()) != null) return null
+        if (vault.get("identity-change", sender.toString()) != null) return null
+        if (vault.get("peer-recovery-needed", sender.toString()) != null) return null
+        if (ref is ConversationRef.Direct) {
+            if (ref.peer != sender) return null
+            if (!MessageRequests.isTrustedInTransaction(vault, ref.peer)) return null
+        }
+
+        val sanitized = VipiCollabCore.sanitizeIncomingForSender(incoming, sender.toString())
+        val key = objectKey(ref, sanitized.id)
+        val existing = readKeyInTransaction(vault, key)
+        val merged =
+            if (existing != null && existing.kind == sanitized.kind) {
+                VipiCollabCore.merge(existing, sanitized)
+            } else {
+                sanitized.withComputedDigest()
+            }
+        writeKeyInTransaction(vault, key, merged)
+        mirrorCrossScopeTabSplitPatchInTransaction(vault, ref, sanitized)
+        return merged
+    }
+
+    fun get(vault: VaultStore, ref: ConversationRef, objectId: String): CollabWireObject? =
+        vault.transaction {
+            getInTransaction(vault, ref, objectId)
+        }
+
+    fun getInTransaction(
+        vault: VaultStore,
+        ref: ConversationRef,
+        objectId: String,
+    ): CollabWireObject? {
+        if (ref is ConversationRef.Direct) {
+            if (vault.get("blocked", ref.peer.toString()) != null) return null
+            if (!MessageRequests.isTrustedInTransaction(vault, ref.peer)) return null
+        }
+        return readKeyInTransaction(vault, objectKey(ref, objectId))
+    }
+
+    /**
+     * Looks up a collaborative object by ID preferring [preferredRef], falling back to group scope.
+     */
+    fun findTabSplit(
+        vault: VaultStore,
+        splitId: String,
+        preferredRef: ConversationRef,
+        groupId: UUID? = null,
+    ): CollabWireObject? = vault.transaction {
+        if (groupId != null) {
+            readKeyInTransaction(vault, objectKey(ConversationRef.Group(groupId), splitId))?.let {
+                return@transaction it
+            }
+        }
+        getInTransaction(vault, preferredRef, splitId)
+    }
+
+    fun listForConversation(
+        vault: VaultStore,
+        ref: ConversationRef,
+        kindFilter: CollabKind? = null,
+    ): List<CollabWireObject> = vault.transaction {
+        listForConversationInTransaction(vault, ref, kindFilter)
+    }
+
+    fun listForConversationInTransaction(
+        vault: VaultStore,
+        ref: ConversationRef,
+        kindFilter: CollabKind? = null,
+    ): List<CollabWireObject> {
+        if (ref is ConversationRef.Direct) {
+            if (vault.get("blocked", ref.peer.toString()) != null) return emptyList()
+            if (!MessageRequests.isTrustedInTransaction(vault, ref.peer)) return emptyList()
+        }
+        val prefix = "${ref.storageKey}/"
+        val out = ArrayList<CollabWireObject>()
+        for (key in collectPrefixedKeys(vault, KIND_OBJECT, prefix)) {
+            val obj = readKeyInTransaction(vault, key) ?: continue
+            if (kindFilter == null || obj.kind == kindFilter) out.add(obj)
+        }
+        return out.sortedByDescending { it.hlc }
+    }
+
+    fun purgeConversationInTransaction(vault: VaultStore, ref: ConversationRef): Int {
+        val prefix = "${ref.storageKey}/"
+        val keys = collectPrefixedKeys(vault, KIND_OBJECT, prefix)
+        for (key in keys) {
+            vault.remove(KIND_OBJECT, key)
+        }
+        return keys.size
+    }
+
+    fun purgeAllInTransaction(vault: VaultStore): Int {
+        val keys = vault.ids(KIND_OBJECT)
+        for (key in keys) {
+            vault.remove(KIND_OBJECT, key)
+        }
+        return keys.size
+    }
+
+    /**
+     * When a 1:1 DM settlement patch arrives for a group-originated `tab_split`, mirror the
+     * authenticated patch into the existing group `collab-object` so the Group Summary Card
+     * reflects live progress (`"1 of 3 settled"`).
+     */
+    private fun mirrorCrossScopeTabSplitPatchInTransaction(
+        vault: VaultStore,
+        sourceRef: ConversationRef,
+        patch: CollabWireObject,
+    ) {
+        if (patch.kind != CollabKind.TAB_SPLIT) return
+        val groupIdStr = TabSplitCollabCodec.groupId(patch)
+        val groupTargetKey =
+            groupIdStr
+                ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+                ?.let { objectKey(ConversationRef.Group(it), patch.id) }
+        if (groupTargetKey != null && groupTargetKey != objectKey(sourceRef, patch.id)) {
+            val existingGroup = readKeyInTransaction(vault, groupTargetKey)
+            if (existingGroup != null && existingGroup.kind == CollabKind.TAB_SPLIT) {
+                writeKeyInTransaction(
+                    vault,
+                    groupTargetKey,
+                    VipiCollabCore.merge(existingGroup, patch),
+                )
+            }
+            return
+        }
+        // Fallback: if patch didn't repeat group_id, find any existing group scope holding
+        // patch.id.
+        if (sourceRef is ConversationRef.Direct) {
+            val suffix = "/${patch.id}"
+            for (key in vault.ids(KIND_OBJECT)) {
+                if (key.startsWith("group:") && key.endsWith(suffix)) {
+                    val existingGroup = readKeyInTransaction(vault, key) ?: continue
+                    if (existingGroup.kind == CollabKind.TAB_SPLIT) {
+                        writeKeyInTransaction(
+                            vault,
+                            key,
+                            VipiCollabCore.merge(existingGroup, patch),
+                        )
+                    }
+                }
+            }
+        }
+    }
+
+    private fun readKeyInTransaction(vault: VaultStore, key: String): CollabWireObject? {
+        val bytes = vault.get(KIND_OBJECT, key) ?: return null
+        return CollabWireObject.parseJson(bytes.toString(Charsets.UTF_8))
+    }
+
+    private fun writeKeyInTransaction(vault: VaultStore, key: String, obj: CollabWireObject) {
+        vault.put(KIND_OBJECT, key, obj.encodeJson().toByteArray(Charsets.UTF_8))
+    }
+
+    private fun collectPrefixedKeys(vault: VaultStore, kind: String, prefix: String): List<String> {
+        val result = mutableListOf<String>()
+        var before: String? = null
+        while (true) {
+            val page = vault.pageIDs(kind, prefix, before, 100)
+            if (page.isEmpty()) break
+            result += page
+            if (page.size < 100) break
+            before = page.last()
+        }
+        return result
+    }
+}

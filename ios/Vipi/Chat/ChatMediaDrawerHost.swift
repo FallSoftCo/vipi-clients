@@ -107,6 +107,12 @@ extension FriendConversationView {
     var conversationOptions: some View {
         Menu {
             if canOpenMediaDrawer {
+                if !blocked {
+                    Button("Ask for a call back", systemImage: "phone.arrow.up.right") {
+                        showCallMeSheet = true
+                    }
+                    .accessibilityIdentifier("conversation-call-me")
+                }
                 Button("Search in chat", systemImage: "magnifyingglass") {
                     showSearch = true
                 }

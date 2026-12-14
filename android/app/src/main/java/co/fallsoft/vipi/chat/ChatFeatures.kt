@@ -56,14 +56,27 @@ internal data class ChatFeatures(
     val reply: MessageQuote? = null,
     val preview: LinkSnapshot? = null,
     val reaction: MessageReaction? = null,
+    val collabObj: CollabWireObject? = null,
+    val callMe: CallMePayload? = null,
+    val paymentRequest: PaymentRequestPayload? = null,
 ) {
     fun write(o: JSONObject) {
         if (this == EMPTY) return
-        val fields = JSONObject().put("version", 1)
-        reply?.let { fields.put("reply", it.json()) }
-        preview?.let { fields.put("link_preview", it.json()) }
-        reaction?.let { fields.put("reaction", it.json()) }
-        o.put("chat_features", fields)
+        if (reply != null || preview != null || reaction != null) {
+            val fields = JSONObject().put("version", 1)
+            reply?.let { fields.put("reply", it.json()) }
+            preview?.let { fields.put("link_preview", it.json()) }
+            reaction?.let { fields.put("reaction", it.json()) }
+            o.put("chat_features", fields)
+        }
+        collabObj?.let { o.put(CollabWireObject.FIELD_NAME, VipiCollabStore.toJson(it)) }
+        callMe?.let { o.put(CallMePayload.FIELD_NAME, CallMeStore.toJson(it)) }
+        paymentRequest?.let {
+            o.put(
+                PaymentRequestPayload.FIELD_NAME,
+                PeerPaymentProfileStore.paymentRequestToJson(it),
+            )
+        }
     }
 
     /**
@@ -78,6 +91,9 @@ internal data class ChatFeatures(
                 o.remove("chat_features")
                 copy(preview = null).write(o)
             }
+        }
+        if (collabObj != null && o.toString().toByteArray().size > 62_000) {
+            o.remove(CollabWireObject.FIELD_NAME)
         }
     }
 
@@ -170,8 +186,39 @@ internal data class ChatFeatures(
         }
 
         fun parse(o: JSONObject, text: String): ChatFeatures {
-            val f = o.optJSONObject("chat_features") ?: return EMPTY
-            if (f.opt("version") != 1) return EMPTY
+            val collabObj = runCatching {
+                if (o.has(CollabWireObject.FIELD_NAME) && !o.isNull(CollabWireObject.FIELD_NAME))
+                    VipiCollabStore.parseJson(o.opt(CollabWireObject.FIELD_NAME))
+                else null
+            }
+                .getOrNull()
+            val callMe = runCatching {
+                if (o.has(CallMePayload.FIELD_NAME) && !o.isNull(CallMePayload.FIELD_NAME))
+                    CallMeStore.parseJson(o.opt(CallMePayload.FIELD_NAME))
+                else null
+            }
+                .getOrNull()
+            val paymentRequest = runCatching {
+                if (
+                    o.has(PaymentRequestPayload.FIELD_NAME) &&
+                        !o.isNull(PaymentRequestPayload.FIELD_NAME)
+                )
+                    PeerPaymentProfileStore.parsePaymentRequestJson(
+                        o.opt(PaymentRequestPayload.FIELD_NAME)
+                    )
+                else null
+            }
+                .getOrNull()
+            val f = o.optJSONObject("chat_features")
+            if (f == null || f.opt("version") != 1) {
+                return if (collabObj == null && callMe == null && paymentRequest == null) EMPTY
+                else
+                    ChatFeatures(
+                        collabObj = collabObj,
+                        callMe = callMe,
+                        paymentRequest = paymentRequest,
+                    )
+            }
             if (f.has("reaction")) {
                 val r = f.getJSONObject("reaction")
                 require(f.length() == 2 && text == EVENT_BODY && r.has("emoji"))
@@ -220,7 +267,13 @@ internal data class ChatFeatures(
                     }
                         .getOrNull()
                 }
-            return ChatFeatures(quote, link)
+            return ChatFeatures(
+                reply = quote,
+                preview = link,
+                collabObj = collabObj,
+                callMe = callMe,
+                paymentRequest = paymentRequest,
+            )
         }
     }
 }

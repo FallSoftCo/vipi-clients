@@ -31,9 +31,15 @@ struct StoredChat: Codable {
     var includedLearningContextFingerprint: String? = nil
     var includedTimezoneHintRevision: Int64? = nil
     var includedTimezoneHintFingerprint: String? = nil
+    var includedPaymentProfileRevision: Int64? = nil
+    var includedPaymentProfileFingerprint: String? = nil
+    var includedPaymentProfileNonEmpty: Bool? = nil
     var attachments: [AttachmentManifest]? = nil
     var features: ChatFeatures? = nil
     var silent: Bool? = nil
+    var collabObj: VipiCollabPayload? = nil
+    var callMe: CallMePayload? = nil
+    var paymentRequest: PaymentRequestPayload? = nil
 }
 struct DraftChat: Codable, Equatable {
     let id: UUID
@@ -44,6 +50,9 @@ struct DraftChat: Codable, Equatable {
     var attachments: [AttachmentManifest]? = nil
     var features: ChatFeatures? = nil
     var silent: Bool? = nil
+    var collabObj: VipiCollabPayload? = nil
+    var callMe: CallMePayload? = nil
+    var paymentRequest: PaymentRequestPayload? = nil
 }
 private struct EncodedProfileAvatar: Codable {
     let value: PrivateProfileAvatar?
@@ -64,6 +73,10 @@ private struct ChatPayload: Codable {
     var profile_avatar: EncodedProfileAvatar? = nil
     var learning_context: EncodedLearningContext? = nil
     var timezone_hint: EncodedTimezoneHint? = nil
+    var payment_profile: EncodedPaymentProfile? = nil
+    var collab_obj: EncodedCollabObject? = nil
+    var call_me: EncodedCallMePayload? = nil
+    var payment_request: EncodedPaymentRequest? = nil
     var chat_features: WireChatFeatures? = nil
     var sender_device_id: String? = nil
     var sender_name: String? = nil
@@ -113,15 +126,32 @@ final class MessageJournal {
                     chat_features: candidate.map(WireChatFeatures.init)))
         }.0
     }
+    static func isSilentControlMessage(
+        features: ChatFeatures?, collabObj: VipiCollabPayload?, callMe: CallMePayload?
+    ) -> Bool {
+        if features?.reaction != nil { return true }
+        if collabObj?.op == .patch { return true }
+        if let callMe, callMe.action != .request { return true }
+        return false
+    }
     func saveDraft(
         id: UUID, recipient: UUID, text: String, createdAt: Int64, now: Int64, consumeCompose: Bool = false,
         consumeVoice: String? = nil, attachments: [AttachmentManifest] = [], features requested: ChatFeatures? = nil,
-        silent: Bool = false
+        silent: Bool = false, collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
+        paymentRequest: PaymentRequestPayload? = nil
     ) throws {
         let features = try featuresToSend(
             id: id, recipient: recipient, date: createdAt, text: text, attachments: attachments, requested: requested)
         try MessageAttachments.validate(attachments)
+        let validCollab = collabObj.flatMap { $0.validated() }
+        let validCallMe = callMe.flatMap { $0.validated() }
+        let validPaymentReq = paymentRequest.flatMap { $0.validated() }
+        guard (collabObj == nil || validCollab != nil), (callMe == nil || validCallMe != nil),
+            (paymentRequest == nil || validPaymentReq != nil)
+        else { throw Failure.invalidMessage }
         let silentFlag: Bool? = silent ? true : nil
+        let silentControl = Self.isSilentControlMessage(
+            features: features, collabObj: validCollab, callMe: validCallMe)
         try vault.transaction {
             guard validTime(createdAt, now), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                 text.utf8.count <= 32768
@@ -130,25 +160,35 @@ final class MessageJournal {
                 let saved = try decoder.decode(StoredChat.self, from: bytes)
                 guard saved.text == text, saved.features == features, (saved.attachments ?? []) == attachments,
                     saved.envelope.recipient == recipient, saved.envelope.createdAt == createdAt,
-                    (saved.silent == true) == silent
+                    (saved.silent == true) == silent, saved.collabObj == validCollab, saved.callMe == validCallMe,
+                    saved.paymentRequest == validPaymentReq
                 else { throw Failure.conflict }
                 return
             }
             let draft = DraftChat(
                 id: id, recipient: recipient, text: text, createdAt: createdAt,
-                attachments: attachments.isEmpty ? nil : attachments, features: features, silent: silentFlag)
+                attachments: attachments.isEmpty ? nil : attachments, features: features, silent: silentFlag,
+                collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq)
             if let bytes = try vault.get("draft", key(id)), try decoder.decode(DraftChat.self, from: bytes) != draft {
                 throw Failure.conflict
             }
             try vault.put("draft", key(id), encoder.encode(draft))
-            if features?.reaction == nil {
+            if let validCollab {
+                try VipiCollabStore.applyOutgoingInTransaction(
+                    vault, ref: .direct(recipient), payload: validCollab, now: now)
+            }
+            if let validCallMe {
+                try CallMeStore.recordOutgoingInTransaction(
+                    vault, peer: recipient, payload: validCallMe, createdAt: createdAt, now: now)
+            }
+            if !silentControl {
                 try MessageRequests.markAcceptedInTransaction(vault, peer: recipient)
                 try ConversationHistory.record(vault, kind: "draft", id: id, peer: recipient, createdAt: createdAt)
                 try ChatMediaDrawerStore.indexDirectMessageInTransaction(
                     vault, peer: recipient, messageID: id, text: text, createdAt: createdAt, outgoing: true,
                     attachments: attachments, features: features)
             }
-            if features?.reaction == nil, consumeCompose, try vault.get("compose", key(recipient)) == Data(text.utf8) {
+            if !silentControl, consumeCompose, try vault.get("compose", key(recipient)) == Data(text.utf8) {
                 try vault.remove("compose", key(recipient))
                 try vault.remove("compose-features", "direct:" + key(recipient))
                 try vault.remove("compose-preview-muted", "direct:" + key(recipient))
@@ -184,20 +224,31 @@ final class MessageJournal {
     func queue(
         id: UUID, recipient: UUID, text: String, createdAt: Int64, now: Int64, attachments: [AttachmentManifest] = [],
         features requested: ChatFeatures? = nil, senderDevice: UUID? = nil, senderName: String? = nil,
-        silent: Bool = false, encrypt: (Data) throws -> (Int, Data)
+        silent: Bool = false, collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
+        paymentRequest: PaymentRequestPayload? = nil, encrypt: (Data) throws -> (Int, Data)
     ) throws -> ChatEnvelope {
         let features = try featuresToSend(
             id: id, recipient: recipient, date: createdAt, text: text, attachments: attachments, requested: requested)
+        let validCollab = collabObj.flatMap { $0.validated() }
+        let validCallMe = callMe.flatMap { $0.validated() }
+        let validPaymentReq = paymentRequest.flatMap { $0.validated() }
+        guard (collabObj == nil || validCollab != nil), (callMe == nil || validCallMe != nil),
+            (paymentRequest == nil || validPaymentReq != nil)
+        else { throw Failure.invalidMessage }
         try saveDraft(
             id: id, recipient: recipient, text: text, createdAt: createdAt, now: now, attachments: attachments,
-            features: features, silent: silent)
+            features: features, silent: silent, collabObj: validCollab, callMe: validCallMe,
+            paymentRequest: validPaymentReq)
         let silentFlag: Bool? = silent ? true : nil
+        let silentControl = Self.isSilentControlMessage(
+            features: features, collabObj: validCollab, callMe: validCallMe)
         return try vault.transaction {
             if let bytes = try vault.get("outgoing", key(id)) {
                 let saved = try decoder.decode(StoredChat.self, from: bytes)
                 guard saved.text == text, saved.features == features, (saved.attachments ?? []) == attachments,
                     saved.envelope.recipient == recipient, saved.envelope.createdAt == createdAt,
-                    (saved.silent == true) == silent
+                    (saved.silent == true) == silent, saved.collabObj == validCollab, saved.callMe == validCallMe,
+                    saved.paymentRequest == validPaymentReq
                 else { throw Failure.conflict }
                 guard ["queued", "accepted"].contains(saved.state), validTime(createdAt, now) else {
                     throw Failure.terminal
@@ -210,6 +261,9 @@ final class MessageJournal {
             var payload = ChatPayload(
                 version: 1, id: key(id), sender: key(vault.account), recipient: key(recipient), createdAt: createdAt,
                 text: text, attachments: attachments.isEmpty ? nil : attachments,
+                collab_obj: validCollab.map(EncodedCollabObject.init),
+                call_me: validCallMe.map(EncodedCallMePayload.init),
+                payment_request: validPaymentReq.map(EncodedPaymentRequest.init),
                 chat_features: features.map(WireChatFeatures.init),
                 sender_device_id: senderDevice.map { key($0) },
                 sender_name: senderName)
@@ -247,6 +301,24 @@ final class MessageJournal {
                     payload.timezone_hint = nil
                 }
             }
+            var includedPPRevision: Int64?
+            var includedPPFingerprint: String?
+            var includedPPNonEmpty: Bool?
+            if features?.reaction == nil,
+                let pp = try PeerPaymentProfileStore.outboundProfileForPiggybackInTransaction(
+                    vault, peer: recipient, requireDirectTrust: true, now: now)
+            {
+                payload.payment_profile = EncodedPaymentProfile(pp)
+                let decorated = try encoder.encode(payload)
+                if decorated.count <= 58 * 1024 {
+                    clear = decorated
+                    includedPPRevision = pp.revision
+                    includedPPFingerprint = pp.fingerprint
+                    includedPPNonEmpty = !pp.isEmpty
+                } else {
+                    payload.payment_profile = nil
+                }
+            }
             let lastAvatar = try target.flatMap {
                 try vault.get("sent-avatar", key(recipient) + "/" + String(decoding: $0, as: UTF8.self))
             }
@@ -279,11 +351,15 @@ final class MessageJournal {
                         includedLearningContextFingerprint: includedLCFingerprint,
                         includedTimezoneHintRevision: includedTZRevision,
                         includedTimezoneHintFingerprint: includedTZFingerprint,
+                        includedPaymentProfileRevision: includedPPRevision,
+                        includedPaymentProfileFingerprint: includedPPFingerprint,
+                        includedPaymentProfileNonEmpty: includedPPNonEmpty,
                         attachments: attachments.isEmpty ? nil : attachments, features: features,
-                        silent: silentFlag)))
+                        silent: silentFlag, collabObj: validCollab, callMe: validCallMe,
+                        paymentRequest: validPaymentReq)))
             try vault.put("pending", key(id), Data([1]))
             try vault.remove("draft", key(id))
-            if features?.reaction == nil {
+            if !silentControl {
                 try ConversationHistory.record(vault, kind: "outgoing", id: id, peer: recipient, createdAt: createdAt)
                 try ChatMediaDrawerStore.indexDirectMessageInTransaction(
                     vault, peer: recipient, messageID: id, text: text, createdAt: createdAt, outgoing: true,
@@ -339,6 +415,21 @@ final class MessageJournal {
         if let tzHint = payload.timezone_hint?.value {
             try PeerTimezoneStore.receiveInTransaction(vault, peer: envelope.sender, hint: tzHint)
         }
+        if let pp = payload.payment_profile?.value {
+            try PeerPaymentProfileStore.receiveInTransaction(
+                vault, peer: envelope.sender, profile: pp, requireDirectTrust: true)
+        }
+        let validCollab = payload.collab_obj?.value?.validated()
+        if let validCollab {
+            try VipiCollabStore.applyIncomingInTransaction(
+                vault, ref: .direct(envelope.sender), payload: validCollab, sender: envelope.sender, now: now)
+        }
+        let validCallMe = payload.call_me?.value?.validated()
+        if let validCallMe {
+            try CallMeStore.receiveInTransaction(
+                vault, peer: envelope.sender, payload: validCallMe, createdAt: envelope.createdAt, now: now)
+        }
+        let validPaymentReq = payload.payment_request?.value?.validated()
         if let name = payload.sender_name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             try vault.put("sealed-sender-name", key(envelope.sender), Data(name.utf8))
         }
@@ -350,13 +441,15 @@ final class MessageJournal {
         }
         let saved = StoredChat(
             envelope: envelope, text: payload.text, state: "delivered", attachments: payload.attachments,
-            features: features)
+            features: features, collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq)
         try vault.put("incoming", key(envelope.id), encoder.encode(saved))
+        let silentControl = Self.isSilentControlMessage(
+            features: saved.features, collabObj: validCollab, callMe: validCallMe)
         if let reaction = saved.features?.reaction {
             if let senderDevice {
                 try applyReaction(reaction, envelope: envelope, peer: envelope.sender, device: senderDevice)
             }
-        } else {
+        } else if !silentControl {
             try MessageReactions.resolve(
                 vault, id: MessageReactions.key(.direct, envelope.sender, envelope.id, envelope.sender))
             try ConversationHistory.record(
@@ -425,6 +518,9 @@ final class MessageJournal {
             try vault.put("blocked", key(peer), Data([1]))
             try PeerLearningStore.wipeBlockedPeerInTransaction(vault, peer: peer)
             try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
+            try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
+            _ = try CallMeStore.purgeDirectInTransaction(vault, peer: peer)
+            try PeerPaymentProfileStore.wipeDirectInTransaction(vault, peer: peer)
             for id in try vault.ids("draft") {
                 guard let bytes = try vault.get("draft", id) else { continue }
                 var draft = try decoder.decode(DraftChat.self, from: bytes)
@@ -469,40 +565,28 @@ final class MessageJournal {
             try? recordSuccessfulChatSend(vault, key: "outgoing/" + key(id), authoredAt: saved.envelope.createdAt)
         }
         #endif
-        if ["accepted", "delivered"].contains(state), let revision = saved.includedAvatarRevision,
-            let target = try vault.get("outgoing-route", key(id))
-        {
-            let receipt = key(saved.envelope.recipient) + "/" + String(decoding: target, as: UTF8.self)
-            let previous =
-                try vault.get("sent-avatar", receipt).flatMap { Int64(String(decoding: $0, as: UTF8.self)) } ?? 0
-            if revision > previous { try vault.put("sent-avatar", receipt, Data(String(revision).utf8)) }
-        }
-        if ["accepted", "delivered"].contains(state),
-            let lcRevision = saved.includedLearningContextRevision,
-            let lcFingerprint = saved.includedLearningContextFingerprint,
-            let target = try vault.get("outgoing-route", key(id))
-        {
-            try PeerLearningStore.markSentReceiptInTransaction(
-                vault,
-                ref: .direct(saved.envelope.recipient),
-                peer: saved.envelope.recipient,
-                peerDeviceKey: String(decoding: target, as: UTF8.self),
-                revision: lcRevision,
-                fingerprint: lcFingerprint
-            )
-        }
-        if ["accepted", "delivered"].contains(state),
-            let tzRevision = saved.includedTimezoneHintRevision,
-            let tzFingerprint = saved.includedTimezoneHintFingerprint,
-            let target = try vault.get("outgoing-route", key(id))
-        {
-            try PeerTimezoneStore.markSentReceiptInTransaction(
-                vault,
-                peer: saved.envelope.recipient,
-                peerDeviceKey: String(decoding: target, as: UTF8.self),
-                revision: tzRevision,
-                fingerprint: tzFingerprint
-            )
+        if ["accepted", "delivered"].contains(state), let target = try vault.get("outgoing-route", key(id)) {
+            let deviceKey = String(decoding: target, as: UTF8.self)
+            let peer = saved.envelope.recipient
+            if let revision = saved.includedAvatarRevision {
+                let receipt = key(peer) + "/" + deviceKey
+                let previous =
+                    try vault.get("sent-avatar", receipt).flatMap { Int64(String(decoding: $0, as: UTF8.self)) } ?? 0
+                if revision > previous { try vault.put("sent-avatar", receipt, Data(String(revision).utf8)) }
+            }
+            if let rev = saved.includedLearningContextRevision, let fp = saved.includedLearningContextFingerprint {
+                try PeerLearningStore.markSentReceiptInTransaction(
+                    vault, ref: .direct(peer), peer: peer, peerDeviceKey: deviceKey, revision: rev, fingerprint: fp)
+            }
+            if let rev = saved.includedTimezoneHintRevision, let fp = saved.includedTimezoneHintFingerprint {
+                try PeerTimezoneStore.markSentReceiptInTransaction(
+                    vault, peer: peer, peerDeviceKey: deviceKey, revision: rev, fingerprint: fp)
+            }
+            if let rev = saved.includedPaymentProfileRevision, let fp = saved.includedPaymentProfileFingerprint {
+                try PeerPaymentProfileStore.markSentReceiptInTransaction(
+                    vault, peer: peer, peerDeviceKey: deviceKey, revision: rev, fingerprint: fp,
+                    wasNonEmpty: saved.includedPaymentProfileNonEmpty == true)
+            }
         }
         if ["accepted", "delivered"].contains(state) {
             if let reaction = saved.features?.reaction {

@@ -9,6 +9,7 @@ import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
 import co.fallsoft.vipi.media.VoicePlaybackResumeStore
 import co.fallsoft.vipi.media.VoiceTranscriptCache
+import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import java.util.UUID
@@ -411,6 +412,7 @@ internal object MessageRequests {
         vault.remove("conversation-language", directRef)
         PeerLearningContextStore.wipeDirectInTransaction(vault, peer)
         PeerTimezoneStore.wipeDirectInTransaction(vault, peer)
+        Wave6BChatHooks.onDirectConversationDeleteInTransaction(vault, peer)
         for (streakKey in collectPrefixedKeys(vault, "streak-direct", "$key/")) {
             vault.remove("streak-direct", streakKey)
         }
@@ -543,6 +545,7 @@ internal fun ChatSession.deleteConversation(peer: UUID) {
     }
     sessionTranslations.forgetConversation(ConversationRef.Direct(peer), deleted.removedTexts)
     MessageReminderWorker.cancelConversation(appContext, ConversationRef.Direct(peer))
+    CallMeReminderWorker.cancelPeer(appContext, peer)
     PushDelivery.clearPeer(appContext, userID, peer)
     sessionActivity?.composer(peer, false)
     if (!keepContact) contacts = contacts - peer

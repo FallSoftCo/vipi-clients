@@ -48,7 +48,6 @@ import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
-import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.notifications.ReceivedMessageNotificationEffect
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
 import co.fallsoft.vipi.speech.ConversationAutoplay
@@ -398,26 +397,19 @@ internal fun FriendConversationScreen(
             }
             val sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit =
                 { manifest, captionOverride, closePreview ->
-                    val rawCaption = captionOverride ?: text
-                    val caption = rawCaption.ifBlank {
-                        context.getString(manifest.kind.mediaLabel())
-                    }
-                    val committed = {
-                        closePreview()
-                        text = ""
-                    }
-                    chat.sendMediaWithFeatures(
-                        caption,
+                    sendDirectConversationMedia(
+                        context,
+                        chat,
                         peer,
                         manifest,
-                        draftActions.forSend(caption),
-                        onCommitted = {
-                            draftActions.clear()
-                            committed()
-                        },
+                        captionOverride,
+                        text,
+                        draftActions,
+                        closePreview,
+                        { text = "" },
+                        ::recordDirectSendCommitted,
+                        ::finishDirectSend,
                     )
-                    recordDirectSendCommitted()
-                    finishDirectSend()
                 }
             var voiceActive by remember(chat, peer) { mutableStateOf(false) }
             fun menuOption(action: () -> Unit): () -> Unit = {
@@ -488,6 +480,12 @@ internal fun FriendConversationScreen(
                             else null,
                         onOpenSearch =
                             if (drawerAllowed) menuOption { qol.showSearchSheet = true } else null,
+                        onOpenCallMe =
+                            if (drawerAllowed && !blocked)
+                                menuOption { dialogs.showCallMeSheet = true }
+                            else null,
+                        scope = scope,
+                        onError = { error = it },
                         onBack = back,
                     )
                 },
@@ -539,6 +537,8 @@ internal fun FriendConversationScreen(
                                 audio.stopPlayback()
                             }
                         },
+                        onOpenTabSplit =
+                            if (drawerAllowed && !blocked) ({ dialogs.openTabSplit() }) else null,
                         sendMedia = sendMedia,
                         onSendText = { prepared, silent ->
                             if (!loaded) return@FriendConversationComposer
@@ -646,6 +646,10 @@ internal fun FriendConversationScreen(
                                     qol = qol,
                                     qolActions = qolActions,
                                     savedMessageIds = savedIds,
+                                    onOpenSecurityNumber = { dialogs.showSecurityNumber = true },
+                                    onSplitReceipt =
+                                        if (drawerAllowed && !blocked) dialogs::openTabSplit
+                                        else null,
                                 )
                             }
                         }

@@ -84,6 +84,38 @@ internal fun DirectConversationOverlaysHost(
         onDismissRemind = { qol.remindTarget = null },
         scope = scope,
     )
+    if (dialogs.showCallMeSheet && drawerAllowed && !blocked) {
+        CallMeSheet(
+            chat = chat,
+            peer = peer,
+            scope = scope,
+            onSent = onRefresh,
+            onError = { onErrorChange(it) },
+            onDismiss = { dialogs.showCallMeSheet = false },
+        )
+    }
+    if (dialogs.showTabSplitSheet && drawerAllowed && !blocked) {
+        val selfId = chat.profile?.id
+        val selfName = stringResource(R.string.message_self)
+        if (selfId != null) {
+            TabSplitSheet(
+                chat = chat,
+                participants =
+                    listOf(
+                        TabSplitParticipant(selfId, selfName, isSelf = true),
+                        TabSplitParticipant(peer, chat.name(peer), isSelf = false),
+                    ),
+                initialReceipt = dialogs.splitReceiptDraft,
+                scope = scope,
+                onCompleted = onRefresh,
+                onError = { onErrorChange(it) },
+                onDismiss = {
+                    dialogs.showTabSplitSheet = false
+                    dialogs.splitReceiptDraft = null
+                },
+            )
+        }
+    }
 }
 
 /**

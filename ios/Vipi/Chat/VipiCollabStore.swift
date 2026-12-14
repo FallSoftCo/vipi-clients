@@ -1,0 +1,273 @@
+import Foundation
+import VipiCore
+
+/// Ownership: Encrypted local vault persistence and fail-closed trust gating for unified
+/// `VipiCollab` CRDT objects (`kind = "collab-object"` keyed `"<scope_conv>/<obj_id>"`).
+/// Threading: Core operations execute synchronously inside `MessageVault` transactions;
+/// `ChatSession` / `GroupsSession` convenience accessors run on `@MainActor`.
+/// Security: Strictly fail-closed on unaccepted Message Requests (`!isTrusted`), blocked peers,
+/// and pending identity-change reviews; atomically purged on conversation/group/account deletion.
+enum VipiCollabStore {
+    static let objectKind = "collab-object"
+
+    private static let encoder = JSONEncoder()
+    private static let decoder = JSONDecoder()
+
+    static func recordKey(scopeKey: String, objectID: String) -> String {
+        "\(scopeKey)/\(objectID.lowercased())"
+    }
+
+    static func recordKey(ref: ConversationRef, objectID: String) -> String {
+        recordKey(scopeKey: ref.storageKey, objectID: objectID)
+    }
+
+    // MARK: - Incoming & Outgoing Merge (Inside Transaction)
+
+    @discardableResult
+    static func applyIncomingInTransaction(
+        _ vault: MessageVault,
+        ref: ConversationRef,
+        payload rawPayload: VipiCollabPayload,
+        sender: UUID,
+        now: Int64
+    ) throws -> VipiCollabObject? {
+        guard let payload = rawPayload.validated() else { return nil }
+        let senderKey = sender.uuidString.lowercased()
+
+        switch ref {
+        case .direct(let peer):
+            let peerKey = peer.uuidString.lowercased()
+            guard try vault.get("blocked", peerKey) == nil,
+                try vault.get("identity-change", peerKey) == nil
+            else { return nil }
+            if sender != vault.account {
+                guard try MessageRequests.isTrustedInTransaction(vault, peer: peer) else {
+                    return nil
+                }
+            }
+        case .group:
+            guard try vault.get("blocked", senderKey) == nil,
+                try vault.get("identity-change", senderKey) == nil
+            else { return nil }
+        }
+
+        let merged = try mergeAndSaveInTransaction(
+            vault,
+            scopeKey: ref.storageKey,
+            payload: payload,
+            authenticatedSenderID: senderKey,
+            now: now
+        )
+
+        // Mirror settlement patches across linked group <-> direct scopes when both exist locally.
+        if merged != nil, payload.kind == .tabSplit {
+            try mirrorLinkedTabSplitInTransaction(
+                vault,
+                sourceRef: ref,
+                payload: payload,
+                authenticatedSenderID: senderKey,
+                now: now
+            )
+        }
+        return merged
+    }
+
+    @discardableResult
+    static func applyOutgoingInTransaction(
+        _ vault: MessageVault,
+        ref: ConversationRef,
+        payload rawPayload: VipiCollabPayload,
+        now: Int64
+    ) throws -> VipiCollabObject? {
+        guard let payload = rawPayload.validated() else { return nil }
+        let selfKey = vault.account.uuidString.lowercased()
+        let merged = try mergeAndSaveInTransaction(
+            vault,
+            scopeKey: ref.storageKey,
+            payload: payload,
+            authenticatedSenderID: selfKey,
+            now: now
+        )
+        if merged != nil, payload.kind == .tabSplit {
+            try mirrorLinkedTabSplitInTransaction(
+                vault,
+                sourceRef: ref,
+                payload: payload,
+                authenticatedSenderID: selfKey,
+                now: now
+            )
+        }
+        return merged
+    }
+
+    private static func mergeAndSaveInTransaction(
+        _ vault: MessageVault,
+        scopeKey: String,
+        payload: VipiCollabPayload,
+        authenticatedSenderID: String,
+        now: Int64
+    ) throws -> VipiCollabObject? {
+        let key = recordKey(scopeKey: scopeKey, objectID: payload.id)
+        let existing = try vault.get(objectKind, key).flatMap {
+            try? decoder.decode(VipiCollabObject.self, from: $0)
+        }
+        guard
+            let merged = VipiCollabReducer.merge(
+                local: existing,
+                incoming: payload,
+                authenticatedSenderID: authenticatedSenderID,
+                nowMs: now
+            )
+        else { return existing }
+        try vault.put(objectKind, key, encoder.encode(merged))
+        return merged
+    }
+
+    private static func mirrorLinkedTabSplitInTransaction(
+        _ vault: MessageVault,
+        sourceRef: ConversationRef,
+        payload: VipiCollabPayload,
+        authenticatedSenderID: String,
+        now: Int64
+    ) throws {
+        switch sourceRef {
+        case .direct:
+            if let groupIDRaw = payload.fields["group_id"]?.v.stringValue,
+                let groupUUID = UUID(uuidString: groupIDRaw)
+            {
+                let groupScope = ConversationRef.group(groupUUID).storageKey
+                let groupObjKey = recordKey(scopeKey: groupScope, objectID: payload.id)
+                if try vault.get(objectKind, groupObjKey) != nil {
+                    _ = try mergeAndSaveInTransaction(
+                        vault,
+                        scopeKey: groupScope,
+                        payload: payload,
+                        authenticatedSenderID: authenticatedSenderID,
+                        now: now
+                    )
+                }
+            }
+        case .group:
+            // If any direct scope already tracks this split ID, keep it synchronized.
+            let suffix = "/" + payload.id.lowercased()
+            for existingKey in try vault.ids(objectKind)
+            where existingKey.hasPrefix("direct:") && existingKey.hasSuffix(suffix) {
+                let scopeKey = String(existingKey.dropLast(suffix.count))
+                _ = try mergeAndSaveInTransaction(
+                    vault,
+                    scopeKey: scopeKey,
+                    payload: payload,
+                    authenticatedSenderID: authenticatedSenderID,
+                    now: now
+                )
+            }
+        }
+    }
+
+    // MARK: - Read Queries
+
+    static func loadInTransaction(
+        _ vault: MessageVault,
+        ref: ConversationRef,
+        objectID: String
+    ) throws -> VipiCollabObject? {
+        if case .direct(let peer) = ref {
+            let peerKey = peer.uuidString.lowercased()
+            guard try vault.get("blocked", peerKey) == nil,
+                try MessageRequests.isTrustedInTransaction(vault, peer: peer)
+            else { return nil }
+        }
+        let key = recordKey(ref: ref, objectID: objectID)
+        return try vault.get(objectKind, key).flatMap {
+            try? decoder.decode(VipiCollabObject.self, from: $0)
+        }
+    }
+
+    static func load(_ vault: MessageVault, ref: ConversationRef, objectID: String) -> VipiCollabObject? {
+        try? vault.transaction {
+            try loadInTransaction(vault, ref: ref, objectID: objectID)
+        }
+    }
+
+    /// Resolves a split object from its direct scope, falling back to its linked group scope if present.
+    static func loadTabSplit(
+        _ vault: MessageVault,
+        primaryRef: ConversationRef,
+        groupID: UUID?,
+        splitID: String
+    ) -> VipiCollabObject? {
+        try? vault.transaction {
+            if let directObj = try loadInTransaction(vault, ref: primaryRef, objectID: splitID) {
+                return directObj
+            }
+            if let groupID {
+                let groupKey = recordKey(ref: .group(groupID), objectID: splitID)
+                return try vault.get(objectKind, groupKey).flatMap {
+                    try? decoder.decode(VipiCollabObject.self, from: $0)
+                }
+            }
+            return nil
+        }
+    }
+
+    static func listInTransaction(
+        _ vault: MessageVault,
+        ref: ConversationRef,
+        kind: VipiCollabKind? = nil
+    ) throws -> [VipiCollabObject] {
+        if case .direct(let peer) = ref {
+            let peerKey = peer.uuidString.lowercased()
+            guard try vault.get("blocked", peerKey) == nil,
+                try MessageRequests.isTrustedInTransaction(vault, peer: peer)
+            else { return [] }
+        }
+        let prefix = ref.storageKey + "/"
+        var results: [VipiCollabObject] = []
+        var before: String? = nil
+        while true {
+            let page = try vault.pageIDs(objectKind, prefix: prefix, before: before, limit: 100)
+            if page.isEmpty { break }
+            for key in page {
+                guard let raw = try vault.get(objectKind, key),
+                    let decoded = try? decoder.decode(VipiCollabObject.self, from: raw)
+                else { continue }
+                if let kind, decoded.kind != kind { continue }
+                results.append(decoded)
+            }
+            if page.count < 100 { break }
+            before = page.last
+        }
+        return results.sorted { ($0.updatedAtMs, $0.id) > ($1.updatedAtMs, $1.id) }
+    }
+
+    static func list(
+        _ vault: MessageVault,
+        ref: ConversationRef,
+        kind: VipiCollabKind? = nil
+    ) -> [VipiCollabObject] {
+        (try? vault.transaction { try listInTransaction(vault, ref: ref, kind: kind) }) ?? []
+    }
+
+    // MARK: - Atomic Cleanup
+
+    static func purgeDirectInTransaction(_ vault: MessageVault, peer: UUID) throws {
+        try purgePrefixInTransaction(vault, prefix: ConversationRef.direct(peer).storageKey + "/")
+    }
+
+    static func purgeGroupInTransaction(_ vault: MessageVault, group: UUID) throws {
+        try purgePrefixInTransaction(vault, prefix: ConversationRef.group(group).storageKey + "/")
+    }
+
+    private static func purgePrefixInTransaction(_ vault: MessageVault, prefix: String) throws {
+        var before: String? = nil
+        while true {
+            let page = try vault.pageIDs(objectKind, prefix: prefix, before: before, limit: 100)
+            if page.isEmpty { break }
+            for key in page {
+                try vault.remove(objectKind, key)
+            }
+            if page.count < 100 { break }
+            before = page.last
+        }
+    }
+}

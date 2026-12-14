@@ -923,4 +923,50 @@
     <string name="search_badge_photo_ocr" formatted="false">Photo text</string>
     <string name="search_badge_link" formatted="false">Link</string>
     <string name="search_badge_voice" formatted="false">Voice caption</string>
+
+    <!-- Wave 6B-1: VipiCollab, Call Me Pings & Tab Splitting -->
+    <string name="callme_menu_action" formatted="false">Ask for a call back</string>
+    <string name="callme_sheet_title" formatted="false">Ask for a call back</string>
+    <string name="callme_sheet_subtitle" formatted="false">Sends a polite callback card without ringing their phone.</string>
+    <string name="callme_urgency_label" formatted="false">Urgency</string>
+    <string name="callme_urgency_casual_note" formatted="false">Quiet — delivers without buzzing</string>
+    <string name="callme_urgency_urgent_cooldown" formatted="false">Urgent pings are limited to once every 30 minutes per friend.</string>
+    <string name="callme_timing_label" formatted="false">When</string>
+    <string name="callme_topic_hint" formatted="false">Optional topic (e.g., Quick question about dinner)</string>
+    <string name="callme_send_action" formatted="false">Send callback ping</string>
+    <string name="callme_call_back_action" formatted="false">Call back</string>
+    <string name="callme_snooze_action" formatted="false">Snooze 30m</string>
+    <string name="callme_cant_today_action" formatted="false">Can’t today</string>
+    <string name="callme_cancel_action" formatted="false">Never mind, sorted</string>
+    <string name="callme_resolved_toast" formatted="false">Callback marked resolved</string>
+    <string name="callme_snoozed_toast" formatted="false">Snoozed callback for 30 minutes</string>
+    <string name="callme_snooze_notification_title" formatted="false">Callback reminder</string>
+    <string name="callme_snooze_notification_body" formatted="false">Tap to return to chat</string>
+
+    <string name="payment_handles_title" formatted="false">Payment handles</string>
+    <string name="payment_handles_subtitle" formatted="false">End-to-end encrypted — never stored on Vipi servers or in your public profile.</string>
+    <string name="payment_scope_off" formatted="false">Off</string>
+    <string name="payment_scope_on_split" formatted="false">Only on splits I create</string>
+    <string name="payment_scope_trusted" formatted="false">Trusted contacts</string>
+    <string name="payment_handle_invalid" formatted="false">Enter a handle only — links, spaces, and special characters are blocked for safety.</string>
+    <string name="payment_pii_disclosure" formatted="false">Copy-only handle. Shared end-to-end encrypted only on splits you create — Vipi servers never see this.</string>
+    <string name="payment_add_handle" formatted="false">Add handle</string>
+    <string name="payment_clear_all" formatted="false">Clear all handles</string>
+    <string name="payment_identity_lock_title" formatted="false">Security number changed</string>
+    <string name="payment_identity_lock_detail" formatted="false">Verify their security number before sending money.</string>
+    <string name="payment_identity_verify_action" formatted="false">Verify security number</string>
+
+    <string name="tab_split_menu_action" formatted="false">Split a tab</string>
+    <string name="tab_split_attach_menu_desc" formatted="false">More actions</string>
+    <string name="tab_split_receipt_pill" formatted="false">Split receipt?</string>
+    <string name="tab_split_sheet_title" formatted="false">Split a tab</string>
+    <string name="tab_split_mode_equal" formatted="false">Equal</string>
+    <string name="tab_split_mode_custom" formatted="false">Custom</string>
+    <string name="tab_split_mode_receipt" formatted="false">Receipt</string>
+    <string name="tab_split_title_hint" formatted="false">What was this for? (e.g., Dinner)</string>
+    <string name="tab_split_send_action" formatted="false">Send split</string>
+    <string name="tab_split_mark_sent" formatted="false">Mark sent</string>
+    <string name="tab_split_confirm_paid" formatted="false">Confirm paid</string>
+    <string name="tab_split_copy_instructions" formatted="false">Copy payment handle</string>
+    <string name="tab_split_copied_toast" formatted="false">Payment handle copied</string>
 </resources>

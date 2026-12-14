@@ -114,6 +114,7 @@ internal fun FriendConversationComposer(
     onShowSecurityNumber: () -> Unit,
     onBack: () -> Unit,
     onBeforeSpeak: () -> Unit = {},
+    onOpenTabSplit: (() -> Unit)? = null,
     sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit,
     onSendText: (FullMessageTranslation?, Boolean) -> Unit,
 ) {
@@ -312,6 +313,12 @@ internal fun FriendConversationComposer(
                 horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
                 if (!voiceActive) {
+                    if (onOpenTabSplit != null) {
+                        TabSplitAttachMenuButton(
+                            enabled = loaded && chat.ready && peer !in chat.peersNeedingRecovery,
+                            onSplitTab = onOpenTabSplit,
+                        )
+                    }
                     if (photoRepository != null) {
                         key(chat, photoOwner, peer) {
                             MediaComposer(

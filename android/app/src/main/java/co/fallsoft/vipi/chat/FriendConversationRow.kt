@@ -76,6 +76,8 @@ internal fun FriendConversationRow(
     onVoiceNoteCompleted: ((UUID) -> Unit)? = null,
     onReportMessage: (ChatItem) -> Unit,
     onJumpToQuote: (ChatItem) -> Unit,
+    onOpenSecurityNumber: () -> Unit = {},
+    onSplitReceipt: ((ParsedReceipt) -> Unit)? = null,
     onError: (String) -> Unit,
 ) {
     val context = LocalContext.current
@@ -231,6 +233,33 @@ internal fun FriendConversationRow(
                                 translation = if (isMessageRequest) null else translation,
                                 showingMeaning = gestures.meaning,
                             )
+                        }
+                        if (!isMessageRequest) {
+                            item.features.callMe?.let { ping -> CallMeInlinePill(ping) }
+                            item.features.paymentRequest?.let { req ->
+                                PaymentRequestDmCard(
+                                    chat = chat,
+                                    peer = peer,
+                                    request = req,
+                                    outgoing = item.outgoing,
+                                    onOpenSecurityNumber = onOpenSecurityNumber,
+                                    scope = scope,
+                                )
+                            }
+                            item.features.collabObj
+                                ?.takeIf {
+                                    it.kind == CollabKind.TAB_SPLIT &&
+                                        item.features.paymentRequest == null
+                                }
+                                ?.let { obj ->
+                                    TabSplitSummaryCard(
+                                        chat = chat,
+                                        ref = conversation,
+                                        wireObj = obj,
+                                        author = author,
+                                        scope = scope,
+                                    )
+                                }
                         }
                         val status = deliveryLabel(item.state, item.outgoing)
                         val accessible =
@@ -448,6 +477,14 @@ internal fun FriendConversationRow(
                                                             bitmap = loadedBitmap,
                                                             viewport = viewportState,
                                                             objectTags = detectedObjects,
+                                                        )
+                                                    }
+                                                    if (!blocked && onSplitReceipt != null) {
+                                                        ReceiptSplitViewerPill(
+                                                            bitmap = loadedBitmap,
+                                                            viewport = viewportState,
+                                                            textController = textController,
+                                                            onSplitReceipt = onSplitReceipt,
                                                         )
                                                     }
                                                 },

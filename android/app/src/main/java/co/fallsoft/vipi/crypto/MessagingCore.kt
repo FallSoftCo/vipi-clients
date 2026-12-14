@@ -121,13 +121,14 @@ internal class MessagingCore(
             ) {
                 "Encryption identity changed; compare again"
             }
-            if (verified)
+            if (verified) {
                 vault.put(
                     "identity-verification",
                     peer.toString(),
                     current.binding.toByteArray(Charsets.UTF_8),
                 )
-            else vault.remove("identity-verification", peer.toString())
+                vault.remove("identity-change", peer.toString())
+            } else vault.remove("identity-verification", peer.toString())
         }
 
     fun queue(

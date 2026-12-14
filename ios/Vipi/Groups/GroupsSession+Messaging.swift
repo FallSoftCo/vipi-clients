@@ -1,8 +1,10 @@
 import Foundation
+import VipiCore
 
 extension GroupsSession {
     func send(
-        _ group: GroupSnapshot, text: String, features: ChatFeatures? = nil, messageID: UUID = UUID(),
+        _ group: GroupSnapshot, text: String, features: ChatFeatures? = nil,
+        collabObj: VipiCollabPayload? = nil, messageID: UUID = UUID(),
         onEnqueued: ((GroupMessage) -> Void)? = nil
     ) async
         -> Bool
@@ -11,10 +13,16 @@ extension GroupsSession {
             notice = Self.explanation(GroupsFailure.unapprovedMembership)
             return false
         }
+        let validCollab = collabObj.flatMap { $0.validated() }
+        guard collabObj == nil || validCollab != nil else {
+            notice = Self.explanation(GroupsFailure.invalidMessage)
+            return false
+        }
         var value = GroupMessage(
             id: messageID, groupID: group.id, epoch: group.epoch, membershipRevision: approved.revision,
             sender: account, text: text,
-            createdAt: Int64(Date().timeIntervalSince1970 * 1000), delivery: .queued, features: features)
+            createdAt: Int64(Date().timeIntervalSince1970 * 1000), delivery: .queued, features: features,
+            collabObj: validCollab)
         guard features == features?.validated(in: text), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             text.utf8.count <= 32768
         else {
@@ -25,7 +33,7 @@ extension GroupsSession {
             value.features = try crypto.featuresToSend(value)
             try store.enqueueMessage(value)
             onEnqueued?(value)
-            if features?.reaction == nil { committed(value) }
+            if features?.reaction == nil && validCollab?.op != .patch { committed(value) }
             revision += 1
         } catch {
             notice = Self.explanation(error)

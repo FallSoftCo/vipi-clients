@@ -1,5 +1,6 @@
 import Foundation
 import LibSignalClient
+import VipiCore
 
 /// Ownership: End-to-end Signal Protocol session engine orchestrating direct
 /// message encryption, decryption, sealed-sender receipts, and opaque sealed payloads.
@@ -188,11 +189,14 @@ final class MessagingCore {
     }
     func queue(
         id: UUID, peer: UUID, text: String, createdAt: Int64, now: Int64, attachments: [AttachmentManifest] = [],
-        features: ChatFeatures? = nil, senderName: String? = nil, silent: Bool = false
+        features: ChatFeatures? = nil, senderName: String? = nil, silent: Bool = false,
+        collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
+        paymentRequest: PaymentRequestPayload? = nil
     ) throws -> RoutedMessage {
         let envelope = try journal.queue(
             id: id, recipient: peer, text: text, createdAt: createdAt, now: now, attachments: attachments,
-            features: features, senderDevice: device.id, senderName: senderName, silent: silent
+            features: features, senderDevice: device.id, senderName: senderName, silent: silent,
+            collabObj: collabObj, callMe: callMe, paymentRequest: paymentRequest
         ) { clear in
             guard let target = try vault.get("peer-device", peer.uuidString.lowercased()) else {
                 throw SignalKeys.Failure.invalidBundle

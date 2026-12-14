@@ -16,8 +16,10 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.VoicePlaybackResumePolicy
 import co.fallsoft.vipi.media.VoiceTimelineSlot
+import co.fallsoft.vipi.media.mediaLabel
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import java.text.DateFormat
 import java.util.Date
@@ -395,4 +397,34 @@ internal fun jumpBackInDirectConversation(
             unreadDigest = qol.activeDigest,
         )
     }
+}
+
+internal suspend fun sendDirectConversationMedia(
+    context: Context,
+    chat: ChatSession,
+    peer: UUID,
+    manifest: AttachmentManifest,
+    captionOverride: String?,
+    draftText: String,
+    draftActions: MessageActionDraft,
+    closePreview: () -> Unit,
+    onClearText: () -> Unit,
+    onCommittedSend: () -> Unit,
+    onFinishSend: suspend () -> Unit,
+) {
+    val caption =
+        (captionOverride ?: draftText).ifBlank { context.getString(manifest.kind.mediaLabel()) }
+    chat.sendMediaWithFeatures(
+        caption,
+        peer,
+        manifest,
+        draftActions.forSend(caption),
+        onCommitted = {
+            draftActions.clear()
+            closePreview()
+            onClearText()
+        },
+    )
+    onCommittedSend()
+    onFinishSend()
 }

@@ -151,6 +151,9 @@ struct SettingsView: View {
                         identifier: "settings-share-local-time",
                         onChanged: { chat?.revision += 1 })
                 }
+                if let chat {
+                    PaymentProfileSettingsRow(chat: chat)
+                }
                 if AppState.supportsOfflineVoiceCaptionsOS {
                     Toggle("On-device voice captions", isOn: $state.voiceNoteCaptionsEnabled)
                         .accessibilityIdentifier("settings-voice-captions")

@@ -191,20 +191,28 @@ extension FriendConversationView {
                         InlineVoiceStatus(voice: voice)
                             .transition(reduceMotion ? .opacity : .opacity.combined(with: .scale(scale: 0.96)))
                     } else {
-                        AttachmentComposeButton(chat: chat, peer: peer, immersion: immersion, speech: speech) {
-                            cameraNotice = nil
-                            composing = false
-                            composerLens.pause()
-                            speech.stop()
-                        } onCommitted: {
-                            cameraNotice = nil
-                            followingLatest = true
-                            refresh()
-                            offerReplyNotificationsAfterSend()
-                            Task { await chat.synchronize() }
-                        } onCameraDenied: { message, showSettings in
-                            cameraNotice = (message, showSettings)
-                        }
+                        AttachmentComposeButton(
+                            chat: chat, peer: peer, immersion: immersion, speech: speech,
+                            onOpen: {
+                                cameraNotice = nil
+                                composing = false
+                                composerLens.pause()
+                                speech.stop()
+                            },
+                            onCommitted: {
+                                cameraNotice = nil
+                                followingLatest = true
+                                refresh()
+                                offerReplyNotificationsAfterSend()
+                                Task { await chat.synchronize() }
+                            },
+                            onSplitTab: {
+                                receiptSplitSeed = nil
+                                showTabSplitSheet = true
+                            },
+                            onCameraDenied: { message, showSettings in
+                                cameraNotice = (message, showSettings)
+                            })
                         LiveComposerLensInput(
                             text: editableDraft,
                             placeholder: state.immersionMode == .fullMessages

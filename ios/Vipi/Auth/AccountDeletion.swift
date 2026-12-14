@@ -140,6 +140,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
             await VoiceTranscriptCoordinator.shared.reset()
             await ChatMediaDrawerThumbnailCache.shared.reset()
             await MessageReminderScheduler.cancelAll(forAccount: record.account)
+            await CallMeSnoozeScheduler.cancelAll(forAccount: record.account)
         }
     }
     func begin(account: UUID, userID: String, closeChat: () throws -> Void) throws {

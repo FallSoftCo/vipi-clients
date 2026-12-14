@@ -306,7 +306,10 @@ enum MessageRequests {
         try vault.remove("conversation-language", directStorageKey)
         try PeerLearningStore.wipeDirectInTransaction(vault, peer: peer)
         try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
-        let cancelledReminders = try SavedMessageStore.purgeDirectInTransaction(vault, peer: peer)
+        try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
+        let cancelledCallMe = try CallMeStore.purgeDirectInTransaction(vault, peer: peer)
+        try PeerPaymentProfileStore.wipeDirectInTransaction(vault, peer: peer)
+        let cancelledReminders = try SavedMessageStore.purgeDirectInTransaction(vault, peer: peer) + cancelledCallMe
         try ChatMediaDrawerStore.purgeDirectInTransaction(vault, peer: peer)
         let streakKey = "direct/" + peerKey
         try vault.remove("streak-cursor", streakKey)

@@ -182,23 +182,27 @@ extension GroupConversationView {
                     }
                     VStack(alignment: .leading, spacing: 6) {
                         linkDecoration(message)
-                        ConversationImmersionText(
-                            text: message.text, id: message.renderID, immersion: immersion, speech: speech,
-                            paused: scenePhase != .active, metadata: nil,
-                            onVoiceHelp: { voiceHelp = true },
-                            onTranslationSetup: { pair in
-                                downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
-                                downloadCoordinator.request(pairs: [pair])
-                            },
-                            onReport: canReport
-                                ? {
-                                    reporting = HumanReportSelection(
-                                        peer: message.sender, peerName: sender(message), groupMessage: message)
-                                } : nil,
-                            playback: autoplay,
-                            accessibilityMessageContext: sender(message) + ". " + status(message)
-                        )
-                        .environment(\.vipiOutgoingMessage, outgoing)
+                        if message.collabObj?.kind == .tabSplit {
+                            groupCollabAttachmentCard(message)
+                        } else {
+                            ConversationImmersionText(
+                                text: message.text, id: message.renderID, immersion: immersion, speech: speech,
+                                paused: scenePhase != .active, metadata: nil,
+                                onVoiceHelp: { voiceHelp = true },
+                                onTranslationSetup: { pair in
+                                    downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
+                                    downloadCoordinator.request(pairs: [pair])
+                                },
+                                onReport: canReport
+                                    ? {
+                                        reporting = HumanReportSelection(
+                                            peer: message.sender, peerName: sender(message), groupMessage: message)
+                                    } : nil,
+                                playback: autoplay,
+                                accessibilityMessageContext: sender(message) + ". " + status(message)
+                            )
+                            .environment(\.vipiOutgoingMessage, outgoing)
+                        }
                     }
                     actionMetadata(message)
                         .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)

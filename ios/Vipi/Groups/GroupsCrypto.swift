@@ -40,6 +40,8 @@ private struct GroupCleartext: Codable {
     let group_message_id: UUID
     let group_revision: Int
     var learning_context: EncodedLearningContext? = nil
+    var payment_profile: EncodedPaymentProfile? = nil
+    var collab_obj: EncodedCollabObject? = nil
     var chat_features: WireChatFeatures? = nil
 }
 private struct GroupFanoutLearningContext: Codable {
@@ -47,6 +49,13 @@ private struct GroupFanoutLearningContext: Codable {
     let device: UUID
     let revision: Int64
     let fingerprint: String
+}
+private struct GroupFanoutPaymentProfile: Codable {
+    let peer: UUID
+    let device: UUID
+    let revision: Int64
+    let fingerprint: String
+    let wasNonEmpty: Bool
 }
 struct GroupIncoming: Codable {
     let id: UUID
@@ -117,7 +126,8 @@ final class GroupsCrypto {
                         $0.id == message.id
                     }),
                     saved.sender == message.sender, saved.membershipRevision == message.membershipRevision,
-                    saved.text == message.text, saved.features == message.features, saved.createdAt == message.createdAt
+                    saved.text == message.text, saved.features == message.features,
+                    saved.collabObj == message.collabObj, saved.createdAt == message.createdAt
                 else { throw MessageJournal.Failure.conflict }
                 return fanout
             }
@@ -148,6 +158,7 @@ final class GroupsCrypto {
             let local = try ProtocolAddress(name: key(vault.account), deviceId: 1)
             var envelopes: [[String: Any]] = []
             var fanoutLearningContexts: [String: GroupFanoutLearningContext] = [:]
+            var fanoutPaymentProfiles: [String: GroupFanoutPaymentProfile] = [:]
             for member in recipients {
                 guard try vault.get("blocked", key(member.user_id)) == nil, let device = member.device_id,
                     try vault.get("peer-device", key(member.user_id)) == Data(key(device).utf8),
@@ -158,24 +169,43 @@ final class GroupsCrypto {
                     version: 2, kind: "group", id: id, sender: vault.account, recipient: member.user_id,
                     sender_device_id: core.device.id, createdAt: message.createdAt, text: message.text,
                     group_id: roster.id, group_epoch: roster.epoch, group_message_id: message.id,
-                    group_revision: approved.revision, chat_features: message.features.map(WireChatFeatures.init))
+                    group_revision: approved.revision,
+                    collab_obj: message.collabObj.map(EncodedCollabObject.init),
+                    chat_features: message.features.map(WireChatFeatures.init))
                 var fitted = try ChatFeatures.fit(message.features) { value in
                     var candidate = clear
                     candidate.chat_features = value.map(WireChatFeatures.init)
                     return try encoder.encode(candidate)
                 }
+                var working = clear
+                working.chat_features = fitted.0.map(WireChatFeatures.init)
                 if message.features?.reaction == nil,
                     let lc = try PeerLearningStore.outboundContextIfNeededInTransaction(
                         vault, ref: .group(roster.id), peer: member.user_id, peerDevice: device, now: now)
                 {
-                    var candidate = clear
-                    candidate.chat_features = fitted.0.map(WireChatFeatures.init)
+                    var candidate = working
                     candidate.learning_context = EncodedLearningContext(lc)
                     let decorated = try encoder.encode(candidate)
                     if decorated.count <= 60 * 1024 {
+                        working = candidate
                         fitted.1 = decorated
                         fanoutLearningContexts[key(id)] = GroupFanoutLearningContext(
                             peer: member.user_id, device: device, revision: lc.revision, fingerprint: lc.fingerprint)
+                    }
+                }
+                if message.features?.reaction == nil,
+                    let pp = try PeerPaymentProfileStore.outboundProfileForPiggybackInTransaction(
+                        vault, peer: member.user_id, peerDevice: device, requireDirectTrust: false, now: now)
+                {
+                    var candidate = working
+                    candidate.payment_profile = EncodedPaymentProfile(pp)
+                    let decorated = try encoder.encode(candidate)
+                    if decorated.count <= 60 * 1024 {
+                        working = candidate
+                        fitted.1 = decorated
+                        fanoutPaymentProfiles[key(id)] = GroupFanoutPaymentProfile(
+                            peer: member.user_id, device: device, revision: pp.revision, fingerprint: pp.fingerprint,
+                            wasNonEmpty: !pp.isEmpty)
                     }
                 }
                 let encrypted = try signalEncrypt(
@@ -205,6 +235,9 @@ final class GroupsCrypto {
             try vault.put("group-fanout", recordID, encoder.encode(result))
             if !fanoutLearningContexts.isEmpty {
                 try vault.put("group-fanout-lc", recordID, encoder.encode(fanoutLearningContexts))
+            }
+            if !fanoutPaymentProfiles.isEmpty {
+                try vault.put("group-fanout-pp", recordID, encoder.encode(fanoutPaymentProfiles))
             }
             return result
         }
@@ -266,10 +299,27 @@ final class GroupsCrypto {
                     }
                 }
             }
+            if let ppBytes = try vault.get("group-fanout-pp", fanoutID),
+                let ppMap = try? decoder.decode([String: GroupFanoutPaymentProfile].self, from: ppBytes)
+            {
+                for delivery in response.deliveries where ["accepted", "delivered"].contains(delivery.state) {
+                    if let meta = ppMap[key(delivery.id)] {
+                        try PeerPaymentProfileStore.markSentReceiptInTransaction(
+                            vault,
+                            peer: meta.peer,
+                            peerDeviceKey: key(meta.device),
+                            revision: meta.revision,
+                            fingerprint: meta.fingerprint,
+                            wasNonEmpty: meta.wasNonEmpty
+                        )
+                    }
+                }
+            }
             if message.delivery == .accepted {
                 try reduce(message, device: core.device.id)
                 try vault.remove("group-fanout", fanoutID)
                 try vault.remove("group-fanout-lc", fanoutID)
+                try vault.remove("group-fanout-pp", fanoutID)
             }
         }
     }
@@ -377,11 +427,13 @@ final class GroupsCrypto {
                 try vault.get("group-membership-conflict", key(item.group_id)) == nil
                 && approved?.revision == payload.group_revision && approved?.contains(item.sender_id) == true
                 && approved?.contains(vault.account) == true
+            let validCollab = payload.collab_obj?.value?.validated()
             var value = GroupMessage(
                 id: item.group_message_id, groupID: item.group_id, epoch: item.group_epoch,
                 membershipRevision: payload.group_revision, sender: item.sender_id,
                 text: payload.text, createdAt: created, delivery: authorized ? .received : .withheld,
-                features: payload.chat_features?.value?.validated(in: payload.text))
+                features: payload.chat_features?.value?.validated(in: payload.text),
+                collabObj: validCollab)
             if !authorized {
                 value.withheldReason =
                     approved == nil || payload.group_revision > (approved?.revision ?? 0) ? "approval" : "changed"
@@ -413,6 +465,14 @@ final class GroupsCrypto {
                 if let lc = payload.learning_context?.value {
                     try PeerLearningStore.receiveInTransaction(
                         vault, ref: .group(item.group_id), peer: item.sender_id, context: lc)
+                }
+                if let pp = payload.payment_profile?.value {
+                    try PeerPaymentProfileStore.receiveInTransaction(
+                        vault, peer: item.sender_id, profile: pp, requireDirectTrust: false)
+                }
+                if let validCollab {
+                    try VipiCollabStore.applyIncomingInTransaction(
+                        vault, ref: .group(item.group_id), payload: validCollab, sender: item.sender_id, now: now)
                 }
             }
             try vault.put("peer-device", key(item.sender_id), Data(key(item.sender_device_id).utf8))
@@ -452,6 +512,11 @@ final class GroupsCrypto {
                 message.delivery = .received
                 message.withheldReason = nil
                 try reduce(message, device: proof.senderDevice)
+                if let collab = message.collabObj {
+                    try VipiCollabStore.applyIncomingInTransaction(
+                        vault, ref: .group(message.groupID), payload: collab, sender: message.sender,
+                        now: Int64(Date().timeIntervalSince1970 * 1000))
+                }
                 try localStore.saveMessageInTransaction(message)
                 try holdBudget.releaseInTransaction(kind: "quarantine", id: index(message.groupID, message.id))
                 try vault.remove("group-quarantine-proof", index(message.groupID, message.id))

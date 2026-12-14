@@ -138,12 +138,19 @@ final class GroupsStore {
             guard saved.id == value.id, saved.groupID == value.groupID, saved.epoch == value.epoch,
                 saved.membershipRevision == value.membershipRevision,
                 saved.sender == value.sender, saved.text == value.text, saved.features == value.features,
-                saved.createdAt == value.createdAt
+                saved.collabObj == value.collabObj, saved.createdAt == value.createdAt
             else { throw MessageJournal.Failure.conflict }
         }
-        try ConversationStreak.observeGroup(vault, value)
+        let isSilentPatch = value.features?.reaction != nil || value.collabObj?.op == .patch
+        if !isSilentPatch {
+            try ConversationStreak.observeGroup(vault, value)
+        }
         try vault.put("group-message", id, encoder.encode(value))
-        if value.features?.reaction == nil {
+        if value.sender == vault.account, let collab = value.collabObj {
+            try VipiCollabStore.applyOutgoingInTransaction(
+                vault, ref: .group(value.groupID), payload: collab, now: value.createdAt)
+        }
+        if !isSilentPatch {
             try vault.put(
                 Self.historyKind,
                 Self.historyKey(group: value.groupID, createdAt: value.createdAt, id: value.id),
@@ -155,7 +162,7 @@ final class GroupsStore {
     func enqueueMessage(_ value: GroupMessage) throws {
         try vault.transaction {
             try saveMessageInTransaction(value)
-            guard value.features?.reaction == nil else { return }
+            guard value.features?.reaction == nil && value.collabObj == nil else { return }
             let id = key(value.groupID)
             if let bytes = try vault.get("group-preferences", id) {
                 var preferences = try decoder.decode(GroupLocalPreferences.self, from: bytes)
@@ -172,7 +179,8 @@ final class GroupsStore {
     func unread(_ group: UUID, account: UUID) throws -> Int {
         let read = try preferences(group).readIDs
         return try messages(group).filter {
-            $0.features?.reaction == nil && $0.sender != account && $0.delivery == .received && !read.contains($0.id)
+            $0.features?.reaction == nil && $0.collabObj?.op != .patch && $0.sender != account
+                && $0.delivery == .received && !read.contains($0.id)
         }.count
     }
     func markRead(_ group: UUID, visible: Set<UUID>) throws {
@@ -243,6 +251,7 @@ final class GroupsStore {
         try removePrefixedKeysInTransaction(vault, kind: historyKind, prefix: groupKey + "/")
         try vault.remove(historyMetaKind, groupKey)
         try ChatMediaDrawerStore.purgeGroupInTransaction(vault, group: group)
+        try VipiCollabStore.purgeGroupInTransaction(vault, group: group)
         return try SavedMessageStore.purgeGroupInTransaction(vault, group: group)
     }
     /// Atomically deletes all locally stored messages, history index, drawer index, and metadata for a group.
@@ -250,7 +259,10 @@ final class GroupsStore {
         let groupKey = group.uuidString.lowercased()
         let prefix = groupKey + "/"
         try purgeDerivedIndexesInTransaction(vault, group: group)
-        for kind in ["group-message", "group-member", "group-fanout", "group-fanout-lc", "group-quarantine-proof"] {
+        for kind in [
+            "group-message", "group-member", "group-fanout", "group-fanout-lc", "group-fanout-pp",
+            "group-quarantine-proof"
+        ] {
             try removePrefixedKeysInTransaction(vault, kind: kind, prefix: prefix)
         }
         try vault.remove("group-roster", groupKey)
@@ -311,7 +323,8 @@ struct GroupInboxSummary: Sendable {
                 for id in page {
                     guard let bytes = try vault.get("group-message", id) else { continue }
                     let message = try decoder.decode(GroupMessage.self, from: bytes)
-                    guard message.groupID == group, message.features?.reaction == nil, message.withheldReason == nil,
+                    guard message.groupID == group, message.features?.reaction == nil,
+                        message.collabObj?.op != .patch, message.withheldReason == nil,
                         message.sender == vault.account ? message.delivery == .accepted : message.delivery == .received
                     else { continue }
                     if message.sender != vault.account, !read.contains(message.id) { result.unread += 1 }

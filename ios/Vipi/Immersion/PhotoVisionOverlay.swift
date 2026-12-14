@@ -19,12 +19,14 @@ struct ImmersionPhotoButton: View {
     let targetLanguage: String
     var zoomSourceID: String? = nil
     var zoomNamespace: Namespace.ID? = nil
+    var onSplitReceipt: ((ReceiptParseResult) -> Void)? = nil
     let load: () async throws -> CGImage
 
     @State private var labelsVisible = false
     @State private var textReadingActive = false
     @State private var model: PhotoVisionOverlayModel?
     @State private var textController: PhotoTextOverlayController?
+    @State private var pendingReceiptForSplit: ReceiptParseResult?
 
     private var scriptCanRunOcr: Bool {
         if let textController { return textController.scriptSupport.canRunOcr }
@@ -49,6 +51,10 @@ struct ImmersionPhotoButton: View {
                 textController = nil
                 labelsVisible = false
                 textReadingActive = false
+                if let pending = pendingReceiptForSplit {
+                    pendingReceiptForSplit = nil
+                    onSplitReceipt?(pending)
+                }
             },
             load: load
         ) {
@@ -80,7 +86,10 @@ struct ImmersionPhotoButton: View {
                 labelsVisible: labelsVisible,
                 textReadingActive: textReadingActive,
                 model: $model,
-                textController: $textController)
+                textController: $textController,
+                onRequestSplitReceipt: onSplitReceipt != nil
+                    ? { receipt in pendingReceiptForSplit = receipt }
+                    : nil)
         }
     }
 }
@@ -164,6 +173,18 @@ private struct PhotoVisionOverlayHost: View {
     let textReadingActive: Bool
     @Binding var model: PhotoVisionOverlayModel?
     @Binding var textController: PhotoTextOverlayController?
+    var onRequestSplitReceipt: ((ReceiptParseResult) -> Void)? = nil
+
+    @Environment(\.dismiss) private var dismissViewer
+    @State private var dismissedReceiptPill = false
+
+    private var detectedReceipt: ReceiptParseResult? {
+        guard onRequestSplitReceipt != nil, !dismissedReceiptPill,
+            let lines = textController?.snapshot?.lines, !lines.isEmpty
+        else { return nil }
+        let parsed = ReceiptLayoutParser.parse(lines: lines)
+        return parsed.isReceipt ? parsed : nil
+    }
 
     private var fittedHeightPx: Double {
         let fitted = PhotoVisionLayout.fittedImageRect(
@@ -194,6 +215,24 @@ private struct PhotoVisionOverlayHost: View {
                     controller: activeText
                 )
                 .background { ConversationTranslationTask(immersion: activeText.textImmersion) }
+            }
+
+            if let receipt = detectedReceipt, let onRequestSplitReceipt, viewport.chromeVisible {
+                VStack(spacing: 0) {
+                    Spacer(minLength: 0)
+                    PhotoReceiptSplitPill(
+                        receipt: receipt,
+                        onSplit: {
+                            onRequestSplitReceipt(receipt)
+                            dismissViewer()
+                        },
+                        onDismiss: { dismissedReceiptPill = true }
+                    )
+                    .padding(
+                        .bottom,
+                        max(24, viewport.bottomSafeInset + (viewport.hasCaption ? viewport.captionHeight + 14 : 18)))
+                }
+                .transition(.opacity)
             }
         }
         .task(id: "\(attachmentID)-\(knownLanguage)-\(targetLanguage)") {

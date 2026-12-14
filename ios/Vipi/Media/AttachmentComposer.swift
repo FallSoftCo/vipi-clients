@@ -11,6 +11,7 @@ struct AttachmentComposeButton: View {
     var speech: SpeechPlayback? = nil
     let onOpen: () -> Void
     let onCommitted: () -> Void
+    var onSplitTab: (() -> Void)? = nil
     var onCameraDenied: ((String, Bool) -> Void)? = nil
     private enum Sheet: String, Identifiable {
         case library, camera
@@ -32,6 +33,14 @@ struct AttachmentComposeButton: View {
         Menu {
             Button("Choose photo or video", systemImage: "photo.on.rectangle") { choose(.library) }
             Button("Camera", systemImage: "camera") { choose(.camera) }
+            if let onSplitTab {
+                Divider()
+                Button("Split a tab", systemImage: "divide.circle") {
+                    onOpen()
+                    onSplitTab()
+                }
+                .accessibilityIdentifier("chat-attach-split-tab")
+            }
         } label: {
             Image(systemName: "camera").font(.title2).frame(minWidth: 46, minHeight: 46)
         }.accessibilityLabel("Camera and photo library").accessibilityIdentifier("chat-attach")

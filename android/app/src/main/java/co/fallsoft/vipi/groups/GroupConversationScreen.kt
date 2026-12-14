@@ -515,6 +515,7 @@ internal fun GroupConversationScreen(
                                     scope,
                                 )
                             },
+                            chat = chat,
                             scope = scope,
                         )
                     }
@@ -574,6 +575,7 @@ internal fun GroupConversationScreen(
                         onBeforeSpeak = {
                             if (audio.enabled || audio.manualMessage != null) audio.stopPlayback()
                         },
+                        onOpenTabSplit = { qol.showTabSplitSheet = true },
                     )
                 }
             }
@@ -597,10 +599,13 @@ internal fun GroupConversationScreen(
                 chat = chat,
                 session = session,
                 ref = ref,
+                group = group,
                 messages = messages,
                 translation = translation,
                 qol = qol,
                 author = ::author,
+                scope = scope,
+                onError = { safetyNotice = it },
                 onSelectSearchHit = { targetId ->
                     jumpToGroupMessageWithAnchor(
                         qol,

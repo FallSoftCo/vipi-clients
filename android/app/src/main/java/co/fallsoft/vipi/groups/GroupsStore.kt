@@ -4,6 +4,7 @@ import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.ConversationStreaks
 import co.fallsoft.vipi.chat.SavedMessageStore
+import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -173,6 +174,7 @@ internal class GroupsStore(val vault: MessageVault) {
             }
         ConversationStreaks.group(vault, value)
         vault.put("group-message", key, bytes(value.json()))
+        Wave6BChatHooks.onGroupSaveMessageInTransaction(vault, value)
         if (value.features.reaction == null) {
             recordGroupHistoryInTransaction(vault, value.group, value.id, value.createdAt)
             if (value.delivery != GroupDelivery.WITHHELD) {
@@ -349,6 +351,7 @@ internal class GroupsStore(val vault: MessageVault) {
             purgeGroupHistoryInTransaction(vault, group)
             SavedMessageStore.purgeConversationInTransaction(vault, ref)
             ChatMediaDrawerStore.purgeConversationInTransaction(vault, ref)
+            Wave6BChatHooks.onGroupPurgeInTransaction(vault, group)
         }
 
         fun purgeAllGroupHistoryInTransaction(vault: VaultStore) {

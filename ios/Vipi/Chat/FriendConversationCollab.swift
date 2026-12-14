@@ -1,0 +1,262 @@
+import SwiftUI
+import VipiCore
+
+/// Hosts 1:1 `"Call Me"` composer sheet and Tab Split sheet (including OCR receipt seeds)
+/// without pushing `FriendConversationView.swift` over the 700 LOC budget.
+struct DirectCollabHostModifier: ViewModifier {
+    let chat: ChatSession
+    let peer: UUID
+    let isTrusted: Bool
+    @Binding var showCallMeSheet: Bool
+    @Binding var showTabSplitSheet: Bool
+    @Binding var receiptSeed: ReceiptParseResult?
+    let onToast: (String, Bool) -> Void
+    let onRefresh: () -> Void
+
+    func body(content: Content) -> some View {
+        content
+            .sheet(isPresented: $showCallMeSheet) {
+                if isTrusted, let vault = chat.vault {
+                    CallMeComposerSheet(
+                        peerName: chat.name(peer),
+                        urgentAllowed: CallMeStore.canSendUrgent(in: vault, peer: peer, now: chat.now)
+                    ) { urgency, preset, topic in
+                        let payload = CallMePayload.makeRequest(
+                            urgency: urgency,
+                            preset: preset,
+                            topic: topic,
+                            nowMs: chat.now
+                        )
+                        do {
+                            _ = try chat.sendCallMe(peer: peer, payload: payload)
+                            onRefresh()
+                            Task { await chat.synchronize() }
+                            onToast(
+                                urgency == .casual
+                                    ? String(localized: "Sent silent call back request")
+                                    : String(localized: "Sent call back request"),
+                                false
+                            )
+                        } catch {
+                            onToast(ChatSession.explanation(error), false)
+                        }
+                    }
+                }
+            }
+            .sheet(
+                isPresented: $showTabSplitSheet,
+                onDismiss: { receiptSeed = nil }
+            ) {
+                if isTrusted, let selfProfile = chat.profile {
+                    TabSplitSheet(
+                        chat: chat,
+                        directPeer: peer,
+                        participants: [
+                            TabSplitParticipant(
+                                id: selfProfile.id, displayName: selfProfile.display_name, isSelf: true),
+                            TabSplitParticipant(id: peer, displayName: chat.name(peer), isSelf: false)
+                        ],
+                        initialReceipt: receiptSeed
+                    ) { toast in
+                        onRefresh()
+                        onToast(toast, false)
+                    }
+                }
+            }
+    }
+}
+
+extension FriendConversationView {
+    @ViewBuilder var directCallMeStickyBanner: some View {
+        if !blocked, !isMessageRequest, let activePing = chat.activeCallMePing(for: peer) {
+            CallMeStickyBanner(
+                record: activePing,
+                peerName: chat.name(peer),
+                onCallBack: { resolveActiveCallMe(activePing) },
+                onSnooze30m: { snoozeActiveCallMe(activePing) },
+                onCantToday: { ackActiveCallMe(activePing) },
+                onCancel: { cancelActiveCallMe(activePing) }
+            )
+            .vipiBannerTransition()
+        }
+    }
+
+    func resolveActiveCallMe(_ record: CallMeActiveRecord) {
+        let resolved = record.payload.makeFollowUp(action: .resolved)
+        do {
+            _ = try chat.sendCallMe(peer: peer, payload: resolved)
+            refresh()
+            Task { await chat.synchronize() }
+            showQoLToast(String(localized: "Callback marked resolved"))
+        } catch {
+            showQoLToast(ChatSession.explanation(error))
+        }
+    }
+
+    func snoozeActiveCallMe(_ record: CallMeActiveRecord) {
+        guard let vault = chat.vault else { return }
+        _ = try? CallMeStore.snooze(
+            in: vault,
+            peer: peer,
+            pingID: record.payload.id,
+            minutes: CallMePayload.defaultSnoozeMinutes,
+            now: chat.now
+        )
+        chat.revision += 1
+        let account = vault.account
+        let targetPeer = peer
+        let pingID = record.payload.id
+        Task { @MainActor in
+            do {
+                let outcome = try await CallMeSnoozeScheduler.scheduleSnooze(
+                    account: account,
+                    peer: targetPeer,
+                    pingID: pingID,
+                    minutes: CallMePayload.defaultSnoozeMinutes
+                )
+                switch outcome {
+                case .scheduled:
+                    showQoLToast(String(localized: "Snoozed callback for 30 minutes"))
+                case .permissionDenied:
+                    showQoLToast(
+                        String(localized: "Snoozed locally · Enable notifications for callback reminders."),
+                        openSettings: true
+                    )
+                }
+            } catch {
+                showQoLToast(String(localized: "Snoozed callback for 30 minutes"))
+            }
+        }
+    }
+
+    func ackActiveCallMe(_ record: CallMeActiveRecord) {
+        let ack = record.payload.makeFollowUp(action: .ack)
+        do {
+            _ = try chat.sendCallMe(peer: peer, payload: ack)
+            refresh()
+            Task { await chat.synchronize() }
+            showQoLToast(String(localized: "Let \(chat.name(peer)) know you can’t call today"))
+        } catch {
+            showQoLToast(ChatSession.explanation(error))
+        }
+    }
+
+    func cancelActiveCallMe(_ record: CallMeActiveRecord) {
+        let cancel = record.payload.makeFollowUp(action: .cancel)
+        do {
+            _ = try chat.sendCallMe(peer: peer, payload: cancel)
+            refresh()
+            Task { await chat.synchronize() }
+            showQoLToast(String(localized: "Call back request cancelled"))
+        } catch {
+            showQoLToast(ChatSession.explanation(error))
+        }
+    }
+
+    func sendDirectTabSplitMarkSent(splitID: String, railKind: String?, groupID: String?) {
+        guard let selfID = chat.profile?.id, let vault = chat.vault else { return }
+        let groupUUID = groupID.flatMap(UUID.init)
+        let lastHlc = VipiCollabStore.loadTabSplit(
+            vault, primaryRef: .direct(peer), groupID: groupUUID, splitID: splitID
+        )?.hlc
+        let patch = TabSplitCollabCodec.makeDebtorMarkSentPatch(
+            splitID: splitID,
+            groupID: groupID,
+            debtorID: selfID,
+            railKind: railKind,
+            lastHlc: lastHlc,
+            nowMs: chat.now
+        )
+        do {
+            _ = try chat.send("Marked payment sent", peer: peer, silent: true, collabObj: patch)
+            if let groupUUID, let groupsSession = chat.groups, let group = groupsSession.snapshot(groupUUID),
+                groupsSession.isActive(groupUUID)
+            {
+                Task { _ = await groupsSession.send(group, text: "Marked payment sent", collabObj: patch) }
+            }
+            refresh()
+            Task { await chat.synchronize() }
+            showQoLToast(String(localized: "Marked as sent"))
+        } catch {
+            showQoLToast(ChatSession.explanation(error))
+        }
+    }
+
+    func sendDirectTabSplitConfirmPaid(splitID: String, debtorID: String, groupID: String?) {
+        guard let selfID = chat.profile?.id, let vault = chat.vault else { return }
+        let groupUUID = groupID.flatMap(UUID.init)
+        let lastHlc = VipiCollabStore.loadTabSplit(
+            vault, primaryRef: .direct(peer), groupID: groupUUID, splitID: splitID
+        )?.hlc
+        let patch = TabSplitCollabCodec.makeCreditorConfirmPaidPatch(
+            splitID: splitID,
+            groupID: groupID,
+            creditorID: selfID,
+            debtorID: debtorID,
+            lastHlc: lastHlc,
+            nowMs: chat.now
+        )
+        do {
+            _ = try chat.send("Confirmed payment received", peer: peer, silent: true, collabObj: patch)
+            if let groupUUID, let groupsSession = chat.groups, let group = groupsSession.snapshot(groupUUID),
+                groupsSession.isActive(groupUUID)
+            {
+                Task { _ = await groupsSession.send(group, text: "Confirmed payment received", collabObj: patch) }
+            }
+            refresh()
+            Task { await chat.synchronize() }
+            showQoLToast(String(localized: "Payment confirmed"))
+        } catch {
+            showQoLToast(ChatSession.explanation(error))
+        }
+    }
+
+    @ViewBuilder func directCollabAttachmentCards(_ item: ChatItem) -> some View {
+        if let paymentReq = item.paymentRequest, let selfID = chat.profile?.id {
+            PaymentRequestDMCard(
+                request: paymentReq,
+                outgoing: item.outgoing,
+                peer: peer,
+                peerName: chat.name(peer),
+                accountID: selfID,
+                vault: chat.vault,
+                identityChangeLocked: chat.isPaymentLockedForIdentityChange(peer: peer),
+                revision: chat.revision,
+                onVerifyIdentity: { showSecurityNumber = true },
+                onMarkSent: { railKind in
+                    sendDirectTabSplitMarkSent(
+                        splitID: paymentReq.splitID,
+                        railKind: railKind,
+                        groupID: paymentReq.groupID
+                    )
+                },
+                onConfirmPaid: {
+                    sendDirectTabSplitConfirmPaid(
+                        splitID: paymentReq.splitID,
+                        debtorID: peer.uuidString.lowercased(),
+                        groupID: paymentReq.groupID
+                    )
+                }
+            )
+        } else if let collab = item.collabObj, collab.kind == .tabSplit, let selfID = chat.profile?.id {
+            TabSplitSummaryCard(
+                vault: chat.vault,
+                ref: .direct(peer),
+                initialPayload: collab,
+                accountID: selfID,
+                outgoing: item.outgoing,
+                revision: chat.revision,
+                nameForID: authorName,
+                onCreditorConfirmPaid: { splitID, debtorID, groupID in
+                    sendDirectTabSplitConfirmPaid(splitID: splitID, debtorID: debtorID, groupID: groupID)
+                },
+                onDebtorMarkSent: { splitID, railKind, groupID in
+                    sendDirectTabSplitMarkSent(splitID: splitID, railKind: railKind, groupID: groupID)
+                }
+            )
+        } else if let callMe = item.callMe, callMe.action == .request {
+            let active = chat.activeCallMePing(for: peer)?.payload.id == callMe.id
+            CallMeTimelinePill(payload: callMe, outgoing: item.outgoing, isActive: active)
+        }
+    }
+}
