@@ -127,7 +127,7 @@
     targetLanguage: "es",
     mutationStrategy: "inplace-text", // "inplace-text" | "wrap-span"
     skipButtons: true,
-    skipNavChrome: false,
+    skipNavChrome: true,
     useBlockSlotsForInlineLinks: false,
     rootMargin: "120px 0px",
     batchMaxNodes: 20,
@@ -233,9 +233,29 @@
     }
   }
 
+  function detectDarkPage() {
+    try {
+      const target = document.body || document.documentElement;
+      if (!target || typeof globalScope.getComputedStyle !== "function") return false;
+      const bg = globalScope.getComputedStyle(target).backgroundColor || "";
+      const m = bg.match(/rgba?\(\s*(\d+)\s*,\s*(\d+)\s*,\s*(\d+)(?:\s*,\s*([\d.]+))?\s*\)/i);
+      if (!m) return false;
+      const alpha = m[4] === undefined ? 1 : parseFloat(m[4]);
+      if (alpha < 0.25) return false;
+      const r = parseInt(m[1], 10);
+      const g = parseInt(m[2], 10);
+      const b = parseInt(m[3], 10);
+      const luminance = (0.2126 * r + 0.7152 * g + 0.0722 * b) / 255;
+      return luminance < 0.35;
+    } catch (_err) {
+      return false;
+    }
+  }
+
   function buildStylesheetText() {
-    const fill = config.palette.practiceFill;
-    const ink = config.palette.practiceInk;
+    const dark = detectDarkPage();
+    const fill = dark ? "rgba(246, 219, 141, 0.24)" : config.palette.practiceFill;
+    const ink = dark ? "#FCEBB6" : config.palette.practiceInk;
     return [
       "::highlight(vipi-shallow-word) {",
       `  background-color: ${fill};`,
@@ -1179,6 +1199,125 @@
     scheduleBatchFlush();
   }
 
+  function originalTextOfSubtree(root) {
+    if (!root) return "";
+    const parts = [];
+    const walker = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, null);
+    let node;
+    while ((node = walker.nextNode())) {
+      const parent = node.parentElement;
+      if (parent && SKIP_TAGS.has(parent.tagName)) continue;
+      if (parent && parent.closest("nav, aside, footer, form, button, [aria-hidden='true']")) continue;
+      const id = idByNode.get(node);
+      const entry = id ? nodeById.get(id) : null;
+      const raw = entry ? entry.originalText : node.nodeValue || "";
+      if (raw) parts.push(raw);
+    }
+    return parts.join("").replace(/\s+/g, " ").trim();
+  }
+
+  function pickReaderRoot() {
+    const candidates = Array.from(
+      document.querySelectorAll("article, main, [role='main'], .post-content, .article-body, .entry-content, section")
+    );
+    let best = null;
+    let bestScore = 0;
+    for (const el of candidates) {
+      if (!isElementVisible(el)) continue;
+      if (el.closest("nav, header, footer, aside")) continue;
+      const ps = el.querySelectorAll("p");
+      let score = 0;
+      for (const p of ps) {
+        const len = (p.textContent || "").trim().length;
+        if (len >= 40) score += Math.min(len, 400);
+      }
+      if (el.tagName === "ARTICLE") score *= 1.35;
+      else if (el.tagName === "MAIN" || el.getAttribute("role") === "main") score *= 1.15;
+      if (score > bestScore) {
+        bestScore = score;
+        best = el;
+      }
+    }
+    return best || document.body;
+  }
+
+  function extractReaderArticle() {
+    const root = pickReaderRoot();
+    const titleEl =
+      document.querySelector("article h1, main h1, h1") ||
+      document.querySelector('meta[property="og:title"]');
+    const title = (
+      titleEl
+        ? titleEl.tagName === "META"
+          ? titleEl.getAttribute("content") || ""
+          : originalTextOfSubtree(titleEl)
+        : document.title || ""
+    )
+      .replace(/\s+/g, " ")
+      .trim();
+    const bylineEl = document.querySelector(
+      '[rel="author"], .byline, .author, [itemprop="author"], meta[name="author"]'
+    );
+    const byline = (
+      bylineEl
+        ? bylineEl.tagName === "META"
+          ? bylineEl.getAttribute("content") || ""
+          : originalTextOfSubtree(bylineEl)
+        : ""
+    )
+      .replace(/\s+/g, " ")
+      .trim()
+      .slice(0, 120);
+    const siteMeta = document.querySelector('meta[property="og:site_name"]');
+    const siteName = (
+      (siteMeta && siteMeta.getAttribute("content")) ||
+      (location && location.hostname ? location.hostname.replace(/^www\./i, "") : "")
+    ).trim();
+
+    const blocks = [];
+    const seen = new Set();
+    let totalChars = 0;
+    const MAX_BLOCKS = 120;
+    const MAX_CHARS = 40000;
+    if (root) {
+      const els = root.querySelectorAll("h1, h2, h3, h4, p, blockquote, li, figcaption");
+      for (const el of els) {
+        if (blocks.length >= MAX_BLOCKS || totalChars >= MAX_CHARS) break;
+        if (!isElementVisible(el)) continue;
+        if (el.closest("nav, header, footer, aside, form, [role='navigation'], [aria-hidden='true']")) {
+          continue;
+        }
+        // Avoid duplicating text inside nested <p> inside <li> or <blockquote>
+        if (el.tagName === "LI" && el.querySelector("p")) continue;
+        if (el.tagName === "BLOCKQUOTE" && el.querySelector("p")) continue;
+        const text = originalTextOfSubtree(el);
+        if (!text || text.length < 3) continue;
+        if (el.tagName === "H1" && title && text === title) continue;
+        if (seen.has(text)) continue;
+        seen.add(text);
+        const tag = el.tagName;
+        const kind =
+          tag === "H1" || tag === "H2" || tag === "H3" || tag === "H4"
+            ? "heading"
+            : tag === "BLOCKQUOTE"
+              ? "quote"
+              : tag === "LI"
+                ? "listItem"
+                : "paragraph";
+        blocks.push({ id: `r_${blocks.length + 1}`, kind, text });
+        totalChars += text.length;
+      }
+    }
+    return {
+      title,
+      byline,
+      siteName,
+      url: (location && location.href) || "",
+      isReaderable: blocks.length >= 2 && totalChars >= 120,
+      paragraphs: blocks,
+    };
+  }
+
   function getVisibleSpeechText() {
     const chunks = [];
     const seen = new Set();
@@ -1250,6 +1389,9 @@
       case "requestSpeechText":
         postToHost({ type: "speechText", requestId: msg.requestId, ...getVisibleSpeechText() });
         break;
+      case "extractReader":
+        postToHost({ type: "readerArticle", requestId: msg.requestId, ...extractReaderArticle() });
+        break;
       case "destroy":
         destroy();
         break;
@@ -1282,6 +1424,7 @@
     receive,
     handleTranslations,
     getVisibleSpeechText,
+    extractReaderArticle,
     getDiagnostics,
     bindAndroidPortHandshake,
     destroy,
