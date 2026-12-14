@@ -2,6 +2,7 @@ package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.backup.HistoryBackupStore
 import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupsStore
 import co.fallsoft.vipi.media.AttachmentKind
 import co.fallsoft.vipi.media.AttachmentManifest
@@ -224,7 +225,7 @@ internal class ConversationHistory(private val vault: MessageVault) {
         const val MAX_DRAFT_BYTES = 128 * 1024
 
         fun record(
-            vault: MessageVault,
+            vault: VaultStore,
             kind: String,
             id: UUID,
             peer: UUID,

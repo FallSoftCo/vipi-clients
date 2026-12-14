@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupDelivery
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.uuid
@@ -28,7 +29,7 @@ internal object ConversationStreaks {
     private class UnreadableBucket(val kind: String, val id: String, cause: Exception) :
         Exception(cause)
 
-    private fun bucket(vault: MessageVault, kind: String, id: String): JSONObject? =
+    private fun bucket(vault: VaultStore, kind: String, id: String): JSONObject? =
         try {
             vault.get(kind, id)?.let { JSONObject(it.toString(Charsets.UTF_8)) }
         } catch (cause: GeneralSecurityException) {
@@ -39,7 +40,7 @@ internal object ConversationStreaks {
             throw UnreadableBucket(kind, id, cause)
         }
 
-    private fun repair(vault: MessageVault, bad: UnreadableBucket) {
+    private fun repair(vault: VaultStore, bad: UnreadableBucket) {
         // The original journal is authoritative. Only an unreadable derived bucket
         // is removed, and migration restarts from its durable sources on next read.
         vault.remove(bad.kind, bad.id)
@@ -47,7 +48,7 @@ internal object ConversationStreaks {
     }
 
     private fun record(
-        vault: MessageVault,
+        vault: VaultStore,
         group: Boolean,
         conversation: UUID,
         author: UUID,
@@ -71,26 +72,26 @@ internal object ConversationStreaks {
         vault.put(kind, id, days.toString().toByteArray())
     }
 
-    fun direct(vault: MessageVault, peer: UUID, outgoing: Boolean, time: Long) {
+    fun direct(vault: VaultStore, peer: UUID, outgoing: Boolean, time: Long) {
         if (peer != vault.account)
             record(vault, false, peer, if (outgoing) vault.account else peer, time)
     }
 
-    fun outgoing(vault: MessageVault, chat: StoredChat) {
-        if (chat.features.reaction != null) return
+    fun outgoing(vault: VaultStore, chat: StoredChat) {
+        if (chat.features.isNonTimelineEvent) return
         val envelope = chat.envelope
         if (envelope.sender == vault.account && chat.state in setOf("delivered", "read"))
             direct(vault, envelope.recipient, true, envelope.createdAt)
     }
 
-    fun imported(vault: MessageVault, row: JSONObject) {
+    fun imported(vault: VaultStore, row: JSONObject) {
         // Legacy portable outbound records omit delivery state and include failed sends.
         if (row.getString("direction") == "incoming")
             direct(vault, row.uuid("peer_id"), false, row.getLong("sent_at_ms"))
     }
 
-    fun group(vault: MessageVault, row: GroupMessage) {
-        if (row.features.reaction != null) return
+    fun group(vault: VaultStore, row: GroupMessage) {
+        if (row.features.isNonTimelineEvent) return
         val eligible =
             if (row.sender == vault.account) row.delivery == GroupDelivery.ACCEPTED
             else row.delivery == GroupDelivery.RECEIVED

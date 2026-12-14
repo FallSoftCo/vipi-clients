@@ -224,9 +224,12 @@ extension FriendConversationView {
                                             }
                                         }
                                     }
+                                    let allowStructuredCards =
+                                        !isMessageRequest && chat.isTrustedLive(peer) && !blocked
                                     let hasStructuredCard =
-                                        item.paymentRequest != nil || item.collabObj != nil
-                                        || (item.callMe != nil && item.callMe?.action == .request)
+                                        allowStructuredCards
+                                        && (item.paymentRequest != nil || item.collabObj != nil
+                                            || (item.callMe != nil && item.callMe?.action == .request))
                                     if hasStructuredCard {
                                         directCollabAttachmentCards(item)
                                             .padding(.horizontal, 6).padding(.top, 6)

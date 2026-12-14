@@ -91,8 +91,8 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
             targetId: String,
             messageId: String,
         ): String =
-            REMINDER_TAG_PREFIX +
-                UUID.nameUUIDFromBytes("$conversationType/$targetId/$messageId".toByteArray())
+            "$REMINDER_TAG_PREFIX$conversationType:$targetId:" +
+                UUID.nameUUIDFromBytes(messageId.toByteArray())
 
         internal fun buildIntent(
             context: Context,
@@ -202,6 +202,18 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
             } catch (_: RuntimeException) {
                 // Uninitialized WorkManager in unit tests.
             }
+            val (convType, targetId) =
+                when (ref) {
+                    is ConversationRef.Direct -> TYPE_DIRECT to ref.peer.toString()
+                    is ConversationRef.Group -> TYPE_GROUP to ref.groupID.toString()
+                }
+            runCatching {
+                NotificationManagerCompat.from(context)
+                    .cancel(
+                        notificationTag(convType, targetId, messageId.toString()),
+                        REMINDER_ALERT_ID,
+                    )
+            }
         }
 
         internal fun cancelConversation(context: Context, ref: ConversationRef) {
@@ -210,6 +222,19 @@ class MessageReminderWorker(context: Context, parameters: WorkerParameters) :
                 WorkManager.getInstance(context.applicationContext).cancelAllWorkByTag(tag)
             } catch (_: RuntimeException) {
                 // Uninitialized WorkManager in unit tests.
+            }
+            val (convType, targetId) =
+                when (ref) {
+                    is ConversationRef.Direct -> TYPE_DIRECT to ref.peer.toString()
+                    is ConversationRef.Group -> TYPE_GROUP to ref.groupID.toString()
+                }
+            val convPrefix = "$REMINDER_TAG_PREFIX$convType:$targetId:"
+            runCatching {
+                val nm = context.getSystemService(NotificationManager::class.java) ?: return
+                val compat = NotificationManagerCompat.from(context)
+                nm.activeNotifications
+                    .filter { it.id == REMINDER_ALERT_ID && it.tag?.startsWith(convPrefix) == true }
+                    .forEach { compat.cancel(it.tag, it.id) }
             }
         }
 

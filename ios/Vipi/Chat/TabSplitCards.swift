@@ -19,10 +19,9 @@ struct TabSplitSummaryCard: View {
 
     private var liveObject: VipiCollabObject? {
         _ = revision
-        if let vault, let stored = VipiCollabStore.load(vault, ref: ref, objectID: initialPayload.id) {
-            return stored
-        }
-        return VipiCollabReducer.merge(local: nil, incoming: initialPayload)
+        guard let vault else { return nil }
+        guard VipiCollabStore.canReadScope(vault, ref: ref) else { return nil }
+        return VipiCollabStore.load(vault, ref: ref, objectID: initialPayload.id)
     }
 
     private var model: TabSplitViewModel? {

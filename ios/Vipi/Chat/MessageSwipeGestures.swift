@@ -5,7 +5,7 @@ struct MessagePan: UIGestureRecognizerRepresentable {
     let outgoing: Bool
     let rtl: Bool
     let changed: (CGFloat, CGFloat) -> Void
-    let finish: (Bool) -> Void
+    let finish: (Bool, Bool) -> Void
     func makeCoordinator(converter: CoordinateSpaceConverter) -> Delegate { Delegate(outgoing: outgoing, rtl: rtl) }
     final class Pan: UIPanGestureRecognizer {
         var startedAt: TimeInterval = 0
@@ -53,8 +53,9 @@ struct MessagePan: UIGestureRecognizerRepresentable {
             if pan.isInBackEdge(rtl: rtl) { return false }
             let velocity = pan.velocity(in: view)
             let logicalVx = rtl ? -velocity.x : velocity.x
-            let validDirection = outgoing ? (logicalVx < 0) : (logicalVx > 0)
-            guard validDirection else { return false }
+            // Unidirectional swipe-right-to-reply for both incoming and outgoing bubbles,
+            // freeing swipe-left completely for Chat <-> Plans <-> Media paging.
+            guard logicalVx > 0 else { return false }
             return abs(velocity.x) > 1.4 * abs(velocity.y)
         }
         func gestureRecognizer(
@@ -105,10 +106,11 @@ struct MessagePan: UIGestureRecognizerRepresentable {
                     logicalDy: Double(p.y),
                     outgoing: outgoing,
                     currentlyArmed: false
-                )
+                ),
+                false
             )
         case .cancelled, .failed:
-            finish(false)
+            finish(false, true)
         default: break
         }
     }
@@ -125,7 +127,7 @@ struct MessageSwipeActions: ViewModifier {
     func body(content: Content) -> some View {
         let rtl = direction == .rightToLeft
         let visualOffset = rtl ? -offset : offset
-        ZStack(alignment: outgoing ? .trailing : .leading) {
+        ZStack(alignment: .leading) {
             if abs(offset) > 4 {
                 Image(systemName: "arrowshape.turn.up.left.fill")
                     .font(.subheadline.weight(.semibold))
@@ -165,8 +167,8 @@ struct MessageSwipeActions: ViewModifier {
                         VipiHaptics.swipeThresholdArm()
                     }
                 },
-                finish: { shouldReply in
-                    let trigger = shouldReply || armed
+                finish: { shouldReply, wasCancelled in
+                    let trigger = !wasCancelled && (shouldReply || armed)
                     withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
                         offset = 0
                         progress = 0

@@ -109,6 +109,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     private var ready = false
     // AVAudioSession is shared by every conversation and the tutorial.
     private static weak var sessionOwner: SpeechPlayback?
+    static func stopActiveSession() { sessionOwner?.stop() }
     @ObservationIgnored var onUnavailable: (() -> Void)?
     @ObservationIgnored var onInterruption: (() -> Void)?
     private(set) var state: SpeechState = .preparing {

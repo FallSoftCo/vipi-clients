@@ -231,6 +231,8 @@ object ImmersionBrowserUrlPolicy {
             ".arpa",
         )
 
+    private val numericLabelRegex = Regex("""^(?:0[xX][0-9a-fA-F]+|[0-9]+)$""")
+    private val canonicalDecimalOctetRegex = Regex("""^(?:0|[1-9][0-9]{0,2})$""")
     private val ipv4Regex = Regex("""^(\d{1,3})\.(\d{1,3})\.(\d{1,3})\.(\d{1,3})$""")
 
     fun isAllowedHttpsUrl(rawUrl: String): Boolean = isAllowedUrl(rawUrl, allowHttp = false)
@@ -260,6 +262,18 @@ object ImmersionBrowserUrlPolicy {
             return false
         }
         if (blockedHostSuffixes.any { host.endsWith(it) } || host == "localhost") return false
+        val labels = host.split('.')
+        if (labels.any { it.isEmpty() }) return false
+        val numericHostOrTld =
+            labels.all { numericLabelRegex.matches(it) } || numericLabelRegex.matches(labels.last())
+        if (numericHostOrTld) {
+            // Reject non-canonical IPv4 literals (short forms like 127.1 / 192.168.1, octal
+            // 0177.0.0.1, hex 0x7f.0.0.1, integer 2130706433) and require canonical 4-octet
+            // decimal.
+            if (labels.size != 4 || labels.any { !canonicalDecimalOctetRegex.matches(it) }) {
+                return false
+            }
+        }
         val ipMatch = ipv4Regex.matchEntire(host)
         if (ipMatch != null) {
             val octets = ipMatch.groupValues.drop(1).mapNotNull { it.toIntOrNull() }

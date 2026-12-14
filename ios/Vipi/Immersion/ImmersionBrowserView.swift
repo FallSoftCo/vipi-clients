@@ -525,7 +525,8 @@ private struct ImmersionWKWebView: UIViewRepresentable {
             _ userContentController: WKUserContentController,
             didReceive message: WKScriptMessage
         ) {
-            guard message.name == "vipiImmersion",
+            guard message.frameInfo.isMainFrame,
+                message.name == "vipiImmersion",
                 let raw = message.body as? String,
                 let decoded = ImmersionBrowserBridgeCodec.decodeInbound(raw)
             else { return }
@@ -543,7 +544,10 @@ private struct ImmersionWKWebView: UIViewRepresentable {
             if ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(url.absoluteString) {
                 return .allow
             }
-            if ["mailto", "tel"].contains(url.scheme?.lowercased() ?? "") {
+            if navigationAction.navigationType == .linkActivated,
+                navigationAction.targetFrame?.isMainFrame ?? true,
+                ["mailto", "tel"].contains(url.scheme?.lowercased() ?? "")
+            {
                 openExternal(url)
             }
             return .cancel
@@ -585,7 +589,10 @@ private struct ImmersionWKWebView: UIViewRepresentable {
             for navigationAction: WKNavigationAction,
             windowFeatures: WKWindowFeatures
         ) -> WKWebView? {
-            if navigationAction.targetFrame == nil, let url = navigationAction.request.url,
+            if navigationAction.targetFrame == nil,
+                navigationAction.navigationType == .linkActivated,
+                navigationAction.sourceFrame.isMainFrame,
+                let url = navigationAction.request.url,
                 ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(url.absoluteString)
             {
                 webView.load(URLRequest(url: url))

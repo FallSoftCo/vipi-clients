@@ -155,10 +155,11 @@ data class CallSignalPayload(
         const val FIELD_NAME = "call_signal"
         const val VERSION = 1
         const val MAX_OFFER_AGE_MS = 45_000L
-        const val MAX_FUTURE_SKEW_MS = 300_000L
+        const val MAX_FUTURE_SKEW_MS = 60_000L
         const val MAX_SDP_BYTES = 24_576
         const val MAX_CLIP_BASE64_BYTES = 48_000
-        const val MAX_CLIP_DURATION_MS = 60_000
+        const val MIN_CLIP_DURATION_MS = 100
+        const val MAX_CLIP_DURATION_MS = 30_000
         private val ALLOWED_CLIP_MIMES =
             setOf("audio/mp4", "audio/aac", "audio/ogg", "audio/opus", "audio/webm")
 
@@ -256,7 +257,9 @@ data class CallSignalPayload(
                     CollabJsonValue.Null -> null
                     else ->
                         v.asLongOrNull()
-                            ?.takeIf { it in 1L..MAX_CLIP_DURATION_MS.toLong() }
+                            ?.takeIf {
+                                it in MIN_CLIP_DURATION_MS.toLong()..MAX_CLIP_DURATION_MS.toLong()
+                            }
                             ?.toInt() ?: return null
                 }
             val clipMime =
@@ -407,12 +410,24 @@ object SdpAudioPolicy {
         // Rebuild the audio media section cleanly with enforced ptime, Opus FEC, and optional RED.
         val section = rawLines.subList(audioStart + 1, audioEnd).toMutableList()
 
-        // 1. Enforce a=ptime:20
+        // 1. Enforce a=ptime:20 while preserving RFC 4566 §5 media header order (i=/c=/b=/k= before
+        // any a= attribute lines).
+        val lastHeaderIdx = section.indexOfLast {
+            it.startsWith("i=") || it.startsWith("c=") || it.startsWith("b=") || it.startsWith("k=")
+        }
         val ptimeIndex = section.indexOfFirst { it.startsWith("a=ptime:") }
-        if (ptimeIndex >= 0) {
+        if (ptimeIndex >= 0 && ptimeIndex > lastHeaderIdx) {
             section[ptimeIndex] = "a=ptime:$DEFAULT_PTIME_MS"
         } else {
-            section.add(0, "a=ptime:$DEFAULT_PTIME_MS")
+            if (ptimeIndex >= 0) section.removeAt(ptimeIndex)
+            val insertAfter =
+                section.indexOfLast {
+                    it.startsWith("i=") ||
+                        it.startsWith("c=") ||
+                        it.startsWith("b=") ||
+                        it.startsWith("k=")
+                } + 1
+            section.add(insertAfter, "a=ptime:$DEFAULT_PTIME_MS")
         }
 
         // 2. Enforce Opus fmtp (useinbandfec=1; minptime=10; maxaveragebitrate=...)

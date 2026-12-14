@@ -146,7 +146,7 @@ internal object PeerTimezoneStore {
     ) {
         if (peer == vault.account) return
         if (vault.get("blocked", peer.toString()) != null) return
-        if (vault.get("peer-recovery-needed", peer.toString()) != null) return
+        if (PeerPaymentProfileStore.hasUnverifiedIdentityChangeInTransaction(vault, peer)) return
         if (!MessageRequests.isTrustedInTransaction(vault, peer)) return
         val device = peerDevice?.takeIf { it.isNotBlank() } ?: return
         val current = effectiveLocalHintInTransaction(vault, currentZoneId, now) ?: return
@@ -228,7 +228,8 @@ internal object PeerTimezoneStore {
     ) {
         if (peer == vault.account) return
         if (vault.get("blocked", peer.toString()) != null) return
-        if (vault.get("peer-recovery-needed", peer.toString()) != null) return
+        if (PeerPaymentProfileStore.hasUnverifiedIdentityChangeInTransaction(vault, peer)) return
+        if (!MessageRequests.isTrustedInTransaction(vault, peer)) return
         val incoming = parseJson(raw) ?: return
         val key = peerKey(peer)
         val existing = readPeerRecordInTransaction(vault, peer)
@@ -245,7 +246,8 @@ internal object PeerTimezoneStore {
     fun peerTimezoneInTransaction(vault: VaultStore, peer: UUID): PeerTimezoneHint? {
         if (peer == vault.account) return null
         if (vault.get("blocked", peer.toString()) != null) return null
-        if (vault.get("peer-recovery-needed", peer.toString()) != null) return null
+        if (PeerPaymentProfileStore.hasUnverifiedIdentityChangeInTransaction(vault, peer))
+            return null
         if (!MessageRequests.isTrustedInTransaction(vault, peer)) return null
         return readPeerRecordInTransaction(vault, peer)?.hint?.takeIf { !it.isCleared }
     }

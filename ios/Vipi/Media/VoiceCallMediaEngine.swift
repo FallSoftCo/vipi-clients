@@ -28,13 +28,39 @@ enum VoiceEngineConnectionState: Equatable, Sendable {
     case closed
 }
 
-/// Per-500ms inbound audio telemetry snapshot computed from `RTCPeerConnection.statistics()`.
+/// Per-500ms inbound audio and local media-source telemetry snapshot from `RTCPeerConnection.statistics()`.
 struct VoiceEngineStatsSnapshot: Equatable, Sendable {
     let rxAudioPkts500ms: UInt16
     let rxLossPermille: UInt16
     let concealedMs500ms: UInt16
     let rttMs: UInt16
     let receivedMediaNow: Bool
+    let localAudioLevel: Double?
+    let localAudioEnergyDelta: Double?
+    let localAudioSamplesDurationDelta: Double?
+    let hasLocalAudioSourceStats: Bool
+
+    init(
+        rxAudioPkts500ms: UInt16,
+        rxLossPermille: UInt16,
+        concealedMs500ms: UInt16,
+        rttMs: UInt16,
+        receivedMediaNow: Bool,
+        localAudioLevel: Double? = nil,
+        localAudioEnergyDelta: Double? = nil,
+        localAudioSamplesDurationDelta: Double? = nil,
+        hasLocalAudioSourceStats: Bool = false
+    ) {
+        self.rxAudioPkts500ms = rxAudioPkts500ms
+        self.rxLossPermille = rxLossPermille
+        self.concealedMs500ms = concealedMs500ms
+        self.rttMs = rttMs
+        self.receivedMediaNow = receivedMediaNow
+        self.localAudioLevel = localAudioLevel
+        self.localAudioEnergyDelta = localAudioEnergyDelta
+        self.localAudioSamplesDurationDelta = localAudioSamplesDurationDelta
+        self.hasLocalAudioSourceStats = hasLocalAudioSourceStats
+    }
 }
 
 /// Abstraction over real `WebRtcVoiceEngine` enabling deterministic Swift 6 unit testing.

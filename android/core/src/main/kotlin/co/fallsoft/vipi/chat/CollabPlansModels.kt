@@ -154,7 +154,8 @@ data class DecisionPinState(
 object CollabPlansFormatting {
     const val MAX_TEXT_LEN = 240
     const val MAX_NOTES_LEN = 500
-    private val TIME_PATTERN = Regex("""^(\d{1,2}):(\d{2})$""")
+    const val MAX_TIME_LABEL_LEN = 24
+    internal val TIME_PATTERN = Regex("""^(\d{1,2}):(\d{2})$""")
 
     fun sanitizeText(raw: String?, maxLen: Int = MAX_TEXT_LEN): String =
         raw.orEmpty().filterNot { it.isISOControl() }.trim().take(maxLen)
@@ -166,11 +167,17 @@ object CollabPlansFormatting {
     }
 
     fun normalizeStopTime(raw: String?): String? {
-        val m = TIME_PATTERN.matchEntire(raw?.trim().orEmpty()) ?: return null
-        val hour = m.groupValues[1].toIntOrNull() ?: return null
-        val minute = m.groupValues[2].toIntOrNull() ?: return null
-        if (hour !in 0..23 || minute !in 0..59) return null
-        return String.format(Locale.ROOT, "%02d:%02d", hour, minute)
+        val trimmed = raw?.trim().orEmpty()
+        if (trimmed.isEmpty()) return null
+        val m = TIME_PATTERN.matchEntire(trimmed)
+        if (m != null) {
+            val hour = m.groupValues[1].toIntOrNull()
+            val minute = m.groupValues[2].toIntOrNull()
+            if (hour != null && minute != null && hour in 0..23 && minute in 0..59) {
+                return String.format(Locale.ROOT, "%02d:%02d", hour, minute)
+            }
+        }
+        return sanitizeText(trimmed, MAX_TIME_LABEL_LEN).ifEmpty { null }
     }
 
     fun validateTimeZone(raw: String?): String? {
@@ -369,7 +376,13 @@ internal object CollabPlansParser {
                 .sortedWith(
                     compareBy<TripStop>(
                         { it.day },
-                        { it.time == null },
+                        {
+                            when {
+                                it.time == null -> 2
+                                CollabPlansFormatting.TIME_PATTERN.matches(it.time) -> 0
+                                else -> 1
+                            }
+                        },
                         { it.time.orEmpty() },
                         { it.rank },
                         { it.id },

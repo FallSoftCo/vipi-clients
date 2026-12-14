@@ -270,7 +270,7 @@ struct ChatGesturesGuideSheet: View {
         .init(
             id: "swipe", symbol: "arrowshape.turn.up.left.fill",
             title: String(localized: "Swipe inward"),
-            detail: String(localized: "Swipe right on incoming messages or left on your own to reply.")),
+            detail: String(localized: "Swipe right on any message to reply. Swipe left in chat for Plans and Media.")),
         .init(
             id: "react", symbol: "face.smiling.fill",
             title: String(localized: "Hold top-outer corner"),

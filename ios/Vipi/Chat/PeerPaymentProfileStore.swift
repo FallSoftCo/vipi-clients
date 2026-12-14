@@ -163,12 +163,13 @@ enum PeerPaymentProfileStore {
         }
 
         let desiredProfile: PeerPaymentProfile?
-        if own.scope == .trustedContacts, !own.rails.isEmpty {
+        let passiveRails = own.rails.filter { !$0.kind.isCopyOnly }
+        if own.scope == .trustedContacts, !passiveRails.isEmpty {
             let rev = max(1, own.revision)
             desiredProfile = PeerPaymentProfile(
                 revision: rev,
                 defaultCurrency: own.defaultCurrency,
-                rails: own.rails
+                rails: passiveRails
             ).validated()
         } else if let priorReceipt, priorReceipt.wasNonEmpty {
             let rev = max(priorReceipt.revision + 1, max(own.revision, now))

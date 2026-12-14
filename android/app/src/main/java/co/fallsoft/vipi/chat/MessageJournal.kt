@@ -229,9 +229,9 @@ internal class MessageJournal(private val vault: MessageVault) {
         vault.put("draft", id.toString(), draft.encode())
         if (consumeCompose && (features.reply != null || features.preview != null))
             vault.remove("action-compose", ConversationRef.Direct(recipient).storageKey)
+        Wave6BChatHooks.onDirectSaveDraftInTransaction(vault, recipient, features, now)
         if (!features.isNonTimelineEvent) {
             MessageRequests.markAcceptedInTransaction(vault, recipient)
-            Wave6BChatHooks.onDirectSaveDraftInTransaction(vault, recipient, features, now)
             ConversationHistory.record(vault, "draft", id, recipient, createdAt)
             ChatMediaDrawerStore.indexDirectMessageInTransaction(
                 vault = vault,

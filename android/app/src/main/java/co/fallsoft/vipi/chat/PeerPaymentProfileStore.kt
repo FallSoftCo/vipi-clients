@@ -278,10 +278,12 @@ internal object PeerPaymentProfileStore {
         peer: UUID,
         raw: Any?,
         nowMs: Long = System.currentTimeMillis(),
+        requireDirectTrust: Boolean = true,
     ) {
         if (peer == vault.account) return
         if (vault.get("blocked", peer.toString()) != null) return
         if (hasUnverifiedIdentityChangeInTransaction(vault, peer)) return
+        if (requireDirectTrust && !MessageRequests.isTrustedInTransaction(vault, peer)) return
         val incoming = parseJson(raw) ?: return
         val key = peerKey(peer)
         val existing = readPeerRecordInTransaction(vault, peer)
@@ -357,6 +359,24 @@ internal object PeerPaymentProfileStore {
         }
     }
 
+    fun wipeGroupInTransaction(vault: VaultStore, groupId: UUID) {
+        val groupRef = ConversationRef.Group(groupId).storageKey
+        val deliveredPrefix = "delivered:$groupRef:"
+        for (id in vault.ids(KIND_SENT)) {
+            if (id.startsWith(deliveredPrefix)) {
+                vault.remove(KIND_SENT, id)
+            } else if (id.startsWith("outgoing:")) {
+                val obj =
+                    vault.get(KIND_SENT, id)?.let {
+                        runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
+                    }
+                if (obj?.optString("ref") == groupRef) {
+                    vault.remove(KIND_SENT, id)
+                }
+            }
+        }
+    }
+
     fun wipePeerEverywhereInTransaction(vault: VaultStore, peer: UUID) {
         val peerStr = peer.toString()
         val directRef = ConversationRef.Direct(peer).storageKey
@@ -400,7 +420,7 @@ internal object PeerPaymentProfileStore {
                         ?: continue
                 val rCurrency =
                     PaymentHandleValidator.validateCurrency(r.optString("currency")) ?: currency
-                val priority = r.optInt("priority", rails.size + 1).coerceIn(1, 99)
+                val priority = r.optInt("priority", rails.size + 1).coerceIn(1, 100)
                 rails.add(PaymentRail(kind, handle, rCurrency, priority))
             }
         }

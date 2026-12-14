@@ -45,6 +45,8 @@ struct FriendConversationView: View {
     @State var showLanguageBridge = false
     @State var showMediaDrawer = false
     @State var showSearch = false
+    @State var footerMode: ConversationFooterMode = .chat
+    @State var keyboardObserver = KeyboardVisibilityObserver()
     @State var collab = CollabPlansSheetRouter()
     @State var jumpBack = JumpBackStack()
     @State var unreadDigest: UnreadDigest?
@@ -248,21 +250,8 @@ struct FriendConversationView: View {
     }
     private var presentedConversation: some View {
         VStack(spacing: 0) {
-            topStatusBanner
-            ZStack(alignment: .top) {
-                timeline
-                floatingGestureBanner
-            }
-        }
-        .overlay {
-            ConversationFloatingNavigationOverlay(
-                showJumpToLatest: !followingLatest && !messages.isEmpty,
-                unreadCount: unseenIncoming.count,
-                jumpBackAnchor: jumpBack.current,
-                onJumpToLatest: jumpToLatestFromOverlay,
-                onJumpBack: returnFromJumpBack,
-                onDismissJumpBack: { jumpBack.dismiss() }
-            )
+            if footerMode == .chat { topStatusBanner }
+            directMainContent
         }
         .background {
             ConversationWaterScene(mode: state.immersionMode, motionEnabled: state.animateConversationBackground)
@@ -441,7 +430,10 @@ struct FriendConversationView: View {
                 .background(VipiDesign.canvas)
             }.presentationDetents([.medium, .large])
         }
-        .safeAreaInset(edge: .bottom) { composer }
+        .safeAreaInset(edge: .bottom) { directBottomInset }
+        .onChange(of: canOpenMediaDrawer) { _, allowed in
+            if !allowed { footerMode = .chat }
+        }
     }
     var body: some View {
         presentedConversation

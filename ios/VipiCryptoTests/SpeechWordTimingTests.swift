@@ -189,9 +189,11 @@ import VipiCore
         XCTAssertNil(player.activeWord)
     }
     func testCompleteNativeWordMapsToCompleteReaderPieces() throws {
+        // Unvocalized Arabic is intentionally shielded from synthetic phonetic romanization.
+        XCTAssertNil(FullSentenceReadings.resolve("الماء والخبز", language: "ar"))
         for (language, text, word) in [
             ("zh", "水和面包", "面包"), ("ja", "明日はコーヒーを飲みましょう。", "コーヒー"), ("ko", "내일 커피를 마셔요.", "커피"),
-            ("ar", "الماء والخبز", "والخبز")
+            ("ar", "المَاءُ وَالخُبْزُ", "وَالخُبْزُ")
         ] {
             let reading = try XCTUnwrap(FullSentenceReadings.resolve(text, language: language)?.text)
             let native = (text as NSString).range(of: word)

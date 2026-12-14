@@ -29,6 +29,7 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.MessageTranslationPhase
+import co.fallsoft.vipi.media.CallSignalPayload
 import java.util.UUID
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
@@ -44,6 +45,7 @@ internal object PushDelivery {
     const val CHANNEL = "vipi_messages_alerts"
     const val LEGACY_CHANNEL = "vipi_messages"
     const val ACTION = "co.fallsoft.vipi.OPEN_INBOX"
+    const val ACTION_OPEN_CALL = "co.fallsoft.vipi.OPEN_CALL"
     private const val INBOX_WORK = "vipi-inbox"
     private const val REGISTER_WORK = "vipi-push-registration"
     private const val GROUP = "vipi-delivery"
@@ -90,7 +92,9 @@ internal object PushDelivery {
                 ?.importance != NotificationManager.IMPORTANCE_NONE
 
     private const val ALERT_ID = 1
+    private const val INCOMING_CALL_ALERT_ID = 4
     private const val TAG_PREFIX = "vipi-message-"
+    private const val INCOMING_CALL_TAG = "vipi-incoming-call"
 
     internal data class Alert(
         val tag: String?,
@@ -109,6 +113,52 @@ internal object PushDelivery {
     fun clearPosted(context: Context) {
         val manager = NotificationManagerCompat.from(context)
         posted(context).forEach { manager.cancel(it.tag, it.id) }
+        clearIncomingCall(context)
+    }
+
+    fun clearIncomingCall(context: Context) {
+        NotificationManagerCompat.from(context).cancel(INCOMING_CALL_TAG, INCOMING_CALL_ALERT_ID)
+    }
+
+    fun notifyIncomingCall(context: Context, account: String, callId: String) {
+        if (!allowed(context)) return
+        val foreground = runCatching {
+            ProcessLifecycleOwner.get().lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)
+        }
+            .getOrDefault(false)
+        if (foreground) return
+        val intent =
+            Intent(context, MainActivity::class.java)
+                .setAction(ACTION_OPEN_CALL)
+                .setIdentifier("$INCOMING_CALL_TAG-$callId")
+                .putExtra("notification_account", account)
+                .putExtra("notification_call_id", callId)
+                .addFlags(Intent.FLAG_ACTIVITY_SINGLE_TOP or Intent.FLAG_ACTIVITY_CLEAR_TOP)
+        val pending =
+            PendingIntent.getActivity(
+                context,
+                INCOMING_CALL_ALERT_ID,
+                intent,
+                PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
+            )
+        val notification =
+            NotificationCompat.Builder(context, CHANNEL)
+                .setSmallIcon(R.drawable.vipi_notification)
+                .setContentTitle(context.getString(R.string.notification_incoming_call_title))
+                .setContentText(context.getString(R.string.notification_incoming_call_body))
+                .setContentIntent(pending)
+                .setAutoCancel(true)
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setVisibility(NotificationCompat.VISIBILITY_PRIVATE)
+                .setCategory(NotificationCompat.CATEGORY_CALL)
+                .setTimeoutAfter(CallSignalPayload.MAX_OFFER_AGE_MS)
+                .build()
+        try {
+            NotificationManagerCompat.from(context)
+                .notify(INCOMING_CALL_TAG, INCOMING_CALL_ALERT_ID, notification)
+        } catch (_: SecurityException) {
+            /* permission changed */
+        }
     }
 
     fun clearPeer(context: Context, account: String, peer: UUID) {

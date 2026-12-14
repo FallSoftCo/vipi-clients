@@ -127,7 +127,8 @@ final class GroupsCrypto {
                     }),
                     saved.sender == message.sender, saved.membershipRevision == message.membershipRevision,
                     saved.text == message.text, saved.features == message.features,
-                    saved.collabObj == message.collabObj, saved.createdAt == message.createdAt
+                    saved.collabObj == message.collabObj, (saved.silent == true) == (message.silent == true),
+                    saved.createdAt == message.createdAt
                 else { throw MessageJournal.Failure.conflict }
                 return fanout
             }
@@ -228,6 +229,7 @@ final class GroupsCrypto {
                 "envelopes": envelopes
             ]
             if message.features?.reaction != nil { body["required_chat_features_version"] = 1 }
+            if message.silent == true || message.collabObj?.op == .patch { body["silent"] = true }
             let bytes = try JSONSerialization.data(withJSONObject: body, options: [.sortedKeys])
             guard bytes.count <= 1_400_000 else { throw GroupsFailure.invalidMessage }
             let result = GroupFanout(groupID: roster.id, messageID: message.id, epoch: roster.epoch, body: bytes)

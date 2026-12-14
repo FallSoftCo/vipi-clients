@@ -140,11 +140,11 @@ targets:
             CFBundleURLName: co.fallsoft.vipi.auth
         VipiNotificationKeyGroup: $(AppIdentifierPrefix)co.fallsoft.vipi.notification-access
         NSCameraUsageDescription: Take a photo or video to share with a friend.
-        NSMicrophoneUsageDescription: Record audio for a voice message or video.
+        NSMicrophoneUsageDescription: Record audio for a voice message, video, or voice call.
         NSContactsUsageDescription: Choose a phone contact to invite. Names, numbers and email addresses stay on this device.
         WorkOSClientID: $(WORKOS_CLIENT_ID)
         VipiPushEnvironment: $(VIPI_PUSH_ENVIRONMENT)
-        UIBackgroundModes: [audio, voip, remote-notification, fetch]
+        UIBackgroundModes: [audio, remote-notification, fetch]
         BGTaskSchedulerPermittedIdentifiers: [co.fallsoft.vipi.session-refresh]
     settings:
       base:
@@ -228,6 +228,7 @@ targets:
       - path: Vipi/Immersion/SpacedExposureStore.swift
       - path: Vipi/Immersion/ConversationLanguages.swift
       - path: Vipi/Chat/MessageVault.swift
+      - path: Vipi/Chat/MessageJournalModels.swift
       - path: Vipi/Chat/MessageJournal.swift
       - path: Vipi/Chat/ChatFeatures.swift
       - path: Vipi/Chat/MessageReactions.swift

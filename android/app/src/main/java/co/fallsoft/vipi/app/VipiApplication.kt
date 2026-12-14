@@ -18,6 +18,7 @@ import co.fallsoft.vipi.auth.SessionKeepAliveWorker
 import co.fallsoft.vipi.immersion.BergamotEnginePool
 import co.fallsoft.vipi.immersion.BergamotRuntimeContext
 import co.fallsoft.vipi.immersion.LocalPhotoVision
+import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.InboxWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
@@ -48,6 +49,8 @@ class VipiApplication : Application(), Configuration.Provider {
                                     SessionKeepAliveWorker(appContext, workerParameters)
                                 MessageReminderWorker::class.java.name ->
                                     MessageReminderWorker(appContext, workerParameters)
+                                CallMeReminderWorker::class.java.name ->
+                                    CallMeReminderWorker(appContext, workerParameters)
                                 else -> null
                             }
                     }

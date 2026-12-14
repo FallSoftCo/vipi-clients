@@ -280,12 +280,12 @@ internal fun createImmersionWebView(
                         callbacks.onNavigateHttps(next)
                         return false
                     }
-                    if (ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(next)) {
-                        callbacks.onOpenExternalHttp(next)
-                        return true
-                    }
-                    if (next.startsWith("mailto:") || next.startsWith("tel:")) {
-                        callbacks.onOpenSchemeUri(next)
+                    if (request.hasGesture()) {
+                        if (ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(next)) {
+                            callbacks.onOpenExternalHttp(next)
+                        } else if (next.startsWith("mailto:") || next.startsWith("tel:")) {
+                            callbacks.onOpenSchemeUri(next)
+                        }
                     }
                     return true
                 }

@@ -109,35 +109,34 @@ internal const val SWIPE_MAX_TRAVEL_DP = 76f
 
 internal fun dampedReplyTravelPx(
     rawLogicalDx: Float,
-    outgoing: Boolean,
+    @Suppress("UNUSED_PARAMETER") outgoing: Boolean,
     resistanceStartPx: Float,
     maxTravelPx: Float,
 ): Float {
-    val valid = if (outgoing) minOf(0f, rawLogicalDx) else maxOf(0f, rawLogicalDx)
-    val mag = abs(valid)
-    if (mag <= 0f) return 0f
+    // Unidirectional swipe-to-reply (swipe right in LTR) for both incoming and outgoing bubbles,
+    // freeing swipe-left across the entire chat viewport for the Chat <-> Plans <-> Media pager.
+    val valid = maxOf(0f, rawLogicalDx)
+    if (valid <= 0f) return 0f
     val damped =
-        if (mag <= resistanceStartPx) {
-            mag
+        if (valid <= resistanceStartPx) {
+            valid
         } else {
             val headroom = (maxTravelPx - resistanceStartPx).coerceAtLeast(1f)
-            val excess = (mag - resistanceStartPx) * 0.55f
+            val excess = (valid - resistanceStartPx) * 0.55f
             resistanceStartPx + (headroom * excess) / (headroom + excess)
         }
-    val clamped = minOf(maxTravelPx, damped)
-    return if (outgoing) -clamped else clamped
+    return minOf(maxTravelPx, damped)
 }
 
 internal fun nextSwipeArmedState(
     rawLogicalDx: Float,
-    outgoing: Boolean,
+    @Suppress("UNUSED_PARAMETER") outgoing: Boolean,
     currentlyArmed: Boolean,
     armThresholdPx: Float,
     disarmThresholdPx: Float,
 ): Boolean {
-    val valid = if (outgoing) minOf(0f, rawLogicalDx) else maxOf(0f, rawLogicalDx)
-    val mag = abs(valid)
-    return if (currentlyArmed) mag >= disarmThresholdPx else mag >= armThresholdPx
+    val valid = maxOf(0f, rawLogicalDx)
+    return if (currentlyArmed) valid >= disarmThresholdPx else valid >= armThresholdPx
 }
 
 internal fun Modifier.messageSwipes(
@@ -253,8 +252,9 @@ internal fun Modifier.messageSwipes(
 }
 
 /**
- * Observe inward horizontal swipe-to-reply on the transcript (right for other user's messages, left
- * for outgoing messages) while leaving edge back swipes and vertical scrolling uncontested.
+ * Observe unidirectional horizontal swipe-to-reply (swipe right in LTR) on the transcript for both
+ * incoming and outgoing messages, freeing swipe-left for Chat <-> Plans <-> Media navigation while
+ * leaving edge back swipes and vertical scrolling uncontested.
  */
 internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = composed {
     val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
@@ -291,7 +291,7 @@ internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = c
                         val p = e.changes.singleOrNull() ?: break
                         val dx = (p.position.x - down.position.x) * if (rtl) -1f else 1f
                         val dy = abs(p.position.y - down.position.y)
-                        val validDirection = if (hit.outgoing) dx < 0f else dx > 0f
+                        val validDirection = dx > 0f
                         if (
                             !horizontal &&
                                 ((dy > viewConfiguration.touchSlop && dy >= abs(dx)) ||
@@ -335,8 +335,8 @@ internal fun Modifier.transcriptSwipes(targets: TranscriptActions): Modifier = c
                         }
                         if (!p.pressed) {
                             if (horizontal) p.consume()
-                            val validRelease = if (hit.outgoing) dx < 0f else dx > 0f
-                            if (armed && validRelease && abs(dx) >= disarmPx) {
+                            val validRelease = dx > 0f
+                            if (armed && validRelease && dx >= disarmPx) {
                                 if (targets.hits.containsKey(hit.id)) hit.reply()
                             }
                             break

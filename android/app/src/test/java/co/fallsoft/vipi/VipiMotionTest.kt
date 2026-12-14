@@ -82,10 +82,13 @@ class VipiMotionTest {
         assertTrue(nextSwipeArmedState(disarmPx, false, true, armPx, disarmPx))
         assertFalse(nextSwipeArmedState(disarmPx - 1f, false, true, armPx, disarmPx))
 
-        // Outgoing bubbles swipe negative (inward left) only; opposite direction ignores drag.
-        assertEquals(0f, dampedReplyTravelPx(armPx, outgoing = true, resistStart, maxTravel), 0f)
-        assertFalse(nextSwipeArmedState(armPx, outgoing = true, false, armPx, disarmPx))
-        assertTrue(nextSwipeArmedState(-armPx, outgoing = true, false, armPx, disarmPx))
+        // Unidirectional swipe-right reply: BOTH incoming and outgoing bubbles swipe positive only;
+        // negative (swipe-left) drag is ignored so the Chat <-> Plans <-> Media pager owns it.
+        val outgoingDamped = dampedReplyTravelPx(armPx, outgoing = true, resistStart, maxTravel)
+        assertTrue(outgoingDamped > resistStart && outgoingDamped < armPx)
+        assertTrue(nextSwipeArmedState(armPx, outgoing = true, false, armPx, disarmPx))
+        assertFalse(nextSwipeArmedState(-armPx, outgoing = true, false, armPx, disarmPx))
+        assertEquals(0f, dampedReplyTravelPx(-armPx, outgoing = true, resistStart, maxTravel), 0f)
         assertEquals(
             0f,
             dampedReplyTravelPx(-armPx, outgoing = false, resistStart, maxTravel),

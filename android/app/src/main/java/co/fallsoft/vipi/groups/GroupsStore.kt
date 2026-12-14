@@ -128,7 +128,7 @@ internal class GroupsStore(val vault: MessageVault) {
                         vault.get("group-message", "$group/$id")?.let {
                             val message = GroupMessage.parse(json(it))
                             message.delivery == GroupDelivery.RECEIVED &&
-                                message.features.reaction == null &&
+                                !message.features.isNonTimelineEvent &&
                                 message.sender != vault.account
                         } == true
                     val newlyRead = (value.read - old.read).count(::received)
@@ -150,7 +150,7 @@ internal class GroupsStore(val vault: MessageVault) {
         }
 
     fun messages(group: UUID) = vault.transaction {
-        messagesInTransaction(group).filter { it.features.reaction == null }
+        messagesInTransaction(group).filter { !it.features.isNonTimelineEvent }
     }
 
     fun messagesInTransaction(group: UUID) =
@@ -175,21 +175,20 @@ internal class GroupsStore(val vault: MessageVault) {
         ConversationStreaks.group(vault, value)
         vault.put("group-message", key, bytes(value.json()))
         Wave6BChatHooks.onGroupSaveMessageInTransaction(vault, value)
-        if (value.features.reaction == null) {
+        if (!value.features.isNonTimelineEvent) {
             recordGroupHistoryInTransaction(vault, value.group, value.id, value.createdAt)
             if (value.delivery != GroupDelivery.WITHHELD) {
                 ChatMediaDrawerStore.indexGroupMessageInTransaction(vault, value)
             }
         }
-        if (previous?.delivery != value.delivery && value.features.reaction == null) {
+        if (previous?.delivery != value.delivery && !value.features.isNonTimelineEvent) {
             updateInboxInTransaction(value, previous)
         }
         if (value.delivery in setOf(GroupDelivery.ACCEPTED, GroupDelivery.RECEIVED)) {
             val ref = ConversationRef.Group(value.group)
             val ledger = ConversationReactions(vault)
             val change = value.features.reaction
-            if (change == null) ledger.resolve(ref, value.id, value.sender)
-            else
+            if (change != null) {
                 ledger.record(
                     ref,
                     change,
@@ -197,11 +196,14 @@ internal class GroupsStore(val vault: MessageVault) {
                     requireNotNull(value.actionDevice),
                     value.id,
                 )
+            } else if (!value.features.isNonTimelineEvent) {
+                ledger.resolve(ref, value.id, value.sender)
+            }
         }
     }
 
     private fun eligible(message: GroupMessage) =
-        message.features.reaction == null &&
+        !message.features.isNonTimelineEvent &&
             message.delivery in setOf(GroupDelivery.ACCEPTED, GroupDelivery.RECEIVED)
 
     private fun updateInboxInTransaction(value: GroupMessage, previous: GroupMessage?) {
@@ -296,7 +298,7 @@ internal class GroupsStore(val vault: MessageVault) {
                 for (key in keys) {
                     val raw = vault.get("group-message", key) ?: continue
                     val msg = runCatching { GroupMessage.parse(json(raw)) }.getOrNull() ?: continue
-                    if (msg.features.reaction != null) continue
+                    if (msg.features.isNonTimelineEvent) continue
                     recordGroupHistoryInTransaction(vault, msg.group, msg.id, msg.createdAt)
                 }
                 if (keys.size < 100) break

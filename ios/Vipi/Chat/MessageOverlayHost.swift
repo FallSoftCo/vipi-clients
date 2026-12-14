@@ -482,7 +482,7 @@ private struct ReactionEmojiField: UIViewRepresentable {
             UITextInputMode.activeInputModes.first { $0.primaryLanguage == "emoji" } ?? super.textInputMode
         }
     }
-    final class Coordinator: NSObject {
+    @MainActor final class Coordinator: NSObject {
         var owner: ReactionEmojiField
         init(_ owner: ReactionEmojiField) { self.owner = owner }
         @objc func changed(_ input: UITextField) { owner.text = input.text ?? "" }

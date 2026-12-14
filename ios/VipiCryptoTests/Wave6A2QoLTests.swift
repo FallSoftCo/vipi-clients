@@ -93,7 +93,7 @@ import XCTest
         // Default sharing is ON.
         XCTAssertTrue(PeerTimezoneStore.isSharingEnabled(in: env.aliceVault))
 
-        // Hard Trust Gate: untrusted stranger never gets an outbound timezone_hint.
+        // Hard Trust Gate: untrusted stranger never gets an outbound timezone_hint or inbound storage.
         let stranger = UUID()
         try env.aliceVault.transaction {
             let envelope = ChatEnvelope(
@@ -109,7 +109,13 @@ import XCTest
             let blockedHint = try PeerTimezoneStore.outboundHintIfNeededInTransaction(
                 env.aliceVault, peer: stranger, currentTimeZoneID: "Asia/Tokyo", now: now)
             XCTAssertNil(blockedHint)
+            let inboundStrangerHint = try PeerTimezoneHint(revision: now, tz: "Asia/Tokyo")
+            try PeerTimezoneStore.receiveInTransaction(env.aliceVault, peer: stranger, hint: inboundStrangerHint)
+            XCTAssertNil(try PeerTimezoneStore.storedPeerHintInTransaction(env.aliceVault, peer: stranger))
         }
+
+        // Accept Alice on Bob's device so trusted 1:1 round-trip stores Alice's timezone_hint.
+        try MessageRequests.accept(env.bobVault, peer: env.alice)
 
         // First message to trusted Bob attaches timezone_hint and Bob persists it.
         let m1ID = UUID()

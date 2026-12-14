@@ -154,7 +154,9 @@ enum DecisionSheetPresentation: Identifiable, Equatable {
                 onToast(String(localized: "You’re no longer active in this group."))
                 return false
             }
-            let ok = await groups.send(activeGroup, text: text, collabObj: payload)
+            let ok = await groups.send(
+                activeGroup, text: text, collabObj: payload, silent: silent || payload.op == .patch
+            )
             if ok {
                 onRefresh()
             } else if let notice = groups.notice, !notice.isEmpty {

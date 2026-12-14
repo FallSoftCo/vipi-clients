@@ -6,14 +6,16 @@ extension FriendConversationView {
     /// directly below a compact voice note bubble, keeping the 225pt player and active playback
     /// speed pill untouched and cleanly hidden when OS, language, trust, or setting gates fail.
     @ViewBuilder func voiceNoteTranscriptAccessory(for item: ChatItem) -> some View {
-        if !isMessageRequest,
+        let peerTrustedAndActive =
+            !isMessageRequest && !blocked && !chat.changedIdentities.contains(peer) && chat.isTrustedLive(peer)
+        if peerTrustedAndActive,
             let voiceAttachment = item.attachments.first(where: { $0.kind == .voice })
         {
             VoiceNoteTranscriptRow(
                 manifest: voiceAttachment,
                 outgoing: item.outgoing,
                 available: chat.canViewPhoto(peer: peer),
-                isTrusted: chat.isTrustedLive(peer),
+                isTrusted: peerTrustedAndActive,
                 captionsEnabled: state.voiceNoteCaptionsEnabled,
                 vault: chat.vault,
                 immersion: immersion,

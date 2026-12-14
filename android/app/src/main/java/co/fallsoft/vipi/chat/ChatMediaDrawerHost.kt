@@ -1,7 +1,12 @@
 package co.fallsoft.vipi.chat
 
+import android.content.Context
+import androidx.compose.foundation.pager.PagerState
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.remember
+import androidx.compose.ui.focus.FocusManager
 import androidx.compose.ui.res.stringResource
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.crypto.VaultStore
@@ -10,7 +15,10 @@ import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.PracticeLanguageSwitcher
+import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
 import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.speech.ConversationAutoplay
+import co.fallsoft.vipi.speech.SpeechPlayback
 import java.util.UUID
 import kotlinx.coroutines.CoroutineScope
 
@@ -41,6 +49,7 @@ internal fun DirectConversationOverlaysHost(
     onRefresh: () -> Unit,
     onConversationRemoved: () -> Unit,
     scope: CoroutineScope,
+    onSwitchToChat: () -> Unit = {},
 ) {
     val qol = qolActions.qol
     MessageReactionOverlayHost(gestures)
@@ -66,8 +75,14 @@ internal fun DirectConversationOverlaysHost(
         onDismissMediaDrawer = { dialogs.showMediaDrawer = false },
         onDismissSearchSheet = { qol.showSearchSheet = false },
         onJumpToQuote = { qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY) },
-        onJumpFromDrawer = { qolActions.jumpTo(it, JumpBackSource.MEDIA_DRAWER) },
-        onJumpFromSearch = { qolActions.jumpTo(it, JumpBackSource.SEARCH) },
+        onJumpFromDrawer = {
+            onSwitchToChat()
+            qolActions.jumpTo(it, JumpBackSource.MEDIA_DRAWER)
+        },
+        onJumpFromSearch = {
+            onSwitchToChat()
+            qolActions.jumpTo(it, JumpBackSource.SEARCH)
+        },
         onOpenPlan = { dialogs.plans.openExisting(it) },
     )
     if (drawerAllowed && !blocked) {
@@ -80,6 +95,7 @@ internal fun DirectConversationOverlaysHost(
             translation = translation,
             scope = scope,
             onJumpToMessage = { msgId ->
+                onSwitchToChat()
                 chat.sessionHistory?.find(peer, msgId)?.let {
                     qolActions.jumpTo(it, JumpBackSource.MEDIA_DRAWER)
                 }
@@ -338,4 +354,95 @@ internal fun GroupChatMediaDrawer(
         onOpenPlan = onOpenPlan,
         onDismiss = onDismiss,
     )
+}
+
+internal data class DirectConversationMediaControllers(
+    val gestures: FullMessageGestures,
+    val speech: SpeechPlayback,
+    val warmups: Map<String, String>,
+    val audio: ConversationAutoplay?,
+)
+
+@Composable
+internal fun rememberDirectConversationMediaControllers(
+    context: Context,
+    chat: ChatSession,
+    peer: UUID,
+    source: String,
+    target: String,
+    downloadsEnabled: Boolean,
+    translation: ConversationTranslation?,
+    dialogs: FriendConversationDialogState,
+    scope: CoroutineScope,
+): DirectConversationMediaControllers {
+    val gestures =
+        remember(chat, peer, source, target) {
+            FullMessageGestures().also {
+                it.mode = translation?.mode ?: ImmersionMode.NEW_WORD
+                it.actions.reactionCornerOpens = ReactionCornerHintStore.openCount(chat.streakVault)
+                it.actions.onOverlayOpened = {
+                    it.actions.reactionCornerOpens =
+                        ReactionCornerHintStore.recordOpen(chat.streakVault)
+                }
+            }
+        }
+    val speech =
+        remember(chat, peer, source, target, downloadsEnabled) {
+            SpeechPlayback(
+                context,
+                target,
+                scope,
+                autoDownloadNeuralVoice = downloadsEnabled,
+                allowCellularNeuralVoice = false,
+            )
+        }
+    val warmups = remember(source, target) { mapOf(source to "1", target to "1") }
+    RememberNeuralVoiceHotReload(target, speech, warmups)
+    val audio =
+        remember(translation, speech) {
+            translation?.let {
+                ConversationAutoplay(it, speech, scope) { dialogs.showVoiceHelp = true }
+            }
+        }
+    return DirectConversationMediaControllers(gestures, speech, warmups, audio)
+}
+
+internal class ChatArtifactPagerController(
+    val pagerState: PagerState,
+    val counts: ChatArtifactCounts,
+    private val focusManager: FocusManager,
+    private val scope: CoroutineScope,
+    private val motionEnabled: Boolean,
+) {
+    fun select(page: ChatArtifactPage) {
+        if (page != ChatArtifactPage.CHAT) focusManager.clearFocus(force = true)
+        scrollToChatArtifactPage(scope, pagerState, page, motionEnabled)
+    }
+}
+
+@Composable
+internal fun rememberChatArtifactPagerController(
+    vault: VaultStore?,
+    ref: ConversationRef,
+    revision: Int,
+    enabled: Boolean,
+    pendingJumpMessageId: UUID?,
+    focusManager: FocusManager,
+    scope: CoroutineScope,
+    motionEnabled: Boolean,
+): ChatArtifactPagerController {
+    val pagerState =
+        rememberPagerState(
+            initialPage = ChatArtifactPage.CHAT.index,
+            pageCount = { ChatArtifactPage.PAGE_COUNT },
+        )
+    val counts = rememberChatArtifactCounts(vault, ref, revision, enabled)
+    val controller =
+        remember(pagerState, counts, focusManager, scope, motionEnabled) {
+            ChatArtifactPagerController(pagerState, counts, focusManager, scope, motionEnabled)
+        }
+    LaunchedEffect(pendingJumpMessageId) {
+        if (pendingJumpMessageId != null) controller.select(ChatArtifactPage.CHAT)
+    }
+    return controller
 }

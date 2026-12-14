@@ -63,7 +63,11 @@ internal data class ChatFeatures(
     val callSignal: CallSignalPayload? = null,
 ) {
     val isNonTimelineEvent: Boolean
-        get() = reaction != null || callSignal != null
+        get() =
+            reaction != null ||
+                callSignal != null ||
+                (collabObj != null && collabObj.op == CollabOp.PATCH && paymentRequest == null) ||
+                (callMe != null && callMe.action != CallMeAction.REQUEST)
 
     fun write(o: JSONObject) {
         if (this == EMPTY) return

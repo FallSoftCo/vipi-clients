@@ -127,7 +127,8 @@ internal class GroupsCrypto(
                             original.membershipRevision == message.membershipRevision &&
                             original.text == message.text &&
                             original.features == message.features &&
-                            original.createdAt == message.createdAt
+                            original.createdAt == message.createdAt &&
+                            original.silent == message.silent
                     ) {
                         "Group fanout retry changed its message"
                     }
@@ -198,7 +199,7 @@ internal class GroupsCrypto(
                         .put("group_message_id", message.id)
                         .put("group_revision", approved.revision)
                 message.features.writeWire(payload)
-                if (message.features.reaction == null) {
+                if (!message.features.isNonTimelineEvent) {
                     PeerLearningContextStore.attachIfNeededInTransaction(
                         vault = vault,
                         payload = payload,
@@ -234,17 +235,7 @@ internal class GroupsCrypto(
                         )
                 )
             }
-            val body =
-                JSONObject()
-                    .put("id", message.id)
-                    .put("epoch", roster.epoch)
-                    .put("created_at", Instant.ofEpochMilli(message.createdAt))
-                    .put("envelopes", envelopes)
-                    .also {
-                        if (message.features.reaction != null)
-                            it.put("required_chat_features_version", 1)
-                    }
-                    .toString()
+            val body = buildFanoutRequestBody(message, roster.epoch, envelopes)
             require(body.toByteArray(Charsets.UTF_8).size <= 1_400_000)
             val result = GroupFanout(roster.id, message.id, roster.epoch, body)
             storage.saveMessageInTransaction(message)
@@ -302,7 +293,7 @@ internal class GroupsCrypto(
                     deliveries.any { it.getString("state") == "expired" } -> GroupDelivery.EXPIRED
                     else -> GroupDelivery.FAILED
                 }
-            if (message.features.reaction == null && state == GroupDelivery.ACCEPTED)
+            if (!message.features.isNonTimelineEvent && state == GroupDelivery.ACCEPTED)
                 LaunchFeedback.groupAccepted(vault, message.id.toString(), message.createdAt)
             storage.saveMessageInTransaction(message.copy(delivery = state))
             deliveries.forEach { delivery ->
@@ -556,5 +547,25 @@ internal class GroupsCrypto(
 
     fun receiptAccepted(id: UUID) = vault.transaction {
         vault.remove("group-receipt", id.toString())
+    }
+
+    companion object {
+        internal fun buildFanoutRequestBody(
+            message: GroupMessage,
+            epoch: Int,
+            envelopes: JSONArray,
+        ): String =
+            JSONObject()
+                .put("id", message.id)
+                .put("epoch", epoch)
+                .put("created_at", Instant.ofEpochMilli(message.createdAt))
+                .put("envelopes", envelopes)
+                .also {
+                    if (message.features.reaction != null)
+                        it.put("required_chat_features_version", 1)
+                    if (message.silent || message.features.isNonTimelineEvent)
+                        it.put("silent", true)
+                }
+                .toString()
     }
 }

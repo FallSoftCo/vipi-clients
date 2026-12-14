@@ -34,24 +34,24 @@ final class SwipeReplyCalibrationTests: XCTestCase {
         XCTAssertFalse(beyondThreshold.didArm)
     }
 
-    func testOutgoingArmsAtNegative56PtAndIgnoresWrongDirection() {
-        let wrongDirection = SwipeReplyCalibration.evaluate(
-            logicalDx: 80,
+    func testOutgoingUsesUnidirectionalSwipeRightAndIgnoresSwipeLeft() {
+        let swipeLeft = SwipeReplyCalibration.evaluate(
+            logicalDx: -80,
             outgoing: true,
             currentlyArmed: false
         )
-        XCTAssertEqual(wrongDirection.visualOffset, 0)
-        XCTAssertFalse(wrongDirection.armed)
-        XCTAssertFalse(wrongDirection.didArm)
+        XCTAssertEqual(swipeLeft.visualOffset, 0)
+        XCTAssertFalse(swipeLeft.armed)
+        XCTAssertFalse(swipeLeft.didArm)
 
         let armedOutgoing = SwipeReplyCalibration.evaluate(
-            logicalDx: -56,
+            logicalDx: 56,
             outgoing: true,
             currentlyArmed: false
         )
         XCTAssertTrue(armedOutgoing.armed)
         XCTAssertTrue(armedOutgoing.didArm)
-        XCTAssertEqual(armedOutgoing.visualOffset, -48.2, accuracy: 0.001)
+        XCTAssertEqual(armedOutgoing.visualOffset, 48.2, accuracy: 0.001)
     }
 
     func testHysteresisKeepsArmedDownTo52PtAndDisarmsBelow52Pt() {
@@ -85,8 +85,11 @@ final class SwipeReplyCalibrationTests: XCTestCase {
         let clampedIncoming = SwipeReplyCalibration.dampedTranslation(400, outgoing: false)
         XCTAssertEqual(clampedIncoming, 76, accuracy: 0.001)
 
-        let clampedOutgoing = SwipeReplyCalibration.dampedTranslation(-400, outgoing: true)
-        XCTAssertEqual(clampedOutgoing, -76, accuracy: 0.001)
+        let clampedOutgoing = SwipeReplyCalibration.dampedTranslation(400, outgoing: true)
+        XCTAssertEqual(clampedOutgoing, 76, accuracy: 0.001)
+
+        let ignoredLeftOutgoing = SwipeReplyCalibration.dampedTranslation(-400, outgoing: true)
+        XCTAssertEqual(ignoredLeftOutgoing, 0, accuracy: 0.001)
 
         let linearSegment = SwipeReplyCalibration.dampedTranslation(30, outgoing: false)
         XCTAssertEqual(linearSegment, 30, accuracy: 0.001)

@@ -48,6 +48,21 @@ actor LocalPhotoVision {
         store.evictWordPackMemoryCache()
     }
 
+    func reset() {
+        for entry in inFlight.values {
+            entry.task.cancel()
+        }
+        inFlight.removeAll()
+        for entry in ocrInFlight.values {
+            entry.task.cancel()
+        }
+        ocrInFlight.removeAll()
+        purgedIDs.removeAll()
+        purgedOrder.removeAll()
+        coreMLEngine.unloadModels()
+        store.evictWordPackMemoryCache()
+    }
+
     func isPurged(_ attachmentID: String) -> Bool {
         purgedIDs.contains(attachmentID)
     }

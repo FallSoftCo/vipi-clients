@@ -6,6 +6,7 @@ extension ChatSession {
         guard let vault else { return }
         try vault.transaction { try vault.put("identity-change", peer.uuidString.lowercased(), Data([1])) }
         changedIdentities.insert(peer)
+        voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
     }
     func reviewPeerIdentity(_ peer: UUID) async throws -> PeerIdentityChange {
         guard ready, !historyBusy, let core, let vault, !blockedPeers.contains(peer) else {
@@ -244,6 +245,7 @@ extension ChatSession {
         if blocked {
             blockedPeers.insert(peer)
             pendingRequestPeers.remove(peer)
+            voiceCalls?.terminateCallIfPeer(peer, reason: .failed)
         } else {
             blockedPeers.remove(peer)
         }

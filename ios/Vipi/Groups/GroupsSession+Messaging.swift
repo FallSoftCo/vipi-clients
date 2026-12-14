@@ -4,7 +4,7 @@ import VipiCore
 extension GroupsSession {
     func send(
         _ group: GroupSnapshot, text: String, features: ChatFeatures? = nil,
-        collabObj: VipiCollabPayload? = nil, messageID: UUID = UUID(),
+        collabObj: VipiCollabPayload? = nil, silent: Bool = false, messageID: UUID = UUID(),
         onEnqueued: ((GroupMessage) -> Void)? = nil
     ) async
         -> Bool
@@ -18,11 +18,12 @@ extension GroupsSession {
             notice = Self.explanation(GroupsFailure.invalidMessage)
             return false
         }
+        let effectiveSilent = silent || validCollab?.op == .patch
         var value = GroupMessage(
             id: messageID, groupID: group.id, epoch: group.epoch, membershipRevision: approved.revision,
             sender: account, text: text,
             createdAt: Int64(Date().timeIntervalSince1970 * 1000), delivery: .queued, features: features,
-            collabObj: validCollab)
+            collabObj: validCollab, silent: effectiveSilent ? true : nil)
         guard features == features?.validated(in: text), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
             text.utf8.count <= 32768
         else {

@@ -31,11 +31,13 @@ internal class InstantClipRecorderPlayer(private val context: Context) {
 
     fun startRecording(): Boolean {
         stopRecording(keep = false)
-        return runCatching {
+        var mediaRecorder: MediaRecorder? = null
+        var file: File? = null
+        return try {
             val dir = File(appContext.cacheDir, "call-instant-clips").apply { mkdirs() }
-            val file = File.createTempFile("clip-", ".m4a", dir)
+            file = File.createTempFile("clip-", ".m4a", dir)
             @Suppress("DEPRECATION")
-            val mediaRecorder =
+            mediaRecorder =
                 if (Build.VERSION.SDK_INT >= 31) MediaRecorder(appContext) else MediaRecorder()
             mediaRecorder.setAudioSource(MediaRecorder.AudioSource.VOICE_COMMUNICATION)
             mediaRecorder.setOutputFormat(MediaRecorder.OutputFormat.MPEG_4)
@@ -51,11 +53,12 @@ internal class InstantClipRecorderPlayer(private val context: Context) {
             activeFile = file
             startedAtMs = SystemClock.elapsedRealtime()
             true
+        } catch (_: Exception) {
+            runCatching { mediaRecorder?.release() }
+            file?.delete()
+            stopRecording(keep = false)
+            false
         }
-            .getOrElse {
-                stopRecording(keep = false)
-                false
-            }
     }
 
     fun stopRecording(keep: Boolean): RecordedInstantClip? {

@@ -1,21 +1,16 @@
 package co.fallsoft.vipi.chat
 
 import androidx.compose.foundation.gestures.stopScroll
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -26,32 +21,24 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
-import co.fallsoft.vipi.immersion.FullMessageGestureCue
-import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.ImmersionBrowserHost
 import co.fallsoft.vipi.immersion.ImmersionMode
-import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.notifications.ReceivedMessageNotificationEffect
 import co.fallsoft.vipi.notifications.ReplyNotificationEducation
-import co.fallsoft.vipi.speech.ConversationAutoplay
-import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.ui.WaterClock
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.rememberWaterClock
@@ -59,7 +46,6 @@ import java.util.UUID
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun FriendConversationScreen(
     chat: ChatSession,
@@ -136,35 +122,18 @@ internal fun FriendConversationScreen(
     val focusManager = LocalFocusManager.current
     val translation = chat.translationFor(conversation)
     val switcher = rememberPracticeLanguageSwitcher(source, downloadsEnabled, translation)
-    val gestures =
-        remember(chat, peer, source, target) {
-            FullMessageGestures().also {
-                it.mode = translation?.mode ?: ImmersionMode.NEW_WORD
-                it.actions.reactionCornerOpens = ReactionCornerHintStore.openCount(chat.streakVault)
-                it.actions.onOverlayOpened = {
-                    it.actions.reactionCornerOpens =
-                        ReactionCornerHintStore.recordOpen(chat.streakVault)
-                }
-            }
-        }
-    val speech =
-        remember(chat, peer, source, target, downloadsEnabled) {
-            SpeechPlayback(
-                context,
-                target,
-                scope,
-                autoDownloadNeuralVoice = downloadsEnabled,
-                allowCellularNeuralVoice = false,
-            )
-        }
-    val warmups = remember(source, target) { mapOf(source to "1", target to "1") }
-    RememberNeuralVoiceHotReload(target, speech, warmups)
-    val audio =
-        remember(translation, speech) {
-            translation?.let {
-                ConversationAutoplay(it, speech, scope) { dialogs.showVoiceHelp = true }
-            }
-        }
+    val (gestures, speech, warmups, audio) =
+        rememberDirectConversationMediaControllers(
+            context,
+            chat,
+            peer,
+            source,
+            target,
+            downloadsEnabled,
+            translation,
+            dialogs,
+            scope,
+        )
     val lifecycle = LocalLifecycleOwner.current
     var foreground by
         remember(lifecycle) {
@@ -217,32 +186,26 @@ internal fun FriendConversationScreen(
         onFollowingLatestChange = { followingLatest = it },
         onRevealNewest = { animate -> revealNewestMessage(animate) },
     )
-    fun refresh() {
-        try {
-            val current = chat.messages(peer)
-            val ids = current.map { it.id }.toSet()
-            if (loaded && !followingLatest)
-                newMessagesBelow += current.count { incoming ->
-                    !incoming.outgoing && messages.none { it.id == incoming.id }
-                }
-            messages = (current + messages.filter { it.id !in ids }).sortedBy { it.cursor }
-            if (!loaded) {
-                text = chat.compose(peer)
-                earlierAvailable = current.size == 50
+    fun refresh() =
+        refreshDirectConversation(
+            context,
+            chat,
+            peer,
+            qol,
+            messages,
+            loaded,
+            followingLatest,
+            isMessageRequest,
+            blocked,
+            { messages = it },
+            { newMessagesBelow += it },
+            { draft, earlier ->
+                text = draft
+                earlierAvailable = earlier
                 loaded = true
-                qol.captureUnreadIfNeeded(
-                    messages,
-                    chat.threads.firstOrNull { it.peer == peer }?.unread ?: 0,
-                    chat.profile?.id,
-                    isMessageRequest,
-                    blocked,
-                )
-            }
-            if (followingLatest) chat.markRead(peer)
-        } catch (_: Exception) {
-            error = context.getString(R.string.chat_saved_open_failed)
-        }
-    }
+            },
+            { error = it },
+        )
     fun earlier() =
         loadEarlierTimelineMessages(
             context,
@@ -412,6 +375,22 @@ internal fun FriendConversationScreen(
                     )
                 }
             var voiceActive by remember(chat, peer) { mutableStateOf(false) }
+            val artifactsEnabled = drawerAllowed && !blocked
+            val imeVisible = keyboardInsets.getBottom(viewDensity) > 0
+            val artifactPager =
+                rememberChatArtifactPagerController(
+                    chat.streakVault,
+                    conversation,
+                    chat.revision,
+                    artifactsEnabled,
+                    pendingJumpMessageId,
+                    focusManager,
+                    scope,
+                    motionEnabled,
+                )
+            val pagerState = artifactPager.pagerState
+            val artifactCounts = artifactPager.counts
+            val selectArtifactPage: (ChatArtifactPage) -> Unit = artifactPager::select
             fun menuOption(action: () -> Unit): () -> Unit = {
                 dialogs.options = false
                 action()
@@ -491,178 +470,187 @@ internal fun FriendConversationScreen(
                     )
                 },
                 bottomBar = {
-                    FriendConversationComposer(
-                        chat = chat,
-                        peer = peer,
-                        photoOwner = photoOwner,
-                        photoRepository = photoRepository,
-                        source = source,
-                        target = target,
-                        translation = translation,
-                        switcher = switcher,
-                        speech = speech,
-                        warmups = warmups,
-                        draftActions = draftActions,
-                        author = ::author,
-                        notificationEducation = notificationEducation,
-                        onNotificationPermission = onNotificationPermission,
-                        text = text,
-                        onTextChange = { text = it },
-                        loaded = loaded,
-                        blocked = blocked,
-                        blockBusy = dialogs.blockBusy,
-                        isMessageRequest = isMessageRequest,
-                        requestDialogs = requestDialogs,
-                        onAcceptRequest = ::acceptRequest,
-                        voiceActive = voiceActive,
-                        onVoiceActiveChange = { voiceActive = it },
-                        rejectedDraftEdit = rejectedDraftEdit,
-                        onRejectedDraftEditChange = { rejectedDraftEdit = it },
-                        messageTooLong = messageTooLong,
-                        showVoiceHelp = dialogs.showVoiceHelp,
-                        downloadsEnabled = downloadsEnabled,
-                        error = error,
-                        onErrorChange = { error = it },
-                        compact = metrics.compact,
-                        footerMaxHeight = metrics.footerMaxHeight,
-                        minimumComposerHeight = metrics.minimumComposerHeight,
-                        composerMaxHeight = metrics.composerMaxHeight,
-                        composerStatusScroll = composerStatusScroll,
-                        inputFocus = inputFocus,
-                        onComposingChange = { composing = it },
-                        onConfirmBlock = { dialogs.confirmBlock = true },
-                        onShowSecurityNumber = { dialogs.showSecurityNumber = true },
-                        onBack = back,
-                        onBeforeSpeak = {
-                            if (audio?.enabled == true || audio?.manualMessage != null) {
-                                audio.stopPlayback()
-                            }
-                        },
-                        onOpenTabSplit =
-                            if (drawerAllowed && !blocked) ({ dialogs.openTabSplit() }) else null,
-                        plans = if (drawerAllowed && !blocked) dialogs.plans else null,
-                        sendMedia = sendMedia,
-                        onSendText = { prepared, silent ->
-                            if (!loaded) return@FriendConversationComposer
-                            try {
-                                chat.sendWithFeatures(
-                                    text,
-                                    peer,
-                                    draftActions.forSend(text),
-                                    preparedTranslation = prepared,
-                                    silent = silent,
+                    if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
+                        Column {
+                            if (artifactsEnabled && !imeVisible && !voiceActive) {
+                                ChatArtifactModeStrip(
+                                    pagerState.currentPage,
+                                    artifactCounts,
+                                    selectArtifactPage,
                                 )
-                                draftActions.clear()
-                                text = ""
-                                recordDirectSendCommitted()
-                                scope.launch { finishDirectSend() }
-                            } catch (failure: Exception) {
-                                error = ChatSession.explanation(context, failure)
                             }
-                        },
-                    )
+                            FriendConversationComposer(
+                                chat = chat,
+                                peer = peer,
+                                photoOwner = photoOwner,
+                                photoRepository = photoRepository,
+                                source = source,
+                                target = target,
+                                translation = translation,
+                                switcher = switcher,
+                                speech = speech,
+                                warmups = warmups,
+                                draftActions = draftActions,
+                                author = ::author,
+                                notificationEducation = notificationEducation,
+                                onNotificationPermission = onNotificationPermission,
+                                text = text,
+                                onTextChange = { text = it },
+                                loaded = loaded,
+                                blocked = blocked,
+                                blockBusy = dialogs.blockBusy,
+                                isMessageRequest = isMessageRequest,
+                                requestDialogs = requestDialogs,
+                                onAcceptRequest = ::acceptRequest,
+                                voiceActive = voiceActive,
+                                onVoiceActiveChange = { voiceActive = it },
+                                rejectedDraftEdit = rejectedDraftEdit,
+                                onRejectedDraftEditChange = { rejectedDraftEdit = it },
+                                messageTooLong = messageTooLong,
+                                showVoiceHelp = dialogs.showVoiceHelp,
+                                downloadsEnabled = downloadsEnabled,
+                                error = error,
+                                onErrorChange = { error = it },
+                                compact = metrics.compact,
+                                footerMaxHeight = metrics.footerMaxHeight,
+                                minimumComposerHeight = metrics.minimumComposerHeight,
+                                composerMaxHeight = metrics.composerMaxHeight,
+                                composerStatusScroll = composerStatusScroll,
+                                inputFocus = inputFocus,
+                                onComposingChange = { composing = it },
+                                onConfirmBlock = { dialogs.confirmBlock = true },
+                                onShowSecurityNumber = { dialogs.showSecurityNumber = true },
+                                onBack = back,
+                                onBeforeSpeak = {
+                                    if (audio?.enabled == true || audio?.manualMessage != null)
+                                        audio.stopPlayback()
+                                },
+                                onOpenTabSplit =
+                                    if (artifactsEnabled) ({ dialogs.openTabSplit() }) else null,
+                                plans = if (artifactsEnabled) dialogs.plans else null,
+                                sendMedia = sendMedia,
+                                onSendText = { prepared, silent ->
+                                    sendDirectConversationText(
+                                        context,
+                                        chat,
+                                        peer,
+                                        text,
+                                        loaded,
+                                        draftActions,
+                                        prepared,
+                                        silent,
+                                        { text = "" },
+                                        ::recordDirectSendCommitted,
+                                        { error = it },
+                                        ::finishDirectSend,
+                                        scope,
+                                    )
+                                },
+                            )
+                        }
+                    } else {
+                        ChatArtifactFooterOnly(
+                            pagerState.currentPage,
+                            artifactCounts,
+                            imeVisible,
+                            selectArtifactPage,
+                        )
+                    }
                 },
             ) { padding ->
-                PullToRefreshBox(
-                    isRefreshing = userRefreshing,
-                    onRefresh = {
-                        scope.launch {
-                            userRefreshing = true
-                            try {
-                                chat.synchronize()
-                                refresh()
-                            } finally {
-                                userRefreshing = false
-                            }
+                DirectConversationArtifactPager(
+                    chat = chat,
+                    peer = peer,
+                    conversation = conversation,
+                    pagerState = pagerState,
+                    artifactsEnabled = artifactsEnabled,
+                    swipeEnabled = artifactsEnabled && !voiceActive && !imeVisible && !overlayOpen,
+                    motionEnabled = motionEnabled,
+                    scope = scope,
+                    dialogs = dialogs,
+                    photoRepository = photoRepository,
+                    translation = translation,
+                    author = ::author,
+                    onJumpFromMedia = { msgId ->
+                        selectArtifactPage(ChatArtifactPage.CHAT)
+                        chat.sessionHistory?.find(peer, msgId)?.let {
+                            qolActions.jumpTo(it, JumpBackSource.MEDIA_DRAWER)
                         }
                     },
                     modifier = Modifier.fillMaxSize().padding(padding),
                 ) {
-                    Column(Modifier.fillMaxSize()) {
-                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                            // Below one complete reading line plus the existing list/bubble
-                            // insets, the IME owns this viewport. Keep the list state outside
-                            // this branch and restore it when typing ends; never paint a strip.
-                            val showTranscript =
-                                keyboardInsets.getBottom(viewDensity) == 0 ||
-                                    maxHeight >=
-                                        metrics.messageLineHeight +
-                                            36.dp +
-                                            EmbeddedMessageVerticalPadding * 2
-                            if (!showTranscript)
-                                Box(
-                                    Modifier.fillMaxSize().testTag("conversation-compact-composing")
-                                )
-                            // A saved history index must not be measured against a temporary
-                            // empty list while the encrypted rows hydrate after recreation.
-                            if (showTranscript && !loaded && error == null)
-                                CircularProgressIndicator(Modifier.align(Alignment.Center))
-                            if (showTranscript && loaded) {
-                                FriendConversationTimeline(
-                                    chat = chat,
-                                    peer = peer,
-                                    conversation = conversation,
-                                    messages = messages,
-                                    earlierAvailable = earlierAvailable,
-                                    peerTyping = peerTyping,
-                                    followingLatest = followingLatest,
-                                    newMessagesBelow = newMessagesBelow,
-                                    photoOwner = photoOwner,
-                                    photoRepository = photoRepository,
-                                    blocked = blocked,
-                                    isMessageRequest = isMessageRequest,
-                                    onAcceptRequest = ::acceptRequest,
-                                    highlight = highlight,
-                                    animateBackground = animateBackground,
-                                    waterClock = waterClock,
-                                    list = list,
-                                    translation = translation,
-                                    gestures = gestures,
-                                    audio = audio,
-                                    draftActions = draftActions,
-                                    inputFocus = inputFocus,
-                                    scope = scope,
-                                    gesturesGuideDismissed = gesturesGuideDismissed,
-                                    composing = composing,
-                                    deferGesturesBanner =
-                                        revealCueVisible ||
-                                            metrics.compact ||
-                                            !foreground ||
-                                            overlayOpen,
-                                    author = ::author,
-                                    onFollowingLatestChange = { followingLatest = it },
-                                    onJumpToLatest = {
-                                        followingLatest = true
-                                        newMessagesBelow = 0
-                                        qol.jumpBackAnchor = null
-                                        jumpRevision++
-                                    },
-                                    onLoadEarlier = ::earlier,
-                                    onReportMessage = dialogs::openReport,
-                                    onJumpToQuote = {
-                                        qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY)
-                                    },
-                                    onError = { error = it },
-                                    onOpenGesturesGuide = { dialogs.showGesturesGuide = true },
-                                    onDismissGesturesGuide = { gesturesGuideDismissed = true },
-                                    qol = qol,
-                                    qolActions = qolActions,
-                                    savedMessageIds = savedIds,
-                                    onOpenSecurityNumber = { dialogs.showSecurityNumber = true },
-                                    onSplitReceipt =
-                                        if (drawerAllowed && !blocked) dialogs::openTabSplit
-                                        else null,
-                                    plans = if (drawerAllowed && !blocked) dialogs.plans else null,
-                                )
+                    DirectConversationChatPaneShell(
+                        isRefreshing = userRefreshing,
+                        onRefresh = {
+                            scope.launch {
+                                userRefreshing = true
+                                try {
+                                    chat.synchronize()
+                                    refresh()
+                                } finally {
+                                    userRefreshing = false
+                                }
                             }
-                        }
-                        FullMessageGestureCue(
-                            gestures,
-                            chat.holdEducation,
-                            composing,
-                            list.isScrollInProgress || metrics.compact,
-                            foreground = foreground && !overlayOpen,
-                            onVisibilityChanged = { revealCueVisible = it },
+                        },
+                        imeVisible = imeVisible,
+                        messageLineHeight = metrics.messageLineHeight,
+                        loaded = loaded,
+                        hasError = error != null,
+                        gestures = gestures,
+                        holdEducation = chat.holdEducation,
+                        composing = composing,
+                        deferGestureCue = list.isScrollInProgress || metrics.compact,
+                        foreground = foreground && !overlayOpen,
+                        onRevealCueVisibilityChanged = { revealCueVisible = it },
+                    ) {
+                        FriendConversationTimeline(
+                            chat = chat,
+                            peer = peer,
+                            conversation = conversation,
+                            messages = messages,
+                            earlierAvailable = earlierAvailable,
+                            peerTyping = peerTyping,
+                            followingLatest = followingLatest,
+                            newMessagesBelow = newMessagesBelow,
+                            photoOwner = photoOwner,
+                            photoRepository = photoRepository,
+                            blocked = blocked,
+                            isMessageRequest = isMessageRequest,
+                            onAcceptRequest = ::acceptRequest,
+                            highlight = highlight,
+                            animateBackground = animateBackground,
+                            waterClock = waterClock,
+                            list = list,
+                            translation = translation,
+                            gestures = gestures,
+                            audio = audio,
+                            draftActions = draftActions,
+                            inputFocus = inputFocus,
+                            scope = scope,
+                            gesturesGuideDismissed = gesturesGuideDismissed,
+                            composing = composing,
+                            deferGesturesBanner =
+                                revealCueVisible || metrics.compact || !foreground || overlayOpen,
+                            author = ::author,
+                            onFollowingLatestChange = { followingLatest = it },
+                            onJumpToLatest = {
+                                followingLatest = true
+                                newMessagesBelow = 0
+                                qol.jumpBackAnchor = null
+                                jumpRevision++
+                            },
+                            onLoadEarlier = ::earlier,
+                            onReportMessage = dialogs::openReport,
+                            onJumpToQuote = { qolActions.jumpTo(it, JumpBackSource.QUOTE_REPLY) },
+                            onError = { error = it },
+                            onOpenGesturesGuide = { dialogs.showGesturesGuide = true },
+                            onDismissGesturesGuide = { gesturesGuideDismissed = true },
+                            qol = qol,
+                            qolActions = qolActions,
+                            savedMessageIds = savedIds,
+                            onOpenSecurityNumber = { dialogs.showSecurityNumber = true },
+                            onSplitReceipt = if (artifactsEnabled) dialogs::openTabSplit else null,
+                            plans = if (artifactsEnabled) dialogs.plans else null,
                         )
                     }
                 }
@@ -692,6 +680,7 @@ internal fun FriendConversationScreen(
                 ::refresh,
                 back,
                 scope,
+                { selectArtifactPage(ChatArtifactPage.CHAT) },
             )
         }
     }

@@ -100,6 +100,7 @@ internal class InboundAudioStatsTracker {
     private var prevConcealedSamples = -1L
     @Volatile var lastMediaRxMonoMs = 0L
 
+    @Synchronized
     fun reset(nowMonoMs: Long) {
         prevPacketsReceived = -1L
         prevPacketsLost = -1L
@@ -107,10 +108,12 @@ internal class InboundAudioStatsTracker {
         lastMediaRxMonoMs = nowMonoMs
     }
 
+    @Synchronized
     fun notePacketReceived(nowMonoMs: Long) {
-        lastMediaRxMonoMs = nowMonoMs
+        if (nowMonoMs > lastMediaRxMonoMs) lastMediaRxMonoMs = nowMonoMs
     }
 
+    @Synchronized
     fun compute(
         hasInboundAudio: Boolean,
         packetsRx: Long,

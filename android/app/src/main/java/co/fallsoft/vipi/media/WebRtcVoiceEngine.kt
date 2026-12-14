@@ -37,15 +37,18 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     private var peerConnection: PeerConnection? = null
     private var audioSource: AudioSource? = null
     private var localAudioTrack: AudioTrack? = null
-    private var healthChannel: DataChannel? = null
-    private var clipsChannel: DataChannel? = null
-    private var listener: VoiceCallEngineListener? = null
+    @Volatile private var healthChannel: DataChannel? = null
+    @Volatile private var clipsChannel: DataChannel? = null
+    @Volatile private var listener: VoiceCallEngineListener? = null
 
     private val pendingRemoteIce = ArrayList<IceCandidatePayload>()
     private var remoteDescriptionSet = false
     private var userMuted = false
     private var answeredOrOutgoing = false
-    private var closed = false
+    private var preRingPreparedAnswerSdp: String? = null
+    private var preRingAnswerInFlight = false
+    private var preRingAnswerRequested = false
+    @Volatile private var closed = false
 
     private val statsTracker = InboundAudioStatsTracker()
 
@@ -74,11 +77,18 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             this.answeredOrOutgoing = true
             this.userMuted = false
             this.remoteDescriptionSet = false
+            this.preRingPreparedAnswerSdp = null
+            this.preRingAnswerInFlight = false
+            this.preRingAnswerRequested = false
             this.pendingRemoteIce.clear()
             resetStatsCounters()
-            val pc = initPeerConnection(iceServers, preRingMuted = false) ?: return@execute
+            val pc = initPeerConnection(iceServers, preRingMuted = false)
+            if (pc == null) {
+                notifyFailure()
+                return@execute
+            }
             openLocalDataChannels(pc)
-            createOfferAndEmit(pc, isIceRestart = false)
+            createOfferAndEmit(pc, iceRestartConstraints = false, emitAsIceRestartSignal = false)
         }
     }
 
@@ -89,21 +99,24 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     ) {
         executor.execute {
             if (closed) return@execute
+            this.listener = listener
             if (!SdpAudioPolicy.hasValidDtlsFingerprint(remoteOfferSdp)) {
-                listener.onConnectionStateChanged(
-                    connected = false,
-                    disconnected = false,
-                    failed = true,
-                )
+                notifyFailure()
                 return@execute
             }
-            this.listener = listener
             this.answeredOrOutgoing = false
             this.userMuted = false
             this.remoteDescriptionSet = false
+            this.preRingPreparedAnswerSdp = null
+            this.preRingAnswerInFlight = false
+            this.preRingAnswerRequested = false
             this.pendingRemoteIce.clear()
             resetStatsCounters()
-            val pc = initPeerConnection(iceServers, preRingMuted = true) ?: return@execute
+            val pc = initPeerConnection(iceServers, preRingMuted = true)
+            if (pc == null) {
+                notifyFailure()
+                return@execute
+            }
             pc.setRemoteDescription(
                 SimpleWebRtcSdpObserver(
                     onSuccess = {
@@ -111,15 +124,13 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
                             if (closed) return@execute
                             remoteDescriptionSet = true
                             flushPendingRemoteIce(pc)
+                            // Pre-Ring ICE warm-up: create & apply local answer immediately while
+                            // keeping mic disabled & playout muted so callee ICE/TURN candidates
+                            // gather during ringing; transmit answer only on answerIncomingCall().
+                            beginPreRingAnswerWarmup(pc)
                         }
                     },
-                    onFailure = {
-                        listener.onConnectionStateChanged(
-                            connected = false,
-                            disconnected = false,
-                            failed = true,
-                        )
-                    },
+                    onFailure = { runOnEngine { notifyFailure() } },
                 ),
                 SessionDescription(SessionDescription.Type.OFFER, remoteOfferSdp),
             )
@@ -127,51 +138,32 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     }
 
     override fun answerIncomingCall() {
-        executor.execute {
-            if (closed) return@execute
-            val pc = peerConnection ?: return@execute
+        runOnEngine {
+            val pc = peerConnection ?: return@runOnEngine
             answeredOrOutgoing = true
             applyAudioMuteStates()
-            pc.createAnswer(
-                SimpleWebRtcSdpObserver(
-                    onCreateSuccess = { desc ->
-                        val munged = SdpAudioPolicy.applyAudioPolicy(desc.description, isRedEnabled)
-                        pc.setLocalDescription(
-                            SimpleWebRtcSdpObserver(
-                                onSuccess = { listener?.onLocalAnswerReady(munged) },
-                                onFailure = {
-                                    listener?.onConnectionStateChanged(
-                                        connected = false,
-                                        disconnected = false,
-                                        failed = true,
-                                    )
-                                },
-                            ),
-                            SessionDescription(desc.type, munged),
-                        )
-                    },
-                    onFailure = {
-                        listener?.onConnectionStateChanged(
-                            connected = false,
-                            disconnected = false,
-                            failed = true,
-                        )
-                    },
-                ),
-                audioOnlyConstraints(iceRestart = false),
-            )
+            val cached = preRingPreparedAnswerSdp
+            if (cached != null) {
+                preRingPreparedAnswerSdp = null
+                listener?.onLocalAnswerReady(cached)
+                return@runOnEngine
+            }
+            if (preRingAnswerInFlight) {
+                preRingAnswerRequested = true
+                return@runOnEngine
+            }
+            createAndSetLocalAnswer(pc, isPreRingWarmup = false)
         }
     }
 
     override fun applyRemoteAnswer(remoteAnswerSdp: String) {
-        executor.execute {
-            if (closed || !SdpAudioPolicy.hasValidDtlsFingerprint(remoteAnswerSdp)) return@execute
-            val pc = peerConnection ?: return@execute
+        runOnEngine {
+            if (!SdpAudioPolicy.hasValidDtlsFingerprint(remoteAnswerSdp)) return@runOnEngine
+            val pc = peerConnection ?: return@runOnEngine
             pc.setRemoteDescription(
                 SimpleWebRtcSdpObserver(
                     onSuccess = {
-                        executor.execute {
-                            if (closed) return@execute
+                        runOnEngine {
                             remoteDescriptionSet = true
                             flushPendingRemoteIce(pc)
                         }
@@ -183,19 +175,22 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     }
 
     override fun applyRemoteIceRestartOffer(remoteOfferSdp: String) {
-        executor.execute {
-            if (closed || !SdpAudioPolicy.hasValidDtlsFingerprint(remoteOfferSdp)) return@execute
-            val pc = peerConnection ?: return@execute
+        runOnEngine {
+            if (!SdpAudioPolicy.hasValidDtlsFingerprint(remoteOfferSdp)) return@runOnEngine
+            val pc = peerConnection ?: return@runOnEngine
+            preRingPreparedAnswerSdp = null
+            preRingAnswerInFlight = false
+            preRingAnswerRequested = false
             pc.setRemoteDescription(
                 SimpleWebRtcSdpObserver(
                     onSuccess = {
-                        executor.execute {
-                            if (closed) return@execute
+                        runOnEngine {
                             remoteDescriptionSet = true
                             flushPendingRemoteIce(pc)
-                            answerIncomingCall()
+                            createAndSetLocalAnswer(pc, isPreRingWarmup = false)
                         }
-                    }
+                    },
+                    onFailure = { runOnEngine { notifyFailure() } },
                 ),
                 SessionDescription(SessionDescription.Type.OFFER, remoteOfferSdp),
             )
@@ -238,7 +233,12 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             isRedEnabled = enabled
             val pc = peerConnection ?: return@execute
             if (pc.signalingState() == PeerConnection.SignalingState.STABLE && answeredOrOutgoing) {
-                createOfferAndEmit(pc, isIceRestart = false)
+                // Mid-call RED renegotiation MUST travel as silent ICE_RESTART (never loud OFFER).
+                createOfferAndEmit(
+                    pc,
+                    iceRestartConstraints = false,
+                    emitAsIceRestartSignal = true,
+                )
             }
         }
     }
@@ -248,7 +248,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             if (closed) return@execute
             val pc = peerConnection ?: return@execute
             runCatching { pc.restartIce() }
-            createOfferAndEmit(pc, isIceRestart = true)
+            createOfferAndEmit(pc, iceRestartConstraints = true, emitAsIceRestartSignal = true)
         }
     }
 
@@ -332,6 +332,9 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             closed = true
             isMicEnabled = false
             isRemotePlayoutMuted = true
+            preRingPreparedAnswerSdp = null
+            preRingAnswerInFlight = false
+            preRingAnswerRequested = false
             listener = null
             pendingRemoteIce.clear()
             runCatching { healthChannel?.close() }
@@ -533,35 +536,97 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         )
     }
 
-    private fun createOfferAndEmit(pc: PeerConnection, isIceRestart: Boolean) {
+    private fun beginPreRingAnswerWarmup(pc: PeerConnection) {
+        preRingAnswerInFlight = true
+        createAndSetLocalAnswer(pc, isPreRingWarmup = true)
+    }
+
+    private fun createAndSetLocalAnswer(pc: PeerConnection, isPreRingWarmup: Boolean) {
+        if (closed) return
+        pc.createAnswer(
+            SimpleWebRtcSdpObserver(
+                onCreateSuccess = { desc ->
+                    runOnEngine {
+                        val munged = SdpAudioPolicy.applyAudioPolicy(desc.description, isRedEnabled)
+                        pc.setLocalDescription(
+                            SimpleWebRtcSdpObserver(
+                                onSuccess = {
+                                    runOnEngine {
+                                        if (isPreRingWarmup) {
+                                            preRingAnswerInFlight = false
+                                            if (preRingAnswerRequested || answeredOrOutgoing) {
+                                                preRingAnswerRequested = false
+                                                preRingPreparedAnswerSdp = null
+                                                applyAudioMuteStates()
+                                                listener?.onLocalAnswerReady(munged)
+                                            } else {
+                                                preRingPreparedAnswerSdp = munged
+                                                applyAudioMuteStates()
+                                            }
+                                        } else {
+                                            listener?.onLocalAnswerReady(munged)
+                                        }
+                                    }
+                                },
+                                onFailure = {
+                                    runOnEngine {
+                                        if (isPreRingWarmup) preRingAnswerInFlight = false
+                                        notifyFailure()
+                                    }
+                                },
+                            ),
+                            SessionDescription(desc.type, munged),
+                        )
+                    }
+                },
+                onFailure = {
+                    runOnEngine {
+                        if (isPreRingWarmup) preRingAnswerInFlight = false
+                        notifyFailure()
+                    }
+                },
+            ),
+            audioOnlyConstraints(iceRestart = false),
+        )
+    }
+
+    private fun createOfferAndEmit(
+        pc: PeerConnection,
+        iceRestartConstraints: Boolean,
+        emitAsIceRestartSignal: Boolean,
+    ) {
+        if (closed) return
         pc.createOffer(
             SimpleWebRtcSdpObserver(
                 onCreateSuccess = { desc ->
-                    val munged = SdpAudioPolicy.applyAudioPolicy(desc.description, isRedEnabled)
-                    pc.setLocalDescription(
-                        SimpleWebRtcSdpObserver(
-                            onSuccess = { listener?.onLocalOfferReady(munged, isIceRestart) },
-                            onFailure = {
-                                listener?.onConnectionStateChanged(
-                                    connected = false,
-                                    disconnected = false,
-                                    failed = true,
-                                )
-                            },
-                        ),
-                        SessionDescription(desc.type, munged),
-                    )
+                    runOnEngine {
+                        val munged = SdpAudioPolicy.applyAudioPolicy(desc.description, isRedEnabled)
+                        pc.setLocalDescription(
+                            SimpleWebRtcSdpObserver(
+                                onSuccess = {
+                                    runOnEngine {
+                                        listener?.onLocalOfferReady(munged, emitAsIceRestartSignal)
+                                    }
+                                },
+                                onFailure = { runOnEngine { notifyFailure() } },
+                            ),
+                            SessionDescription(desc.type, munged),
+                        )
+                    }
                 },
-                onFailure = {
-                    listener?.onConnectionStateChanged(
-                        connected = false,
-                        disconnected = false,
-                        failed = true,
-                    )
-                },
+                onFailure = { runOnEngine { notifyFailure() } },
             ),
-            audioOnlyConstraints(iceRestart = isIceRestart),
+            audioOnlyConstraints(iceRestart = iceRestartConstraints),
         )
+    }
+
+    private fun runOnEngine(block: () -> Unit) {
+        if (closed || executor.isShutdown) return
+        runCatching { executor.execute { if (!closed) block() } }
+    }
+
+    private fun notifyFailure() {
+        listener?.onConnectionStateChanged(connected = false, disconnected = false, failed = true)
     }
 
     private fun applyAudioMuteStates() {

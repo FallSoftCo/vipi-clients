@@ -443,6 +443,35 @@ class Wave6B1AppTest {
         )
 
         // End-to-end Group Tab Split + 1:1 DM Mark Sent + Creditor Confirm Paid mirroring
+        vault.transaction {
+            val approvedRoster =
+                org.json
+                    .JSONObject()
+                    .put("group_id", groupId.toString())
+                    .put("revision", 1)
+                    .put(
+                        "members",
+                        org.json
+                            .JSONArray()
+                            .put(
+                                org.json
+                                    .JSONObject()
+                                    .put("user_id", vault.account.toString())
+                                    .put("role", "owner")
+                            )
+                            .put(
+                                org.json
+                                    .JSONObject()
+                                    .put("user_id", peer.toString())
+                                    .put("role", "member")
+                            ),
+                    )
+            vault.put(
+                "group-approved",
+                groupId.toString(),
+                approvedRoster.toString().toByteArray(Charsets.UTF_8),
+            )
+        }
         val splitId = UUID.randomUUID().toString()
         val split =
             TabSplitCollabCodec.createSplitObject(

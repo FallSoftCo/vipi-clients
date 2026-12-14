@@ -30,8 +30,8 @@ struct GroupConversationView: View {
     @State private var autoRequestedPairs: Set<TranslationPair> = []
     @State var highlightedMessage: UUID?
     @State var voiceHelp = false
-    @State private var showGesturesGuide = false
-    @State private var gesturesGuideDismissed = false
+    @State var showGesturesGuide = false
+    @State var gesturesGuideDismissed = false
     @State private var reactionCornerRetired = false
     @State private var translationHelp: TranslationPair?
     @State var followingLatest = true
@@ -57,6 +57,8 @@ struct GroupConversationView: View {
     @State var didCaptureUnreadDigest = false
     @State var savedMessageIDs: Set<UUID> = []
     @State var showSearch = false
+    @State var footerMode: ConversationFooterMode = .chat
+    @State var keyboardObserver = KeyboardVisibilityObserver()
     @State var collab = CollabPlansSheetRouter()
     @State private var openSearchAfterInfoDismiss = false
     @State var qolToast: QoLToastState?
@@ -93,58 +95,24 @@ struct GroupConversationView: View {
     }
     private var conversationBody: some View {
         VStack(spacing: 0) {
-            VStack(spacing: 6) {
-                LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
-                    .padding(.horizontal, 18)
-                ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
-                    .padding(.horizontal, 18)
-                if let notice = groups.notice {
-                    VStack(alignment: .leading, spacing: 10) {
-                        Text(notice).font(.body)
-                        Button("Refresh group") { Task { await groups.refresh() } }
-                    }.padding().frame(maxWidth: .infinity, alignment: .leading).background(VipiDesign.surface)
-                        .vipiBannerTransition()
-                }
-                groupDecisionPinStrip
-            }
-            .vipiBannerAnimation(isPresented: groups.notice != nil, value: groups.notice)
-            ZStack(alignment: .top) {
-                conversationScroll
+            if footerMode == .chat {
                 VStack(spacing: 6) {
-                    if let toast = qolToast {
-                        ConversationQoLToastBanner(
-                            message: toast.message,
-                            showOpenSettings: toast.showOpenSettings,
-                            onDismiss: { qolToast = nil }
-                        )
-                        .vipiBannerTransition()
+                    LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
+                        .padding(.horizontal, 18)
+                    ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
+                        .padding(.horizontal, 18)
+                    if let notice = groups.notice {
+                        VStack(alignment: .leading, spacing: 10) {
+                            Text(notice).font(.body)
+                            Button("Refresh group") { Task { await groups.refresh() } }
+                        }.padding().frame(maxWidth: .infinity, alignment: .leading).background(VipiDesign.surface)
+                            .vipiBannerTransition()
                     }
-                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: composing)
-                    ChatGesturesFloatingBanner(
-                        reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
-                        onOpenGuide: { showGesturesGuide = true },
-                        onDismiss: {
-                            gesturesGuideDismissed = true
-                            ChatGesturesGuideStore.dismiss(groups.store.vault)
-                        })
+                    groupDecisionPinStrip
                 }
+                .vipiBannerAnimation(isPresented: groups.notice != nil, value: groups.notice)
             }
-            .overlay {
-                ConversationFloatingNavigationOverlay(
-                    showJumpToLatest: !followingLatest && !messages.isEmpty,
-                    unreadCount: unseenIncoming.count,
-                    jumpBackAnchor: jumpBack.current,
-                    onJumpToLatest: {
-                        jumpBack.dismiss()
-                        followingLatest = true
-                        unseenIncoming.removeAll()
-                        groups.markRead(groupID, visible: visibleMessages.union(unseenIncoming))
-                        scrollToLatestRevision += 1
-                    },
-                    onJumpBack: returnFromGroupJumpBack,
-                    onDismissJumpBack: { jumpBack.dismiss() }
-                )
-            }
+            groupMainContent
             VStack(spacing: 0) { conversationFooter }
                 .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
                 .animation(
@@ -155,6 +123,9 @@ struct GroupConversationView: View {
                     MessageComposerDraftObserver(
                         draft: actionDraft, text: text, vault: groups.store.vault,
                         conversation: conversationRef.storageKey))
+        }
+        .onChange(of: isActiveMember) { _, active in
+            if !active { footerMode = .chat }
         }
         .background(VipiDesign.canvas)
         .background { ChatNavigationPopGuard() }
@@ -373,7 +344,7 @@ struct GroupConversationView: View {
                 state.chatReading.cancelInteractions()
             }
     }
-    @ViewBuilder private var conversationScroll: some View {
+    @ViewBuilder var conversationScroll: some View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
@@ -531,22 +502,29 @@ struct GroupConversationView: View {
     }
     @ViewBuilder private var conversationFooter: some View {
         if groups.isActive(groupID), group?.role(for: groups.account) != nil {
-            if let prompt = notificationPrompt, !PushNotifications.shared.canShowAlerts,
-                !(typeSize.isAccessibilitySize && composing)
-            {
-                ReplyNotificationInvitation(
-                    previews: chat.previewsOutsideApp, denied: PushNotifications.shared.authorization == .denied,
-                    busy: PushNotifications.shared.busy, prompt: prompt,
-                    notify: enableGroupNotifications, dismiss: dismissGroupNotifications)
+            if footerMode == .chat {
+                if let prompt = notificationPrompt, !PushNotifications.shared.canShowAlerts,
+                    !(typeSize.isAccessibilitySize && composing)
+                {
+                    ReplyNotificationInvitation(
+                        previews: chat.previewsOutsideApp, denied: PushNotifications.shared.authorization == .denied,
+                        busy: PushNotifications.shared.busy, prompt: prompt,
+                        notify: enableGroupNotifications, dismiss: dismissGroupNotifications)
+                }
+                if actionDraft.hasContext(for: text) {
+                    MessageComposerContext(
+                        draft: actionDraft, text: text, name: authorName, vault: groups.store.vault,
+                        conversation: conversationRef.storageKey
+                    )
+                    .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
+                }
+                groupFooterModeBar
+                groupComposer
+            } else if showGroupFooterModeBar {
+                Divider().overlay(VipiDesign.separator)
+                groupFooterModeBar
+                    .padding(.vertical, 4)
             }
-            if actionDraft.hasContext(for: text) {
-                MessageComposerContext(
-                    draft: actionDraft, text: text, name: authorName, vault: groups.store.vault,
-                    conversation: conversationRef.storageKey
-                )
-                .transition(reduceMotion ? .opacity : .move(edge: .bottom).combined(with: .opacity))
-            }
-            groupComposer
         } else {
             Text("You’re no longer in this group. Saved messages remain on this device.")
                 .font(.body).padding()

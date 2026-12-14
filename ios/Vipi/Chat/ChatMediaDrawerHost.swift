@@ -97,7 +97,8 @@ struct DirectMediaDrawerHostModifier: ViewModifier {
 
 extension FriendConversationView {
     var canOpenMediaDrawer: Bool {
-        !isMessageRequest && chat.isTrustedLive(peer) && chat.vault != nil
+        !isMessageRequest && !blocked && !chat.changedIdentities.contains(peer) && chat.isTrustedLive(peer)
+            && chat.vault != nil
     }
 
     var directDrawerSummarySubtitle: String? {

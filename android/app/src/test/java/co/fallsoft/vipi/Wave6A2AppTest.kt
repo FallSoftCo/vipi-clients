@@ -214,9 +214,20 @@ class Wave6A2AppTest {
         assertFalse(untrustedPayload.has(PeerTimezoneHint.FIELD_NAME))
         assertNull(PeerTimezoneStore.peerTimezone(vault, peer))
 
-        // Accepting the message request reveals the peer's timezone and enables outgoing attach
+        // Accepting the message request does NOT retroactively surface an untrusted ingest
+        // (untrusted Message Requests never persist peer timezone at ingest time);
+        // receiving a hint after trust is established persists and reveals it.
         MessageRequests.accept(vault, peer)
         MessageRequests.accept(vault, neverContactedPeer)
+        assertNull(PeerTimezoneStore.peerTimezone(vault, peer))
+        vault.transaction {
+            PeerTimezoneStore.receivePeerInTransaction(
+                vault,
+                peer,
+                JSONObject().put("version", 1).put("revision", 500L).put("tz", "Asia/Tokyo"),
+                now = 15_000L,
+            )
+        }
         assertEquals(
             PeerTimezoneHint(1, 500L, "Asia/Tokyo"),
             PeerTimezoneStore.peerTimezone(vault, peer),

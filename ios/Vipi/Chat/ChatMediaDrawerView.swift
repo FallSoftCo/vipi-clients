@@ -223,13 +223,7 @@ import VipiCore
     }
 }
 
-private struct DrawerPhotoPresentation: Identifiable {
-    let id: String
-    let entry: DrawerIndexEntry
-    let manifest: AttachmentManifest
-}
-
-private struct DrawerMediaPresentation: Identifiable {
+private struct DrawerAttachmentPresentation: Identifiable {
     let id: String
     let entry: DrawerIndexEntry
     let manifest: AttachmentManifest
@@ -248,6 +242,7 @@ struct ChatMediaDrawerView: View {
     var collabContext: CollabConversationContext? = nil
     let onJumpToMessage: (UUID, Int64) -> Void
     var showsCloseButton = true
+    var setsNavigationTitle = true
 
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -255,8 +250,8 @@ struct ChatMediaDrawerView: View {
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
     @State private var model: ChatMediaDrawerModel
-    @State private var activePhoto: DrawerPhotoPresentation?
-    @State private var activeMedia: DrawerMediaPresentation?
+    @State private var activePhoto: DrawerAttachmentPresentation?
+    @State private var activeMedia: DrawerAttachmentPresentation?
 
     init(
         vault: MessageVault,
@@ -270,7 +265,8 @@ struct ChatMediaDrawerView: View {
         openMedia: ((AttachmentManifest) async throws -> URL)? = nil,
         collabContext: CollabConversationContext? = nil,
         onJumpToMessage: @escaping (UUID, Int64) -> Void,
-        showsCloseButton: Bool = true
+        showsCloseButton: Bool = true,
+        setsNavigationTitle: Bool = true
     ) {
         self.vault = vault
         self.ref = ref
@@ -284,6 +280,7 @@ struct ChatMediaDrawerView: View {
         self.collabContext = collabContext
         self.onJumpToMessage = onJumpToMessage
         self.showsCloseButton = showsCloseButton
+        self.setsNavigationTitle = setsNavigationTitle
         _model = State(initialValue: ChatMediaDrawerModel(vault: vault, ref: ref, blockedSenders: blockedSenders))
     }
 
@@ -306,10 +303,10 @@ struct ChatMediaDrawerView: View {
                 .background(VipiDesign.canvas)
             }
         }
-        .navigationTitle(
-            isGroup ? String(localized: "Shared links & media") : String(localized: "Shared media & links")
+        .optionalInlineNavigationTitle(
+            isGroup ? String(localized: "Shared links & media") : String(localized: "Shared media & links"),
+            enabled: setsNavigationTitle
         )
-        .navigationBarTitleDisplayMode(.inline)
         .toolbar {
             if showsCloseButton {
                 ToolbarItem(placement: .confirmationAction) {
@@ -678,7 +675,7 @@ struct ChatMediaDrawerView: View {
             let manifest = ChatMediaDrawerStore.attachmentManifest(
                 vault, messageID: entry.messageID, attachmentID: attachmentID)
         else { return }
-        activePhoto = DrawerPhotoPresentation(id: entry.id, entry: entry, manifest: manifest)
+        activePhoto = DrawerAttachmentPresentation(id: entry.id, entry: entry, manifest: manifest)
     }
 
     private func openMediaEntry(_ entry: DrawerIndexEntry) {
@@ -687,6 +684,6 @@ struct ChatMediaDrawerView: View {
             let manifest = ChatMediaDrawerStore.attachmentManifest(
                 vault, messageID: entry.messageID, attachmentID: attachmentID)
         else { return }
-        activeMedia = DrawerMediaPresentation(id: entry.id, entry: entry, manifest: manifest)
+        activeMedia = DrawerAttachmentPresentation(id: entry.id, entry: entry, manifest: manifest)
     }
 }

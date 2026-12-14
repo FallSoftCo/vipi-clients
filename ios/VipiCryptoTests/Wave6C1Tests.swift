@@ -122,11 +122,14 @@ import XCTest
     var onAnswerCall: ((UUID) -> Void)?
     var onEndCall: ((UUID) -> Void)?
     var onSetMuted: ((UUID, Bool) -> Void)?
+    var onProviderDidReset: (() -> Void)?
     var onAudioSessionActivated: ((AVAudioSession) -> Void)?
     var onAudioSessionDeactivated: ((AVAudioSession) -> Void)?
 
     var reportedIncomingCallIDs: [UUID] = []
     var startedOutgoingCallIDs: [UUID] = []
+    var requestedAnswerCallIDs: [UUID] = []
+    var requestedEndCallIDs: [UUID] = []
     var connectedOutgoingCallIDs: [UUID] = []
     var endedCallReasons: [(UUID, CallHangupReason)] = []
 
@@ -144,9 +147,15 @@ import XCTest
         startedOutgoingCallIDs.append(callUUID)
     }
 
+    func requestAnswerCall(callUUID: UUID, completion: @escaping @Sendable (Error?) -> Void) {
+        requestedAnswerCallIDs.append(callUUID)
+        onAnswerCall?(callUUID)
+        completion(nil)
+    }
+
     func reportOutgoingCallConnecting(callUUID: UUID) { _ = callUUID }
     func reportOutgoingCallConnected(callUUID: UUID) { connectedOutgoingCallIDs.append(callUUID) }
-    func requestEndCall(callUUID: UUID) { _ = callUUID }
+    func requestEndCall(callUUID: UUID) { requestedEndCallIDs.append(callUUID) }
     func requestSetMuted(callUUID: UUID, muted: Bool) { _ = (callUUID, muted) }
     func reportCallEnded(callUUID: UUID, reason: CallHangupReason) { endedCallReasons.append((callUUID, reason)) }
 }
@@ -157,6 +166,7 @@ import XCTest
     var localVad = false
     var zeroPcmFault = false
     var isNetworkTransitioning = false
+    var allowRecordPermission = true
     var onRouteChanged: ((CallAudioRoute) -> Void)?
     var onNetworkPathTransition: ((Bool, String) -> Void)?
 
@@ -164,6 +174,7 @@ import XCTest
     var switchedToPhoneMicCount = 0
     var lastPlayedClipRate: Float?
 
+    func requestRecordPermission() async -> Bool { allowRecordPermission }
     func prepareForCall() {}
     func audioSessionActivatedByCallKit(_ session: AVAudioSession) { _ = session }
     func audioSessionDeactivatedByCallKit(_ session: AVAudioSession) { _ = session }
@@ -178,6 +189,20 @@ import XCTest
     }
     func playEarcon(_ cue: CallHealthEarconCue) { playedEarcons.append(cue) }
     func ingestCapturedPcmForGuard(samples: [Int16], nowMs: Int64) { _ = (samples, nowMs) }
+    func ingestMediaSourceTelemetry(
+        audioLevel: Double?, energyDelta: Double?, durationDelta: Double?, isMuted: Bool, nowMs: Int64
+    ) {
+        var guardState = CallPcmGuardState()
+        let result = guardState.ingestMediaSourceStats(
+            audioLevel: audioLevel,
+            energyDelta: energyDelta,
+            durationDelta: durationDelta,
+            isMuted: isMuted,
+            nowMs: nowMs
+        )
+        localVad = result.localVad
+        zeroPcmFault = result.zeroPcmFault
+    }
     func startInstantClipRecording() async throws {}
     func stopInstantClipRecording() -> (data: Data, durationMs: Int, mime: String)? {
         (Data([0x11, 0x22, 0x33]), 2_400, "audio/mp4")

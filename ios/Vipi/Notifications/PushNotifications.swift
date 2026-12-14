@@ -19,8 +19,13 @@ import UserNotifications
         let messageID: UUID
         let timestampMs: Int64
     }
+    struct CallMeSnoozeTarget: Equatable, Sendable {
+        let account: UUID
+        let peer: UUID
+    }
     private var destination: (account: UUID?, peer: UUID?, message: UUID?)?
     private var reminderTarget: ReminderNavigationTarget?
+    private var callMeSnoozeTarget: CallMeSnoozeTarget?
     private(set) var pendingMessageJump: PendingMessageJump?
     private(set) var inboxPresentation: UUID?
     var notice: String?
@@ -148,6 +153,7 @@ import UserNotifications
     ) async {
         guard kind == "inbox_changed", actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         reminderTarget = nil
+        callMeSnoozeTarget = nil
         destination = (account, peer, message)
         inboxPresentation = UUID()
         _ = await inboxChanged()
@@ -155,6 +161,7 @@ import UserNotifications
     func reminderOpened(target: ReminderNavigationTarget, actionIdentifier: String) {
         guard actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
         destination = nil
+        callMeSnoozeTarget = nil
         reminderTarget = target
         inboxPresentation = UUID()
     }
@@ -162,12 +169,28 @@ import UserNotifications
         guard let target = MessageReminderScheduler.parseNavigationTarget(from: userInfo) else { return }
         reminderOpened(target: target, actionIdentifier: actionIdentifier)
     }
+    func callMeSnoozeOpened(account: UUID, peer: UUID, actionIdentifier: String) {
+        guard actionIdentifier == UNNotificationDefaultActionIdentifier else { return }
+        destination = nil
+        reminderTarget = nil
+        callMeSnoozeTarget = CallMeSnoozeTarget(account: account, peer: peer)
+        inboxPresentation = UUID()
+    }
     func peerDestination(for chat: ChatSession) -> UUID? {
         guard let destination else { return nil }
         return chat.notificationDestination(
             account: destination.account, peer: destination.peer, message: destination.message)
     }
     func navigationDestination(for chat: ChatSession) -> HomeDestination? {
+        if let snooze = callMeSnoozeTarget {
+            guard chat.ready, !chat.needsReauthentication, !chat.closed,
+                chat.profile?.id == snooze.account,
+                !chat.blockedPeers.contains(snooze.peer),
+                !chat.changedIdentities.contains(snooze.peer),
+                chat.isTrustedLive(snooze.peer)
+            else { return nil }
+            return .friend(snooze.peer)
+        }
         if let target = reminderTarget {
             guard chat.ready, !chat.needsReauthentication, !chat.closed, chat.profile?.id == target.account else {
                 return nil
@@ -197,12 +220,14 @@ import UserNotifications
             inboxPresentation = nil
             destination = nil
             reminderTarget = nil
+            callMeSnoozeTarget = nil
         }
     }
     func clearInboxPresentation() {
         inboxPresentation = nil
         destination = nil
         reminderTarget = nil
+        callMeSnoozeTarget = nil
     }
 }
 
@@ -239,7 +264,8 @@ import UserNotifications
     nonisolated func userNotificationCenter(
         _ center: UNUserNotificationCenter, willPresent notification: UNNotification
     ) async -> UNNotificationPresentationOptions {
-        if notification.request.content.userInfo["kind"] as? String == MessageReminderScheduler.notificationKind {
+        let kind = notification.request.content.userInfo["kind"] as? String
+        if kind == MessageReminderScheduler.notificationKind || kind == CallMeSnoozeScheduler.notificationKind {
             return [.banner, .sound]
         }
         _ = await PushNotifications.shared.inboxChanged()
@@ -257,6 +283,18 @@ import UserNotifications
             if let target {
                 await MainActor.run {
                     PushNotifications.shared.reminderOpened(target: target, actionIdentifier: action)
+                }
+            }
+            return
+        }
+        if kind == CallMeSnoozeScheduler.notificationKind {
+            let account = (userInfo["local_account"] as? String).flatMap(UUID.init(uuidString:))
+            let peer = (userInfo["local_peer"] as? String).flatMap(UUID.init(uuidString:))
+            let action = response.actionIdentifier
+            if let account, let peer {
+                await MainActor.run {
+                    PushNotifications.shared.callMeSnoozeOpened(
+                        account: account, peer: peer, actionIdentifier: action)
                 }
             }
             return

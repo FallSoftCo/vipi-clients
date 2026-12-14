@@ -406,7 +406,7 @@ class Wave6B1CoreTest {
                 currency = "INR",
                 memo = "Chai",
             )!!
-        assertEquals("upi://pay?pa=maya%40okaxis&am=450.00&cu=INR&tn=Chai", upi.deepLinkUrl)
+        assertEquals("upi://pay?pa=maya@okaxis&am=450.00&cu=INR&tn=Chai", upi.deepLinkUrl)
 
         val revolut =
             PaymentDeepLinkBuilder.build(

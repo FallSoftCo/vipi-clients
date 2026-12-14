@@ -62,9 +62,7 @@ public enum CollabJsonValue: Equatable, Hashable, Sendable {
         case .int(let value):
             return String(value)
         case .double(let value):
-            if !value.isFinite { return "null" }
-            if value == 0 { return "0" }
-            return String(format: "%.15g", locale: Locale(identifier: "en_US_POSIX"), value)
+            return Self.formatCanonicalDouble(value)
         case .string(let value):
             return Self.escapeJSONString(value)
         case .array(let elements):
@@ -75,6 +73,54 @@ public enum CollabJsonValue: Equatable, Hashable, Sendable {
             }
             return "{" + pairs.joined(separator: ",") + "}"
         }
+    }
+
+    private static func formatCanonicalDouble(_ value: Double) -> String {
+        guard value.isFinite else { return "null" }
+        if value == 0 { return "0" }
+        if value.rounded(.towardZero) == value, abs(value) < 1e15 {
+            return String(Int64(value))
+        }
+        let raw = String(value)
+        let plain: String
+        if let eIndex = raw.firstIndex(where: { $0 == "e" || $0 == "E" }) {
+            let negative = raw.hasPrefix("-")
+            let mantissaStart = negative ? raw.index(after: raw.startIndex) : raw.startIndex
+            let mantissa = String(raw[mantissaStart..<eIndex])
+            let exp = Int(raw[raw.index(after: eIndex)...]) ?? 0
+            let parts = mantissa.split(separator: ".", omittingEmptySubsequences: false)
+            let intPart = String(parts[0])
+            let fracPart = parts.count > 1 ? String(parts[1]) : ""
+            let digits = intPart + fracPart
+            let decimalPos = intPart.count + exp
+            var unsigned: String
+            if decimalPos <= 0 {
+                unsigned = "0." + String(repeating: "0", count: -decimalPos) + digits
+            } else if decimalPos >= digits.count {
+                unsigned = digits + String(repeating: "0", count: decimalPos - digits.count)
+            } else {
+                let splitIdx = digits.index(digits.startIndex, offsetBy: decimalPos)
+                unsigned = String(digits[..<splitIdx]) + "." + String(digits[splitIdx...])
+            }
+            if unsigned.contains(".") {
+                while unsigned.last == "0" { unsigned.removeLast() }
+                if unsigned.last == "." { unsigned.removeLast() }
+            }
+            while unsigned.count > 1, unsigned.first == "0",
+                unsigned[unsigned.index(after: unsigned.startIndex)] != "."
+            {
+                unsigned.removeFirst()
+            }
+            plain = (negative && unsigned != "0") ? ("-" + unsigned) : unsigned
+        } else {
+            var trimmed = raw
+            if trimmed.contains(".") {
+                while trimmed.last == "0" { trimmed.removeLast() }
+                if trimmed.last == "." { trimmed.removeLast() }
+            }
+            plain = trimmed == "-0" ? "0" : trimmed
+        }
+        return plain
     }
 
     private static func escapeJSONString(_ raw: String) -> String {
@@ -567,7 +613,6 @@ public struct VipiCollabObject: Codable, Equatable, Hashable, Sendable {
     public let kind: VipiCollabKind
     public var hlc: String
     public var title: String?
-    public var titleHlc: String?
     public var fields: [String: CollabRegister]
     public var items: [String: CollabItem]
     public var actorState: [String: [String: CollabRegister]]
@@ -580,7 +625,6 @@ public struct VipiCollabObject: Codable, Equatable, Hashable, Sendable {
         kind: VipiCollabKind,
         hlc: String,
         title: String? = nil,
-        titleHlc: String? = nil,
         fields: [String: CollabRegister] = [:],
         items: [String: CollabItem] = [:],
         actorState: [String: [String: CollabRegister]] = [:],
@@ -592,7 +636,6 @@ public struct VipiCollabObject: Codable, Equatable, Hashable, Sendable {
         self.kind = kind
         self.hlc = hlc
         self.title = title
-        self.titleHlc = titleHlc
         self.fields = fields
         self.items = items
         self.actorState = actorState
@@ -636,9 +679,14 @@ public struct VipiCollabObject: Codable, Equatable, Hashable, Sendable {
 
 /// Deterministic, commutative, associative, and idempotent CRDT reducer for `VipiCollab`.
 public enum VipiCollabReducer: Sendable {
+    private static let creditorAuthoritativeTabSplitFields: Set<String> = [
+        "creditor_id", "total_minor", "currency", "mode", "shares_minor", "creditor_rails", "group_id"
+    ]
+
     /// Merges an incoming `VipiCollabPayload` into an optional local `VipiCollabObject`.
-    /// When `authenticatedSenderID` is provided on a `.patch`, only `actor_state` entries owned by
-    /// `authenticatedSenderID` are accepted to prevent peer impersonation of votes or payment claims.
+    /// When `authenticatedSenderID` is provided, `actor_state` ownership is strictly enforced across
+    /// ALL ops (`.create`, `.patch`, and `.snapshot`), and `tab_split` creator/creditor field
+    /// authority prevents non-creditors from altering totals, shares, currency, or creditor identity.
     public static func merge(
         local: VipiCollabObject?,
         incoming rawIncoming: VipiCollabPayload,
@@ -650,6 +698,30 @@ public enum VipiCollabReducer: Sendable {
             return local
         }
 
+        let normalizedAuthSender = authenticatedSenderID?.lowercased()
+        let existingCreditor = local?.fields["creditor_id"]?.v.stringValue?.lowercased()
+        if incoming.kind == .tabSplit, let normalizedAuthSender {
+            // Reject an initial `.create`/`.snapshot` that claims a different creditor than the authenticated sender.
+            if local == nil,
+                incoming.op != .patch,
+                let claimedCreditor = incoming.fields["creditor_id"]?.v.stringValue?.lowercased(),
+                claimedCreditor != normalizedAuthSender
+            {
+                return nil
+            }
+        }
+        let nonCreditorTabSplitMutation: Bool = {
+            guard incoming.kind == .tabSplit, let normalizedAuthSender else { return false }
+            if let existingCreditor {
+                return normalizedAuthSender != existingCreditor
+            }
+            if local == nil, incoming.op == .patch {
+                return true
+            }
+            return false
+        }()
+
+        let previousHlc = local?.hlc
         var merged =
             local
             ?? VipiCollabObject(
@@ -658,7 +730,6 @@ public enum VipiCollabReducer: Sendable {
                 kind: incoming.kind,
                 hlc: incoming.hlc,
                 title: nil,
-                titleHlc: nil,
                 fields: [:],
                 items: [:],
                 actorState: [:],
@@ -671,28 +742,28 @@ public enum VipiCollabReducer: Sendable {
             merged.hlc = incoming.hlc
         }
 
-        // LWW title merge (matches Android byte-for-byte: empty title never overwrites a non-empty title).
-        if let incomingTitle = incoming.title, !incomingTitle.isEmpty {
+        // LWW title merge unified strictly on `obj.hlc` (matches Android byte-for-byte).
+        if !nonCreditorTabSplitMutation, let incomingTitle = incoming.title, !incomingTitle.isEmpty {
             let currentTitle = merged.title ?? ""
             if currentTitle.isEmpty {
                 merged.title = incomingTitle
-                merged.titleHlc = incoming.hlc
-            } else if let currentTitleHlc = merged.titleHlc {
-                let cmp = VipiCollabHLC.compare(incoming.hlc, currentTitleHlc)
+            } else if let previousHlc {
+                let cmp = VipiCollabHLC.compare(incoming.hlc, previousHlc)
                 if cmp == .orderedDescending
                     || (cmp == .orderedSame && incomingTitle >= currentTitle)
                 {
                     merged.title = incomingTitle
-                    merged.titleHlc = incoming.hlc
                 }
             } else {
                 merged.title = incomingTitle
-                merged.titleHlc = incoming.hlc
             }
         }
 
         // 1. LWW scalar registers (`fields`).
         for (key, candidate) in incoming.fields {
+            if nonCreditorTabSplitMutation, Self.creditorAuthoritativeTabSplitFields.contains(key) {
+                continue
+            }
             if let existing = merged.fields[key] {
                 merged.fields[key] = mergeRegister(existing, candidate)
             } else {
@@ -702,6 +773,11 @@ public enum VipiCollabReducer: Sendable {
 
         // 2. Fractional-indexed tombstone item map (`items`).
         for (itemID, candidate) in incoming.items {
+            if nonCreditorTabSplitMutation,
+                itemID.hasPrefix("share:") || itemID.hasPrefix("receipt:")
+            {
+                continue
+            }
             if let existing = merged.items[itemID] {
                 merged.items[itemID] = mergeItem(existing, candidate)
             } else {
@@ -710,10 +786,10 @@ public enum VipiCollabReducer: Sendable {
         }
 
         // 3. Conflict-free per-actor registers (`actor_state`).
-        let normalizedAuthSender = authenticatedSenderID?.lowercased()
+        // Strictly enforce actor ownership on ALL ops (`.create`, `.patch`, AND `.snapshot`).
         for (actorID, incomingEntries) in incoming.actorState {
             let normalizedActor = actorID.lowercased()
-            if incoming.op == .patch, let normalizedAuthSender, normalizedActor != normalizedAuthSender {
+            if let normalizedAuthSender, normalizedActor != normalizedAuthSender {
                 continue
             }
             var actorMap = merged.actorState[normalizedActor] ?? [:]
@@ -803,7 +879,6 @@ public enum VipiCollabReducer: Sendable {
             kind: kind,
             hlc: hlc,
             title: title,
-            titleHlc: title != nil ? hlc : nil,
             fields: fields,
             items: items,
             actorState: actorState

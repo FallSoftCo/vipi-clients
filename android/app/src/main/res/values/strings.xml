@@ -843,7 +843,6 @@
     <string name="drawer_bucket_photos" formatted="false">Photos</string>
     <string name="drawer_bucket_voice" formatted="false">Voice</string>
     <string name="drawer_open_action" formatted="false">Open</string>
-    <string name="drawer_jump_to_chat" formatted="false">Jump to chat</string>
     <string name="drawer_jump_short" formatted="false">In chat</string>
     <string name="drawer_indexing_notice" formatted="false">Indexing older messages privately on device…</string>
     <string name="drawer_empty_title" formatted="false">Nothing shared yet</string>
@@ -870,8 +869,6 @@
     <string name="send_quietly_action" formatted="false">Send quietly</string>
     <string name="send_quietly_subtitle" formatted="false">Delivers without notifying</string>
     <string name="send_quietly_armed" formatted="false">Sending quietly</string>
-    <string name="send_quietly_cancel" formatted="false">Cancel quiet send</string>
-    <string name="message_sent_quietly_desc" formatted="false">Sent quietly</string>
 
     <string name="message_save_action" formatted="false">Save</string>
     <string name="message_unsave_action" formatted="false">Unsave</string>
@@ -938,7 +935,6 @@
     <string name="callme_snooze_action" formatted="false">Snooze 30m</string>
     <string name="callme_cant_today_action" formatted="false">Can’t today</string>
     <string name="callme_cancel_action" formatted="false">Never mind, sorted</string>
-    <string name="callme_resolved_toast" formatted="false">Callback marked resolved</string>
     <string name="callme_snoozed_toast" formatted="false">Snoozed callback for 30 minutes</string>
     <string name="callme_snooze_notification_title" formatted="false">Callback reminder</string>
     <string name="callme_snooze_notification_body" formatted="false">Tap to return to chat</string>
@@ -1080,4 +1076,13 @@
     <string name="call_gate_untrusted" formatted="false">Accept this chat before placing a voice call.</string>
     <string name="call_gate_identity_changed" formatted="false">Verify their security number before placing a voice call.</string>
     <string name="call_mic_permission_required" formatted="false">Allow microphone access to place or answer voice calls.</string>
+    <string name="notification_incoming_call_title" formatted="false">Incoming Vipi voice call</string>
+    <string name="notification_incoming_call_body" formatted="false">Tap to answer</string>
+    <string name="chat_mode_chat" formatted="false">Chat</string>
+    <string name="chat_mode_plans" formatted="false">Plans</string>
+    <string name="chat_mode_media" formatted="false">Media</string>
+    <string name="plans_quick_trip" formatted="false">Trip</string>
+    <string name="plans_quick_list" formatted="false">List</string>
+    <string name="plans_quick_time" formatted="false">Find a time</string>
+    <string name="plans_quick_split" formatted="false">Split</string>
 </resources>

@@ -50,6 +50,7 @@ import XCTest
         let now = Int64(Date().timeIntervalSince1970 * 1000)
 
         try PeerLearningStore.syncLocalDefaults(in: env.aliceVault, known: "en", practice: "es", mode: .deep)
+        try MessageRequests.accept(env.bobVault, peer: env.alice)
 
         // 1. First send attaches learning_context and updates Bob's stored peer context on receive.
         let m1ID = UUID()
@@ -135,7 +136,9 @@ import XCTest
             profile: ChatProfile(id: env.bob, username: "bob", display_name: "Bob"),
             vault: env.bobVault)
         try bobSession.reload()
-        // Hard trust gate suppresses peerLearningContext while Alice is an unaccepted Message Request.
+        // Hard trust gate rejects pre-trust inbound storage and suppresses peerLearningContext.
+        XCTAssertNil(
+            try PeerLearningStore.storedPeerContext(in: env.bobVault, ref: .direct(env.alice), peer: env.alice))
         XCTAssertNil(bobSession.peerLearningContext(direct: env.alice))
 
         // Outbound trust gate suppresses attaching context to untrusted, blocked, or identity-changed peers.
@@ -154,8 +157,13 @@ import XCTest
                     env.aliceVault, ref: .direct(untrustedPeer), peer: untrustedPeer, now: now))
         }
 
-        // Accept Alice -> context becomes visible; also seed a shared group context for Alice.
+        // Accept Alice -> subsequent trusted message populates context; also seed a shared group context for Alice.
         try bobSession.acceptMessageRequest(env.alice)
+        XCTAssertNil(bobSession.peerLearningContext(direct: env.alice))
+        let trustedMsg = try env.aliceCore.queue(
+            id: UUID(), peer: env.bob, text: "Thanks for accepting!", createdAt: now + 25, now: now + 25)
+        _ = try env.bobCore.receive(trustedMsg, now: now + 25)
+        try bobSession.reload()
         XCTAssertEqual(bobSession.peerLearningContext(direct: env.alice)?.practice, "es")
         let groupID = UUID()
         try env.bobVault.transaction {

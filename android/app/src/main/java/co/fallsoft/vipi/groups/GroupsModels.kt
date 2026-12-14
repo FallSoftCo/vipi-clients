@@ -275,6 +275,7 @@ internal data class GroupMessage(
     val withheldReason: String? = null,
     val features: ChatFeatures = ChatFeatures.EMPTY,
     val actionDevice: UUID? = null,
+    val silent: Boolean = false,
 ) {
     val renderID
         get() = "group:$group:$id"
@@ -293,6 +294,7 @@ internal data class GroupMessage(
             .also {
                 features.write(it)
                 actionDevice?.let { device -> it.put("action_device", device) }
+                if (silent) it.put("silent", true)
             }
 
     companion object {
@@ -309,6 +311,7 @@ internal data class GroupMessage(
                 if (o.isNull("withheldReason")) null else o.getString("withheldReason"),
                 ChatFeatures.parse(o, o.getString("text")),
                 if (o.isNull("action_device")) null else o.uuid("action_device"),
+                o.optBoolean("silent", false),
             )
     }
 }

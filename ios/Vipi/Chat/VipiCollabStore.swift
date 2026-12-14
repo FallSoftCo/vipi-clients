@@ -13,6 +13,41 @@ enum VipiCollabStore {
     private static let encoder = JSONEncoder()
     private static let decoder = JSONDecoder()
 
+    private struct ApprovedGroupMembershipProbe: Decodable {
+        struct Member: Decodable {
+            let user_id: UUID
+        }
+        let members: [Member]
+    }
+
+    static func canReadScopeInTransaction(_ vault: MessageVault, ref: ConversationRef) throws -> Bool {
+        if case .direct(let peer) = ref {
+            let peerKey = peer.uuidString.lowercased()
+            return try vault.get("blocked", peerKey) == nil
+                && vault.get("identity-change", peerKey) == nil
+                && MessageRequests.isTrustedInTransaction(vault, peer: peer)
+        }
+        return true
+    }
+
+    static func canReadScope(_ vault: MessageVault, ref: ConversationRef) -> Bool {
+        (try? vault.transaction { try canReadScopeInTransaction(vault, ref: ref) }) ?? false
+    }
+
+    private static func isApprovedGroupMemberInTransaction(
+        _ vault: MessageVault,
+        groupID: UUID,
+        memberID: UUID
+    ) throws -> Bool {
+        let groupKey = groupID.uuidString.lowercased()
+        guard try vault.get("group-membership-conflict", groupKey) == nil,
+            let bytes = try vault.get("group-approved", groupKey),
+            let roster = try? decoder.decode(ApprovedGroupMembershipProbe.self, from: bytes)
+        else { return false }
+        return roster.members.contains { $0.user_id == memberID }
+            && roster.members.contains { $0.user_id == vault.account }
+    }
+
     static func recordKey(scopeKey: String, objectID: String) -> String {
         "\(scopeKey)/\(objectID.lowercased())"
     }
@@ -133,7 +168,9 @@ enum VipiCollabStore {
         switch sourceRef {
         case .direct:
             if let groupIDRaw = payload.fields["group_id"]?.v.stringValue,
-                let groupUUID = UUID(uuidString: groupIDRaw)
+                let groupUUID = UUID(uuidString: groupIDRaw),
+                let senderUUID = UUID(uuidString: authenticatedSenderID),
+                try isApprovedGroupMemberInTransaction(vault, groupID: groupUUID, memberID: senderUUID)
             {
                 let groupScope = ConversationRef.group(groupUUID).storageKey
                 let groupObjKey = recordKey(scopeKey: groupScope, objectID: payload.id)
@@ -148,11 +185,15 @@ enum VipiCollabStore {
                 }
             }
         case .group:
-            // If any direct scope already tracks this split ID, keep it synchronized.
+            // If any trusted direct scope already tracks this split ID, keep it synchronized.
             let suffix = "/" + payload.id.lowercased()
             for existingKey in try vault.ids(objectKind)
             where existingKey.hasPrefix("direct:") && existingKey.hasSuffix(suffix) {
                 let scopeKey = String(existingKey.dropLast(suffix.count))
+                let peerRaw = String(scopeKey.dropFirst("direct:".count))
+                guard let peerUUID = UUID(uuidString: peerRaw),
+                    try canReadScopeInTransaction(vault, ref: .direct(peerUUID))
+                else { continue }
                 _ = try mergeAndSaveInTransaction(
                     vault,
                     scopeKey: scopeKey,
@@ -171,12 +212,7 @@ enum VipiCollabStore {
         ref: ConversationRef,
         objectID: String
     ) throws -> VipiCollabObject? {
-        if case .direct(let peer) = ref {
-            let peerKey = peer.uuidString.lowercased()
-            guard try vault.get("blocked", peerKey) == nil,
-                try MessageRequests.isTrustedInTransaction(vault, peer: peer)
-            else { return nil }
-        }
+        guard try canReadScopeInTransaction(vault, ref: ref) else { return nil }
         let key = recordKey(ref: ref, objectID: objectID)
         return try vault.get(objectKind, key).flatMap {
             try? decoder.decode(VipiCollabObject.self, from: $0)
@@ -189,7 +225,8 @@ enum VipiCollabStore {
         }
     }
 
-    /// Resolves a split object from its direct scope, falling back to its linked group scope if present.
+    /// Resolves a split object from its primary scope, falling back to its linked group scope ONLY
+    /// after `primaryRef` passes its own direct trust/block/identity-change check.
     static func loadTabSplit(
         _ vault: MessageVault,
         primaryRef: ConversationRef,
@@ -197,6 +234,9 @@ enum VipiCollabStore {
         splitID: String
     ) -> VipiCollabObject? {
         try? vault.transaction {
+            guard try canReadScopeInTransaction(vault, ref: primaryRef) else {
+                return nil
+            }
             if let directObj = try loadInTransaction(vault, ref: primaryRef, objectID: splitID) {
                 return directObj
             }
@@ -215,12 +255,7 @@ enum VipiCollabStore {
         ref: ConversationRef,
         kind: VipiCollabKind? = nil
     ) throws -> [VipiCollabObject] {
-        if case .direct(let peer) = ref {
-            let peerKey = peer.uuidString.lowercased()
-            guard try vault.get("blocked", peerKey) == nil,
-                try MessageRequests.isTrustedInTransaction(vault, peer: peer)
-            else { return [] }
-        }
+        guard try canReadScopeInTransaction(vault, ref: ref) else { return [] }
         let prefix = ref.storageKey + "/"
         var results: [VipiCollabObject] = []
         var before: String? = nil

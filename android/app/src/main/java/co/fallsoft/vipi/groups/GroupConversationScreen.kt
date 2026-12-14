@@ -1,23 +1,20 @@
 package co.fallsoft.vipi.groups
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.consumeWindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
-import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -33,12 +30,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatArtifactFooterOnly
+import co.fallsoft.vipi.chat.ChatArtifactModeStrip
+import co.fallsoft.vipi.chat.ChatArtifactPage
+import co.fallsoft.vipi.chat.ChatArtifactsHorizontalPager
+import co.fallsoft.vipi.chat.ChatInlineMediaPane
+import co.fallsoft.vipi.chat.ChatInlinePlansPane
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.JumpBackAutoClearEffect
@@ -49,6 +54,8 @@ import co.fallsoft.vipi.chat.MessageReminderTarget
 import co.fallsoft.vipi.chat.ReactionCornerHintStore
 import co.fallsoft.vipi.chat.SavedMessageStore
 import co.fallsoft.vipi.chat.animateOrJumpToItem
+import co.fallsoft.vipi.chat.rememberChatArtifactCounts
+import co.fallsoft.vipi.chat.scrollToChatArtifactPage
 import co.fallsoft.vipi.chat.toggleSavedMessageWithFeedback
 import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
@@ -288,12 +295,25 @@ internal fun GroupConversationScreen(
                 )
         }
     }
-    LaunchedEffect(pendingJumpMessageId, messages, heldMessages) {
-        val targetId = pendingJumpMessageId ?: return@LaunchedEffect
+    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    val focusManager = LocalFocusManager.current
+    val pagerState =
+        rememberPagerState(
+            initialPage = ChatArtifactPage.CHAT.index,
+            pageCount = { ChatArtifactPage.PAGE_COUNT },
+        )
+    val artifactCounts =
+        rememberChatArtifactCounts(session.store.vault, ref, revision, enabled = true)
+    fun selectArtifactPage(page: ChatArtifactPage) {
+        if (page != ChatArtifactPage.CHAT) focusManager.clearFocus(force = true)
+        scrollToChatArtifactPage(scope, pagerState, page, motionEnabled)
+    }
+    fun jumpFromArtifact(targetId: UUID, jumpSource: JumpBackSource) {
+        selectArtifactPage(ChatArtifactPage.CHAT)
         jumpToGroupMessageWithAnchor(
             qol,
             targetId,
-            JumpBackSource.MEDIA_DRAWER,
+            jumpSource,
             messages,
             heldMessages.size,
             list,
@@ -303,6 +323,17 @@ internal fun GroupConversationScreen(
             motionEnabled,
             scope,
         )
+    }
+    val overlayOpen =
+        showGesturesGuide ||
+            reportTarget != null ||
+            blockTarget != null ||
+            qol.showSearchSheet ||
+            qol.showTabSplitSheet ||
+            qol.remindTarget != null
+    LaunchedEffect(pendingJumpMessageId, messages, heldMessages) {
+        val targetId = pendingJumpMessageId ?: return@LaunchedEffect
+        jumpFromArtifact(targetId, JumpBackSource.MEDIA_DRAWER)
         onConsumeJumpMessage()
     }
     JumpBackAutoClearEffect(list, qol.jumpBackAnchor, followingLatest, messages.lastOrNull()?.id) {
@@ -352,173 +383,159 @@ internal fun GroupConversationScreen(
                         .consumeWindowInsets(padding)
                         .imePadding()
                 ) {
-                    GroupNotice(session)
-                    safetyNotice?.let { notice ->
-                        Text(
-                            notice,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                        )
-                    }
-                    switcher.downloadingNames?.let { names ->
-                        Row(
-                            Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(8.dp),
-                        ) {
-                            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
-                            Text(
-                                stringResource(R.string.downloading_named_languages, names),
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                    switcher.errorNotice?.let { notice ->
-                        TextButton(
-                            onClick = {
-                                switcher.requestModels(
-                                    setOf(source, target) + translation.missingInputLanguages
-                                )
-                            }
-                        ) {
-                            Text(notice, color = MaterialTheme.colorScheme.error)
-                        }
-                    }
-                    if (
-                        translation.preparationFailed &&
-                            switcher.downloadingNames == null &&
-                            switcher.errorNotice == null
+                    GroupConversationStatusBanners(
+                        session = session,
+                        safetyNotice = safetyNotice,
+                        source = source,
+                        target = target,
+                        translation = translation,
+                        switcher = switcher,
                     )
-                        TextButton(
-                            onClick = {
-                                switcher.requestModels(
-                                    setOf(source, target) + translation.missingInputLanguages
-                                )
-                            }
-                        ) {
-                            Text(stringResource(R.string.lookup_download))
-                        }
                     Box(Modifier.weight(1f).fillMaxWidth()) {
-                        GroupConversationTimeline(
-                            session = session,
-                            groupID = groupID,
-                            group = group,
-                            messages = messages,
-                            heldMessages = heldMessages,
-                            people = people,
-                            revision = revision,
-                            ref = ref,
-                            translation = translation,
-                            gestures = gestures,
-                            audio = audio,
-                            draftActions = draftActions,
-                            inputFocus = inputFocus,
-                            list = list,
-                            blockedPeers = blockedPeers,
-                            highlight = highlight,
-                            followingLatest = followingLatest,
-                            newMessagesBelow = newMessagesBelow,
+                        ChatArtifactsHorizontalPager(
+                            pagerState = pagerState,
+                            artifactsEnabled = true,
+                            swipeEnabled = !imeVisible && !overlayOpen,
                             motionEnabled = motionEnabled,
-                            gesturesGuideDismissed = gesturesGuideDismissed,
-                            composerFocused = composerFocused,
-                            deferGesturesBanner = revealCueVisible || !foreground,
-                            author = ::author,
-                            onHighlight = { highlight = it },
-                            onCopyDraft = { draft ->
-                                text = draft
-                                session.draft(groupID, draft)
-                            },
-                            onInfo = onInfo,
-                            onActionError = { actionError = it },
-                            onJumpToLatest = {
-                                followingLatest = true
-                                newMessagesBelow = 0
-                                qol.jumpBackAnchor = null
-                            },
-                            onOpenGesturesGuide = { showGesturesGuide = true },
-                            onDismissGesturesGuide = { gesturesGuideDismissed = true },
-                            onReportMessage = { selected ->
-                                reportTarget =
-                                    GroupReportTarget(
-                                        peer = selected.sender,
-                                        peerName = author(selected.sender),
-                                        message = selected,
-                                    )
-                            },
-                            onReportPerson = { senderId, senderName ->
-                                reportTarget =
-                                    GroupReportTarget(
-                                        peer = senderId,
-                                        peerName = senderName,
-                                        message = null,
-                                    )
-                            },
-                            onBlockSender = { senderId, senderName ->
-                                audio.stopPlayback()
-                                blockTarget = GroupMemberBlockTarget(senderId, senderName)
-                            },
-                            unreadDigest = qol.activeDigest,
-                            onDismissUnreadDigest = { qol.unreadDigestDismissed = true },
-                            jumpBackAnchor = qol.jumpBackAnchor,
-                            onJumpBack = {
-                                jumpBackInGroupConversation(
-                                    qol,
-                                    messages,
-                                    heldMessages.size,
-                                    list,
-                                    {
+                            scope = scope,
+                            chatContent = {
+                                GroupConversationTimeline(
+                                    session = session,
+                                    groupID = groupID,
+                                    group = group,
+                                    messages = messages,
+                                    heldMessages = heldMessages,
+                                    people = people,
+                                    revision = revision,
+                                    ref = ref,
+                                    translation = translation,
+                                    gestures = gestures,
+                                    audio = audio,
+                                    draftActions = draftActions,
+                                    inputFocus = inputFocus,
+                                    list = list,
+                                    blockedPeers = blockedPeers,
+                                    highlight = highlight,
+                                    followingLatest = followingLatest,
+                                    newMessagesBelow = newMessagesBelow,
+                                    motionEnabled = motionEnabled,
+                                    gesturesGuideDismissed = gesturesGuideDismissed,
+                                    composerFocused = composerFocused,
+                                    deferGesturesBanner = revealCueVisible || !foreground,
+                                    author = ::author,
+                                    onHighlight = { highlight = it },
+                                    onCopyDraft = { draft ->
+                                        text = draft
+                                        session.draft(groupID, draft)
+                                    },
+                                    onInfo = onInfo,
+                                    onActionError = { actionError = it },
+                                    onJumpToLatest = {
                                         followingLatest = true
                                         newMessagesBelow = 0
+                                        qol.jumpBackAnchor = null
                                     },
-                                    { highlight = it },
-                                    motionEnabled,
-                                    scope,
+                                    onOpenGesturesGuide = { showGesturesGuide = true },
+                                    onDismissGesturesGuide = { gesturesGuideDismissed = true },
+                                    onReportMessage = { selected ->
+                                        reportTarget =
+                                            GroupReportTarget(
+                                                peer = selected.sender,
+                                                peerName = author(selected.sender),
+                                                message = selected,
+                                            )
+                                    },
+                                    onReportPerson = { senderId, senderName ->
+                                        reportTarget =
+                                            GroupReportTarget(
+                                                peer = senderId,
+                                                peerName = senderName,
+                                                message = null,
+                                            )
+                                    },
+                                    onBlockSender = { senderId, senderName ->
+                                        audio.stopPlayback()
+                                        blockTarget = GroupMemberBlockTarget(senderId, senderName)
+                                    },
+                                    unreadDigest = qol.activeDigest,
+                                    onDismissUnreadDigest = { qol.unreadDigestDismissed = true },
+                                    jumpBackAnchor = qol.jumpBackAnchor,
+                                    onJumpBack = {
+                                        jumpBackInGroupConversation(
+                                            qol,
+                                            messages,
+                                            heldMessages.size,
+                                            list,
+                                            {
+                                                followingLatest = true
+                                                newMessagesBelow = 0
+                                            },
+                                            { highlight = it },
+                                            motionEnabled,
+                                            scope,
+                                        )
+                                    },
+                                    onDismissJumpBack = { qol.jumpBackAnchor = null },
+                                    savedMessageIds = savedMessageIds,
+                                    onToggleSaveMessage = { msg ->
+                                        toggleSavedMessageWithFeedback(
+                                            context,
+                                            session.store.vault,
+                                            ref,
+                                            msg.id,
+                                            msg.sender,
+                                            msg.text,
+                                            msg.createdAt,
+                                        ) {
+                                            session.revision++
+                                        }
+                                    },
+                                    onRemindMessage = { msg ->
+                                        qol.remindTarget =
+                                            MessageReminderTarget(
+                                                msg.id,
+                                                msg.sender,
+                                                msg.text,
+                                                msg.createdAt,
+                                            )
+                                    },
+                                    onJumpToMessageWithSource = { targetId, jumpSource ->
+                                        jumpFromArtifact(targetId, jumpSource)
+                                    },
+                                    chat = chat,
+                                    plans = qol.plans,
+                                    scope = scope,
                                 )
                             },
-                            onDismissJumpBack = { qol.jumpBackAnchor = null },
-                            savedMessageIds = savedMessageIds,
-                            onToggleSaveMessage = { msg ->
-                                toggleSavedMessageWithFeedback(
-                                    context,
-                                    session.store.vault,
-                                    ref,
-                                    msg.id,
-                                    msg.sender,
-                                    msg.text,
-                                    msg.createdAt,
-                                ) {
-                                    session.revision++
-                                }
-                            },
-                            onRemindMessage = { msg ->
-                                qol.remindTarget =
-                                    MessageReminderTarget(
-                                        msg.id,
-                                        msg.sender,
-                                        msg.text,
-                                        msg.createdAt,
-                                    )
-                            },
-                            onJumpToMessageWithSource = { targetId, source ->
-                                jumpToGroupMessageWithAnchor(
-                                    qol,
-                                    targetId,
-                                    source,
-                                    messages,
-                                    heldMessages.size,
-                                    list,
-                                    followingLatest,
-                                    { followingLatest = it },
-                                    { highlight = it },
-                                    motionEnabled,
-                                    scope,
+                            plansContent = {
+                                ChatInlinePlansPane(
+                                    vault = session.store.vault,
+                                    ref = ref,
+                                    revision = revision,
+                                    canCreate = isActiveMember,
+                                    plans = qol.plans,
+                                    onOpenTabSplit =
+                                        if (isActiveMember) ({ qol.showTabSplitSheet = true })
+                                        else null,
                                 )
                             },
-                            chat = chat,
-                            plans = qol.plans,
-                            scope = scope,
+                            mediaContent = {
+                                ChatInlineMediaPane(
+                                    vault = session.store.vault,
+                                    ref = ref,
+                                    isGroup = true,
+                                    revision = revision,
+                                    blockedSenders = blockedPeers,
+                                    photoRepository = null,
+                                    translation = translation,
+                                    author = ::author,
+                                    openPhoto = null,
+                                    onJumpToMessage = { targetId ->
+                                        jumpFromArtifact(targetId, JumpBackSource.MEDIA_DRAWER)
+                                    },
+                                    onSavedChanged = { session.revision++ },
+                                )
+                            },
                         )
                     }
                     val readable =
@@ -539,47 +556,64 @@ internal fun GroupConversationScreen(
                                     session.markRead(groupID, visible)
                             }
                     }
-                    FullMessageGestureCue(
-                        gestures,
-                        holdEducation,
-                        composerFocused,
-                        deferred = list.isScrollInProgress,
-                        foreground = foreground,
-                        onVisibilityChanged = { revealCueVisible = it },
-                    )
-                    GroupConversationComposer(
-                        session = session,
-                        groupID = groupID,
-                        group = group,
-                        messages = messages,
-                        translation = translation,
-                        draftActions = draftActions,
-                        text = text,
-                        onTextChange = {
-                            text = it
-                            session.draft(groupID, it)
-                        },
-                        onClearText = { text = "" },
-                        inputFocus = inputFocus,
-                        composerFocused = composerFocused,
-                        onFocusChange = { composerFocused = it },
-                        speech = speech,
-                        target = target,
-                        downloadsEnabled = downloadsEnabled,
-                        voiceHelp = voiceHelp,
-                        warmups = warmups,
-                        actionError = actionError,
-                        author = ::author,
-                        scope = scope,
-                        notificationPrompts = notificationPrompts,
-                        notificationPreviews = notificationPreviews,
-                        onNotificationPermission = onNotificationPermission,
-                        onBeforeSpeak = {
-                            if (audio.enabled || audio.manualMessage != null) audio.stopPlayback()
-                        },
-                        onOpenTabSplit = { qol.showTabSplitSheet = true },
-                        plans = qol.plans,
-                    )
+                    if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
+                        FullMessageGestureCue(
+                            gestures,
+                            holdEducation,
+                            composerFocused,
+                            deferred = list.isScrollInProgress,
+                            foreground = foreground,
+                            onVisibilityChanged = { revealCueVisible = it },
+                        )
+                        if (!imeVisible) {
+                            ChatArtifactModeStrip(
+                                pagerState.currentPage,
+                                artifactCounts,
+                                ::selectArtifactPage,
+                            )
+                        }
+                        GroupConversationComposer(
+                            session = session,
+                            groupID = groupID,
+                            group = group,
+                            messages = messages,
+                            translation = translation,
+                            draftActions = draftActions,
+                            text = text,
+                            onTextChange = {
+                                text = it
+                                session.draft(groupID, it)
+                            },
+                            onClearText = { text = "" },
+                            inputFocus = inputFocus,
+                            composerFocused = composerFocused,
+                            onFocusChange = { composerFocused = it },
+                            speech = speech,
+                            target = target,
+                            downloadsEnabled = downloadsEnabled,
+                            voiceHelp = voiceHelp,
+                            warmups = warmups,
+                            actionError = actionError,
+                            author = ::author,
+                            scope = scope,
+                            notificationPrompts = notificationPrompts,
+                            notificationPreviews = notificationPreviews,
+                            onNotificationPermission = onNotificationPermission,
+                            onBeforeSpeak = {
+                                if (audio.enabled || audio.manualMessage != null)
+                                    audio.stopPlayback()
+                            },
+                            onOpenTabSplit = { qol.showTabSplitSheet = true },
+                            plans = qol.plans,
+                        )
+                    } else {
+                        ChatArtifactFooterOnly(
+                            pagerState.currentPage,
+                            artifactCounts,
+                            imeVisible,
+                            ::selectArtifactPage,
+                        )
+                    }
                 }
             }
             MessageReactionOverlayHost(gestures)
@@ -610,19 +644,7 @@ internal fun GroupConversationScreen(
                 scope = scope,
                 onError = { safetyNotice = it },
                 onSelectSearchHit = { targetId ->
-                    jumpToGroupMessageWithAnchor(
-                        qol,
-                        targetId,
-                        JumpBackSource.SEARCH,
-                        messages,
-                        heldMessages.size,
-                        list,
-                        followingLatest,
-                        { followingLatest = it },
-                        { highlight = it },
-                        motionEnabled,
-                        scope,
-                    )
+                    jumpFromArtifact(targetId, JumpBackSource.SEARCH)
                 },
             )
             GroupMemberBlockDialogs(

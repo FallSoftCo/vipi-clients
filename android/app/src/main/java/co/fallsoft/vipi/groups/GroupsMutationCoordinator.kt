@@ -336,7 +336,7 @@ internal fun GroupsSession.confirmBootstrapControl(control: GroupPendingControl)
         controls.confirmBootstrap(control)
         crypto
             .releaseAuthorized(control.group)
-            .filter { it.features.reaction == null }
+            .filter { !it.features.isNonTimelineEvent }
             .forEach(committed)
         revision++
     } catch (e: Exception) {
@@ -529,6 +529,9 @@ internal fun GroupsSession.completeMutation(
         fanout?.let(controls::reconciledInTransaction)
         store.vault.remove("group-mutation", scope)
         recovery.completedInTransaction(plan.group.id, plan.request)
+    }
+    if (plan.suffix == "/leave") {
+        onGroupLeft(plan.group.id)
     }
     reloadSavedGroups()
 }

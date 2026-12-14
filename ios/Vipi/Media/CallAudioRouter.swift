@@ -73,6 +73,36 @@ struct CallPcmGuardState: Equatable, Sendable {
         return (localVad, zeroPcmFault)
     }
 
+    @discardableResult
+    mutating func ingestMediaSourceStats(
+        audioLevel: Double?,
+        energyDelta: Double?,
+        durationDelta: Double?,
+        isMuted: Bool,
+        nowMs: Int64
+    ) -> (localVad: Bool, zeroPcmFault: Bool) {
+        if isMuted {
+            zeroStreakStartMs = nil
+            zeroPcmFault = false
+            localVad = false
+            return (localVad, zeroPcmFault)
+        }
+        let level = max(0.0, audioLevel ?? 0.0)
+        let energy = max(0.0, energyDelta ?? 0.0)
+        let duration = max(0.0, durationDelta ?? 0.0)
+        if duration > 0.05 && energy <= 0.0 && level <= 0.0 {
+            if zeroStreakStartMs == nil { zeroStreakStartMs = nowMs }
+            localVad = false
+            zeroPcmFault = true
+        } else if audioLevel != nil || duration > 0.001 {
+            zeroStreakStartMs = nil
+            zeroPcmFault = false
+            let energyRms = duration > 0.001 ? sqrt(energy / duration) : 0.0
+            localVad = max(level, energyRms) >= Self.vadRmsLinearThreshold
+        }
+        return (localVad, zeroPcmFault)
+    }
+
     func zeroDurationMs(at nowMs: Int64) -> Int64 {
         guard let start = zeroStreakStartMs else { return 0 }
         return max(0, nowMs - start)
@@ -94,6 +124,7 @@ struct CallPcmGuardState: Equatable, Sendable {
     var onRouteChanged: ((CallAudioRoute) -> Void)? { get set }
     var onNetworkPathTransition: ((Bool, String) -> Void)? { get set }
 
+    func requestRecordPermission() async -> Bool
     func prepareForCall()
     func audioSessionActivatedByCallKit(_ session: AVAudioSession)
     func audioSessionDeactivatedByCallKit(_ session: AVAudioSession)
@@ -101,6 +132,9 @@ struct CallPcmGuardState: Equatable, Sendable {
     func switchToPhoneMic()
     func playEarcon(_ cue: CallHealthEarconCue)
     func ingestCapturedPcmForGuard(samples: [Int16], nowMs: Int64)
+    func ingestMediaSourceTelemetry(
+        audioLevel: Double?, energyDelta: Double?, durationDelta: Double?, isMuted: Bool, nowMs: Int64
+    )
     func startInstantClipRecording() async throws
     func stopInstantClipRecording() -> (data: Data, durationMs: Int, mime: String)?
     func cancelInstantClipRecording()
@@ -185,6 +219,9 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
 /// `AVAudioEngine` synthesized eyes-free earcons, `NWPathMonitor` proactive handoffs,
 /// and Instant Clips compact capture + `0.75×` learner playback.
 @MainActor final class CallAudioRouter: NSObject, CallAudioRouting, AVAudioPlayerDelegate {
+    /// Strict byte cap for Instant Clips M4A recordings, staying below Android's 34_000-byte wire limit.
+    static let maxInstantClipBytes = 32_000
+
     private(set) var currentRoute: CallAudioRoute = .earpiece
     private(set) var isSpeakerEnabled = false
     private(set) var isNetworkTransitioning = false
@@ -205,8 +242,13 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
     private var clipPlayer: AVAudioPlayer?
     private var onClipPlaybackFinished: (@MainActor () -> Void)?
 
+    func requestRecordPermission() async -> Bool {
+        await AVAudioApplication.requestRecordPermission()
+    }
+
     func prepareForCall() {
         VoiceAudioHandoff.stopCurrent()
+        SpeechPlayback.stopActiveSession()
         pcmGuard.reset()
         configureVoiceChatSession()
         refreshRoute()
@@ -251,6 +293,18 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
 
     func ingestCapturedPcmForGuard(samples: [Int16], nowMs: Int64) {
         pcmGuard.ingest(samples: samples, nowMs: nowMs)
+    }
+
+    func ingestMediaSourceTelemetry(
+        audioLevel: Double?, energyDelta: Double?, durationDelta: Double?, isMuted: Bool, nowMs: Int64
+    ) {
+        pcmGuard.ingestMediaSourceStats(
+            audioLevel: audioLevel,
+            energyDelta: energyDelta,
+            durationDelta: durationDelta,
+            isMuted: isMuted,
+            nowMs: nowMs
+        )
     }
 
     func playEarcon(_ cue: CallHealthEarconCue) {
@@ -319,7 +373,8 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
             AVEncoderBitRateKey: 16_000
         ]
         let recorder = try AVAudioRecorder(url: url, settings: settings)
-        guard recorder.record(forDuration: 15.0) else {
+        // 12 s at 16 kbps AAC stays reliably under `maxInstantClipBytes` (32_000 bytes).
+        guard recorder.record(forDuration: 12.0) else {
             throw MediaCryptography.Failure.invalidFile
         }
         try? FileManager.default.setAttributes(
@@ -343,7 +398,8 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         let durationMs = max(Int((measuredSeconds * 1_000.0).rounded()), fallbackMs)
         guard durationMs >= CallSignalPayload.minClipDurationMs,
             let data = try? Data(contentsOf: url),
-            !data.isEmpty
+            !data.isEmpty,
+            data.count <= Self.maxInstantClipBytes
         else { return nil }
         return (data, min(durationMs, CallSignalPayload.maxClipDurationMs), "audio/mp4")
     }
@@ -406,9 +462,11 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
         pcmGuard.reset()
         isSpeakerEnabled = false
         isNetworkTransitioning = false
-        try? AVAudioSession.sharedInstance().setPreferredInput(nil)
-        try? AVAudioSession.sharedInstance().overrideOutputAudioPort(.none)
-        try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+        let session = AVAudioSession.sharedInstance()
+        try? session.setPreferredInput(nil)
+        try? session.overrideOutputAudioPort(.none)
+        try? session.setActive(false, options: .notifyOthersOnDeactivation)
+        try? session.setCategory(.ambient, mode: .default)
     }
 
     // MARK: - Private Audio Session & Engine Setup

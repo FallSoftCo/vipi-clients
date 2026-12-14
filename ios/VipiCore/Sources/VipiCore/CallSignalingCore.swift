@@ -79,7 +79,7 @@ public struct IceCandidatePayload: Codable, Equatable, Hashable, Sendable {
 public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
     public static let currentVersion = 1
     public static let offerMaxAgeMs: Int64 = 45_000
-    public static let maxFutureSkewMs: Int64 = 30_000
+    public static let maxFutureSkewMs: Int64 = 60_000
     public static let maxSdpUtf8Bytes = 24_576
     public static let maxClipBase64Bytes = 48_000
     public static let minClipDurationMs = 100
@@ -181,7 +181,7 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
     /// Transport urgency hint for `POST /v1/messages` (`"call"` on outgoing offer).
     public var transportUrgency: String? { type == .offer ? "call" : nil }
 
-    /// Staleness guard: incoming `offer` signals older than 45 seconds (or skewed >30s into the future) are ignored.
+    /// Staleness guard: incoming `offer` signals older than 45 seconds (or skewed >60s into the future) are ignored.
     public func isOfferStale(nowMs: Int64) -> Bool {
         guard type == .offer else { return false }
         let ageMs = nowMs - sentAtMs
@@ -350,6 +350,17 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
         )
     }
 
+    public static func makeInstantClipModeSwitch(
+        callID: UUID,
+        sentAtMs: Int64
+    ) -> CallSignalPayload {
+        CallSignalPayload(
+            callID: callID.uuidString.lowercased(),
+            type: .instantClip,
+            sentAtMs: sentAtMs
+        )
+    }
+
     public static func makeInstantClip(
         callID: UUID,
         clipID: UUID = UUID(),
@@ -463,7 +474,17 @@ public enum SdpAudioPolicy: Sendable {
         if let existingPtime = lines[audioStart..<refreshedAudioEnd].firstIndex(where: { $0.hasPrefix("a=ptime:") }) {
             lines[existingPtime] = ptimeLine
         } else {
-            lines.insert(ptimeLine, at: audioStart + 1)
+            // RFC 4566 §5: attribute (`a=`) lines MUST follow `m=`, `i=`, `c=`, `b=`, `k=` lines.
+            var insertAt = audioStart + 1
+            while insertAt < refreshedAudioEnd {
+                let line = lines[insertAt]
+                if line.hasPrefix("i=") || line.hasPrefix("c=") || line.hasPrefix("b=") || line.hasPrefix("k=") {
+                    insertAt += 1
+                } else {
+                    break
+                }
+            }
+            lines.insert(ptimeLine, at: insertAt)
         }
 
         return joinSdpLines(lines, trailingNewline: trailingNewline)

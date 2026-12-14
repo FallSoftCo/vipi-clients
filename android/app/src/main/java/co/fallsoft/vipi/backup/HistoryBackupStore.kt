@@ -5,19 +5,19 @@ import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ConversationHistory
 import co.fallsoft.vipi.chat.ConversationStreaks
 import co.fallsoft.vipi.chat.StoredChat
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.io.File
 import java.util.UUID
 import org.json.JSONObject
 
 /** All imported rows live outside the transport journal and confer no peer trust. */
-internal class HistoryBackupStore(private val vault: MessageVault) {
+internal class HistoryBackupStore(private val vault: VaultStore) {
     data class Imported(val added: Int, val unchanged: Int)
 
-    private fun portable(kind: String, bytes: ByteArray): JSONObject? {
+    internal fun portable(kind: String, bytes: ByteArray): JSONObject? {
         if (kind == "imported") return JSONObject(bytes.toString(Charsets.UTF_8))
         val saved = StoredChat.parse(bytes)
-        if (saved.features.reaction != null) return null
+        if (saved.features.isNonTimelineEvent) return null
         if (
             kind == "outgoing" &&
                 saved.state !in setOf("delivered", "failed", "expired", "cancelled")

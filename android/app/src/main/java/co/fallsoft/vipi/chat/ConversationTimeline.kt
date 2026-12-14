@@ -603,3 +603,46 @@ internal fun DirectConversationOpenEffects(
         chat.synchronize()
     }
 }
+
+internal fun refreshDirectConversation(
+    context: android.content.Context,
+    chat: ChatSession,
+    peer: UUID,
+    qol: DirectConversationQolState,
+    messages: List<ChatItem>,
+    loaded: Boolean,
+    followingLatest: Boolean,
+    isMessageRequest: Boolean,
+    blocked: Boolean,
+    onMessages: (List<ChatItem>) -> Unit,
+    onAddNewBelow: (Int) -> Unit,
+    onInitialLoad: (draft: String, earlierAvailable: Boolean) -> Unit,
+    onError: (String) -> Unit,
+) {
+    try {
+        val current = chat.messages(peer)
+        val ids = current.map { it.id }.toSet()
+        if (loaded && !followingLatest) {
+            onAddNewBelow(
+                current.count { incoming ->
+                    !incoming.outgoing && messages.none { it.id == incoming.id }
+                }
+            )
+        }
+        val merged = (current + messages.filter { it.id !in ids }).sortedBy { it.cursor }
+        onMessages(merged)
+        if (!loaded) {
+            onInitialLoad(chat.compose(peer), current.size == 50)
+            qol.captureUnreadIfNeeded(
+                merged,
+                chat.threads.firstOrNull { it.peer == peer }?.unread ?: 0,
+                chat.profile?.id,
+                isMessageRequest,
+                blocked,
+            )
+        }
+        if (followingLatest) chat.markRead(peer)
+    } catch (_: Exception) {
+        onError(context.getString(R.string.chat_saved_open_failed))
+    }
+}

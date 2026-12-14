@@ -75,7 +75,7 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
         internal fun workName(peer: UUID, pingId: String): String = "callme-snooze:$peer:$pingId"
 
         internal fun notificationTag(peerId: String, pingId: String): String =
-            TAG_PREFIX + UUID.nameUUIDFromBytes("$peerId/$pingId".toByteArray())
+            "$TAG_PREFIX$peerId:" + UUID.nameUUIDFromBytes(pingId.toByteArray())
 
         private fun postSnoozeNotification(
             context: Context,
@@ -166,6 +166,14 @@ class CallMeReminderWorker(context: Context, parameters: WorkerParameters) :
                     .cancelAllWorkByTag(peerTag(peer))
             } catch (_: RuntimeException) {
                 // Uninitialized WorkManager in unit tests.
+            }
+            val peerPrefix = "$TAG_PREFIX$peer:"
+            runCatching {
+                val nm = context.getSystemService(NotificationManager::class.java) ?: return
+                val compat = NotificationManagerCompat.from(context)
+                nm.activeNotifications
+                    .filter { it.id == CALLME_ALERT_ID && it.tag?.startsWith(peerPrefix) == true }
+                    .forEach { compat.cancel(it.tag, it.id) }
             }
         }
 

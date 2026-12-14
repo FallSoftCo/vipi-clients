@@ -152,10 +152,19 @@ enum PeerTimezoneStore {
         }
 
         let receiptID = receiptKey(peer: peer, deviceKey: resolvedDeviceKey)
-        if let bytes = try vault.get(sentReceiptKind, receiptID),
-            let receipt = try? decoder.decode(SentReceipt.self, from: bytes),
-            receipt.revision >= snapshot.revision,
-            receipt.fingerprint == snapshot.fingerprint
+        let priorReceipt: SentReceipt? = try vault.get(sentReceiptKind, receiptID).flatMap {
+            try? decoder.decode(SentReceipt.self, from: $0)
+        }
+        if !snapshot.hint.isShared {
+            // Never emit unsolicited clearing tombstones to peers that never received an active hint.
+            guard let priorReceipt, priorReceipt.fingerprint != snapshot.fingerprint else {
+                return nil
+            }
+            return snapshot.hint
+        }
+        if let priorReceipt,
+            priorReceipt.revision >= snapshot.revision,
+            priorReceipt.fingerprint == snapshot.fingerprint
         {
             return nil
         }
@@ -193,7 +202,8 @@ enum PeerTimezoneStore {
         guard let hint, peer != vault.account else { return }
         let peerKey = key(peer)
         guard try vault.get("blocked", peerKey) == nil,
-            try vault.get("identity-change", peerKey) == nil
+            try vault.get("identity-change", peerKey) == nil,
+            try MessageRequests.isTrustedInTransaction(vault, peer: peer)
         else { return }
         guard let validated = hint.validated() else { return }
         if let existingBytes = try vault.get(peerHintKind, peerKey),

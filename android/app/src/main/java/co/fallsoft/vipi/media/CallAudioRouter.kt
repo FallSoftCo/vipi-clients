@@ -1,8 +1,6 @@
 package co.fallsoft.vipi.media
 
-import android.Manifest
 import android.content.Context
-import android.content.pm.PackageManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFocusRequest
@@ -17,7 +15,6 @@ import android.os.SystemClock
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import androidx.core.content.ContextCompat
 import java.util.concurrent.Executors
 import kotlin.math.sqrt
 
@@ -286,36 +283,39 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
 
     override fun playEarcon(kind: CallEarconKind, haptic: Boolean) {
         if (haptic) triggerHapticTick()
-        earconExecutor.execute {
-            runCatching {
-                val samples = CallEarconSynthesizer.synthesize(kind)
-                if (samples.isEmpty()) return@runCatching
-                val byteSize = samples.size * 2
-                val attrs =
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build()
-                val format =
-                    AudioFormat.Builder()
-                        .setSampleRate(CallEarconSynthesizer.SAMPLE_RATE_HZ)
-                        .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
-                        .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
-                        .build()
-                val track =
-                    AudioTrack.Builder()
-                        .setAudioAttributes(attrs)
-                        .setAudioFormat(format)
-                        .setBufferSizeInBytes(byteSize)
-                        .setTransferMode(AudioTrack.MODE_STATIC)
-                        .build()
-                try {
-                    track.write(samples, 0, samples.size)
-                    track.play()
-                    Thread.sleep((kind.durationMs + 40).toLong())
-                } finally {
-                    runCatching { track.stop() }
-                    runCatching { track.release() }
+        if (earconExecutor.isShutdown) return
+        runCatching {
+            earconExecutor.execute {
+                runCatching {
+                    val samples = CallEarconSynthesizer.synthesize(kind)
+                    if (samples.isEmpty()) return@runCatching
+                    val byteSize = samples.size * 2
+                    val attrs =
+                        AudioAttributes.Builder()
+                            .setUsage(AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                            .build()
+                    val format =
+                        AudioFormat.Builder()
+                            .setSampleRate(CallEarconSynthesizer.SAMPLE_RATE_HZ)
+                            .setChannelMask(AudioFormat.CHANNEL_OUT_MONO)
+                            .setEncoding(AudioFormat.ENCODING_PCM_16BIT)
+                            .build()
+                    val track =
+                        AudioTrack.Builder()
+                            .setAudioAttributes(attrs)
+                            .setAudioFormat(format)
+                            .setBufferSizeInBytes(byteSize)
+                            .setTransferMode(AudioTrack.MODE_STATIC)
+                            .build()
+                    try {
+                        track.write(samples, 0, samples.size)
+                        track.play()
+                        Thread.sleep((kind.durationMs + 40).toLong())
+                    } finally {
+                        runCatching { track.stop() }
+                        runCatching { track.release() }
+                    }
                 }
             }
         }
@@ -332,6 +332,7 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
 
     override fun release() {
         stopNetworkMonitor()
+        runCatching { earconExecutor.shutdownNow() }
         if (!active) return
         active = false
         routeListener = null
@@ -353,7 +354,13 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
         }
         focusRequest?.let { req -> runCatching { audioManager.abandonAudioFocusRequest(req) } }
         focusRequest = null
-        runCatching { audioManager.mode = previousAudioMode }
+        val restoreMode =
+            if (previousAudioMode == AudioManager.MODE_IN_COMMUNICATION) {
+                AudioManager.MODE_NORMAL
+            } else {
+                previousAudioMode
+            }
+        runCatching { audioManager.mode = restoreMode }
         routeState = CallAudioRouteState()
     }
 
@@ -376,9 +383,7 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
                         CallAudioRoute.EARPIECE ->
                             devices.firstOrNull { it.type == AudioDeviceInfo.TYPE_BUILTIN_EARPIECE }
                         CallAudioRoute.BLUETOOTH ->
-                            if (hasBluetoothConnectPermission()) {
-                                devices.firstOrNull { isBluetoothCommType(it.type) }
-                            } else null
+                            devices.firstOrNull { isBluetoothCommType(it.type) }
                         CallAudioRoute.WIRED_HEADSET ->
                             devices.firstOrNull { isWiredCommType(it.type) }
                     }
@@ -419,10 +424,7 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
                 runCatching {
                         val devices = audioManager.availableCommunicationDevices
                         val available = linkedSetOf(CallAudioRoute.EARPIECE, CallAudioRoute.SPEAKER)
-                        val btDevice =
-                            if (hasBluetoothConnectPermission()) {
-                                devices.firstOrNull { isBluetoothCommType(it.type) }
-                            } else null
+                        val btDevice = devices.firstOrNull { isBluetoothCommType(it.type) }
                         if (btDevice != null) available += CallAudioRoute.BLUETOOTH
                         if (devices.any { isWiredCommType(it.type) }) {
                             available += CallAudioRoute.WIRED_HEADSET
@@ -470,11 +472,6 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
         routeState = state
         routeListener?.invoke(state)
     }
-
-    private fun hasBluetoothConnectPermission(): Boolean =
-        Build.VERSION.SDK_INT < 31 ||
-            ContextCompat.checkSelfPermission(appContext, Manifest.permission.BLUETOOTH_CONNECT) ==
-                PackageManager.PERMISSION_GRANTED
 
     private fun isBluetoothCommType(type: Int): Boolean =
         type == AudioDeviceInfo.TYPE_BLUETOOTH_SCO ||

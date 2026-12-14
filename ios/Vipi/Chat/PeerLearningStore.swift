@@ -333,6 +333,11 @@ enum PeerLearningStore {
         guard try vault.get("blocked", peerKey) == nil,
             try vault.get("identity-change", peerKey) == nil
         else { return }
+        if case .direct(let directPeer) = ref {
+            guard directPeer == peer,
+                try MessageRequests.isTrustedInTransaction(vault, peer: peer)
+            else { return }
+        }
         guard let validated = context.validated(allowedLanguageCodes: allowedCodes) else { return }
         let storageKey = peerContextKey(for: ref, peer: peer)
         if let existingBytes = try vault.get(peerContextKind, storageKey),
@@ -377,6 +382,14 @@ enum PeerLearningStore {
         try removePrefixedKeysInTransaction(vault, kind: sentReceiptKind, prefix: directStorageKey + "/")
         // Also ensure no stale direct receipt remains under peer prefix.
         _ = peerKey
+    }
+
+    static func wipeGroupInTransaction(_ vault: MessageVault, group: UUID) throws {
+        let groupStorageKey = ConversationRef.group(group).storageKey
+        try removePrefixedKeysInTransaction(vault, kind: peerContextKind, prefix: groupStorageKey + ":")
+        try vault.remove(chatShareKind, groupStorageKey)
+        try vault.remove(localSnapshotKind, groupStorageKey)
+        try removePrefixedKeysInTransaction(vault, kind: sentReceiptKind, prefix: groupStorageKey + "/")
     }
 
     static func wipeBlockedPeerInTransaction(_ vault: MessageVault, peer: UUID) throws {

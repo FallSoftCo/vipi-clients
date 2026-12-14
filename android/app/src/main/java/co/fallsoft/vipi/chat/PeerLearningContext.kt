@@ -404,6 +404,30 @@ internal object PeerLearningContextStore {
         }
     }
 
+    fun wipeGroupInTransaction(vault: VaultStore, groupId: UUID) {
+        val groupRef = ConversationRef.Group(groupId).storageKey
+        vault.remove(KIND_CHAT, groupRef)
+        val peerPrefix = "$groupRef:"
+        for (id in vault.ids(KIND_PEER)) {
+            if (id.startsWith(peerPrefix)) vault.remove(KIND_PEER, id)
+        }
+        val deliveredPrefix = "delivered:$groupRef:"
+        for (id in vault.ids(KIND_SENT)) {
+            if (id.startsWith(deliveredPrefix)) {
+                vault.remove(KIND_SENT, id)
+            } else if (id.startsWith("outgoing:")) {
+                val ref =
+                    vault
+                        .get(KIND_SENT, id)
+                        ?.let {
+                            runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
+                        }
+                        ?.optString("ref")
+                if (ref == groupRef) vault.remove(KIND_SENT, id)
+            }
+        }
+    }
+
     fun wipePeerEverywhereInTransaction(vault: VaultStore, peer: UUID) {
         val peerStr = peer.toString()
         val directRef = ConversationRef.Direct(peer).storageKey

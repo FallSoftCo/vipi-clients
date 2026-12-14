@@ -288,8 +288,8 @@ internal fun ChatGesturesGuideDialog(onDismiss: () -> Unit) {
             ),
             Triple(
                 Icons.AutoMirrored.Outlined.Reply,
-                "Swipe inward",
-                "Swipe right on incoming messages or left on your own to reply.",
+                "Swipe right",
+                "Swipe right on any message to reply. Swipe left anywhere to view Plans and Media.",
             ),
             Triple(
                 Icons.Outlined.SentimentSatisfied,

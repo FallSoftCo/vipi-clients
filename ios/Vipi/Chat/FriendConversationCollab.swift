@@ -12,10 +12,15 @@ struct DirectCollabHostModifier: ViewModifier {
     let onToast: (String, Bool) -> Void
     let onRefresh: () -> Void
 
+    private var effectiveTrusted: Bool {
+        isTrusted && !chat.blockedPeers.contains(peer) && !chat.changedIdentities.contains(peer)
+            && chat.isTrustedLive(peer)
+    }
+
     func body(content: Content) -> some View {
         content
             .sheet(isPresented: $collab.showCallMeSheet) {
-                if isTrusted, let vault = chat.vault {
+                if effectiveTrusted, let vault = chat.vault {
                     CallMeComposerSheet(
                         peerName: chat.name(peer),
                         urgentAllowed: CallMeStore.canSendUrgent(in: vault, peer: peer, now: chat.now)
@@ -46,7 +51,7 @@ struct DirectCollabHostModifier: ViewModifier {
                 isPresented: $collab.showTabSplitSheet,
                 onDismiss: { collab.receiptSplitSeed = nil }
             ) {
-                if isTrusted, let selfProfile = chat.profile {
+                if effectiveTrusted, let selfProfile = chat.profile {
                     TabSplitSheet(
                         chat: chat,
                         directPeer: peer,
@@ -62,7 +67,7 @@ struct DirectCollabHostModifier: ViewModifier {
                     }
                 }
             }
-            .modifier(CollabPlansSheetsModifier(router: collab, context: isTrusted ? collabContext : nil))
+            .modifier(CollabPlansSheetsModifier(router: collab, context: effectiveTrusted ? collabContext : nil))
     }
 }
 
@@ -80,6 +85,9 @@ extension FriendConversationView {
             onRefresh: refresh,
             onToast: { showQoLToast($0) },
             onJumpToMessage: { msgID in
+                withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+                    footerMode = .chat
+                }
                 jumpToMessage(id: msgID, timestampMs: nil, source: .mediaDrawer, recordAnchor: true)
             }
         )
@@ -281,7 +289,9 @@ extension FriendConversationView {
             if let groupUUID, let groupsSession = chat.groups, let group = groupsSession.snapshot(groupUUID),
                 groupsSession.isActive(groupUUID)
             {
-                Task { _ = await groupsSession.send(group, text: "Marked payment sent", collabObj: patch) }
+                Task {
+                    _ = await groupsSession.send(group, text: "Marked payment sent", collabObj: patch, silent: true)
+                }
             }
             refresh()
             Task { await chat.synchronize() }
@@ -310,7 +320,10 @@ extension FriendConversationView {
             if let groupUUID, let groupsSession = chat.groups, let group = groupsSession.snapshot(groupUUID),
                 groupsSession.isActive(groupUUID)
             {
-                Task { _ = await groupsSession.send(group, text: "Confirmed payment received", collabObj: patch) }
+                Task {
+                    _ = await groupsSession.send(
+                        group, text: "Confirmed payment received", collabObj: patch, silent: true)
+                }
             }
             refresh()
             Task { await chat.synchronize() }
@@ -321,64 +334,66 @@ extension FriendConversationView {
     }
 
     @ViewBuilder func directCollabAttachmentCards(_ item: ChatItem) -> some View {
-        if let paymentReq = item.paymentRequest, let selfID = chat.profile?.id {
-            PaymentRequestDMCard(
-                request: paymentReq,
-                outgoing: item.outgoing,
-                peer: peer,
-                peerName: chat.name(peer),
-                accountID: selfID,
-                vault: chat.vault,
-                identityChangeLocked: chat.isPaymentLockedForIdentityChange(peer: peer),
-                revision: chat.revision,
-                onVerifyIdentity: { showSecurityNumber = true },
-                onMarkSent: { railKind in
-                    sendDirectTabSplitMarkSent(
-                        splitID: paymentReq.splitID,
-                        railKind: railKind,
-                        groupID: paymentReq.groupID
-                    )
-                },
-                onConfirmPaid: {
-                    sendDirectTabSplitConfirmPaid(
-                        splitID: paymentReq.splitID,
-                        debtorID: peer.uuidString.lowercased(),
-                        groupID: paymentReq.groupID
-                    )
-                }
-            )
-        } else if let collabObj = item.collabObj, collabObj.kind == .tabSplit, let selfID = chat.profile?.id {
-            TabSplitSummaryCard(
-                vault: chat.vault,
-                ref: .direct(peer),
-                initialPayload: collabObj,
-                accountID: selfID,
-                outgoing: item.outgoing,
-                revision: chat.revision,
-                nameForID: authorName,
-                onCreditorConfirmPaid: { splitID, debtorID, groupID in
-                    sendDirectTabSplitConfirmPaid(splitID: splitID, debtorID: debtorID, groupID: groupID)
-                },
-                onDebtorMarkSent: { splitID, railKind, groupID in
-                    sendDirectTabSplitMarkSent(splitID: splitID, railKind: railKind, groupID: groupID)
-                }
-            )
-        } else if let collabObj = item.collabObj, let selfID = chat.profile?.id {
-            CollabPlanTimelineCard(
-                vault: chat.vault,
-                ref: .direct(peer),
-                initialPayload: collabObj,
-                accountID: selfID,
-                revision: chat.revision,
-                nowMs: chat.now,
-                onOpenTrip: { collab.openTrip($0) },
-                onOpenChecklist: { collab.openChecklist($0) },
-                onOpenAvailability: { collab.openAvailability($0) },
-                onOpenDecision: { collab.openDecision($0) }
-            )
-        } else if let callMe = item.callMe, callMe.action == .request {
-            let active = chat.activeCallMePing(for: peer)?.payload.id == callMe.id
-            CallMeTimelinePill(payload: callMe, outgoing: item.outgoing, isActive: active)
+        if !isMessageRequest, chat.isTrustedLive(peer), !blocked {
+            if let paymentReq = item.paymentRequest, let selfID = chat.profile?.id {
+                PaymentRequestDMCard(
+                    request: paymentReq,
+                    outgoing: item.outgoing,
+                    peer: peer,
+                    peerName: chat.name(peer),
+                    accountID: selfID,
+                    vault: chat.vault,
+                    identityChangeLocked: chat.isPaymentLockedForIdentityChange(peer: peer),
+                    revision: chat.revision,
+                    onVerifyIdentity: { showSecurityNumber = true },
+                    onMarkSent: { railKind in
+                        sendDirectTabSplitMarkSent(
+                            splitID: paymentReq.splitID,
+                            railKind: railKind,
+                            groupID: paymentReq.groupID
+                        )
+                    },
+                    onConfirmPaid: {
+                        sendDirectTabSplitConfirmPaid(
+                            splitID: paymentReq.splitID,
+                            debtorID: peer.uuidString.lowercased(),
+                            groupID: paymentReq.groupID
+                        )
+                    }
+                )
+            } else if let collabObj = item.collabObj, collabObj.kind == .tabSplit, let selfID = chat.profile?.id {
+                TabSplitSummaryCard(
+                    vault: chat.vault,
+                    ref: .direct(peer),
+                    initialPayload: collabObj,
+                    accountID: selfID,
+                    outgoing: item.outgoing,
+                    revision: chat.revision,
+                    nameForID: authorName,
+                    onCreditorConfirmPaid: { splitID, debtorID, groupID in
+                        sendDirectTabSplitConfirmPaid(splitID: splitID, debtorID: debtorID, groupID: groupID)
+                    },
+                    onDebtorMarkSent: { splitID, railKind, groupID in
+                        sendDirectTabSplitMarkSent(splitID: splitID, railKind: railKind, groupID: groupID)
+                    }
+                )
+            } else if let collabObj = item.collabObj, let selfID = chat.profile?.id {
+                CollabPlanTimelineCard(
+                    vault: chat.vault,
+                    ref: .direct(peer),
+                    initialPayload: collabObj,
+                    accountID: selfID,
+                    revision: chat.revision,
+                    nowMs: chat.now,
+                    onOpenTrip: { collab.openTrip($0) },
+                    onOpenChecklist: { collab.openChecklist($0) },
+                    onOpenAvailability: { collab.openAvailability($0) },
+                    onOpenDecision: { collab.openDecision($0) }
+                )
+            } else if let callMe = item.callMe, callMe.action == .request {
+                let active = chat.activeCallMePing(for: peer)?.payload.id == callMe.id
+                CallMeTimelinePill(payload: callMe, outgoing: item.outgoing, isActive: active)
+            }
         }
     }
 }

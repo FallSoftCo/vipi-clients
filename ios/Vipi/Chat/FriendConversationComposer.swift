@@ -186,6 +186,7 @@ extension FriendConversationView {
                         onAction: handleQuietHoursWhisperTap
                     )
                 }
+                directFooterModeBar
                 HStack(alignment: .bottom, spacing: 6) {
                     if voice.active {
                         InlineVoiceStatus(voice: voice)

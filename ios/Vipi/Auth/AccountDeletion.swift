@@ -139,6 +139,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         Task {
             await VoiceTranscriptCoordinator.shared.reset()
             await ChatMediaDrawerThumbnailCache.shared.reset()
+            await LocalPhotoVision.shared.reset()
             await MessageReminderScheduler.cancelAll(forAccount: record.account)
             await CallMeSnoozeScheduler.cancelAll(forAccount: record.account)
         }

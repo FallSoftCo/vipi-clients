@@ -80,6 +80,8 @@ internal interface CallSignalingBridge {
     val vault: VaultStore?
     val blockedPeers: Set<UUID>
     val peersNeedingRecovery: Set<UUID>
+    val isUsable: Boolean
+        get() = true
 
     fun peerDisplayName(peer: UUID): String
 
@@ -102,6 +104,11 @@ internal class ChatSessionCallBridge(private val session: ChatSession) : CallSig
 
     override val peersNeedingRecovery: Set<UUID>
         get() = session.peersNeedingRecovery
+
+    override val isUsable: Boolean
+        get() = !session.isSessionClosed && session.ready
+
+    fun wraps(candidate: ChatSession): Boolean = session === candidate
 
     override fun peerDisplayName(peer: UUID): String = session.name(peer)
 

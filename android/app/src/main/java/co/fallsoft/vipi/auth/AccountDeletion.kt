@@ -264,6 +264,23 @@ internal class AccountDeletion(
     }
 
     companion object {
+        internal fun deleteLocalMediaDirectories(
+            noBackupFilesDir: File,
+            cacheDir: File,
+            account: UUID,
+        ) {
+            listOf(
+                    File(noBackupFilesDir, "attachments/$account"),
+                    File(cacheDir, "attachments/$account"),
+                    File(cacheDir, "attachment-previews/$account"),
+                    File(cacheDir, "media-capture/$account"),
+                    File(cacheDir, "call-instant-clips"),
+                )
+                .forEach {
+                    check(!it.exists() || it.deleteRecursively()) { "Media cleanup incomplete" }
+                }
+        }
+
         fun eraseLocal(context: Context, record: DeletionRecord) {
             ChatMediaDrawerStore.bumpGlobalPurgeEpoch()
             Wave6BChatHooks.onAccountEraseLocal(context)
@@ -271,15 +288,7 @@ internal class AccountDeletion(
             PushDelivery.clearPosted(context)
             PrivateSpeechCache.erase(context)
             HistoryTransferFiles.erase(context, record.account)
-            listOf(
-                    File(context.noBackupFilesDir, "attachments/${record.account}"),
-                    File(context.cacheDir, "attachments/${record.account}"),
-                    File(context.cacheDir, "attachment-previews/${record.account}"),
-                    File(context.cacheDir, "media-capture/${record.account}"),
-                )
-                .forEach {
-                    check(!it.exists() || it.deleteRecursively()) { "Media cleanup incomplete" }
-                }
+            deleteLocalMediaDirectories(context.noBackupFilesDir, context.cacheDir, record.account)
             KeyStore.getInstance("AndroidKeyStore").apply {
                 load(null)
                 deleteEntry("co.fallsoft.vipi.messages.${record.account}")

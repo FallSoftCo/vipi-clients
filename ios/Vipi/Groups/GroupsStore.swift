@@ -254,11 +254,13 @@ final class GroupsStore {
         try VipiCollabStore.purgeGroupInTransaction(vault, group: group)
         return try SavedMessageStore.purgeGroupInTransaction(vault, group: group)
     }
-    /// Atomically deletes all locally stored messages, history index, drawer index, and metadata for a group.
-    static func deleteGroupInTransaction(_ vault: MessageVault, group: UUID) throws {
+    /// Atomically deletes all locally stored messages, history index, drawer index, and metadata for a group,
+    /// returning and cancelling any scheduled local reminder notification identifiers.
+    @discardableResult
+    static func deleteGroupInTransaction(_ vault: MessageVault, group: UUID) throws -> [String] {
         let groupKey = group.uuidString.lowercased()
         let prefix = groupKey + "/"
-        try purgeDerivedIndexesInTransaction(vault, group: group)
+        let cancelledReminders = try purgeDerivedIndexesInTransaction(vault, group: group)
         for kind in [
             "group-message", "group-member", "group-fanout", "group-fanout-lc", "group-fanout-pp",
             "group-quarantine-proof"
@@ -269,6 +271,9 @@ final class GroupsStore {
         try vault.remove("group-preferences", groupKey)
         try vault.remove("group-membership-conflict", groupKey)
         try vault.remove("group-last-rejection", groupKey)
+        try vault.remove("group-invite-link", groupKey)
+        try vault.remove("group-title-key", groupKey)
+        try PeerLearningStore.wipeGroupInTransaction(vault, group: group)
         let storageKey = ConversationRef.group(group).storageKey
         try vault.remove("compose-features", storageKey)
         try vault.remove("compose-preview-muted", storageKey)
@@ -281,6 +286,12 @@ final class GroupsStore {
         for kind in ["reaction-state", "reaction-unresolved", "reaction-sequence"] {
             try removePrefixedKeysInTransaction(vault, kind: kind, prefix: reactionPrefix)
         }
+        #if !VIPI_NOTIFICATION_EXTENSION
+        if !cancelledReminders.isEmpty {
+            MessageReminderScheduler.cancel(identifiers: cancelledReminders)
+        }
+        #endif
+        return cancelledReminders
     }
     private static func removePrefixedKeysInTransaction(
         _ vault: MessageVault, kind: String, prefix: String

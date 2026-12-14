@@ -8,54 +8,6 @@ import VipiCore
 /// transactions so envelope encryption and timeline insertion commit atomically.
 /// Security: Binds every envelope via SHA-256 `fingerprint()` across metadata and
 /// ciphertext; retries resend exact stored ciphertext without silent re-encryption.
-struct ChatEnvelope: Codable {
-    let id: UUID
-    let sender: UUID
-    let recipient: UUID
-    let createdAt: Int64
-    let type: Int
-    let ciphertext: Data
-    func fingerprint() -> Data {
-        let header =
-            "\(id.uuidString.lowercased())\0\(sender.uuidString.lowercased())\0\(recipient.uuidString.lowercased())\0\(createdAt)\0\(type)\0"
-        return Data(SHA256.hash(data: Data(header.utf8) + ciphertext))
-    }
-}
-struct StoredChat: Codable {
-    let envelope: ChatEnvelope
-    let text: String
-    var state: String
-    var seen: Bool? = nil
-    var includedAvatarRevision: Int64? = nil
-    var includedLearningContextRevision: Int64? = nil
-    var includedLearningContextFingerprint: String? = nil
-    var includedTimezoneHintRevision: Int64? = nil
-    var includedTimezoneHintFingerprint: String? = nil
-    var includedPaymentProfileRevision: Int64? = nil
-    var includedPaymentProfileFingerprint: String? = nil
-    var includedPaymentProfileNonEmpty: Bool? = nil
-    var attachments: [AttachmentManifest]? = nil
-    var features: ChatFeatures? = nil
-    var silent: Bool? = nil
-    var collabObj: VipiCollabPayload? = nil
-    var callMe: CallMePayload? = nil
-    var paymentRequest: PaymentRequestPayload? = nil
-    var callSignal: CallSignalPayload? = nil
-}
-struct DraftChat: Codable, Equatable {
-    let id: UUID
-    let recipient: UUID
-    let text: String
-    let createdAt: Int64
-    var state = "queued"
-    var attachments: [AttachmentManifest]? = nil
-    var features: ChatFeatures? = nil
-    var silent: Bool? = nil
-    var collabObj: VipiCollabPayload? = nil
-    var callMe: CallMePayload? = nil
-    var paymentRequest: PaymentRequestPayload? = nil
-    var callSignal: CallSignalPayload? = nil
-}
 private struct EncodedProfileAvatar: Codable {
     let value: PrivateProfileAvatar?
     init(_ avatar: PrivateProfileAvatar) { value = avatar }
@@ -90,7 +42,7 @@ private struct ChatPayload: Codable {
 final class MessageJournal {
     enum Failure: Error { case invalidMessage, conflict, terminal, missingMessage }
     static let ttl: Int64 = 72 * 60 * 60 * 1000
-    private let vault: MessageVault
+    let vault: MessageVault
     private let encoder = JSONEncoder(), decoder = JSONDecoder()
     init(vault: MessageVault) { self.vault = vault }
     private func key(_ id: UUID) -> String { id.uuidString.lowercased() }
@@ -428,20 +380,34 @@ final class MessageJournal {
             try PeerPaymentProfileStore.receiveInTransaction(
                 vault, peer: envelope.sender, profile: pp, requireDirectTrust: true)
         }
-        let validCollab = payload.collab_obj?.value?.validated()
+        let senderKey = key(envelope.sender)
+        let trustedSender =
+            try vault.get("blocked", senderKey) == nil
+            && vault.get("identity-change", senderKey) == nil
+            && MessageRequests.isTrustedInTransaction(vault, peer: envelope.sender)
+        let rawCollab = payload.collab_obj?.value?.validated()
+        let validCollab = trustedSender ? rawCollab : nil
         if let validCollab {
             try VipiCollabStore.applyIncomingInTransaction(
                 vault, ref: .direct(envelope.sender), payload: validCollab, sender: envelope.sender, now: now)
         }
-        let validCallMe = payload.call_me?.value?.validated()
+        let rawCallMe = payload.call_me?.value?.validated()
+        let validCallMe = trustedSender ? rawCallMe : nil
         if let validCallMe {
             try CallMeStore.receiveInTransaction(
                 vault, peer: envelope.sender, payload: validCallMe, createdAt: envelope.createdAt, now: now)
         }
-        let validPaymentReq = payload.payment_request?.value?.validated()
+        let validPaymentReq: PaymentRequestPayload?
+        if trustedSender, let candidate = payload.payment_request?.value?.validated(),
+            candidate.creditorID == senderKey
+        {
+            validPaymentReq = candidate
+        } else {
+            validPaymentReq = nil
+        }
         let validCallSignal = payload.call_signal?.value?.validated()
         if let name = payload.sender_name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
-            try vault.put("sealed-sender-name", key(envelope.sender), Data(name.utf8))
+            try vault.put("sealed-sender-name", senderKey, Data(name.utf8))
         }
         try MessageAttachments.validate(payload.attachments ?? [])
         var features = payload.chat_features?.value?.validated(in: payload.text)
@@ -455,7 +421,7 @@ final class MessageJournal {
             callSignal: validCallSignal)
         try vault.put("incoming", key(envelope.id), encoder.encode(saved))
         let silentControl = Self.isSilentControlMessage(
-            features: saved.features, collabObj: validCollab, callMe: validCallMe, callSignal: validCallSignal)
+            features: saved.features, collabObj: rawCollab, callMe: rawCallMe, callSignal: validCallSignal)
         if let reaction = saved.features?.reaction {
             if let senderDevice {
                 try applyReaction(reaction, envelope: envelope, peer: envelope.sender, device: senderDevice)
@@ -501,7 +467,19 @@ final class MessageJournal {
             }
         }
     }
-    func receiptAccepted(_ id: UUID) throws { try vault.transaction { try vault.remove("receipt", key(id)) } }
+    func receiptAccepted(_ id: UUID) throws {
+        try vault.transaction {
+            let recordKey = key(id)
+            try vault.remove("receipt", recordKey)
+            if let bytes = try vault.get("incoming", recordKey),
+                let saved = try? decoder.decode(StoredChat.self, from: bytes),
+                let signalType = saved.callSignal?.type,
+                signalType == .ice || signalType == .ringing
+            {
+                try vault.remove("incoming", recordKey)
+            }
+        }
+    }
     func pending(now: Int64, limit: Int = 100) throws -> [ChatEnvelope] {
         try vault.transaction {
             guard (1...100).contains(limit) else { throw Failure.invalidMessage }
@@ -520,17 +498,18 @@ final class MessageJournal {
             return result
         }
     }
-    func setBlocked(_ blocked: Bool, peer: UUID) throws {
-        try vault.transaction {
+    @discardableResult
+    func setBlocked(_ blocked: Bool, peer: UUID) throws -> [String] {
+        let cancelledSnoozeIDs: [String] = try vault.transaction {
             if !blocked {
                 try vault.remove("blocked", key(peer))
-                return
+                return []
             }
             try vault.put("blocked", key(peer), Data([1]))
             try PeerLearningStore.wipeBlockedPeerInTransaction(vault, peer: peer)
             try PeerTimezoneStore.wipeDirectInTransaction(vault, peer: peer)
             try VipiCollabStore.purgeDirectInTransaction(vault, peer: peer)
-            _ = try CallMeStore.purgeDirectInTransaction(vault, peer: peer)
+            let cancelled = try CallMeStore.purgeDirectInTransaction(vault, peer: peer)
             try PeerPaymentProfileStore.wipeDirectInTransaction(vault, peer: peer)
             for id in try vault.ids("draft") {
                 guard let bytes = try vault.get("draft", id) else { continue }
@@ -551,7 +530,14 @@ final class MessageJournal {
                     try vault.remove("pending", id)
                 }
             }
+            return cancelled
         }
+        #if !VIPI_NOTIFICATION_EXTENSION
+        if !cancelledSnoozeIDs.isEmpty {
+            CallMeSnoozeScheduler.cancel(identifiers: cancelledSnoozeIDs)
+        }
+        #endif
+        return cancelledSnoozeIDs
     }
     func applyStatus(_ id: UUID, state: String) throws {
         try vault.transaction { try applyStatusInTransaction(id, state: state) }

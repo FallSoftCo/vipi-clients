@@ -169,7 +169,7 @@ object CollabFractionalIndex {
         }
         val prefix = StringBuilder()
         var i = 0
-        while (i < MAX_RANK_LENGTH) {
+        while (i < MAX_RANK_LENGTH - 1) {
             val loIdx = if (lo != null && i < lo.length) digit(lo[i]) else 0
             val hiIdx = if (hi != null && i < hi.length) digit(hi[i]) else BASE
             if (loIdx + 1 < hiIdx) {
@@ -411,20 +411,53 @@ object VipiCollabCore {
         return if (aData >= bData) a else b
     }
 
+    private val TAB_SPLIT_PROTECTED_FIELDS =
+        setOf(
+            TabSplitCollabCodec.FIELD_CREDITOR_ID,
+            TabSplitCollabCodec.FIELD_TOTAL_MINOR,
+            TabSplitCollabCodec.FIELD_CURRENCY,
+            "shares_minor",
+        )
+
     /**
-     * Restricts an untrusted incoming `PATCH` so that `actor_state` updates may only target
-     * [authenticatedSenderId] (preserving conflict-free authenticated ownership).
+     * Restricts ALL incoming collaborative operations (`CREATE`, `PATCH`, and `SNAPSHOT`) so that
+     * `actor_state` updates may ONLY target [authenticatedSenderId], and enforces `tab_split`
+     * creator/creditor field & share protection against debtor tampering.
      */
     fun sanitizeIncomingForSender(
         incoming: CollabWireObject,
         authenticatedSenderId: String,
+        existing: CollabWireObject? = null,
     ): CollabWireObject {
-        if (incoming.op != CollabOp.PATCH) return incoming
         val normalizedSender = authenticatedSenderId.lowercase()
         val own =
             incoming.actorState[normalizedSender] ?: incoming.actorState[authenticatedSenderId]
-        val filtered = if (own != null) mapOf(normalizedSender to own) else emptyMap()
-        return incoming.copy(actorState = filtered)
+        val filteredActors = if (own != null) mapOf(normalizedSender to own) else emptyMap()
+
+        var filteredFields = incoming.fields
+        var filteredItems = incoming.items
+        var safeTitle = incoming.title
+        if (incoming.kind == CollabKind.TAB_SPLIT) {
+            val existingCreditor = existing?.let { TabSplitCollabCodec.creditorId(it) }
+            val stripProtected =
+                when {
+                    existing != null ->
+                        existingCreditor == null || normalizedSender != existingCreditor
+                    incoming.op == CollabOp.PATCH -> true
+                    else -> false
+                }
+            if (stripProtected) {
+                filteredFields = incoming.fields.filterKeys { it !in TAB_SPLIT_PROTECTED_FIELDS }
+                filteredItems = incoming.items.filterKeys { !it.startsWith("share:") }
+                if (existing != null) safeTitle = existing.title
+            }
+        }
+        return incoming.copy(
+            title = safeTitle,
+            fields = filteredFields,
+            items = filteredItems,
+            actorState = filteredActors,
+        )
     }
 
     /**

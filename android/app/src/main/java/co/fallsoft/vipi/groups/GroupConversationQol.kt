@@ -1,8 +1,11 @@
 package co.fallsoft.vipi.groups
 
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.material.icons.Icons
@@ -10,13 +13,18 @@ import androidx.compose.material.icons.automirrored.outlined.ArrowBack
 import androidx.compose.material.icons.outlined.Groups
 import androidx.compose.material.icons.outlined.Search
 import androidx.compose.material.icons.outlined.TouchApp
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
@@ -364,4 +372,60 @@ internal fun GroupConversationQolOverlays(
         onMutated = { session.revision++ },
         onError = onError,
     )
+}
+
+@Composable
+internal fun GroupConversationStatusBanners(
+    session: GroupsSession,
+    safetyNotice: String?,
+    source: String,
+    target: String,
+    translation: ConversationTranslation,
+    switcher: PracticeLanguageSwitcher,
+) {
+    GroupNotice(session)
+    safetyNotice?.let { notice ->
+        Text(
+            notice,
+            style = MaterialTheme.typography.bodyMedium,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+        )
+    }
+    switcher.downloadingNames?.let { names ->
+        Row(
+            Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            Text(
+                stringResource(R.string.downloading_named_languages, names),
+                style = MaterialTheme.typography.labelSmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+            )
+        }
+    }
+    switcher.errorNotice?.let { notice ->
+        TextButton(
+            onClick = {
+                switcher.requestModels(setOf(source, target) + translation.missingInputLanguages)
+            }
+        ) {
+            Text(notice, color = MaterialTheme.colorScheme.error)
+        }
+    }
+    if (
+        translation.preparationFailed &&
+            switcher.downloadingNames == null &&
+            switcher.errorNotice == null
+    ) {
+        TextButton(
+            onClick = {
+                switcher.requestModels(setOf(source, target) + translation.missingInputLanguages)
+            }
+        ) {
+            Text(stringResource(R.string.lookup_download))
+        }
+    }
 }

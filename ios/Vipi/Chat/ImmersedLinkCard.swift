@@ -218,8 +218,10 @@ struct ImmersedLinkCard: View {
 extension FriendConversationView {
     @ViewBuilder func linkDecoration(_ item: ChatItem) -> some View {
         let preview = item.features?.link_preview
+        let peerTrustedAndActive =
+            !isMessageRequest && !blocked && !chat.changedIdentities.contains(peer) && chat.isTrustedLive(peer)
         let activeTrip =
-            (!isMessageRequest && !blocked && item.collabObj == nil)
+            (peerTrustedAndActive && item.collabObj == nil)
             ? directCollabContext?.activeTrips().first : nil
         let placeSuggestion: TripPlaceSuggestion? =
             activeTrip != nil
@@ -235,7 +237,7 @@ extension FriendConversationView {
                 if let preview {
                     ImmersionLinkPreviewRow(
                         preview: preview, messageID: item.id.uuidString, immersion: immersion,
-                        reading: state.chatReading, showThumbnail: !isMessageRequest
+                        reading: state.chatReading, showThumbnail: peerTrustedAndActive
                     )
                 }
                 if let suggestion = placeSuggestion, let trip = activeTrip {

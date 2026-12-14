@@ -150,13 +150,17 @@ internal fun ImmersionBrowserSheet(
     var readerTimeoutJob by remember { mutableStateOf<Job?>(null) }
 
     val readerUnavailableText = stringResource(R.string.browser_reader_unavailable)
+    val fallbackTranslator =
+        remember(translation, context) {
+            if (translation == null) HybridLocalTranslation(context.applicationContext) else null
+        }
+    DisposableEffect(fallbackTranslator) { onDispose { fallbackTranslator?.close() } }
     val browserTranslator =
-        remember(sourceLanguage, targetLanguage, translation) {
+        remember(sourceLanguage, targetLanguage, translation, fallbackTranslator) {
             ImmersionBrowserTranslator(
                 sourceLanguage = sourceLanguage,
                 targetLanguage = targetLanguage,
-                translator =
-                    translation?.translator ?: HybridLocalTranslation(context.applicationContext),
+                translator = translation?.translator ?: requireNotNull(fallbackTranslator),
                 vocabulary = translation?.vocabulary,
             )
         }

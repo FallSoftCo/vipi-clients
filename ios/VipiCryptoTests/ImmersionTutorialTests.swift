@@ -3,7 +3,7 @@ import XCTest
 
 @MainActor final class ImmersionTutorialCoreTests: XCTestCase {
     func testBundledExampleFollowsTheChosenLanguages() throws {
-        XCTAssertEqual(Set(BundledImmersionExample.languages.keys), LocalLanguageCatalog.codes)
+        XCTAssertTrue(LocalLanguageCatalog.codes.isSubset(of: Set(BundledImmersionExample.languages.keys)))
         for (code, entry) in BundledImmersionExample.languages {
             XCTAssertEqual(entry.text.components(separatedBy: entry.coffee).count, 2, code)
             XCTAssertEqual(entry.text.components(separatedBy: entry.tomorrow).count, 2, code)

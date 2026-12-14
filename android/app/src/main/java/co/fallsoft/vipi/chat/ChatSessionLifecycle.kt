@@ -14,6 +14,7 @@ import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.HoldEducation
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
@@ -179,6 +180,9 @@ internal fun ChatSession.createGroupSession(
         needsIdentityReview = { it in peersNeedingRecovery },
         committed = { message ->
             enqueueDurableTranslation(ConversationRef.Group(message.group), message.renderID)
+        },
+        onGroupLeft = { groupId ->
+            MessageReminderWorker.cancelConversation(appContext, ConversationRef.Group(groupId))
         },
     )
 }

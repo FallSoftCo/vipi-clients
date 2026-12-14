@@ -133,6 +133,14 @@ public struct PaymentRail: Codable, Equatable, Hashable, Sendable, Identifiable 
     }
 }
 
+private struct FailablePaymentRail: Decodable {
+    let value: PaymentRail?
+
+    init(from decoder: Decoder) throws {
+        value = try? PaymentRail(from: decoder)
+    }
+}
+
 /// Zero-knowledge E2EE payment profile piggybacked under `"payment_profile"` in 1:1 and Group payloads.
 /// Wire format (exact Android parity):
 /// `{ "version": 1, "revision": <epoch_ms>, "default_currency": "USD", "rails": [...] }`
@@ -176,6 +184,25 @@ public struct PeerPaymentProfile: Codable, Equatable, Hashable, Sendable {
         case rails
     }
 
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        revision = try c.decode(Int64.self, forKey: .revision)
+        defaultCurrency = try c.decode(String.self, forKey: .defaultCurrency).uppercased()
+        let rawRails = try c.decode([FailablePaymentRail].self, forKey: .rails)
+        guard rawRails.count <= Self.maxRails else {
+            throw DecodingError.dataCorruptedError(
+                forKey: .rails, in: c, debugDescription: "Too many payment rails")
+        }
+        let validRails = rawRails.compactMap { $0.value?.validated() }
+        // Never allow an array of all-invalid rails to masquerade as an intentional clearing tombstone.
+        if !rawRails.isEmpty && validRails.isEmpty {
+            throw DecodingError.dataCorruptedError(
+                forKey: .rails, in: c, debugDescription: "All payment rails failed validation")
+        }
+        rails = validRails
+    }
+
     public func validated() -> PeerPaymentProfile? {
         guard version == Self.currentVersion,
             revision > 0,
@@ -185,11 +212,14 @@ public struct PeerPaymentProfile: Codable, Equatable, Hashable, Sendable {
         var validatedRails: [PaymentRail] = []
         var seen = Set<String>()
         for rail in rails {
-            guard let clean = rail.validated() else { return nil }
+            guard let clean = rail.validated() else { continue }
             let dedupKey = "\(clean.kind.rawValue)|\(clean.handle.lowercased())"
             if seen.insert(dedupKey).inserted {
                 validatedRails.append(clean)
             }
+        }
+        if !rails.isEmpty && validatedRails.isEmpty {
+            return nil
         }
         validatedRails.sort { lhs, rhs in
             if lhs.priority != rhs.priority { return lhs.priority < rhs.priority }
@@ -275,6 +305,20 @@ public struct PaymentRequestPayload: Codable, Equatable, Hashable, Sendable {
         case memo
         case creditorID = "creditor_id"
         case creditorRails = "creditor_rails"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        version = try c.decode(Int.self, forKey: .version)
+        splitID = try c.decode(String.self, forKey: .splitID).lowercased()
+        groupID = try c.decodeIfPresent(String.self, forKey: .groupID)?.lowercased()
+        title = try c.decode(String.self, forKey: .title)
+        amountMinor = try c.decode(Int64.self, forKey: .amountMinor)
+        currency = try c.decode(String.self, forKey: .currency).uppercased()
+        memo = try c.decode(String.self, forKey: .memo)
+        creditorID = try c.decode(String.self, forKey: .creditorID).lowercased()
+        let rawRails = (try? c.decode([FailablePaymentRail].self, forKey: .creditorRails)) ?? []
+        creditorRails = rawRails.compactMap { $0.value?.validated() }
     }
 
     public func validated() -> PaymentRequestPayload? {
@@ -390,31 +434,32 @@ public enum PaymentHandleValidator: Sendable {
         switch kind {
         case .venmo:
             let stripped = working.hasPrefix("@") ? String(working.dropFirst()) : working
-            guard matches(stripped, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{1,39}$") else { return nil }
+            guard matches(stripped, pattern: "^[A-Za-z0-9][A-Za-z0-9_-]{0,62}[A-Za-z0-9]$") else { return nil }
             return stripped
 
         case .cashapp:
             let stripped = working.hasPrefix("$") ? String(working.dropFirst()) : working
-            guard matches(stripped, pattern: "^[A-Za-z][A-Za-z0-9_]{0,19}$") else { return nil }
+            guard matches(stripped, pattern: "^[A-Za-z][A-Za-z0-9_]{0,62}[A-Za-z0-9]$") else { return nil }
             return stripped
 
         case .paypal:
             let stripped = working.hasPrefix("@") ? String(working.dropFirst()) : working
-            guard matches(stripped, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{1,39}$") else { return nil }
+            guard matches(stripped, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}[A-Za-z0-9]$") else { return nil }
             return stripped
 
         case .revolut:
             let stripped = working.hasPrefix("@") ? String(working.dropFirst()) : working
-            guard matches(stripped, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{1,31}$") else { return nil }
+            guard matches(stripped, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}[A-Za-z0-9]$") else { return nil }
             return stripped
 
         case .monzo:
-            guard matches(working, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{1,39}$") else { return nil }
-            return working
+            let stripped = working.hasPrefix("@") ? String(working.dropFirst()) : working
+            guard matches(stripped, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}[A-Za-z0-9]$") else { return nil }
+            return stripped
 
         case .wise:
             let stripped = working.hasPrefix("@") ? String(working.dropFirst()) : working
-            guard matches(stripped, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{1,39}$") else { return nil }
+            guard matches(stripped, pattern: "^[A-Za-z0-9][A-Za-z0-9._-]{0,62}[A-Za-z0-9]$") else { return nil }
             return stripped
 
         case .upi:
@@ -440,7 +485,10 @@ public enum PaymentHandleValidator: Sendable {
                 return working.lowercased()
             } else {
                 let digitsOnly = working.replacingOccurrences(of: "-", with: "")
-                guard matches(digitsOnly, pattern: "^\\+?[0-9]{10,15}$") else { return nil }
+                guard
+                    matches(digitsOnly, pattern: "^\\+[1-9][0-9]{7,14}$")
+                        || matches(digitsOnly, pattern: "^[2-9][0-9]{9}$")
+                else { return nil }
                 return digitsOnly
             }
 

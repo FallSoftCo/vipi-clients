@@ -322,7 +322,11 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                             }
                         },
                     )
-                    cont.invokeOnCancellation { runCatching { recognizer.destroy() } }
+                    cont.invokeOnCancellation {
+                        Handler(Looper.getMainLooper()).post {
+                            runCatching { recognizer.destroy() }
+                        }
+                    }
                 }
             }
         } ?: empty
@@ -437,8 +441,8 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
             var inputDone = false
             var outputDone = false
             var sampleRate =
-                trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE, 24_000).coerceAtLeast(8_000)
-            var channels = trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT, 1).coerceIn(1, 2)
+                trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE, 24_000).coerceAtLeast(1)
+            var channels = trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT, 1).coerceAtLeast(1)
 
             while (!outputDone) {
                 execution.ensureActive()
@@ -471,17 +475,29 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
                 val outIdx = activeCodec.dequeueOutputBuffer(info, 10_000L)
                 if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
                     val outFmt = activeCodec.outputFormat
-                    sampleRate = outFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE, sampleRate)
-                    channels = outFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT, channels)
+                    sampleRate =
+                        outFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE, sampleRate).coerceAtLeast(1)
+                    channels =
+                        outFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT, channels).coerceAtLeast(1)
                 } else if (outIdx >= 0) {
                     val outBuf = activeCodec.getOutputBuffer(outIdx)
                     if (outBuf != null && info.size > 0) {
                         outBuf.position(info.offset)
                         outBuf.limit(info.offset + info.size)
-                        appendDownsampledMono16k(outBuf, info.size, sampleRate, channels, pcmOut)
+                        appendDownsampledMono16k(
+                            outBuf,
+                            info.size,
+                            sampleRate,
+                            channels,
+                            pcmOut,
+                            MAX_DECODED_PCM_BYTES,
+                        )
                     }
                     activeCodec.releaseOutputBuffer(outIdx, false)
-                    if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                    if (
+                        (info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0 ||
+                            pcmOut.size() >= MAX_DECODED_PCM_BYTES
+                    ) {
                         outputDone = true
                     }
                 }
@@ -496,52 +512,68 @@ internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTrans
         }
     }
 
-    private fun appendDownsampledMono16k(
-        buffer: ByteBuffer,
-        byteCount: Int,
-        srcSampleRate: Int,
-        channels: Int,
-        output: ByteArrayOutputStream,
-    ) {
-        val little = buffer.slice().order(ByteOrder.LITTLE_ENDIAN)
-        val totalShorts = byteCount / 2
-        val frameCount = totalShorts / channels
-        if (frameCount <= 0) return
-
-        val mono = ShortArray(frameCount)
-        for (i in 0 until frameCount) {
-            var sum = 0
-            for (c in 0 until channels) {
-                sum += little.short.toInt()
-            }
-            mono[i] = (sum / channels).toShort()
-        }
-
-        if (srcSampleRate == 16_000) {
-            val bytes = ByteArray(frameCount * 2)
-            ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(mono)
-            output.write(bytes)
-            return
-        }
-
-        val outFrames = ((frameCount.toLong() * 16_000L) / srcSampleRate).toInt().coerceAtLeast(1)
-        val resampled = ByteBuffer.allocate(outFrames * 2).order(ByteOrder.LITTLE_ENDIAN)
-        for (i in 0 until outFrames) {
-            val srcPos = (i.toDouble() * srcSampleRate) / 16_000.0
-            val idx0 = srcPos.toInt().coerceIn(0, frameCount - 1)
-            val idx1 = (idx0 + 1).coerceIn(0, frameCount - 1)
-            val frac = srcPos - idx0
-            val sample = (mono[idx0] * (1.0 - frac) + mono[idx1] * frac).toInt()
-            resampled.putShort(
-                sample.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
-            )
-        }
-        output.write(resampled.array())
-    }
-
     companion object {
         const val PCM_SAMPLE_RATE_HZ = 16_000
         const val PCM_CHANNEL_COUNT = 1
+        internal const val MAX_DECODED_DURATION_SEC = 120
+        internal const val MAX_DECODED_PCM_BYTES = MAX_DECODED_DURATION_SEC * PCM_SAMPLE_RATE_HZ * 2
+
+        internal fun appendDownsampledMono16k(
+            buffer: ByteBuffer,
+            byteCount: Int,
+            srcSampleRate: Int,
+            channels: Int,
+            output: ByteArrayOutputStream,
+            maxOutputBytes: Int = MAX_DECODED_PCM_BYTES,
+        ) {
+            val remainingBytes = maxOutputBytes - output.size()
+            if (remainingBytes < 2 || byteCount < 2) return
+            val safeRate = srcSampleRate.coerceAtLeast(1)
+            val safeChannels = channels.coerceAtLeast(1)
+            val safeBytes = byteCount.coerceAtMost(buffer.remaining())
+            val little = buffer.slice().order(ByteOrder.LITTLE_ENDIAN)
+            val totalShorts = safeBytes / 2
+            val frameCount = totalShorts / safeChannels
+            if (frameCount <= 0) return
+
+            val mono = ShortArray(frameCount)
+            for (i in 0 until frameCount) {
+                var sum = 0
+                for (c in 0 until safeChannels) {
+                    sum += little.short.toInt()
+                }
+                mono[i] = (sum / safeChannels).toShort()
+            }
+
+            val maxOutFrames = remainingBytes / 2
+            if (safeRate == PCM_SAMPLE_RATE_HZ) {
+                val emitFrames = frameCount.coerceAtMost(maxOutFrames)
+                val bytes = ByteArray(emitFrames * 2)
+                ByteBuffer.wrap(bytes)
+                    .order(ByteOrder.LITTLE_ENDIAN)
+                    .asShortBuffer()
+                    .put(mono, 0, emitFrames)
+                output.write(bytes)
+                return
+            }
+
+            val outFrames =
+                ((frameCount.toLong() * PCM_SAMPLE_RATE_HZ.toLong()) / safeRate.toLong())
+                    .coerceIn(1L, maxOutFrames.toLong())
+                    .toInt()
+            val resampled = ByteBuffer.allocate(outFrames * 2).order(ByteOrder.LITTLE_ENDIAN)
+            for (i in 0 until outFrames) {
+                val srcPos = (i.toDouble() * safeRate) / PCM_SAMPLE_RATE_HZ.toDouble()
+                val idx0 = srcPos.toInt().coerceIn(0, frameCount - 1)
+                val idx1 = (idx0 + 1).coerceIn(0, frameCount - 1)
+                val frac = srcPos - idx0
+                val sample = (mono[idx0] * (1.0 - frac) + mono[idx1] * frac).toInt()
+                resampled.putShort(
+                    sample.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+                )
+            }
+            output.write(resampled.array())
+        }
 
         fun isDeviceSupported(context: Context): Boolean {
             if (Build.VERSION.SDK_INT < VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API) {

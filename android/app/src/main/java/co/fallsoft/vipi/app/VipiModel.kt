@@ -17,6 +17,7 @@ import co.fallsoft.vipi.auth.FriendInvitationLink
 import co.fallsoft.vipi.auth.PendingInvitation
 import co.fallsoft.vipi.auth.SessionKeepAliveWorker
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.DownloadPair
@@ -401,6 +402,7 @@ internal constructor(
         deletion.begin(account, current.userID) {
             if (workflow == null) PushDelivery.cancel(getApplication())
             else workflow.cancelPush(getApplication())
+            VoiceCallController.onAccountSignedOutIfInitialized()
             clearInvitationUsername()
             persistPendingInvitation(null)
             invitationError = null

@@ -6,18 +6,25 @@ import VipiCore
 extension VoiceCallController {
     // MARK: - Instant Clips Fallback Mode & 0.75× Learner Replay
 
-    func switchToInstantClips() {
-        guard activeCall != nil else { return }
+    func switchToInstantClips(notifyPeer: Bool = true) {
+        guard let call = activeCall else { return }
         if stateMachine.apply(.enterInstantClips) {
             engine.setLocalAudioEnabled(false)
             activeCall?.state = .instantClips
             activeCall?.healthState = .calm
             activeCall?.statusHint = String(localized: "Instant Clips · Zero lost words")
+            if notifyPeer {
+                let signal = CallSignalPayload.makeInstantClipModeSwitch(callID: call.callID, sentAtMs: clockMs())
+                try? dispatchSignal(signal, to: call.peer)
+            }
         }
     }
 
     func resumeLiveCallFromClips() {
         guard let call = activeCall, call.state == .instantClips else { return }
+        clipRecordingIntentActive = false
+        clipRecordStartTask?.cancel()
+        clipRecordStartTask = nil
         audioRouter.cancelInstantClipRecording()
         audioRouter.stopInstantClipPlayback()
         if stateMachine.apply(.resumeLiveAudio) {
@@ -34,12 +41,20 @@ extension VoiceCallController {
 
     func startRecordingInstantClip() {
         guard activeCall?.state == .instantClips else { return }
-        Task { @MainActor [weak self] in
-            guard let self, self.activeCall?.state == .instantClips else { return }
+        clipRecordingIntentActive = true
+        clipRecordStartTask?.cancel()
+        clipRecordStartTask = Task { @MainActor [weak self] in
+            guard let self, self.clipRecordingIntentActive, self.activeCall?.state == .instantClips else { return }
             do {
                 try await self.audioRouter.startInstantClipRecording()
+                guard !Task.isCancelled, self.clipRecordingIntentActive, self.activeCall?.state == .instantClips else {
+                    self.audioRouter.cancelInstantClipRecording()
+                    self.activeCall?.isRecordingClip = false
+                    return
+                }
                 self.activeCall?.isRecordingClip = true
             } catch {
+                self.clipRecordingIntentActive = false
                 self.lastError = ChatSession.explanation(error)
                 self.activeCall?.isRecordingClip = false
             }
@@ -47,19 +62,28 @@ extension VoiceCallController {
     }
 
     func finishAndSendInstantClip() {
-        guard activeCall?.state == .instantClips else { return }
+        clipRecordingIntentActive = false
+        clipRecordStartTask?.cancel()
+        clipRecordStartTask = nil
+        guard activeCall?.state == .instantClips else {
+            audioRouter.cancelInstantClipRecording()
+            return
+        }
         activeCall?.isRecordingClip = false
         guard let captured = audioRouter.stopInstantClipRecording() else { return }
         sendInstantClipData(captured.data, durationMs: captured.durationMs, mime: captured.mime)
     }
 
     func cancelRecordingInstantClip() {
+        clipRecordingIntentActive = false
+        clipRecordStartTask?.cancel()
+        clipRecordStartTask = nil
         audioRouter.cancelInstantClipRecording()
         activeCall?.isRecordingClip = false
     }
 
     func sendInstantClipData(_ data: Data, durationMs: Int, mime: String = "audio/mp4") {
-        guard let call = activeCall else { return }
+        guard let call = activeCall, !data.isEmpty, data.count <= CallAudioRouter.maxInstantClipBytes else { return }
         let clipID = UUID()
         let now = clockMs()
         let packet = InstantClipWirePacket(
@@ -151,6 +175,15 @@ extension VoiceCallController {
         let now = nowMs ?? clockMs()
         if stats.receivedMediaNow {
             lastRemoteActivityMs = now
+        }
+        if stats.hasLocalAudioSourceStats {
+            audioRouter.ingestMediaSourceTelemetry(
+                audioLevel: stats.localAudioLevel,
+                energyDelta: stats.localAudioEnergyDelta,
+                durationDelta: stats.localAudioSamplesDurationDelta,
+                isMuted: call.isMuted,
+                nowMs: now
+            )
         }
 
         healthSeq &+= 1
@@ -292,19 +325,25 @@ extension VoiceCallController {
 
         callKit.onAnswerCall = { [weak self] callUUID in
             guard let self, self.activeCall?.callID == callUUID else { return }
-            self.answerIncomingCall()
+            Task { @MainActor [weak self] in
+                await self?.answerIncomingCallAsync()
+            }
         }
         callKit.onEndCall = { [weak self] callUUID in
             guard let self, self.activeCall?.callID == callUUID else { return }
             if self.activeCall?.state == .incomingRinging {
-                self.declineIncomingCall()
+                self.declineIncomingCall(fromCallKit: true)
             } else {
-                self.endActiveCall(reason: .completed)
+                self.endActiveCall(reason: .completed, fromCallKit: true)
             }
         }
         callKit.onSetMuted = { [weak self] callUUID, muted in
             guard let self, self.activeCall?.callID == callUUID else { return }
             self.setMuted(muted)
+        }
+        callKit.onProviderDidReset = { [weak self] in
+            guard let self, self.activeCall != nil else { return }
+            self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .none)
         }
         callKit.onAudioSessionActivated = { [weak self] session in
             guard let self else { return }
@@ -362,7 +401,7 @@ extension VoiceCallController {
 
         case .failed:
             if call.state != .instantClips {
-                teardownCall(reason: .failed, notifyPeer: true, reportToCallKit: true)
+                teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
             }
 
         case .connecting, .closed:

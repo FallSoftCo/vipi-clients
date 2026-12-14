@@ -11,6 +11,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
@@ -31,6 +32,7 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
@@ -606,19 +608,28 @@ internal constructor(
         .getOrDefault(false)
 
     fun signOutLocally() {
-        appContextOrNull?.let {
-            PushDelivery.clearPosted(it)
-            PrivateSpeechCache.erase(it)
-        }
-        onKeepAliveChanged(false)
+        // Bump generation immediately so any in-flight refresh holding refreshLock fails closed
+        // before attempting to persist refreshed tokens, then acquire refreshLock to guarantee
+        // local session erasure completes strictly after any concurrent refresh exits.
         generation = UUID.randomUUID()
-        coordinator.lastRefreshEpochMs.set(0L)
-        coordinator.lastSkewedRefresh.set(null)
-        records.remove("session")
-        records.remove("pending-sign-in")
-        records.remove("pending-identity-link")
-        userID = null
-        signInRevision++
+        runBlocking {
+            refreshLock.withLock {
+                generation = UUID.randomUUID()
+                appContextOrNull?.let {
+                    PushDelivery.clearPosted(it)
+                    PrivateSpeechCache.erase(it)
+                }
+                VoiceCallController.onAccountSignedOutIfInitialized()
+                onKeepAliveChanged(false)
+                coordinator.lastRefreshEpochMs.set(0L)
+                coordinator.lastSkewedRefresh.set(null)
+                records.remove("session")
+                records.remove("pending-sign-in")
+                records.remove("pending-identity-link")
+                userID = null
+                signInRevision++
+            }
+        }
     }
 
     companion object {

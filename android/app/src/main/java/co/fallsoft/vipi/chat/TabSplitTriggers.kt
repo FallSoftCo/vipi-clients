@@ -24,7 +24,6 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -32,7 +31,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -42,8 +40,6 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.PhotoTextOverlayController
-import co.fallsoft.vipi.immersion.PhotoTextRecognitionOutcome
-import co.fallsoft.vipi.immersion.PhotoTextRecognizer
 import co.fallsoft.vipi.media.PhotoViewportState
 import java.util.UUID
 
@@ -123,44 +119,23 @@ internal fun TabSplitAttachMenuButton(
 }
 
 /**
- * Quiet `"Split receipt?"` pill rendered inside `FullScreenPhotoViewer` when Wave 5B-2 OCR detects
- * `>= 2` receipt prices plus a total/tax/subtotal anchor.
+ * Quiet `"Split receipt?"` pill rendered passively inside `FullScreenPhotoViewer` from
+ * already-computed/cached Wave 5B-2 OCR results (never auto-runs ML Kit OCR on photo open).
  */
 @Composable
 internal fun ReceiptSplitViewerPill(
-    bitmap: Bitmap,
+    @Suppress("UNUSED_PARAMETER") bitmap: Bitmap,
     viewport: PhotoViewportState,
     textController: PhotoTextOverlayController,
     onSplitReceipt: (ParsedReceipt) -> Unit,
 ) {
-    val context = LocalContext.current
-    var detectedReceipt by
-        remember(textController.attachmentId) { mutableStateOf<ParsedReceipt?>(null) }
     var dismissed by remember(textController.attachmentId) { mutableStateOf(false) }
-
-    LaunchedEffect(textController.attachmentId, textController.recognizedRawLines) {
-        val existing = textController.recognizedRawLines
-        if (existing.isNotEmpty()) {
-            val parsed = ReceiptLayoutParser.parse(existing)
-            if (parsed.isLikelyReceipt) detectedReceipt = parsed
-            return@LaunchedEffect
+    val receipt =
+        remember(textController.attachmentId, textController.recognizedRawLines) {
+            val existing = textController.recognizedRawLines
+            if (existing.isEmpty()) null
+            else ReceiptLayoutParser.parse(existing).takeIf { it.isLikelyReceipt }
         }
-        val outcome = runCatching {
-            PhotoTextRecognizer.recognizeBlocks(
-                context = context.applicationContext,
-                bitmap = bitmap,
-                targetLanguage = textController.targetLanguage,
-                knownLanguage = textController.knownLanguage,
-            )
-        }
-            .getOrNull()
-        if (outcome is PhotoTextRecognitionOutcome.Ready) {
-            val parsed = ReceiptLayoutParser.parse(outcome.rawLines)
-            if (parsed.isLikelyReceipt) detectedReceipt = parsed
-        }
-    }
-
-    val receipt = detectedReceipt
     if (receipt == null || dismissed || !viewport.chromeVisible || viewport.gestureActive) return
 
     Box(Modifier.fillMaxSize()) {

@@ -30,6 +30,7 @@ internal class GroupsSession(
     internal val preparePeer: suspend (UUID) -> Unit,
     internal val needsIdentityReview: (UUID) -> Boolean,
     internal val committed: (GroupMessage) -> Unit = {},
+    internal val onGroupLeft: (UUID) -> Unit = {},
 ) {
     var remoteAvailable by mutableStateOf(false)
         internal set
@@ -314,6 +315,7 @@ internal class GroupsSession(
         group: GroupSnapshot,
         text: String,
         features: ChatFeatures = ChatFeatures.EMPTY,
+        silent: Boolean = false,
         onCommitted: (GroupMessage) -> Unit = {},
     ): Boolean {
         if (text.isBlank() || text.toByteArray(Charsets.UTF_8).size > 32768) {
@@ -327,6 +329,7 @@ internal class GroupsSession(
             return false
         }
         require(features.reaction == null)
+        val effectiveSilent = silent || features.isNonTimelineEvent
         val message =
             GroupMessage(
                 UUID.randomUUID(),
@@ -338,14 +341,19 @@ internal class GroupsSession(
                 System.currentTimeMillis(),
                 GroupDelivery.QUEUED,
                 features = features,
+                silent = effectiveSilent,
             )
         store.vault.transaction {
             store.saveMessageInTransaction(message)
-            store.vault.remove("action-compose", ConversationRef.Group(group.id).storageKey)
+            if (!features.isNonTimelineEvent) {
+                store.vault.remove("action-compose", ConversationRef.Group(group.id).storageKey)
+            }
         }
-        draft(group.id, "")
-        onCommitted(message)
-        committed(message)
+        if (!features.isNonTimelineEvent) {
+            draft(group.id, "")
+            onCommitted(message)
+            committed(message)
+        }
         revision++
         retry(message)
         return true
@@ -518,7 +526,7 @@ internal class GroupsSession(
         controls.receive(item, System.currentTimeMillis())
         crypto
             .releaseAuthorized(item.group)
-            .filter { it.features.reaction == null }
+            .filter { !it.features.isNonTimelineEvent }
             .forEach(committed)
         revision++
     }
@@ -530,7 +538,7 @@ internal class GroupsSession(
             revision++
             if (
                 message != null &&
-                    message.features.reaction == null &&
+                    !message.features.isNonTimelineEvent &&
                     !duplicate &&
                     message.delivery == GroupDelivery.RECEIVED
             ) {

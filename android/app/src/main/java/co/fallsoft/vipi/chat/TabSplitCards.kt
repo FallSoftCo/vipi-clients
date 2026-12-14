@@ -46,6 +46,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupSnapshot
 import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -220,19 +221,18 @@ internal fun PaymentRequestDmCard(
     val context = LocalContext.current
     val vault = chat.streakVault
     val selfId = chat.profile?.id ?: return
-    val creditorUuid = runCatching { UUID.fromString(request.creditorId) }.getOrNull()
     val groupUuid = request.groupId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
     val isDebtor = !outgoing && selfId.toString() != request.creditorId
     val debtorIdStr = if (isDebtor) selfId.toString() else peer.toString()
 
     val identityLocked =
-        remember(chat.revision, creditorUuid, peer, isDebtor) {
-            if (!isDebtor || vault == null) false
-            else
-                PeerPaymentProfileStore.hasUnverifiedIdentityChange(
-                    vault,
-                    creditorUuid ?: peer,
-                )
+        remember(chat.revision, request.creditorId, peer, isDebtor, vault) {
+            isPaymentRequestIdentityLocked(
+                vault = vault,
+                peer = peer,
+                creditorId = request.creditorId,
+                isDebtor = isDebtor,
+            )
         }
     val liveCollab =
         remember(chat.revision, request.splitId, groupUuid, peer) {
@@ -523,6 +523,19 @@ internal fun PaymentRequestDmCard(
     }
 }
 
+internal fun isPaymentRequestIdentityLocked(
+    vault: VaultStore?,
+    peer: UUID,
+    creditorId: String,
+    isDebtor: Boolean,
+): Boolean {
+    if (!isDebtor) return false
+    val creditorUuid = runCatching { UUID.fromString(creditorId) }.getOrNull()
+    if (creditorUuid != null && creditorUuid != peer) return true
+    if (vault == null) return false
+    return PeerPaymentProfileStore.hasUnverifiedIdentityChange(vault, peer)
+}
+
 private fun sendConfirmPaidUpdate(
     chat: ChatSession,
     existing: CollabWireObject,
@@ -554,6 +567,7 @@ private fun sendConfirmPaidUpdate(
                     group = group,
                     text = "Confirmed payment for ${existing.title}",
                     features = ChatFeatures(collabObj = patch),
+                    silent = true,
                 )
             }
         }

@@ -6,6 +6,8 @@ import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RetiredPeerMessage
 import co.fallsoft.vipi.groups.GroupIncoming
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.CallSignalType
+import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
@@ -168,14 +170,19 @@ private fun ChatSession.handleDirectPacket(
         }
     if (outcome.isReceipt) return
     val received = requireNotNull(outcome.chat)
-    if (received.features.reaction != null) return
     received.features.callSignal?.let { signal ->
         if (!duplicate) {
-            VoiceCallController.ensureInitialized(appContext)
-                .onIncomingSignal(this, outcome.sender, signal, System.currentTimeMillis())
+            val nowMs = System.currentTimeMillis()
+            val accepted =
+                VoiceCallController.ensureInitialized(appContext)
+                    .onIncomingSignal(this, outcome.sender, signal, nowMs)
+            if (accepted && signal.type == CallSignalType.OFFER && signal.isAcceptableAt(nowMs)) {
+                PushDelivery.notifyIncomingCall(appContext, userID, signal.callId)
+            }
         }
         return
     }
+    if (received.features.isNonTimelineEvent) return
     if (!duplicate) sessionActivity?.remoteTyping(outcome.sender, false)
     if (!duplicate && outcome.sender !in acceptedPeers && outcome.sender !in blockedPeers) {
         if (MessageRequests.isMessageRequest(store, outcome.sender)) {

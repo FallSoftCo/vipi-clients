@@ -426,6 +426,7 @@ extension ChatSession {
         Task {
             await VoiceTranscriptCoordinator.shared.reset()
             await ChatMediaDrawerThumbnailCache.shared.reset()
+            await LocalPhotoVision.shared.reset()
         }
         core = nil
         history = nil

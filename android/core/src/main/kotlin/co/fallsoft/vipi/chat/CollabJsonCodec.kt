@@ -1,5 +1,9 @@
 package co.fallsoft.vipi.chat
 
+import java.math.BigDecimal
+import kotlin.math.abs
+import kotlin.math.floor
+
 /**
  * Pure-JVM canonical JSON AST and recursive-descent parser shared across `:core` Wave 6B codecs.
  */
@@ -43,7 +47,13 @@ sealed interface CollabJsonValue {
                 is IntNum -> sb.append(value.value)
                 is DoubleNum -> {
                     val d = value.value
-                    if (!d.isFinite()) sb.append("null") else sb.append(d)
+                    when {
+                        !d.isFinite() -> sb.append("null")
+                        d == 0.0 -> sb.append('0')
+                        d == floor(d) && abs(d) < 1e15 -> sb.append(d.toLong())
+                        else ->
+                            sb.append(BigDecimal.valueOf(d).stripTrailingZeros().toPlainString())
+                    }
                 }
                 is Str -> appendEscapedString(sb, value.value)
                 is Arr -> {

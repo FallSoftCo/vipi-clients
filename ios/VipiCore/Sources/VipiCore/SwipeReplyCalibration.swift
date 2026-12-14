@@ -23,8 +23,12 @@ public enum SwipeReplyCalibration: Sendable {
         }
     }
 
+    /// Unidirectional swipe-to-reply: both incoming and outgoing bubbles respond ONLY to
+    /// leading-to-trailing drags (`logicalDx > 0`), freeing trailing-to-leading swipe-left
+    /// cleanly for Chat <-> Plans <-> Media spatial paging.
     public static func validLogicalDrag(_ logicalDx: Double, outgoing: Bool) -> Double {
-        outgoing ? min(0, logicalDx) : max(0, logicalDx)
+        _ = outgoing
+        return max(0, logicalDx)
     }
 
     public static func dampedTranslation(_ rawLogicalDx: Double, outgoing: Bool) -> Double {
@@ -35,8 +39,7 @@ public enum SwipeReplyCalibration: Sendable {
             magnitude <= resistanceStart
             ? magnitude
             : resistanceStart + (magnitude - resistanceStart) * resistanceFactor
-        let clamped = min(maxTravel, damped)
-        return outgoing ? -clamped : clamped
+        return min(maxTravel, damped)
     }
 
     public static func nextArmedState(rawMagnitude: Double, currentlyArmed: Bool) -> Bool {

@@ -333,14 +333,16 @@ internal fun LiveComposerLensInput(
     var renderedPreview by
         remember(conversationKey) { mutableStateOf<LiveComposerLensPreview?>(null) }
     var lastObservedText by remember(conversationKey) { mutableStateOf(text) }
-    val textEditedThisComposition = text != lastObservedText
-    if (textEditedThisComposition) {
-        lastObservedText = text
-        if (!lensVisible) renderedPreview = null
+    SideEffect {
+        if (text != lastObservedText) {
+            lastObservedText = text
+            if (!lensVisible) renderedPreview = null
+        }
+        if (activePreview != null && renderedPreview != activePreview) {
+            renderedPreview = activePreview
+        }
     }
-    if (activePreview != null) {
-        renderedPreview = activePreview
-    }
+    val displayedPreview = activePreview ?: renderedPreview.takeIf { text == lastObservedText }
 
     val lensProgress by
         animateFloatAsState(
@@ -348,7 +350,7 @@ internal fun LiveComposerLensInput(
             animationSpec = VipiMotion.inkCrossfadeSpec(motionEnabled),
             label = "composer-lens-crossfade",
         )
-    val effectiveLensAlpha = if (renderedPreview != null) lensProgress else 0f
+    val effectiveLensAlpha = if (displayedPreview != null) lensProgress else 0f
     val effectiveEditorAlpha = 1f - effectiveLensAlpha
 
     LaunchedEffect(lensVisible, lensProgress) {
@@ -471,7 +473,7 @@ internal fun LiveComposerLensInput(
                         Box(Modifier.graphicsLayer { alpha = effectiveEditorAlpha }) {
                             innerTextField()
                         }
-                        val previewToShow = renderedPreview
+                        val previewToShow = displayedPreview
                         if (effectiveLensAlpha > 0.001f && previewToShow != null) {
                             val styled =
                                 remember(previewToShow, practiceInkColor, highlightFillColor) {

@@ -27,7 +27,6 @@ import androidx.compose.ui.test.performClick
 import androidx.compose.ui.test.performTouchInput
 import androidx.compose.ui.test.swipe
 import androidx.compose.ui.test.swipeLeft
-import androidx.compose.ui.test.swipeRight
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.chat.ActionFooter
 import co.fallsoft.vipi.chat.BubbleFooterColumn
@@ -96,29 +95,29 @@ class SwipeReplyDirectionDeviceTest {
             }
         }
 
-        // Swiping left on an incoming bubble (wrong direction) must not reply or open reactions.
+        // Swiping left on an incoming bubble (freed for artifact pager) must not reply or react.
         compose.onNodeWithTag("incoming-bubble").performTouchInput { swipeLeft() }
         compose.runOnIdle {
             assertEquals(0, incomingReplies)
             assertEquals(0, reactionOpens)
         }
 
-        // Swiping right (inward) on an incoming bubble replies.
+        // Swiping right on an incoming bubble replies.
         compose.onNodeWithTag("incoming-bubble").performTouchInput {
             swipe(start = Offset(40f, centerY), end = Offset(centerX + 200f, centerY))
         }
         compose.runOnIdle { assertEquals(1, incomingReplies) }
 
-        // Swiping right on an outgoing bubble (wrong direction) must not reply.
-        compose.onNodeWithTag("outgoing-bubble").performTouchInput { swipeRight() }
+        // Swiping left on an outgoing bubble (freed for artifact pager) must not reply.
+        compose.onNodeWithTag("outgoing-bubble").performTouchInput { swipeLeft() }
         compose.runOnIdle {
             assertEquals(0, outgoingReplies)
             assertEquals(0, reactionOpens)
         }
 
-        // Swiping left (inward) on an outgoing bubble replies.
+        // Swiping right on an outgoing bubble replies (unidirectional swipe-right).
         compose.onNodeWithTag("outgoing-bubble").performTouchInput {
-            swipe(start = Offset(right - 40f, centerY), end = Offset(centerX - 200f, centerY))
+            swipe(start = Offset(40f, centerY), end = Offset(centerX + 200f, centerY))
         }
         compose.runOnIdle { assertEquals(1, outgoingReplies) }
     }
@@ -288,7 +287,7 @@ class SwipeReplyDirectionDeviceTest {
         compose.onNodeWithText("Tap a message").assertIsDisplayed()
         compose.onNodeWithText("Press & hold").assertIsDisplayed()
         compose.onNodeWithText("Double-tap").assertIsDisplayed()
-        compose.onNodeWithText("Swipe inward").assertIsDisplayed()
+        compose.onNodeWithText("Swipe right").assertIsDisplayed()
         compose.onNodeWithText("Hold top-outer corner").assertIsDisplayed()
         compose.onNodeWithText("Got it").performClick()
         compose.onNodeWithTag("chat-gestures-banner").assertDoesNotExist()

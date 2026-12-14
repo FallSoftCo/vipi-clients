@@ -195,10 +195,14 @@ data class PeerPaymentProfile(
                     PaymentHandleValidator.validateCurrency(
                         obj.entries["currency"]?.asStringOrNull()
                     ) ?: kind.defaultCurrency
+                val rawPriority = obj.entries["priority"]?.asLongOrNull()
                 val priority =
-                    (obj.entries["priority"]?.asLongOrNull() ?: (out.size + 1L))
-                        .coerceIn(1L, 99L)
-                        .toInt()
+                    if (rawPriority != null) {
+                        if (rawPriority !in 1L..100L) continue
+                        rawPriority.toInt()
+                    } else {
+                        (out.size + 1).coerceIn(1, 100)
+                    }
                 if (seen.add(kind to cleanHandle)) {
                     out.add(PaymentRail(kind, cleanHandle, currency, priority))
                 }
@@ -240,18 +244,19 @@ data class PeerPaymentProfile(
  * - Enforces per-rail allowlist regexes plus ISO 13616 MOD-97-10 checksum for SEPA IBAN.
  */
 object PaymentHandleValidator {
-    private const val MAX_HANDLE_LEN = 96
+    private const val MAX_HANDLE_LEN = 128
     private val CURRENCY_RE = Regex("^[A-Z]{3}$")
-    private val VENMO_RE = Regex("^[A-Za-z0-9][A-Za-z0-9_-]{1,38}[A-Za-z0-9]$")
-    private val CASHAPP_RE = Regex("^[A-Za-z][A-Za-z0-9_]{0,19}$")
-    private val PAYPAL_RE = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{1,38}[A-Za-z0-9]$")
-    private val REVOLUT_RE = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{1,30}[A-Za-z0-9]$")
-    private val MONZO_RE = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{1,38}[A-Za-z0-9]$")
-    private val WISE_RE = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{1,38}[A-Za-z0-9]$")
+    private val VENMO_RE = Regex("^[A-Za-z0-9][A-Za-z0-9_-]{0,62}[A-Za-z0-9]$")
+    private val CASHAPP_RE = Regex("^[A-Za-z][A-Za-z0-9_]{0,62}[A-Za-z0-9]$")
+    private val PAYPAL_RE = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,62}[A-Za-z0-9]$")
+    private val REVOLUT_RE = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,62}[A-Za-z0-9]$")
+    private val MONZO_RE = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,62}[A-Za-z0-9]$")
+    private val WISE_RE = Regex("^[A-Za-z0-9][A-Za-z0-9._-]{0,62}[A-Za-z0-9]$")
     private val UPI_RE = Regex("^[a-z0-9][a-z0-9._-]{1,63}@[a-z0-9]{2,32}$")
     private val PIX_EVP_RE = Regex("^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$")
-    private val EMAIL_RE = Regex("^[A-Za-z0-9._%+-]{1,64}@[A-Za-z0-9.-]{1,63}\\.[A-Za-z]{2,12}$")
+    private val EMAIL_RE = Regex("^[A-Za-z0-9._+-]{1,64}@[A-Za-z0-9.-]{1,128}\\.[A-Za-z]{2,24}$")
     private val E164_PHONE_RE = Regex("^\\+[1-9][0-9]{7,14}$")
+    private val NANP_PHONE_RE = Regex("^[2-9][0-9]{9}$")
     private val IBAN_RE = Regex("^[A-Z]{2}[0-9]{2}[A-Z0-9]{11,30}$")
 
     private val FORBIDDEN_SUBSTRINGS =
@@ -261,6 +266,10 @@ object PaymentHandleValidator {
             "https:",
             "javascript:",
             "data:",
+            "tel:",
+            "mailto:",
+            "venmo:",
+            "upi:",
             "..",
             "?",
             "#",
@@ -272,6 +281,8 @@ object PaymentHandleValidator {
             "\"",
             "'",
             "`",
+            "&",
+            "=",
         )
 
     fun validateCurrency(raw: String?): String? {
@@ -308,7 +319,8 @@ object PaymentHandleValidator {
                 PaymentRailKind.SEPA_IBAN -> trimmed.filter { it != ' ' }.uppercase(Locale.ROOT)
                 PaymentRailKind.ZELLE,
                 PaymentRailKind.APPLE_CASH ->
-                    if ('@' in trimmed) trimmed.lowercase(Locale.ROOT) else trimmed
+                    if ('@' in trimmed) trimmed.lowercase(Locale.ROOT)
+                    else trimmed.filter { it != '-' }
             }
         return validateWireHandle(kind, normalized)
     }
@@ -331,9 +343,11 @@ object PaymentHandleValidator {
                 PaymentRailKind.PIX_EVP -> PIX_EVP_RE.matches(rawWire)
                 PaymentRailKind.ZELLE ->
                     (EMAIL_RE.matches(rawWire) && rawWire.count { it == '@' } == 1) ||
-                        E164_PHONE_RE.matches(rawWire)
+                        E164_PHONE_RE.matches(rawWire) ||
+                        NANP_PHONE_RE.matches(rawWire)
                 PaymentRailKind.APPLE_CASH ->
                     E164_PHONE_RE.matches(rawWire) ||
+                        NANP_PHONE_RE.matches(rawWire) ||
                         (EMAIL_RE.matches(rawWire) && rawWire.count { it == '@' } == 1)
                 PaymentRailKind.SEPA_IBAN ->
                     IBAN_RE.matches(rawWire) && isValidIbanChecksum(rawWire)
@@ -469,7 +483,7 @@ object PaymentDeepLinkBuilder {
                     "https://paypal.me/$encodedHandle/$amtStr$cleanCurrency" to
                         "https://paypal.me/$encodedHandle"
                 PaymentRailKind.UPI ->
-                    "upi://pay?pa=$encodedHandle&am=$amtStr&cu=INR&tn=$encodedMemo" to null
+                    "upi://pay?pa=$cleanHandle&am=$amtStr&cu=INR&tn=$encodedMemo" to null
                 PaymentRailKind.REVOLUT ->
                     "https://revolut.me/$encodedHandle" to "https://revolut.me/$encodedHandle"
                 PaymentRailKind.MONZO ->

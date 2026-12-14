@@ -119,7 +119,7 @@ extension ChatSession {
                                     return true
                                 } ?? false
                             if !outcome.isReceipt, let received = outcome.chat {
-                                if inserted, let signal = received.callSignal {
+                                if (inserted || notificationArrival), let signal = received.callSignal {
                                     voiceCalls?.handleIncomingSignal(signal, from: outcome.sender, nowMs: now)
                                 }
                                 if !MessageJournal.isSilentControlMessage(

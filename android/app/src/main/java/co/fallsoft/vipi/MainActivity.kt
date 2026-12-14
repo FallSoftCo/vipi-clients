@@ -87,6 +87,9 @@ class MainActivity : ComponentActivity() {
                 intent.getStringExtra("notification_peer"),
                 intent.getStringExtra("notification_account"),
             )
+        if (intent.action == PushDelivery.ACTION_OPEN_CALL) {
+            PushDelivery.clearIncomingCall(applicationContext)
+        }
         if (intent.action == MessageReminderWorker.ACTION_OPEN_REMINDER)
             model.openReminderNotification(
                 conversationType =

@@ -10,6 +10,7 @@ import co.fallsoft.vipi.groups.GroupsSession
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ConversationTranslation
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 
 /** Target message metadata for prefilling `"Pin as Decision"` from long-press quick actions. */
@@ -98,6 +99,7 @@ internal object CollabPlanDispatcher {
                             group = snap,
                             text = safeFallback,
                             features = ChatFeatures(collabObj = obj),
+                            silent = silent,
                         )
                     if (sent) {
                         gs.revision++
@@ -106,6 +108,8 @@ internal object CollabPlanDispatcher {
                     sent
                 }
             }
+        } catch (cancel: CancellationException) {
+            throw cancel
         } catch (error: Exception) {
             onError(ChatSession.explanation(chat.appContext, error))
             false

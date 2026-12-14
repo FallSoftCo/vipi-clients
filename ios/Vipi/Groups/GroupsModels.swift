@@ -109,6 +109,7 @@ struct GroupMessage: Codable, Identifiable, Equatable {
     var withheldReason: String? = nil
     var features: ChatFeatures? = nil
     var collabObj: VipiCollabPayload? = nil
+    var silent: Bool? = nil
     var renderID: String { "group:\(groupID.uuidString.lowercased()):\(id.uuidString.lowercased())" }
 }
 struct GroupLocalPreferences: Codable {

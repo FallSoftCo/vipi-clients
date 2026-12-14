@@ -73,7 +73,7 @@ internal object VipiCollabStore {
                 incoming.withComputedDigest()
             }
         writeKeyInTransaction(vault, key, merged)
-        mirrorCrossScopeTabSplitPatchInTransaction(vault, ref, incoming)
+        mirrorCrossScopeTabSplitPatchInTransaction(vault, ref, incoming, authenticatedSender = null)
         return merged
     }
 
@@ -91,16 +91,17 @@ internal object VipiCollabStore {
     ): CollabWireObject? {
         if (sender == vault.account) return null
         if (vault.get("blocked", sender.toString()) != null) return null
-        if (vault.get("identity-change", sender.toString()) != null) return null
-        if (vault.get("peer-recovery-needed", sender.toString()) != null) return null
+        if (PeerPaymentProfileStore.hasUnverifiedIdentityChangeInTransaction(vault, sender))
+            return null
         if (ref is ConversationRef.Direct) {
             if (ref.peer != sender) return null
             if (!MessageRequests.isTrustedInTransaction(vault, ref.peer)) return null
         }
 
-        val sanitized = VipiCollabCore.sanitizeIncomingForSender(incoming, sender.toString())
-        val key = objectKey(ref, sanitized.id)
+        val key = objectKey(ref, incoming.id)
         val existing = readKeyInTransaction(vault, key)
+        val sanitized =
+            VipiCollabCore.sanitizeIncomingForSender(incoming, sender.toString(), existing)
         val merged =
             if (existing != null && existing.kind == sanitized.kind) {
                 VipiCollabCore.merge(existing, sanitized)
@@ -108,7 +109,12 @@ internal object VipiCollabStore {
                 sanitized.withComputedDigest()
             }
         writeKeyInTransaction(vault, key, merged)
-        mirrorCrossScopeTabSplitPatchInTransaction(vault, ref, sanitized)
+        mirrorCrossScopeTabSplitPatchInTransaction(
+            vault,
+            ref,
+            sanitized,
+            authenticatedSender = sender,
+        )
         return merged
     }
 
@@ -198,41 +204,112 @@ internal object VipiCollabStore {
         vault: VaultStore,
         sourceRef: ConversationRef,
         patch: CollabWireObject,
+        authenticatedSender: UUID?,
     ) {
         if (patch.kind != CollabKind.TAB_SPLIT) return
         val groupIdStr = TabSplitCollabCodec.groupId(patch)
-        val groupTargetKey =
-            groupIdStr
-                ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-                ?.let { objectKey(ConversationRef.Group(it), patch.id) }
-        if (groupTargetKey != null && groupTargetKey != objectKey(sourceRef, patch.id)) {
+        val parsedGroupId = groupIdStr?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+        val groupTargetKey = parsedGroupId?.let { objectKey(ConversationRef.Group(it), patch.id) }
+        if (
+            parsedGroupId != null &&
+                groupTargetKey != null &&
+                groupTargetKey != objectKey(sourceRef, patch.id)
+        ) {
+            if (
+                authenticatedSender != null &&
+                    !isActiveGroupMemberInTransaction(vault, parsedGroupId, authenticatedSender)
+            ) {
+                return
+            }
             val existingGroup = readKeyInTransaction(vault, groupTargetKey)
             if (existingGroup != null && existingGroup.kind == CollabKind.TAB_SPLIT) {
+                val safePatch =
+                    if (authenticatedSender != null) {
+                        VipiCollabCore.sanitizeIncomingForSender(
+                            patch,
+                            authenticatedSender.toString(),
+                            existingGroup,
+                        )
+                    } else patch
                 writeKeyInTransaction(
                     vault,
                     groupTargetKey,
-                    VipiCollabCore.merge(existingGroup, patch),
+                    VipiCollabCore.merge(existingGroup, safePatch),
                 )
             }
             return
         }
         // Fallback: if patch didn't repeat group_id, find any existing group scope holding
-        // patch.id.
+        // patch.id where authenticatedSender is an active approved member.
         if (sourceRef is ConversationRef.Direct) {
             val suffix = "/${patch.id}"
             for (key in vault.ids(KIND_OBJECT)) {
                 if (key.startsWith("group:") && key.endsWith(suffix)) {
+                    val gidStr = key.removePrefix("group:").removeSuffix(suffix)
+                    val gid = runCatching { UUID.fromString(gidStr) }.getOrNull() ?: continue
+                    if (
+                        authenticatedSender != null &&
+                            !isActiveGroupMemberInTransaction(vault, gid, authenticatedSender)
+                    ) {
+                        continue
+                    }
                     val existingGroup = readKeyInTransaction(vault, key) ?: continue
                     if (existingGroup.kind == CollabKind.TAB_SPLIT) {
+                        val safePatch =
+                            if (authenticatedSender != null) {
+                                VipiCollabCore.sanitizeIncomingForSender(
+                                    patch,
+                                    authenticatedSender.toString(),
+                                    existingGroup,
+                                )
+                            } else patch
                         writeKeyInTransaction(
                             vault,
                             key,
-                            VipiCollabCore.merge(existingGroup, patch),
+                            VipiCollabCore.merge(existingGroup, safePatch),
                         )
                     }
                 }
             }
         }
+    }
+
+    /**
+     * Verifies [sender] and the local account are both active members of the locally authenticated
+     * group roster (`group-approved`) with no membership conflict and (when tracked) active status.
+     */
+    private fun isActiveGroupMemberInTransaction(
+        vault: VaultStore,
+        groupId: UUID,
+        sender: UUID,
+    ): Boolean {
+        val gidStr = groupId.toString()
+        if (vault.get("group-membership-conflict", gidStr) != null) return false
+        val activeRaw = vault.get("group-active", "ids")
+        if (activeRaw != null) {
+            val isActive = runCatching {
+                val arr = org.json.JSONArray(activeRaw.toString(Charsets.UTF_8))
+                (0 until arr.length()).any { arr.optString(it) == gidStr }
+            }
+                .getOrDefault(false)
+            if (!isActive) return false
+        }
+        val approvedRaw = vault.get("group-approved", gidStr) ?: return false
+        return runCatching {
+                val obj = JSONObject(approvedRaw.toString(Charsets.UTF_8))
+                val members = obj.optJSONArray("members") ?: return@runCatching false
+                var hasSender = false
+                var hasSelf = false
+                val senderStr = sender.toString()
+                val selfStr = vault.account.toString()
+                for (i in 0 until members.length()) {
+                    val uid = members.optJSONObject(i)?.optString("user_id") ?: continue
+                    if (uid == senderStr) hasSender = true
+                    if (uid == selfStr) hasSelf = true
+                }
+                hasSender && hasSelf
+            }
+            .getOrDefault(false)
     }
 
     private fun readKeyInTransaction(vault: VaultStore, key: String): CollabWireObject? {

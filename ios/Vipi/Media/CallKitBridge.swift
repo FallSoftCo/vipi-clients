@@ -10,6 +10,7 @@ import VipiCore
     var onAnswerCall: ((UUID) -> Void)? { get set }
     var onEndCall: ((UUID) -> Void)? { get set }
     var onSetMuted: ((UUID, Bool) -> Void)? { get set }
+    var onProviderDidReset: (() -> Void)? { get set }
     var onAudioSessionActivated: ((AVAudioSession) -> Void)? { get set }
     var onAudioSessionDeactivated: ((AVAudioSession) -> Void)? { get set }
 
@@ -22,6 +23,7 @@ import VipiCore
     )
 
     func requestStartOutgoingCall(callUUID: UUID, peerDisplayName: String, peerHandle: String)
+    func requestAnswerCall(callUUID: UUID, completion: @escaping @Sendable (Error?) -> Void)
     func reportOutgoingCallConnecting(callUUID: UUID)
     func reportOutgoingCallConnected(callUUID: UUID)
     func requestEndCall(callUUID: UUID)
@@ -45,6 +47,7 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
     var onAnswerCall: ((UUID) -> Void)?
     var onEndCall: ((UUID) -> Void)?
     var onSetMuted: ((UUID, Bool) -> Void)?
+    var onProviderDidReset: (() -> Void)?
     var onAudioSessionActivated: ((AVAudioSession) -> Void)?
     var onAudioSessionDeactivated: ((AVAudioSession) -> Void)?
 
@@ -93,6 +96,11 @@ private struct UncheckedSendableBox<T>: @unchecked Sendable {
         controller.request(CXTransaction(action: action)) { _ in }
     }
 
+    func requestAnswerCall(callUUID: UUID, completion: @escaping @Sendable (Error?) -> Void) {
+        let action = CXAnswerCallAction(call: callUUID)
+        controller.request(CXTransaction(action: action), completion: completion)
+    }
+
     func reportOutgoingCallConnecting(callUUID: UUID) {
         provider.reportOutgoingCall(with: callUUID, startedConnectingAt: Date())
     }
@@ -128,6 +136,7 @@ extension CallKitBridge: CXProviderDelegate {
     nonisolated func providerDidReset(_ provider: CXProvider) {
         _ = provider
         Task { @MainActor [weak self] in
+            self?.onProviderDidReset?()
             self?.onAudioSessionDeactivated?(AVAudioSession.sharedInstance())
         }
     }

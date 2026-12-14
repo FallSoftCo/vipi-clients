@@ -26,10 +26,19 @@ internal class VoiceCallHealthRuntime {
     private var localHealthSeq = 0L
     private var lastRemoteHealthSeq = 0L
     private var latestPeerPacket: CallHealthPacket? = null
-    private var latestStats = VoiceCallStatsSnapshot()
-    private var lastMediaOrHealthRxMs = 0L
+    @Volatile private var latestStats = VoiceCallStatsSnapshot()
+    @Volatile private var lastMediaOrHealthRxMs = 0L
+    private val rxTimestampLock = Any()
     private var cleanClipsIntervals = 0
     private var lastIceRestartMonoMs = 0L
+
+    private fun updateLastRxMs(candidateMs: Long, force: Boolean = false) {
+        synchronized(rxTimestampLock) {
+            if (force || candidateMs > lastMediaOrHealthRxMs) {
+                lastMediaOrHealthRxMs = candidateMs
+            }
+        }
+    }
 
     fun reset(nowMonoMs: Long) {
         classifier.reset()
@@ -37,7 +46,7 @@ internal class VoiceCallHealthRuntime {
         lastRemoteHealthSeq = 0L
         latestPeerPacket = null
         latestStats = VoiceCallStatsSnapshot()
-        lastMediaOrHealthRxMs = nowMonoMs
+        updateLastRxMs(nowMonoMs, force = true)
         cleanClipsIntervals = 0
         lastIceRestartMonoMs = 0L
     }
@@ -48,13 +57,13 @@ internal class VoiceCallHealthRuntime {
     }
 
     fun onConnected(nowMonoMs: Long) {
-        lastMediaOrHealthRxMs = nowMonoMs
+        updateLastRxMs(nowMonoMs)
     }
 
     fun onRemoteHealthPacket(packet: CallHealthPacket, nowMonoMs: Long) {
         lastRemoteHealthSeq = packet.seq
         latestPeerPacket = packet
-        lastMediaOrHealthRxMs = nowMonoMs
+        updateLastRxMs(nowMonoMs)
     }
 
     fun runTick(
@@ -69,10 +78,10 @@ internal class VoiceCallHealthRuntime {
 
         engine.pollHealthStats { stats ->
             latestStats = stats
-            if (stats.lastMediaRxMs > lastMediaOrHealthRxMs) {
-                lastMediaOrHealthRxMs = stats.lastMediaRxMs
-            }
+            updateLastRxMs(stats.lastMediaRxMs)
         }
+        val statsSnapshot = latestStats
+        val lastRxMs = lastMediaOrHealthRxMs
 
         val packet =
             CallHealthPacket(
@@ -82,19 +91,19 @@ internal class VoiceCallHealthRuntime {
                 zeroPcmFault = pcm?.rawAllZero == true || pcm?.zeroPcmFault == true,
                 seq = ++localHealthSeq,
                 echoSeq = lastRemoteHealthSeq,
-                rxAudioPkts500ms = latestStats.rxAudioPkts500ms,
-                rxLossPermille = latestStats.rxLossPermille,
-                concealedMs500ms = latestStats.concealedMs500ms,
-                rttMs = latestStats.rttMs,
+                rxAudioPkts500ms = statsSnapshot.rxAudioPkts500ms,
+                rxLossPermille = statsSnapshot.rxLossPermille,
+                concealedMs500ms = statsSnapshot.concealedMs500ms,
+                rttMs = statsSnapshot.rttMs,
                 sentMonoMs = nowMonoMs and 0xFFFF_FFFFL,
             )
         engine.sendHealthPacket(packet)
 
         if (call.sessionState == CallSessionState.INSTANT_CLIPS) {
             val clean =
-                latestStats.rxLossPermille < CallHealthClassifier.RECOVERY_MAX_LOSS_PERMILLE &&
-                    latestStats.concealedMs500ms == 0 &&
-                    latestStats.rttMs < CallHealthClassifier.SEVERE_RTT_MS
+                statsSnapshot.rxLossPermille < CallHealthClassifier.RECOVERY_MAX_LOSS_PERMILLE &&
+                    statsSnapshot.concealedMs500ms == 0 &&
+                    statsSnapshot.rttMs < CallHealthClassifier.SEVERE_RTT_MS
             cleanClipsIntervals = if (clean) cleanClipsIntervals + 1 else 0
             return VoiceCallHealthTickResult(
                 healthState = CallHealthState.CALM,
@@ -114,11 +123,11 @@ internal class VoiceCallHealthRuntime {
                     btRoute = packet.btRoute,
                     zeroPcmFault = packet.zeroPcmFault,
                     networkTransition = networkTransition,
-                    lastMediaOrHealthRxMs = lastMediaOrHealthRxMs,
-                    localRxAudioPkts500ms = latestStats.rxAudioPkts500ms,
-                    localRxLossPermille = latestStats.rxLossPermille,
-                    localConcealedMs500ms = latestStats.concealedMs500ms,
-                    rttMs = latestStats.rttMs,
+                    lastMediaOrHealthRxMs = lastRxMs,
+                    localRxAudioPkts500ms = statsSnapshot.rxAudioPkts500ms,
+                    localRxLossPermille = statsSnapshot.rxLossPermille,
+                    localConcealedMs500ms = statsSnapshot.concealedMs500ms,
+                    rttMs = statsSnapshot.rttMs,
                     peerPacket = latestPeerPacket,
                 )
             )

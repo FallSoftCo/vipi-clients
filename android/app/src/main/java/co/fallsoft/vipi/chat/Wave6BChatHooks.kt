@@ -63,6 +63,7 @@ internal object Wave6BChatHooks {
                 peer = sender,
                 raw = rawProfile,
                 nowMs = nowMs,
+                requireDirectTrust = true,
             )
         }
         features.collabObj?.let { obj ->
@@ -167,6 +168,7 @@ internal object Wave6BChatHooks {
                 peer = sender,
                 raw = rawProfile,
                 nowMs = nowMs,
+                requireDirectTrust = false,
             )
         }
         features.collabObj?.let { obj ->
@@ -192,6 +194,8 @@ internal object Wave6BChatHooks {
 
     fun onGroupPurgeInTransaction(vault: VaultStore, groupId: UUID) {
         VipiCollabStore.purgeConversationInTransaction(vault, ConversationRef.Group(groupId))
+        PeerPaymentProfileStore.wipeGroupInTransaction(vault, groupId)
+        PeerLearningContextStore.wipeGroupInTransaction(vault, groupId)
     }
 
     fun onAccountEraseLocal(context: Context) {
@@ -199,5 +203,6 @@ internal object Wave6BChatHooks {
         CallMeStore.bumpGlobalPurgeEpoch()
         PeerPaymentProfileStore.bumpGlobalPurgeEpoch()
         CallMeReminderWorker.cancelAll(context)
+        VoiceCallController.onAccountSignedOutIfInitialized()
     }
 }

@@ -96,8 +96,8 @@ SPEC CHECKSUMS:
   MLKitNaturalLanguage: 4c5580068109aaea85809981b8c4cb4675b2100f
   MLKitTranslate: ab71c9e4a67cc79756d4dae013e47edfca3b57cb
   nanopb: fad817b59e0457d11a5dfbde799381cd727c1275
-  onnxruntime-c: c870c15b4d5305813c06b690991b00653ea1533d
-  onnxruntime-objc: 45df3b0e11488692572abb8a0906d55b5119f34a
+  onnxruntime-c: 71169cd02fc04d947d2b404b98a155d663838238
+  onnxruntime-objc: 732e61f90070b8aae6db9e6a70572d674771812e
   PromisesObjC: 752c3227f599e3467650e47ea36f433eeb10c273
   SSZipArchive: 8a6ee5677c8e304bebc109e39cf0da91ccef22ea
 

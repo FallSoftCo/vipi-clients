@@ -1,19 +1,56 @@
 import SwiftUI
+import UIKit
 import VipiCore
 
-/// Hosts the full-screen Guava & ink voice call overlay across the signed-in app root
-/// so incoming or active calls surface reliably without conflicting with open sheets.
+/// Hosts the full-screen Guava & ink voice call presentation across the signed-in app root
+/// so incoming or active calls surface cleanly above any open sheets or modal covers.
 struct VoiceCallOverlayHostModifier: ViewModifier {
     let chat: ChatSession?
+    @State private var presentedCallID: UUID?
+
+    private var activeCallID: UUID? { chat?.voiceCalls?.activeCall?.id }
 
     func body(content: Content) -> some View {
-        content.overlay {
-            if let controller = chat?.voiceCalls, let call = controller.activeCall {
-                CallScreenView(controller: controller, call: call)
-                    .transition(.opacity)
-                    .zIndex(200)
+        content
+            .onChange(of: activeCallID, initial: true) { _, nextID in
+                guard let nextID else {
+                    presentedCallID = nil
+                    return
+                }
+                if let rootVC = Self.activeKeyWindowRootViewController(),
+                    rootVC.presentedViewController != nil,
+                    presentedCallID != nextID
+                {
+                    rootVC.dismiss(animated: false) {
+                        Task { @MainActor in
+                            if self.activeCallID == nextID {
+                                self.presentedCallID = nextID
+                            }
+                        }
+                    }
+                } else {
+                    presentedCallID = nextID
+                }
             }
-        }
+            .fullScreenCover(
+                isPresented: Binding(
+                    get: { presentedCallID != nil && chat?.voiceCalls?.activeCall != nil },
+                    set: { _ in }
+                )
+            ) {
+                if let controller = chat?.voiceCalls, let call = controller.activeCall {
+                    CallScreenView(controller: controller, call: call)
+                        .interactiveDismissDisabled(true)
+                }
+            }
+    }
+
+    @MainActor private static func activeKeyWindowRootViewController() -> UIViewController? {
+        UIApplication.shared.connectedScenes
+            .compactMap { $0 as? UIWindowScene }
+            .flatMap(\.windows)
+            .first(where: \.isKeyWindow)?
+            .rootViewController
     }
 }
 
@@ -411,6 +448,12 @@ struct CallScreenView: View {
                 }
             }
             .accessibilityIdentifier("call-hold-to-speak")
+            .onDisappear {
+                if holdingClipButton {
+                    holdingClipButton = false
+                    controller.cancelRecordingInstantClip()
+                }
+            }
         }
         .padding(14)
         .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 18, style: .continuous))

@@ -90,6 +90,9 @@ extension GroupConversationView {
             onRefresh: {},
             onToast: { showGroupQoLToast($0) },
             onJumpToMessage: { msgID in
+                withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
+                    footerMode = .chat
+                }
                 jumpToGroupMessage(msgID, source: .mediaDrawer, recordAnchor: true)
             }
         )
@@ -118,7 +121,7 @@ extension GroupConversationView {
             nowMs: chat.now
         )
         Task {
-            _ = await groups.send(group, text: "Confirmed payment received", collabObj: patch)
+            _ = await groups.send(group, text: "Confirmed payment received", collabObj: patch, silent: true)
             if let debtorUUID = UUID(uuidString: debtorID),
                 !chat.blockedPeers.contains(debtorUUID),
                 !chat.changedIdentities.contains(debtorUUID)
@@ -142,7 +145,7 @@ extension GroupConversationView {
             nowMs: chat.now
         )
         Task {
-            _ = await groups.send(group, text: "Marked payment sent", collabObj: patch)
+            _ = await groups.send(group, text: "Marked payment sent", collabObj: patch, silent: true)
             if let creditorRaw = existing?.fields["creditor_id"]?.v.stringValue,
                 let creditorUUID = UUID(uuidString: creditorRaw),
                 creditorUUID != groups.account,

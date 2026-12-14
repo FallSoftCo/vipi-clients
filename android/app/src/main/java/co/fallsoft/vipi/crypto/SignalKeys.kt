@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.crypto
 
 import co.fallsoft.vipi.chat.DraftChat
+import co.fallsoft.vipi.chat.PeerPaymentProfileStore
 import co.fallsoft.vipi.chat.StoredChat
 import java.security.MessageDigest
 import java.util.Base64
@@ -301,8 +302,7 @@ internal class SignalKeys(private val store: DurableSignalStore) {
                 if (item.recipient == peer && item.state == "queued")
                     vault.put("draft", id, item.copy(state = "cancelled").encode())
             }
-            vault.remove("pending-recovery", peer.toString())
-            vault.remove("peer-recovery-needed", peer.toString())
+            recordPeerIdentityRecoveredInTransaction(vault, peer)
             device
         }
 
@@ -339,5 +339,13 @@ internal class SignalKeys(private val store: DurableSignalStore) {
                 .toString()
                 .toByteArray(Charsets.UTF_8)
         vault.put("sender-cert", "current", payload)
+    }
+
+    companion object {
+        internal fun recordPeerIdentityRecoveredInTransaction(vault: VaultStore, peer: UUID) {
+            vault.remove("pending-recovery", peer.toString())
+            vault.remove("peer-recovery-needed", peer.toString())
+            PeerPaymentProfileStore.markIdentityChangeInTransaction(vault, peer)
+        }
     }
 }

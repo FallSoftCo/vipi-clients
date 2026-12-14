@@ -40,6 +40,8 @@ struct PaymentProfileSettingsView: View {
     @State private var confirmedPiiKinds: Set<PaymentRailKind> = []
     @State private var showAddSheet = false
     @State private var errorNotice: String?
+    @State private var hasLoaded = false
+    @State private var lastSavedCurrency = "USD"
 
     var body: some View {
         Form {
@@ -85,7 +87,10 @@ struct PaymentProfileSettingsView: View {
                             .tag(code)
                     }
                 }
-                .onChange(of: defaultCurrency) { _, _ in persist() }
+                .onChange(of: defaultCurrency) { _, next in
+                    guard hasLoaded, next != lastSavedCurrency else { return }
+                    persist()
+                }
                 .accessibilityIdentifier("payment-default-currency")
             }
 
@@ -176,8 +181,10 @@ struct PaymentProfileSettingsView: View {
         let current = chat.ownPaymentProfile()
         scope = current.scope
         defaultCurrency = current.defaultCurrency
+        lastSavedCurrency = current.defaultCurrency
         rails = current.rails
         confirmedPiiKinds = current.confirmedPiiRailKinds
+        hasLoaded = true
     }
 
     private func deleteRails(at offsets: IndexSet) {
@@ -197,6 +204,7 @@ struct PaymentProfileSettingsView: View {
                 now: chat.now
             )
             rails = saved.rails
+            lastSavedCurrency = saved.defaultCurrency
             errorNotice = nil
             chat.revision += 1
         } catch {

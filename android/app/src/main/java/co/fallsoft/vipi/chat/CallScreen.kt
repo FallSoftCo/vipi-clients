@@ -2,6 +2,7 @@ package co.fallsoft.vipi.chat
 
 import android.Manifest
 import android.content.pm.PackageManager
+import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
@@ -42,6 +43,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import androidx.core.content.ContextCompat
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.media.CallSessionState
@@ -56,36 +59,51 @@ import kotlinx.coroutines.delay
 internal fun VoiceCallOverlayHost(chat: ChatSession?) {
     val context = LocalContext.current
     val controller = remember(context) { VoiceCallController.ensureInitialized(context) }
-    LaunchedEffect(chat) { controller.attachSession(chat) }
+    LaunchedEffect(chat, chat?.ready) { controller.attachSession(chat) }
     val call = controller.activeCall ?: return
     val motionEnabled = rememberVipiMotionEnabled()
     val scope = rememberCoroutineScope()
     var showCallMeAfterMiss by remember(call.callId) { mutableStateOf(false) }
 
-    AnimatedVisibility(
-        visible = true,
-        enter = fadeIn(VipiMotion.fadeSpec(motionEnabled)),
-        exit = fadeOut(VipiMotion.fadeSpec(motionEnabled)),
+    Dialog(
+        onDismissRequest = {
+            if (call.sessionState == CallSessionState.ENDED) controller.dismissEndedCall()
+        },
+        properties =
+            DialogProperties(
+                usePlatformDefaultWidth = false,
+                dismissOnBackPress = false,
+                dismissOnClickOutside = false,
+                decorFitsSystemWindows = false,
+            ),
     ) {
-        CallScreen(
-            call = call,
-            controller = controller,
-            onOpenLeaveCallMe = { showCallMeAfterMiss = true },
-        )
-    }
-
-    if (showCallMeAfterMiss && chat != null) {
-        CallMeSheet(
-            chat = chat,
-            peer = call.peer,
-            scope = scope,
-            onSent = {
-                showCallMeAfterMiss = false
-                controller.dismissEndedCall()
-            },
-            onError = { showCallMeAfterMiss = false },
-            onDismiss = { showCallMeAfterMiss = false },
-        )
+        BackHandler(enabled = true) {
+            if (call.sessionState == CallSessionState.ENDED) controller.dismissEndedCall()
+        }
+        AnimatedVisibility(
+            visible = true,
+            enter = fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+            exit = fadeOut(VipiMotion.fadeSpec(motionEnabled)),
+        ) {
+            CallScreen(
+                call = call,
+                controller = controller,
+                onOpenLeaveCallMe = { showCallMeAfterMiss = true },
+            )
+        }
+        if (showCallMeAfterMiss && chat != null) {
+            CallMeSheet(
+                chat = chat,
+                peer = call.peer,
+                scope = scope,
+                onSent = {
+                    showCallMeAfterMiss = false
+                    controller.dismissEndedCall()
+                },
+                onError = { showCallMeAfterMiss = false },
+                onDismiss = { showCallMeAfterMiss = false },
+            )
+        }
     }
 }
 
