@@ -42,6 +42,7 @@ import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageGestureCue
 import co.fallsoft.vipi.immersion.FullMessageGestures
+import co.fallsoft.vipi.immersion.ImmersionBrowserHost
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
@@ -304,331 +305,349 @@ internal fun FriendConversationScreen(
         overlayOpen = overlayOpen,
         isMessageRequest = isMessageRequest,
     )
-    BoxWithConstraints(Modifier.fillMaxSize()) {
-        val viewDensity = LocalDensity.current
-        val keyboardInsets = WindowInsets.ime
-        val hasReplyInvitation =
-            !blocked &&
-                !isMessageRequest &&
-                notificationEducation?.let { it.friend != null || it.settingsUnavailable } == true
-        val hasStatus =
-            hasFriendConversationStatus(
-                context,
-                chat,
-                peer,
-                target,
-                downloadsEnabled,
-                hasReplyInvitation,
-                rejectedDraftEdit,
-                messageTooLong,
-                dialogs.showVoiceHelp,
-                speech,
-                error,
-                translation,
-                switcher,
-            )
-        fun acceptRequest() {
-            chat.acceptMessageRequest(peer)
-            refresh()
-        }
-        val metrics =
-            computeFriendConversationMetrics(
-                maxHeight = maxHeight,
-                topBarHeightPx = topBarHeightPx,
-                hasMessages = messages.isNotEmpty(),
-                hasReplyInvitation = hasReplyInvitation,
-                hasStatus = hasStatus,
-            )
-        suspend fun finishDirectSend() {
-            list.stopScroll()
-            withFrameNanos {}
-            revealNewestMessage()
-            chat.synchronize()
-        }
-        fun recordDirectSendCommitted() {
-            if (!blocked && !isMessageRequest)
-                notificationEducation?.committedUserSend(chat.name(peer))
-            chat.composerActivity(peer, false)
-            error = null
-            followingLatest = true
-            newMessagesBelow = 0
-            jumpRevision++
-            refresh()
-        }
-        val sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit =
-            { manifest, captionOverride, closePreview ->
-                val rawCaption = captionOverride ?: text
-                val caption = rawCaption.ifBlank { context.getString(manifest.kind.mediaLabel()) }
-                val committed = {
-                    closePreview()
-                    text = ""
-                }
-                chat.sendMediaWithFeatures(caption, peer, manifest, draftActions.forSend(caption)) {
-                    draftActions.clear()
-                    committed()
-                }
-                recordDirectSendCommitted()
-                finishDirectSend()
+    ImmersionBrowserHost(
+        sourceLanguage = source,
+        targetLanguage = target,
+        translation = translation,
+        speech = speech,
+    ) {
+        BoxWithConstraints(Modifier.fillMaxSize()) {
+            val viewDensity = LocalDensity.current
+            val keyboardInsets = WindowInsets.ime
+            val hasReplyInvitation =
+                !blocked &&
+                    !isMessageRequest &&
+                    notificationEducation?.let { it.friend != null || it.settingsUnavailable } ==
+                        true
+            val hasStatus =
+                hasFriendConversationStatus(
+                    context,
+                    chat,
+                    peer,
+                    target,
+                    downloadsEnabled,
+                    hasReplyInvitation,
+                    rejectedDraftEdit,
+                    messageTooLong,
+                    dialogs.showVoiceHelp,
+                    speech,
+                    error,
+                    translation,
+                    switcher,
+                )
+            fun acceptRequest() {
+                chat.acceptMessageRequest(peer)
+                refresh()
             }
-        var voiceActive by remember(chat, peer) { mutableStateOf(false) }
-        Scaffold(
-            containerColor = MaterialTheme.colorScheme.background,
-            topBar = {
-                FriendConversationTopBar(
-                    chat = chat,
-                    peer = peer,
-                    messages = messages,
-                    source = source,
-                    target = target,
-                    targetUsesDefault = targetUsesDefault,
-                    blocked = blocked,
-                    blockBusy = dialogs.blockBusy,
-                    options = dialogs.options,
-                    isMessageRequest = isMessageRequest,
-                    compact = metrics.compact,
-                    compactBarHeight = metrics.compactBarHeight,
-                    translation = translation,
-                    switcher = switcher,
-                    audio = audio,
-                    onConversationLanguage = onConversationLanguage,
-                    onUseDefaultConversationLanguage = onUseDefaultConversationLanguage,
-                    onImmersionMode = onImmersionMode,
-                    onTopBarHeightChanged = { topBarHeightPx = it },
-                    onOpenOptions = {
-                        dialogs.copyOriginImeVisible = keyboardInsets.getBottom(viewDensity) > 0
-                        dialogs.copyOriginComposerFocused = composing
-                        dialogs.options = true
-                    },
-                    onDismissOptions = { dialogs.options = false },
-                    onCopyOriginal = {
-                        audio?.setAutoplayEnabled(false)
-                        // A hidden keyboard must not reopen when the modal returns focus to the
-                        // composer. Keep its text/selection; active typing restores normally.
-                        if (!dialogs.copyOriginImeVisible && dialogs.copyOriginComposerFocused)
-                            focusManager.clearFocus(force = true)
-                        dialogs.options = false
-                        dialogs.chooseCopy = true
-                    },
-                    onOpenGesturesGuide = {
-                        dialogs.options = false
-                        dialogs.showGesturesGuide = true
-                    },
-                    onOpenReport = {
-                        dialogs.options = false
-                        dialogs.chooseReport = true
-                    },
-                    onOpenSecurityNumber = {
-                        dialogs.options = false
-                        dialogs.showSecurityNumber = true
-                    },
-                    onOpenBlockConfirm = {
-                        dialogs.options = false
-                        if (isMessageRequest) requestDialogs.confirmBlockRequest = true
-                        else dialogs.confirmBlock = true
-                    },
-                    onOpenDeleteChat = {
-                        dialogs.options = false
-                        if (isMessageRequest) requestDialogs.confirmDeleteRequest = true
-                        else requestDialogs.confirmDeleteChat = true
-                    },
-                    onOpenLanguageBridge =
-                        if (!isMessageRequest && !blocked) ({ showLanguageBridge = true })
-                        else null,
-                    onBack = back,
+            val metrics =
+                computeFriendConversationMetrics(
+                    maxHeight = maxHeight,
+                    topBarHeightPx = topBarHeightPx,
+                    hasMessages = messages.isNotEmpty(),
+                    hasReplyInvitation = hasReplyInvitation,
+                    hasStatus = hasStatus,
                 )
-            },
-            bottomBar = {
-                FriendConversationComposer(
-                    chat = chat,
-                    peer = peer,
-                    photoOwner = photoOwner,
-                    photoRepository = photoRepository,
-                    source = source,
-                    target = target,
-                    translation = translation,
-                    switcher = switcher,
-                    speech = speech,
-                    warmups = warmups,
-                    draftActions = draftActions,
-                    author = ::author,
-                    notificationEducation = notificationEducation,
-                    onNotificationPermission = onNotificationPermission,
-                    text = text,
-                    onTextChange = { text = it },
-                    loaded = loaded,
-                    blocked = blocked,
-                    blockBusy = dialogs.blockBusy,
-                    isMessageRequest = isMessageRequest,
-                    requestDialogs = requestDialogs,
-                    onAcceptRequest = ::acceptRequest,
-                    voiceActive = voiceActive,
-                    onVoiceActiveChange = { voiceActive = it },
-                    rejectedDraftEdit = rejectedDraftEdit,
-                    onRejectedDraftEditChange = { rejectedDraftEdit = it },
-                    messageTooLong = messageTooLong,
-                    showVoiceHelp = dialogs.showVoiceHelp,
-                    downloadsEnabled = downloadsEnabled,
-                    error = error,
-                    onErrorChange = { error = it },
-                    compact = metrics.compact,
-                    footerMaxHeight = metrics.footerMaxHeight,
-                    minimumComposerHeight = metrics.minimumComposerHeight,
-                    composerMaxHeight = metrics.composerMaxHeight,
-                    composerStatusScroll = composerStatusScroll,
-                    inputFocus = inputFocus,
-                    onComposingChange = { composing = it },
-                    onConfirmBlock = { dialogs.confirmBlock = true },
-                    onShowSecurityNumber = { dialogs.showSecurityNumber = true },
-                    onBack = back,
-                    onBeforeSpeak = {
-                        if (audio?.enabled == true || audio?.manualMessage != null) {
-                            audio.stopPlayback()
-                        }
-                    },
-                    sendMedia = sendMedia,
-                    onSendText = { prepared ->
-                        if (!loaded) return@FriendConversationComposer
-                        try {
-                            chat.sendWithFeatures(
-                                text,
-                                peer,
-                                draftActions.forSend(text),
-                                preparedTranslation = prepared,
-                            )
-                            draftActions.clear()
-                            text = ""
-                            recordDirectSendCommitted()
-                            scope.launch { finishDirectSend() }
-                        } catch (failure: Exception) {
-                            error = ChatSession.explanation(context, failure)
-                        }
-                    },
-                )
-            },
-        ) { padding ->
-            PullToRefreshBox(
-                isRefreshing = userRefreshing,
-                onRefresh = {
-                    scope.launch {
-                        userRefreshing = true
-                        try {
-                            chat.synchronize()
-                            refresh()
-                        } finally {
-                            userRefreshing = false
-                        }
+            suspend fun finishDirectSend() {
+                list.stopScroll()
+                withFrameNanos {}
+                revealNewestMessage()
+                chat.synchronize()
+            }
+            fun recordDirectSendCommitted() {
+                if (!blocked && !isMessageRequest)
+                    notificationEducation?.committedUserSend(chat.name(peer))
+                chat.composerActivity(peer, false)
+                error = null
+                followingLatest = true
+                newMessagesBelow = 0
+                jumpRevision++
+                refresh()
+            }
+            val sendMedia: suspend (AttachmentManifest, String?, () -> Unit) -> Unit =
+                { manifest, captionOverride, closePreview ->
+                    val rawCaption = captionOverride ?: text
+                    val caption = rawCaption.ifBlank {
+                        context.getString(manifest.kind.mediaLabel())
                     }
-                },
-                modifier = Modifier.fillMaxSize().padding(padding),
-            ) {
-                Column(Modifier.fillMaxSize()) {
-                    BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
-                        // Below one complete reading line plus the existing list/bubble
-                        // insets, the IME owns this viewport. Keep the list state outside
-                        // this branch and restore it when typing ends; never paint a strip.
-                        val showTranscript =
-                            keyboardInsets.getBottom(viewDensity) == 0 ||
-                                maxHeight >=
-                                    metrics.messageLineHeight +
-                                        36.dp +
-                                        EmbeddedMessageVerticalPadding * 2
-                        if (!showTranscript)
-                            Box(Modifier.fillMaxSize().testTag("conversation-compact-composing"))
-                        // A saved history index must not be measured against a temporary
-                        // empty list while the encrypted rows hydrate after recreation.
-                        if (showTranscript && !loaded && error == null)
-                            CircularProgressIndicator(Modifier.align(Alignment.Center))
-                        if (showTranscript && loaded) {
-                            FriendConversationTimeline(
-                                chat = chat,
-                                peer = peer,
-                                conversation = conversation,
-                                messages = messages,
-                                earlierAvailable = earlierAvailable,
-                                peerTyping = peerTyping,
-                                followingLatest = followingLatest,
-                                newMessagesBelow = newMessagesBelow,
-                                photoOwner = photoOwner,
-                                photoRepository = photoRepository,
-                                blocked = blocked,
-                                isMessageRequest = isMessageRequest,
-                                onAcceptRequest = ::acceptRequest,
-                                highlight = highlight,
-                                animateBackground = animateBackground,
-                                waterClock = waterClock,
-                                list = list,
-                                translation = translation,
-                                gestures = gestures,
-                                audio = audio,
-                                draftActions = draftActions,
-                                inputFocus = inputFocus,
-                                scope = scope,
-                                gesturesGuideDismissed = gesturesGuideDismissed,
-                                composing = composing,
-                                deferGesturesBanner =
-                                    revealCueVisible ||
-                                        metrics.compact ||
-                                        !foreground ||
-                                        overlayOpen,
-                                author = ::author,
-                                onFollowingLatestChange = { followingLatest = it },
-                                onJumpToLatest = {
-                                    followingLatest = true
-                                    newMessagesBelow = 0
-                                    jumpRevision++
-                                },
-                                onLoadEarlier = ::earlier,
-                                onReportMessage = dialogs::openReport,
-                                onJumpToQuote = ::jumpToQuote,
-                                onError = { error = it },
-                                onOpenGesturesGuide = { dialogs.showGesturesGuide = true },
-                                onDismissGesturesGuide = { gesturesGuideDismissed = true },
-                            )
-                        }
+                    val committed = {
+                        closePreview()
+                        text = ""
                     }
-                    FullMessageGestureCue(
-                        gestures,
-                        chat.holdEducation,
-                        composing,
-                        list.isScrollInProgress || metrics.compact,
-                        foreground = foreground && !overlayOpen,
-                        onVisibilityChanged = { revealCueVisible = it },
+                    chat.sendMediaWithFeatures(
+                        caption,
+                        peer,
+                        manifest,
+                        draftActions.forSend(caption),
+                    ) {
+                        draftActions.clear()
+                        committed()
+                    }
+                    recordDirectSendCommitted()
+                    finishDirectSend()
+                }
+            var voiceActive by remember(chat, peer) { mutableStateOf(false) }
+            Scaffold(
+                containerColor = MaterialTheme.colorScheme.background,
+                topBar = {
+                    FriendConversationTopBar(
+                        chat = chat,
+                        peer = peer,
+                        messages = messages,
+                        source = source,
+                        target = target,
+                        targetUsesDefault = targetUsesDefault,
+                        blocked = blocked,
+                        blockBusy = dialogs.blockBusy,
+                        options = dialogs.options,
+                        isMessageRequest = isMessageRequest,
+                        compact = metrics.compact,
+                        compactBarHeight = metrics.compactBarHeight,
+                        translation = translation,
+                        switcher = switcher,
+                        audio = audio,
+                        onConversationLanguage = onConversationLanguage,
+                        onUseDefaultConversationLanguage = onUseDefaultConversationLanguage,
+                        onImmersionMode = onImmersionMode,
+                        onTopBarHeightChanged = { topBarHeightPx = it },
+                        onOpenOptions = {
+                            dialogs.copyOriginImeVisible = keyboardInsets.getBottom(viewDensity) > 0
+                            dialogs.copyOriginComposerFocused = composing
+                            dialogs.options = true
+                        },
+                        onDismissOptions = { dialogs.options = false },
+                        onCopyOriginal = {
+                            audio?.setAutoplayEnabled(false)
+                            // A hidden keyboard must not reopen when the modal returns focus to the
+                            // composer. Keep its text/selection; active typing restores normally.
+                            if (!dialogs.copyOriginImeVisible && dialogs.copyOriginComposerFocused)
+                                focusManager.clearFocus(force = true)
+                            dialogs.options = false
+                            dialogs.chooseCopy = true
+                        },
+                        onOpenGesturesGuide = {
+                            dialogs.options = false
+                            dialogs.showGesturesGuide = true
+                        },
+                        onOpenReport = {
+                            dialogs.options = false
+                            dialogs.chooseReport = true
+                        },
+                        onOpenSecurityNumber = {
+                            dialogs.options = false
+                            dialogs.showSecurityNumber = true
+                        },
+                        onOpenBlockConfirm = {
+                            dialogs.options = false
+                            if (isMessageRequest) requestDialogs.confirmBlockRequest = true
+                            else dialogs.confirmBlock = true
+                        },
+                        onOpenDeleteChat = {
+                            dialogs.options = false
+                            if (isMessageRequest) requestDialogs.confirmDeleteRequest = true
+                            else requestDialogs.confirmDeleteChat = true
+                        },
+                        onOpenLanguageBridge =
+                            if (!isMessageRequest && !blocked) ({ showLanguageBridge = true })
+                            else null,
+                        onBack = back,
                     )
+                },
+                bottomBar = {
+                    FriendConversationComposer(
+                        chat = chat,
+                        peer = peer,
+                        photoOwner = photoOwner,
+                        photoRepository = photoRepository,
+                        source = source,
+                        target = target,
+                        translation = translation,
+                        switcher = switcher,
+                        speech = speech,
+                        warmups = warmups,
+                        draftActions = draftActions,
+                        author = ::author,
+                        notificationEducation = notificationEducation,
+                        onNotificationPermission = onNotificationPermission,
+                        text = text,
+                        onTextChange = { text = it },
+                        loaded = loaded,
+                        blocked = blocked,
+                        blockBusy = dialogs.blockBusy,
+                        isMessageRequest = isMessageRequest,
+                        requestDialogs = requestDialogs,
+                        onAcceptRequest = ::acceptRequest,
+                        voiceActive = voiceActive,
+                        onVoiceActiveChange = { voiceActive = it },
+                        rejectedDraftEdit = rejectedDraftEdit,
+                        onRejectedDraftEditChange = { rejectedDraftEdit = it },
+                        messageTooLong = messageTooLong,
+                        showVoiceHelp = dialogs.showVoiceHelp,
+                        downloadsEnabled = downloadsEnabled,
+                        error = error,
+                        onErrorChange = { error = it },
+                        compact = metrics.compact,
+                        footerMaxHeight = metrics.footerMaxHeight,
+                        minimumComposerHeight = metrics.minimumComposerHeight,
+                        composerMaxHeight = metrics.composerMaxHeight,
+                        composerStatusScroll = composerStatusScroll,
+                        inputFocus = inputFocus,
+                        onComposingChange = { composing = it },
+                        onConfirmBlock = { dialogs.confirmBlock = true },
+                        onShowSecurityNumber = { dialogs.showSecurityNumber = true },
+                        onBack = back,
+                        onBeforeSpeak = {
+                            if (audio?.enabled == true || audio?.manualMessage != null) {
+                                audio.stopPlayback()
+                            }
+                        },
+                        sendMedia = sendMedia,
+                        onSendText = { prepared ->
+                            if (!loaded) return@FriendConversationComposer
+                            try {
+                                chat.sendWithFeatures(
+                                    text,
+                                    peer,
+                                    draftActions.forSend(text),
+                                    preparedTranslation = prepared,
+                                )
+                                draftActions.clear()
+                                text = ""
+                                recordDirectSendCommitted()
+                                scope.launch { finishDirectSend() }
+                            } catch (failure: Exception) {
+                                error = ChatSession.explanation(context, failure)
+                            }
+                        },
+                    )
+                },
+            ) { padding ->
+                PullToRefreshBox(
+                    isRefreshing = userRefreshing,
+                    onRefresh = {
+                        scope.launch {
+                            userRefreshing = true
+                            try {
+                                chat.synchronize()
+                                refresh()
+                            } finally {
+                                userRefreshing = false
+                            }
+                        }
+                    },
+                    modifier = Modifier.fillMaxSize().padding(padding),
+                ) {
+                    Column(Modifier.fillMaxSize()) {
+                        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+                            // Below one complete reading line plus the existing list/bubble
+                            // insets, the IME owns this viewport. Keep the list state outside
+                            // this branch and restore it when typing ends; never paint a strip.
+                            val showTranscript =
+                                keyboardInsets.getBottom(viewDensity) == 0 ||
+                                    maxHeight >=
+                                        metrics.messageLineHeight +
+                                            36.dp +
+                                            EmbeddedMessageVerticalPadding * 2
+                            if (!showTranscript)
+                                Box(
+                                    Modifier.fillMaxSize().testTag("conversation-compact-composing")
+                                )
+                            // A saved history index must not be measured against a temporary
+                            // empty list while the encrypted rows hydrate after recreation.
+                            if (showTranscript && !loaded && error == null)
+                                CircularProgressIndicator(Modifier.align(Alignment.Center))
+                            if (showTranscript && loaded) {
+                                FriendConversationTimeline(
+                                    chat = chat,
+                                    peer = peer,
+                                    conversation = conversation,
+                                    messages = messages,
+                                    earlierAvailable = earlierAvailable,
+                                    peerTyping = peerTyping,
+                                    followingLatest = followingLatest,
+                                    newMessagesBelow = newMessagesBelow,
+                                    photoOwner = photoOwner,
+                                    photoRepository = photoRepository,
+                                    blocked = blocked,
+                                    isMessageRequest = isMessageRequest,
+                                    onAcceptRequest = ::acceptRequest,
+                                    highlight = highlight,
+                                    animateBackground = animateBackground,
+                                    waterClock = waterClock,
+                                    list = list,
+                                    translation = translation,
+                                    gestures = gestures,
+                                    audio = audio,
+                                    draftActions = draftActions,
+                                    inputFocus = inputFocus,
+                                    scope = scope,
+                                    gesturesGuideDismissed = gesturesGuideDismissed,
+                                    composing = composing,
+                                    deferGesturesBanner =
+                                        revealCueVisible ||
+                                            metrics.compact ||
+                                            !foreground ||
+                                            overlayOpen,
+                                    author = ::author,
+                                    onFollowingLatestChange = { followingLatest = it },
+                                    onJumpToLatest = {
+                                        followingLatest = true
+                                        newMessagesBelow = 0
+                                        jumpRevision++
+                                    },
+                                    onLoadEarlier = ::earlier,
+                                    onReportMessage = dialogs::openReport,
+                                    onJumpToQuote = ::jumpToQuote,
+                                    onError = { error = it },
+                                    onOpenGesturesGuide = { dialogs.showGesturesGuide = true },
+                                    onDismissGesturesGuide = { gesturesGuideDismissed = true },
+                                )
+                            }
+                        }
+                        FullMessageGestureCue(
+                            gestures,
+                            chat.holdEducation,
+                            composing,
+                            list.isScrollInProgress || metrics.compact,
+                            foreground = foreground && !overlayOpen,
+                            onVisibilityChanged = { revealCueVisible = it },
+                        )
+                    }
                 }
             }
-        }
-        MessageReactionOverlayHost(gestures)
-        if (showLanguageBridge && !isMessageRequest && !blocked) {
-            val peerLearningContext =
-                remember(chat.revision, peer) { chat.peerLearningContext(peer) }
-            val globalSharing = remember(chat.revision) { chat.isGlobalLanguageSharingEnabled() }
-            val chatSharing =
-                remember(chat.revision, conversation) {
-                    chat.isChatLanguageSharingEnabled(conversation)
-                }
-            LanguageBridgeSheet(
-                peerName = chat.name(peer),
-                youKnown = source,
-                youPractice = target,
-                youMode = translation?.mode ?: ImmersionMode.NEW_WORD,
-                peerContext = peerLearningContext,
-                globalSharingEnabled = globalSharing,
-                chatSharingEnabled = chatSharing,
-                onToggleChatSharing = { enabled ->
-                    chat.setChatLanguageSharingEnabled(conversation, enabled)
-                },
-                onMatchPeerLanguage = { selected ->
-                    val applyLanguage =
-                        onConversationLanguage
-                            ?: { code ->
-                                chat.setConversationLanguage(conversation, code)
-                            }
-                    switcher.switchLanguage(selected, messages.map { it.text }) {
-                        applyLanguage(selected)
+            MessageReactionOverlayHost(gestures)
+            if (showLanguageBridge && !isMessageRequest && !blocked) {
+                val peerLearningContext =
+                    remember(chat.revision, peer) { chat.peerLearningContext(peer) }
+                val globalSharing =
+                    remember(chat.revision) { chat.isGlobalLanguageSharingEnabled() }
+                val chatSharing =
+                    remember(chat.revision, conversation) {
+                        chat.isChatLanguageSharingEnabled(conversation)
                     }
-                },
-                onDismiss = { showLanguageBridge = false },
-            )
+                LanguageBridgeSheet(
+                    peerName = chat.name(peer),
+                    youKnown = source,
+                    youPractice = target,
+                    youMode = translation?.mode ?: ImmersionMode.NEW_WORD,
+                    peerContext = peerLearningContext,
+                    globalSharingEnabled = globalSharing,
+                    chatSharingEnabled = chatSharing,
+                    onToggleChatSharing = { enabled ->
+                        chat.setChatLanguageSharingEnabled(conversation, enabled)
+                    },
+                    onMatchPeerLanguage = { selected ->
+                        val applyLanguage =
+                            onConversationLanguage
+                                ?: { code ->
+                                    chat.setConversationLanguage(conversation, code)
+                                }
+                        switcher.switchLanguage(selected, messages.map { it.text }) {
+                            applyLanguage(selected)
+                        }
+                    },
+                    onDismiss = { showLanguageBridge = false },
+                )
+            }
         }
     }
     FriendConversationDialogs(

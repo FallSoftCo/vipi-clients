@@ -763,4 +763,21 @@
         <item quantity="one">%1$d language</item>
         <item quantity="other">%1$d languages</item>
     </plurals>
+
+    <!-- In-App Immersion Browser -->
+    <string name="browser_close" formatted="false">Close browser</string>
+    <string name="browser_open_external" formatted="false">Open in browser</string>
+    <string name="browser_mode_off" formatted="false">Off</string>
+    <string name="browser_mode_shallow" formatted="false">Shallow</string>
+    <string name="browser_mode_reader" formatted="false">Reader</string>
+    <string name="browser_speak" formatted="false">Listen</string>
+    <string name="browser_stop_speaking" formatted="false">Stop listening</string>
+    <string name="browser_model_not_ready">Offline %1$s translation isn’t downloaded yet. Showing original page.</string>
+    <string name="browser_load_failed" formatted="false">Couldn’t load this page securely in Vipi. You can open it in your browser instead.</string>
+    <string name="browser_invalid_url" formatted="false">Only secure HTTPS pages open in Vipi’s browser.</string>
+    <string name="browser_reader_unavailable" formatted="false">Reader view isn’t available for this page. Staying in Shallow mode.</string>
+    <string name="browser_reader_hold_hint" formatted="false">Hold anywhere to reveal original</string>
+    <string name="browser_reader_showing_original" formatted="false">Original</string>
+    <string name="browser_reader_action_show_original" formatted="false">Show original article</string>
+    <string name="browser_reader_action_show_translation" formatted="false">Show translated article</string>
 </resources>

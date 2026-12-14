@@ -1,0 +1,275 @@
+package co.fallsoft.vipi.immersion
+
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.flow
+import kotlinx.coroutines.withContext
+
+internal data class BrowserTranslationBatchResult(
+    val segments: List<BrowserTranslatedSegment>,
+    val modelNotReady: Boolean = false,
+)
+
+internal sealed interface ReaderTranslationUpdate {
+    data object ModelNotReady : ReaderTranslationUpdate
+
+    data class TitleReady(val translatedTitle: String) : ReaderTranslationUpdate
+
+    data class ParagraphReady(
+        val index: Int,
+        val paragraph: TranslatedReaderParagraph,
+    ) : ReaderTranslationUpdate
+}
+
+/**
+ * Local-only web translator wired to Vipi's on-device [LanguageTranslation] and read-only
+ * [IntroducedWords] lookup. Live WebView batches run Shallow word-level immersion only; full Deep
+ * translation streams progressively into the native Compose Reader View with bounded LRU caching.
+ * Ephemeral session learning never writes webpage entries into the encrypted chat vault.
+ */
+internal class ImmersionBrowserTranslator(
+    private val sourceLanguage: String,
+    private val targetLanguage: String,
+    private val translator: LanguageTranslation,
+    private val vocabulary: IntroducedWords? = null,
+    private val maxSegmentCacheEntries: Int = 256,
+    private val maxReaderCacheEntries: Int = 256,
+) {
+    private val lock = Any()
+    private val sessionVocabulary = mutableMapOf<String, String>()
+    private val segmentCache =
+        object :
+            LinkedHashMap<String, BrowserTranslatedSegment>(maxSegmentCacheEntries, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, BrowserTranslatedSegment>?
+            ): Boolean = size > maxSegmentCacheEntries
+        }
+    private val readerCache =
+        object : LinkedHashMap<String, String>(maxReaderCacheEntries, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, String>?
+            ): Boolean = size > maxReaderCacheEntries
+        }
+
+    /** Translates a live WebView DOM batch strictly in [BrowserLiveDomMode.SHALLOW] (or [OFF]). */
+    suspend fun translateLiveDomBatch(
+        segments: List<BrowserSegment>,
+        mode: BrowserLiveDomMode,
+    ): BrowserTranslationBatchResult {
+        if (
+            mode == BrowserLiveDomMode.OFF || sourceLanguage == targetLanguage || segments.isEmpty()
+        ) {
+            return BrowserTranslationBatchResult(
+                segments.map { BrowserTranslatedSegment(it.id, it.text, it.text) }
+            )
+        }
+
+        if (!isTranslatorReady()) {
+            return BrowserTranslationBatchResult(
+                segments = segments.map { BrowserTranslatedSegment(it.id, it.text, it.text) },
+                modelNotReady = true,
+            )
+        }
+
+        val out = ArrayList<BrowserTranslatedSegment>(segments.size)
+        for (segment in segments) {
+            currentCoroutineContext().ensureActive()
+            val cacheKey = "shallow\u0000$sourceLanguage\u0000$targetLanguage\u0000${segment.text}"
+            val cached = synchronized(lock) { segmentCache[cacheKey] }
+            if (cached != null) {
+                out += cached.copy(id = segment.id)
+                continue
+            }
+
+            val translated = translateShallow(segment)
+            synchronized(lock) { segmentCache[cacheKey] = translated }
+            out += translated
+        }
+        return BrowserTranslationBatchResult(out)
+    }
+
+    /** Returns an already-cached Reader translation for [text], if available in this session. */
+    fun cachedReaderTranslation(text: String): String? {
+        if (text.isBlank()) return null
+        val key = readerCacheKey(text)
+        return synchronized(lock) { readerCache[key] }
+    }
+
+    /**
+     * Streams progressive on-device Deep translations for an extracted [ReaderArticle], emitting
+     * the title first followed by each paragraph as soon as it translates (or immediately from the
+     * session LRU cache).
+     */
+    fun translateReaderArticle(article: ReaderArticle): Flow<ReaderTranslationUpdate> = flow {
+        if (sourceLanguage == targetLanguage) {
+            if (article.title.isNotBlank()) {
+                emit(ReaderTranslationUpdate.TitleReady(article.title))
+            }
+            article.paragraphs.forEachIndexed { index, paragraph ->
+                emit(
+                    ReaderTranslationUpdate.ParagraphReady(
+                        index = index,
+                        paragraph =
+                            TranslatedReaderParagraph(
+                                paragraph = paragraph,
+                                translatedText = paragraph.text,
+                                status = ReaderParagraphStatus.TRANSLATED,
+                            ),
+                    )
+                )
+            }
+            return@flow
+        }
+
+        if (!isTranslatorReady()) {
+            emit(ReaderTranslationUpdate.ModelNotReady)
+            return@flow
+        }
+
+        if (article.title.isNotBlank()) {
+            currentCoroutineContext().ensureActive()
+            val translatedTitle = translateReaderTextCached(article.title)
+            if (!translatedTitle.isNullOrBlank()) {
+                emit(ReaderTranslationUpdate.TitleReady(translatedTitle))
+            }
+        }
+
+        article.paragraphs.forEachIndexed { index, paragraph ->
+            currentCoroutineContext().ensureActive()
+            val translated = translateReaderTextCached(paragraph.text)
+            val updated =
+                if (!translated.isNullOrBlank()) {
+                    TranslatedReaderParagraph(
+                        paragraph = paragraph,
+                        translatedText = translated,
+                        status = ReaderParagraphStatus.TRANSLATED,
+                    )
+                } else {
+                    TranslatedReaderParagraph(
+                        paragraph = paragraph,
+                        translatedText = null,
+                        status = ReaderParagraphStatus.FAILED,
+                    )
+                }
+            emit(ReaderTranslationUpdate.ParagraphReady(index = index, paragraph = updated))
+        }
+    }
+
+    private suspend fun isTranslatorReady(): Boolean =
+        try {
+            translator.isReady(sourceLanguage, targetLanguage)
+        } catch (cancelled: CancellationException) {
+            throw cancelled
+        } catch (_: Exception) {
+            false
+        }
+
+    private fun readerCacheKey(text: String): String =
+        "reader\u0000$sourceLanguage\u0000$targetLanguage\u0000$text"
+
+    private suspend fun translateReaderTextCached(raw: String): String? {
+        if (!MessageSegmentation.containsAnyLetter(raw)) return raw
+        val key = readerCacheKey(raw)
+        synchronized(lock) { readerCache[key] }
+            ?.let {
+                return it
+            }
+
+        val translated = translateDeepText(raw) ?: return null
+        synchronized(lock) { readerCache[key] = translated }
+        return translated
+    }
+
+    private suspend fun translateDeepText(raw: String): String? {
+        val masked = LiteralMasking.mask(raw, maskWrapperTags = false)
+        val translated =
+            try {
+                translator.translate(masked.masked, sourceLanguage, targetLanguage).trim()
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return null
+            }
+        if (translated.isBlank()) return null
+        return LiteralMasking.restore(
+            translated,
+            masked.placeholders,
+            allowFuzzyCaseAndSpacing = true,
+        )
+    }
+
+    private suspend fun translateShallow(segment: BrowserSegment): BrowserTranslatedSegment {
+        val raw = segment.text
+        val tokens = ImmersionBrowserWordSelector.tokens(raw, sourceLanguage)
+        if (tokens.isEmpty()) {
+            return BrowserTranslatedSegment(segment.id, raw, raw)
+        }
+
+        val replacements = mutableMapOf<String, String>()
+        val unknown = mutableListOf<ImmersionBrowserWordSelector.Token>()
+
+        for (tok in tokens) {
+            if (tok.normalizedKey in replacements) continue
+            val knownFromSession = synchronized(lock) { sessionVocabulary[tok.normalizedKey] }
+            if (knownFromSession != null) {
+                replacements[tok.normalizedKey] = knownFromSession
+                continue
+            }
+            val knownFromVault = vocabulary?.let { vocab ->
+                withContext(Dispatchers.IO) {
+                    runCatching { vocab.word(sourceLanguage, targetLanguage, tok.normalizedKey) }
+                        .getOrNull()
+                }
+            }
+            if (knownFromVault != null) {
+                synchronized(lock) {
+                    sessionVocabulary[tok.normalizedKey] = knownFromVault.translation
+                }
+                replacements[tok.normalizedKey] = knownFromVault.translation
+            } else {
+                unknown += tok
+            }
+        }
+
+        if (unknown.isNotEmpty()) {
+            val start =
+                IncrementalWords.candidateStart(segment.id + ":" + raw.hashCode(), unknown.size)
+            for (offset in unknown.indices) {
+                val candidate = unknown[(start + offset) % unknown.size]
+                val translatedWord =
+                    try {
+                        translator
+                            .translateWordInContext(
+                                candidate.text,
+                                raw,
+                                sourceLanguage,
+                                targetLanguage,
+                            )
+                            .trim()
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        ""
+                    }
+                if (
+                    translatedWord.isNotBlank() &&
+                        ImmersionBrowserWordSelector.normalize(translatedWord, sourceLanguage) !=
+                            candidate.normalizedKey
+                ) {
+                    synchronized(lock) {
+                        sessionVocabulary[candidate.normalizedKey] = translatedWord
+                    }
+                    replacements[candidate.normalizedKey] = translatedWord
+                    break
+                }
+            }
+        }
+
+        val (composed, spans) =
+            ImmersionBrowserWordSelector.composeShallow(raw, tokens, replacements)
+        return BrowserTranslatedSegment(segment.id, raw, composed, spans)
+    }
+}

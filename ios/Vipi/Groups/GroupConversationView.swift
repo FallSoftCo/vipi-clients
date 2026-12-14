@@ -136,6 +136,10 @@ struct GroupConversationView: View {
     }
     var body: some View {
         conversationBody
+            .immersionBrowserHost(
+                immersion: immersion, speech: speech, autoplay: autoplay, knownLanguage: state.knownLanguage,
+                targetLanguage: languageSelection.target, initialMode: state.immersionMode
+            )
             .overlay {
                 WhatsAppMessageOverlayHost(
                     selected: $selectedActions, registry: overlayRegistry, reading: state.chatReading,

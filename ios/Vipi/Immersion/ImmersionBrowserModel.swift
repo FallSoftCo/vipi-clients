@@ -1,0 +1,422 @@
+import Foundation
+import Observation
+import UIKit
+import VipiCore
+
+/// Ownership: Session coordinator for Vipi's Hybrid In-App Immersion Browser, enforcing
+/// Shallow-only live WKWebView immersion and progressive on-device translation for the
+/// extracted Native Reader View.
+/// Threading: `@MainActor @Observable`; owns a dedicated `ConversationImmersion` queue so
+/// browser translation never contends with the underlying conversation timeline.
+/// Security: Operates exclusively on local installed translation/speech engines with bounded
+/// in-memory caches and ephemeral WebView state; never persists visited URLs or page bodies.
+@MainActor @Observable final class ImmersionBrowserModel {
+    static let speechMessageID = "vipi-immersion-browser-visible"
+
+    let knownLanguage: String
+    let targetLanguage: String
+    let browserImmersion: ConversationImmersion
+
+    var mode: BrowserImmersionMode
+    var currentURL: URL
+    var pageTitle = ""
+    var canGoBack = false
+    var estimatedProgress: Double = 0
+    var modelNotReady = false
+    var loadFailed = false
+    var pageLoaded = false
+
+    var readerArticle: BrowserReaderArticle?
+    var readerExtracting = false
+    var readerTranslatedTitle: String?
+    var readerParagraphTranslations: [String: String] = [:]
+    var readerFallbackHint: String?
+    var readerRevealingOriginal = false
+    var isReaderTranslating = false
+    var visibleReaderParagraphIDs: Set<String> = []
+
+    let parentImmersion: ConversationImmersion
+    let speech: SpeechPlayback
+    var sessionVocabulary: [String: String] = [:]
+    var shallowSegmentCache: [String: BrowserTranslatedSegment] = [:]
+    var shallowCacheOrder: [String] = []
+    let maxShallowCacheEntries = 256
+    var readerTextCache: [String: String] = [:]
+    var readerCacheOrder: [String] = []
+    let maxReaderCacheEntries = 512
+    var cachedArticlesByURL: [String: BrowserReaderArticle] = [:]
+    var cachedArticleOrder: [String] = []
+    let maxCachedArticles = 8
+    var shallowTask: Task<Void, Never>?
+    var readerTask: Task<Void, Never>?
+    var readerExtractTimeoutTask: Task<Void, Never>?
+    var pendingReaderRequestID: String?
+    var readerQueue: [BrowserReaderParagraph] = []
+    var readerQueuedIDs: Set<String> = []
+
+    init(
+        initialURL: URL,
+        immersion: ConversationImmersion,
+        speech: SpeechPlayback,
+        knownLanguage: String,
+        targetLanguage: String,
+        initialMode: ImmersionMode
+    ) {
+        self.currentURL = initialURL
+        self.parentImmersion = immersion
+        self.speech = speech
+        self.knownLanguage = LocalLanguageCatalog.canonicalCode(knownLanguage)
+        self.targetLanguage = LocalLanguageCatalog.canonicalCode(targetLanguage)
+        self.mode = initialMode == .fullMessages ? .reader : .shallow
+        self.browserImmersion = ConversationImmersion(
+            modelStatus: immersion.modelStatus,
+            fullTranslationTimeout: .seconds(8),
+            nativeTranslation: immersion.nativeTranslation)
+    }
+
+    var isShowingReader: Bool {
+        mode == .reader && readerArticle != nil
+    }
+
+    var displayHost: String {
+        ImmersionBrowserUrlPolicy.displayHost(currentURL.absoluteString)
+    }
+
+    var displayTitle: String {
+        if isShowingReader, let article = readerArticle {
+            let active = readerRevealingOriginal ? article.title : (readerTranslatedTitle ?? article.title)
+            if !active.isEmpty { return active }
+        }
+        let trimmed = pageTitle.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? displayHost : trimmed
+    }
+
+    var isSpeaking: Bool {
+        speech.activeMessage == Self.speechMessageID
+            && (speech.state == .rendering || speech.state == .playing)
+    }
+
+    var canSpeak: Bool {
+        speech.state != .unavailable && speech.state != .preparing
+    }
+
+    var canTapSpeak: Bool {
+        if isSpeaking { return true }
+        guard canSpeak, mode != .off else { return false }
+        if isShowingReader {
+            return !activeReaderSpeechText().isEmpty
+        }
+        return true
+    }
+
+    var readerTranslatedCount: Int {
+        guard let article = readerArticle else { return 0 }
+        return article.paragraphs.reduce(into: 0) { count, paragraph in
+            if readerParagraphTranslations[paragraph.id] != nil { count += 1 }
+        }
+    }
+
+    var readerTotalCount: Int {
+        readerArticle?.paragraphs.count ?? 0
+    }
+
+    static func loadDomScript() -> String {
+        guard let url = Bundle.main.url(forResource: "vipi-immersion-dom", withExtension: "js"),
+            let source = try? String(contentsOf: url, encoding: .utf8)
+        else { return "" }
+        return source
+    }
+
+    static func paletteColors() -> BrowserPaletteColors {
+        let lightTraits = UITraitCollection(userInterfaceStyle: .light)
+        func hex(_ role: VipiColorRole) -> String {
+            var r: CGFloat = 0
+            var g: CGFloat = 0
+            var b: CGFloat = 0
+            var a: CGFloat = 0
+            VipiPalette.uiColor(role).resolvedColor(with: lightTraits).getRed(&r, green: &g, blue: &b, alpha: &a)
+            return String(
+                format: "#%02X%02X%02X",
+                Int((r * 255).rounded()),
+                Int((g * 255).rounded()),
+                Int((b * 255).rounded()))
+        }
+        return BrowserPaletteColors(
+            practiceFill: hex(.practiceFill),
+            practiceInk: hex(.practiceInk),
+            highlightBorder: hex(.focus))
+    }
+
+    func handleNavigationStarted() {
+        pageLoaded = false
+        loadFailed = false
+        pageTitle = ""
+        readerExtracting = false
+        readerFallbackHint = nil
+        readerRevealingOriginal = false
+        pendingReaderRequestID = nil
+        readerExtractTimeoutTask?.cancel()
+        readerExtractTimeoutTask = nil
+        shallowTask?.cancel()
+        shallowTask = nil
+        cancelReaderTranslation()
+        readerArticle = nil
+        readerTranslatedTitle = nil
+        readerParagraphTranslations = [:]
+        visibleReaderParagraphIDs = []
+        if isSpeaking { speech.stop() }
+    }
+
+    func handlePageFinished(
+        url: URL?,
+        title: String?,
+        canGoBack: Bool,
+        sendToPage: @escaping @MainActor (String) -> Void
+    ) {
+        pageLoaded = true
+        loadFailed = false
+        self.canGoBack = canGoBack
+        if let url { currentURL = url }
+        if let title {
+            let trimmed = title.trimmingCharacters(in: .whitespacesAndNewlines)
+            if !trimmed.isEmpty { pageTitle = trimmed }
+        }
+        if let initJson = ImmersionBrowserBridgeCodec.encodeInit(
+            mode: mode,
+            sourceLanguage: knownLanguage,
+            targetLanguage: targetLanguage,
+            palette: Self.paletteColors())
+        {
+            sendToPage(initJson)
+        }
+        if mode == .reader {
+            requestReaderExtraction(sendToPage: sendToPage)
+        }
+    }
+
+    func selectMode(
+        _ nextMode: BrowserImmersionMode,
+        sendToPage: @escaping @MainActor (String) -> Void
+    ) {
+        if isSpeaking { speech.stop() }
+        readerRevealingOriginal = false
+
+        switch nextMode {
+        case .off:
+            mode = .off
+            readerExtracting = false
+            readerFallbackHint = nil
+            pendingReaderRequestID = nil
+            readerExtractTimeoutTask?.cancel()
+            readerExtractTimeoutTask = nil
+            shallowTask?.cancel()
+            shallowTask = nil
+            cancelReaderTranslation()
+            sendLiveDomMode(.off, sendToPage: sendToPage)
+
+        case .shallow:
+            mode = .shallow
+            readerExtracting = false
+            readerFallbackHint = nil
+            pendingReaderRequestID = nil
+            readerExtractTimeoutTask?.cancel()
+            readerExtractTimeoutTask = nil
+            cancelReaderTranslation()
+            sendLiveDomMode(.shallow, sendToPage: sendToPage)
+
+        case .reader:
+            readerFallbackHint = nil
+            if let cached = cachedArticlesByURL[currentURL.absoluteString], cached.canPresentReader {
+                mode = .reader
+                readerExtracting = false
+                readerArticle = cached
+                shallowTask?.cancel()
+                shallowTask = nil
+                sendLiveDomMode(.reader, sendToPage: sendToPage)
+                startReaderTranslation(for: cached)
+                return
+            }
+            if !pageLoaded {
+                mode = .reader
+                readerExtracting = true
+                return
+            }
+            requestReaderExtraction(sendToPage: sendToPage)
+        }
+    }
+
+    func handleInbound(
+        _ message: BrowserBridgeInbound,
+        sendToPage: @escaping @MainActor (String) -> Void
+    ) {
+        switch message {
+        case .ready, .revealChanged:
+            break
+        case .speechText(_, let text, _):
+            let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+            guard !trimmed.isEmpty, canSpeak else { return }
+            let clipped = String(trimmed.prefix(ImmersionBrowserPolicy.defaultSpeechMaxChars))
+            speech.toggle(message: Self.speechMessageID, spans: [(clipped, targetLanguage)])
+        case .readerArticle(let article):
+            handleReaderArticle(article, sendToPage: sendToPage)
+        case .translateBatch(let batchId, let batchMode, _, _, let segments):
+            guard mode == .shallow, batchMode == .shallow else { return }
+            shallowTask?.cancel()
+            shallowTask = Task { @MainActor [weak self] in
+                guard let self else { return }
+                let translated = await self.translateShallowBatch(segments: segments)
+                guard !Task.isCancelled, self.mode == .shallow else { return }
+                if let json = ImmersionBrowserBridgeCodec.encodeTranslations(
+                    batchId: batchId, mode: .shallow, results: translated)
+                {
+                    sendToPage(json)
+                }
+            }
+        }
+    }
+
+    func setReaderParagraphVisible(_ id: String, visible: Bool) {
+        if visible {
+            visibleReaderParagraphIDs.insert(id)
+        } else {
+            visibleReaderParagraphIDs.remove(id)
+        }
+    }
+
+    func prioritizeReaderParagraph(_ paragraph: BrowserReaderParagraph) {
+        guard isShowingReader, readerParagraphTranslations[paragraph.id] == nil else { return }
+        if let existingIndex = readerQueue.firstIndex(where: { $0.id == paragraph.id }) {
+            let item = readerQueue.remove(at: existingIndex)
+            readerQueue.insert(item, at: 0)
+        } else if readerQueuedIDs.insert(paragraph.id).inserted {
+            readerQueue.insert(paragraph, at: 0)
+        }
+        if readerTask == nil, let article = readerArticle {
+            launchReaderQueueWorker(for: article)
+        }
+    }
+
+    func activeReaderSpeechText() -> String {
+        guard let article = readerArticle else { return "" }
+        return ImmersionBrowserPolicy.readerSpeechText(
+            article: article,
+            translatedTitle: readerTranslatedTitle,
+            translations: readerParagraphTranslations,
+            visibleParagraphIDs: visibleReaderParagraphIDs,
+            revealingOriginal: readerRevealingOriginal)
+    }
+
+    func toggleSpeech(sendToPage: @MainActor (String) -> Void) {
+        if isSpeaking {
+            speech.stop()
+            return
+        }
+        guard canSpeak, mode != .off else { return }
+        if isShowingReader {
+            let spoken = activeReaderSpeechText()
+            guard !spoken.isEmpty else { return }
+            speech.toggle(message: Self.speechMessageID, spans: [(spoken, targetLanguage)])
+            return
+        }
+        if let json = ImmersionBrowserBridgeCodec.encodeSpeechRequest(requestId: UUID().uuidString) {
+            sendToPage(json)
+        }
+    }
+
+    func stopSpeech() {
+        if isSpeaking { speech.stop() }
+    }
+
+    func teardown() {
+        shallowTask?.cancel()
+        shallowTask = nil
+        readerExtractTimeoutTask?.cancel()
+        readerExtractTimeoutTask = nil
+        pendingReaderRequestID = nil
+        cancelReaderTranslation()
+        speech.stop()
+        browserImmersion.close()
+    }
+
+    func sendLiveDomMode(
+        _ targetMode: BrowserImmersionMode,
+        sendToPage: @MainActor (String) -> Void
+    ) {
+        if let json = ImmersionBrowserBridgeCodec.encodeSetMode(
+            mode: targetMode,
+            sourceLanguage: knownLanguage,
+            targetLanguage: targetLanguage,
+            palette: Self.paletteColors())
+        {
+            sendToPage(json)
+        }
+    }
+
+    private func requestReaderExtraction(sendToPage: @escaping @MainActor (String) -> Void) {
+        let requestID = UUID().uuidString
+        pendingReaderRequestID = requestID
+        readerExtracting = true
+        readerExtractTimeoutTask?.cancel()
+        readerExtractTimeoutTask = Task { @MainActor [weak self] in
+            do { try await Task.sleep(for: .seconds(3)) } catch { return }
+            guard let self, self.pendingReaderRequestID == requestID else { return }
+            self.applyReaderFallback(sendToPage: sendToPage)
+        }
+        if let json = ImmersionBrowserBridgeCodec.encodeExtractReader(requestId: requestID) {
+            sendToPage(json)
+        } else {
+            applyReaderFallback(sendToPage: sendToPage)
+        }
+    }
+
+    private func handleReaderArticle(
+        _ article: BrowserReaderArticle,
+        sendToPage: @escaping @MainActor (String) -> Void
+    ) {
+        guard let pending = pendingReaderRequestID,
+            article.requestId == pending || article.requestId.isEmpty
+        else { return }
+        pendingReaderRequestID = nil
+        readerExtractTimeoutTask?.cancel()
+        readerExtractTimeoutTask = nil
+        readerExtracting = false
+
+        switch ImmersionBrowserPolicy.resolveReaderArticle(article) {
+        case .showReader(let resolved):
+            rememberCachedArticle(resolved)
+            mode = .reader
+            readerArticle = resolved
+            readerFallbackHint = nil
+            visibleReaderParagraphIDs = []
+            shallowTask?.cancel()
+            shallowTask = nil
+            sendLiveDomMode(.reader, sendToPage: sendToPage)
+            startReaderTranslation(for: resolved)
+        case .fallbackToShallow:
+            applyReaderFallback(sendToPage: sendToPage)
+        }
+    }
+
+    private func applyReaderFallback(sendToPage: @MainActor (String) -> Void) {
+        pendingReaderRequestID = nil
+        readerExtractTimeoutTask?.cancel()
+        readerExtractTimeoutTask = nil
+        readerExtracting = false
+        readerArticle = nil
+        mode = .shallow
+        readerFallbackHint = String(localized: "Reader view isn’t available for this page. Showing Shallow mode.")
+        sendLiveDomMode(.shallow, sendToPage: sendToPage)
+    }
+
+    func rememberCachedArticle(_ article: BrowserReaderArticle) {
+        let key = currentURL.absoluteString
+        if cachedArticlesByURL[key] == nil {
+            cachedArticleOrder.append(key)
+        }
+        cachedArticlesByURL[key] = article
+        while cachedArticleOrder.count > maxCachedArticles {
+            let evicted = cachedArticleOrder.removeFirst()
+            cachedArticlesByURL.removeValue(forKey: evicted)
+        }
+    }
+}

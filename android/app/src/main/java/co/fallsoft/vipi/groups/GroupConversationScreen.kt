@@ -63,6 +63,7 @@ import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.FullMessageGestureCue
 import co.fallsoft.vipi.immersion.FullMessageGestures
 import co.fallsoft.vipi.immersion.HoldEducation
+import co.fallsoft.vipi.immersion.ImmersionBrowserHost
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.RememberNeuralVoiceHotReload
 import co.fallsoft.vipi.immersion.rememberPracticeLanguageSwitcher
@@ -283,295 +284,316 @@ internal fun GroupConversationScreen(
                 )
         }
     }
-    Box(
-        Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
-        contentAlignment = Alignment.TopCenter,
+    ImmersionBrowserHost(
+        sourceLanguage = source,
+        targetLanguage = target,
+        translation = translation,
+        speech = speech,
     ) {
-        val groupMemberContexts =
-            remember(revision, chat.revision, group, chat.blockedPeers, chat.peersNeedingRecovery) {
-                chat.groupMemberLanguageContexts(groupID, group, includeSelf = true)
-            }
-        val groupLanguageCount =
-            remember(groupMemberContexts) {
-                groupMemberContexts.values.mapNotNull { it.practice }.distinct().size
-            }
-        val groupHeaderSubtitle =
-            remember(context, group?.members?.size, groupLanguageCount) {
-                formatGroupHeaderSubtitle(
-                    context,
-                    memberCount = group?.members?.size ?: 0,
-                    sharedLanguageCount = groupLanguageCount,
-                )
-            }
-        Scaffold(
-            modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
-            topBar = {
-                ConversationHeader(
-                    group?.title ?: "Group",
-                    groupID,
-                    audio.enabled,
-                    true,
-                    subtitle = groupHeaderSubtitle?.full,
-                    compactSubtitle = groupHeaderSubtitle?.compact,
-                    onIdentityClick = onInfo,
-                    identityClickLabel = stringResource(R.string.group_field_info),
-                    streak =
-                        streakCounts(session.store.vault, true, listOf(groupID), session.revision)[
-                            groupID] ?: 0,
-                    groupStreak = true,
-                    onAutoplay = { audio.setAutoplayEnabled(!audio.enabled) },
-                    mode = translation.mode,
-                    onMode = {
-                        audio.stopPlayback()
-                        changeMode(
-                            if (translation.mode == ImmersionMode.FULL_MESSAGES)
-                                ImmersionMode.NEW_WORD
-                            else ImmersionMode.FULL_MESSAGES
-                        )
-                    },
-                    minHeight = 56.dp,
-                    modifier = Modifier.fillMaxWidth().statusBarsPadding(),
-                    languageSource = source,
-                    languageTarget = target,
-                    languageDefaultTarget = defaultTarget,
-                    languageUsesDefault = targetUsesDefault,
-                    onLanguage = { selected ->
-                        switcher.switchLanguage(selected, messages.map { it.text }) {
-                            onLanguage(selected)
-                        }
-                    },
-                    onUseDefaultLanguage = {
-                        switcher.switchLanguage(
-                            defaultTarget,
-                            messages.map { it.text },
-                            onUseDefaultLanguage,
-                        )
-                    },
-                    back = {
-                        IconButton(onClick = onBack) {
-                            Icon(
-                                Icons.AutoMirrored.Outlined.ArrowBack,
-                                stringResource(R.string.nav_back),
-                            )
-                        }
-                    },
-                    overflow = {
-                        Row {
-                            IconButton(onClick = { showGesturesGuide = true }) {
-                                Icon(
-                                    Icons.Outlined.TouchApp,
-                                    stringResource(R.string.group_message_gestures),
-                                )
-                            }
-                            IconButton(onClick = onInfo) {
-                                Icon(
-                                    Icons.Outlined.Groups,
-                                    stringResource(R.string.group_field_info),
-                                )
-                            }
-                        }
-                    },
-                )
-            },
-        ) { padding ->
-            Column(
-                Modifier.fillMaxSize().padding(padding).consumeWindowInsets(padding).imePadding()
-            ) {
-                GroupNotice(session)
-                safetyNotice?.let { notice ->
-                    Text(
-                        notice,
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+        Box(
+            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background),
+            contentAlignment = Alignment.TopCenter,
+        ) {
+            val groupMemberContexts =
+                remember(
+                    revision,
+                    chat.revision,
+                    group,
+                    chat.blockedPeers,
+                    chat.peersNeedingRecovery,
+                ) {
+                    chat.groupMemberLanguageContexts(groupID, group, includeSelf = true)
+                }
+            val groupLanguageCount =
+                remember(groupMemberContexts) {
+                    groupMemberContexts.values.mapNotNull { it.practice }.distinct().size
+                }
+            val groupHeaderSubtitle =
+                remember(context, group?.members?.size, groupLanguageCount) {
+                    formatGroupHeaderSubtitle(
+                        context,
+                        memberCount = group?.members?.size ?: 0,
+                        sharedLanguageCount = groupLanguageCount,
                     )
                 }
-                switcher.downloadingNames?.let { names ->
-                    Row(
-                        Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+            Scaffold(
+                modifier = Modifier.widthIn(max = 680.dp).fillMaxSize(),
+                topBar = {
+                    ConversationHeader(
+                        group?.title ?: "Group",
+                        groupID,
+                        audio.enabled,
+                        true,
+                        subtitle = groupHeaderSubtitle?.full,
+                        compactSubtitle = groupHeaderSubtitle?.compact,
+                        onIdentityClick = onInfo,
+                        identityClickLabel = stringResource(R.string.group_field_info),
+                        streak =
+                            streakCounts(
+                                session.store.vault,
+                                true,
+                                listOf(groupID),
+                                session.revision,
+                            )[groupID] ?: 0,
+                        groupStreak = true,
+                        onAutoplay = { audio.setAutoplayEnabled(!audio.enabled) },
+                        mode = translation.mode,
+                        onMode = {
+                            audio.stopPlayback()
+                            changeMode(
+                                if (translation.mode == ImmersionMode.FULL_MESSAGES)
+                                    ImmersionMode.NEW_WORD
+                                else ImmersionMode.FULL_MESSAGES
+                            )
+                        },
+                        minHeight = 56.dp,
+                        modifier = Modifier.fillMaxWidth().statusBarsPadding(),
+                        languageSource = source,
+                        languageTarget = target,
+                        languageDefaultTarget = defaultTarget,
+                        languageUsesDefault = targetUsesDefault,
+                        onLanguage = { selected ->
+                            switcher.switchLanguage(selected, messages.map { it.text }) {
+                                onLanguage(selected)
+                            }
+                        },
+                        onUseDefaultLanguage = {
+                            switcher.switchLanguage(
+                                defaultTarget,
+                                messages.map { it.text },
+                                onUseDefaultLanguage,
+                            )
+                        },
+                        back = {
+                            IconButton(onClick = onBack) {
+                                Icon(
+                                    Icons.AutoMirrored.Outlined.ArrowBack,
+                                    stringResource(R.string.nav_back),
+                                )
+                            }
+                        },
+                        overflow = {
+                            Row {
+                                IconButton(onClick = { showGesturesGuide = true }) {
+                                    Icon(
+                                        Icons.Outlined.TouchApp,
+                                        stringResource(R.string.group_message_gestures),
+                                    )
+                                }
+                                IconButton(onClick = onInfo) {
+                                    Icon(
+                                        Icons.Outlined.Groups,
+                                        stringResource(R.string.group_field_info),
+                                    )
+                                }
+                            }
+                        },
+                    )
+                },
+            ) { padding ->
+                Column(
+                    Modifier.fillMaxSize()
+                        .padding(padding)
+                        .consumeWindowInsets(padding)
+                        .imePadding()
+                ) {
+                    GroupNotice(session)
+                    safetyNotice?.let { notice ->
                         Text(
-                            stringResource(R.string.downloading_named_languages, names),
-                            style = MaterialTheme.typography.labelSmall,
+                            notice,
+                            style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            modifier = Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
                         )
                     }
-                }
-                switcher.errorNotice?.let { notice ->
-                    TextButton(
-                        onClick = {
-                            switcher.requestModels(
-                                setOf(source, target) + translation.missingInputLanguages
+                    switcher.downloadingNames?.let { names ->
+                        Row(
+                            Modifier.padding(horizontal = 18.dp, vertical = 6.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            CircularProgressIndicator(Modifier.size(14.dp), strokeWidth = 2.dp)
+                            Text(
+                                stringResource(R.string.downloading_named_languages, names),
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                    ) {
-                        Text(notice, color = MaterialTheme.colorScheme.error)
                     }
-                }
-                if (
-                    translation.preparationFailed &&
-                        switcher.downloadingNames == null &&
-                        switcher.errorNotice == null
-                )
-                    TextButton(
-                        onClick = {
-                            switcher.requestModels(
-                                setOf(source, target) + translation.missingInputLanguages
-                            )
+                    switcher.errorNotice?.let { notice ->
+                        TextButton(
+                            onClick = {
+                                switcher.requestModels(
+                                    setOf(source, target) + translation.missingInputLanguages
+                                )
+                            }
+                        ) {
+                            Text(notice, color = MaterialTheme.colorScheme.error)
                         }
-                    ) {
-                        Text(stringResource(R.string.lookup_download))
                     }
-                Box(Modifier.weight(1f).fillMaxWidth()) {
-                    GroupConversationTimeline(
+                    if (
+                        translation.preparationFailed &&
+                            switcher.downloadingNames == null &&
+                            switcher.errorNotice == null
+                    )
+                        TextButton(
+                            onClick = {
+                                switcher.requestModels(
+                                    setOf(source, target) + translation.missingInputLanguages
+                                )
+                            }
+                        ) {
+                            Text(stringResource(R.string.lookup_download))
+                        }
+                    Box(Modifier.weight(1f).fillMaxWidth()) {
+                        GroupConversationTimeline(
+                            session = session,
+                            groupID = groupID,
+                            group = group,
+                            messages = messages,
+                            heldMessages = heldMessages,
+                            people = people,
+                            revision = revision,
+                            ref = ref,
+                            translation = translation,
+                            gestures = gestures,
+                            audio = audio,
+                            draftActions = draftActions,
+                            inputFocus = inputFocus,
+                            list = list,
+                            blockedPeers = blockedPeers,
+                            highlight = highlight,
+                            followingLatest = followingLatest,
+                            newMessagesBelow = newMessagesBelow,
+                            motionEnabled = motionEnabled,
+                            gesturesGuideDismissed = gesturesGuideDismissed,
+                            composerFocused = composerFocused,
+                            deferGesturesBanner = revealCueVisible || !foreground,
+                            author = ::author,
+                            onHighlight = { highlight = it },
+                            onCopyDraft = { draft ->
+                                text = draft
+                                session.draft(groupID, draft)
+                            },
+                            onInfo = onInfo,
+                            onActionError = { actionError = it },
+                            onJumpToLatest = {
+                                followingLatest = true
+                                newMessagesBelow = 0
+                            },
+                            onOpenGesturesGuide = { showGesturesGuide = true },
+                            onDismissGesturesGuide = { gesturesGuideDismissed = true },
+                            onReportMessage = { selected ->
+                                reportTarget =
+                                    GroupReportTarget(
+                                        peer = selected.sender,
+                                        peerName = author(selected.sender),
+                                        message = selected,
+                                    )
+                            },
+                            onReportPerson = { senderId, senderName ->
+                                reportTarget =
+                                    GroupReportTarget(
+                                        peer = senderId,
+                                        peerName = senderName,
+                                        message = null,
+                                    )
+                            },
+                            onBlockSender = { senderId, senderName ->
+                                audio.stopPlayback()
+                                blockTarget = GroupMemberBlockTarget(senderId, senderName)
+                            },
+                            scope = scope,
+                        )
+                    }
+                    val readable =
+                        messages
+                            .filter {
+                                it.delivery == GroupDelivery.RECEIVED &&
+                                    it.sender != session.account
+                            }
+                            .map { it.id }
+                            .toSet()
+                    LaunchedEffect(groupID, foreground, list, readable) {
+                        snapshotFlow {
+                            list.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? UUID }.toSet()
+                        }
+                            .distinctUntilChanged()
+                            .collect { visible ->
+                                if (foreground && visible.isNotEmpty())
+                                    session.markRead(groupID, visible)
+                            }
+                    }
+                    FullMessageGestureCue(
+                        gestures,
+                        holdEducation,
+                        composerFocused,
+                        deferred = list.isScrollInProgress,
+                        foreground = foreground,
+                        onVisibilityChanged = { revealCueVisible = it },
+                    )
+                    GroupConversationComposer(
                         session = session,
                         groupID = groupID,
                         group = group,
                         messages = messages,
-                        heldMessages = heldMessages,
-                        people = people,
-                        revision = revision,
-                        ref = ref,
                         translation = translation,
-                        gestures = gestures,
-                        audio = audio,
                         draftActions = draftActions,
+                        text = text,
+                        onTextChange = {
+                            text = it
+                            session.draft(groupID, it)
+                        },
+                        onClearText = { text = "" },
                         inputFocus = inputFocus,
-                        list = list,
-                        blockedPeers = blockedPeers,
-                        highlight = highlight,
-                        followingLatest = followingLatest,
-                        newMessagesBelow = newMessagesBelow,
-                        motionEnabled = motionEnabled,
-                        gesturesGuideDismissed = gesturesGuideDismissed,
                         composerFocused = composerFocused,
-                        deferGesturesBanner = revealCueVisible || !foreground,
+                        onFocusChange = { composerFocused = it },
+                        speech = speech,
+                        target = target,
+                        downloadsEnabled = downloadsEnabled,
+                        voiceHelp = voiceHelp,
+                        warmups = warmups,
+                        actionError = actionError,
                         author = ::author,
-                        onHighlight = { highlight = it },
-                        onCopyDraft = { draft ->
-                            text = draft
-                            session.draft(groupID, draft)
-                        },
-                        onInfo = onInfo,
-                        onActionError = { actionError = it },
-                        onJumpToLatest = {
-                            followingLatest = true
-                            newMessagesBelow = 0
-                        },
-                        onOpenGesturesGuide = { showGesturesGuide = true },
-                        onDismissGesturesGuide = { gesturesGuideDismissed = true },
-                        onReportMessage = { selected ->
-                            reportTarget =
-                                GroupReportTarget(
-                                    peer = selected.sender,
-                                    peerName = author(selected.sender),
-                                    message = selected,
-                                )
-                        },
-                        onReportPerson = { senderId, senderName ->
-                            reportTarget =
-                                GroupReportTarget(
-                                    peer = senderId,
-                                    peerName = senderName,
-                                    message = null,
-                                )
-                        },
-                        onBlockSender = { senderId, senderName ->
-                            audio.stopPlayback()
-                            blockTarget = GroupMemberBlockTarget(senderId, senderName)
-                        },
                         scope = scope,
+                        notificationPrompts = notificationPrompts,
+                        notificationPreviews = notificationPreviews,
+                        onNotificationPermission = onNotificationPermission,
+                        onBeforeSpeak = {
+                            if (audio.enabled || audio.manualMessage != null) audio.stopPlayback()
+                        },
                     )
                 }
-                val readable =
-                    messages
-                        .filter {
-                            it.delivery == GroupDelivery.RECEIVED && it.sender != session.account
-                        }
-                        .map { it.id }
-                        .toSet()
-                LaunchedEffect(groupID, foreground, list, readable) {
-                    snapshotFlow {
-                        list.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? UUID }.toSet()
-                    }
-                        .distinctUntilChanged()
-                        .collect { visible ->
-                            if (foreground && visible.isNotEmpty())
-                                session.markRead(groupID, visible)
-                        }
+            }
+            MessageReactionOverlayHost(gestures)
+            if (showGesturesGuide)
+                ChatGesturesGuideDialog {
+                    gesturesGuideDismissed = true
+                    ChatGesturesGuideStore.dismiss(session.store.vault)
+                    showGesturesGuide = false
                 }
-                FullMessageGestureCue(
-                    gestures,
-                    holdEducation,
-                    composerFocused,
-                    deferred = list.isScrollInProgress,
-                    foreground = foreground,
-                    onVisibilityChanged = { revealCueVisible = it },
-                )
-                GroupConversationComposer(
-                    session = session,
-                    groupID = groupID,
-                    group = group,
-                    messages = messages,
-                    translation = translation,
-                    draftActions = draftActions,
-                    text = text,
-                    onTextChange = {
-                        text = it
-                        session.draft(groupID, it)
-                    },
-                    onClearText = { text = "" },
-                    inputFocus = inputFocus,
-                    composerFocused = composerFocused,
-                    onFocusChange = { composerFocused = it },
-                    speech = speech,
-                    target = target,
-                    downloadsEnabled = downloadsEnabled,
-                    voiceHelp = voiceHelp,
-                    warmups = warmups,
-                    actionError = actionError,
-                    author = ::author,
+            reportTarget?.let { targetReport ->
+                GroupHumanReportDialog(
+                    chat = chat,
+                    target = targetReport,
+                    onDismiss = { reportTarget = null },
+                    onReported = { safetyNotice = it },
                     scope = scope,
-                    notificationPrompts = notificationPrompts,
-                    notificationPreviews = notificationPreviews,
-                    onNotificationPermission = onNotificationPermission,
-                    onBeforeSpeak = {
-                        if (audio.enabled || audio.manualMessage != null) audio.stopPlayback()
-                    },
                 )
             }
-        }
-        MessageReactionOverlayHost(gestures)
-        if (showGesturesGuide)
-            ChatGesturesGuideDialog {
-                gesturesGuideDismissed = true
-                ChatGesturesGuideStore.dismiss(session.store.vault)
-                showGesturesGuide = false
-            }
-        reportTarget?.let { targetReport ->
-            GroupHumanReportDialog(
+            GroupMemberBlockDialogs(
                 chat = chat,
-                target = targetReport,
-                onDismiss = { reportTarget = null },
-                onReported = { safetyNotice = it },
+                session = session,
+                target = blockTarget,
+                busy = blockBusy,
+                onBusyChange = { blockBusy = it },
+                onDismiss = { blockTarget = null },
+                onBlocked = {
+                    audio.stopPlayback()
+                    onBack()
+                },
                 scope = scope,
             )
         }
-        GroupMemberBlockDialogs(
-            chat = chat,
-            session = session,
-            target = blockTarget,
-            busy = blockBusy,
-            onBusyChange = { blockBusy = it },
-            onDismiss = { blockTarget = null },
-            onBlocked = {
-                audio.stopPlayback()
-                onBack()
-            },
-            scope = scope,
-        )
     }
 }

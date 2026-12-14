@@ -262,6 +262,10 @@ val stageClientResources =
             include("bergamot-v3-manifest.json")
             into("translation")
         }
+        from("../../data/browser") {
+            include("vipi-immersion-dom.js")
+            into("browser")
+        }
         from(rootProject.file("LICENSE")) { into("licenses/vipi") }
         from(rootProject.file("NOTICE")) { into("licenses/vipi") }
         into(clientResourceOutput)

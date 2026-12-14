@@ -217,18 +217,12 @@ struct ImmersedLinkCard: View {
 
 extension FriendConversationView {
     @ViewBuilder func linkDecoration(_ item: ChatItem) -> some View {
-        if let preview = item.features?.link_preview, let url = URL(string: preview.url) {
-            Group {
-                if isMessageRequest {
-                    EmbeddedLinkCard(preview: preview, showThumbnail: false)
-                } else {
-                    Link(destination: url) {
-                        ImmersedLinkCard(
-                            preview: preview, messageID: item.id.uuidString, immersion: immersion,
-                            reading: state.chatReading)
-                    }.buttonStyle(.plain)
-                }
-            }.padding(.horizontal, 6).padding(.top, 6)
+        if let preview = item.features?.link_preview {
+            ImmersionLinkPreviewRow(
+                preview: preview, messageID: item.id.uuidString, immersion: immersion,
+                reading: state.chatReading, showThumbnail: !isMessageRequest
+            )
+            .padding(.horizontal, 6).padding(.top, 6)
         }
     }
 }

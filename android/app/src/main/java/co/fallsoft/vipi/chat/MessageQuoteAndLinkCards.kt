@@ -52,6 +52,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.LocalImmersionBrowserOpener
 import co.fallsoft.vipi.immersion.translateLinkTitleIfReady
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
@@ -135,6 +136,7 @@ internal fun SnapshotCard(
     remove: (() -> Unit)? = null,
 ) {
     val launcher = LocalUriHandler.current
+    val openInImmersionBrowser = LocalImmersionBrowserOpener.current
     val motionEnabled = rememberVipiMotionEnabled()
     var immersedTitle by remember(value.title, translation) { mutableStateOf<String?>(null) }
     LaunchedEffect(value.title, translation, translation?.modelRevision) {
@@ -146,7 +148,10 @@ internal fun SnapshotCard(
             .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(10.dp))
             .then(
                 if (remove == null && showThumbnail)
-                    Modifier.clickable { runCatching { launcher.openUri(value.url) } }
+                    Modifier.clickable {
+                        if (openInImmersionBrowser != null) openInImmersionBrowser(value.url)
+                        else runCatching { launcher.openUri(value.url) }
+                    }
                 else Modifier
             )
             .padding(10.dp),

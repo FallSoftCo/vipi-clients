@@ -1,0 +1,648 @@
+package co.fallsoft.vipi.immersion
+
+import android.view.View
+import android.webkit.WebView
+import androidx.activity.compose.BackHandler
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.material3.Surface
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalUriHandler
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.viewinterop.AndroidView
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.core.SpeechSpan
+import co.fallsoft.vipi.speech.ConversationSpeech
+import co.fallsoft.vipi.speech.SpeechState
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiPalette
+import java.util.Locale
+import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+
+internal val LocalImmersionBrowserOpener = staticCompositionLocalOf<((String) -> Unit)?> { null }
+
+private const val BROWSER_SPEECH_ID = "vipi-immersion-browser-visible"
+private const val READER_EXTRACT_TIMEOUT_MS = 4_000L
+private const val READER_NOTICE_DURATION_MS = 3_800L
+
+private fun Color.toCssHex(): String = "#%06X".format(Locale.ROOT, toArgb() and 0xFFFFFF)
+
+@Composable
+internal fun ImmersionBrowserHost(
+    sourceLanguage: String,
+    targetLanguage: String,
+    translation: ConversationTranslation?,
+    speech: ConversationSpeech?,
+    content: @Composable () -> Unit,
+) {
+    var activeUrl by remember { mutableStateOf<String?>(null) }
+    val context = LocalContext.current
+    val opener: (String) -> Unit = { url ->
+        when {
+            ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(url) -> {
+                speech?.stop()
+                activeUrl = url
+            }
+            ImmersionBrowserUrlPolicy.isAllowedExternalWebUrl(url) -> {
+                openInExternalBrowser(context, url)
+            }
+        }
+    }
+
+    Box(Modifier.fillMaxSize()) {
+        CompositionLocalProvider(LocalImmersionBrowserOpener provides opener) { content() }
+        activeUrl?.let { url ->
+            ImmersionBrowserSheet(
+                initialUrl = url,
+                sourceLanguage = sourceLanguage,
+                targetLanguage = targetLanguage,
+                initialMode = BrowserImmersionMode.SHALLOW,
+                translation = translation,
+                speech = speech,
+                onClose = {
+                    speech?.stop()
+                    activeUrl = null
+                },
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ImmersionBrowserSheet(
+    initialUrl: String,
+    sourceLanguage: String,
+    targetLanguage: String,
+    initialMode: BrowserImmersionMode = BrowserImmersionMode.SHALLOW,
+    translation: ConversationTranslation?,
+    speech: ConversationSpeech?,
+    onClose: () -> Unit,
+) {
+    val context = LocalContext.current
+    val uriHandler = LocalUriHandler.current
+    val palette = vipiPalette()
+    val motionEnabled = rememberVipiMotionEnabled()
+    val scope = rememberCoroutineScope()
+    val readerListState = rememberLazyListState()
+
+    val cssPalette =
+        remember(palette) {
+            BrowserPaletteColors(
+                practiceFillHex = palette.practiceFill.toCssHex(),
+                practiceInkHex = palette.practiceInk.toCssHex(),
+                highlightBorderHex = palette.focus.toCssHex(),
+            )
+        }
+
+    var currentUrl by remember(initialUrl) { mutableStateOf(initialUrl) }
+    var pageTitle by remember(initialUrl) { mutableStateOf("") }
+    var progress by remember { mutableIntStateOf(0) }
+    var mode by remember { mutableStateOf(initialMode) }
+    var bridgeReady by remember { mutableStateOf(false) }
+    var pageSessionId by remember { mutableIntStateOf(0) }
+    var modelNotReady by remember { mutableStateOf(false) }
+    var loadFailed by remember { mutableStateOf(false) }
+    var webViewRef by remember { mutableStateOf<WebView?>(null) }
+
+    var readerArticle by remember { mutableStateOf<ReaderArticle?>(null) }
+    var readerTranslatedTitle by remember { mutableStateOf<String?>(null) }
+    var readerParagraphs by remember {
+        mutableStateOf<List<TranslatedReaderParagraph>>(emptyList())
+    }
+    var readerExtracting by remember { mutableStateOf(false) }
+    var readerTranslating by remember { mutableStateOf(false) }
+    var readerTouchRevealed by remember { mutableStateOf(false) }
+    var readerA11yRevealed by remember { mutableStateOf(false) }
+    var readerStatusNotice by remember { mutableStateOf<String?>(null) }
+    var pendingReaderRequestId by remember { mutableStateOf<String?>(null) }
+    var pendingReaderRequestedByUser by remember { mutableStateOf(false) }
+    var pendingReaderAfterReady by remember {
+        mutableStateOf(initialMode == BrowserImmersionMode.READER)
+    }
+    var pendingSpeechRequestId by remember { mutableStateOf<String?>(null) }
+    var readerTranslateJob by remember { mutableStateOf<Job?>(null) }
+    var readerTimeoutJob by remember { mutableStateOf<Job?>(null) }
+
+    val readerUnavailableText = stringResource(R.string.browser_reader_unavailable)
+    val browserTranslator =
+        remember(sourceLanguage, targetLanguage, translation) {
+            ImmersionBrowserTranslator(
+                sourceLanguage = sourceLanguage,
+                targetLanguage = targetLanguage,
+                translator =
+                    translation?.translator ?: HybridLocalTranslation(context.applicationContext),
+                vocabulary = translation?.vocabulary,
+            )
+        }
+    val domScript = remember(context) { ImmersionBrowserBridge.loadDomScript(context) }
+
+    fun cancelReaderWork() {
+        readerTranslateJob?.cancel()
+        readerTranslateJob = null
+        readerTimeoutJob?.cancel()
+        readerTimeoutJob = null
+        readerExtracting = false
+        readerTranslating = false
+        pendingReaderRequestId = null
+        pendingReaderAfterReady = false
+    }
+
+    fun resetReaderForNavigation() {
+        cancelReaderWork()
+        readerArticle = null
+        readerTranslatedTitle = null
+        readerParagraphs = emptyList()
+        readerTouchRevealed = false
+        readerA11yRevealed = false
+        readerStatusNotice = null
+        bridgeReady = false
+    }
+
+    fun startReaderTranslation(article: ReaderArticle) {
+        readerTranslateJob?.cancel()
+        readerTranslatedTitle = browserTranslator.cachedReaderTranslation(article.title)
+        val seeded =
+            article.paragraphs.map { p ->
+                val cached = browserTranslator.cachedReaderTranslation(p.text)
+                if (cached != null) {
+                    TranslatedReaderParagraph(p, cached, ReaderParagraphStatus.TRANSLATED)
+                } else {
+                    TranslatedReaderParagraph(p, null, ReaderParagraphStatus.PENDING)
+                }
+            }
+        readerParagraphs = seeded
+        readerTouchRevealed = false
+        readerA11yRevealed = false
+        readerTranslating = seeded.any { it.status == ReaderParagraphStatus.PENDING }
+        readerTranslateJob = scope.launch {
+            try {
+                browserTranslator.translateReaderArticle(article).collect { update ->
+                    when (update) {
+                        ReaderTranslationUpdate.ModelNotReady -> {
+                            modelNotReady = true
+                            readerTranslating = false
+                        }
+                        is ReaderTranslationUpdate.TitleReady -> {
+                            readerTranslatedTitle = update.translatedTitle
+                        }
+                        is ReaderTranslationUpdate.ParagraphReady -> {
+                            val current = readerParagraphs
+                            if (update.index in current.indices) {
+                                readerParagraphs =
+                                    current.toMutableList().apply {
+                                        this[update.index] = update.paragraph
+                                    }
+                            }
+                        }
+                    }
+                }
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } finally {
+                readerTranslating = false
+            }
+        }
+    }
+
+    lateinit var bridge: ImmersionBrowserBridge
+
+    fun applyLiveWebViewMode(liveMode: BrowserLiveDomMode) {
+        bridge.sendJson(
+            ImmersionBrowserJson.buildSetModeMessage(
+                mode = liveMode,
+                sourceLanguage = sourceLanguage,
+                targetLanguage = targetLanguage,
+                palette = cssPalette,
+            )
+        )
+    }
+
+    fun dispatchExtractReader(requestedByUser: Boolean) {
+        if (loadFailed) {
+            mode = BrowserImmersionMode.SHALLOW
+            if (requestedByUser) readerStatusNotice = readerUnavailableText
+            return
+        }
+        if (!bridgeReady) {
+            pendingReaderAfterReady = true
+            pendingReaderRequestedByUser = requestedByUser
+            readerExtracting = true
+            return
+        }
+        val reqId = UUID.randomUUID().toString()
+        pendingReaderRequestId = reqId
+        pendingReaderRequestedByUser = requestedByUser
+        pendingReaderAfterReady = false
+        readerExtracting = true
+        readerTimeoutJob?.cancel()
+        readerTimeoutJob = scope.launch {
+            delay(READER_EXTRACT_TIMEOUT_MS)
+            if (pendingReaderRequestId == reqId) {
+                pendingReaderRequestId = null
+                readerExtracting = false
+                mode = BrowserImmersionMode.SHALLOW
+                applyLiveWebViewMode(BrowserLiveDomMode.SHALLOW)
+                if (requestedByUser) readerStatusNotice = readerUnavailableText
+            }
+        }
+        bridge.sendJson(ImmersionBrowserJson.buildExtractReaderMessage(reqId))
+    }
+
+    fun selectMode(targetMode: BrowserImmersionMode) {
+        speech?.stop()
+        readerStatusNotice = null
+        when (targetMode) {
+            BrowserImmersionMode.OFF -> {
+                cancelReaderWork()
+                mode = BrowserImmersionMode.OFF
+                applyLiveWebViewMode(BrowserLiveDomMode.OFF)
+            }
+            BrowserImmersionMode.SHALLOW -> {
+                cancelReaderWork()
+                mode = BrowserImmersionMode.SHALLOW
+                applyLiveWebViewMode(BrowserLiveDomMode.SHALLOW)
+            }
+            BrowserImmersionMode.READER -> {
+                val existing = readerArticle
+                if (existing != null && existing.canDisplayReader && existing.url == currentUrl) {
+                    mode = BrowserImmersionMode.READER
+                    val needsWork =
+                        readerParagraphs.isEmpty() ||
+                            readerParagraphs.any { it.status == ReaderParagraphStatus.PENDING }
+                    if (needsWork) startReaderTranslation(existing)
+                } else {
+                    dispatchExtractReader(requestedByUser = true)
+                }
+            }
+        }
+    }
+
+    val inboundHandler by
+        rememberUpdatedState<(BrowserBridgeInbound) -> Unit> { inbound ->
+            when (inbound) {
+                is BrowserBridgeInbound.Ready -> {
+                    bridgeReady = true
+                    if (pendingReaderAfterReady) {
+                        dispatchExtractReader(requestedByUser = pendingReaderRequestedByUser)
+                    }
+                }
+                is BrowserBridgeInbound.RevealChanged -> Unit
+                is BrowserBridgeInbound.TranslateBatch -> {
+                    if (
+                        mode != BrowserImmersionMode.SHALLOW ||
+                            inbound.mode != BrowserLiveDomMode.SHALLOW
+                    ) {
+                        return@rememberUpdatedState
+                    }
+                    val capturedSession = pageSessionId
+                    scope.launch {
+                        try {
+                            val result =
+                                browserTranslator.translateLiveDomBatch(
+                                    inbound.segments,
+                                    BrowserLiveDomMode.SHALLOW,
+                                )
+                            if (
+                                capturedSession != pageSessionId ||
+                                    mode != BrowserImmersionMode.SHALLOW
+                            ) {
+                                return@launch
+                            }
+                            modelNotReady = result.modelNotReady
+                            bridge.sendJson(
+                                ImmersionBrowserJson.buildTranslationsMessage(
+                                    batchId = inbound.batchId,
+                                    mode = BrowserLiveDomMode.SHALLOW,
+                                    results = result.segments,
+                                )
+                            )
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            // Keep original page text untouched on bridge/translator failure.
+                        }
+                    }
+                }
+                is BrowserBridgeInbound.SpeechText -> {
+                    if (
+                        pendingSpeechRequestId != null &&
+                            inbound.requestId != pendingSpeechRequestId
+                    ) {
+                        return@rememberUpdatedState
+                    }
+                    pendingSpeechRequestId = null
+                    val spoken = inbound.text.trim()
+                    if (
+                        spoken.isNotEmpty() &&
+                            speech != null &&
+                            speech.state != SpeechState.UNAVAILABLE
+                    ) {
+                        speech.showMutedVolumeControl()
+                        speech.toggle(
+                            BROWSER_SPEECH_ID,
+                            listOf(SpeechSpan(spoken.take(1500), targetLanguage)),
+                        )
+                    }
+                }
+                is BrowserBridgeInbound.ReaderArticleResult -> {
+                    if (inbound.requestId != pendingReaderRequestId) return@rememberUpdatedState
+                    pendingReaderRequestId = null
+                    readerTimeoutJob?.cancel()
+                    readerTimeoutJob = null
+                    readerExtracting = false
+                    when (
+                        val outcome =
+                            ImmersionBrowserReaderPolicy.resolveExtraction(
+                                article = inbound.article,
+                                requestedByUser = pendingReaderRequestedByUser,
+                            )
+                    ) {
+                        is ReaderExtractionOutcome.ShowReader -> {
+                            readerArticle = outcome.article
+                            mode = BrowserImmersionMode.READER
+                            startReaderTranslation(outcome.article)
+                        }
+                        is ReaderExtractionOutcome.FallbackToShallow -> {
+                            mode = BrowserImmersionMode.SHALLOW
+                            applyLiveWebViewMode(BrowserLiveDomMode.SHALLOW)
+                            if (outcome.showNotice) readerStatusNotice = readerUnavailableText
+                        }
+                    }
+                }
+            }
+        }
+
+    bridge = remember(domScript) { ImmersionBrowserBridge(domScript) { inboundHandler(it) } }
+
+    LaunchedEffect(readerStatusNotice) {
+        if (readerStatusNotice != null) {
+            delay(READER_NOTICE_DURATION_MS)
+            readerStatusNotice = null
+        }
+    }
+
+    fun closeBrowser() {
+        cancelReaderWork()
+        speech?.stop()
+        onClose()
+    }
+
+    fun openExternalEscape() {
+        cancelReaderWork()
+        speech?.stop()
+        openInExternalBrowser(context, currentUrl)
+        onClose()
+    }
+
+    fun handleSpeakerClick() {
+        if (speech == null || speech.state == SpeechState.UNAVAILABLE) return
+        if (speech.activeMessage == BROWSER_SPEECH_ID) {
+            speech.stop()
+            return
+        }
+        val activeArticle = readerArticle
+        if (mode == BrowserImmersionMode.READER && activeArticle != null) {
+            val firstIdx = readerListState.firstVisibleItemIndex
+            val spoken =
+                ImmersionBrowserReaderPolicy.collectSpeechText(
+                    title = activeArticle.title,
+                    translatedTitle = readerTranslatedTitle,
+                    paragraphs = readerParagraphs,
+                    startParagraphIndex = (firstIdx - 1).coerceAtLeast(0),
+                    includeTitle = firstIdx == 0,
+                    revealed = readerTouchRevealed || readerA11yRevealed,
+                )
+            if (spoken.isNotEmpty()) {
+                speech.showMutedVolumeControl()
+                speech.toggle(BROWSER_SPEECH_ID, listOf(SpeechSpan(spoken, targetLanguage)))
+            }
+        } else {
+            val reqId = UUID.randomUUID().toString()
+            pendingSpeechRequestId = reqId
+            bridge.sendJson(ImmersionBrowserJson.buildSpeechRequestMessage(reqId))
+        }
+    }
+
+    BackHandler {
+        val wv = webViewRef
+        if (mode != BrowserImmersionMode.READER && wv != null && wv.canGoBack()) {
+            wv.goBack()
+        } else {
+            closeBrowser()
+        }
+    }
+
+    DisposableEffect(Unit) {
+        onDispose {
+            cancelReaderWork()
+            bridge.detach()
+            webViewRef?.let(::destroyImmersionWebView)
+            webViewRef = null
+        }
+    }
+
+    val showingReader = mode == BrowserImmersionMode.READER && readerArticle != null
+    val displayTitle =
+        when {
+            showingReader && !(readerTranslatedTitle ?: readerArticle?.title).isNullOrBlank() ->
+                (if (readerTouchRevealed || readerA11yRevealed) readerArticle?.title
+                    else readerTranslatedTitle ?: readerArticle?.title)
+                    .orEmpty()
+            pageTitle.isNotBlank() -> pageTitle
+            else -> ""
+        }
+    val translatedReaderCount = readerParagraphs.count {
+        it.status != ReaderParagraphStatus.PENDING
+    }
+    val readerProgress =
+        if (showingReader && readerTranslating && readerParagraphs.isNotEmpty()) {
+            translatedReaderCount.toFloat() / readerParagraphs.size.toFloat()
+        } else null
+
+    val webCallbacks by
+        rememberUpdatedState(
+            object : ImmersionWebViewCallbacks {
+                override fun onProgress(value: Int) {
+                    progress = value
+                }
+
+                override fun onTitle(title: String) {
+                    pageTitle = title
+                }
+
+                override fun onNavigateHttps(url: String) {
+                    currentUrl = url
+                    pageTitle = ""
+                    speech?.stop()
+                    resetReaderForNavigation()
+                    if (mode == BrowserImmersionMode.READER) mode = BrowserImmersionMode.SHALLOW
+                }
+
+                override fun onOpenExternalHttp(url: String) {
+                    openInExternalBrowser(context, url)
+                }
+
+                override fun onOpenSchemeUri(url: String) {
+                    runCatching { uriHandler.openUri(url) }
+                }
+
+                override fun onPageFinishedHttps(webView: WebView, url: String) {
+                    currentUrl = url
+                    loadFailed = false
+                    pageSessionId++
+                    bridgeReady = false
+                    if (readerArticle?.url != url) {
+                        readerArticle = null
+                        readerParagraphs = emptyList()
+                        readerTranslatedTitle = null
+                    }
+                    bridge.attachToPage(
+                        webView = webView,
+                        pageUrl = url,
+                        liveDomMode = mode.toLiveDomMode(),
+                        sourceLanguage = sourceLanguage,
+                        targetLanguage = targetLanguage,
+                        palette = cssPalette,
+                    )
+                }
+
+                override fun onLoadFailed() {
+                    loadFailed = true
+                }
+            }
+        )
+
+    Surface(
+        modifier = Modifier.fillMaxSize().testTag("immersion-browser-sheet"),
+        color = palette.canvas,
+    ) {
+        Column(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.statusBars)) {
+            BrowserChromeBar(
+                title = displayTitle,
+                host = ImmersionBrowserUrlPolicy.displayHost(currentUrl),
+                mode = mode,
+                readerExtracting = readerExtracting,
+                speaking = speech?.activeMessage == BROWSER_SPEECH_ID,
+                speechEnabled = speech != null && speech.state != SpeechState.UNAVAILABLE,
+                palette = palette,
+                onClose = ::closeBrowser,
+                onSelectMode = ::selectMode,
+                onToggleSpeech = ::handleSpeakerClick,
+                onOpenExternal = ::openExternalEscape,
+            )
+
+            BrowserProgressDivider(
+                readerExtracting = readerExtracting,
+                readerProgress = readerProgress,
+                showingReader = showingReader,
+                webProgress = progress,
+                palette = palette,
+            )
+
+            if (modelNotReady) {
+                BrowserModelNotReadyBanner(targetLanguage = targetLanguage, palette = palette)
+            }
+
+            Box(Modifier.weight(1f).fillMaxWidth()) {
+                if (!ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(initialUrl)) {
+                    BrowserFallbackNotice(
+                        message = stringResource(R.string.browser_invalid_url),
+                        onOpenExternal = ::openExternalEscape,
+                    )
+                } else {
+                    AndroidView(
+                        modifier = Modifier.fillMaxSize(),
+                        factory = { ctx ->
+                            val proxy =
+                                object : ImmersionWebViewCallbacks {
+                                    override fun onProgress(value: Int) =
+                                        webCallbacks.onProgress(value)
+
+                                    override fun onTitle(title: String) =
+                                        webCallbacks.onTitle(title)
+
+                                    override fun onNavigateHttps(url: String) =
+                                        webCallbacks.onNavigateHttps(url)
+
+                                    override fun onOpenExternalHttp(url: String) =
+                                        webCallbacks.onOpenExternalHttp(url)
+
+                                    override fun onOpenSchemeUri(url: String) =
+                                        webCallbacks.onOpenSchemeUri(url)
+
+                                    override fun onPageFinishedHttps(
+                                        webView: WebView,
+                                        url: String,
+                                    ) = webCallbacks.onPageFinishedHttps(webView, url)
+
+                                    override fun onLoadFailed() = webCallbacks.onLoadFailed()
+                                }
+                            createImmersionWebView(ctx, initialUrl, proxy).also { webViewRef = it }
+                        },
+                        update = { webView ->
+                            webView.visibility = if (showingReader) View.INVISIBLE else View.VISIBLE
+                            webView.importantForAccessibility =
+                                if (showingReader)
+                                    View.IMPORTANT_FOR_ACCESSIBILITY_NO_HIDE_DESCENDANTS
+                                else View.IMPORTANT_FOR_ACCESSIBILITY_AUTO
+                        },
+                    )
+
+                    val activeArticle = readerArticle
+                    if (showingReader && activeArticle != null) {
+                        ImmersionReaderView(
+                            article = activeArticle,
+                            translatedTitle = readerTranslatedTitle,
+                            paragraphs = readerParagraphs,
+                            listState = readerListState,
+                            revealed = readerTouchRevealed,
+                            accessibilityRevealed = readerA11yRevealed,
+                            onTouchRevealedChange = { readerTouchRevealed = it },
+                            onAccessibilityRevealedChange = { readerA11yRevealed = it },
+                        )
+                    }
+
+                    if (loadFailed && !showingReader) {
+                        BrowserFallbackNotice(
+                            message = stringResource(R.string.browser_load_failed),
+                            onOpenExternal = ::openExternalEscape,
+                        )
+                    }
+
+                    BrowserReaderFallbackChip(
+                        notice = readerStatusNotice,
+                        motionEnabled = motionEnabled,
+                        palette = palette,
+                        onDismiss = { readerStatusNotice = null },
+                    )
+                }
+            }
+        }
+    }
+}

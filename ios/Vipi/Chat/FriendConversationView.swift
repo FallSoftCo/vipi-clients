@@ -430,6 +430,10 @@ struct FriendConversationView: View {
     }
     var body: some View {
         presentedConversation
+            .immersionBrowserHost(
+                immersion: immersion, speech: speech, autoplay: autoplay, knownLanguage: state.knownLanguage,
+                targetLanguage: languageSelection.target, initialMode: state.immersionMode
+            )
             .task(id: "\(peer)-\(isMessageRequest)") { supportsReactions = await chat.reactionSupport(peer) }
             .onChange(of: selectedActions) { _, selection in
                 if selection != nil { Task { supportsReactions = await chat.reactionSupport(peer) } }
