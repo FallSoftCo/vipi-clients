@@ -70,6 +70,9 @@ extension ChatSession {
         }
         profile = value
         needsProfile = false
+        if voiceCalls == nil {
+            voiceCalls = VoiceCallController(chat: self)
+        }
         try KeychainStore.save(JSONEncoder().encode(value), account: cacheKey)
         try reload()
         replayTranslations()
@@ -414,6 +417,8 @@ extension ChatSession {
         ready = false
         needsProfile = false
         syncAgain = false
+        voiceCalls?.close()
+        voiceCalls = nil
         groups?.close()
         groups = nil
         try vault?.close()

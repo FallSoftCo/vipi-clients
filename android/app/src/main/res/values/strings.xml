@@ -1035,4 +1035,49 @@
     <string name="decision_archived_badge" formatted="false">Archived</string>
     <string name="decision_jump_source" formatted="false">Jump to message</string>
     <string name="decision_dismiss_desc" formatted="false">Dismiss pinned decision</string>
+
+    <!-- Wave 6C: 1:1 E2EE WebRTC Voice Calling & Anti-"Can You Hear Me?" Audio Health -->
+    <string name="call_header_action" formatted="false">Voice call</string>
+    <string name="call_header_long_press_action" formatted="false">Ask for a call back</string>
+    <string name="call_encrypted_subtitle" formatted="false">End-to-end encrypted</string>
+    <string name="call_status_dialing" formatted="false">Calling…</string>
+    <string name="call_status_ringing" formatted="false">Incoming voice call</string>
+    <string name="call_status_connecting" formatted="false">Connecting…</string>
+    <string name="call_status_reconnecting" formatted="false">Reconnecting…</string>
+    <string name="call_status_ended" formatted="false">Call ended</string>
+    <string name="call_pre_ring_warm" formatted="false">Connection warmed</string>
+    <string name="call_action_answer" formatted="false">Answer</string>
+    <string name="call_action_decline" formatted="false">Decline</string>
+    <string name="call_action_mute" formatted="false">Mute</string>
+    <string name="call_action_unmute" formatted="false">Unmute</string>
+    <string name="call_action_speaker" formatted="false">Speaker</string>
+    <string name="call_action_earpiece" formatted="false">Earpiece</string>
+    <string name="call_action_bluetooth" formatted="false">Bluetooth</string>
+    <string name="call_action_end" formatted="false">End</string>
+    <string name="call_action_close" formatted="false">Done</string>
+    <string name="call_health_mic_fault">No sound from %1$s mic</string>
+    <string name="call_health_mic_fault_generic" formatted="false">No sound from Bluetooth mic</string>
+    <string name="call_health_use_phone_mic" formatted="false">Use Phone Mic</string>
+    <string name="call_health_handoff" formatted="false">Switching network · holding your place…</string>
+    <string name="call_health_uplink">%1$s can’t hear you right now · pause a moment</string>
+    <string name="call_health_downlink">Waiting on %1$s’s audio (signal dipped)</string>
+    <string name="call_health_offer_clips" formatted="false">Spotty signal — switch to Instant Clips?</string>
+    <string name="call_health_switch_clips" formatted="false">Switch to Instant Clips</string>
+    <string name="call_health_back_online" formatted="false">Back online</string>
+    <string name="call_health_missed_speech">Back online · ~%1$ds may have cut out</string>
+    <string name="call_clips_title" formatted="false">Instant Clips</string>
+    <string name="call_clips_subtitle" formatted="false">Zero lost words — clips auto-play as they land.</string>
+    <string name="call_clips_hold_to_speak" formatted="false">Hold to speak</string>
+    <string name="call_clips_recording" formatted="false">Recording… release to send</string>
+    <string name="call_clips_resume_ready" formatted="false">Signal is back · Resume live call</string>
+    <string name="call_clips_resume_now" formatted="false">Back to live</string>
+    <string name="call_clips_speed_normal" formatted="false">1×</string>
+    <string name="call_clips_speed_slow" formatted="false">0.75×</string>
+    <string name="call_clips_empty" formatted="false">Hold below to send a quick voice clip.</string>
+    <string name="call_leave_callme_prompt" formatted="false">No answer — leave a “Call Me” card?</string>
+    <string name="call_leave_callme_action" formatted="false">Leave “Call Me” card</string>
+    <string name="call_gate_blocked" formatted="false">Unblock this person before calling.</string>
+    <string name="call_gate_untrusted" formatted="false">Accept this chat before placing a voice call.</string>
+    <string name="call_gate_identity_changed" formatted="false">Verify their security number before placing a voice call.</string>
+    <string name="call_mic_permission_required" formatted="false">Allow microphone access to place or answer voice calls.</string>
 </resources>

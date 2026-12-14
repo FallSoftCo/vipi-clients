@@ -11,7 +11,7 @@ struct ConversationLanguageSelection {
 
 /// Back remains a native navigation item. The other controls share one measured row.
 /// Full action titles yield first, then the language name shortens to its code.
-struct ConversationHeaderActions<Identity: View, Options: View>: View {
+struct ConversationHeaderActions<Identity: View, CallAction: View, Options: View>: View {
     let viewportWidth: CGFloat
     let mode: ImmersionMode
     let autoplay: Bool
@@ -20,8 +20,58 @@ struct ConversationHeaderActions<Identity: View, Options: View>: View {
     let language: ConversationLanguageSelection
     var onDownloadRequested: ((String) -> Void)? = nil
     @ViewBuilder let identity: (_ showsAvatar: Bool) -> Identity
+    @ViewBuilder let callAction: () -> CallAction
     @ViewBuilder let options: () -> Options
     @State private var choosingLanguage = false
+
+    init(
+        viewportWidth: CGFloat,
+        mode: ImmersionMode,
+        autoplay: Bool,
+        toggleMode: @escaping () -> Void,
+        toggleAutoplay: @escaping () -> Void,
+        language: ConversationLanguageSelection,
+        onDownloadRequested: ((String) -> Void)? = nil,
+        @ViewBuilder identity: @escaping (_ showsAvatar: Bool) -> Identity,
+        @ViewBuilder callAction: @escaping () -> CallAction,
+        @ViewBuilder options: @escaping () -> Options
+    ) {
+        self.viewportWidth = viewportWidth
+        self.mode = mode
+        self.autoplay = autoplay
+        self.toggleMode = toggleMode
+        self.toggleAutoplay = toggleAutoplay
+        self.language = language
+        self.onDownloadRequested = onDownloadRequested
+        self.identity = identity
+        self.callAction = callAction
+        self.options = options
+    }
+
+    init(
+        viewportWidth: CGFloat,
+        mode: ImmersionMode,
+        autoplay: Bool,
+        toggleMode: @escaping () -> Void,
+        toggleAutoplay: @escaping () -> Void,
+        language: ConversationLanguageSelection,
+        onDownloadRequested: ((String) -> Void)? = nil,
+        @ViewBuilder identity: @escaping (_ showsAvatar: Bool) -> Identity,
+        @ViewBuilder options: @escaping () -> Options
+    ) where CallAction == EmptyView {
+        self.init(
+            viewportWidth: viewportWidth,
+            mode: mode,
+            autoplay: autoplay,
+            toggleMode: toggleMode,
+            toggleAutoplay: toggleAutoplay,
+            language: language,
+            onDownloadRequested: onDownloadRequested,
+            identity: identity,
+            callAction: { EmptyView() },
+            options: options
+        )
+    }
 
     var body: some View {
         HStack(spacing: 2) {
@@ -31,6 +81,7 @@ struct ConversationHeaderActions<Identity: View, Options: View>: View {
                 row(actionTitles: false, shortLanguage: false, showsAvatar: false, identityWidth: 68)
                 row(actionTitles: false, shortLanguage: true, showsAvatar: false, identityWidth: 44)
             }
+            callAction()
             options()
                 .frame(width: 44, height: 44)
         }

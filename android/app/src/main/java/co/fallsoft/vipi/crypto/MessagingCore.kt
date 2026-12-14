@@ -43,6 +43,7 @@ internal data class RoutedMessage(
     val attachmentIds: List<UUID> = emptyList(),
     val featureEvent: Boolean = false,
     val silent: Boolean = false,
+    val urgency: String? = null,
 ) {
     fun sendJSON() =
         JSONObject()
@@ -55,6 +56,7 @@ internal data class RoutedMessage(
             .also { body ->
                 if (featureEvent) body.put("required_chat_features_version", 1)
                 if (silent) body.put("silent", true)
+                if (urgency != null) body.put("urgency", urgency)
                 if (attachmentIds.isNotEmpty())
                     body.put(
                         "attachment_ids",
@@ -140,6 +142,7 @@ internal class MessagingCore(
         attachments: List<AttachmentManifest> = emptyList(),
         features: ChatFeatures = ChatFeatures.EMPTY,
         silent: Boolean = false,
+        urgency: String? = null,
     ): RoutedMessage {
         val envelope =
             journal.queue(
@@ -163,7 +166,7 @@ internal class MessagingCore(
                 val cert = keys.cachedSenderCertificateInTransaction(now)
                 if (cert != null) {
                     val hint =
-                        if (features.reaction != null)
+                        if (features.isNonTimelineEvent)
                             UnidentifiedSenderMessageContent.CONTENT_HINT_IMPLICIT
                         else UnidentifiedSenderMessageContent.CONTENT_HINT_DEFAULT
                     val usmc =
@@ -181,6 +184,8 @@ internal class MessagingCore(
             )
         }
         val saved = requireNotNull(journal.outgoing(id))
+        val resolvedUrgency =
+            urgency ?: if (saved.features.callSignal?.requiresCallUrgency == true) "call" else null
         return RoutedMessage(
             envelope,
             device.id,
@@ -188,6 +193,7 @@ internal class MessagingCore(
             saved.attachments.flatMap { it.blobIds },
             saved.features.reaction != null,
             silent = saved.silent,
+            urgency = resolvedUrgency,
         )
     }
 
@@ -352,7 +358,7 @@ internal class MessagingCore(
             }
             val env = ChatEnvelope(msgId, senderUUID, account, createdAt, 4, ciphertext)
             val saved = journal.receiveInTransaction(env, now) { _, _ -> clear }
-            if (saved.features.reaction == null) {
+            if (!saved.features.isNonTimelineEvent) {
                 journal.queueSealedDeliveryReceiptInTransaction(msgId, senderUUID)
             }
             ReceivedOutcome(senderUUID, saved, false)

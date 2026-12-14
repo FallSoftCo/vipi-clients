@@ -1,0 +1,71 @@
+import AVFoundation
+import Foundation
+import VipiCore
+
+/// Ordered reliable SCTP DataChannel (`vipi-clips`) wire packet for Instant Clips fallback.
+struct InstantClipWirePacket: Codable, Equatable, Sendable {
+    let clipID: String
+    let durationMs: Int
+    let mime: String
+    let audioBase64: String
+
+    private enum CodingKeys: String, CodingKey {
+        case clipID = "clip_id"
+        case durationMs = "duration_ms"
+        case mime
+        case audioBase64 = "audio_b64"
+    }
+
+    var decodedData: Data? { Data(base64Encoded: audioBase64) }
+}
+
+/// High-level peer connection state forwarded from WebRTC to `VoiceCallController`.
+enum VoiceEngineConnectionState: Equatable, Sendable {
+    case connecting
+    case connected
+    case disconnected
+    case failed
+    case closed
+}
+
+/// Per-500ms inbound audio telemetry snapshot computed from `RTCPeerConnection.statistics()`.
+struct VoiceEngineStatsSnapshot: Equatable, Sendable {
+    let rxAudioPkts500ms: UInt16
+    let rxLossPermille: UInt16
+    let concealedMs500ms: UInt16
+    let rttMs: UInt16
+    let receivedMediaNow: Bool
+}
+
+/// Abstraction over real `WebRtcVoiceEngine` enabling deterministic Swift 6 unit testing.
+@MainActor protocol VoiceCallMediaEngine: AnyObject {
+    var isLocalAudioEnabled: Bool { get }
+    var isRemotePlayoutEnabled: Bool { get }
+    var isPreRingWarm: Bool { get }
+    var isHealthChannelOpen: Bool { get }
+    var isClipsChannelOpen: Bool { get }
+    var currentLocalSdpFingerprint: String? { get }
+    var currentRemoteSdpFingerprint: String? { get }
+
+    var onLocalIceCandidate: ((IceCandidatePayload) -> Void)? { get set }
+    var onConnectionStateChanged: ((VoiceEngineConnectionState) -> Void)? { get set }
+    var onRemoteHealthPacket: ((VipiHealthPacket) -> Void)? { get set }
+    var onLocalStatsSample: ((VoiceEngineStatsSnapshot) -> Void)? { get set }
+    var onRemoteInstantClip: ((InstantClipWirePacket) -> Void)? { get set }
+
+    func startOutgoingOffer(iceServers: [TurnIceServer], forceRelay: Bool) async throws -> String
+    func prepareIncomingOffer(sdp: String, iceServers: [TurnIceServer], forceRelay: Bool) async throws
+    func acceptIncomingAndCreateAnswer() async throws -> String
+    func applyRemoteAnswer(sdp: String) async throws
+    func applyRemoteOfferAndCreateAnswer(sdp: String) async throws -> String
+    func triggerIceRestart(packetLossPercent: Double, spottyTier1: Bool) async throws -> String
+    func addRemoteIceCandidate(_ candidate: IceCandidatePayload) async
+    func setLocalAudioEnabled(_ enabled: Bool)
+    func setRemotePlayoutEnabled(_ enabled: Bool)
+    func setDynamicRedPolicy(enableRed: Bool, spottyTier1: Bool)
+    func sendHealthPacket(_ packet: VipiHealthPacket)
+    @discardableResult func sendInstantClip(_ packet: InstantClipWirePacket) -> Bool
+    func audioSessionDidActivate(_ session: AVAudioSession)
+    func audioSessionDidDeactivate(_ session: AVAudioSession)
+    func close()
+}

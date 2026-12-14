@@ -1,6 +1,10 @@
 package co.fallsoft.vipi.chat
 
+import android.Manifest
+import android.content.pm.PackageManager
 import android.widget.Toast
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
@@ -49,6 +53,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.core.content.ContextCompat
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.ui.VipiMotion
@@ -347,32 +352,31 @@ internal fun CallMeBanner(
                             Text(stringResource(R.string.callme_cancel_action), fontSize = 13.sp)
                         }
                     } else {
+                        val callController =
+                            remember(context) { VoiceCallController.ensureInitialized(context) }
+                        fun startRealCallback() {
+                            val gate = callController.startOutgoingCall(chat, peer)
+                            explainCallGateFailure(context, gate)?.let(onError)
+                        }
+                        val callbackMicLauncher =
+                            rememberLauncherForActivityResult(
+                                ActivityResultContracts.RequestPermission()
+                            ) { granted ->
+                                if (granted) startRealCallback()
+                                else
+                                    onError(
+                                        context.getString(R.string.call_mic_permission_required)
+                                    )
+                            }
                         Button(
                             onClick = {
-                                val vault = chat.streakVault
-                                if (vault != null) {
-                                    CallMeStore.resolveOnCallConnected(vault, peer)
-                                }
-                                CallMeReminderWorker.cancelPeer(context, peer)
-                                val resolved =
-                                    CallMePayload.createFollowUp(payload, CallMeAction.RESOLVED)
-                                try {
-                                    chat.sendWithFeatures(
-                                        text = resolved.plainTextFallback(),
-                                        peer = peer,
-                                        features = ChatFeatures(callMe = resolved),
-                                        silent = true,
-                                    )
-                                    Toast.makeText(
-                                            context,
-                                            R.string.callme_resolved_toast,
-                                            Toast.LENGTH_SHORT,
-                                        )
-                                        .show()
-                                    scope.launch { chat.synchronize() }
-                                } catch (failure: Exception) {
-                                    onError(ChatSession.explanation(context, failure))
-                                }
+                                val granted =
+                                    ContextCompat.checkSelfPermission(
+                                        context,
+                                        Manifest.permission.RECORD_AUDIO,
+                                    ) == PackageManager.PERMISSION_GRANTED
+                                if (granted) startRealCallback()
+                                else callbackMicLauncher.launch(Manifest.permission.RECORD_AUDIO)
                             },
                             modifier = Modifier.testTag("callme-callback-button"),
                         ) {

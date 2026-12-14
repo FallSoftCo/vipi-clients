@@ -40,6 +40,7 @@ struct StoredChat: Codable {
     var collabObj: VipiCollabPayload? = nil
     var callMe: CallMePayload? = nil
     var paymentRequest: PaymentRequestPayload? = nil
+    var callSignal: CallSignalPayload? = nil
 }
 struct DraftChat: Codable, Equatable {
     let id: UUID
@@ -53,6 +54,7 @@ struct DraftChat: Codable, Equatable {
     var collabObj: VipiCollabPayload? = nil
     var callMe: CallMePayload? = nil
     var paymentRequest: PaymentRequestPayload? = nil
+    var callSignal: CallSignalPayload? = nil
 }
 private struct EncodedProfileAvatar: Codable {
     let value: PrivateProfileAvatar?
@@ -77,6 +79,7 @@ private struct ChatPayload: Codable {
     var collab_obj: EncodedCollabObject? = nil
     var call_me: EncodedCallMePayload? = nil
     var payment_request: EncodedPaymentRequest? = nil
+    var call_signal: EncodedCallSignal? = nil
     var chat_features: WireChatFeatures? = nil
     var sender_device_id: String? = nil
     var sender_name: String? = nil
@@ -127,9 +130,10 @@ final class MessageJournal {
         }.0
     }
     static func isSilentControlMessage(
-        features: ChatFeatures?, collabObj: VipiCollabPayload?, callMe: CallMePayload?
+        features: ChatFeatures?, collabObj: VipiCollabPayload?, callMe: CallMePayload?,
+        callSignal: CallSignalPayload? = nil
     ) -> Bool {
-        if features?.reaction != nil { return true }
+        if features?.reaction != nil || callSignal != nil { return true }
         if collabObj?.op == .patch { return true }
         if let callMe, callMe.action != .request { return true }
         return false
@@ -138,7 +142,7 @@ final class MessageJournal {
         id: UUID, recipient: UUID, text: String, createdAt: Int64, now: Int64, consumeCompose: Bool = false,
         consumeVoice: String? = nil, attachments: [AttachmentManifest] = [], features requested: ChatFeatures? = nil,
         silent: Bool = false, collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
-        paymentRequest: PaymentRequestPayload? = nil
+        paymentRequest: PaymentRequestPayload? = nil, callSignal: CallSignalPayload? = nil
     ) throws {
         let features = try featuresToSend(
             id: id, recipient: recipient, date: createdAt, text: text, attachments: attachments, requested: requested)
@@ -146,12 +150,13 @@ final class MessageJournal {
         let validCollab = collabObj.flatMap { $0.validated() }
         let validCallMe = callMe.flatMap { $0.validated() }
         let validPaymentReq = paymentRequest.flatMap { $0.validated() }
+        let validCallSignal = callSignal.flatMap { $0.validated() }
         guard (collabObj == nil || validCollab != nil), (callMe == nil || validCallMe != nil),
-            (paymentRequest == nil || validPaymentReq != nil)
+            (paymentRequest == nil || validPaymentReq != nil), (callSignal == nil || validCallSignal != nil)
         else { throw Failure.invalidMessage }
         let silentFlag: Bool? = silent ? true : nil
         let silentControl = Self.isSilentControlMessage(
-            features: features, collabObj: validCollab, callMe: validCallMe)
+            features: features, collabObj: validCollab, callMe: validCallMe, callSignal: validCallSignal)
         try vault.transaction {
             guard validTime(createdAt, now), !text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
                 text.utf8.count <= 32768
@@ -161,14 +166,15 @@ final class MessageJournal {
                 guard saved.text == text, saved.features == features, (saved.attachments ?? []) == attachments,
                     saved.envelope.recipient == recipient, saved.envelope.createdAt == createdAt,
                     (saved.silent == true) == silent, saved.collabObj == validCollab, saved.callMe == validCallMe,
-                    saved.paymentRequest == validPaymentReq
+                    saved.paymentRequest == validPaymentReq, saved.callSignal == validCallSignal
                 else { throw Failure.conflict }
                 return
             }
             let draft = DraftChat(
                 id: id, recipient: recipient, text: text, createdAt: createdAt,
                 attachments: attachments.isEmpty ? nil : attachments, features: features, silent: silentFlag,
-                collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq)
+                collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq,
+                callSignal: validCallSignal)
             if let bytes = try vault.get("draft", key(id)), try decoder.decode(DraftChat.self, from: bytes) != draft {
                 throw Failure.conflict
             }
@@ -225,30 +231,32 @@ final class MessageJournal {
         id: UUID, recipient: UUID, text: String, createdAt: Int64, now: Int64, attachments: [AttachmentManifest] = [],
         features requested: ChatFeatures? = nil, senderDevice: UUID? = nil, senderName: String? = nil,
         silent: Bool = false, collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
-        paymentRequest: PaymentRequestPayload? = nil, encrypt: (Data) throws -> (Int, Data)
+        paymentRequest: PaymentRequestPayload? = nil, callSignal: CallSignalPayload? = nil,
+        encrypt: (Data) throws -> (Int, Data)
     ) throws -> ChatEnvelope {
         let features = try featuresToSend(
             id: id, recipient: recipient, date: createdAt, text: text, attachments: attachments, requested: requested)
         let validCollab = collabObj.flatMap { $0.validated() }
         let validCallMe = callMe.flatMap { $0.validated() }
         let validPaymentReq = paymentRequest.flatMap { $0.validated() }
+        let validCallSignal = callSignal.flatMap { $0.validated() }
         guard (collabObj == nil || validCollab != nil), (callMe == nil || validCallMe != nil),
-            (paymentRequest == nil || validPaymentReq != nil)
+            (paymentRequest == nil || validPaymentReq != nil), (callSignal == nil || validCallSignal != nil)
         else { throw Failure.invalidMessage }
         try saveDraft(
             id: id, recipient: recipient, text: text, createdAt: createdAt, now: now, attachments: attachments,
             features: features, silent: silent, collabObj: validCollab, callMe: validCallMe,
-            paymentRequest: validPaymentReq)
+            paymentRequest: validPaymentReq, callSignal: validCallSignal)
         let silentFlag: Bool? = silent ? true : nil
         let silentControl = Self.isSilentControlMessage(
-            features: features, collabObj: validCollab, callMe: validCallMe)
+            features: features, collabObj: validCollab, callMe: validCallMe, callSignal: validCallSignal)
         return try vault.transaction {
             if let bytes = try vault.get("outgoing", key(id)) {
                 let saved = try decoder.decode(StoredChat.self, from: bytes)
                 guard saved.text == text, saved.features == features, (saved.attachments ?? []) == attachments,
                     saved.envelope.recipient == recipient, saved.envelope.createdAt == createdAt,
                     (saved.silent == true) == silent, saved.collabObj == validCollab, saved.callMe == validCallMe,
-                    saved.paymentRequest == validPaymentReq
+                    saved.paymentRequest == validPaymentReq, saved.callSignal == validCallSignal
                 else { throw Failure.conflict }
                 guard ["queued", "accepted"].contains(saved.state), validTime(createdAt, now) else {
                     throw Failure.terminal
@@ -264,14 +272,16 @@ final class MessageJournal {
                 collab_obj: validCollab.map(EncodedCollabObject.init),
                 call_me: validCallMe.map(EncodedCallMePayload.init),
                 payment_request: validPaymentReq.map(EncodedPaymentRequest.init),
+                call_signal: validCallSignal.map(EncodedCallSignal.init),
                 chat_features: features.map(WireChatFeatures.init),
                 sender_device_id: senderDevice.map { key($0) },
                 sender_name: senderName)
             var clear = try encoder.encode(payload)
             let target = try vault.get("peer-device", key(recipient))
+            let allowPiggyback = features?.reaction == nil && validCallSignal == nil
             var includedLCRevision: Int64?
             var includedLCFingerprint: String?
-            if features?.reaction == nil,
+            if allowPiggyback,
                 let lc = try PeerLearningStore.outboundContextIfNeededInTransaction(
                     vault, ref: .direct(recipient), peer: recipient, now: now)
             {
@@ -287,7 +297,7 @@ final class MessageJournal {
             }
             var includedTZRevision: Int64?
             var includedTZFingerprint: String?
-            if features?.reaction == nil,
+            if allowPiggyback,
                 let tzHint = try PeerTimezoneStore.outboundHintIfNeededInTransaction(
                     vault, peer: recipient, now: now)
             {
@@ -304,7 +314,7 @@ final class MessageJournal {
             var includedPPRevision: Int64?
             var includedPPFingerprint: String?
             var includedPPNonEmpty: Bool?
-            if features?.reaction == nil,
+            if allowPiggyback,
                 let pp = try PeerPaymentProfileStore.outboundProfileForPiggybackInTransaction(
                     vault, peer: recipient, requireDirectTrust: true, now: now)
             {
@@ -324,8 +334,7 @@ final class MessageJournal {
             }
             let lastRevision = lastAvatar.flatMap { Int64(String(decoding: $0, as: UTF8.self)) } ?? 0
             var included: Int64?
-            if features?.reaction == nil, let own = try avatarInTransaction(vault.account), own.revision > lastRevision
-            {
+            if allowPiggyback, let own = try avatarInTransaction(vault.account), own.revision > lastRevision {
                 payload.profile_avatar = EncodedProfileAvatar(own)
                 let decorated = try encoder.encode(payload)
                 if decorated.count <= 58 * 1024 {
@@ -356,7 +365,7 @@ final class MessageJournal {
                         includedPaymentProfileNonEmpty: includedPPNonEmpty,
                         attachments: attachments.isEmpty ? nil : attachments, features: features,
                         silent: silentFlag, collabObj: validCollab, callMe: validCallMe,
-                        paymentRequest: validPaymentReq)))
+                        paymentRequest: validPaymentReq, callSignal: validCallSignal)))
             try vault.put("pending", key(id), Data([1]))
             try vault.remove("draft", key(id))
             if !silentControl {
@@ -430,6 +439,7 @@ final class MessageJournal {
                 vault, peer: envelope.sender, payload: validCallMe, createdAt: envelope.createdAt, now: now)
         }
         let validPaymentReq = payload.payment_request?.value?.validated()
+        let validCallSignal = payload.call_signal?.value?.validated()
         if let name = payload.sender_name, !name.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty {
             try vault.put("sealed-sender-name", key(envelope.sender), Data(name.utf8))
         }
@@ -441,10 +451,11 @@ final class MessageJournal {
         }
         let saved = StoredChat(
             envelope: envelope, text: payload.text, state: "delivered", attachments: payload.attachments,
-            features: features, collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq)
+            features: features, collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq,
+            callSignal: validCallSignal)
         try vault.put("incoming", key(envelope.id), encoder.encode(saved))
         let silentControl = Self.isSilentControlMessage(
-            features: saved.features, collabObj: validCollab, callMe: validCallMe)
+            features: saved.features, collabObj: validCollab, callMe: validCallMe, callSignal: validCallSignal)
         if let reaction = saved.features?.reaction {
             if let senderDevice {
                 try applyReaction(reaction, envelope: envelope, peer: envelope.sender, device: senderDevice)

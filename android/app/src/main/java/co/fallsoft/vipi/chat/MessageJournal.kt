@@ -229,7 +229,7 @@ internal class MessageJournal(private val vault: MessageVault) {
         vault.put("draft", id.toString(), draft.encode())
         if (consumeCompose && (features.reply != null || features.preview != null))
             vault.remove("action-compose", ConversationRef.Direct(recipient).storageKey)
-        if (features.reaction == null) {
+        if (!features.isNonTimelineEvent) {
             MessageRequests.markAcceptedInTransaction(vault, recipient)
             Wave6BChatHooks.onDirectSaveDraftInTransaction(vault, recipient, features, now)
             ConversationHistory.record(vault, "draft", id, recipient, createdAt)
@@ -333,7 +333,7 @@ internal class MessageJournal(private val vault: MessageVault) {
                     .also {
                         if (attachments.isNotEmpty())
                             it.put("attachments", MessageAttachments.json(attachments))
-                        if (features.reaction == null) {
+                        if (!features.isNonTimelineEvent) {
                             vault.attachOwnAvatar(it, recipient, id)
                             PeerLearningContextStore.attachIfNeededInTransaction(
                                 vault = vault,
@@ -385,7 +385,7 @@ internal class MessageJournal(private val vault: MessageVault) {
             )
             vault.put("pending", id.toString(), byteArrayOf(1))
             vault.remove("draft", id.toString())
-            if (features.reaction == null) {
+            if (!features.isNonTimelineEvent) {
                 ConversationHistory.record(vault, "outgoing", id, recipient, createdAt)
                 ChatMediaDrawerStore.indexDirectMessageInTransaction(
                     vault = vault,
@@ -497,7 +497,7 @@ internal class MessageJournal(private val vault: MessageVault) {
                 val ref = ConversationRef.Direct(envelope.sender)
                 val reactions = ConversationReactions(vault)
                 val change = it.features.reaction
-                if (change == null) {
+                if (!it.features.isNonTimelineEvent) {
                     ConversationStreaks.direct(vault, envelope.sender, false, envelope.createdAt)
                     ConversationHistory.record(
                         vault,
@@ -519,7 +519,7 @@ internal class MessageJournal(private val vault: MessageVault) {
                         attachments = it.attachments,
                     )
                     reactions.resolve(ref, envelope.id, envelope.sender)
-                } else {
+                } else if (change != null) {
                     require(it.attachments.isEmpty())
                     val device =
                         requireNotNull(vault.get("incoming-route", envelope.id.toString()))
@@ -605,7 +605,7 @@ internal class MessageJournal(private val vault: MessageVault) {
         )
             return
         if (
-            saved.features.reaction == null &&
+            !saved.features.isNonTimelineEvent &&
                 state in setOf("accepted", "delivered", "read") &&
                 saved.envelope.sender == vault.account
         )
@@ -630,8 +630,8 @@ internal class MessageJournal(private val vault: MessageVault) {
             val reactions = ConversationReactions(vault)
             val ref = ConversationRef.Direct(saved.envelope.recipient)
             val change = saved.features.reaction
-            if (change == null) reactions.resolve(ref, id, vault.account)
-            else {
+            if (!saved.features.isNonTimelineEvent) reactions.resolve(ref, id, vault.account)
+            else if (change != null) {
                 val actorDevice =
                     vault.get("action-origin-device", id.toString())?.toString(Charsets.UTF_8)
                 val current =

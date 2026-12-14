@@ -8,6 +8,109 @@ struct MagicAuthSessionResponse: Decodable, Sendable {
     let refresh_token: String
     let client_id: String
 }
+
+/// ICE/TURN server entry returned by `POST /v1/calls/turn-credentials`.
+struct TurnIceServer: Codable, Equatable, Hashable, Sendable {
+    let urls: [String]
+    let username: String?
+    let credential: String?
+
+    init(urls: [String], username: String? = nil, credential: String? = nil) {
+        self.urls = urls
+        self.username = username
+        self.credential = credential
+    }
+
+    private enum CodingKeys: String, CodingKey {
+        case urls
+        case username
+        case credential
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let list = try? c.decode([String].self, forKey: .urls) {
+            urls = list
+        } else if let single = try? c.decode(String.self, forKey: .urls) {
+            urls = [single]
+        } else {
+            urls = []
+        }
+        username = try c.decodeIfPresent(String.self, forKey: .username)
+        credential = try c.decodeIfPresent(String.self, forKey: .credential)
+    }
+
+    var validated: TurnIceServer? {
+        let cleanUrls = urls.map { $0.trimmingCharacters(in: .whitespacesAndNewlines) }.filter { url in
+            let lower = url.lowercased()
+            return
+                (lower.hasPrefix("stun:") || lower.hasPrefix("stuns:") || lower.hasPrefix("turn:")
+                || lower.hasPrefix("turns:"))
+                && url.count <= 256
+        }
+        guard !cleanUrls.isEmpty else { return nil }
+        return TurnIceServer(urls: cleanUrls, username: username, credential: credential)
+    }
+}
+
+/// Decodes Cloudflare Realtime (`ice_servers` / `iceServers`) or flat Coturn (`urls`/`username`/`credential`)
+/// TURN credentials returned by `POST /v1/calls/turn-credentials`, with graceful STUN fallback.
+struct TurnCredentialsResponse: Decodable, Equatable, Sendable {
+    static let stunFallback: [TurnIceServer] = [
+        TurnIceServer(urls: ["stun:stun.cloudflare.com:3478", "stun:stun.l.google.com:19302"])
+    ]
+
+    let iceServers: [TurnIceServer]
+    let ttlSeconds: Int?
+
+    private enum CodingKeys: String, CodingKey {
+        case iceServersSnake = "ice_servers"
+        case iceServersCamel = "iceServers"
+        case urls
+        case username
+        case credential
+        case ttl
+        case ttlSeconds = "ttl_seconds"
+    }
+
+    init(iceServers: [TurnIceServer], ttlSeconds: Int? = nil) {
+        self.iceServers = iceServers
+        self.ttlSeconds = ttlSeconds
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        if let snake = try? c.decode([TurnIceServer].self, forKey: .iceServersSnake) {
+            iceServers = snake
+        } else if let camel = try? c.decode([TurnIceServer].self, forKey: .iceServersCamel) {
+            iceServers = camel
+        } else {
+            let flatUrls: [String]
+            if let list = try? c.decode([String].self, forKey: .urls) {
+                flatUrls = list
+            } else if let single = try? c.decode(String.self, forKey: .urls) {
+                flatUrls = [single]
+            } else {
+                flatUrls = []
+            }
+            if !flatUrls.isEmpty {
+                let user = try c.decodeIfPresent(String.self, forKey: .username)
+                let cred = try c.decodeIfPresent(String.self, forKey: .credential)
+                iceServers = [TurnIceServer(urls: flatUrls, username: user, credential: cred)]
+            } else {
+                iceServers = []
+            }
+        }
+        ttlSeconds =
+            (try? c.decodeIfPresent(Int.self, forKey: .ttl))
+            ?? (try? c.decodeIfPresent(Int.self, forKey: .ttlSeconds))
+    }
+
+    var resolvedIceServers: [TurnIceServer] {
+        let valid = iceServers.compactMap(\.validated)
+        return valid.isEmpty ? Self.stunFallback : valid
+    }
+}
 private struct ServiceErrorBody: Decodable {
     let error: String?
     let detail: String?
@@ -32,6 +135,22 @@ extension ChatTransport {
         query: [String: String] = [:]
     ) async throws -> T {
         try await request(method, path, body: body, device: device, query: query, as: T.self)
+    }
+
+    /// Requests ephemeral Cloudflare/Coturn ICE credentials from `POST /v1/calls/turn-credentials`,
+    /// falling back gracefully to public STUN servers on `503` / unconfigured relay.
+    func fetchTurnCredentials(device: DeviceCredential) async -> [TurnIceServer] {
+        do {
+            let response: TurnCredentialsResponse = try await request(
+                "POST",
+                "/v1/calls/turn-credentials",
+                body: Data("{}".utf8),
+                device: device
+            )
+            return response.resolvedIceServers
+        } catch {
+            return TurnCredentialsResponse.stunFallback
+        }
     }
 }
 

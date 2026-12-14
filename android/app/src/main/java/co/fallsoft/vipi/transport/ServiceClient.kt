@@ -161,6 +161,9 @@ internal class ServiceClient(
             authenticated = false,
         )
 
+    suspend fun fetchTurnCredentials(device: DeviceCredential): TurnCredentialsResult =
+        TurnCredentialsClient.fetch(this, device)
+
     override suspend fun groupInboxRequest(
         method: String,
         path: String,

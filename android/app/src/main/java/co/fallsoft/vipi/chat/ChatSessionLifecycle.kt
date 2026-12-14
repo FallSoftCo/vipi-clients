@@ -332,13 +332,13 @@ internal fun ChatSession.lookupMessageOriginal(id: String): String? {
     }
     return store.transaction {
         store.get("incoming", id)?.let {
-            StoredChat.parse(it).takeIf { value -> value.features.reaction == null }?.text
+            StoredChat.parse(it).takeIf { value -> !value.features.isNonTimelineEvent }?.text
         }
             ?: store.get("outgoing", id)?.let {
-                StoredChat.parse(it).takeIf { value -> value.features.reaction == null }?.text
+                StoredChat.parse(it).takeIf { value -> !value.features.isNonTimelineEvent }?.text
             }
             ?: store.get("draft", id)?.let {
-                DraftChat.parse(it).takeIf { value -> value.features.reaction == null }?.text
+                DraftChat.parse(it).takeIf { value -> !value.features.isNonTimelineEvent }?.text
             }
     }
 }

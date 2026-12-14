@@ -81,11 +81,11 @@ internal class ConversationHistory(private val vault: MessageVault) {
                             record(vault, kind, item.id, item.peer, item.createdAt)
                         } else if (kind == "draft") {
                             val item = DraftChat.parse(data)
-                            if (item.features.reaction != null) continue
+                            if (item.features.isNonTimelineEvent) continue
                             record(vault, kind, item.id, item.recipient, item.createdAt)
                         } else {
                             val saved = StoredChat.parse(data)
-                            if (saved.features.reaction != null) continue
+                            if (saved.features.isNonTimelineEvent) continue
                             val item = saved.envelope
                             record(
                                 vault,

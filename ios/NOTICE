@@ -59,6 +59,10 @@ Optional offline neural speech synthesis incorporates:
   Common Voice CC0-1.0 + CC0 Piper checkpoints) and Irish (Living Audio Irish
   Apache-2.0).
 
+End-to-end encrypted 1:1 voice calling incorporates:
+- Google WebRTC via stasel/WebRTC (https://github.com/stasel/WebRTC, tag 159.0.0),
+  BSD 3-Clause License, Copyright (c) 2011 The WebRTC project authors.
+
 Complete dependency notice texts, including libsignal's Rust acknowledgments,
 are included in Vipi/ThirdPartyNotices and shown in Settings. CLIENT_SOURCE.md
 at the source archive root records the native preparation instructions. The

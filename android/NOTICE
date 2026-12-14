@@ -13,6 +13,12 @@ This client uses Signal Messenger LLC’s libsignal, version 0.105.0,
 under AGPL-3.0-only: https://github.com/signalapp/libsignal/tree/v0.105.0
 Vipi is an independent application and is not affiliated with Signal.
 
+Real-time 1:1 end-to-end encrypted voice calling uses WebRTC for Android
+(io.getstream:stream-webrtc-android:1.3.10, packaging upstream Google WebRTC)
+under the BSD-3-Clause license (Copyright (c) 2011, The WebRTC project authors;
+Android packaging Copyright (c) Stream.io Inc., Apache-2.0):
+https://github.com/GetStream/webrtc-android
+
 On-device language identification and translation use:
 - Mozilla Firefox Translations v3.0 (Bergamot, MPL-2.0) on-demand Play Asset
   Delivery language packs (56 bidirectional languages, manifest pinned in

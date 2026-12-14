@@ -71,6 +71,7 @@ internal fun ConversationHeader(
     languageUsesDefault: Boolean = true,
     onLanguage: ((String) -> Unit)? = null,
     onUseDefaultLanguage: (() -> Unit)? = null,
+    callButton: (@Composable () -> Unit)? = null,
     back: @Composable () -> Unit,
     overflow: @Composable () -> Unit,
 ) {
@@ -130,7 +131,8 @@ internal fun ConversationHeader(
     val full = mode == ImmersionMode.FULL_MESSAGES
     var languageMenu by remember { mutableStateOf(false) }
     BoxWithConstraints(modifier) {
-        val centerWidth = maxWidth - 48.dp * 2 // Back and overflow each own one 48dp target.
+        val trailingTargets = 2 + if (callButton != null) 1 else 0
+        val centerWidth = maxWidth - 48.dp * trailingTargets
         val minimumName = minOf(nameWidth, with(density) { nameStyle.fontSize.toDp() } * 2)
         val minimumIdentity = minimumName + streakWidth + headerGap
         val avatarSpace = avatarSize + nameGap
@@ -306,6 +308,7 @@ internal fun ConversationHeader(
                     Spacer(Modifier.width(headerGap))
                     Row(horizontalArrangement = Arrangement.spacedBy(headerGap), content = actions)
                 }
+                callButton?.invoke()
                 overflow()
             }
             if (secondRow)

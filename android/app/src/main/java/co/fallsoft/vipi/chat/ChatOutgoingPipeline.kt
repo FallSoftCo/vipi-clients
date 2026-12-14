@@ -9,6 +9,7 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
+import co.fallsoft.vipi.media.CallSignalPayload
 import co.fallsoft.vipi.media.MediaActionFailure
 import co.fallsoft.vipi.media.PhotoTooLarge
 import co.fallsoft.vipi.transport.DeviceCredential
@@ -209,14 +210,14 @@ internal fun ChatSession.enqueueOutgoingMessage(
         text,
         now,
         now,
-        consumeCompose = features.reaction == null,
+        consumeCompose = !features.isNonTimelineEvent,
         attachments = attachments,
         consumeVoiceDraft = consumeVoiceDraft,
         features = features,
         silent = silent,
     )
     onCommitted()
-    if (features.reaction == null) {
+    if (!features.isNonTimelineEvent) {
         acceptedPeers = acceptedPeers + peer
         pendingRequestPeers = pendingRequestPeers - peer
         val owner = translationFor(ConversationRef.Direct(peer))
@@ -237,6 +238,15 @@ internal fun ChatSession.enqueueOutgoingMessage(
     reloadSession()
     return id
 }
+
+internal fun ChatSession.enqueueCallSignal(peer: UUID, signal: CallSignalPayload): UUID =
+    enqueueOutgoingMessage(
+        text = signal.fallbackText(),
+        peer = peer,
+        attachments = emptyList(),
+        features = ChatFeatures(callSignal = signal),
+        silent = signal.isSilentOnWire,
+    )
 
 internal suspend fun ChatSession.uploadDraftAttachments(
     activeCore: MessagingCore,

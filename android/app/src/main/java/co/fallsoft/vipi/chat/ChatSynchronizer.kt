@@ -169,6 +169,13 @@ private fun ChatSession.handleDirectPacket(
     if (outcome.isReceipt) return
     val received = requireNotNull(outcome.chat)
     if (received.features.reaction != null) return
+    received.features.callSignal?.let { signal ->
+        if (!duplicate) {
+            VoiceCallController.ensureInitialized(appContext)
+                .onIncomingSignal(this, outcome.sender, signal, System.currentTimeMillis())
+        }
+        return
+    }
     if (!duplicate) sessionActivity?.remoteTyping(outcome.sender, false)
     if (!duplicate && outcome.sender !in acceptedPeers && outcome.sender !in blockedPeers) {
         if (MessageRequests.isMessageRequest(store, outcome.sender)) {
@@ -364,7 +371,7 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
                 if (state in setOf("unavailable", "identity_changed")) "failed" else state,
             )
             if (
-                saved.features.reaction == null &&
+                !saved.features.isNonTimelineEvent &&
                     saved.state !in setOf("accepted", "delivered", "read") &&
                     state in setOf("accepted", "delivered")
             ) {

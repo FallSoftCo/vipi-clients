@@ -608,6 +608,7 @@ internal class ChatSession(
     }
 
     override fun close() {
+        runCatching { VoiceCallController.ensureInitialized(appContext).onSessionClosed(this) }
         sessionMediaScope.cancel()
         keysProvisionedDevice = null
         sessionActivity?.close()

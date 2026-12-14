@@ -19,3 +19,5 @@
 -keep class co.fallsoft.vipi.immersion.BergamotNative {
     native <methods>;
 }
+# WebRTC JNI looks up org.webrtc callbacks and native peers reflectively.
+-keep class org.webrtc.** { *; }

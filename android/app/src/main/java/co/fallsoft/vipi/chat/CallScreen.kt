@@ -1,0 +1,240 @@
+package co.fallsoft.vipi.chat
+
+import android.Manifest
+import android.content.pm.PackageManager
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Lock
+import androidx.compose.material3.Icon
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.testTag
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.core.content.ContextCompat
+import co.fallsoft.vipi.R
+import co.fallsoft.vipi.media.CallSessionState
+import co.fallsoft.vipi.ui.VipiMotion
+import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
+import co.fallsoft.vipi.ui.vipiPalette
+import java.util.Locale
+import kotlinx.coroutines.delay
+
+/** Root-level Compose overlay presenting any active/incoming/dialing 1:1 E2EE voice call. */
+@Composable
+internal fun VoiceCallOverlayHost(chat: ChatSession?) {
+    val context = LocalContext.current
+    val controller = remember(context) { VoiceCallController.ensureInitialized(context) }
+    LaunchedEffect(chat) { controller.attachSession(chat) }
+    val call = controller.activeCall ?: return
+    val motionEnabled = rememberVipiMotionEnabled()
+    val scope = rememberCoroutineScope()
+    var showCallMeAfterMiss by remember(call.callId) { mutableStateOf(false) }
+
+    AnimatedVisibility(
+        visible = true,
+        enter = fadeIn(VipiMotion.fadeSpec(motionEnabled)),
+        exit = fadeOut(VipiMotion.fadeSpec(motionEnabled)),
+    ) {
+        CallScreen(
+            call = call,
+            controller = controller,
+            onOpenLeaveCallMe = { showCallMeAfterMiss = true },
+        )
+    }
+
+    if (showCallMeAfterMiss && chat != null) {
+        CallMeSheet(
+            chat = chat,
+            peer = call.peer,
+            scope = scope,
+            onSent = {
+                showCallMeAfterMiss = false
+                controller.dismissEndedCall()
+            },
+            onError = { showCallMeAfterMiss = false },
+            onDismiss = { showCallMeAfterMiss = false },
+        )
+    }
+}
+
+/**
+ * Calm full-screen Guava & ink 1:1 E2EE voice call overlay with zero visual clutter during healthy
+ * calls, asymmetric anti-`"Can you hear me?"` pills strictly during active speech stalls, 1-tap
+ * `[Use Phone Mic]` BT fault recovery, and in-call Instant Clips mode with `0.75×` learner replay.
+ */
+@Composable
+internal fun CallScreen(
+    call: ActiveVoiceCallState,
+    controller: VoiceCallController,
+    onOpenLeaveCallMe: () -> Unit = {},
+) {
+    val context = LocalContext.current
+    val palette = vipiPalette()
+    var elapsedSec by remember(call.callId, call.connectedAtMs) { mutableLongStateOf(0L) }
+    LaunchedEffect(call.callId, call.connectedAtMs, call.sessionState) {
+        val start = call.connectedAtMs ?: return@LaunchedEffect
+        while (call.sessionState.isActiveSession) {
+            elapsedSec = ((System.currentTimeMillis() - start) / 1000L).coerceAtLeast(0L)
+            delay(1_000L)
+        }
+    }
+
+    val answerMicLauncher =
+        rememberLauncherForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
+            if (granted) controller.answerIncomingCall() else controller.declineIncomingCall()
+        }
+
+    fun answerWithMicCheck() {
+        val granted =
+            ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) ==
+                PackageManager.PERMISSION_GRANTED
+        if (granted) controller.answerIncomingCall()
+        else answerMicLauncher.launch(Manifest.permission.RECORD_AUDIO)
+    }
+
+    Surface(
+        modifier = Modifier.fillMaxSize().testTag("voice-call-screen"),
+        color = palette.canvas,
+        contentColor = palette.ink,
+    ) {
+        Column(
+            modifier =
+                Modifier.fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+        ) {
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Icon(
+                    Icons.Outlined.Lock,
+                    contentDescription = null,
+                    tint = palette.secondary,
+                    modifier = Modifier.size(15.dp),
+                )
+                Text(
+                    stringResource(R.string.call_encrypted_subtitle),
+                    style = MaterialTheme.typography.labelMedium,
+                    color = palette.secondary,
+                )
+            }
+
+            Spacer(Modifier.height(24.dp))
+            ContactAvatar(call.peerName, call.peer, 84.dp)
+            Spacer(Modifier.height(14.dp))
+            Text(
+                text = call.peerName,
+                style = MaterialTheme.typography.headlineMedium,
+                fontWeight = FontWeight.SemiBold,
+                color = palette.ink,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.testTag("call-peer-name"),
+            )
+            Spacer(Modifier.height(6.dp))
+            Text(
+                text = formatCallStatusLine(call, elapsedSec),
+                style = MaterialTheme.typography.bodyMedium,
+                color = palette.secondary,
+                modifier = Modifier.testTag("call-status-line"),
+            )
+            if (call.sessionState == CallSessionState.INCOMING_RINGING && call.isPreRingWarm) {
+                Spacer(Modifier.height(6.dp))
+                Text(
+                    text = stringResource(R.string.call_pre_ring_warm),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = palette.action,
+                    modifier = Modifier.testTag("call-prering-warm-label"),
+                )
+            }
+
+            Spacer(Modifier.height(18.dp))
+            CallHealthBannerSlot(
+                call = call,
+                onUsePhoneMic = controller::usePhoneMic,
+                onSwitchInstantClips = controller::switchToInstantClips,
+            )
+
+            Box(
+                modifier = Modifier.weight(1f).fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                when {
+                    call.sessionState == CallSessionState.INSTANT_CLIPS ->
+                        InstantClipsSection(call = call, controller = controller)
+                    call.sessionState == CallSessionState.ENDED && call.showLeaveCallMeOffer ->
+                        MissedCallLeaveCardPrompt(
+                            onLeaveCard = onOpenLeaveCallMe,
+                            onDismiss = controller::dismissEndedCall,
+                        )
+                }
+            }
+
+            when (call.sessionState) {
+                CallSessionState.INCOMING_RINGING ->
+                    IncomingCallActions(
+                        onDecline = controller::declineIncomingCall,
+                        onAnswer = ::answerWithMicCheck,
+                    )
+                CallSessionState.ENDED ->
+                    OutlinedButton(
+                        onClick = controller::dismissEndedCall,
+                        modifier = Modifier.testTag("call-done-button"),
+                    ) {
+                        Text(stringResource(R.string.call_action_close))
+                    }
+                else -> ActiveCallControls(call = call, controller = controller)
+            }
+            Spacer(Modifier.height(12.dp))
+        }
+    }
+}
+
+@Composable
+private fun formatCallStatusLine(call: ActiveVoiceCallState, elapsedSec: Long): String =
+    when (call.sessionState) {
+        CallSessionState.OUTGOING_DIALING -> stringResource(R.string.call_status_dialing)
+        CallSessionState.INCOMING_RINGING -> stringResource(R.string.call_status_ringing)
+        CallSessionState.CONNECTING -> stringResource(R.string.call_status_connecting)
+        CallSessionState.RECONNECTING -> stringResource(R.string.call_status_reconnecting)
+        CallSessionState.INSTANT_CLIPS -> stringResource(R.string.call_clips_title)
+        CallSessionState.ENDED -> stringResource(R.string.call_status_ended)
+        CallSessionState.CONNECTED,
+        CallSessionState.IDLE ->
+            String.format(Locale.ROOT, "%02d:%02d", elapsedSec / 60L, elapsedSec % 60L)
+    }

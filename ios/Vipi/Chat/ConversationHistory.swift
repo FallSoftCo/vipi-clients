@@ -57,12 +57,20 @@ final class ConversationHistory {
                         guard let bytes = try vault.get(kind, id) else { throw MessageJournal.Failure.missingMessage }
                         if kind == "draft" {
                             let item = try JSONDecoder().decode(DraftChat.self, from: bytes)
-                            guard item.features?.reaction == nil else { continue }
+                            guard
+                                !MessageJournal.isSilentControlMessage(
+                                    features: item.features, collabObj: item.collabObj, callMe: item.callMe,
+                                    callSignal: item.callSignal)
+                            else { continue }
                             try Self.record(
                                 vault, kind: kind, id: item.id, peer: item.recipient, createdAt: item.createdAt)
                         } else {
                             let item = try JSONDecoder().decode(StoredChat.self, from: bytes), envelope = item.envelope
-                            guard item.features?.reaction == nil else { continue }
+                            guard
+                                !MessageJournal.isSilentControlMessage(
+                                    features: item.features, collabObj: item.collabObj, callMe: item.callMe,
+                                    callSignal: item.callSignal)
+                            else { continue }
                             try Self.record(
                                 vault, kind: kind, id: envelope.id,
                                 peer: kind == "incoming" ? envelope.sender : envelope.recipient,

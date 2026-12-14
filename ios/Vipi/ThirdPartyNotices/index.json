@@ -1405,5 +1405,12 @@
     "file": "license-b27367ff8463940d16d3a4b0fe1e100d26d44ad65753d96219f4f5fd7f8c18db.txt",
     "sha256": "b27367ff8463940d16d3a4b0fe1e100d26d44ad65753d96219f4f5fd7f8c18db",
     "origin": "https://huggingface.co/rhasspy/piper-voices"
+  },
+  {
+    "id": "stasel-webrtc-ios",
+    "title": "WebRTC — stasel/WebRTC 159.0.0 (BSD 3-Clause License)",
+    "file": "license-843529896bae499c92af3ecade86855128f930334ba97530695ccecef56e966d.txt",
+    "sha256": "843529896bae499c92af3ecade86855128f930334ba97530695ccecef56e966d",
+    "origin": "https://github.com/stasel/WebRTC/blob/159.0.0/LICENSE.md"
   }
 ]

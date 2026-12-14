@@ -15,6 +15,7 @@ struct RoutedMessage {
     var attachmentIDs: [String] = []
     var requiresChatFeatures = false
     var silent = false
+    var urgency: String? = nil
     func sendData() throws -> Data {
         let date = ISO8601DateFormatter()
         date.formatOptions = [.withInternetDateTime, .withFractionalSeconds]
@@ -27,6 +28,7 @@ struct RoutedMessage {
         if requiresChatFeatures { body["required_chat_features_version"] = 1 }
         if !attachmentIDs.isEmpty { body["attachment_ids"] = attachmentIDs }
         if silent { body["silent"] = true }
+        if let urgency, !urgency.isEmpty { body["urgency"] = urgency }
         return try JSONSerialization.data(withJSONObject: body)
     }
     struct Received: Decodable {
@@ -191,12 +193,13 @@ final class MessagingCore {
         id: UUID, peer: UUID, text: String, createdAt: Int64, now: Int64, attachments: [AttachmentManifest] = [],
         features: ChatFeatures? = nil, senderName: String? = nil, silent: Bool = false,
         collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
-        paymentRequest: PaymentRequestPayload? = nil
+        paymentRequest: PaymentRequestPayload? = nil, callSignal: CallSignalPayload? = nil,
+        urgency: String? = nil
     ) throws -> RoutedMessage {
         let envelope = try journal.queue(
             id: id, recipient: peer, text: text, createdAt: createdAt, now: now, attachments: attachments,
             features: features, senderDevice: device.id, senderName: senderName, silent: silent,
-            collabObj: collabObj, callMe: callMe, paymentRequest: paymentRequest
+            collabObj: collabObj, callMe: callMe, paymentRequest: paymentRequest, callSignal: callSignal
         ) { clear in
             guard let target = try vault.get("peer-device", peer.uuidString.lowercased()) else {
                 throw SignalKeys.Failure.invalidBundle
@@ -208,7 +211,7 @@ final class MessagingCore {
             try vault.put("outgoing-route", id.uuidString.lowercased(), target)
             if let cert = try keys.cachedSenderCertificateInTransaction(now: now) {
                 let hint: UnidentifiedSenderMessageContent.ContentHint =
-                    features?.reaction != nil ? .implicit : .default
+                    (features?.reaction != nil || callSignal != nil) ? .implicit : .default
                 let content = try UnidentifiedSenderMessageContent(
                     encrypted, from: cert, contentHint: hint, groupId: Data())
                 let sealed = try sealedSenderEncrypt(content, for: address, identityStore: store, context: context)
@@ -223,11 +226,13 @@ final class MessagingCore {
             return uuid
         }
         guard let saved = try journal.outgoing(id) else { throw MessageJournal.Failure.missingMessage }
+        let resolvedUrgency = urgency ?? saved.callSignal?.transportUrgency
         return RoutedMessage(
             envelope: envelope, senderDevice: device.id, recipientDevice: target,
             attachmentIDs: (saved.attachments ?? []).flatMap(\.blobIDs),
             requiresChatFeatures: saved.features?.reaction != nil,
-            silent: saved.silent == true || silent)
+            silent: saved.silent == true || silent,
+            urgency: resolvedUrgency)
     }
 
     func queueSealedReceipt(ids: [UUID], kind: String, peer: UUID, now: Int64) throws -> RoutedMessage? {
@@ -419,7 +424,7 @@ final class MessagingCore {
             let outcome = try journal.receiveInTransaction(
                 env, now: now, senderDevice: senderDevice, commitMetadata: commitMetadata,
                 decrypt: { _, _ in clear })
-            if outcome.inserted, outcome.chat.features?.reaction == nil {
+            if outcome.inserted, outcome.chat.features?.reaction == nil, outcome.chat.callSignal == nil {
                 try journal.queueSealedDeliveryReceiptInTransaction(id: item.id, peer: senderUUID)
             }
             return (ReceivedOutcome(sender: senderUUID, chat: outcome.chat, isReceipt: false), outcome.inserted)

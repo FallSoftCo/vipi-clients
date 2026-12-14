@@ -5,6 +5,7 @@ import android.icu.lang.UCharacter
 import android.icu.lang.UProperty
 import android.icu.text.BreakIterator
 import co.fallsoft.vipi.groups.uuid
+import co.fallsoft.vipi.media.CallSignalPayload
 import java.util.Base64
 import java.util.UUID
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
@@ -59,7 +60,11 @@ internal data class ChatFeatures(
     val collabObj: CollabWireObject? = null,
     val callMe: CallMePayload? = null,
     val paymentRequest: PaymentRequestPayload? = null,
+    val callSignal: CallSignalPayload? = null,
 ) {
+    val isNonTimelineEvent: Boolean
+        get() = reaction != null || callSignal != null
+
     fun write(o: JSONObject) {
         if (this == EMPTY) return
         if (reply != null || preview != null || reaction != null) {
@@ -77,6 +82,7 @@ internal data class ChatFeatures(
                 PeerPaymentProfileStore.paymentRequestToJson(it),
             )
         }
+        callSignal?.let { o.put(CallSignalPayload.FIELD_NAME, JSONObject(it.encodeJson())) }
     }
 
     /**
@@ -209,14 +215,36 @@ internal data class ChatFeatures(
                 else null
             }
                 .getOrNull()
+            val callSignal = runCatching {
+                if (
+                    o.has(CallSignalPayload.FIELD_NAME) && !o.isNull(CallSignalPayload.FIELD_NAME)
+                ) {
+                    val rawSignal = o.opt(CallSignalPayload.FIELD_NAME)
+                    val rawStr =
+                        when (rawSignal) {
+                            is JSONObject -> rawSignal.toString()
+                            is String -> rawSignal
+                            else -> null
+                        }
+                    rawStr?.let(CallSignalPayload::parseJson)
+                } else null
+            }
+                .getOrNull()
             val f = o.optJSONObject("chat_features")
             if (f == null || f.opt("version") != 1) {
-                return if (collabObj == null && callMe == null && paymentRequest == null) EMPTY
+                return if (
+                    collabObj == null &&
+                        callMe == null &&
+                        paymentRequest == null &&
+                        callSignal == null
+                )
+                    EMPTY
                 else
                     ChatFeatures(
                         collabObj = collabObj,
                         callMe = callMe,
                         paymentRequest = paymentRequest,
+                        callSignal = callSignal,
                     )
             }
             if (f.has("reaction")) {
@@ -273,6 +301,7 @@ internal data class ChatFeatures(
                 collabObj = collabObj,
                 callMe = callMe,
                 paymentRequest = paymentRequest,
+                callSignal = callSignal,
             )
         }
     }

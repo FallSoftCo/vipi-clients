@@ -295,6 +295,10 @@ internal fun FriendConversationTopBar(
                     .background(MaterialTheme.colorScheme.background)
                     .windowInsetsPadding(TopAppBarDefaults.windowInsets)
                     .padding(horizontal = 4.dp),
+            callButton =
+                if (!isMessageRequest && !blocked) {
+                    { DirectCallHeaderButton(chat, peer, onOpenCallMe, onError) }
+                } else null,
             back = {
                 IconButton(onBack, Modifier.size(48.dp)) {
                     Icon(Icons.AutoMirrored.Outlined.ArrowBack, stringResource(R.string.nav_back))

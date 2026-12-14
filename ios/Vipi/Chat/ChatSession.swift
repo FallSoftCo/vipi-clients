@@ -104,6 +104,7 @@ struct AuthenticatedChatProfile: Decodable {
     var groups: GroupsSession? {
         didSet { (api as? ServiceClient)?.acceptsGroupEnvelopes = groups != nil }
     }
+    var voiceCalls: VoiceCallController?
     var profile: ChatProfile?
     var nextUsernameChangeAt: Date?
     var needsProfile = false
@@ -303,6 +304,12 @@ struct AuthenticatedChatProfile: Decodable {
                 return String(localized: "Review this friend’s changed encryption keys before sending another message.")
             case "device_not_ready": return String(localized: "Connect once to finish setting up this device.")
             case "contact_blocked": return String(localized: "Unblock this person to send a new message.")
+            case "message_request_not_accepted":
+                return String(localized: "Accept this conversation first before calling or sending callback pings.")
+            case "call_already_active":
+                return String(localized: "End your current call before starting another.")
+            case "microphone_permission_denied":
+                return String(localized: "Allow microphone access in Settings to make voice calls.")
             case "message_expired":
                 return String(localized: "This message expired before delivery. You can send it again.")
             case "recipient_unavailable", "recipient_identity_changed", "message_id_conflict", "invalid_ciphertext",

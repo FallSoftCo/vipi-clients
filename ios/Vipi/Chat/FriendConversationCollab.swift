@@ -97,16 +97,95 @@ extension FriendConversationView {
         }
     }
 
+    @ViewBuilder var directHeaderCallButton: some View {
+        if canOpenMediaDrawer, !blocked, !chat.changedIdentities.contains(peer) {
+            Image(systemName: "phone.fill")
+                .font(.subheadline.weight(.semibold))
+                .foregroundStyle(VipiDesign.ink)
+                .frame(width: 40, height: 44)
+                .contentShape(Rectangle())
+                .onTapGesture { startDirectVoiceCall() }
+                .onLongPressGesture(minimumDuration: 0.45) {
+                    collab.showCallMeSheet = true
+                }
+                .accessibilityElement(children: .ignore)
+                .accessibilityLabel(String(localized: "Voice call \(chat.name(peer))"))
+                .accessibilityHint(String(localized: "Double-tap to call, or use actions to ask for a call back"))
+                .accessibilityAddTraits(.isButton)
+                .accessibilityAction { startDirectVoiceCall() }
+                .accessibilityAction(named: String(localized: "Ask for a call back")) {
+                    collab.showCallMeSheet = true
+                }
+                .accessibilityIdentifier("conversation-voice-call")
+        }
+    }
+
+    func startDirectVoiceCall() {
+        guard let voiceCalls = chat.voiceCalls else {
+            showQoLToast(String(localized: "Connect once to start a voice call."))
+            return
+        }
+        speech.stop()
+        autoplay.stop(speech: speech)
+        Task { @MainActor in
+            do {
+                try await voiceCalls.startOutgoingCall(peer: peer)
+            } catch {
+                showQoLToast(ChatSession.explanation(error))
+            }
+        }
+    }
+
     @ViewBuilder var directCallMeStickyBanner: some View {
         if !blocked, !isMessageRequest, let activePing = chat.activeCallMePing(for: peer) {
             CallMeStickyBanner(
                 record: activePing,
                 peerName: chat.name(peer),
-                onCallBack: { resolveActiveCallMe(activePing) },
+                onCallBack: { startDirectVoiceCall() },
                 onSnooze30m: { snoozeActiveCallMe(activePing) },
                 onCantToday: { ackActiveCallMe(activePing) },
                 onCancel: { cancelActiveCallMe(activePing) }
             )
+            .vipiBannerTransition()
+        } else if !blocked, !isMessageRequest, chat.voiceCalls?.missedCallFollowUpPeer == peer {
+            HStack(spacing: 10) {
+                Image(systemName: "phone.arrow.up.right")
+                    .font(.footnote.weight(.semibold))
+                    .foregroundStyle(VipiDesign.highlight)
+                Text("No answer — leave a “Call Me” card?")
+                    .font(.footnote.weight(.medium))
+                    .foregroundStyle(VipiDesign.ink)
+                Spacer(minLength: 4)
+                Button("Leave card") {
+                    chat.voiceCalls?.dismissMissedCallFollowUp()
+                    collab.showCallMeSheet = true
+                }
+                .font(.caption.weight(.semibold))
+                .buttonStyle(.borderedProminent)
+                .tint(VipiDesign.highlight)
+                .foregroundStyle(VipiDesign.onHighlight)
+                .accessibilityIdentifier("missed-call-leave-callme")
+                Button {
+                    chat.voiceCalls?.dismissMissedCallFollowUp()
+                } label: {
+                    Image(systemName: "xmark")
+                        .font(.caption.weight(.semibold))
+                        .foregroundStyle(VipiDesign.secondary)
+                        .frame(width: 28, height: 28)
+                }
+                .buttonStyle(.plain)
+                .accessibilityLabel("Dismiss")
+            }
+            .padding(.horizontal, 14)
+            .padding(.vertical, 10)
+            .frame(maxWidth: VipiDesign.conversationWidth)
+            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
+            .overlay(
+                RoundedRectangle(cornerRadius: 14, style: .continuous)
+                    .strokeBorder(VipiDesign.highlight.opacity(0.28), lineWidth: 1)
+            )
+            .padding(.horizontal, 14)
+            .padding(.vertical, 6)
             .vipiBannerTransition()
         }
     }

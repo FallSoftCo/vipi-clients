@@ -118,21 +118,26 @@ extension ChatSession {
                                     try vault?.remove("notification-sync", id)
                                     return true
                                 } ?? false
-                            if !outcome.isReceipt, let received = outcome.chat,
-                                !MessageJournal.isSilentControlMessage(
-                                    features: received.features, collabObj: received.collabObj, callMe: received.callMe)
-                                    && (inserted || notificationArrival)
-                            {
-                                activity?.event(.typing(outcome.sender, false))
-                                if let vault, !acceptedPeers.contains(outcome.sender),
-                                    !blockedPeers.contains(outcome.sender),
-                                    (try? MessageRequests.isMessageRequest(vault, peer: outcome.sender)) == true
-                                {
-                                    pendingRequestPeers.insert(outcome.sender)
+                            if !outcome.isReceipt, let received = outcome.chat {
+                                if inserted, let signal = received.callSignal {
+                                    voiceCalls?.handleIncomingSignal(signal, from: outcome.sender, nowMs: now)
                                 }
-                                messageCommitted(
-                                    .init(id: item.id.uuidString, text: received.text, peer: outcome.sender))
-                                offerPreview(id: item.id, peer: outcome.sender, text: received.text)
+                                if !MessageJournal.isSilentControlMessage(
+                                    features: received.features, collabObj: received.collabObj,
+                                    callMe: received.callMe, callSignal: received.callSignal)
+                                    && (inserted || notificationArrival)
+                                {
+                                    activity?.event(.typing(outcome.sender, false))
+                                    if let vault, !acceptedPeers.contains(outcome.sender),
+                                        !blockedPeers.contains(outcome.sender),
+                                        (try? MessageRequests.isMessageRequest(vault, peer: outcome.sender)) == true
+                                    {
+                                        pendingRequestPeers.insert(outcome.sender)
+                                    }
+                                    messageCommitted(
+                                        .init(id: item.id.uuidString, text: received.text, peer: outcome.sender))
+                                    offerPreview(id: item.id, peer: outcome.sender, text: received.text)
+                                }
                             }
                         } catch DurableSignalStore.Failure.retiredDevice { continue } catch DurableSignalStore.Failure
                             .identityChanged
@@ -222,7 +227,8 @@ extension ChatSession {
                             id: draft.id, peer: draft.recipient, text: draft.text, createdAt: draft.createdAt, now: now,
                             attachments: draft.attachments ?? [], features: draft.features,
                             senderName: profile?.display_name, silent: draft.silent == true,
-                            collabObj: draft.collabObj, callMe: draft.callMe, paymentRequest: draft.paymentRequest)
+                            collabObj: draft.collabObj, callMe: draft.callMe, paymentRequest: draft.paymentRequest,
+                            callSignal: draft.callSignal)
                     } catch is CancellationError { throw CancellationError() } catch {
                         passHadNotice = true
                         notice = Self.explanation(error)
@@ -241,7 +247,8 @@ extension ChatSession {
                             id: envelope.id, peer: envelope.recipient, text: saved.text, createdAt: envelope.createdAt,
                             now: now, attachments: saved.attachments ?? [], features: saved.features,
                             senderName: profile?.display_name, silent: saved.silent == true,
-                            collabObj: saved.collabObj, callMe: saved.callMe, paymentRequest: saved.paymentRequest)
+                            collabObj: saved.collabObj, callMe: saved.callMe, paymentRequest: saved.paymentRequest,
+                            callSignal: saved.callSignal)
                         let status: Status = try await request(
                             "POST", "/v1/messages", body: routed.sendData(), device: core.device)
                         if status.state == "identity_changed" { try recordIdentityChange(envelope.recipient) }

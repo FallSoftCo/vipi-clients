@@ -323,6 +323,8 @@ struct FriendConversationView: View {
                                 ? ContactAvatar(peer: peer, name: chat.name(peer), size: 28, jpeg: chat.avatar(peer))
                                 : nil,
                             onIdentityTap: isMessageRequest ? nil : { showLanguageBridge = true })
+                    } callAction: {
+                        directHeaderCallButton
                     } options: {
                         conversationOptions
                     }

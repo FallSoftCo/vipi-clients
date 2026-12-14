@@ -36,6 +36,9 @@ packages:
   WorkOS:
     url: https://github.com/workos/workos-ios
     exactVersion: 0.8.0
+  WebRTC:
+    url: https://github.com/stasel/WebRTC.git
+    exactVersion: 159.0.0
   LibSignalClient:
     path: ../vendor/libsignal/source/swift
 targets:
@@ -81,6 +84,8 @@ targets:
         product: espeak-ng-data
       - package: VipiCore
       - package: WorkOS
+      - package: WebRTC
+        product: WebRTC
       - package: LibSignalClient
     preBuildScripts:
       - name: Verify production configuration
@@ -139,7 +144,7 @@ targets:
         NSContactsUsageDescription: Choose a phone contact to invite. Names, numbers and email addresses stay on this device.
         WorkOSClientID: $(WORKOS_CLIENT_ID)
         VipiPushEnvironment: $(VIPI_PUSH_ENVIRONMENT)
-        UIBackgroundModes: [remote-notification, fetch]
+        UIBackgroundModes: [audio, voip, remote-notification, fetch]
         BGTaskSchedulerPermittedIdentifiers: [co.fallsoft.vipi.session-refresh]
     settings:
       base:

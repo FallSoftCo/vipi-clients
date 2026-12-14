@@ -49,12 +49,12 @@ extension ChatSession {
     @discardableResult func send(
         _ text: String, peer: UUID, features: ChatFeatures? = nil, silent: Bool = false,
         collabObj: VipiCollabPayload? = nil, callMe: CallMePayload? = nil,
-        paymentRequest: PaymentRequestPayload? = nil,
+        paymentRequest: PaymentRequestPayload? = nil, callSignal: CallSignalPayload? = nil,
         beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
         try enqueue(
             text, peer: peer, attachments: [], features: features, silent: silent, collabObj: collabObj,
-            callMe: callMe, paymentRequest: paymentRequest, beforeCommit: beforeCommit)
+            callMe: callMe, paymentRequest: paymentRequest, callSignal: callSignal, beforeCommit: beforeCommit)
     }
     /// Commit authenticated manifests before the lifecycle outbox uploads or
     /// encrypts an envelope. A retry never prepares a new key or blob ID.
@@ -201,7 +201,7 @@ extension ChatSession {
         _ text: String, peer: UUID, attachments: [AttachmentManifest], consumeVoice: String? = nil,
         features: ChatFeatures? = nil, silent: Bool = false, collabObj: VipiCollabPayload? = nil,
         callMe: CallMePayload? = nil, paymentRequest: PaymentRequestPayload? = nil,
-        beforeCommit: ((UUID) -> Void)? = nil
+        callSignal: CallSignalPayload? = nil, beforeCommit: ((UUID) -> Void)? = nil
     ) throws -> UUID {
         try ensureOpen()
         guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
@@ -212,14 +212,14 @@ extension ChatSession {
         }
         let id = UUID()
         let silentControl = MessageJournal.isSilentControlMessage(
-            features: features, collabObj: collabObj, callMe: callMe)
+            features: features, collabObj: collabObj, callMe: callMe, callSignal: callSignal)
         try core.journal.saveDraft(
             id: id, recipient: peer, text: text, createdAt: now, now: now,
             consumeCompose: !silentControl && attachments.isEmpty && collabObj == nil && callMe == nil
-                && paymentRequest == nil,
+                && paymentRequest == nil && callSignal == nil,
             consumeVoice: consumeVoice,
             attachments: attachments, features: features, silent: silent,
-            collabObj: collabObj, callMe: callMe, paymentRequest: paymentRequest)
+            collabObj: collabObj, callMe: callMe, paymentRequest: paymentRequest, callSignal: callSignal)
         beforeCommit?(id)
         if !silentControl {
             acceptedPeers.insert(peer)

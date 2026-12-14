@@ -458,4 +458,5 @@ dependencies {
     androidTestImplementation("androidx.compose.ui:ui-test-junit4")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
     implementation("org.signal:libsignal-android:0.105.0")
+    implementation("io.getstream:stream-webrtc-android:1.3.10")
 }

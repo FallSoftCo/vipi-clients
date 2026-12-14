@@ -84,7 +84,7 @@ internal object MessageRequests {
             val draft =
                 vault.get("draft", id)?.let { runCatching { DraftChat.parse(it) }.getOrNull() }
                     ?: continue
-            if (draft.recipient == peer && draft.features.reaction == null) return true
+            if (draft.recipient == peer && !draft.features.isNonTimelineEvent) return true
         }
         return false
     }
