@@ -418,7 +418,10 @@ extension ChatSession {
         groups = nil
         try vault?.close()
         vault = nil
-        Task { await VoiceTranscriptCoordinator.shared.reset() }
+        Task {
+            await VoiceTranscriptCoordinator.shared.reset()
+            await ChatMediaDrawerThumbnailCache.shared.reset()
+        }
         core = nil
         history = nil
         profile = nil

@@ -221,6 +221,17 @@ internal class MessageJournal(private val vault: MessageVault) {
         if (features.reaction == null) {
             MessageRequests.markAcceptedInTransaction(vault, recipient)
             ConversationHistory.record(vault, "draft", id, recipient, createdAt)
+            ChatMediaDrawerStore.indexDirectMessageInTransaction(
+                vault = vault,
+                peer = recipient,
+                messageId = id,
+                timestampMs = createdAt,
+                outgoing = true,
+                senderId = vault.account,
+                text = text,
+                preview = features.preview,
+                attachments = attachments,
+            )
         }
         if (
             consumeCompose &&
@@ -336,8 +347,20 @@ internal class MessageJournal(private val vault: MessageVault) {
             )
             vault.put("pending", id.toString(), byteArrayOf(1))
             vault.remove("draft", id.toString())
-            if (features.reaction == null)
+            if (features.reaction == null) {
                 ConversationHistory.record(vault, "outgoing", id, recipient, createdAt)
+                ChatMediaDrawerStore.indexDirectMessageInTransaction(
+                    vault = vault,
+                    peer = recipient,
+                    messageId = id,
+                    timestampMs = createdAt,
+                    outgoing = true,
+                    senderId = vault.account,
+                    text = text,
+                    preview = features.preview,
+                    attachments = attachments,
+                )
+            }
             envelope
         }
     }
@@ -430,6 +453,17 @@ internal class MessageJournal(private val vault: MessageVault) {
                         envelope.sender,
                         envelope.createdAt,
                         unread = true,
+                    )
+                    ChatMediaDrawerStore.indexDirectMessageInTransaction(
+                        vault = vault,
+                        peer = envelope.sender,
+                        messageId = envelope.id,
+                        timestampMs = envelope.createdAt,
+                        outgoing = false,
+                        senderId = envelope.sender,
+                        text = text,
+                        preview = it.features.preview,
+                        attachments = it.attachments,
                     )
                     reactions.resolve(ref, envelope.id, envelope.sender)
                 } else {

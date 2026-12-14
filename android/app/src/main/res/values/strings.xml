@@ -825,4 +825,37 @@
     <string name="voice_captions_hold_original" formatted="false">Hold text for original</string>
     <string name="voice_captions_translation_missing" formatted="false">Offline translation pack isn’t downloaded yet.</string>
     <string name="voice_captions_switch_language" formatted="false">Switch caption language</string>
+
+    <!-- Per-Chat Smart Media & Link Drawer -->
+    <string name="drawer_title_direct" formatted="false">Shared media &amp; links</string>
+    <string name="drawer_title_group" formatted="false">Shared links &amp; media</string>
+    <string name="drawer_summary_subtitle_empty" formatted="false">Browse links, photos &amp; voice notes</string>
+    <string name="drawer_summary_group_empty" formatted="false">Browse shared links from this group</string>
+    <string name="drawer_search_placeholder" formatted="false">Search links, places, media…</string>
+    <string name="drawer_search_clear" formatted="false">Clear search</string>
+    <string name="drawer_close" formatted="false">Close drawer</string>
+    <string name="drawer_chip_all" formatted="false">All</string>
+    <string name="drawer_bucket_music" formatted="false">Music</string>
+    <string name="drawer_bucket_video" formatted="false">Videos</string>
+    <string name="drawer_bucket_social" formatted="false">Social</string>
+    <string name="drawer_bucket_places" formatted="false">Places</string>
+    <string name="drawer_bucket_articles" formatted="false">Links</string>
+    <string name="drawer_bucket_photos" formatted="false">Photos</string>
+    <string name="drawer_bucket_voice" formatted="false">Voice</string>
+    <string name="drawer_open_action" formatted="false">Open</string>
+    <string name="drawer_jump_to_chat" formatted="false">Jump to chat</string>
+    <string name="drawer_jump_short" formatted="false">In chat</string>
+    <string name="drawer_indexing_notice" formatted="false">Indexing older messages privately on device…</string>
+    <string name="drawer_empty_title" formatted="false">Nothing shared yet</string>
+    <string name="drawer_empty_detail_direct" formatted="false">Links, photos, and voice notes you share here organize themselves automatically — privately on your device.</string>
+    <string name="drawer_empty_detail_group" formatted="false">Links shared in this group organize themselves automatically — privately on your device.</string>
+    <string name="drawer_search_empty">No matches for “%1$s”</string>
+    <string name="drawer_load_more" formatted="false">Load more</string>
+    <string name="drawer_voice_note_fallback" formatted="false">Voice note</string>
+    <string name="drawer_photo_fallback" formatted="false">Photo</string>
+    <string name="drawer_video_fallback" formatted="false">Video</string>
+    <plurals name="drawer_item_count">
+        <item quantity="one">%1$d item</item>
+        <item quantity="other">%1$d items</item>
+    </plurals>
 </resources>

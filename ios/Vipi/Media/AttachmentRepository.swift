@@ -335,4 +335,83 @@ final class AttachmentRepository: Sendable {
             destination: verified.appendingPathComponent("\(manifest.id).\(part.role).verified.\(suffix)"),
             key: manifest.key, attachment: manifest.id, part: part)
     }
+
+    /// Decrypts a locally cached thumbnail (or locally cached original) without ever hitting the network.
+    /// Returns `nil` when no authenticated ciphertext is stored on disk yet.
+    func cachedThumbnailImage(_ manifest: AttachmentManifest, maxPixelSize: Int = 320) async -> CGImage? {
+        guard (try? manifest.validate()) != nil, manifest.kind == .photo || manifest.kind == .video else { return nil }
+        let candidates = [manifest.thumbnail, manifest.original].compactMap { $0 }
+        for part in candidates {
+            let source = ciphertext(part)
+            guard (try? matches(part, at: source)) == true else { continue }
+            guard
+                let data = try? await crypto.authenticatedBytes(
+                    source: source, key: manifest.key, attachment: manifest.id, part: part),
+                !Task.isCancelled,
+                let decoder = CGImageSourceCreateWithData(
+                    data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
+                let image = CGImageSourceCreateThumbnailAtIndex(
+                    decoder, 0,
+                    [
+                        kCGImageSourceCreateThumbnailFromImageAlways: true,
+                        kCGImageSourceCreateThumbnailWithTransform: true,
+                        kCGImageSourceShouldCacheImmediately: true,
+                        kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+                    ] as CFDictionary)
+            else { continue }
+            return image
+        }
+        return nil
+    }
+}
+
+/// Bounded in-memory LRU of locally decrypted drawer thumbnails; cleared on delete, sign-out, or account erasure.
+actor ChatMediaDrawerThumbnailCache {
+    static let shared = ChatMediaDrawerThumbnailCache()
+    private static let maxEntries = 96
+
+    private var images: [String: CGImage] = [:]
+    private var order: [String] = []
+
+    func image(account: UUID, attachmentID: String) -> CGImage? {
+        let key = "\(account.uuidString.lowercased())/\(attachmentID)"
+        guard let value = images[key] else { return nil }
+        if let idx = order.firstIndex(of: key) {
+            order.remove(at: idx)
+            order.append(key)
+        }
+        return value
+    }
+
+    func store(_ image: CGImage, account: UUID, attachmentID: String) {
+        let key = "\(account.uuidString.lowercased())/\(attachmentID)"
+        images[key] = image
+        if let idx = order.firstIndex(of: key) {
+            order.remove(at: idx)
+        }
+        order.append(key)
+        if order.count > Self.maxEntries {
+            let overflow = order.count - Self.maxEntries
+            for evicted in order.prefix(overflow) {
+                images.removeValue(forKey: evicted)
+            }
+            order.removeFirst(overflow)
+        }
+    }
+
+    func purge(attachmentIDs: Set<String>) {
+        guard !attachmentIDs.isEmpty else { return }
+        let suffixMatches = images.keys.filter { key in
+            attachmentIDs.contains { key.hasSuffix("/" + $0) }
+        }
+        for key in suffixMatches {
+            images.removeValue(forKey: key)
+            order.removeAll { $0 == key }
+        }
+    }
+
+    func reset() {
+        images.removeAll()
+        order.removeAll()
+    }
 }

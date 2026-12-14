@@ -55,6 +55,8 @@ internal fun LanguageBridgeSheet(
     chatSharingEnabled: Boolean,
     onToggleChatSharing: (Boolean) -> Unit,
     onMatchPeerLanguage: ((String) -> Unit)?,
+    mediaCounts: DrawerCountsState? = null,
+    onOpenMediaDrawer: (() -> Unit)? = null,
     onDismiss: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -231,6 +233,18 @@ internal fun LanguageBridgeSheet(
                         )
                     )
                 }
+            }
+            if (onOpenMediaDrawer != null) {
+                DrawerSummaryCardRow(
+                    title = stringResource(R.string.drawer_title_direct),
+                    counts = mediaCounts,
+                    isGroup = false,
+                    onClick = {
+                        onDismiss()
+                        onOpenMediaDrawer()
+                    },
+                    modifier = Modifier.testTag("language-bridge-media-drawer"),
+                )
             }
             HorizontalDivider(color = palette.separator.copy(alpha = 0.55f))
             val effectiveSharing = globalSharingEnabled && chatSharingEnabled

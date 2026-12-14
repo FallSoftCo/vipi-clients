@@ -302,6 +302,7 @@ enum MessageRequests {
         try vault.remove("sealed-sender-name", peerKey)
         try vault.remove("conversation-language", directStorageKey)
         try PeerLearningStore.wipeDirectInTransaction(vault, peer: peer)
+        try ChatMediaDrawerStore.purgeDirectInTransaction(vault, peer: peer)
         let streakKey = "direct/" + peerKey
         try vault.remove("streak-cursor", streakKey)
         try vault.remove("streak-reset", streakKey)
@@ -461,6 +462,7 @@ extension ChatSession {
                     attachmentIDs: deletedAttachmentIDs, vault: vaultRef)
                 await VoiceTranscriptCoordinator.shared.cancelAndPurge(
                     attachmentIDs: deletedAttachmentIDs, vault: vaultRef)
+                await ChatMediaDrawerThumbnailCache.shared.purge(attachmentIDs: deletedAttachmentIDs)
             }
         }
         let removedKeys = Set(deleted.removedMessageIDs.flatMap { [$0.uuidString, $0.uuidString.lowercased()] })

@@ -387,10 +387,11 @@ internal object MessageRequests {
             vault.remove(VoiceDrafts.RECORD, key)
         }
 
-        // 6b. Purge per-attachment on-device photo vision and voice transcript cache records.
+        // 6b. Purge per-attachment on-device photo vision, voice transcript, and media drawer rows.
         val attachmentIds = attachments.map { it.id.toString() }
         PhotoVisionCache.purgeAttachmentsInTransaction(vault, attachmentIds)
         VoiceTranscriptCache.purgeAttachmentsInTransaction(vault, attachmentIds)
+        ChatMediaDrawerStore.purgeConversationInTransaction(vault, ConversationRef.Direct(peer))
 
         // 7. Remove per-peer thread, draft, trust, language, notification, streak, and reaction
         // metadata. Intentionally preserve Signal ratchet/identity state (session, identity,

@@ -212,6 +212,7 @@ internal fun FriendConversationTopBar(
     onOpenBlockConfirm: () -> Unit,
     onOpenDeleteChat: () -> Unit = {},
     onOpenLanguageBridge: (() -> Unit)? = null,
+    onOpenMediaDrawer: (() -> Unit)? = null,
     onBack: () -> Unit,
 ) {
     val context = LocalContext.current
@@ -306,6 +307,13 @@ internal fun FriendConversationTopBar(
                     )
             }
             DropdownMenu(options, onDismissRequest = onDismissOptions) {
+                if (!isMessageRequest && onOpenMediaDrawer != null) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(R.string.drawer_title_direct)) },
+                        modifier = Modifier.testTag("conversation-media-drawer"),
+                        onClick = onOpenMediaDrawer,
+                    )
+                }
                 DropdownMenuItem(
                     text = { Text(stringResource(R.string.full_translation_copy_original)) },
                     enabled = messages.isNotEmpty(),

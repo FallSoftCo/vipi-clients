@@ -136,6 +136,9 @@ final class MessageJournal {
             if features?.reaction == nil {
                 try MessageRequests.markAcceptedInTransaction(vault, peer: recipient)
                 try ConversationHistory.record(vault, kind: "draft", id: id, peer: recipient, createdAt: createdAt)
+                try ChatMediaDrawerStore.indexDirectMessageInTransaction(
+                    vault, peer: recipient, messageID: id, text: text, createdAt: createdAt, outgoing: true,
+                    attachments: attachments, features: features)
             }
             if features?.reaction == nil, consumeCompose, try vault.get("compose", key(recipient)) == Data(text.utf8) {
                 try vault.remove("compose", key(recipient))
@@ -253,6 +256,9 @@ final class MessageJournal {
             try vault.remove("draft", key(id))
             if features?.reaction == nil {
                 try ConversationHistory.record(vault, kind: "outgoing", id: id, peer: recipient, createdAt: createdAt)
+                try ChatMediaDrawerStore.indexDirectMessageInTransaction(
+                    vault, peer: recipient, messageID: id, text: text, createdAt: createdAt, outgoing: true,
+                    attachments: attachments, features: features)
             }
             return envelope
         }
@@ -324,6 +330,10 @@ final class MessageJournal {
             try ConversationHistory.record(
                 vault, kind: "incoming", id: envelope.id, peer: envelope.sender, createdAt: envelope.createdAt,
                 unread: true)
+            try ChatMediaDrawerStore.indexDirectMessageInTransaction(
+                vault, peer: envelope.sender, messageID: envelope.id, text: payload.text,
+                createdAt: envelope.createdAt, outgoing: false,
+                attachments: payload.attachments ?? [], features: features)
         }
         try vault.put("receipt", key(envelope.id), Data([1]))
         try commitMetadata()

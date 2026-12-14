@@ -77,6 +77,7 @@ internal fun GroupsNavigator(
             )
         }
     var selected by remember(session.account, entryGroup) { mutableStateOf(entryGroup) }
+    var pendingJumpMessageId by remember(session.account, selected) { mutableStateOf<UUID?>(null) }
     LaunchedEffect(route, selected) {
         if (route == "conversation") selected?.let(onVisitConversation)
     }
@@ -157,20 +158,30 @@ internal fun GroupsNavigator(
                                 notificationPrompts = notificationPrompts,
                                 notificationPreviews = notificationPreviews,
                                 onNotificationPermission = onNotificationPermission,
+                                pendingJumpMessageId = pendingJumpMessageId,
+                                onConsumeJumpMessage = { pendingJumpMessageId = null },
                             )
                         }
                     }
                 "info" ->
-                    target.groupId?.let {
+                    target.groupId?.let { groupID ->
+                        val ref = ConversationRef.Group(groupID)
                         GroupInfoScreen(
                             chat,
                             session,
-                            it,
+                            groupID,
                             people,
                             reviewIdentity,
                             onInvite = { route = "invite" },
                             onLeft = { if (entryGroup != null) onBack() else route = "home" },
                             onBack = { route = "conversation" },
+                            source = source,
+                            target = targetFor(ref),
+                            translation = translationFor(ref),
+                            onJumpToMessage = { msgId ->
+                                pendingJumpMessageId = msgId
+                                route = "conversation"
+                            },
                         )
                     }
                 "invite" ->

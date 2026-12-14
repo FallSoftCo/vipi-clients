@@ -11,8 +11,11 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.*
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
+import co.fallsoft.vipi.chat.DrawerSummaryCardRow
+import co.fallsoft.vipi.chat.GroupChatMediaDrawer
 import co.fallsoft.vipi.chat.MessageChoice
 import co.fallsoft.vipi.chat.MessageReportChooser
 import co.fallsoft.vipi.chat.groupMemberLanguageContexts
@@ -21,6 +24,8 @@ import co.fallsoft.vipi.chat.isGlobalLanguageSharingEnabled
 import co.fallsoft.vipi.chat.ownEffectiveLearningContext
 import co.fallsoft.vipi.chat.setChatLanguageSharingEnabled
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.immersion.ConversationTranslation
+import co.fallsoft.vipi.immersion.ImmersionBrowserHost
 import java.util.UUID
 import kotlinx.coroutines.launch
 
@@ -43,6 +48,10 @@ internal fun GroupInfoScreen(
     onInvite: () -> Unit,
     onLeft: () -> Unit,
     onBack: () -> Unit,
+    source: String = "en",
+    target: String = "",
+    translation: ConversationTranslation? = null,
+    onJumpToMessage: ((UUID) -> Unit)? = null,
 ) {
     val group = session.group(groupID)
     val revision = session.revision
@@ -81,426 +90,472 @@ internal fun GroupInfoScreen(
     var blockTarget by remember(groupID) { mutableStateOf<GroupMemberBlockTarget?>(null) }
     var blockBusy by remember(groupID) { mutableStateOf(false) }
     var safetyNotice by remember(groupID) { mutableStateOf<String?>(null) }
+    var showMediaDrawer by remember(groupID) { mutableStateOf(false) }
+    val mediaCounts =
+        remember(revision, groupID, showMediaDrawer) {
+            runCatching { ChatMediaDrawerStore.readCounts(session.store.vault, groupRef) }
+                .getOrNull()
+        }
     val scope = rememberCoroutineScope()
-    GroupFrame(stringResource(R.string.group_field_info), onBack) { padding ->
-        LazyColumn(
-            Modifier.fillMaxSize().padding(padding),
-            contentPadding = PaddingValues(18.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
-        ) {
-            if (group == null)
-                item {
-                    Text(
-                        "You’re no longer a member of this group.",
-                        style = MaterialTheme.typography.bodyLarge,
-                    )
-                }
-            if (group != null) {
-                if (session.hasRejectedApproval(groupID))
+    ImmersionBrowserHost(
+        sourceLanguage = source,
+        targetLanguage = target.ifBlank { chat.targetLanguage(groupRef) },
+        translation = translation,
+        speech = null,
+    ) {
+        GroupFrame(stringResource(R.string.group_field_info), onBack) { padding ->
+            LazyColumn(
+                Modifier.fillMaxSize().padding(padding),
+                contentPadding = PaddingValues(18.dp),
+                verticalArrangement = Arrangement.spacedBy(18.dp),
+            ) {
+                if (group == null)
+                    item {
+                        Text(
+                            "You’re no longer a member of this group.",
+                            style = MaterialTheme.typography.bodyLarge,
+                        )
+                    }
+                if (group != null) {
+                    item(key = "group-shared-drawer") {
+                        DrawerSummaryCardRow(
+                            title = stringResource(R.string.drawer_title_group),
+                            counts = mediaCounts,
+                            isGroup = true,
+                            onClick = { showMediaDrawer = true },
+                            modifier = Modifier.testTag("group-info-media-drawer"),
+                        )
+                    }
+                    if (session.hasRejectedApproval(groupID))
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    "An invalid group approval was blocked",
+                                    style = MaterialTheme.typography.titleLarge,
+                                )
+                                Text(
+                                    "That approval couldn’t change who’s in this group. Your existing messages are still saved. Review the people and their encryption details before continuing.",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                TextButton(onClick = { session.dismissRejectedApproval(groupID) }) {
+                                    Text("Dismiss this notice")
+                                }
+                            }
+                        }
+                    if (session.pendingChanges(groupID) > 0)
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                                Text(
+                                    "Saved group change",
+                                    style = MaterialTheme.typography.titleLarge,
+                                )
+                                session.pendingDescriptions(groupID, people).forEach {
+                                    Text(it, style = MaterialTheme.typography.titleMedium)
+                                }
+                                Text(
+                                    "This change is waiting to be confirmed. Continue it before making another change or sending messages.",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                Button(
+                                    onClick = { scope.launch { session.resumePending(groupID) } },
+                                    enabled = !session.busy && !session.recoveryCancelled(groupID),
+                                ) {
+                                    Text("Resume saved group change")
+                                }
+                                GroupRecoveryCard(session, groupID)
+                            }
+                        }
+                    if (!session.isActive(groupID))
+                        item {
+                            Text(
+                                "You’re no longer in this group. These people and roles describe the last saved roster. Your messages remain available here.",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
+                    if (session.hasMembershipConflict(groupID))
+                        item {
+                            Text(
+                                "Conflicting encrypted group approvals were received. New messages are held. Ask an admin to resolve the group history or create a new group with confirmed identities.",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                        }
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            if (session.isActive(groupID) && group.manages(session.account)) {
+                                OutlinedTextField(
+                                    name,
+                                    { name = it },
+                                    label = { Text(stringResource(R.string.group_field_name)) },
+                                    modifier = Modifier.fillMaxWidth(),
+                                )
+                                Button(
+                                    onClick = { scope.launch { session.rename(group, name) } },
+                                    enabled =
+                                        !session.busy &&
+                                            name != group.title &&
+                                            runCatching { GroupSelection.name(name) }.isSuccess,
+                                ) {
+                                    Text("Save name")
+                                }
+                            } else
+                                Text(group.title, style = MaterialTheme.typography.headlineMedium)
+                            if (GroupsUpgrade.muteDeliveryQualified) {
+                                Row {
+                                    Text(
+                                        "Mute this group",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                        modifier = Modifier.weight(1f),
+                                    )
+                                    Switch(
+                                        session.preferences(groupID).muted,
+                                        { session.mute(groupID, it) },
+                                    )
+                                }
+                                Text(
+                                    "Muted groups keep unread counts. Your device won’t alert you about new messages from this group.",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                            }
                             Text(
-                                "An invalid group approval was blocked",
+                                "Your language practice settings apply to you alone. Other people can practise different languages in the same conversation.",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            GroupLanguageSharingRow(
+                                globalSharingEnabled = globalSharing,
+                                groupSharingEnabled = groupSharing,
+                                onToggle = { enabled ->
+                                    chat.setChatLanguageSharingEnabled(groupRef, enabled)
+                                },
+                            )
+                            GroupLanguagesSummaryStrip(groupLanguageStats)
+                            if (reportableMessages.isNotEmpty()) {
+                                TextButton(
+                                    onClick = { choosingReport = true },
+                                    modifier = Modifier.testTag("group-report-message-picker"),
+                                ) {
+                                    Text(stringResource(R.string.report_message))
+                                }
+                            }
+                            safetyNotice?.let { notice ->
+                                Text(
+                                    notice,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Text(
+                                "People · ${group.members.size} of 16",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                        }
+                    }
+                    items(
+                        session.heldControls(groupID),
+                        key = { "held-control:${it.routed.envelope.id}" },
+                    ) { item ->
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text(
+                                "Group approval waiting for encryption review",
                                 style = MaterialTheme.typography.titleLarge,
                             )
                             Text(
-                                "That approval couldn’t change who’s in this group. Your existing messages are still saved. Review the people and their encryption details before continuing.",
+                                "Confirm the inviter’s existing encryption details, then try opening the saved group approval.",
                                 style = MaterialTheme.typography.bodyLarge,
                             )
-                            TextButton(onClick = { session.dismissRejectedApproval(groupID) }) {
-                                Text("Dismiss this notice")
+                            TextButton(onClick = { reviewIdentity(item.routed.envelope.sender) }) {
+                                Text("Review inviter’s encryption details")
+                            }
+                            TextButton(onClick = { session.retryHeld(groupID) }) {
+                                Text("Try opening group approval")
                             }
                         }
                     }
-                if (session.pendingChanges(groupID) > 0)
-                    item {
-                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("Saved group change", style = MaterialTheme.typography.titleLarge)
-                            session.pendingDescriptions(groupID, people).forEach {
-                                Text(it, style = MaterialTheme.typography.titleMedium)
-                            }
+                    items(session.pendingApprovals(groupID), key = { "approval:${it.id}" }) {
+                        control ->
+                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
                             Text(
-                                "This change is waiting to be confirmed. Continue it before making another change or sending messages.",
+                                "Confirm group membership",
+                                style = MaterialTheme.typography.titleLarge,
+                            )
+                            Text(
+                                "This approval came through an existing encrypted conversation. Review the inviter’s encryption details and everyone listed below before you confirm.",
                                 style = MaterialTheme.typography.bodyLarge,
                             )
-                            Button(
-                                onClick = { scope.launch { session.resumePending(groupID) } },
-                                enabled = !session.busy && !session.recoveryCancelled(groupID),
-                            ) {
-                                Text("Resume saved group change")
+                            TextButton(onClick = { reviewIdentity(control.sender) }) {
+                                Text("Review inviter’s encryption details")
                             }
-                            GroupRecoveryCard(session, groupID)
-                        }
-                    }
-                if (!session.isActive(groupID))
-                    item {
-                        Text(
-                            "You’re no longer in this group. These people and roles describe the last saved roster. Your messages remain available here.",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                if (session.hasMembershipConflict(groupID))
-                    item {
-                        Text(
-                            "Conflicting encrypted group approvals were received. New messages are held. Ask an admin to resolve the group history or create a new group with confirmed identities.",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                    }
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        if (session.isActive(groupID) && group.manages(session.account)) {
-                            OutlinedTextField(
-                                name,
-                                { name = it },
-                                label = { Text(stringResource(R.string.group_field_name)) },
-                                modifier = Modifier.fillMaxWidth(),
-                            )
-                            Button(
-                                onClick = { scope.launch { session.rename(group, name) } },
-                                enabled =
-                                    !session.busy &&
-                                        name != group.title &&
-                                        runCatching { GroupSelection.name(name) }.isSuccess,
-                            ) {
-                                Text("Save name")
-                            }
-                        } else Text(group.title, style = MaterialTheme.typography.headlineMedium)
-                        if (GroupsUpgrade.muteDeliveryQualified) {
-                            Row {
+                            control.transition.members.forEach { person ->
+                                val member = group.members.firstOrNull { it.id == person.id }
                                 Text(
-                                    "Mute this group",
+                                    (member?.let { "${it.name} · @${it.username}" }
+                                        ?: person.id.toString()) + " · ${person.role.wire}",
                                     style = MaterialTheme.typography.bodyLarge,
-                                    modifier = Modifier.weight(1f),
-                                )
-                                Switch(
-                                    session.preferences(groupID).muted,
-                                    { session.mute(groupID, it) },
                                 )
                             }
-                            Text(
-                                "Muted groups keep unread counts. Your device won’t alert you about new messages from this group.",
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
+                            if (session.canBootstrap(control))
+                                Button(onClick = { bootstrap = control }) {
+                                    Text("Confirm these people")
+                                }
+                            else
+                                Text(
+                                    "An earlier group approval is missing. If its original sender is still in this group, ask them to resend it. If they’ve left or changed devices, start a new group after confirming everyone’s encryption details. These messages stay saved here.",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
                         }
-                        Text(
-                            "Your language practice settings apply to you alone. Other people can practise different languages in the same conversation.",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        GroupLanguageSharingRow(
-                            globalSharingEnabled = globalSharing,
-                            groupSharingEnabled = groupSharing,
-                            onToggle = { enabled ->
-                                chat.setChatLanguageSharingEnabled(groupRef, enabled)
-                            },
-                        )
-                        GroupLanguagesSummaryStrip(groupLanguageStats)
-                        if (reportableMessages.isNotEmpty()) {
-                            TextButton(
-                                onClick = { choosingReport = true },
-                                modifier = Modifier.testTag("group-report-message-picker"),
+                    }
+                    items(group.members, key = { it.id }) { member ->
+                        OutlinedCard(Modifier.fillMaxWidth()) {
+                            Column(
+                                Modifier.padding(18.dp),
+                                verticalArrangement = Arrangement.spacedBy(10.dp),
                             ) {
-                                Text(stringResource(R.string.report_message))
-                            }
-                        }
-                        safetyNotice?.let { notice ->
-                            Text(
-                                notice,
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                        Text(
-                            "People · ${group.members.size} of 16",
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                    }
-                }
-                items(
-                    session.heldControls(groupID),
-                    key = { "held-control:${it.routed.envelope.id}" },
-                ) { item ->
-                    Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text(
-                            "Group approval waiting for encryption review",
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        Text(
-                            "Confirm the inviter’s existing encryption details, then try opening the saved group approval.",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        TextButton(onClick = { reviewIdentity(item.routed.envelope.sender) }) {
-                            Text("Review inviter’s encryption details")
-                        }
-                        TextButton(onClick = { session.retryHeld(groupID) }) {
-                            Text("Try opening group approval")
-                        }
-                    }
-                }
-                items(session.pendingApprovals(groupID), key = { "approval:${it.id}" }) { control ->
-                    Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                        Text(
-                            "Confirm group membership",
-                            style = MaterialTheme.typography.titleLarge,
-                        )
-                        Text(
-                            "This approval came through an existing encrypted conversation. Review the inviter’s encryption details and everyone listed below before you confirm.",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        TextButton(onClick = { reviewIdentity(control.sender) }) {
-                            Text("Review inviter’s encryption details")
-                        }
-                        control.transition.members.forEach { person ->
-                            val member = group.members.firstOrNull { it.id == person.id }
-                            Text(
-                                (member?.let { "${it.name} · @${it.username}" }
-                                    ?: person.id.toString()) + " · ${person.role.wire}",
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                        }
-                        if (session.canBootstrap(control))
-                            Button(onClick = { bootstrap = control }) {
-                                Text("Confirm these people")
-                            }
-                        else
-                            Text(
-                                "An earlier group approval is missing. If its original sender is still in this group, ask them to resend it. If they’ve left or changed devices, start a new group after confirming everyone’s encryption details. These messages stay saved here.",
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                    }
-                }
-                items(group.members, key = { it.id }) { member ->
-                    OutlinedCard(Modifier.fillMaxWidth()) {
-                        Column(
-                            Modifier.padding(18.dp),
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Text(
-                                member.name + if (member.id == session.account) " (you)" else "",
-                                style = MaterialTheme.typography.titleMedium,
-                            )
-                            Text(
-                                "@${member.username} · ${member.role.wire.replaceFirstChar(Char::uppercase)}",
-                                style = MaterialTheme.typography.bodyLarge,
-                            )
-                            val memberLearningContext =
-                                if (member.id == session.account) ownGroupContext
-                                else memberContexts[member.id]
-                            GroupMemberLanguageTag(
-                                payload = memberLearningContext,
-                                memberId = member.id.toString().lowercase(),
-                            )
-                            if (member.id != session.account) {
-                                TextButton(onClick = { reviewIdentity(member.id) }) {
-                                    Text(stringResource(R.string.group_encryption_details))
-                                }
-                                TextButton(
-                                    onClick = {
-                                        reportTarget =
-                                            GroupReportTarget(
-                                                peer = member.id,
-                                                peerName = member.name,
-                                                message = null,
-                                            )
-                                    },
-                                    modifier =
-                                        Modifier.testTag(
-                                            "group-member-report-${member.id.toString().lowercase()}"
-                                        ),
-                                ) {
-                                    Text(stringResource(R.string.group_member_report_action))
-                                }
-                                if (member.id !in chat.blockedPeers) {
+                                Text(
+                                    member.name +
+                                        if (member.id == session.account) " (you)" else "",
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    "@${member.username} · ${member.role.wire.replaceFirstChar(Char::uppercase)}",
+                                    style = MaterialTheme.typography.bodyLarge,
+                                )
+                                val memberLearningContext =
+                                    if (member.id == session.account) ownGroupContext
+                                    else memberContexts[member.id]
+                                GroupMemberLanguageTag(
+                                    payload = memberLearningContext,
+                                    memberId = member.id.toString().lowercase(),
+                                )
+                                if (member.id != session.account) {
+                                    TextButton(onClick = { reviewIdentity(member.id) }) {
+                                        Text(stringResource(R.string.group_encryption_details))
+                                    }
                                     TextButton(
                                         onClick = {
-                                            blockTarget =
-                                                GroupMemberBlockTarget(
-                                                    id = member.id,
-                                                    name = member.name,
+                                            reportTarget =
+                                                GroupReportTarget(
+                                                    peer = member.id,
+                                                    peerName = member.name,
+                                                    message = null,
                                                 )
                                         },
-                                        enabled = !blockBusy,
                                         modifier =
                                             Modifier.testTag(
-                                                "group-member-block-${member.id.toString().lowercase()}"
+                                                "group-member-report-${member.id.toString().lowercase()}"
                                             ),
                                     ) {
+                                        Text(stringResource(R.string.group_member_report_action))
+                                    }
+                                    if (member.id !in chat.blockedPeers) {
+                                        TextButton(
+                                            onClick = {
+                                                blockTarget =
+                                                    GroupMemberBlockTarget(
+                                                        id = member.id,
+                                                        name = member.name,
+                                                    )
+                                            },
+                                            enabled = !blockBusy,
+                                            modifier =
+                                                Modifier.testTag(
+                                                    "group-member-block-${member.id.toString().lowercase()}"
+                                                ),
+                                        ) {
+                                            Text(
+                                                stringResource(R.string.chat_block_action),
+                                                color = MaterialTheme.colorScheme.error,
+                                            )
+                                        }
+                                    }
+                                }
+                                if (
+                                    !session.approved(groupID, member.id) &&
+                                        session.isActive(groupID) &&
+                                        group.manages(session.account) &&
+                                        member.id != session.account
+                                ) {
+                                    Text(
+                                        "This person joined, and an existing admin still needs to approve their membership securely.",
+                                        style = MaterialTheme.typography.bodyLarge,
+                                    )
+                                    TextButton(
+                                        onClick = {
+                                            confirmation =
+                                                GroupConfirmation(
+                                                    "Approve ${member.name} for this group?",
+                                                    "Confirm their encryption details first. Your approval will let everyone send them future group messages.",
+                                                    "Approve membership",
+                                                    "/approve/${member.id}",
+                                                    "POST",
+                                                )
+                                        }
+                                    ) {
+                                        Text("Approve this person")
+                                    }
+                                }
+                                if (
+                                    session.isActive(groupID) &&
+                                        group.role(session.account) == GroupRole.OWNER &&
+                                        member.id != session.account
+                                ) {
+                                    TextButton(
+                                        onClick = {
+                                            confirmation =
+                                                GroupConfirmation(
+                                                    if (member.role == GroupRole.ADMIN)
+                                                        "Remove admin role?"
+                                                    else "Make ${member.name} an admin?",
+                                                    "Admins can invite people, rename the group and remove members.",
+                                                    "Confirm role change",
+                                                    "/members/${member.id}",
+                                                    "PATCH",
+                                                    mapOf(
+                                                        "role" to
+                                                            if (member.role == GroupRole.ADMIN)
+                                                                "member"
+                                                            else "admin"
+                                                    ),
+                                                )
+                                        }
+                                    ) {
                                         Text(
-                                            stringResource(R.string.chat_block_action),
+                                            if (member.role == GroupRole.ADMIN) "Remove admin role"
+                                            else "Make admin"
+                                        )
+                                    }
+                                    TextButton(
+                                        onClick = {
+                                            confirmation =
+                                                GroupConfirmation(
+                                                    "Make ${member.name} the owner?",
+                                                    "They’ll manage admin roles and ownership. You’ll become an admin.",
+                                                    "Transfer ownership",
+                                                    "/members/${member.id}",
+                                                    "PATCH",
+                                                    mapOf("role" to "owner"),
+                                                )
+                                        }
+                                    ) {
+                                        Text("Transfer ownership")
+                                    }
+                                }
+                                if (
+                                    session.isActive(groupID) &&
+                                        group.removes(session.account, member.id)
+                                )
+                                    TextButton(
+                                        onClick = {
+                                            confirmation =
+                                                GroupConfirmation(
+                                                    "Remove ${member.name}?",
+                                                    "They won’t receive future messages. Messages already delivered stay on their device.",
+                                                    "Remove person",
+                                                    "/members/${member.id}",
+                                                    "DELETE",
+                                                )
+                                        }
+                                    ) {
+                                        Text(
+                                            "Remove from group",
                                             color = MaterialTheme.colorScheme.error,
                                         )
                                     }
-                                }
                             }
-                            if (
-                                !session.approved(groupID, member.id) &&
-                                    session.isActive(groupID) &&
-                                    group.manages(session.account) &&
-                                    member.id != session.account
-                            ) {
-                                Text(
-                                    "This person joined, and an existing admin still needs to approve their membership securely.",
-                                    style = MaterialTheme.typography.bodyLarge,
-                                )
-                                TextButton(
-                                    onClick = {
-                                        confirmation =
-                                            GroupConfirmation(
-                                                "Approve ${member.name} for this group?",
-                                                "Confirm their encryption details first. Your approval will let everyone send them future group messages.",
-                                                "Approve membership",
-                                                "/approve/${member.id}",
-                                                "POST",
-                                            )
-                                    }
-                                ) {
-                                    Text("Approve this person")
+                        }
+                    }
+                    if (session.isActive(groupID) && group.manages(session.account))
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                                Button(onClick = onInvite, enabled = group.members.size < 16) {
+                                    Text(stringResource(R.string.group_field_invite))
                                 }
+                                GroupInviteLinkCard(session, group)
                             }
-                            if (
-                                session.isActive(groupID) &&
-                                    group.role(session.account) == GroupRole.OWNER &&
-                                    member.id != session.account
-                            ) {
-                                TextButton(
-                                    onClick = {
-                                        confirmation =
-                                            GroupConfirmation(
-                                                if (member.role == GroupRole.ADMIN)
-                                                    "Remove admin role?"
-                                                else "Make ${member.name} an admin?",
-                                                "Admins can invite people, rename the group and remove members.",
-                                                "Confirm role change",
-                                                "/members/${member.id}",
-                                                "PATCH",
-                                                mapOf(
-                                                    "role" to
-                                                        if (member.role == GroupRole.ADMIN) "member"
-                                                        else "admin"
-                                                ),
-                                            )
-                                    }
-                                ) {
-                                    Text(
-                                        if (member.role == GroupRole.ADMIN) "Remove admin role"
-                                        else "Make admin"
-                                    )
-                                }
-                                TextButton(
-                                    onClick = {
-                                        confirmation =
-                                            GroupConfirmation(
-                                                "Make ${member.name} the owner?",
-                                                "They’ll manage admin roles and ownership. You’ll become an admin.",
-                                                "Transfer ownership",
-                                                "/members/${member.id}",
-                                                "PATCH",
-                                                mapOf("role" to "owner"),
-                                            )
-                                    }
-                                ) {
-                                    Text("Transfer ownership")
-                                }
-                            }
-                            if (
-                                session.isActive(groupID) &&
-                                    group.removes(session.account, member.id)
+                        }
+                    if (group.invitations.isNotEmpty())
+                        item {
+                            Text("Pending invitations", style = MaterialTheme.typography.titleLarge)
+                        }
+                    items(group.invitations, key = { "pending:${it.id}" }) { invitation ->
+                        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                            Text(
+                                people.firstOrNull { it.id == invitation.user }?.displayName
+                                    ?: "Invited person",
+                                style = MaterialTheme.typography.titleMedium,
                             )
+                            Text(
+                                "Waiting for them to accept",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            if (session.isActive(groupID) && group.manages(session.account))
                                 TextButton(
                                     onClick = {
                                         confirmation =
                                             GroupConfirmation(
-                                                "Remove ${member.name}?",
-                                                "They won’t receive future messages. Messages already delivered stay on their device.",
-                                                "Remove person",
-                                                "/members/${member.id}",
+                                                "Cancel this invitation?",
+                                                "This person won’t be able to join using this invitation.",
+                                                "Cancel invitation",
+                                                "/invitations/${invitation.id}",
                                                 "DELETE",
                                             )
                                     }
                                 ) {
-                                    Text(
-                                        "Remove from group",
-                                        color = MaterialTheme.colorScheme.error,
-                                    )
+                                    Text("Cancel invitation")
                                 }
                         }
                     }
-                }
-                if (session.isActive(groupID) && group.manages(session.account))
                     item {
-                        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
-                            Button(onClick = onInvite, enabled = group.members.size < 16) {
-                                Text(stringResource(R.string.group_field_invite))
-                            }
-                            GroupInviteLinkCard(session, group)
-                        }
-                    }
-                if (group.invitations.isNotEmpty())
-                    item {
-                        Text("Pending invitations", style = MaterialTheme.typography.titleLarge)
-                    }
-                items(group.invitations, key = { "pending:${it.id}" }) { invitation ->
-                    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                        Text(
-                            people.firstOrNull { it.id == invitation.user }?.displayName
-                                ?: "Invited person",
-                            style = MaterialTheme.typography.titleMedium,
-                        )
-                        Text(
-                            "Waiting for them to accept",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        if (session.isActive(groupID) && group.manages(session.account))
-                            TextButton(
+                        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                            Text(
+                                "Message text is end-to-end encrypted between current devices. Vipi can see the group name, people, roles and invitations. New members don’t receive earlier messages.",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            Text(
+                                "Removing someone or leaving can’t erase copies already delivered. Blocking a person also leaves groups you share.",
+                                style = MaterialTheme.typography.bodyLarge,
+                            )
+                            OutlinedButton(
+                                enabled = session.isActive(groupID),
                                 onClick = {
                                     confirmation =
                                         GroupConfirmation(
-                                            "Cancel this invitation?",
-                                            "This person won’t be able to join using this invitation.",
-                                            "Cancel invitation",
-                                            "/invitations/${invitation.id}",
-                                            "DELETE",
+                                            "Leave ${group.title}?",
+                                            (if (
+                                                session.isActive(groupID) &&
+                                                    group.role(session.account) == GroupRole.OWNER
+                                            )
+                                                "Transfer ownership to another person before leaving. "
+                                            else "") +
+                                                "You’ll stop receiving new messages. Your saved messages remain on this device.",
+                                            "Leave group",
+                                            "/leave",
+                                            "POST",
                                         )
-                                }
+                                },
                             ) {
-                                Text("Cancel invitation")
+                                Text("Leave group", color = MaterialTheme.colorScheme.error)
                             }
-                    }
-                }
-                item {
-                    Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                        Text(
-                            "Message text is end-to-end encrypted between current devices. Vipi can see the group name, people, roles and invitations. New members don’t receive earlier messages.",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        Text(
-                            "Removing someone or leaving can’t erase copies already delivered. Blocking a person also leaves groups you share.",
-                            style = MaterialTheme.typography.bodyLarge,
-                        )
-                        OutlinedButton(
-                            enabled = session.isActive(groupID),
-                            onClick = {
-                                confirmation =
-                                    GroupConfirmation(
-                                        "Leave ${group.title}?",
-                                        (if (
-                                            session.isActive(groupID) &&
-                                                group.role(session.account) == GroupRole.OWNER
-                                        )
-                                            "Transfer ownership to another person before leaving. "
-                                        else "") +
-                                            "You’ll stop receiving new messages. Your saved messages remain on this device.",
-                                        "Leave group",
-                                        "/leave",
-                                        "POST",
-                                    )
-                            },
-                        ) {
-                            Text("Leave group", color = MaterialTheme.colorScheme.error)
                         }
                     }
                 }
+                item { GroupNotice(session) }
             }
-            item { GroupNotice(session) }
+        }
+        if (showMediaDrawer && group != null) {
+            GroupChatMediaDrawer(
+                vault = session.store.vault,
+                groupID = groupID,
+                blockedPeers = chat.blockedPeers,
+                translation = translation,
+                author = { id ->
+                    if (id == session.account) chat.appContext.getString(R.string.message_self)
+                    else memberDisplayName(id)
+                },
+                onJumpToMessage = { msgId ->
+                    showMediaDrawer = false
+                    onJumpToMessage?.invoke(msgId)
+                },
+                onDismiss = { showMediaDrawer = false },
+            )
         }
     }
     confirmation?.let { action ->

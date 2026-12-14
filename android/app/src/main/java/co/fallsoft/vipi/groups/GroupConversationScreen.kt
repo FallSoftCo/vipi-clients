@@ -53,9 +53,11 @@ import co.fallsoft.vipi.chat.MessageActionDraft
 import co.fallsoft.vipi.chat.MessageReactionOverlayHost
 import co.fallsoft.vipi.chat.ReactionCornerHintStore
 import co.fallsoft.vipi.chat.animateOrJumpToItem
+import co.fallsoft.vipi.chat.buildTimelineEntries
 import co.fallsoft.vipi.chat.formatGroupHeaderSubtitle
 import co.fallsoft.vipi.chat.groupMemberLanguageContexts
 import co.fallsoft.vipi.chat.streakCounts
+import co.fallsoft.vipi.chat.timelineItemIndexForId
 import co.fallsoft.vipi.immersion.ChatGesturesGuideDialog
 import co.fallsoft.vipi.immersion.ChatGesturesGuideStore
 import co.fallsoft.vipi.immersion.ConversationRef
@@ -97,6 +99,8 @@ internal fun GroupConversationScreen(
     notificationPrompts: NotificationPromptCoordinator? = null,
     notificationPreviews: Boolean = true,
     onNotificationPermission: () -> Unit = {},
+    pendingJumpMessageId: UUID? = null,
+    onConsumeJumpMessage: () -> Unit = {},
 ) {
     val revision = session.revision
     val group = session.group(groupID)
@@ -275,7 +279,7 @@ internal fun GroupConversationScreen(
         knownMessageIds = currentIds
     }
     LaunchedEffect(messages.lastOrNull()?.id) {
-        if (followingLatest && messages.isNotEmpty()) {
+        if (followingLatest && pendingJumpMessageId == null && messages.isNotEmpty()) {
             withFrameNanos {}
             if (followingLatest && !list.isScrollInProgress && messages.isNotEmpty())
                 list.animateOrJumpToItem(
@@ -283,6 +287,19 @@ internal fun GroupConversationScreen(
                     motionEnabled = motionEnabled,
                 )
         }
+    }
+    LaunchedEffect(pendingJumpMessageId, messages, heldMessages) {
+        val targetId = pendingJumpMessageId ?: return@LaunchedEffect
+        val entries = buildTimelineEntries(messages, { it.createdAt }, { it.id })
+        val leading = (if (messages.isEmpty()) 1 else 0) + heldMessages.size
+        val index = timelineItemIndexForId(entries, targetId, leadingItemCount = leading)
+        if (index >= 0) {
+            followingLatest = false
+            highlight = targetId
+            withFrameNanos {}
+            list.animateOrJumpToItem(index, motionEnabled = motionEnabled)
+        }
+        onConsumeJumpMessage()
     }
     ImmersionBrowserHost(
         sourceLanguage = source,

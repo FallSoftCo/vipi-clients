@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.backup
 
 import co.fallsoft.vipi.chat.ChatItem
+import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ConversationHistory
 import co.fallsoft.vipi.chat.ConversationStreaks
 import co.fallsoft.vipi.chat.StoredChat
@@ -140,12 +141,25 @@ internal class HistoryBackupStore(private val vault: MessageVault) {
                             unchanged++
                         } else {
                             vault.put("imported", id, row.toString().toByteArray(Charsets.UTF_8))
+                            val importedId = UUID.fromString(id)
+                            val importedPeer = UUID.fromString(row.getString("peer_id"))
+                            val importedTs = row.getLong("sent_at_ms")
+                            val importedOutgoing = row.getString("direction") == "outgoing"
                             ConversationHistory.record(
                                 vault,
                                 "imported",
-                                UUID.fromString(id),
-                                UUID.fromString(row.getString("peer_id")),
-                                row.getLong("sent_at_ms"),
+                                importedId,
+                                importedPeer,
+                                importedTs,
+                            )
+                            ChatMediaDrawerStore.indexDirectMessageInTransaction(
+                                vault = vault,
+                                peer = importedPeer,
+                                messageId = importedId,
+                                timestampMs = importedTs,
+                                outgoing = importedOutgoing,
+                                senderId = if (importedOutgoing) vault.account else importedPeer,
+                                text = row.getString("text"),
                             )
                             added++
                         }

@@ -22,7 +22,7 @@ internal data class ChatItem(
 )
 
 // Historical wire values inserted by either client when a voice recording had no caption.
-private val generatedVoiceTitles =
+internal val generatedVoiceTitles =
     setOf(
         "Voice message",
         "Mensaje de voz",
@@ -41,7 +41,7 @@ private val generatedVoiceTitles =
 internal val ChatItem.hasVoiceOnlyPlaceholder: Boolean
     get() = attachments.singleOrNull()?.kind == AttachmentKind.VOICE && text in generatedVoiceTitles
 
-private val generatedPhotoTitles =
+internal val generatedPhotoTitles =
     setOf(
         "Photo",
         "Foto",

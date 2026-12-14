@@ -49,6 +49,9 @@ struct GroupConversationView: View {
     @State var blockingMember: GroupMemberBlockTarget?
     @State private var blockBusy = false
     @State private var dismissAfterBlock = false
+    @State private var pendingDrawerJumpID: UUID?
+    @State private var activeDrawerJumpID: UUID?
+    @State private var drawerJumpTask: Task<Void, Never>?
     var group: GroupSnapshot? { groups.snapshot(groupID) }
     var messages: [GroupMessage] {
         groups.messages(groupID).filter { !chat.blockedPeers.contains($0.sender) }
@@ -168,6 +171,10 @@ struct GroupConversationView: View {
                     if dismissAfterBlock {
                         dismissAfterBlock = false
                         dismiss()
+                    } else if let target = pendingDrawerJumpID {
+                        pendingDrawerJumpID = nil
+                        followingLatest = false
+                        activeDrawerJumpID = target
                     }
                 }
             ) {
@@ -175,7 +182,13 @@ struct GroupConversationView: View {
                     NavigationStack {
                         GroupInfoView(
                             groups: groups, groupID: group.id, people: people, chat: chat,
-                            reviewIdentity: reviewIdentity
+                            reviewIdentity: reviewIdentity, immersion: immersion, speech: speech,
+                            knownLanguage: state.knownLanguage, targetLanguage: languageSelection.target,
+                            immersionMode: state.immersionMode,
+                            onJumpToMessage: { messageID in
+                                pendingDrawerJumpID = messageID
+                                showInfo = false
+                            }
                         ) {
                             dismissAfterBlock = true
                         }
@@ -298,6 +311,8 @@ struct GroupConversationView: View {
                 }
             }
             .onDisappear {
+                drawerJumpTask?.cancel()
+                drawerJumpTask = nil
                 conversationActive = false
                 foregroundResumeTask?.cancel()
                 foregroundResumeTask = nil
@@ -425,6 +440,25 @@ struct GroupConversationView: View {
             .onChange(of: scrollToLatestRevision) { _, _ in
                 withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
                     proxy.scrollTo("group-bottom", anchor: .bottom)
+                }
+            }
+            .onChange(of: activeDrawerJumpID) { _, target in
+                guard let target else { return }
+                activeDrawerJumpID = nil
+                guard messages.contains(where: { $0.id == target }) else { return }
+                drawerJumpTask?.cancel()
+                highlightedMessage = target
+                drawerJumpTask = Task { @MainActor in
+                    do { try await Task.sleep(for: .milliseconds(35)) } catch { return }
+                    guard !Task.isCancelled else { return }
+                    withVipiAnimation(VipiMotion.smooth, reduceMotion: reduceMotion) {
+                        proxy.scrollTo(target, anchor: .center)
+                    }
+                    try? await Task.sleep(for: .milliseconds(1200))
+                    if !Task.isCancelled && highlightedMessage == target {
+                        highlightedMessage = nil
+                    }
+                    drawerJumpTask = nil
                 }
             }
         }

@@ -523,6 +523,9 @@ internal fun GroupsSession.completeMutation(
         store.saveActiveIDsInTransaction(
             active
         ) // Never reactivate a departed group from an old saved result.
+        if (plan.suffix == "/leave") {
+            GroupsStore.purgeGroupDerivedIndexesInTransaction(store.vault, plan.group.id)
+        }
         fanout?.let(controls::reconciledInTransaction)
         store.vault.remove("group-mutation", scope)
         recovery.completedInTransaction(plan.group.id, plan.request)

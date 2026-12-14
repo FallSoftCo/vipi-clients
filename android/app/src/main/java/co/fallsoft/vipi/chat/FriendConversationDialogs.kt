@@ -56,6 +56,7 @@ internal class FriendConversationDialogState {
     var showSecurityNumber by mutableStateOf(false)
     var showVoiceHelp by mutableStateOf(false)
     var showGesturesGuide by mutableStateOf(false)
+    var showMediaDrawer by mutableStateOf(false)
 
     val overlayOpen: Boolean
         get() =
@@ -63,6 +64,7 @@ internal class FriendConversationDialogState {
                 chooseCopy ||
                 chooseReport ||
                 showSecurityNumber ||
+                showMediaDrawer ||
                 confirmBlock ||
                 reportedMessage != null
 

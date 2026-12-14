@@ -1,9 +1,12 @@
 package co.fallsoft.vipi.groups
 
+import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ConversationReactions
 import co.fallsoft.vipi.chat.ConversationStreaks
 import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
+import java.util.Locale
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -169,6 +172,12 @@ internal class GroupsStore(val vault: MessageVault) {
             }
         ConversationStreaks.group(vault, value)
         vault.put("group-message", key, bytes(value.json()))
+        if (value.features.reaction == null) {
+            recordGroupHistoryInTransaction(vault, value.group, value.id, value.createdAt)
+            if (value.delivery != GroupDelivery.WITHHELD) {
+                ChatMediaDrawerStore.indexGroupMessageInTransaction(vault, value)
+            }
+        }
         if (previous?.delivery != value.delivery && value.features.reaction == null) {
             updateInboxInTransaction(value, previous)
         }
@@ -238,6 +247,14 @@ internal class GroupsStore(val vault: MessageVault) {
         latest to unread
     }
 
+    fun pageMessages(
+        group: UUID,
+        before: String? = null,
+        limit: Int = 50,
+    ): List<Pair<String, GroupMessage>> = vault.transaction {
+        pageGroupHistoryInTransaction(vault, group, before, limit)
+    }
+
     fun unread(group: UUID, account: UUID): Int {
         val read = preferences(group).read
         return messages(group).count {
@@ -246,8 +263,100 @@ internal class GroupsStore(val vault: MessageVault) {
     }
 
     companion object {
+        const val GROUP_HISTORY_KIND = "group-history"
+        const val GROUP_HISTORY_META_KIND = "group-history-meta"
+
         fun json(bytes: ByteArray) = JSONObject(bytes.toString(Charsets.UTF_8))
 
         fun bytes(json: JSONObject) = json.toString().toByteArray(Charsets.UTF_8)
+
+        fun historyCursor(group: UUID, createdAt: Long, id: UUID): String =
+            "$group/" + String.format(Locale.ROOT, "%019d", createdAt.coerceAtLeast(0L)) + "/$id"
+
+        fun recordGroupHistoryInTransaction(
+            vault: VaultStore,
+            group: UUID,
+            id: UUID,
+            createdAt: Long,
+        ) {
+            val cursor = historyCursor(group, createdAt, id)
+            vault.put(GROUP_HISTORY_KIND, cursor, bytes(JSONObject().put("id", id.toString())))
+        }
+
+        fun ensureGroupHistoryBackfilledInTransaction(vault: VaultStore, group: UUID) {
+            if (vault.get(GROUP_HISTORY_META_KIND, group.toString()) != null) return
+            val prefix = "$group/"
+            var before: String? = null
+            while (true) {
+                val keys = vault.pageIDs("group-message", prefix, before, 100)
+                if (keys.isEmpty()) break
+                for (key in keys) {
+                    val raw = vault.get("group-message", key) ?: continue
+                    val msg = runCatching { GroupMessage.parse(json(raw)) }.getOrNull() ?: continue
+                    if (msg.features.reaction != null) continue
+                    recordGroupHistoryInTransaction(vault, msg.group, msg.id, msg.createdAt)
+                }
+                if (keys.size < 100) break
+                before = keys.last()
+            }
+            vault.put(GROUP_HISTORY_META_KIND, group.toString(), byteArrayOf(1))
+        }
+
+        fun readGroupHistoryMessageInTransaction(
+            vault: VaultStore,
+            group: UUID,
+            cursor: String,
+        ): GroupMessage? {
+            val rawRef = vault.get(GROUP_HISTORY_KIND, cursor) ?: return null
+            val msgId =
+                runCatching { json(rawRef).getString("id") }.getOrNull()?.takeIf { it.isNotEmpty() }
+                    ?: return null
+            val rawMsg = vault.get("group-message", "$group/$msgId") ?: return null
+            return runCatching { GroupMessage.parse(json(rawMsg)) }.getOrNull()
+        }
+
+        fun pageGroupHistoryInTransaction(
+            vault: VaultStore,
+            group: UUID,
+            before: String? = null,
+            limit: Int = 50,
+        ): List<Pair<String, GroupMessage>> {
+            ensureGroupHistoryBackfilledInTransaction(vault, group)
+            return vault.pageIDs(GROUP_HISTORY_KIND, "$group/", before, limit).mapNotNull { cursor
+                ->
+                readGroupHistoryMessageInTransaction(vault, group, cursor)?.let { cursor to it }
+            }
+        }
+
+        fun purgeGroupHistoryInTransaction(vault: VaultStore, group: UUID) {
+            val prefix = "$group/"
+            var before: String? = null
+            while (true) {
+                val page = vault.pageIDs(GROUP_HISTORY_KIND, prefix, before, 100)
+                if (page.isEmpty()) break
+                for (key in page) {
+                    vault.remove(GROUP_HISTORY_KIND, key)
+                }
+                if (page.size < 100) break
+                before = page.last()
+            }
+            vault.remove(GROUP_HISTORY_META_KIND, group.toString())
+        }
+
+        fun purgeGroupDerivedIndexesInTransaction(vault: VaultStore, group: UUID) {
+            purgeGroupHistoryInTransaction(vault, group)
+            ChatMediaDrawerStore.purgeConversationInTransaction(
+                vault,
+                ConversationRef.Group(group),
+            )
+        }
+
+        fun purgeAllGroupHistoryInTransaction(vault: VaultStore) {
+            for (kind in listOf(GROUP_HISTORY_KIND, GROUP_HISTORY_META_KIND)) {
+                for (id in vault.ids(kind)) {
+                    vault.remove(kind, id)
+                }
+            }
+        }
     }
 }

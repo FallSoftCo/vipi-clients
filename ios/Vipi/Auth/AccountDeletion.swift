@@ -136,7 +136,10 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         // as the vault. Public downloaded voices and language packs are separate.
         try MessageSpeechCache.erase()
         try KeychainStore.deleteChecked(account: "profile-" + record.userID)
-        Task { await VoiceTranscriptCoordinator.shared.reset() }
+        Task {
+            await VoiceTranscriptCoordinator.shared.reset()
+            await ChatMediaDrawerThumbnailCache.shared.reset()
+        }
     }
     func begin(account: UUID, userID: String, closeChat: () throws -> Void) throws {
         guard !active, !busy else { throw ServiceFailure(status: 0, code: "deletion_in_progress") }

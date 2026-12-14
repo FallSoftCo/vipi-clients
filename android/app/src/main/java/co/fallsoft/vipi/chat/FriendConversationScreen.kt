@@ -118,6 +118,10 @@ internal fun FriendConversationScreen(
     }
     val blocked = peer in chat.blockedPeers
     val isMessageRequest = chat.isMessageRequest(peer)
+    val drawerAllowed =
+        remember(chat.revision, peer, isMessageRequest, messages.isEmpty()) {
+            !isMessageRequest && (messages.isEmpty() || chat.isTrustedLive(peer))
+        }
     val requestDialogs = remember(peer) { MessageRequestDialogState() }
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
@@ -449,6 +453,13 @@ internal fun FriendConversationScreen(
                         onOpenLanguageBridge =
                             if (!isMessageRequest && !blocked) ({ showLanguageBridge = true })
                             else null,
+                        onOpenMediaDrawer =
+                            if (drawerAllowed) {
+                                {
+                                    dialogs.options = false
+                                    dialogs.showMediaDrawer = true
+                                }
+                            } else null,
                         onBack = back,
                     )
                 },
@@ -615,39 +626,27 @@ internal fun FriendConversationScreen(
                 }
             }
             MessageReactionOverlayHost(gestures)
-            if (showLanguageBridge && !isMessageRequest && !blocked) {
-                val peerLearningContext =
-                    remember(chat.revision, peer) { chat.peerLearningContext(peer) }
-                val globalSharing =
-                    remember(chat.revision) { chat.isGlobalLanguageSharingEnabled() }
-                val chatSharing =
-                    remember(chat.revision, conversation) {
-                        chat.isChatLanguageSharingEnabled(conversation)
-                    }
-                LanguageBridgeSheet(
-                    peerName = chat.name(peer),
-                    youKnown = source,
-                    youPractice = target,
-                    youMode = translation?.mode ?: ImmersionMode.NEW_WORD,
-                    peerContext = peerLearningContext,
-                    globalSharingEnabled = globalSharing,
-                    chatSharingEnabled = chatSharing,
-                    onToggleChatSharing = { enabled ->
-                        chat.setChatLanguageSharingEnabled(conversation, enabled)
-                    },
-                    onMatchPeerLanguage = { selected ->
-                        val applyLanguage =
-                            onConversationLanguage
-                                ?: { code ->
-                                    chat.setConversationLanguage(conversation, code)
-                                }
-                        switcher.switchLanguage(selected, messages.map { it.text }) {
-                            applyLanguage(selected)
-                        }
-                    },
-                    onDismiss = { showLanguageBridge = false },
-                )
-            }
+            DirectConversationDrawerOverlays(
+                chat = chat,
+                peer = peer,
+                conversation = conversation,
+                messages = messages,
+                source = source,
+                target = target,
+                blocked = blocked,
+                drawerAllowed = drawerAllowed,
+                showLanguageBridge = showLanguageBridge,
+                showMediaDrawer = dialogs.showMediaDrawer,
+                photoRepository = photoRepository,
+                translation = translation,
+                switcher = switcher,
+                onConversationLanguage = onConversationLanguage,
+                author = ::author,
+                onDismissLanguageBridge = { showLanguageBridge = false },
+                onOpenMediaDrawer = { dialogs.showMediaDrawer = true },
+                onDismissMediaDrawer = { dialogs.showMediaDrawer = false },
+                onJumpToQuote = ::jumpToQuote,
+            )
         }
     }
     FriendConversationDialogs(

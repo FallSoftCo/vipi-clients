@@ -6,6 +6,12 @@ struct GroupInfoView: View {
     let people: [ChatProfile]
     let chat: ChatSession
     let reviewIdentity: (UUID) -> Void
+    var immersion: ConversationImmersion? = nil
+    var speech: SpeechPlayback? = nil
+    var knownLanguage: String = "en"
+    var targetLanguage: String = "es"
+    var immersionMode: ImmersionMode = .incremental
+    var onJumpToMessage: ((UUID) -> Void)? = nil
     var onMemberBlocked: () -> Void = {}
     @Environment(\.dismiss) private var dismiss
     @State private var name = ""
@@ -69,6 +75,24 @@ struct GroupInfoView: View {
     private var groupInfoList: some View {
         List {
             if let group {
+                if let immersion, let speech {
+                    Section {
+                        GroupMediaDrawerSummaryLink(
+                            groups: groups,
+                            groupID: group.id,
+                            chat: chat,
+                            memberDisplayName: memberDisplayName,
+                            immersion: immersion,
+                            speech: speech,
+                            knownLanguage: knownLanguage,
+                            targetLanguage: targetLanguage,
+                            immersionMode: immersionMode
+                        ) { messageID in
+                            onJumpToMessage?(messageID)
+                            dismiss()
+                        }
+                    }
+                }
                 if !groups.isActive(groupID) {
                     Text(
                         "You’re no longer in this group. These people and roles describe the last saved roster. Your messages remain available here."

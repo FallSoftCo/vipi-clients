@@ -217,6 +217,7 @@ enum HistoryBackupStore {
                         }
                         try ConversationHistory.record(
                             vault, kind: "imported", id: message.id, peer: message.peer, createdAt: message.createdAt)
+                        try ChatMediaDrawerStore.indexImportedMessageInTransaction(vault, message: message)
                         added += 1
                     }
                 default: break

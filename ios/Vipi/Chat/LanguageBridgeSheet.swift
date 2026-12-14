@@ -66,6 +66,8 @@ struct LanguageBridgeSheet: View {
     let globalSharingEnabled: Bool
     @Binding var chatSharingEnabled: Bool
     let onMatchLanguage: (String) -> Void
+    var sharedMediaSummary: String? = nil
+    var onOpenMediaDrawer: (() -> Void)? = nil
     @Environment(\.dismiss) private var dismiss
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
 
@@ -227,6 +229,18 @@ struct LanguageBridgeSheet: View {
                         RoundedRectangle(cornerRadius: 14, style: .continuous)
                             .strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
                     )
+
+                    if let onOpenMediaDrawer {
+                        Button(action: onOpenMediaDrawer) {
+                            DrawerEntrySummaryCard(
+                                title: "Shared media & links",
+                                subtitle: sharedMediaSummary
+                                    ?? String(localized: "Browse links, photos & voice notes")
+                            )
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("language-bridge-media-drawer")
+                    }
                 }
                 .padding(20)
             }
@@ -239,7 +253,7 @@ struct LanguageBridgeSheet: View {
                 }
             }
         }
-        .presentationDetents([.medium])
+        .presentationDetents([.medium, .large])
         .accessibilityIdentifier("language-bridge-sheet")
     }
 
@@ -353,7 +367,7 @@ extension FriendConversationView {
         )
     }
 
-    var languageBridgeSheetContent: some View {
+    func languageBridgeSheetContent(onOpenMediaDrawer: (() -> Void)? = nil) -> LanguageBridgeSheet {
         LanguageBridgeSheet(
             peerName: chat.name(peer),
             myKnown: state.knownLanguage,
@@ -373,7 +387,9 @@ extension FriendConversationView {
                     target: target,
                     sampleTexts: messages.map(\.text)
                 )
-            }
+            },
+            sharedMediaSummary: directDrawerSummarySubtitle,
+            onOpenMediaDrawer: canOpenMediaDrawer ? onOpenMediaDrawer : nil
         )
     }
 }

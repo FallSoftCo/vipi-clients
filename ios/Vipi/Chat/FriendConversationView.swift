@@ -42,6 +42,7 @@ struct FriendConversationView: View {
     @State var showGesturesGuide = false
     @State var gesturesGuideDismissed = false
     @State var showLanguageBridge = false
+    @State var showMediaDrawer = false
     @State var reactionCornerRetired = false
     @State var translationHelpPair: TranslationPair?
     @State var showMessageStatus = false
@@ -113,7 +114,7 @@ struct FriendConversationView: View {
     var canReportVisible: Bool {
         conversationActive && scenePhase == .active && !isMessageRequest && !copyOriginal.presented
             && !showSecurityNumber && !showVoiceHelp && !showTranslationHelp && !showMessageStatus
-            && !choosingReport && reporting == nil && !confirmBlock && !confirmDeleteChat
+            && !showMediaDrawer && !choosingReport && reporting == nil && !confirmBlock && !confirmDeleteChat
             && !confirmDeleteRequest && !confirmBlockRequest
     }
     func acceptMessageRequest() {
@@ -268,7 +269,6 @@ struct FriendConversationView: View {
                 selected: $selectedActions, registry: overlayRegistry, reading: state.chatReading,
                 onOverlayOpened: recordReactionOverlayOpen)
         }
-        .sheet(isPresented: $showLanguageBridge) { languageBridgeSheetContent }
         .sheet(isPresented: $showTranslationHelp) {
             NavigationStack {
                 LanguageDownloadView(requestedPair: translationHelpPair).toolbar {
@@ -430,6 +430,15 @@ struct FriendConversationView: View {
     }
     var body: some View {
         presentedConversation
+            .modifier(
+                DirectMediaDrawerHostModifier(
+                    chat: chat, peer: peer, isTrusted: canOpenMediaDrawer, immersion: immersion, speech: speech,
+                    autoplay: autoplay, knownLanguage: state.knownLanguage, targetLanguage: languageSelection.target,
+                    immersionMode: state.immersionMode, showLanguageBridge: $showLanguageBridge,
+                    showMediaDrawer: $showMediaDrawer,
+                    languageBridgeBuilder: { openDrawer in languageBridgeSheetContent(onOpenMediaDrawer: openDrawer) },
+                    onJumpToMessage: jumpToDrawerMessage)
+            )
             .immersionBrowserHost(
                 immersion: immersion, speech: speech, autoplay: autoplay, knownLanguage: state.knownLanguage,
                 targetLanguage: languageSelection.target, initialMode: state.immersionMode
@@ -614,59 +623,6 @@ struct FriendConversationView: View {
         }
         blockBusy = false
         await chat.synchronize()
-    }
-    var conversationOptions: some View {
-        Menu {
-            NavigationLink {
-                LanguageDownloadView()
-            } label: {
-                Label("Languages", systemImage: "globe")
-            }
-            .accessibilityIdentifier("conversation-languages")
-            Button("Copy original message", systemImage: "doc.on.doc") {
-                // Firm stop even when autoplay is already OFF with manual work pending.
-                cancelPageRestoration()
-                viewportRestore?.cancel()
-                viewportRestore = nil
-                textSizeRestore?.cancel()
-                textSizeRestore = nil
-                copyOriginal.open(
-                    messages.map { .init(id: $0.id.uuidString, original: $0.text) }, autoplay: autoplay, speech: speech,
-                    reading: state.chatReading, fromMenu: true)
-            }.disabled(messages.isEmpty).accessibilityIdentifier("copy-original-picker")
-            Button("Message gestures", systemImage: "hand.tap") { showGesturesGuide = true }
-                .accessibilityIdentifier("conversation-gestures-guide")
-            Button("Verify encryption", systemImage: "lock.shield") { showSecurityNumber = true }
-            if messages.contains(where: { !$0.outgoing && $0.state != "imported" }) {
-                Button("Report a message", systemImage: "flag") { choosingReport = true }
-                    .accessibilityIdentifier("report-message-picker")
-            }
-            Button("Report person", systemImage: "flag") { reporting = HumanReportSelection(message: nil) }
-            Button(LocalizedStringKey(blocked ? "Unblock" : "Block"), role: blocked ? nil : .destructive) {
-                if isMessageRequest {
-                    confirmBlockRequest = true
-                } else {
-                    confirmBlock = true
-                }
-            }
-            Button("Delete chat", systemImage: "trash", role: .destructive) {
-                if isMessageRequest {
-                    confirmDeleteRequest = true
-                } else {
-                    confirmDeleteChat = true
-                }
-            }
-            .disabled(messages.isEmpty && !chat.threads.contains(where: { $0.peer == peer }))
-            .accessibilityIdentifier("conversation-delete-chat")
-        } label: {
-            if blockBusy {
-                ProgressView()
-            } else {
-                Image(systemName: "ellipsis").frame(width: 44, height: 44)
-                    .background { CopyOriginalMenuCapture(context: copyOriginal) }
-            }
-        }.controlSize(.large).disabled(blockBusy).accessibilityLabel("Conversation options").accessibilityIdentifier(
-            "conversation-options")
     }
     @ViewBuilder func statusLabel(_ title: LocalizedStringKey, symbol: String) -> some View {
         if typeSize.isAccessibilitySize {
