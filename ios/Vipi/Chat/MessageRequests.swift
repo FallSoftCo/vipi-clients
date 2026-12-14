@@ -273,6 +273,7 @@ enum MessageRequests {
         )
         for attachmentID in deletedAttachmentIDs {
             try vault.remove("photo-vision", attachmentID)
+            try vault.remove("voice-transcript", attachmentID)
         }
         try SpacedExposureStore.wipeInTransaction(
             vault, attachmentIDs: deletedAttachmentIDs, messageIDs: removedIDs)
@@ -281,6 +282,9 @@ enum MessageRequests {
         if let bytes = try vault.get("voice-compose", peerKey) {
             if let manifest = try? decoder.decode(AttachmentManifest.self, from: bytes) {
                 attachments.append(manifest)
+                if (1...512).contains(manifest.id.utf16.count) && !manifest.id.contains("\0") {
+                    try vault.remove("voice-transcript", manifest.id)
+                }
             }
             try vault.remove("voice-compose", peerKey)
         }
@@ -454,6 +458,8 @@ extension ChatSession {
             let vaultRef = vault
             Task {
                 await LocalPhotoVision.shared.cancelAndPurge(
+                    attachmentIDs: deletedAttachmentIDs, vault: vaultRef)
+                await VoiceTranscriptCoordinator.shared.cancelAndPurge(
                     attachmentIDs: deletedAttachmentIDs, vault: vaultRef)
             }
         }

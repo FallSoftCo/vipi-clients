@@ -158,9 +158,18 @@ extension ChatSession {
                 try JSONDecoder().decode(AttachmentManifest.self, from: data).id == manifest.id
             else { return false }
             try vault.remove("voice-compose", key)
+            if (1...512).contains(manifest.id.utf16.count) && !manifest.id.contains("\0") {
+                try vault.remove("voice-transcript", manifest.id)
+            }
             return true
         }
-        if removed { try AttachmentRepository(account: vault.account).discardPrepared(manifest) }
+        if removed {
+            try AttachmentRepository(account: vault.account).discardPrepared(manifest)
+            let discardedID = manifest.id
+            Task {
+                await VoiceTranscriptCoordinator.shared.cancelAndPurge(attachmentIDs: [discardedID])
+            }
+        }
     }
     func sendVoiceDraft(_ manifest: AttachmentManifest, peer: UUID) throws {
         _ = try enqueue(

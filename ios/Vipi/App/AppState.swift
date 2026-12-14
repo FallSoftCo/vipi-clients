@@ -40,8 +40,17 @@ enum AppAppearance: String, CaseIterable, Identifiable {
     var targetLanguage: String { didSet { defaults.set(targetLanguage, forKey: "targetLanguage") } }
     var immersionMode: ImmersionMode { didSet { defaults.set(immersionMode.rawValue, forKey: "immersionMode") } }
     var appearance: AppAppearance { didSet { defaults.set(appearance.rawValue, forKey: "appearance") } }
+    static var supportsOfflineVoiceCaptionsOS: Bool {
+        if #available(iOS 26.0, *) { return true }
+        return false
+    }
+
     var animateConversationBackground: Bool {
         didSet { defaults.set(animateConversationBackground, forKey: "animateConversationBackground") }
+    }
+    /// Default ON on iOS 26+ (zero mic-fallback hazard, zero Siri/TCC prompt); strictly OFF on older OSes.
+    var voiceNoteCaptionsEnabled: Bool {
+        didSet { defaults.set(voiceNoteCaptionsEnabled, forKey: "voiceNoteCaptionsEnabled") }
     }
     let chatReading: ChatReadingState
     let translationServices: MessageTranslationServices
@@ -125,6 +134,10 @@ enum AppAppearance: String, CaseIterable, Identifiable {
         animateConversationBackground =
             defaults.object(forKey: "animateConversationBackground") == nil
             ? true : defaults.bool(forKey: "animateConversationBackground")
+        voiceNoteCaptionsEnabled =
+            Self.supportsOfflineVoiceCaptionsOS
+            && (defaults.object(forKey: "voiceNoteCaptionsEnabled") == nil
+                ? true : defaults.bool(forKey: "voiceNoteCaptionsEnabled"))
         appearance = AppAppearance(rawValue: defaults.string(forKey: "appearance") ?? "") ?? .system
         #if DEBUG
         let args = ProcessInfo.processInfo.arguments

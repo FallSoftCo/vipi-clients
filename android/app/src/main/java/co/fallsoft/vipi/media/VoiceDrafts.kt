@@ -85,6 +85,7 @@ internal class VoiceDrafts(private val vault: MessageVault, val repository: Atta
             val bytes = requireNotNull(vault.get(RECORD, peer.toString()))
             check(AttachmentManifest.parse(JSONObject(bytes.toString(Charsets.UTF_8))) == expected)
             vault.remove(RECORD, peer.toString())
+            VoiceTranscriptCache.removeInTransaction(vault, expected.id.toString())
         }
         repository.discard(expected)
     }

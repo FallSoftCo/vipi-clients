@@ -7,6 +7,7 @@ import co.fallsoft.vipi.immersion.PhotoVisionCache
 import co.fallsoft.vipi.media.AttachmentManifest
 import co.fallsoft.vipi.media.AttachmentRepository
 import co.fallsoft.vipi.media.VoiceDrafts
+import co.fallsoft.vipi.media.VoiceTranscriptCache
 import co.fallsoft.vipi.notifications.PushDelivery
 import java.util.UUID
 import org.json.JSONObject
@@ -386,8 +387,10 @@ internal object MessageRequests {
             vault.remove(VoiceDrafts.RECORD, key)
         }
 
-        // 6b. Purge per-attachment on-device photo vision cache records for removed media.
-        PhotoVisionCache.purgeAttachmentsInTransaction(vault, attachments.map { it.id.toString() })
+        // 6b. Purge per-attachment on-device photo vision and voice transcript cache records.
+        val attachmentIds = attachments.map { it.id.toString() }
+        PhotoVisionCache.purgeAttachmentsInTransaction(vault, attachmentIds)
+        VoiceTranscriptCache.purgeAttachmentsInTransaction(vault, attachmentIds)
 
         // 7. Remove per-peer thread, draft, trust, language, notification, streak, and reaction
         // metadata. Intentionally preserve Signal ratchet/identity state (session, identity,

@@ -1,5 +1,33 @@
 import SwiftUI
 import AVFAudio
+import Observation
+
+/// Lightweight playback progress bus so a collapsible caption card rendered below a compact
+/// voice bubble can highlight the active spoken segment without expanding or altering the bubble.
+@MainActor @Observable final class VoiceNotePlaybackMonitor {
+    static let shared = VoiceNotePlaybackMonitor()
+    private(set) var activeAttachmentID: String?
+    private(set) var isPlaying = false
+    @ObservationIgnored private var elapsedProvider: (@MainActor () -> Double)?
+
+    func attach(attachmentID: String, isPlaying: Bool, elapsed: @escaping @MainActor () -> Double) {
+        activeAttachmentID = attachmentID
+        self.isPlaying = isPlaying
+        elapsedProvider = elapsed
+    }
+
+    func detach(attachmentID: String) {
+        guard activeAttachmentID == attachmentID else { return }
+        activeAttachmentID = nil
+        isPlaying = false
+        elapsedProvider = nil
+    }
+
+    func elapsedSeconds(for attachmentID: String) -> Double? {
+        guard activeAttachmentID == attachmentID, let elapsedProvider else { return nil }
+        return elapsedProvider()
+    }
+}
 
 /// Voice recording and draft previews can share the same in-process audio handoff.
 @MainActor enum VoiceAudioHandoff {
@@ -213,6 +241,26 @@ struct InlineVoiceNote: View {
         .padding(.top, 6)
         .frame(maxWidth: 225, alignment: .leading)
         .onAppear { appeared = true }
+        .onChange(of: playback.state) { _, next in
+            switch next {
+            case .playing:
+                VoiceNotePlaybackMonitor.shared.attach(
+                    attachmentID: manifest.id,
+                    isPlaying: true
+                ) { [weak playback] in
+                    playback?.elapsed ?? 0
+                }
+            case .paused:
+                VoiceNotePlaybackMonitor.shared.attach(
+                    attachmentID: manifest.id,
+                    isPlaying: false
+                ) { [weak playback] in
+                    playback?.elapsed ?? 0
+                }
+            case .idle, .finished, .failed, .loading:
+                VoiceNotePlaybackMonitor.shared.detach(attachmentID: manifest.id)
+            }
+        }
         .onChange(of: available) { _, allowed in if !allowed { playback.clear() } }
         .onChange(of: scenePhase) { _, phase in if phase != .active { playback.yieldPlayback() } }
         .onReceive(NotificationCenter.default.publisher(for: AVAudioSession.interruptionNotification)) { note in
@@ -224,6 +272,7 @@ struct InlineVoiceNote: View {
         }
         .onDisappear {
             appeared = false
+            VoiceNotePlaybackMonitor.shared.detach(attachmentID: manifest.id)
             playback.clear()
         }
     }

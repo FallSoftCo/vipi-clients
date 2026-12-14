@@ -252,6 +252,7 @@ extension FriendConversationView {
                             if item.id == pageAnchorID { pageAnchorFrame = frame }
                             if item.id == textSizeAnchorID { textSizeAnchorFrame = frame }
                         }
+                        voiceNoteTranscriptAccessory(for: item)
                     }
                     .zIndex(isActionTarget ? 10 : 0)
                     .vipiMessageInsertionTransition(active: animateMessageInsertions, outgoing: item.outgoing)

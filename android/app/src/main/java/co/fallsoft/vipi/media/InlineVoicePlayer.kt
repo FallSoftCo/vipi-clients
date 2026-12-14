@@ -245,6 +245,7 @@ internal fun InlineVoicePlayer(
     duration: Long,
     modifier: Modifier = Modifier,
     motionEnabled: Boolean = defaultMediaMotionEnabled(),
+    onPlaybackPositionChanged: ((Long) -> Unit)? = null,
     open: suspend () -> ParcelFileDescriptor,
 ) {
     val context = LocalContext.current
@@ -252,7 +253,9 @@ internal fun InlineVoicePlayer(
     val scope = rememberCoroutineScope()
     val note = remember(context, scope) { NotePlayback(context.applicationContext, scope) }
     val latestOpen by rememberUpdatedState(open)
+    val latestOnPositionChanged by rememberUpdatedState(onPlaybackPositionChanged)
     val motionSpecs = remember { MediaMotionSpecs() }
+    LaunchedEffect(note.position) { latestOnPositionChanged?.invoke(note.position) }
     DisposableEffect(lifecycle, note) {
         val observer = LifecycleEventObserver { _, event ->
             if (event == Lifecycle.Event.ON_PAUSE) note.yieldPlayback()

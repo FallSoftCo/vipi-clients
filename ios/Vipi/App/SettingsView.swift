@@ -145,6 +145,24 @@ struct SettingsView: View {
                         identifier: "settings-share-learning-language",
                         onChanged: { chat?.revision += 1 })
                 }
+                if AppState.supportsOfflineVoiceCaptionsOS {
+                    Toggle("On-device voice captions", isOn: $state.voiceNoteCaptionsEnabled)
+                        .accessibilityIdentifier("settings-voice-captions")
+                        .sensoryFeedback(VipiHaptics.selection, trigger: state.voiceNoteCaptionsEnabled)
+                        .onChange(of: state.voiceNoteCaptionsEnabled) { _, enabled in
+                            if !enabled {
+                                let vaultRef = chat?.vault
+                                Task {
+                                    await VoiceTranscriptCoordinator.shared.purgeAll(vault: vaultRef)
+                                }
+                            }
+                        }
+                    Text(
+                        "Create optional captions for voice messages strictly on this device. Audio never leaves your phone."
+                    )
+                    .font(.footnote)
+                    .foregroundStyle(VipiDesign.secondary)
+                }
             }
             Section {
                 Link("Terms of Service", destination: URL(string: "https://mambovipi.app/terms.html")!)

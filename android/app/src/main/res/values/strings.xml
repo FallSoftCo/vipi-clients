@@ -803,4 +803,26 @@
     <string name="browser_reader_showing_original" formatted="false">Original</string>
     <string name="browser_reader_action_show_original" formatted="false">Show original article</string>
     <string name="browser_reader_action_show_translation" formatted="false">Show translated article</string>
+
+    <!-- Strict-Offline Opt-In Voice Note Captions -->
+    <string name="voice_captions_show" formatted="false">Caption</string>
+    <string name="voice_captions_hide" formatted="false">Hide caption</string>
+    <string name="voice_captions_loading" formatted="false">Creating captions on device…</string>
+    <string name="voice_captions_failed" formatted="false">Couldn’t create on-device captions for this voice note.</string>
+    <string name="voice_captions_truncated_notice" formatted="false">On-device captions stop at 1:00 on this OS.</string>
+    <string name="voice_captions_pack_missing">On-device speech pack for %1$s isn’t installed yet. Install offline speech recognition in Android Settings to caption voice notes.</string>
+    <string name="voice_captions_pack_missing_generic" formatted="false">On-device speech pack isn’t installed yet. Install offline speech recognition in Android Settings to caption voice notes.</string>
+    <string name="voice_captions_opt_in_title" formatted="false">On-device voice captions</string>
+    <string name="voice_captions_opt_in_message" formatted="false">Voice captions run strictly on-device and never upload your voice notes. On some Android phones, a known Android OS issue with on-device file transcription may briefly trigger the microphone indicator or fail to transcribe on unsupported OEM builds. Enable anyway?</string>
+    <string name="voice_captions_opt_in_enable" formatted="false">Enable</string>
+    <string name="voice_captions_opt_in_cancel" formatted="false">Not now</string>
+    <string name="settings_voice_captions" formatted="false">On-device voice note captions</string>
+    <string name="settings_voice_captions_detail" formatted="false">Strictly offline on Android 13+. Audio never leaves your phone. Some OEM builds may briefly show the microphone indicator while transcribing.</string>
+    <string name="voice_captions_translate" formatted="false">Translate</string>
+    <string name="voice_captions_show_original" formatted="false">Original</string>
+    <string name="voice_captions_translated_badge">Translated · %1$s</string>
+    <string name="voice_captions_hold_translate" formatted="false">Hold text to reveal translation</string>
+    <string name="voice_captions_hold_original" formatted="false">Hold text for original</string>
+    <string name="voice_captions_translation_missing" formatted="false">Offline translation pack isn’t downloaded yet.</string>
+    <string name="voice_captions_switch_language" formatted="false">Switch caption language</string>
 </resources>

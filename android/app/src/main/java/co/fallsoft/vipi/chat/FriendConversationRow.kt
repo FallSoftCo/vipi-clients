@@ -9,6 +9,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
@@ -77,6 +78,7 @@ internal fun FriendConversationRow(
         Column(Modifier.fillMaxWidth()) {
             val sender = if (item.outgoing) requireNotNull(chat.profile).id else peer
             var menu by remember(item.id) { mutableStateOf(false) }
+            var voiceElapsedMs by remember(item.id) { mutableLongStateOf(0L) }
             val reactions =
                 remember(chat.revision, item.id) {
                     chat.streakVault
@@ -274,6 +276,9 @@ internal fun FriendConversationRow(
                                                             top = 4.dp,
                                                         ),
                                                         motionEnabled = motionEnabled,
+                                                        onPlaybackPositionChanged = {
+                                                            voiceElapsedMs = it
+                                                        },
                                                     ) {
                                                         val opened =
                                                             chat.openMedia(
@@ -416,6 +421,48 @@ internal fun FriendConversationRow(
                         }
                     },
                 )
+            }
+            val activeVoiceAttachment =
+                if (
+                    photoRepository != null &&
+                        !isMessageRequest &&
+                        chat.ready &&
+                        !blocked &&
+                        peer !in chat.peersNeedingRecovery &&
+                        !chat.needsReauthentication
+                ) {
+                    item.attachments.firstOrNull { it.kind == AttachmentKind.VOICE }
+                } else null
+            if (activeVoiceAttachment != null && photoRepository != null) {
+                key(chat, photoOwner, peer, activeVoiceAttachment.id, isMessageRequest) {
+                    val voicePracticeLang = translation?.target ?: chat.targetLanguage(conversation)
+                    val voiceNativeLang = translation?.source ?: "en"
+                    val transcriptController =
+                        rememberVoiceNoteTranscriptController(
+                            attachmentId = activeVoiceAttachment.id.toString(),
+                            practiceLanguage = voicePracticeLang,
+                            nativeLanguage = voiceNativeLang,
+                            durationMs = activeVoiceAttachment.durationMillis ?: 0L,
+                            vault = chat.streakVault,
+                            isPeerTrusted = { !isMessageRequest && chat.isTrustedLive(peer) },
+                        )
+                    VoiceNoteCaptionSection(
+                        controller = transcriptController,
+                        outgoing = item.outgoing,
+                        elapsedMs = voiceElapsedMs,
+                        practiceLanguage = voicePracticeLang,
+                        nativeLanguage = voiceNativeLang,
+                        translation = translation,
+                        globalShowingMeaning = gestures.meaning,
+                    ) {
+                        val opened = chat.openMedia(peer, activeVoiceAttachment, photoRepository)
+                        try {
+                            ParcelFileDescriptor.open(opened, ParcelFileDescriptor.MODE_READ_ONLY)
+                        } finally {
+                            opened.delete()
+                        }
+                    }
+                }
             }
         }
     }

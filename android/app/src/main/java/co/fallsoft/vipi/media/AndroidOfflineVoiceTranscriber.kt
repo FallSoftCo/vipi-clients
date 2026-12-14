@@ -1,0 +1,596 @@
+package co.fallsoft.vipi.media
+
+import android.annotation.SuppressLint
+import android.content.Context
+import android.content.Intent
+import android.media.AudioFormat
+import android.media.MediaCodec
+import android.media.MediaExtractor
+import android.media.MediaFormat
+import android.os.Build
+import android.os.Bundle
+import android.os.Handler
+import android.os.Looper
+import android.os.ParcelFileDescriptor
+import android.speech.RecognitionListener
+import android.speech.RecognitionPart
+import android.speech.RecognitionSupport
+import android.speech.RecognitionSupportCallback
+import android.speech.RecognizerIntent
+import android.speech.SpeechRecognizer
+import androidx.annotation.RequiresApi
+import java.io.ByteArrayOutputStream
+import java.io.FileDescriptor
+import java.nio.ByteBuffer
+import java.nio.ByteOrder
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.withTimeoutOrNull
+
+/**
+ * Result of querying `checkRecognitionSupport` against `[conversationPracticeLang, nativeLang]`.
+ */
+internal data class VoiceTranscriptEngineProbe(
+    val capability: VoiceTranscriptCapability,
+    val installedMatches: List<VoiceTranscriptLocaleMatch> = emptyList(),
+    val supportedMatches: List<VoiceTranscriptLocaleMatch> = emptyList(),
+    val pendingMatches: List<VoiceTranscriptLocaleMatch> = emptyList(),
+)
+
+internal interface VoiceNoteTranscriptEngine {
+    /** Fast synchronous gate (`API >= 33` and on-device speech service present). */
+    fun isDeviceSupported(): Boolean
+
+    /** Checks on-device language availability without opening audio or starting recognition. */
+    suspend fun probeCandidateLanguages(
+        candidateLanguageCodes: List<String>
+    ): VoiceTranscriptEngineProbe
+
+    suspend fun capability(languageCode: String): VoiceTranscriptCapability =
+        probeCandidateLanguages(listOf(languageCode)).capability
+
+    suspend fun transcribe(
+        openAudio: suspend () -> ParcelFileDescriptor,
+        languageCode: String,
+        audioDurationMs: Long,
+    ): VoiceTranscriptMetadata
+}
+
+private data class RawRecognitionSupport(
+    val installed: List<String>,
+    val supported: List<String>,
+    val pending: List<String>,
+)
+
+/**
+ * Strictly on-device Android file transcription engine using API 33+ `EXTRA_AUDIO_SOURCE` +
+ * `SpeechRecognizer.createOnDeviceSpeechRecognizer` + `EXTRA_PREFER_OFFLINE = true`.
+ *
+ * Security & privacy invariants:
+ * 1. NEVER calls cloud `SpeechRecognizer.createSpeechRecognizer(...)`.
+ * 2. Gracefully unavailable on API 29–32 (`minSdk = 29`) with zero crash.
+ * 3. Decodes verified `.m4a` (AAC) from an unlinked [ParcelFileDescriptor] in memory to raw 16 kHz
+ *    mono PCM16 and pipes bytes via `ParcelFileDescriptor.createPipe()` directly to the on-device
+ *    recognizer without writing plaintext audio to disk.
+ * 4. Checks `checkRecognitionSupport` before opening audio so missing language packs fail calmly
+ *    without touching the recognizer or audio pipeline.
+ */
+internal class AndroidOfflineVoiceTranscriber(context: Context) : VoiceNoteTranscriptEngine {
+    private val appContext = context.applicationContext
+
+    override fun isDeviceSupported(): Boolean = isDeviceSupported(appContext)
+
+    override suspend fun probeCandidateLanguages(
+        candidateLanguageCodes: List<String>
+    ): VoiceTranscriptEngineProbe {
+        if (Build.VERSION.SDK_INT < VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API) {
+            return VoiceTranscriptEngineProbe(
+                capability =
+                    VoiceTranscriptCapability.Unavailable(
+                        VoiceTranscriptUnavailableReason.OS_UNSUPPORTED
+                    )
+            )
+        }
+        if (!isDeviceSupported()) {
+            return VoiceTranscriptEngineProbe(
+                capability =
+                    VoiceTranscriptCapability.Unavailable(
+                        VoiceTranscriptUnavailableReason.ENGINE_DISABLED
+                    )
+            )
+        }
+        val support = queryOnDeviceRecognitionSupport()
+        val capability =
+            VoiceTranscriptCatalog.evaluateAndroidCandidateLanguages(
+                apiLevel = Build.VERSION.SDK_INT,
+                onDeviceServiceAvailable = true,
+                candidateLanguageCodes = candidateLanguageCodes,
+                installedOnDeviceLocales = support.installed,
+            )
+        return VoiceTranscriptEngineProbe(
+            capability = capability,
+            installedMatches =
+                VoiceTranscriptCatalog.findMatchingCandidateLocales(
+                    candidateLanguageCodes,
+                    support.installed,
+                ),
+            supportedMatches =
+                VoiceTranscriptCatalog.findMatchingCandidateLocales(
+                    candidateLanguageCodes,
+                    support.supported,
+                ),
+            pendingMatches =
+                VoiceTranscriptCatalog.findMatchingCandidateLocales(
+                    candidateLanguageCodes,
+                    support.pending,
+                ),
+        )
+    }
+
+    override suspend fun transcribe(
+        openAudio: suspend () -> ParcelFileDescriptor,
+        languageCode: String,
+        audioDurationMs: Long,
+    ): VoiceTranscriptMetadata {
+        if (Build.VERSION.SDK_INT < VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API) {
+            throw IllegalStateException("On-device file transcription requires Android 13 (API 33)")
+        }
+        val probe = probeCandidateLanguages(listOf(languageCode))
+        val offline =
+            probe.capability as? VoiceTranscriptCapability.AvailableOffline
+                ?: throw IllegalStateException(
+                    "Offline voice transcription unavailable: ${probe.capability}"
+                )
+
+        // Decode Vipi's AAC `.m4a` (24 kHz iOS / 44.1 kHz Android) into 16 kHz mono PCM16 bytes.
+        val pcm16k =
+            withContext(Dispatchers.IO) {
+                openAudio().use { pfd -> decodeToMono16kPcm16(pfd.fileDescriptor) }
+            }
+        if (pcm16k.isEmpty()) {
+            throw IllegalStateException("Decoded audio contains no PCM frames")
+        }
+
+        val timeoutMs =
+            (audioDurationMs.coerceAtLeast(15_000L) + 30_000L).coerceIn(30_000L, 120_000L)
+        return withTimeout(timeoutMs) {
+            recognizePcmOnDeviceApi33(
+                pcm16k = pcm16k,
+                localeIdentifier = offline.localeIdentifier,
+                languageCode = languageCode,
+                audioDurationMs = audioDurationMs,
+            )
+        }
+    }
+
+    @RequiresApi(33)
+    private suspend fun recognizePcmOnDeviceApi33(
+        pcm16k: ByteArray,
+        localeIdentifier: String,
+        languageCode: String,
+        audioDurationMs: Long,
+    ): VoiceTranscriptMetadata {
+        val pipe = ParcelFileDescriptor.createPipe()
+        val readSide = pipe[0]
+        val writeSide = pipe[1]
+        val writerThread =
+            Thread(
+                    {
+                        try {
+                            ParcelFileDescriptor.AutoCloseOutputStream(writeSide).use { out ->
+                                var offset = 0
+                                val chunkSize = 8192
+                                while (
+                                    offset < pcm16k.size && !Thread.currentThread().isInterrupted
+                                ) {
+                                    val count = minOf(chunkSize, pcm16k.size - offset)
+                                    out.write(pcm16k, offset, count)
+                                    offset += count
+                                }
+                                out.flush()
+                            }
+                        } catch (_: Exception) {
+                            runCatching { writeSide.close() }
+                        }
+                    },
+                    "vipi-stt-pcm-pipe",
+                )
+                .apply { isDaemon = true }
+
+        val mainHandler = Handler(Looper.getMainLooper())
+        return withContext(Dispatchers.Main) {
+            try {
+                suspendCancellableCoroutine { cont ->
+                    val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
+                    var finished = false
+
+                    fun cleanup() {
+                        writerThread.interrupt()
+                        runCatching { readSide.close() }
+                        runCatching { recognizer.destroy() }
+                    }
+
+                    cont.invokeOnCancellation {
+                        finished = true
+                        mainHandler.post {
+                            runCatching { recognizer.cancel() }
+                            cleanup()
+                        }
+                    }
+
+                    recognizer.setRecognitionListener(
+                        object : RecognitionListener {
+                            override fun onReadyForSpeech(params: Bundle?) = Unit
+
+                            override fun onBeginningOfSpeech() = Unit
+
+                            override fun onRmsChanged(rmsdB: Float) = Unit
+
+                            override fun onBufferReceived(buffer: ByteArray?) = Unit
+
+                            override fun onEndOfSpeech() = Unit
+
+                            override fun onPartialResults(partialResults: Bundle?) = Unit
+
+                            override fun onEvent(eventType: Int, params: Bundle?) = Unit
+
+                            override fun onError(error: Int) {
+                                if (finished) return
+                                finished = true
+                                cleanup()
+                                if (cont.isActive) {
+                                    cont.resumeWithException(
+                                        IllegalStateException("On-device STT failed (code=$error)")
+                                    )
+                                }
+                            }
+
+                            override fun onResults(results: Bundle?) {
+                                if (finished) return
+                                finished = true
+                                val metadata =
+                                    parseRecognitionBundle(
+                                        results = results,
+                                        localeIdentifier = localeIdentifier,
+                                        languageCode = languageCode,
+                                        audioDurationMs = audioDurationMs,
+                                    )
+                                cleanup()
+                                if (cont.isActive) {
+                                    if (metadata != null) cont.resume(metadata)
+                                    else
+                                        cont.resumeWithException(
+                                            IllegalStateException("Empty recognition result")
+                                        )
+                                }
+                            }
+                        }
+                    )
+
+                    val intent =
+                        buildOnDeviceFileRecognitionIntent(
+                            localeIdentifier = localeIdentifier,
+                            audioSource = readSide,
+                            apiLevel = Build.VERSION.SDK_INT,
+                        )
+                    writerThread.start()
+                    recognizer.startListening(intent)
+                }
+            } finally {
+                writerThread.interrupt()
+                runCatching { readSide.close() }
+                runCatching { writeSide.close() }
+            }
+        }
+    }
+
+    @RequiresApi(33)
+    private suspend fun queryOnDeviceRecognitionSupport(): RawRecognitionSupport {
+        val empty = RawRecognitionSupport(emptyList(), emptyList(), emptyList())
+        return withTimeoutOrNull(2_500L) {
+            withContext(Dispatchers.Main) {
+                suspendCancellableCoroutine { cont ->
+                    val recognizer = SpeechRecognizer.createOnDeviceSpeechRecognizer(appContext)
+                    val intent = buildSupportProbeIntent()
+                    recognizer.checkRecognitionSupport(
+                        intent,
+                        appContext.mainExecutor,
+                        object : RecognitionSupportCallback {
+                            override fun onSupportResult(support: RecognitionSupport) {
+                                runCatching { recognizer.destroy() }
+                                if (cont.isActive) {
+                                    cont.resume(
+                                        RawRecognitionSupport(
+                                            installed = support.installedOnDeviceLanguages.toList(),
+                                            supported = support.supportedOnDeviceLanguages.toList(),
+                                            pending = support.pendingOnDeviceLanguages.toList(),
+                                        )
+                                    )
+                                }
+                            }
+
+                            override fun onError(error: Int) {
+                                runCatching { recognizer.destroy() }
+                                if (cont.isActive) cont.resume(empty)
+                            }
+                        },
+                    )
+                    cont.invokeOnCancellation { runCatching { recognizer.destroy() } }
+                }
+            }
+        } ?: empty
+    }
+
+    private fun parseRecognitionBundle(
+        results: Bundle?,
+        localeIdentifier: String,
+        languageCode: String,
+        audioDurationMs: Long,
+    ): VoiceTranscriptMetadata? {
+        if (results == null) return null
+        val text =
+            results
+                .getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)
+                ?.firstOrNull()
+                ?.trim()
+                .orEmpty()
+        if (text.isEmpty()) return null
+
+        val segments = mutableListOf<VoiceTranscriptSegment>()
+        if (Build.VERSION.SDK_INT >= 34) {
+            val parts =
+                results.getParcelableArrayList(
+                    SpeechRecognizer.RECOGNITION_PARTS,
+                    RecognitionPart::class.java,
+                )
+            if (!parts.isNullOrEmpty()) {
+                for (i in parts.indices) {
+                    val part = parts[i]
+                    val word = part.formattedText ?: part.rawText
+                    if (word.isBlank()) continue
+                    val startMs = part.timestampMillis.coerceAtLeast(0L)
+                    val nextStartMs =
+                        if (i + 1 < parts.size) parts[i + 1].timestampMillis.coerceAtLeast(startMs)
+                        else audioDurationMs.coerceAtLeast(startMs + 250L)
+                    val durMs = (nextStartMs - startMs).coerceIn(80L, 4_000L)
+                    segments +=
+                        VoiceTranscriptSegment(
+                            index = segments.size,
+                            text = word.trim(),
+                            startMs = startMs,
+                            durationMs = durMs,
+                            confidence = null,
+                        )
+                }
+            }
+        }
+
+        // Fallback uniform word pacing when API 33 or OEM engine omits `RECOGNITION_PARTS`.
+        if (segments.isEmpty()) {
+            val tokens = text.split(Regex("\\s+")).filter { it.isNotBlank() }
+            val stepMs =
+                if (tokens.isNotEmpty() && audioDurationMs > 0)
+                    (audioDurationMs / tokens.size).coerceAtLeast(120L)
+                else 350L
+            tokens.forEachIndexed { idx, token ->
+                segments +=
+                    VoiceTranscriptSegment(
+                        index = idx,
+                        text = token,
+                        startMs = idx * stepMs,
+                        durationMs = stepMs,
+                    )
+            }
+        }
+
+        return VoiceTranscriptMetadata(
+            engine = VoiceTranscriptMetadata.ENGINE_ANDROID_ON_DEVICE,
+            languageCode = VoiceTranscriptCatalog.canonicalBaseCode(languageCode),
+            localeIdentifier = localeIdentifier,
+            audioDurationMs = audioDurationMs.coerceAtLeast(0L),
+            truncatedAtMs = null,
+            segments = segments,
+            fullText = text,
+            generatedAtEpochMs = System.currentTimeMillis(),
+        )
+    }
+
+    /**
+     * Decodes AAC/M4A (or WAV/OGG supported by platform MediaCodec) from an unlinked
+     * [FileDescriptor] into 16 kHz mono 16-bit signed little-endian PCM suitable for
+     * `EXTRA_AUDIO_SOURCE`.
+     */
+    private suspend fun decodeToMono16kPcm16(fd: FileDescriptor): ByteArray {
+        val execution = currentCoroutineContext()
+        val extractor = MediaExtractor()
+        var codec: MediaCodec? = null
+        val pcmOut = ByteArrayOutputStream()
+        try {
+            extractor.setDataSource(fd)
+            var trackIndex = -1
+            var trackFormat: MediaFormat? = null
+            for (i in 0 until extractor.trackCount) {
+                val fmt = extractor.getTrackFormat(i)
+                val mime = fmt.getString(MediaFormat.KEY_MIME).orEmpty()
+                if (mime.startsWith("audio/")) {
+                    trackIndex = i
+                    trackFormat = fmt
+                    break
+                }
+            }
+            if (trackIndex < 0 || trackFormat == null) return ByteArray(0)
+            extractor.selectTrack(trackIndex)
+            val mime = requireNotNull(trackFormat.getString(MediaFormat.KEY_MIME))
+            val activeCodec = MediaCodec.createDecoderByType(mime)
+            codec = activeCodec
+            activeCodec.configure(trackFormat, null, null, 0)
+            activeCodec.start()
+
+            val info = MediaCodec.BufferInfo()
+            var inputDone = false
+            var outputDone = false
+            var sampleRate =
+                trackFormat.getInteger(MediaFormat.KEY_SAMPLE_RATE, 24_000).coerceAtLeast(8_000)
+            var channels = trackFormat.getInteger(MediaFormat.KEY_CHANNEL_COUNT, 1).coerceIn(1, 2)
+
+            while (!outputDone) {
+                execution.ensureActive()
+                if (!inputDone) {
+                    val inIdx = activeCodec.dequeueInputBuffer(10_000L)
+                    if (inIdx >= 0) {
+                        val buf = activeCodec.getInputBuffer(inIdx)!!
+                        val sampleSize = extractor.readSampleData(buf, 0)
+                        if (sampleSize < 0) {
+                            activeCodec.queueInputBuffer(
+                                inIdx,
+                                0,
+                                0,
+                                0L,
+                                MediaCodec.BUFFER_FLAG_END_OF_STREAM,
+                            )
+                            inputDone = true
+                        } else {
+                            activeCodec.queueInputBuffer(
+                                inIdx,
+                                0,
+                                sampleSize,
+                                extractor.sampleTime,
+                                0,
+                            )
+                            extractor.advance()
+                        }
+                    }
+                }
+                val outIdx = activeCodec.dequeueOutputBuffer(info, 10_000L)
+                if (outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED) {
+                    val outFmt = activeCodec.outputFormat
+                    sampleRate = outFmt.getInteger(MediaFormat.KEY_SAMPLE_RATE, sampleRate)
+                    channels = outFmt.getInteger(MediaFormat.KEY_CHANNEL_COUNT, channels)
+                } else if (outIdx >= 0) {
+                    val outBuf = activeCodec.getOutputBuffer(outIdx)
+                    if (outBuf != null && info.size > 0) {
+                        outBuf.position(info.offset)
+                        outBuf.limit(info.offset + info.size)
+                        appendDownsampledMono16k(outBuf, info.size, sampleRate, channels, pcmOut)
+                    }
+                    activeCodec.releaseOutputBuffer(outIdx, false)
+                    if ((info.flags and MediaCodec.BUFFER_FLAG_END_OF_STREAM) != 0) {
+                        outputDone = true
+                    }
+                }
+            }
+            return pcmOut.toByteArray()
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } finally {
+            runCatching { codec?.stop() }
+            runCatching { codec?.release() }
+            runCatching { extractor.release() }
+        }
+    }
+
+    private fun appendDownsampledMono16k(
+        buffer: ByteBuffer,
+        byteCount: Int,
+        srcSampleRate: Int,
+        channels: Int,
+        output: ByteArrayOutputStream,
+    ) {
+        val little = buffer.slice().order(ByteOrder.LITTLE_ENDIAN)
+        val totalShorts = byteCount / 2
+        val frameCount = totalShorts / channels
+        if (frameCount <= 0) return
+
+        val mono = ShortArray(frameCount)
+        for (i in 0 until frameCount) {
+            var sum = 0
+            for (c in 0 until channels) {
+                sum += little.short.toInt()
+            }
+            mono[i] = (sum / channels).toShort()
+        }
+
+        if (srcSampleRate == 16_000) {
+            val bytes = ByteArray(frameCount * 2)
+            ByteBuffer.wrap(bytes).order(ByteOrder.LITTLE_ENDIAN).asShortBuffer().put(mono)
+            output.write(bytes)
+            return
+        }
+
+        val outFrames = ((frameCount.toLong() * 16_000L) / srcSampleRate).toInt().coerceAtLeast(1)
+        val resampled = ByteBuffer.allocate(outFrames * 2).order(ByteOrder.LITTLE_ENDIAN)
+        for (i in 0 until outFrames) {
+            val srcPos = (i.toDouble() * srcSampleRate) / 16_000.0
+            val idx0 = srcPos.toInt().coerceIn(0, frameCount - 1)
+            val idx1 = (idx0 + 1).coerceIn(0, frameCount - 1)
+            val frac = srcPos - idx0
+            val sample = (mono[idx0] * (1.0 - frac) + mono[idx1] * frac).toInt()
+            resampled.putShort(
+                sample.coerceIn(Short.MIN_VALUE.toInt(), Short.MAX_VALUE.toInt()).toShort()
+            )
+        }
+        output.write(resampled.array())
+    }
+
+    companion object {
+        const val PCM_SAMPLE_RATE_HZ = 16_000
+        const val PCM_CHANNEL_COUNT = 1
+
+        fun isDeviceSupported(context: Context): Boolean {
+            if (Build.VERSION.SDK_INT < VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API) {
+                return false
+            }
+            return runCatching {
+                    SpeechRecognizer.isOnDeviceRecognitionAvailable(context.applicationContext)
+                }
+                .getOrDefault(false)
+        }
+
+        internal fun buildSupportProbeIntent(): Intent =
+            Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                )
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+            }
+
+        @SuppressLint("InlinedApi")
+        internal fun buildOnDeviceFileRecognitionIntent(
+            localeIdentifier: String,
+            audioSource: ParcelFileDescriptor,
+            apiLevel: Int = Build.VERSION.SDK_INT,
+        ): Intent {
+            require(apiLevel >= VoiceTranscriptMetadata.ANDROID_FILE_INPUT_MIN_API) {
+                "EXTRA_AUDIO_SOURCE requires API 33+"
+            }
+            return Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
+                putExtra(
+                    RecognizerIntent.EXTRA_LANGUAGE_MODEL,
+                    RecognizerIntent.LANGUAGE_MODEL_FREE_FORM,
+                )
+                putExtra(RecognizerIntent.EXTRA_LANGUAGE, localeIdentifier)
+                putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
+                putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
+                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE, audioSource)
+                putExtra(
+                    RecognizerIntent.EXTRA_AUDIO_SOURCE_ENCODING,
+                    AudioFormat.ENCODING_PCM_16BIT,
+                )
+                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_SAMPLING_RATE, PCM_SAMPLE_RATE_HZ)
+                putExtra(RecognizerIntent.EXTRA_AUDIO_SOURCE_CHANNEL_COUNT, PCM_CHANNEL_COUNT)
+                if (apiLevel >= 34) {
+                    putExtra(RecognizerIntent.EXTRA_REQUEST_WORD_TIMING, true)
+                    putExtra(RecognizerIntent.EXTRA_REQUEST_WORD_CONFIDENCE, true)
+                }
+            }
+        }
+    }
+}
