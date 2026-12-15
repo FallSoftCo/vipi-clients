@@ -31,11 +31,12 @@ FREQWORDS_RAW_BASE = (
 
 # Source quality hierarchy for tie-breaking when two sources record the same surface term.
 _SOURCE_PRIORITY: dict[str, int] = {
-    "shtooka_swac": 5,
-    "wiktionary_commons": 4,
-    "lingualibre": 4,
+    "shtooka_swac": 7,
+    "wiktionary_commons": 6,
+    "lingualibre": 5,
     "lingualibre_wikipa": 4,
     "common_voice": 3,
+    "cv_extracted": 2,
     "fleurs": 2,
     "tatoeba": 2,
 }
@@ -222,8 +223,8 @@ def preselect_candidates(
     verified_candidates: list[tuple[AudioCandidate, LicenseId]],
     *,
     frequency_files: list[Path] | None = None,
-    max_core_terms: int = 5500,
-    max_stage2_terms: int = 10000,
+    max_core_terms: int = 10_000,
+    max_stage2_terms: int = 40_000,
     clips_per_core_term: int = 2,
     clips_per_stage2_term: int = 1,
     core_headroom_ratio: float = 1.15,
@@ -388,6 +389,7 @@ def preselect_candidates(
             reverse=True,
         )
 
+        primary_is_cv = entries[0][0].is_cv_extracted
         chosen: list[AudioCandidate] = [entries[0][0]]
         used_regions = {entries[0][0].region_tag.lower()}
         used_speakers = {entries[0][2]}
@@ -397,6 +399,8 @@ def preselect_candidates(
             for cand, _lic, spk_key in entries[1:]:
                 if len(chosen) >= clip_quota:
                     break
+                if not primary_is_cv and cand.is_cv_extracted:
+                    continue
                 if (
                     cand.region_tag.lower() not in used_regions
                     and spk_key not in used_speakers
@@ -408,6 +412,8 @@ def preselect_candidates(
             for cand, _lic, spk_key in entries[1:]:
                 if len(chosen) >= clip_quota:
                     break
+                if not primary_is_cv and cand.is_cv_extracted:
+                    continue
                 if spk_key not in used_speakers:
                     chosen.append(cand)
                     used_speakers.add(spk_key)

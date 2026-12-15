@@ -448,6 +448,7 @@ class SurfaceFrequencyRanker:
         self.lang = canonical_lang_code(lang)
         self.use_wordfreq = use_wordfreq and (_wordfreq is not None)
         self._table: dict[str, float] = {}
+        self._freq_file_scores: dict[str, float] = {}
         self._corpus_boost: dict[str, float] = {}
 
         # Load conversational seeds with decaying Zipf priors (7.2 down to 5.4).
@@ -461,6 +462,9 @@ class SurfaceFrequencyRanker:
         for freq_path in frequency_files or []:
             loaded = load_frequency_file(freq_path, self.lang)
             for key, score in loaded.items():
+                self._freq_file_scores[key] = max(
+                    self._freq_file_scores.get(key, 0.0), score
+                )
                 self._table[key] = max(self._table.get(key, 0.0), score)
 
         # Mild single-word multi-speaker consensus tie-breaker ONLY (<= 0.35).
@@ -523,3 +527,30 @@ class SurfaceFrequencyRanker:
             bucket = min(255, int((idx * 255) // max(1, total - 1))) if total > 1 else 0
             ranked.append((key, sc, bucket))
         return ranked
+
+    @property
+    def has_frequency_files(self) -> bool:
+        """True when at least one explicit FrequencyWords/TSV list was loaded."""
+        return bool(self._freq_file_scores)
+
+    def top_single_words(
+        self,
+        top_n: int,
+        *,
+        from_frequency_files_only: bool = True,
+    ) -> list[str]:
+        """Return up to `top_n` highest-frequency single words from loaded frequency tables."""
+        if top_n <= 0:
+            return []
+        source = (
+            self._freq_file_scores
+            if (from_frequency_files_only or self._freq_file_scores)
+            else self._table
+        )
+        singles = [
+            (key, sc)
+            for key, sc in source.items()
+            if key and len(key.split()) == 1 and sc > 0.0
+        ]
+        singles.sort(key=lambda item: (-item[1], item[0]))
+        return [key for key, _ in singles[:top_n]]

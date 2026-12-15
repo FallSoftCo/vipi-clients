@@ -10,6 +10,10 @@ from ops.pronunciation_ingest.sources.common_voice import (
     fetch_common_voice_hf,
     load_common_voice_tsv,
 )
+from ops.pronunciation_ingest.sources.cv_extracted import (
+    CV_EXTRACTED_SOURCE_ID,
+    load_cv_extracted_candidates,
+)
 from ops.pronunciation_ingest.sources.commons_az import (
     DEFAULT_MAX_TITLE_SCAN,
     ParsedTitleEntry,
@@ -94,11 +98,19 @@ from ops.pronunciation_ingest.sources.wiktionary_commons import (
     fetch_commons_prefix_audio,
     parse_commons_audio_filename,
 )
+from ops.pronunciation_ingest.sources.zipf_head_fill import (
+    DEFAULT_ZIPF_HEAD_FILL_TOP,
+    fetch_zipf_head_gap_candidates,
+    find_missing_zipf_head_words,
+    select_surgical_head_titles,
+)
 
 __all__ = [
+    "CV_EXTRACTED_SOURCE_ID",
     "CommonsFileMeta",
     "DEFAULT_MAX_TITLE_SCAN",
     "DEFAULT_USER_AGENT",
+    "DEFAULT_ZIPF_HEAD_FILL_TOP",
     "FLEURS_LOCALE_MAP",
     "HttpCircuitBreakerOpenError",
     "KaikkiExtractionResult",
@@ -141,8 +153,11 @@ __all__ = [
     "fetch_lingualibre_words",
     "fetch_shtooka_packs",
     "fetch_tatoeba_audio",
+    "fetch_zipf_head_gap_candidates",
+    "find_missing_zipf_head_words",
     "format_wikipa_ipa",
     "load_common_voice_tsv",
+    "load_cv_extracted_candidates",
     "load_fleurs_tsv",
     "load_kaikki_jsonl",
     "load_lingualibre_jsonl",
@@ -162,6 +177,7 @@ __all__ = [
     "resolve_fleurs_locale",
     "scan_allpages_prefix_titles",
     "scan_category_titles",
+    "select_surgical_head_titles",
     "select_top_az_titles",
 ]
 
@@ -177,6 +193,7 @@ def load_offline_build_sources(
     common_voice_tsv: str | None = None,
     common_voice_clips: str | None = None,
     common_voice_durations: str | None = None,
+    cv_extracted_dir: str | None = None,
     tatoeba_audio_csv: str | None = None,
     tatoeba_sentences_csv: str | None = None,
     tatoeba_audio_dir: str | None = None,
@@ -218,6 +235,8 @@ def load_offline_build_sources(
                 else None,
             )
         )
+    if cv_extracted_dir:
+        candidates.extend(load_cv_extracted_candidates(lang, Path(cv_extracted_dir)))
     if tatoeba_audio_csv:
         candidates.extend(
             load_tatoeba_audio(

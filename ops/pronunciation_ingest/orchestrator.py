@@ -14,7 +14,12 @@ from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
-from ops.pronunciation_ingest.catalog import DEFAULT_CDN_BASE_URL, merge_catalog
+from ops.pronunciation_ingest.catalog import (
+    DEFAULT_CDN_BASE_URL,
+    DEFAULT_MAX_CORE_BYTES,
+    MAX_ALLOWED_CORE_BYTES,
+    merge_catalog,
+)
 from ops.pronunciation_ingest.downloader import (
     DEFAULT_DOWNLOAD_WORKERS,
     emit_progress,
@@ -37,6 +42,7 @@ from ops.pronunciation_ingest.preselector import (
     save_candidates_jsonl,
 )
 from ops.pronunciation_ingest.sources import (
+    DEFAULT_ZIPF_HEAD_FILL_TOP,
     PoliteHttpClient,
     fetch_common_voice_hf,
     fetch_commons_az,
@@ -45,6 +51,9 @@ from ops.pronunciation_ingest.sources import (
     fetch_lingualibre_category_az,
     fetch_shtooka_packs,
     fetch_tatoeba_audio,
+    fetch_zipf_head_gap_candidates,
+    find_missing_zipf_head_words,
+    load_cv_extracted_candidates,
     load_kaikki_jsonl,
     load_offline_build_sources,
     load_wikipa_candidates,
@@ -67,6 +76,7 @@ DEFAULT_INGEST_SOURCES: tuple[str, ...] = (
     "commons",
     "shtooka",
     "tatoeba",
+    "cv_extracted",
     "fleurs",
     "common_voice",
 )
@@ -105,16 +115,13 @@ def parse_language_selector(raw: str) -> list[str]:
     cleaned = raw.strip().lower()
     if cleaned in ("all", "all65", "*"):
         return list(ALL_SUPPORTED_LANGUAGES)
-    langs: list[str] = []
-    seen: set[str] = set()
-    for part in cleaned.split(","):
-        tok = part.strip()
-        if not tok:
-            continue
-        code = canonical_lang_code(tok)
-        if code not in seen:
-            seen.add(code)
-            langs.append(code)
+    langs = list(
+        dict.fromkeys(
+            canonical_lang_code(part.strip())
+            for part in cleaned.split(",")
+            if part.strip()
+        )
+    )
     if not langs:
         raise ValueError(f"No valid languages parsed from {raw!r}")
     return langs
@@ -133,39 +140,27 @@ def _load_or_crawl_cached_meta(
     state_path = cache_path.with_suffix(".state.json")
     if not refresh and cache_path.is_file() and state_path.is_file():
         try:
-            state = json.loads(state_path.read_text(encoding="utf-8"))
-            cached_limit = int(state.get("limit", 0))
-            exhausted = bool(state.get("exhausted", False))
-            az_ranked = bool(state.get("az_ranked", False))
-            if az_ranked and (exhausted or cached_limit >= requested_limit):
+            st = json.loads(state_path.read_text(encoding="utf-8"))
+            if bool(st.get("az_ranked")) and (
+                bool(st.get("exhausted")) or int(st.get("limit", 0)) >= requested_limit
+            ):
                 cached = load_candidates_jsonl(cache_path, lang_filter=lang)
-                return (
-                    cached[:requested_limit]
-                    if len(cached) > requested_limit
-                    else cached
-                )
+                return cached[:requested_limit]
         except (OSError, ValueError):
             pass
 
     crawled: list[AudioCandidate] = crawl_fn()
     if not crawled and client is not None and client.circuit_open:
-        # Never poison the metadata cache with an empty result when rate-limit tripped.
         return crawled
     save_candidates_jsonl(cache_path, crawled)
-    atomic_write_text(
-        state_path,
-        json.dumps(
-            {
-                "lang": lang,
-                "limit": requested_limit,
-                "count": len(crawled),
-                "exhausted": len(crawled) < requested_limit,
-                "az_ranked": True,
-            },
-            sort_keys=True,
-        )
-        + "\n",
-    )
+    state_payload = {
+        "lang": lang,
+        "limit": requested_limit,
+        "count": len(crawled),
+        "exhausted": len(crawled) < requested_limit,
+        "az_ranked": True,
+    }
+    atomic_write_text(state_path, json.dumps(state_payload, sort_keys=True) + "\n")
     return crawled
 
 
@@ -177,9 +172,9 @@ def collect_and_preselect_language(
     frequency_files: list[Path] | None = None,
     fetch_freq_words: bool = True,
     fetch_kaikki_ipa: bool = False,
-    max_core_terms: int = 5500,
-    max_stage2_terms: int = 10000,
-    max_meta_records: int = 25000,
+    max_core_terms: int = 10_000,
+    max_stage2_terms: int = 40_000,
+    max_meta_records: int = 60_000,
     max_download_clips: int | None = None,
     clips_per_core_term: int = 2,
     clips_per_stage2_term: int = 1,
@@ -187,7 +182,9 @@ def collect_and_preselect_language(
     cv_splits: tuple[str, ...] = ("dev", "test"),
     bulk_fallback_only: bool = True,
     wikipa_dir: Path | None = None,
+    cv_extracted_dir: Path | None = None,
     wikimedia_fallback_only: bool = True,
+    zipf_head_fill_top: int = DEFAULT_ZIPF_HEAD_FILL_TOP,
     refresh_meta: bool = False,
     http_client: PoliteHttpClient | None = None,
 ) -> LanguageIngestPlan:
@@ -244,6 +241,33 @@ def collect_and_preselect_language(
         and wikipa_single_words > 0
         and wikipa_single_words >= max_core_terms
     )
+
+    # 0b. Surgical Top-N Zipf head-gap fill from Wikimedia even when full crawl is skipped!
+    if (
+        skip_wikimedia
+        and zipf_head_fill_top > 0
+        and ("lingualibre" in enabled or "commons" in enabled)
+    ):
+        missing_head = find_missing_zipf_head_words(
+            canon_lang,
+            raw_candidates,
+            az_ranker,
+            top_n=zipf_head_fill_top,
+            allow_seed_fallback=fetch_freq_words,
+        )
+        if missing_head:
+            head_cands = fetch_zipf_head_gap_candidates(
+                canon_lang,
+                missing_head_words=set(missing_head),
+                ranker=az_ranker,
+                meta_cache_dir=meta_cache_dir,
+                enable_lingualibre=("lingualibre" in enabled),
+                enable_commons=("commons" in enabled),
+                refresh_meta=refresh_meta,
+                client=client,
+            )
+            raw_candidates.extend(head_cands)
+            source_counts["zipf_head_fill"] = len(head_cands)
 
     # 1. Wikimedia Commons Lingua Libre (2-phase full A–Z title scan -> RAM rank -> imageinfo).
     if "lingualibre" in enabled and not skip_wikimedia:
@@ -307,6 +331,12 @@ def collect_and_preselect_language(
         )
         raw_candidates.extend(tatoeba_cands)
         source_counts["tatoeba"] = len(tatoeba_cands)
+
+    # 4b. Pre-extracted GPU forced-alignment single-word clips (`cv_extracted`, local zero-throttle).
+    if "cv_extracted" in enabled and cv_extracted_dir is not None:
+        cv_ext_cands = load_cv_extracted_candidates(canon_lang, cv_extracted_dir)
+        raw_candidates.extend(cv_ext_cands)
+        source_counts["cv_extracted"] = len(cv_ext_cands)
 
     # Pull bulk corpora (FLEURS / Common Voice) ONLY when single-word coverage < max_core_terms.
     target_unique_terms = max_core_terms + max_stage2_terms
@@ -386,18 +416,20 @@ def run_multi_language_ingest(
     frequency_files: list[Path] | None = None,
     fetch_freq_words: bool = True,
     fetch_kaikki_ipa: bool = False,
-    max_core_terms: int = 5500,
-    max_core_bytes: int = 15_500_000,
-    max_stage2_terms: int = 10000,
-    max_meta_records: int = 25000,
+    max_core_terms: int = 10_000,
+    max_core_bytes: int = DEFAULT_MAX_CORE_BYTES,
+    max_stage2_terms: int = 40_000,
+    max_meta_records: int = 60_000,
     max_download_clips: int | None = None,
     download_delay: float = 0.20,
-    target_k: int = 100,
+    target_k: int = 80,
     min_buckets: int = 64,
     include_core_in_buckets: bool = False,
     bulk_fallback_only: bool = True,
     wikipa_dir: Path | None = None,
+    cv_extracted_dir: Path | None = None,
     wikimedia_fallback_only: bool = True,
+    zipf_head_fill_top: int = DEFAULT_ZIPF_HEAD_FILL_TOP,
     refresh_meta: bool = False,
     pack_rev: int = 1,
     cdn_base_url: str = DEFAULT_CDN_BASE_URL,
@@ -407,6 +439,10 @@ def run_multi_language_ingest(
     continue_on_error: bool = False,
 ) -> dict[str, object]:
     """Run full multi-source metadata crawl -> preselect -> download -> DSP -> `.vpack` across `langs`."""
+    if not (64 < max_core_bytes <= MAX_ALLOWED_CORE_BYTES):
+        raise ValueError(
+            f"max_core_bytes must be in (64, {MAX_ALLOWED_CORE_BYTES}], got {max_core_bytes}"
+        )
     output_dir.mkdir(parents=True, exist_ok=True)
     cache_dir.mkdir(parents=True, exist_ok=True)
     client = PoliteHttpClient(min_interval_sec=max(0.0, download_delay))
@@ -455,7 +491,9 @@ def run_multi_language_ingest(
                 max_download_clips=max_download_clips,
                 bulk_fallback_only=bulk_fallback_only,
                 wikipa_dir=wikipa_dir,
+                cv_extracted_dir=cv_extracted_dir,
                 wikimedia_fallback_only=wikimedia_fallback_only,
+                zipf_head_fill_top=zipf_head_fill_top,
                 refresh_meta=refresh_meta,
                 http_client=client,
             )
@@ -500,20 +538,12 @@ def run_multi_language_ingest(
                 pack_rev=pack_rev,
                 cdn_base_url=cdn_base_url,
             )
-            core_stats = build_report.get("core_pack_stats")
-            bkt_stats = build_report.get("bucket_report")
-            c_terms = (
-                core_stats.get("term_cnt", 0) if isinstance(core_stats, dict) else 0
-            )
-            c_bytes = (
-                core_stats.get("total_bytes", 0) if isinstance(core_stats, dict) else 0
-            )
-            s2_terms = (
-                bkt_stats.get("total_terms", 0) if isinstance(bkt_stats, dict) else 0
-            )
-            s2_bkts = (
-                bkt_stats.get("num_buckets", 0) if isinstance(bkt_stats, dict) else 0
-            )
+            cs = build_report.get("core_pack_stats")
+            bs = build_report.get("bucket_report")
+            c_terms = cs.get("term_cnt", 0) if isinstance(cs, dict) else 0
+            c_bytes = cs.get("total_bytes", 0) if isinstance(cs, dict) else 0
+            s2_terms = bs.get("total_terms", 0) if isinstance(bs, dict) else 0
+            s2_bkts = bs.get("num_buckets", 0) if isinstance(bs, dict) else 0
             emit_progress(
                 f"{prefix} DONE core={c_terms} terms ({int(c_bytes) / 1_000_000:.2f} MB), "
                 f"stage2={s2_terms} terms ({s2_bkts} buckets), "
@@ -546,14 +576,13 @@ def run_multi_language_ingest(
                 )
                 time.sleep(15.0)
 
-    merged_report: dict[str, object] | None = None
-    if built_langs:
-        merged_report = merge_catalog(
-            [output_dir],
-            output_dir,
-            cdn_base_url=cdn_base_url,
-            copy_assets=False,
+    merged_report = (
+        merge_catalog(
+            [output_dir], output_dir, cdn_base_url=cdn_base_url, copy_assets=False
         )
+        if built_langs
+        else None
+    )
 
     return {
         "requested_langs": [canonical_lang_code(x) for x in langs],

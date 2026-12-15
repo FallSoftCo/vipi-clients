@@ -61,7 +61,9 @@ KNOWN_PROLIFIC_ANCHORS: dict[str, set[str]] = {
 
 # Synthetic aggregate / crowdsourced bulk sources that must NEVER hijack anchor-speaker
 # selection when real human single-word speakers exist (audit P0-6).
-_SYNTHETIC_ANCHOR_SOURCES: frozenset[str] = frozenset({"fleurs", "common_voice"})
+_SYNTHETIC_ANCHOR_SOURCES: frozenset[str] = frozenset(
+    {"fleurs", "common_voice", "cv_extracted"}
+)
 _NO_SPACE_LANGS: frozenset[str] = frozenset({"zh", "ja", "th"})
 _CORE_SINGLE_MIN_BYTE_RATIO = 0.85
 _CORE_PHRASE_MAX_BYTE_RATIO = 0.15
@@ -279,8 +281,8 @@ def select_pack_terms(
     clips: list[ConditionedClip],
     ranker: SurfaceFrequencyRanker,
     *,
-    max_core_terms: int = 5500,
-    max_core_bytes: int = 15_500_000,
+    max_core_terms: int = 10_000,
+    max_core_bytes: int = 23_500_000,
     secondary_accent_top_n: int = 500,
     max_secondary_accents_core: int = 1,
     max_secondary_accents_tail: int = 2,
@@ -373,6 +375,7 @@ def select_pack_terms(
                 term_clips,
                 key=lambda c: (
                     0 if speaker_key_for_clip(c) == anchor_key else 1,
+                    1 if ClipFlags.CV_EXTRACTED in c.clip_flags else 0,
                     vocal_distance(profiles[speaker_key_for_clip(c)], anchor, c),
                     -_clip_quality_factor(c),
                     c.slug,
@@ -381,10 +384,15 @@ def select_pack_terms(
         else:
             ordered = sorted(
                 term_clips,
-                key=lambda c: (-_clip_quality_factor(c), c.slug),
+                key=lambda c: (
+                    1 if ClipFlags.CV_EXTRACTED in c.clip_flags else 0,
+                    -_clip_quality_factor(c),
+                    c.slug,
+                ),
             )
 
         primary = ordered[0]
+        primary_is_cv = ClipFlags.CV_EXTRACTED in primary.clip_flags
         if anchor_key is not None and speaker_key_for_clip(primary) == anchor_key:
             primary.clip_flags |= ClipFlags.ANCHOR
 
@@ -400,6 +408,8 @@ def select_pack_terms(
             for cand in ordered[1:]:
                 if len(chosen_clips) >= 1 + max_extra:
                     break
+                if not primary_is_cv and ClipFlags.CV_EXTRACTED in cand.clip_flags:
+                    continue
                 reg = cand.region_tag.lower()
                 spk = speaker_key_for_clip(cand)
                 if reg not in used_regions and spk not in used_speakers:
@@ -529,14 +539,8 @@ def select_pack_terms(
     overflow_singles: list[tuple[str, float, int]] = []
     for ck, sc, bkt in ranked_single:
         before = estimated_core_bytes
-        if (
-            _try_admit_core(
-                ck,
-                bkt,
-                byte_limit=single_pass1_byte_cap,
-                term_limit=single_pass1_term_cap,
-            )
-            is not None
+        if _try_admit_core(
+            ck, bkt, byte_limit=single_pass1_byte_cap, term_limit=single_pass1_term_cap
         ):
             single_core_bytes += estimated_core_bytes - before
         else:
@@ -553,17 +557,12 @@ def select_pack_terms(
         if overflow_singles and sc < _CORE_HIGH_FREQ_PHRASE_SCORE:
             _append_tail(ck, bkt)
             continue
-        cap_for_entry = min(
+        cap = min(
             max_core_bytes,
-            estimated_core_bytes + (eff_phrase_byte_cap - phrase_core_bytes),
+            estimated_core_bytes + eff_phrase_byte_cap - phrase_core_bytes,
         )
         before = estimated_core_bytes
-        if (
-            _try_admit_core(
-                ck, bkt, byte_limit=cap_for_entry, term_limit=max_core_terms
-            )
-            is not None
-        ):
+        if _try_admit_core(ck, bkt, byte_limit=cap, term_limit=max_core_terms):
             phrase_core_bytes += estimated_core_bytes - before
         else:
             _append_tail(ck, bkt)
@@ -571,11 +570,8 @@ def select_pack_terms(
     # Pass 3: Fill any unused core budget with remaining single words; rest go to Stage 2.
     for ck, _sc, bkt in overflow_singles:
         before = estimated_core_bytes
-        if (
-            _try_admit_core(
-                ck, bkt, byte_limit=max_core_bytes, term_limit=max_core_terms
-            )
-            is not None
+        if _try_admit_core(
+            ck, bkt, byte_limit=max_core_bytes, term_limit=max_core_terms
         ):
             single_core_bytes += estimated_core_bytes - before
         else:

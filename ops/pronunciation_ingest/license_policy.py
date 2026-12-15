@@ -22,7 +22,12 @@ from datetime import datetime, timezone
 from enum import IntEnum
 from pathlib import Path
 
-from ops.pronunciation_ingest.models import AudioCandidate, AuditRecord, ConditionedClip
+from ops.pronunciation_ingest.models import (
+    AudioCandidate,
+    AuditRecord,
+    ClipFlags,
+    ConditionedClip,
+)
 
 
 class LicenseId(IntEnum):
@@ -420,6 +425,25 @@ class LicenseVerifier:
         )
 
 
+def _detect_extracted_corpus(clip: ConditionedClip) -> str | None:
+    """Classify Common Voice 22.0 vs Google FLEURS attribution for bulk/aligned clips."""
+    meta = f"{clip.base_url} {clip.source_url} {clip.speaker_name}".lower()
+    if clip.source_id == "fleurs" or "fleurs" in meta:
+        return "fleurs"
+    if (
+        clip.source_id == "common_voice"
+        or "commonvoice" in meta
+        or "common voice" in meta
+    ):
+        return "common_voice"
+    if clip.source_id == "cv_extracted":
+        if clip.license_id == int(LicenseId.CC_BY_4_0):
+            return "fleurs"
+        if clip.license_id == int(LicenseId.CC0_1_0):
+            return "common_voice"
+    return None
+
+
 def build_third_party_audio_notices(
     *,
     pack_id: str,
@@ -427,12 +451,9 @@ def build_third_party_audio_notices(
     clips: list[ConditionedClip],
     frequency_sources: list[dict[str, str]] | None = None,
 ) -> dict[str, object]:
-    """Generate a complete `THIRD_PARTY_AUDIO_NOTICES.json` ledger for a `.vpack`.
-
-    Enforces audio-only Collection notice requirements (CC BY / CC BY-SA 4.0)
-    with zero DRM and format-conversion disclosure (`Opus`, audio unmodified).
-    """
+    """Generate a complete `THIRD_PARTY_AUDIO_NOTICES.json` ledger for a `.vpack`."""
     license_counts: dict[str, int] = {}
+    corpus_counts: dict[str, int] = {}
     speaker_map: dict[tuple[str, str, int], dict[str, object]] = {}
     clip_entries: list[dict[str, object]] = []
 
@@ -443,6 +464,9 @@ def build_third_party_audio_notices(
             )
         spec = ALLOWED_LICENSES[LicenseId(clip.license_id)]
         license_counts[spec.spdx_id] = license_counts.get(spec.spdx_id, 0) + 1
+        corpus_key = _detect_extracted_corpus(clip)
+        if corpus_key is not None:
+            corpus_counts[corpus_key] = corpus_counts.get(corpus_key, 0) + 1
 
         spk_key = (clip.speaker_name, clip.source_id, clip.license_id)
         if spk_key not in speaker_map:
@@ -457,6 +481,15 @@ def build_third_party_audio_notices(
             }
         speaker_map[spk_key]["clip_count"] = int(speaker_map[spk_key]["clip_count"]) + 1
 
+        is_aligned = (
+            ClipFlags.CV_EXTRACTED in clip.clip_flags
+            or clip.source_id == "cv_extracted"
+        )
+        mod_note = (
+            "Single-word span extracted via forced alignment; format-converted to Ogg Opus (-16 LUFS)."
+            if is_aligned
+            else "Format-converted to Ogg Opus (-16 LUFS); audio content unmodified."
+        )
         clip_entries.append(
             {
                 "term": clip.display_text,
@@ -469,7 +502,29 @@ def build_third_party_audio_notices(
                 "license_url": spec.legal_url,
                 "source_url": clip.source_url,
                 "slug": clip.slug,
-                "modification_note": "Format-converted to Ogg Opus (-16 LUFS); audio content unmodified.",
+                "modification_note": mod_note,
+            }
+        )
+
+    corpus_attributions: list[dict[str, object]] = []
+    if corpus_counts.get("common_voice"):
+        corpus_attributions.append(
+            {
+                "corpus": "Mozilla Common Voice 22.0 (CC0-1.0)",
+                "license": "CC0-1.0",
+                "license_url": ALLOWED_LICENSES[LicenseId.CC0_1_0].legal_url,
+                "url": "https://commonvoice.mozilla.org/",
+                "clip_count": corpus_counts["common_voice"],
+            }
+        )
+    if corpus_counts.get("fleurs"):
+        corpus_attributions.append(
+            {
+                "corpus": "Google FLEURS (CC-BY-4.0)",
+                "license": "CC-BY-4.0",
+                "license_url": ALLOWED_LICENSES[LicenseId.CC_BY_4_0].legal_url,
+                "url": "https://huggingface.co/datasets/google/fleurs",
+                "clip_count": corpus_counts["fleurs"],
             }
         )
 
@@ -504,6 +559,7 @@ def build_third_party_audio_notices(
             for lic_id in LicenseId
             if ALLOWED_LICENSES[lic_id].spdx_id in license_counts
         ],
+        "corpus_attributions": corpus_attributions,
         "frequency_ranking_notices": frequency_sources
         or [
             {

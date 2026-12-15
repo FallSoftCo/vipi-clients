@@ -390,11 +390,15 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+DEFAULT_MAX_CORE_BYTES = 23_500_000
+MAX_BUCKET_BYTES = 2 * 1024 * 1024
+
+
 def fit_core_pack_terms(
     *,
     lang: str,
     terms: list[TermEntry],
-    max_bytes: int = 15_500_000,
+    max_bytes: int = DEFAULT_MAX_CORE_BYTES,
     pack_rev: int = 1,
 ) -> tuple[list[TermEntry], list[TermEntry], bytes]:
     """Serialize Core Pack, auto-spilling lowest-ranked trailing terms until `<= max_bytes`.
@@ -432,7 +436,7 @@ def build_core_pack(
     lang: str,
     terms: list[TermEntry],
     pack_rev: int = 1,
-    max_bytes: int = 15_500_000,
+    max_bytes: int = DEFAULT_MAX_CORE_BYTES,
     spill_to: list[TermEntry] | None = None,
 ) -> tuple[Path, Path, VpackVerifier]:
     """Write and round-trip verify Stage 1 `{lang}-core-v1.vpack` + notices ledger."""
@@ -465,27 +469,51 @@ def build_privacy_buckets(
     lang: str,
     terms: list[TermEntry],
     pack_rev: int = 1,
-    target_k: int = 100,
+    target_k: int = 80,
     min_buckets: int = 64,
+    max_bucket_bytes: int = MAX_BUCKET_BYTES,
     emit_empty_buckets: bool = False,
     bloom_target_fpr: float = 0.008,
     extra_notice_clips: list[ConditionedClip] | None = None,
 ) -> BucketBuildReport:
-    """Build Stage 2 `k ~= 100` CDN buckets (`v1/{lang}/b/{hex}.vpack`) + `VBF1` Bloom filter."""
+    """Build Stage 2 privacy CDN buckets (`v1/{lang}/b/{hex}.vpack`) + `VBF1` Bloom filter."""
     canon_lang = canonical_lang_code(lang)
     num_buckets = bucket_count_for_catalog(
         len(terms), target_k=target_k, min_buckets=min_buckets
     )
+    hashed_terms = [
+        (compute_key_hash64(canon_lang, entry.canonical_key), entry) for entry in terms
+    ]
 
-    partitioned: dict[int, list[TermEntry]] = {b: [] for b in range(num_buckets)}
-    for entry in terms:
-        h64 = compute_key_hash64(canon_lang, entry.canonical_key)
-        bid = bucket_id_for_hash(h64, num_buckets)
-        partitioned[bid].append(entry)
+    while True:
+        partitioned: dict[int, list[TermEntry]] = {b: [] for b in range(num_buckets)}
+        for h64, entry in hashed_terms:
+            partitioned[bucket_id_for_hash(h64, num_buckets)].append(entry)
+
+        serialized: list[tuple[str, bytes]] = []
+        oversized = False
+        for bid, bucket_terms in partitioned.items():
+            if not bucket_terms and not emit_empty_buckets:
+                continue
+            raw = serialize_vpack(
+                lang=canon_lang,
+                terms=bucket_terms,
+                flags=PackFlags.BUCKET,
+                pack_rev=pack_rev,
+            )
+            if len(raw) > max_bucket_bytes and num_buckets < 65_536:
+                oversized = True
+                break
+            serialized.append((bucket_hex(bid, num_buckets), raw))
+        if not oversized:
+            break
+        num_buckets *= 2
 
     lang_dir = output_root / "v1" / canon_lang
     buckets_dir = lang_dir / "b"
     buckets_dir.mkdir(parents=True, exist_ok=True)
+    for stale in buckets_dir.glob("*.vpack"):
+        stale.unlink(missing_ok=True)
 
     report = BucketBuildReport(
         lang=canon_lang,
@@ -496,16 +524,7 @@ def build_privacy_buckets(
         total_bucket_bytes=0,
     )
 
-    for bid, bucket_terms in partitioned.items():
-        if not bucket_terms and not emit_empty_buckets:
-            continue
-        bhex = bucket_hex(bid, num_buckets)
-        raw = serialize_vpack(
-            lang=canon_lang,
-            terms=bucket_terms,
-            flags=PackFlags.BUCKET,
-            pack_rev=pack_rev,
-        )
+    for bhex, raw in serialized:
         bpath = buckets_dir / f"{bhex}.vpack"
         bpath.write_bytes(raw)
         VpackVerifier(raw)

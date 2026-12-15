@@ -1,14 +1,15 @@
 """CLI for Vipi Multi-Source Native Pronunciation Ingestion Pipeline.
 
 Subcommands:
-    build         Ingest multi-source corpora -> license audit -> ffmpeg DSP ->
-                  anchor selection -> Stage 1 Core Pack + Stage 2 k~=100 buckets
-                  + Bloom filter + catalog-v1.json + THIRD_PARTY_AUDIO_NOTICES.json.
-    verify        Round-trip verify one or more `.vpack` files (CRC32C, bounds,
-                  hash order, allowlisted licenses, standalone Ogg Opus streams).
-    smoke-commons Live Wikimedia Commons / Lingua Libre smoke build fetching real
-                  open-licensed words, transcoding via ffmpeg to 20 kbps Ogg Opus,
-                  and building verified Core Pack + k~=100 buckets + Bloom filter.
+    build          Ingest offline dumps -> license audit -> ffmpeg DSP ->
+                   anchor selection -> Stage 1 Core Pack + Stage 2 buckets + Bloom.
+    ingest         Multi-source 65-language deep ingest with WikIPA, surgical Top-N
+                   Zipf head-gap fill, `cv_extracted`, and metadata-first ranking.
+    merge-catalog  Merge & verify multi-language CDN shards with `--min-terms` gate.
+    zipf-report    Benchmark exact token-mass Zipf coverage across all built packs.
+    upload-bunny   Resumable SHA-256 Bunny Storage upload + atomic catalog publish.
+    verify         Round-trip verify `.vpack` files and catalog parity.
+    smoke-commons  Live Wikimedia Commons / Lingua Libre smoke build.
 """
 
 from __future__ import annotations
@@ -23,16 +24,15 @@ from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ops.pronunciation_ingest.audio_dsp import AudioQualityError, condition_candidate
-from ops.pronunciation_ingest.bunny_upload import (
-    DEFAULT_BUNNY_ENV_PATH,
-    BunnyVoicesConfig,
-    upload_cdn_tree,
-)
+from ops.pronunciation_ingest.bunny_upload import BunnyVoicesConfig, upload_cdn_tree
 from ops.pronunciation_ingest.catalog import (
     DEFAULT_CDN_BASE_URL,
+    DEFAULT_MAX_CORE_BYTES,
+    MAX_ALLOWED_CORE_BYTES,
     merge_catalog,
     validate_catalog_manifest_parity,
 )
+from ops.pronunciation_ingest.cli_parser import create_cli_parser
 from ops.pronunciation_ingest.downloader import (
     DEFAULT_DOWNLOAD_WORKERS,
     clamp_download_workers,
@@ -61,6 +61,10 @@ from ops.pronunciation_ingest.vpack_writer import (
     sha256_file,
     write_catalog_manifest,
 )
+from ops.pronunciation_ingest.zipf_metrics import (
+    compute_cdn_zipf_report,
+    write_zipf_coverage_report,
+)
 
 DEFAULT_SMOKE_WORDS: dict[str, list[str]] = {
     "es": "hola gracias buenos días cafetería hablo mañana estoy quiero agua amigo casa".split(),
@@ -68,7 +72,6 @@ DEFAULT_SMOKE_WORDS: dict[str, list[str]] = {
     "de": "hallo danke sprechen haus".split(),
     "sw": "habari asante kitabu".split(),
 }
-
 
 DEFAULT_WORKERS = min(4, os.cpu_count() or 1)
 
@@ -103,9 +106,9 @@ def run_build_pipeline(
     download_workers: int | None = None,
     progress_prefix: str = "",
     http_client: PoliteHttpClient | None = None,
-    max_core_terms: int = 5500,
-    max_core_bytes: int = 15_500_000,
-    target_k: int = 100,
+    max_core_terms: int = 10_000,
+    max_core_bytes: int = DEFAULT_MAX_CORE_BYTES,
+    target_k: int = 80,
     min_buckets: int = 64,
     include_core_in_buckets: bool = False,
     pack_rev: int = 1,
@@ -116,6 +119,10 @@ def run_build_pipeline(
     effective_workers = DEFAULT_WORKERS if workers is None else workers
     if effective_workers < 1:
         raise ValueError(f"workers must be >= 1, got {effective_workers}")
+    if not (64 < max_core_bytes <= MAX_ALLOWED_CORE_BYTES):
+        raise ValueError(
+            f"max_core_bytes must be in (64, {MAX_ALLOWED_CORE_BYTES}], got {max_core_bytes}"
+        )
     eff_dl_workers = (
         (1 if effective_workers == 1 else DEFAULT_DOWNLOAD_WORKERS)
         if download_workers is None
@@ -287,6 +294,7 @@ def _cmd_build(args: argparse.Namespace) -> int:
         common_voice_tsv=args.common_voice_tsv,
         common_voice_clips=args.common_voice_clips,
         common_voice_durations=args.common_voice_durations,
+        cv_extracted_dir=args.cv_extracted_dir,
         tatoeba_audio_csv=args.tatoeba_audio_csv,
         tatoeba_sentences_csv=args.tatoeba_sentences_csv,
         tatoeba_audio_dir=args.tatoeba_audio_dir,
@@ -353,6 +361,10 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
     cache_dir = Path(args.cache_dir) if args.cache_dir else (output_dir / "_cache")
     raw_wikipa = (args.wikipa_dir or os.environ.get("VIPI_WIKIPA_DIR") or "").strip()
     wikipa_dir = Path(raw_wikipa) if raw_wikipa else None
+    raw_cv_ext = (
+        args.cv_extracted_dir or os.environ.get("VIPI_CV_EXTRACTED_DIR") or ""
+    ).strip()
+    cv_extracted_dir = Path(raw_cv_ext) if raw_cv_ext else None
     wikimedia_fallback_only = (
         False if args.wikimedia_always else bool(args.wikimedia_fallback_only)
     )
@@ -376,7 +388,9 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
         include_core_in_buckets=args.include_core_in_buckets,
         bulk_fallback_only=not args.bulk_always,
         wikipa_dir=wikipa_dir,
+        cv_extracted_dir=cv_extracted_dir,
         wikimedia_fallback_only=wikimedia_fallback_only,
+        zipf_head_fill_top=args.zipf_head_fill_top,
         refresh_meta=args.refresh_meta,
         pack_rev=args.pack_rev,
         cdn_base_url=args.cdn_base_url,
@@ -390,12 +404,29 @@ def _cmd_ingest(args: argparse.Namespace) -> int:
 
 
 def _cmd_merge_catalog(args: argparse.Namespace) -> int:
+    freqwords_dir = Path(args.freqwords_dir) if args.freqwords_dir else None
     report = merge_catalog(
         [Path(p) for p in args.input_dir],
         Path(args.output_dir),
         cdn_base_url=args.cdn_base_url,
         copy_assets=not args.in_place,
+        min_terms=args.min_terms,
+        freqwords_dir=freqwords_dir,
     )
+    print(json.dumps(report, ensure_ascii=False, indent=2))
+    return 0
+
+
+def _cmd_zipf_report(args: argparse.Namespace) -> int:
+    langs = parse_language_selector(args.langs) if args.langs else None
+    freqwords_dir = Path(args.freqwords_dir) if args.freqwords_dir else None
+    report = compute_cdn_zipf_report(
+        Path(args.cdn_root),
+        freqwords_dir=freqwords_dir,
+        langs=langs,
+    )
+    if args.output:
+        write_zipf_coverage_report(Path(args.output), report)
     print(json.dumps(report, ensure_ascii=False, indent=2))
     return 0
 
@@ -449,133 +480,18 @@ def _cmd_smoke_commons(args: argparse.Namespace) -> int:
 
 
 def build_parser() -> argparse.ArgumentParser:
-    parser = argparse.ArgumentParser(
-        prog="vipi-pronunciation-ingest",
-        description="Vipi Multi-Source Native Pronunciation `.vpack` Ingestion Pipeline",
+    return create_cli_parser(
+        handlers={
+            "build": _cmd_build,
+            "verify": _cmd_verify,
+            "smoke-commons": _cmd_smoke_commons,
+            "ingest": _cmd_ingest,
+            "merge-catalog": _cmd_merge_catalog,
+            "zipf-report": _cmd_zipf_report,
+            "upload-bunny": _cmd_upload_bunny,
+        },
+        default_workers=DEFAULT_WORKERS,
     )
-    sub = parser.add_subparsers(dest="command", required=True)
-
-    p_build = sub.add_parser("build", help="Build Core Pack + Stage 2 k~=100 buckets")
-    p_build.add_argument("--lang", required=True, help="Canonical language code")
-    p_build.add_argument("--output-dir", required=True, help="Output directory")
-    p_build.add_argument("--lingualibre-jsonl", help="Offline Lingua Libre JSONL dump")
-    p_build.add_argument("--kaikki-jsonl", help="Kaikki wiktextract JSONL dump")
-    p_build.add_argument("--fetch-commons-meta", action="store_true")
-    p_build.add_argument("--shtooka-dir", help="Local Shtooka SWAC pack directory")
-    p_build.add_argument("--common-voice-tsv", help="Mozilla Common Voice TSV")
-    p_build.add_argument("--common-voice-clips", help="Common Voice clips directory")
-    p_build.add_argument("--common-voice-durations", help="Common Voice durations TSV")
-    p_build.add_argument("--tatoeba-audio-csv", help="Tatoeba sentences_with_audio.csv")
-    p_build.add_argument("--tatoeba-sentences-csv", help="Tatoeba sentences.csv")
-    p_build.add_argument("--tatoeba-audio-dir", help="Local Tatoeba audio directory")
-    p_build.add_argument("--fleurs-tsv", help="Google FLEURS split TSV")
-    p_build.add_argument("--fleurs-locale", help="FLEURS locale code")
-    p_build.add_argument("--fleurs-audio-dir", help="FLEURS audio directory")
-    p_build.add_argument("--audio-root", help="Optional local root dir for audio")
-    p_build.add_argument("--freq-file", action="append", help="Frequency TSV file(s)")
-    p_build.add_argument("--max-core-terms", type=int, default=5500)
-    p_build.add_argument("--max-core-bytes", type=int, default=15_500_000)
-    p_build.add_argument("--target-k", type=int, default=100)
-    p_build.add_argument("--min-buckets", type=int, default=64)
-    p_build.add_argument("--include-core-in-buckets", action="store_true")
-    p_build.add_argument("--pack-rev", type=int, default=1)
-    p_build.add_argument("--cache-dir", help="Conditioned Opus disk cache dir")
-    p_build.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
-    p_build.add_argument(
-        "--download-workers", type=int, default=DEFAULT_DOWNLOAD_WORKERS
-    )
-    p_build.set_defaults(func=_cmd_build)
-
-    p_verify = sub.add_parser("verify", help="Verify .vpack integrity & licenses")
-    p_verify.add_argument("path", help="Path to a .vpack file or directory")
-    p_verify.set_defaults(func=_cmd_verify)
-
-    p_smoke = sub.add_parser("smoke-commons", help="Live Wikimedia Commons smoke build")
-    p_smoke.add_argument("--lang", default="es")
-    p_smoke.add_argument("--output-dir", required=True)
-    p_smoke.add_argument("--words", help="Comma-separated target words to fetch")
-    p_smoke.add_argument("--per-word-limit", type=int, default=2)
-    p_smoke.add_argument("--commons-prefix", help="Optional Commons prefix")
-    p_smoke.add_argument("--prefix-limit", type=int, default=5)
-    p_smoke.add_argument("--max-core-terms", type=int, default=50)
-    p_smoke.add_argument("--target-k", type=int, default=100)
-    p_smoke.add_argument("--min-buckets", type=int, default=64)
-    p_smoke.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
-    p_smoke.set_defaults(func=_cmd_smoke_commons)
-
-    p_ing = sub.add_parser(
-        "ingest",
-        help="Multi-source 65-language deep ingest with metadata-first ranking",
-    )
-    p_ing.add_argument("--langs", required=True, help="Comma-separated codes or 'all'")
-    p_ing.add_argument("--output-dir", required=True)
-    p_ing.add_argument("--cache-dir", help="Shared corpus/metadata/DSP cache dir")
-    p_ing.add_argument("--sources", default=",".join(DEFAULT_INGEST_SOURCES))
-    p_ing.add_argument("--freq-file", action="append")
-    p_ing.add_argument("--no-freq-words", action="store_true")
-    p_ing.add_argument("--fetch-kaikki-ipa", action="store_true")
-    p_ing.add_argument("--max-core-terms", type=int, default=5500)
-    p_ing.add_argument("--max-core-bytes", type=int, default=15_500_000)
-    p_ing.add_argument("--max-stage2-terms", type=int, default=10000)
-    p_ing.add_argument("--max-meta-records", type=int, default=25000)
-    p_ing.add_argument("--max-download-clips", type=int)
-    p_ing.add_argument("--download-delay", type=float, default=0.20)
-    p_ing.add_argument("--target-k", type=int, default=100)
-    p_ing.add_argument("--min-buckets", type=int, default=64)
-    p_ing.add_argument("--include-core-in-buckets", action="store_true")
-    p_ing.add_argument("--bulk-always", action="store_true")
-    p_ing.add_argument(
-        "--wikipa-dir",
-        help="Local WikIPA Arrow/Parquet shards dir (fallback: VIPI_WIKIPA_DIR)",
-    )
-    p_ing.add_argument(
-        "--wikimedia-fallback-only",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Skip Wikimedia crawl when WikIPA satisfies max_core_terms",
-    )
-    p_ing.add_argument(
-        "--wikimedia-always",
-        action="store_true",
-        help="Always crawl Wikimedia Commons even when WikIPA satisfies max_core_terms",
-    )
-    p_ing.add_argument("--refresh-meta", action="store_true")
-    p_ing.add_argument("--pack-rev", type=int, default=1)
-    p_ing.add_argument("--cdn-base-url", default=DEFAULT_CDN_BASE_URL)
-    p_ing.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
-    p_ing.add_argument("--download-workers", type=int, default=DEFAULT_DOWNLOAD_WORKERS)
-    p_ing.add_argument(
-        "--skip-existing",
-        action=argparse.BooleanOptionalAction,
-        default=True,
-        help="Skip languages with already verified v1/{lang} core pack + Bloom",
-    )
-    p_ing.add_argument("--continue-on-error", action="store_true")
-    p_ing.set_defaults(func=_cmd_ingest)
-
-    p_merge = sub.add_parser(
-        "merge-catalog",
-        help="Merge & verify multi-language CDN shards into v1/catalog-v1.json",
-    )
-    p_merge.add_argument("--input-dir", action="append", required=True)
-    p_merge.add_argument("--output-dir", required=True)
-    p_merge.add_argument("--cdn-base-url", default=DEFAULT_CDN_BASE_URL)
-    p_merge.add_argument("--in-place", action="store_true")
-    p_merge.set_defaults(func=_cmd_merge_catalog)
-
-    p_up = sub.add_parser(
-        "upload-bunny",
-        help="Resumable SHA-256 Bunny Storage upload + atomic catalog publish",
-    )
-    p_up.add_argument("--cdn-root", required=True)
-    p_up.add_argument("--env-file", default=str(DEFAULT_BUNNY_ENV_PATH))
-    p_up.add_argument("--concurrency", type=int, default=8)
-    p_up.add_argument("--dry-run", action="store_true")
-    p_up.add_argument("--skip-remote-check", action="store_true")
-    p_up.add_argument("--no-purge", action="store_true")
-    p_up.set_defaults(func=_cmd_upload_bunny)
-
-    return parser
 
 
 def main(argv: list[str] | None = None) -> int:
