@@ -33,6 +33,7 @@ struct GroupInvitation: Codable, Identifiable, Equatable {
     let expires_at: String
     var encrypted_title: Data? = nil
     var group_encrypted_title: Data? = nil
+    var created_at_ms: Int64? = nil
 }
 struct GroupInviteLinkSummary: Codable, Equatable, Sendable {
     let id: UUID
@@ -112,10 +113,163 @@ struct GroupMessage: Codable, Identifiable, Equatable {
     var silent: Bool? = nil
     var renderID: String { "group:\(groupID.uuidString.lowercased()):\(id.uuidString.lowercased())" }
 }
-struct GroupLocalPreferences: Codable {
+struct GroupLocalPreferences: Codable, Equatable {
+    static let maxOutOfOrderReadIDs = 128
+    static let maxExplicitUnreadIDs = 256
+
     var muted = false
-    var readIDs: Set<UUID> = []
+    /// Monotonic read watermark: any received message with `(createdAt, id)` at or before this
+    /// cursor is considered read unless explicitly tracked in `explicitUnreadIDs`.
+    var lastReadTimestamp: Int64? = nil
+    var lastReadMessageID: UUID? = nil
+    /// Bounded set for out-of-order visible reads ahead of the watermark.
+    var outOfOrderReadIDs: Set<UUID> = []
+    /// Bounded set for newly arriving / released messages with timestamps at or before the watermark
+    /// (clock skew, offline delivery, or quarantine release).
+    var explicitUnreadIDs: Set<UUID> = []
+    /// Legacy IDs loaded from pre-watermark vaults; preserved across non-read edits (`saveDraft`,
+    /// `setMuted`) until `markRead` compacts them safely into the watermark.
+    var legacyReadIDs: Set<UUID> = []
     var draft = ""
+
+    private enum CodingKeys: String, CodingKey {
+        case muted, lastReadTimestamp, lastReadMessageID, outOfOrderReadIDs, explicitUnreadIDs, draft, readIDs,
+            pendingLegacyReads
+    }
+
+    init(
+        muted: Bool = false,
+        lastReadTimestamp: Int64? = nil,
+        lastReadMessageID: UUID? = nil,
+        outOfOrderReadIDs: Set<UUID> = [],
+        explicitUnreadIDs: Set<UUID> = [],
+        draft: String = ""
+    ) {
+        self.muted = muted
+        self.lastReadTimestamp = lastReadTimestamp
+        self.lastReadMessageID = lastReadMessageID
+        self.outOfOrderReadIDs = Self.bounded(outOfOrderReadIDs)
+        self.explicitUnreadIDs = Self.boundedExplicitUnread(explicitUnreadIDs)
+        self.draft = draft
+    }
+
+    init(from decoder: Decoder) throws {
+        let c = try decoder.container(keyedBy: CodingKeys.self)
+        muted = try c.decodeIfPresent(Bool.self, forKey: .muted) ?? false
+        lastReadTimestamp = try c.decodeIfPresent(Int64.self, forKey: .lastReadTimestamp)
+        lastReadMessageID = try c.decodeIfPresent(UUID.self, forKey: .lastReadMessageID)
+        let decodedOutOfOrder = try c.decodeIfPresent([UUID].self, forKey: .outOfOrderReadIDs) ?? []
+        outOfOrderReadIDs = Self.bounded(Set(decodedOutOfOrder))
+        let decodedExplicitUnread = try c.decodeIfPresent([UUID].self, forKey: .explicitUnreadIDs) ?? []
+        explicitUnreadIDs = Self.boundedExplicitUnread(Set(decodedExplicitUnread))
+        let legacy =
+            (try c.decodeIfPresent([UUID].self, forKey: .readIDs) ?? [])
+            + (try c.decodeIfPresent([UUID].self, forKey: .pendingLegacyReads) ?? [])
+        if !legacy.isEmpty {
+            legacyReadIDs = Set(legacy)
+            if outOfOrderReadIDs.isEmpty {
+                outOfOrderReadIDs = Self.bounded(legacyReadIDs)
+            }
+        }
+        draft = try c.decodeIfPresent(String.self, forKey: .draft) ?? ""
+    }
+
+    func encode(to encoder: Encoder) throws {
+        var c = encoder.container(keyedBy: CodingKeys.self)
+        try c.encode(muted, forKey: .muted)
+        try c.encodeIfPresent(lastReadTimestamp, forKey: .lastReadTimestamp)
+        try c.encodeIfPresent(lastReadMessageID, forKey: .lastReadMessageID)
+        let boundedOut = Self.bounded(outOfOrderReadIDs)
+        if !boundedOut.isEmpty {
+            try c.encode(boundedOut.sorted { $0.uuidString < $1.uuidString }, forKey: .outOfOrderReadIDs)
+        }
+        let boundedUnread = Self.boundedExplicitUnread(explicitUnreadIDs)
+        if !boundedUnread.isEmpty {
+            try c.encode(boundedUnread.sorted { $0.uuidString < $1.uuidString }, forKey: .explicitUnreadIDs)
+        }
+        if !legacyReadIDs.isEmpty {
+            try c.encode(legacyReadIDs.sorted { $0.uuidString < $1.uuidString }, forKey: .pendingLegacyReads)
+        }
+        try c.encode(draft, forKey: .draft)
+    }
+
+    func isRead(id: UUID, createdAt: Int64) -> Bool {
+        if explicitUnreadIDs.contains(id) { return false }
+        if let ts = lastReadTimestamp {
+            if createdAt < ts { return true }
+            if createdAt == ts {
+                guard let lastID = lastReadMessageID else { return true }
+                if id.uuidString.lowercased() <= lastID.uuidString.lowercased() { return true }
+            }
+        }
+        return outOfOrderReadIDs.contains(id) || legacyReadIDs.contains(id)
+    }
+
+    func isAtOrBeforeWatermark(id: UUID, createdAt: Int64) -> Bool {
+        guard let ts = lastReadTimestamp else { return false }
+        if createdAt < ts { return true }
+        if createdAt == ts {
+            guard let lastID = lastReadMessageID else { return true }
+            return id.uuidString.lowercased() <= lastID.uuidString.lowercased()
+        }
+        return false
+    }
+
+    mutating func advanceWatermark(timestamp: Int64, messageID: UUID) {
+        if let existingTs = lastReadTimestamp {
+            if timestamp < existingTs { return }
+            if timestamp == existingTs, let existingID = lastReadMessageID,
+                messageID.uuidString.lowercased() <= existingID.uuidString.lowercased()
+            {
+                return
+            }
+        }
+        lastReadTimestamp = timestamp
+        lastReadMessageID = messageID
+    }
+
+    mutating func markRead(
+        messages: [(id: UUID, createdAt: Int64)], unmatchedIDs: [UUID] = [],
+        oldestUnread: (createdAt: Int64, id: UUID)? = nil
+    ) {
+        for entry in messages {
+            explicitUnreadIDs.remove(entry.id)
+            let canAdvance: Bool
+            if let oldest = oldestUnread {
+                canAdvance =
+                    entry.createdAt < oldest.createdAt
+                    || (entry.createdAt == oldest.createdAt
+                        && entry.id.uuidString.lowercased() < oldest.id.uuidString.lowercased())
+            } else {
+                canAdvance = true
+            }
+            if canAdvance {
+                advanceWatermark(timestamp: entry.createdAt, messageID: entry.id)
+            } else {
+                outOfOrderReadIDs.insert(entry.id)
+            }
+        }
+        for entry in messages where isAtOrBeforeWatermark(id: entry.id, createdAt: entry.createdAt) {
+            outOfOrderReadIDs.remove(entry.id)
+        }
+        for id in unmatchedIDs {
+            explicitUnreadIDs.remove(id)
+            outOfOrderReadIDs.insert(id)
+        }
+        outOfOrderReadIDs = Self.bounded(outOfOrderReadIDs)
+        explicitUnreadIDs = Self.boundedExplicitUnread(explicitUnreadIDs)
+        legacyReadIDs.removeAll()
+    }
+
+    private static func bounded(_ set: Set<UUID>) -> Set<UUID> {
+        guard set.count > maxOutOfOrderReadIDs else { return set }
+        return Set(set.sorted { $0.uuidString < $1.uuidString }.suffix(maxOutOfOrderReadIDs))
+    }
+
+    private static func boundedExplicitUnread(_ set: Set<UUID>) -> Set<UUID> {
+        guard set.count > maxExplicitUnreadIDs else { return set }
+        return Set(set.sorted { $0.uuidString < $1.uuidString }.suffix(maxExplicitUnreadIDs))
+    }
 }
 enum GroupsFailure: Error {
     case reactionsUnavailable, invalidResponse, groupFull, noPermission, invalidName, invalidMessage, membershipChanged,

@@ -2,7 +2,7 @@ package co.fallsoft.vipi.chat
 
 import android.os.SystemClock
 import androidx.compose.runtime.mutableStateMapOf
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.util.UUID
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -14,14 +14,18 @@ import org.json.JSONObject
  * recorded on device before sending, independently of scrolling.
  */
 internal class ChatActivityEvents(
-    private val store: MessageVault,
+    private val store: VaultStore,
     private val journal: MessageJournal,
     private val eligible: (UUID) -> Boolean,
     private val post: suspend (UUID, String, JSONObject) -> JSONObject,
     private val changed: () -> Unit,
+    mainDispatcher: CoroutineDispatcher = Dispatchers.Main.immediate,
+    ioDispatcher: CoroutineDispatcher = Dispatchers.IO,
+    private val elapsedRealtimeMs: () -> Long = SystemClock::elapsedRealtime,
 ) : AutoCloseable {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
-    private val writer = Dispatchers.IO.limitedParallelism(1)
+    private val main = mainDispatcher
+    private val scope = CoroutineScope(SupervisorJob() + main)
+    private val writer = ioDispatcher.limitedParallelism(1)
     private val remote = mutableStateMapOf<UUID, Job>()
     private val typing = linkedMapOf<UUID, Boolean>()
     private val typingWake = Channel<Unit>(Channel.CONFLATED)
@@ -79,7 +83,7 @@ internal class ChatActivityEvents(
     fun composer(peer: UUID, active: Boolean) {
         if (!active && typer != peer) return
         if (active && !eligible(peer)) return
-        val now = SystemClock.elapsedRealtime()
+        val now = elapsedRealtimeMs()
         if (active && typer == peer) {
             if (now - activeAt >= 4_000) {
                 typing[peer] = true
@@ -123,7 +127,7 @@ internal class ChatActivityEvents(
                         val bytes = store.get("incoming", id.toString()) ?: continue
                         val message = StoredChat.parse(bytes)
                         if (
-                            message.features.reaction == null &&
+                            !message.features.isNonTimelineEvent &&
                                 !message.seen &&
                                 message.envelope.sender == peer
                         ) {
@@ -158,27 +162,35 @@ internal class ChatActivityEvents(
     }
 
     private suspend fun flush() {
+        val currentPeer = viewed?.takeIf(eligible)
+        val currentOutgoing = if (currentPeer != null) outgoing else emptyList()
         var check =
-            viewed?.takeIf(eligible)?.let { peer ->
-                outgoing
-                    .filter { id ->
-                        journal.outgoing(id)?.let {
-                            it.envelope.recipient == peer &&
-                                it.state in setOf("accepted", "delivered")
-                        } == true
-                    }
-                    .takeIf { it.isNotEmpty() }
-                    ?.let { peer to it }
-            }
+            if (currentPeer != null && currentOutgoing.isNotEmpty()) {
+                withContext(writer) {
+                    currentOutgoing
+                        .filter { id ->
+                            journal.outgoing(id)?.let {
+                                it.envelope.recipient == currentPeer &&
+                                    it.state in setOf("accepted", "delivered")
+                            } == true
+                        }
+                        .takeIf { it.isNotEmpty() }
+                        ?.let { currentPeer to it }
+                }
+            } else null
         var before: String? = null
         do {
-            val page = store.transaction {
-                store.pageIDs("read-pending", "q.", before, 64).associateWith { key ->
-                    UUID.fromString(
-                        requireNotNull(store.get("read-pending", key)).toString(Charsets.UTF_8)
-                    )
+            val page =
+                withContext(writer) {
+                    store.transaction {
+                        store.pageIDs("read-pending", "q.", before, 64).associateWith { key ->
+                            UUID.fromString(
+                                requireNotNull(store.get("read-pending", key))
+                                    .toString(Charsets.UTF_8)
+                            )
+                        }
+                    }
                 }
-            }
             before = page.keys.lastOrNull()
             val seenByPeer =
                 page.entries.groupBy({ it.value }, { UUID.fromString(it.key.removePrefix("q.")) })
@@ -202,10 +214,12 @@ internal class ChatActivityEvents(
                 val ack = ids("acknowledged")
                 val read = ids("read")
                 require(ack.all { it in seen } && read.all { it in checking })
-                store.transaction {
-                    for (id in ack) store.remove("read-pending", "q.$id")
+                withContext(writer) {
+                    store.transaction {
+                        for (id in ack) store.remove("read-pending", "q.$id")
+                    }
+                    for (id in read) journal.applyStatus(id, "read")
                 }
-                for (id in read) journal.applyStatus(id, "read")
                 if (read.isNotEmpty()) changed()
             }
             check = null

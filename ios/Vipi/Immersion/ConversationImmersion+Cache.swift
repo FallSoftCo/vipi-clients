@@ -18,7 +18,7 @@ extension ConversationImmersion {
         let key = planKey(identity)
         let plan: MessagePlan?
         if let vault = cacheVault {
-            plan = try vault.transaction {
+            plan = try vault.readTransaction {
                 guard let bytes = try vault.get("message-word-plan", key) else { return nil }
                 return try JSONDecoder().decode(MessagePlan.self, from: bytes)
             }
@@ -193,7 +193,7 @@ extension ConversationImmersion {
         guard !loadedInputLanguageKeys.contains(key), let vault = cacheVault else { return nil }
         loadedInputLanguageKeys.insert(key)
         guard
-            let data = try? vault.transaction({ try vault.get("message-input-language", key) }),
+            let data = try? vault.readTransaction({ try vault.get("message-input-language", key) }),
             let code = String(data: data, encoding: .utf8),
             [pair.source, pair.target].contains(code)
         else { return nil }
@@ -277,7 +277,7 @@ extension ConversationImmersion {
     }
     func savedTranslation(_ identity: ImmersionRequestIdentity) -> FullMessageTranslation? {
         guard (mode == .fullMessages || (try? savedPlan(identity)) != nil), let vault = cacheVault,
-            let bytes = try? vault.transaction({ try vault.get("full-message-translation", durableKey(identity)) }),
+            let bytes = try? vault.readTransaction({ try vault.get("full-message-translation", durableKey(identity)) }),
             let saved = try? JSONDecoder().decode(MessageTranslationCache.Record.self, from: bytes),
             saved.policy == cachePolicy, saved.messageID.utf8.elementsEqual(identity.messageID.utf8),
             saved.source == identity.source, saved.target == identity.target,
@@ -359,6 +359,23 @@ extension ConversationImmersion {
             phases.removeValue(forKey: old)
             requiredPairs.removeValue(forKey: old)
         }
+    }
+    func handleMemoryWarning() {
+        var keptOrder: [ImmersionRequestIdentity] = []
+        for key in residentOrder {
+            if visibleTranslations[key] != nil || inFlight[key] != nil {
+                keptOrder.append(key)
+            } else {
+                residentCosts.removeValue(forKey: key)
+                translations.removeValue(forKey: key)
+                phases.removeValue(forKey: key)
+                requiredPairs.removeValue(forKey: key)
+            }
+        }
+        residentOrder = keptOrder
+        linkTitles.removeAll()
+        readings.removeAll()
+        swahili.removeAll()
     }
 
     nonisolated static func cachedTranslationTextsInTransaction(

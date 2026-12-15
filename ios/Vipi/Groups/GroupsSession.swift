@@ -14,19 +14,21 @@ import Observation
     let crypto: GroupsCrypto
     let membership: GroupsMembership
     let controls: GroupsControlCrypto
+    let recovery: GroupsRecoveryJournal
     let preparePeer: (UUID) async throws -> Void
     let identityReview: (UUID) -> Bool
     @ObservationIgnored let committed: (GroupMessage) -> Void
     private(set) var groups: [GroupSnapshot] = []
     private(set) var departedGroups: [GroupSnapshot] = []
     private(set) var invitations: [GroupInvitation] = []
+    var recoveryReview: GroupRecoveryReview?
     private(set) var busy = false
     private(set) var loaded = false
     var revision = 0
     private(set) var inboxSummaries: [UUID: GroupInboxSummary] = [:]
     @ObservationIgnored private var inboxVersions: [UUID: Int] = [:]
-    @ObservationIgnored private var messageCache: [UUID: (version: Int, revision: Int, visible: [GroupMessage])] = [:]
-    @ObservationIgnored private var unreadCache: [UUID: (version: Int, revision: Int, count: Int)] = [:]
+    @ObservationIgnored private var messageCache: [UUID: (version: Int, visible: [GroupMessage])] = [:]
+    @ObservationIgnored private var unreadCache: [UUID: (version: Int, count: Int)] = [:]
     func refreshInboxSummaries() async {
         let joined = groups.filter { $0.role(for: account) != nil }
         let active = Set(joined.map(\.id))
@@ -70,32 +72,67 @@ import Observation
         self.identityReview = identityReview
         self.committed = committed
         controls = GroupsControlCrypto(vault: store.vault, core: crypto.messagingCore)
+        recovery = GroupsRecoveryJournal(vault: store.vault)
         let cached = try store.snapshots(), active = try store.activeIDs()
         groups = cached.filter { active?.contains($0.id) ?? true }
         departedGroups = cached.filter { active?.contains($0.id) == false }
+    }
+    func reloadSavedGroups() throws {
+        let cached = try store.snapshots(), active = try store.activeIDs()
+        groups = cached.filter { active?.contains($0.id) ?? true }
+        departedGroups = cached.filter { active?.contains($0.id) == false }
+        revision += 1
     }
     func snapshot(_ id: UUID) -> GroupSnapshot? { (groups + departedGroups).first { $0.id == id } }
     func isActive(_ id: UUID) -> Bool { groups.contains { $0.id == id } }
     func hasMembershipConflict(_ id: UUID) -> Bool {
         _ = revision
         return
-            (try? store.vault.transaction {
+            (try? store.vault.readTransaction {
                 try store.vault.get("group-membership-conflict", id.uuidString.lowercased()) != nil
             }) == true
     }
     private func cachedMessages(_ id: UUID) -> [GroupMessage]? {
         let version = store.inboxVersion(id)
-        if let cached = messageCache[id], cached.version == version, cached.revision == revision {
+        if let cached = messageCache[id], cached.version == version {
             return cached.visible
         }
         guard let loaded = try? store.messages(id) else { return nil }
         let visible = loaded.filter { $0.features?.reaction == nil && $0.collabObj?.op != .patch }
-        messageCache[id] = (version, revision, visible)
+        messageCache[id] = (version, visible)
         return visible
     }
     func messages(_ id: UUID) -> [GroupMessage] {
         _ = revision
         return cachedMessages(id) ?? []
+    }
+    /// Paginated newest-first reader backed by `group-history` (does not decrypt full group history).
+    func historyPage(
+        _ id: UUID, before: String? = nil, limit: Int = 50
+    ) -> (messages: [GroupMessage], nextCursor: String?, hasMore: Bool) {
+        _ = revision
+        var backfillDone =
+            (try? store.vault.readTransaction {
+                try GroupsStore.isHistoryBackfillDoneInTransaction(store.vault, group: id)
+            }) == true
+        if !backfillDone {
+            do {
+                while !backfillDone {
+                    backfillDone = try GroupsStore.backfillHistoryChunk(store.vault, group: id, chunkSize: 100)
+                }
+            } catch {
+                backfillDone = false
+            }
+        }
+        if backfillDone, let page = try? store.historyPageWithCursor(group: id, before: before, limit: limit) {
+            return page
+        }
+        let all = cachedMessages(id) ?? []
+        return (Array(all.suffix(limit).reversed()), nil, false)
+    }
+    /// Returns up to `limit` newest visible messages in chronological order without decrypting older history.
+    func recentMessages(_ id: UUID, limit: Int = 25) -> [GroupMessage] {
+        Array(historyPage(id, before: nil, limit: limit).messages.reversed())
     }
     func preferences(_ id: UUID) -> GroupLocalPreferences {
         _ = revision
@@ -104,26 +141,27 @@ import Observation
     func unread(_ id: UUID) -> Int {
         _ = revision
         let version = store.inboxVersion(id)
-        if let cached = unreadCache[id], cached.version == version, cached.revision == revision {
+        if let cached = unreadCache[id], cached.version == version {
             return cached.count
         }
-        guard let visible = cachedMessages(id), let read = try? store.preferences(id).readIDs else { return 0 }
-        let count = visible.filter {
-            $0.sender != account && $0.delivery == .received && !read.contains($0.id)
-        }.count
-        unreadCache[id] = (version, revision, count)
+        let count = (try? store.unread(id, account: account)) ?? 0
+        unreadCache[id] = (version, count)
         return count
     }
     func markRead(_ id: UUID, visible: Set<UUID>) {
         guard !closed else { return }
         do {
-            let read = try store.preferences(id).readIDs
-            let eligible = Set(
-                try store.messages(id).filter {
-                    visible.contains($0.id) && $0.sender != account && $0.delivery == .received
-                }.map(\.id)
-            ).subtracting(read)
-            guard !eligible.isEmpty else { return }
+            let prefs = try store.preferences(id)
+            guard !visible.isEmpty || !prefs.legacyReadIDs.isEmpty else { return }
+            var eligible: Set<UUID> = []
+            for msgID in visible {
+                guard let msg = try store.message(id, id: msgID),
+                    msg.sender != account, msg.delivery == .received,
+                    !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
+                else { continue }
+                eligible.insert(msgID)
+            }
+            guard !eligible.isEmpty || !prefs.legacyReadIDs.isEmpty else { return }
             try store.markRead(id, visible: eligible)
             revision += 1
         } catch { notice = Self.explanation(error) }
@@ -163,7 +201,8 @@ import Observation
                     do {
                         let clear = try crypto.messagingCore.decryptOpaqueSealed(
                             enc, expectedSender: inv.invited_by,
-                            cacheKey: inv.id.uuidString.lowercased(), now: nowMs)
+                            cacheKey: inv.id.uuidString.lowercased(), now: nowMs,
+                            stampedAtMs: inv.created_at_ms, maxAgeMs: MessagingCore.groupInviteCertMaxAgeMs)
                         let pkg = try JSONDecoder().decode(GroupInviteTitlePackage.self, from: clear)
                         if pkg.group_id == inv.group_id {
                             try GroupTitleCrypto.saveKey(
@@ -300,10 +339,11 @@ import Observation
                 }
                 let value = GroupMutationPlan(
                     group: group, request: UUID(), control: UUID(), method: method, suffix: suffix, fields: fields,
-                    previous: old, titleKey: titleKey)
+                    previous: old, titleKey: titleKey, originalDevice: api.originalDeviceID)
                 try store.vault.put("group-mutation", scope, JSONEncoder().encode(value))
                 return value
             }
+            try checkOriginalDevice(plan.originalDevice)
             var fanout: GroupFanout?
             if let change = try plan.transition(actor: account) {
                 for person in plan.group.members where person.id != account && person.device_id != nil {
@@ -315,19 +355,13 @@ import Observation
                     now: Int64(Date().timeIntervalSince1970 * 1000))
                 fanout = value
             }
+            try rememberMutation(plan, scope: scope, fanout: fanout)
             let result = try await api.change(
                 plan.group, method: plan.method, suffix: plan.suffix, request: plan.request, fields: plan.fields,
                 control: fanout)
-            if let fanout {
-                guard let accepted = result.control_acceptance else { throw GroupsFailure.invalidResponse }
-                try controls.accepted(accepted, fanout: fanout)
-            }
-            if let newKey = plan.titleKey {
-                try GroupTitleCrypto.saveKey(newKey, epoch: result.snapshot.epoch, for: plan.group.id, in: store.vault)
-            }
-            try put(result.snapshot)
-            if let fanout { try controls.reconciled(fanout) }
-            try store.vault.transaction { try store.vault.remove("group-mutation", scope) }
+            try completeMutation(
+                plan: plan, scope: scope, fanout: fanout, snapshot: result.snapshot,
+                accepted: result.control_acceptance)
             return true
         } ?? false
     }
@@ -375,8 +409,16 @@ import Observation
         }
     }
     func leave(_ group: GroupSnapshot) async -> Bool {
-        await perform {
-            let scope = "leave/" + group.id.uuidString.lowercased()
+        let scope = "leave/" + group.id.uuidString.lowercased()
+        let unbootstrapped =
+            (try? store.vault.readTransaction {
+                try membership.currentInTransaction(group.id) == nil
+                    && store.vault.get("group-mutation", scope) == nil
+            }) == true
+        if unbootstrapped {
+            return await recoverLeave(group)
+        }
+        return await perform {
             let plan: GroupMutationPlan = try store.vault.transaction {
                 if let data = try store.vault.get("group-mutation", scope) {
                     return try JSONDecoder().decode(GroupMutationPlan.self, from: data)
@@ -395,10 +437,11 @@ import Observation
                 else { throw GroupsFailure.noPermission }
                 let value = GroupMutationPlan(
                     group: group, request: UUID(), control: UUID(), method: "POST", suffix: "/leave", fields: [:],
-                    previous: previous)
+                    previous: previous, originalDevice: api.originalDeviceID)
                 try store.vault.put("group-mutation", scope, JSONEncoder().encode(value))
                 return value
             }
+            try checkOriginalDevice(plan.originalDevice)
             guard let change = try plan.transition(actor: account) else { throw GroupsFailure.unapprovedMembership }
             for member in plan.group.members where member.id != account && member.device_id != nil {
                 guard !identityReview(member.id) else { throw GroupsFailure.identityChanged }
@@ -406,26 +449,74 @@ import Observation
             }
             let fanout = try controls.prepare(
                 id: plan.control, roster: plan.group, change: change, now: Int64(Date().timeIntervalSince1970 * 1000))
+            try rememberMutation(plan, scope: scope, fanout: fanout)
             let accepted = try await api.leave(plan.group, request: plan.request, control: fanout)
-            try controls.accepted(accepted, fanout: fanout)
-            try controls.reconciled(fanout)
+            try completeMutation(plan: plan, scope: scope, fanout: fanout, snapshot: nil, accepted: accepted)
+            return true
+        } ?? false
+    }
+    func recoverLeave(_ group: GroupSnapshot) async -> Bool {
+        await perform {
+            guard try membership.current(group.id) == nil else {
+                throw GroupsFailure.noPermission
+            }
+            let scope = "recover-leave/" + group.id.uuidString.lowercased()
+            let requestID = try operation(scope, body: ["epoch": String(group.epoch)])
+            try await api.recoverLeave(group, request: requestID)
+            var active = Set(groups.map(\.id))
+            active.remove(group.id)
             let cancelledReminders = try store.vault.transaction {
-                try store.vault.remove("group-mutation", scope)
+                try store.saveActiveIDsInTransaction(active)
+                try store.vault.remove("group-operation", scope)
                 return try GroupsStore.purgeDerivedIndexesInTransaction(store.vault, group: group.id)
             }
             if !cancelledReminders.isEmpty {
                 MessageReminderScheduler.cancel(identifiers: cancelledReminders)
             }
-            groups.removeAll { $0.id == group.id }
-            departedGroups.removeAll { $0.id == group.id }
-            departedGroups.append(plan.group)
-            try store.saveActiveIDs(Set(groups.map(\.id)))
+            try reloadSavedGroups()
+            return true
+        } ?? false
+    }
+    func sendResyncToMember(group groupID: UUID, target: UUID) async -> Bool {
+        await perform {
+            guard target != account else { throw GroupsFailure.noPermission }
+            let roster = try await api.detail(groupID)
+            try put(roster)
+            guard let previous = try membership.current(groupID), previous.matches(roster),
+                previous.contains(target)
+            else { throw GroupsFailure.unapprovedMembership }
+            guard let targetMember = roster.members.first(where: { $0.id == target }),
+                targetMember.device_id != nil
+            else { throw GroupsFailure.identityChanged }
+            let titleKey = try GroupTitleCrypto.loadRecord(for: groupID, in: store.vault)?.key
+            let change = GroupRosterTransition(
+                actor_id: account, action: .resync, target_id: target, from_revision: previous.revision,
+                to_revision: previous.revision, server_epoch: roster.epoch, previous_members: previous.members,
+                members: previous.members, title_key: titleKey)
+            _ = try change.validated(group: groupID, previous: previous, authenticatedSender: account)
+            for member in roster.members where member.id != account && member.device_id != nil {
+                guard !identityReview(member.id) else { throw GroupsFailure.identityChanged }
+                try await preparePeer(member.id)
+            }
+            let fanout = try controls.prepare(
+                id: UUID(), roster: roster, change: change, now: Int64(Date().timeIntervalSince1970 * 1000))
+            do {
+                let accepted = try await api.sendControl(fanout)
+                try store.vault.transaction {
+                    try controls.acceptedInTransaction(accepted, fanout: fanout)
+                    try controls.reconciledInTransaction(fanout)
+                }
+            } catch {
+                try? controls.reconciled(fanout)
+                throw error
+            }
             revision += 1
             return true
         } ?? false
     }
     func close() {
         closed = true
+        recoveryReview = nil
         arrivals.removeAll()
         messageCache.removeAll()
         unreadCache.removeAll()

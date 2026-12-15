@@ -30,6 +30,8 @@ private enum WebRtcSSLBootstrap {
     private(set) var isClipsChannelOpen = false
     private(set) var currentLocalSdpFingerprint: String?
     private(set) var currentRemoteSdpFingerprint: String?
+    var hasLocalOfferPending: Bool { peerConnection?.signalingState == .haveLocalOffer }
+    var signalingStateAllowsRemoteAnswer: Bool { peerConnection?.signalingState == .haveLocalOffer }
 
     var onLocalIceCandidate: ((IceCandidatePayload) -> Void)?
     var onConnectionStateChanged: ((VoiceEngineConnectionState) -> Void)?
@@ -37,12 +39,55 @@ private enum WebRtcSSLBootstrap {
     var onLocalStatsSample: ((VoiceEngineStatsSnapshot) -> Void)?
     var onRemoteInstantClip: ((InstantClipWirePacket) -> Void)?
 
-    private let factory: RTCPeerConnectionFactory
-    private var peerConnection: RTCPeerConnection?
-    private var localAudioTrack: RTCAudioTrack?
-    private var healthChannel: RTCDataChannel?
-    private var clipsChannel: RTCDataChannel?
-    private var statsTask: Task<Void, Never>?
+    private final class ResourceBox: @unchecked Sendable {
+        var peerConnection: RTCPeerConnection?
+        var localAudioTrack: RTCAudioTrack?
+        var healthChannel: RTCDataChannel?
+        var clipsChannel: RTCDataChannel?
+        var statsTask: Task<Void, Never>?
+        var audioSessionConfigured = false
+
+        func teardown() {
+            statsTask?.cancel()
+            statsTask = nil
+            healthChannel?.delegate = nil
+            healthChannel?.close()
+            healthChannel = nil
+            clipsChannel?.delegate = nil
+            clipsChannel?.close()
+            clipsChannel = nil
+            localAudioTrack?.isEnabled = false
+            localAudioTrack = nil
+            peerConnection?.delegate = nil
+            peerConnection?.close()
+            peerConnection = nil
+        }
+
+        deinit { teardown() }
+    }
+
+    private var _factory: RTCPeerConnectionFactory?
+    private let resources = ResourceBox()
+    private var peerConnection: RTCPeerConnection? {
+        get { resources.peerConnection }
+        set { resources.peerConnection = newValue }
+    }
+    private var localAudioTrack: RTCAudioTrack? {
+        get { resources.localAudioTrack }
+        set { resources.localAudioTrack = newValue }
+    }
+    private var healthChannel: RTCDataChannel? {
+        get { resources.healthChannel }
+        set { resources.healthChannel = newValue }
+    }
+    private var clipsChannel: RTCDataChannel? {
+        get { resources.clipsChannel }
+        set { resources.clipsChannel = newValue }
+    }
+    private var statsTask: Task<Void, Never>? {
+        get { resources.statsTask }
+        set { resources.statsTask = newValue }
+    }
     private var cachedPacketLossPercent: Double = 0.0
     private var cachedSpottyTier1 = false
 
@@ -55,18 +100,28 @@ private enum WebRtcSSLBootstrap {
     private var hasPrevLocalAudioSourceStats = false
 
     override init() {
-        _ = WebRtcSSLBootstrap.initializeOnce
-        let encoderFactory = RTCDefaultVideoEncoderFactory()
-        let decoderFactory = RTCDefaultVideoDecoderFactory()
-        self.factory = RTCPeerConnectionFactory(
-            encoderFactory: encoderFactory,
-            decoderFactory: decoderFactory
-        )
         super.init()
-        configureRTCAudioSession { rtcAudio in
-            rtcAudio.useManualAudio = true
-            rtcAudio.isAudioEnabled = false
+    }
+
+    deinit {
+        resources.teardown()
+    }
+
+    /// Lazily initializes WebRTC SSL and an audio-only `RTCPeerConnectionFactory` on first call
+    /// so cold launch pays zero WebRTC thread/memory overhead and omits unused video factories.
+    private func ensureFactory() -> RTCPeerConnectionFactory {
+        if let existing = _factory { return existing }
+        _ = WebRtcSSLBootstrap.initializeOnce
+        let created = RTCPeerConnectionFactory(encoderFactory: nil, decoderFactory: nil)
+        _factory = created
+        if !resources.audioSessionConfigured {
+            resources.audioSessionConfigured = true
+            configureRTCAudioSession { rtcAudio in
+                rtcAudio.useManualAudio = true
+                rtcAudio.isAudioEnabled = false
+            }
         }
+        return created
     }
 
     private func configureRTCAudioSession(_ body: (RTCAudioSession) -> Void) {
@@ -130,15 +185,24 @@ private enum WebRtcSSLBootstrap {
         guard let pc = peerConnection else {
             throw ServiceFailure(status: 0, code: "call_not_prepared")
         }
+        guard pc.signalingState == .haveLocalOffer else { return }
         currentRemoteSdpFingerprint = SdpAudioPolicy.extractDtlsFingerprint(from: sdp)
         try await setRemoteSdp(on: pc, type: .answer, sdp: sdp)
     }
 
     func applyRemoteOfferAndCreateAnswer(sdp: String) async throws -> String {
+        guard let answer = try await applyRemoteOfferAndCreateAnswer(sdp: sdp, polite: true) else {
+            throw ServiceFailure(status: 0, code: "sdp_answer_failed")
+        }
+        return answer
+    }
+
+    func applyRemoteOfferAndCreateAnswer(sdp: String, polite: Bool) async throws -> String? {
         guard let pc = peerConnection else {
             throw ServiceFailure(status: 0, code: "call_not_prepared")
         }
         if pc.signalingState == .haveLocalOffer {
+            guard polite else { return nil }
             try await setLocalSdp(on: pc, type: .rollback, sdp: "")
         }
         currentRemoteSdpFingerprint = SdpAudioPolicy.extractDtlsFingerprint(from: sdp)
@@ -242,19 +306,7 @@ private enum WebRtcSSLBootstrap {
     }
 
     func close() {
-        statsTask?.cancel()
-        statsTask = nil
-        healthChannel?.delegate = nil
-        healthChannel?.close()
-        healthChannel = nil
-        clipsChannel?.delegate = nil
-        clipsChannel?.close()
-        clipsChannel = nil
-        localAudioTrack?.isEnabled = false
-        localAudioTrack = nil
-        peerConnection?.delegate = nil
-        peerConnection?.close()
-        peerConnection = nil
+        resources.teardown()
         isLocalAudioEnabled = false
         isRemotePlayoutEnabled = false
         isPreRingWarm = false
@@ -269,8 +321,10 @@ private enum WebRtcSSLBootstrap {
         prevConcealedSamples = 0
         prevLocalAudioEnergy = 0
         prevLocalSamplesDuration = 0
-        configureRTCAudioSession { rtcAudio in
-            rtcAudio.isAudioEnabled = false
+        if resources.audioSessionConfigured {
+            configureRTCAudioSession { rtcAudio in
+                rtcAudio.isAudioEnabled = false
+            }
         }
     }
 
@@ -281,6 +335,7 @@ private enum WebRtcSSLBootstrap {
         forceRelay: Bool,
         enableMicInitially: Bool
     ) throws -> RTCPeerConnection {
+        let factory = ensureFactory()
         let config = RTCConfiguration()
         config.sdpSemantics = .unifiedPlan
         config.continualGatheringPolicy = .gatherContinually
@@ -552,26 +607,14 @@ private enum WebRtcSSLBootstrap {
 // MARK: - RTCPeerConnectionDelegate & RTCDataChannelDelegate
 
 extension WebRtcVoiceEngine: RTCPeerConnectionDelegate, RTCDataChannelDelegate {
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didChange stateChanged: RTCSignalingState) {
-        _ = (peerConnection, stateChanged)
-    }
-
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didAdd stream: RTCMediaStream) {
-        _ = (peerConnection, stream)
-    }
-
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didRemove stream: RTCMediaStream) {
-        _ = (peerConnection, stream)
-    }
-
-    nonisolated func peerConnectionShouldNegotiate(_ peerConnection: RTCPeerConnection) {
-        _ = peerConnection
-    }
+    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didChange stateChanged: RTCSignalingState) {}
+    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didAdd stream: RTCMediaStream) {}
+    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didRemove stream: RTCMediaStream) {}
+    nonisolated func peerConnectionShouldNegotiate(_ peerConnection: RTCPeerConnection) {}
 
     nonisolated func peerConnection(
         _ peerConnection: RTCPeerConnection, didChange newState: RTCIceConnectionState
     ) {
-        _ = peerConnection
         let mapped: VoiceEngineConnectionState
         switch newState {
         case .connected, .completed: mapped = .connected
@@ -585,14 +628,9 @@ extension WebRtcVoiceEngine: RTCPeerConnectionDelegate, RTCDataChannelDelegate {
         }
     }
 
-    nonisolated func peerConnection(
-        _ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState
-    ) {
-        _ = (peerConnection, newState)
-    }
+    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didChange newState: RTCIceGatheringState) {}
 
     nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didGenerate candidate: RTCIceCandidate) {
-        _ = peerConnection
         let payload = IceCandidatePayload(
             sdpMid: candidate.sdpMid,
             sdpMLineIndex: candidate.sdpMLineIndex,
@@ -603,9 +641,7 @@ extension WebRtcVoiceEngine: RTCPeerConnectionDelegate, RTCDataChannelDelegate {
         }
     }
 
-    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {
-        _ = (peerConnection, candidates)
-    }
+    nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didRemove candidates: [RTCIceCandidate]) {}
 
     nonisolated func peerConnection(_ peerConnection: RTCPeerConnection, didOpen dataChannel: RTCDataChannel) {
         _ = peerConnection

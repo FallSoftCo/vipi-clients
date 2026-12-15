@@ -1,6 +1,6 @@
 package co.fallsoft.vipi.groups
 
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.security.MessageDigest
 import java.util.UUID
 import org.json.JSONArray
@@ -16,7 +16,7 @@ internal data class GroupRecoveryReview(
  * these transactions. Legacy plans have no descriptor and remain exact-retry-only; a later login
  * must never invent their original device.
  */
-internal class GroupsRecoveryJournal(private val vault: MessageVault) {
+internal class GroupsRecoveryJournal(private val vault: VaultStore) {
     data class Link(val kind: String, val id: String, val hash: String) {
         fun json() = JSONObject().put("kind", kind).put("id", id).put("sha256", hash)
     }

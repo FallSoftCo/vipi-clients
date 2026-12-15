@@ -146,10 +146,30 @@ internal object VipiCollabStore {
         preferredRef: ConversationRef,
         groupId: UUID? = null,
     ): CollabWireObject? = vault.transaction {
-        if (groupId != null) {
-            readKeyInTransaction(vault, objectKey(ConversationRef.Group(groupId), splitId))?.let {
-                return@transaction it
+        if (preferredRef is ConversationRef.Direct) {
+            if (vault.get("blocked", preferredRef.peer.toString()) != null) return@transaction null
+            if (!MessageRequests.isTrustedInTransaction(vault, preferredRef.peer)) {
+                return@transaction null
             }
+        }
+        if (groupId != null) {
+            val memberToVerify =
+                when (preferredRef) {
+                    is ConversationRef.Direct -> preferredRef.peer
+                    is ConversationRef.Group -> vault.account
+                }
+            if (isActiveGroupMemberInTransaction(vault, groupId, memberToVerify)) {
+                readKeyInTransaction(vault, objectKey(ConversationRef.Group(groupId), splitId))
+                    ?.let {
+                        return@transaction it
+                    }
+            }
+        }
+        if (
+            preferredRef is ConversationRef.Group &&
+                !isActiveGroupMemberInTransaction(vault, preferredRef.groupID, vault.account)
+        ) {
+            return@transaction null
         }
         getInTransaction(vault, preferredRef, splitId)
     }

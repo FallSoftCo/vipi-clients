@@ -163,40 +163,100 @@ extension ChatSession {
     /// Catch up each thread through its own conversation language owner. The
     /// active thread is warmed first, while inbox previews still receive the
     /// correct target when several conversations use different overrides.
+    /// All encrypted vault page loads run off `@MainActor` in `readTransaction`.
     func replayTranslations() {
         translationReplay?.cancel()
         guard let history else { return }
         let activePeer: UUID? = if case .direct(let peer)? = activeConversation { peer } else { nil }
-        let threads = ((try? history.threads()) ?? []).sorted { left, right in
-            if left.peer == activePeer { return true }
-            if right.peer == activePeer { return false }
-            return (left.latest?.createdAt ?? .min) > (right.latest?.createdAt ?? .min)
-        }
-        let grouped = Dictionary(grouping: groups?.historyForImmersion() ?? [], by: \.groupID)
+        let activeGroup: UUID? = if case .group(let id)? = activeConversation { id } else { nil }
+        let groupStore = groups?.store
+        let groupIDs: [UUID] =
+            if let groups {
+                (groups.groups + groups.departedGroups).map(\.id).sorted { lhs, rhs in
+                    if lhs == activeGroup { return true }
+                    if rhs == activeGroup { return false }
+                    return lhs.uuidString < rhs.uuidString
+                }
+            } else {
+                []
+            }
         translationReplay = Task { @MainActor [weak self] in
             guard let self else { return }
-            for thread in threads {
-                let ref = ConversationRef.direct(thread.peer)
-                guard let owner = translationFor(ref) else { continue }
+            let threadPeers: [UUID] = await Task.detached(priority: .utility) {
+                let loaded = (try? history.threads()) ?? []
+                return loaded.sorted { left, right in
+                    if left.peer == activePeer { return true }
+                    if right.peer == activePeer { return false }
+                    return (left.latest?.createdAt ?? .min) > (right.latest?.createdAt ?? .min)
+                }.map(\.peer)
+            }.value
+            for peer in threadPeers {
+                guard !Task.isCancelled, !self.closed else { return }
+                let ref = ConversationRef.direct(peer)
+                guard let owner = self.translationFor(ref) else { continue }
                 var before: String?
                 repeat {
-                    guard !Task.isCancelled, !closed, translationFor(ref) === owner else { return }
-                    let page = (try? history.messages(peer: thread.peer, before: before, limit: 50)) ?? []
-                    for message in page {
-                        guard !Task.isCancelled, !closed, translationFor(ref) === owner else { return }
-                        await owner.prepareStoredMessage(id: message.id.uuidString, text: message.text)
+                    guard !Task.isCancelled, !self.closed, self.translationFor(ref) === owner else { return }
+                    let cursor = before
+                    let batch: (items: [(id: String, text: String)], next: String?) = await Task.detached(
+                        priority: .utility
+                    ) {
+                        let page = (try? history.messages(peer: peer, before: cursor, limit: 50)) ?? []
+                        let next = page.count == 50 ? page.map(\.cursor).min() : nil
+                        return (page.map { (id: $0.id.uuidString, text: $0.text) }, next)
+                    }.value
+                    for message in batch.items {
+                        guard !Task.isCancelled, !self.closed, self.translationFor(ref) === owner else { return }
+                        await owner.prepareStoredMessage(id: message.id, text: message.text)
                         await Task.yield()
                     }
-                    before = page.count == 50 ? page.map(\.cursor).min() : nil
+                    before = batch.next
                 } while before != nil
             }
-            for (groupID, messages) in grouped {
+            guard let groupStore else { return }
+            for groupID in groupIDs {
+                guard !Task.isCancelled, !self.closed else { return }
                 let ref = ConversationRef.group(groupID)
-                guard let owner = translationFor(ref) else { continue }
-                for message in messages {
-                    guard !Task.isCancelled, !closed, translationFor(ref) === owner else { return }
-                    await owner.prepareStoredMessage(id: message.renderID, text: message.text)
-                    await Task.yield()
+                guard let owner = self.translationFor(ref) else { continue }
+                let backfillDone: Bool = await Task.detached(priority: .utility) {
+                    (try? groupStore.vault.readTransaction {
+                        try GroupsStore.isHistoryBackfillDoneInTransaction(groupStore.vault, group: groupID)
+                    }) == true
+                }.value
+                if backfillDone {
+                    var before: String?
+                    repeat {
+                        guard !Task.isCancelled, !self.closed, self.translationFor(ref) === owner else { return }
+                        let cursor = before
+                        let batch: (items: [(id: String, text: String)], next: String?) = await Task.detached(
+                            priority: .utility
+                        ) {
+                            guard
+                                let page = try? groupStore.historyPageWithCursor(
+                                    group: groupID, before: cursor, limit: 50)
+                            else { return ([], nil) }
+                            let visible = page.messages.filter { $0.delivery != .withheld }
+                            return (visible.map { (id: $0.renderID, text: $0.text) }, page.nextCursor)
+                        }.value
+                        for message in batch.items {
+                            guard !Task.isCancelled, !self.closed, self.translationFor(ref) === owner else { return }
+                            await owner.prepareStoredMessage(id: message.id, text: message.text)
+                            await Task.yield()
+                        }
+                        before = batch.next
+                    } while before != nil
+                } else {
+                    let legacy: [(id: String, text: String)] = await Task.detached(priority: .utility) {
+                        let all = (try? groupStore.messages(groupID)) ?? []
+                        return all.filter {
+                            $0.features?.reaction == nil && $0.collabObj?.op != .patch && $0.delivery != .withheld
+                        }.map { (id: $0.renderID, text: $0.text) }
+                    }.value
+                    for message in legacy {
+                        guard !Task.isCancelled, !self.closed, self.translationFor(ref) === owner else { return }
+                        await owner.prepareStoredMessage(id: message.id, text: message.text)
+                        await Task.yield()
+                    }
                 }
             }
         }

@@ -30,10 +30,15 @@ internal suspend fun syncInboxAndNotify(
     timeoutMs: Long,
     preloadedAuth: Authentication? = null,
     preloadedUser: String? = null,
+    debugTransport: co.fallsoft.vipi.transport.ChatTransport? = null,
+    debugForceFirebaseConfigured: Boolean = false,
 ): Boolean =
     withContext(Dispatchers.IO) {
         val app = context.applicationContext
-        if (!BuildConfig.FIREBASE_CONFIGURED) return@withContext true
+        val firebaseConfigured =
+            BuildConfig.FIREBASE_CONFIGURED || (BuildConfig.DEBUG && debugForceFirebaseConfigured)
+        if (!firebaseConfigured) return@withContext true
+        check(debugTransport == null || BuildConfig.DEBUG)
         val auth = preloadedAuth ?: Authentication(app)
         val user = preloadedUser ?: auth.userID ?: return@withContext true
         if (
@@ -49,7 +54,9 @@ internal suspend fun syncInboxAndNotify(
             withTimeout(timeoutMs) {
                 val active =
                     withContext(Dispatchers.Main.immediate) {
-                        DeliverySessions.acquire(app, auth, user).also { chat = it }
+                        DeliverySessions.acquire(app, auth, user, transport = debugTransport).also {
+                            chat = it
+                        }
                     }
                 // Push must never register a replacement phone or create a profile.
                 val synchronized =

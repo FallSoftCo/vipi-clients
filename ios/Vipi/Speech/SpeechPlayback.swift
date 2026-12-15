@@ -12,11 +12,47 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
 /// Security: Never persists raw plaintext outside the erasable speech cache directory
 /// and stops immediately on backgrounding, audio interruptions, or voice unavailability.
 @MainActor @Observable final class SpeechPlayback: NSObject {
+    private final class CleanupBox: @unchecked Sendable {
+        var observers: [NSObjectProtocol] = []
+        var preparation: Task<Void, Never>?
+        var rendering: Task<Void, Never>?
+        var prewarmTask: Task<Void, Never>?
+        var wordTracking: Task<Void, Never>?
+        var autoDownloadTask: Task<Void, Never>?
+        var player: AVAudioPlayerNode?
+        var engine: AVAudioEngine?
+
+        func teardown() {
+            wordTracking?.cancel()
+            wordTracking = nil
+            prewarmTask?.cancel()
+            prewarmTask = nil
+            rendering?.cancel()
+            rendering = nil
+            preparation?.cancel()
+            preparation = nil
+            autoDownloadTask?.cancel()
+            autoDownloadTask = nil
+            player?.stop()
+            engine?.stop()
+            player = nil
+            engine = nil
+            observers.forEach(NotificationCenter.default.removeObserver)
+            observers.removeAll()
+        }
+
+        deinit { teardown() }
+    }
+
+    @ObservationIgnored private let cleanup = CleanupBox()
     private var pair: (any PreparedSpeechPair)?
     private let pairFactory: (String, String, URL) throws -> any PreparedSpeechPair
     private let autoDownloadNeuralVoice: Bool
     private var clock: @MainActor () -> TimeInterval
-    private var autoDownloadTask: Task<Void, Never>?
+    private var autoDownloadTask: Task<Void, Never>? {
+        get { cleanup.autoDownloadTask }
+        set { cleanup.autoDownloadTask = newValue }
+    }
     private var autoDownloadRequestedLanguages: Set<String> = []
     init(
         autoDownloadNeuralVoice: Bool = false,
@@ -30,6 +66,10 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         super.init()
     }
 
+    deinit {
+        cleanup.teardown()
+    }
+
     convenience init(
         autoDownloadNeuralVoice: Bool = false,
         clock: @escaping @MainActor () -> TimeInterval,
@@ -40,9 +80,15 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         self.init(autoDownloadNeuralVoice: autoDownloadNeuralVoice, pairFactory: pairFactory)
         self.clock = clock
     }
-    private var player: AVAudioPlayerNode?
+    private var player: AVAudioPlayerNode? {
+        get { cleanup.player }
+        set { cleanup.player = newValue }
+    }
     private var timePitch: AVAudioUnitTimePitch?
-    private var engine: AVAudioEngine?
+    private var engine: AVAudioEngine? {
+        get { cleanup.engine }
+        set { cleanup.engine = newValue }
+    }
     private var engineFormat: AVAudioFormat?
     private var cadencePolicy = SpeechCadencePolicy()
     private(set) var activeRate: Double = SpeechCadencePolicy.normalRate
@@ -59,16 +105,25 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     private var scheduled: Set<UUID> = []
     private var schedulingFinished = false
     private(set) var outputUnderruns = 0
-    private var preparation: Task<Void, Never>?
+    private var preparation: Task<Void, Never>? {
+        get { cleanup.preparation }
+        set { cleanup.preparation = newValue }
+    }
     private var preparationID = UUID()
-    private var rendering: Task<Void, Never>?
+    private var rendering: Task<Void, Never>? {
+        get { cleanup.rendering }
+        set { cleanup.rendering = newValue }
+    }
     private struct PrewarmRequest {
         let message: String
         let chunks: [[(text: String, language: String)]]
     }
     private var prewarmQueue: [PrewarmRequest] = []
     private var prewarmQueued = Set<String>()
-    private var prewarmTask: Task<Void, Never>?
+    private var prewarmTask: Task<Void, Never>? {
+        get { cleanup.prewarmTask }
+        set { cleanup.prewarmTask = newValue }
+    }
     private var prewarmRendering = false
     struct ActiveWord: Equatable {
         let range: NSRange
@@ -82,7 +137,10 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         var end: Int64
     }
     private var timedWords: [TimedWord] = []
-    private var wordTracking: Task<Void, Never>?
+    private var wordTracking: Task<Void, Never>? {
+        get { cleanup.wordTracking }
+        set { cleanup.wordTracking = newValue }
+    }
     private var scheduledFrames: Int64 = 0
     private func trackWords(request: Int) {
         guard wordTracking == nil else { return }
@@ -104,7 +162,10 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             }
         }
     }
-    private var observers: [NSObjectProtocol] = []
+    private var observers: [NSObjectProtocol] {
+        get { cleanup.observers }
+        set { cleanup.observers = newValue }
+    }
     private var epoch = 0
     private var ready = false
     // AVAudioSession is shared by every conversation and the tutorial.
@@ -434,7 +495,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                         for buf in UnsafeMutableAudioBufferListPointer(silence.mutableAudioBufferList) {
                             if let bytes = buf.mData { memset(bytes, 0, Int(buf.mDataByteSize)) }
                         }
-                        node.scheduleBuffer(silence, completionHandler: nil)
+                        Self.scheduleWithoutWaiting(silence, on: node)
                         self.scheduledFrames += Int64(silence.frameLength)
                     }
                     let ordered = audio.marks.sorted { $0.byteSampleOffset < $1.byteSampleOffset }
@@ -555,5 +616,9 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         needsBetterVoice = false
         observers.forEach(NotificationCenter.default.removeObserver)
         observers.removeAll()
+    }
+
+    private static func scheduleWithoutWaiting(_ buffer: AVAudioPCMBuffer, on node: AVAudioPlayerNode) {
+        node.scheduleBuffer(buffer, at: nil, options: [])
     }
 }

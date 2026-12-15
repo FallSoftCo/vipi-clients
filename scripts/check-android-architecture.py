@@ -38,7 +38,7 @@ ALLOWED_SUBSYSTEMS = frozenset(
 ALLOWED_SUBSYSTEM_DEPS: dict[str, frozenset[str]] = {
     "readings": frozenset({"speech"}),
     "ui": frozenset({"immersion"}),
-    "speech": frozenset({"core", "debug", "immersion", "readings"}),
+    "speech": frozenset({"core", "debug", "immersion", "readings", "transport"}),
     "media": frozenset({"crypto", "transport"}),
     "crypto": frozenset({"chat", "groups", "media", "transport"}),
     "backup": frozenset({"chat", "crypto", "ui"}),
@@ -46,8 +46,29 @@ ALLOWED_SUBSYSTEM_DEPS: dict[str, frozenset[str]] = {
     "transport": frozenset({"auth", "chat", "crypto", "media"}),
 }
 
-MAX_MAIN_FILE_LOC = 700
+SOFT_WARN_LOC = 800
+HARD_MAX_LOC = 1200
+DATA_CATALOG_HARD_MAX_LOC = 1500
+DATA_CATALOG_SUFFIXES = (
+    "Catalog.kt",
+    "Codec.kt",
+    "Palettes.kt",
+    "Tables.kt",
+    "Table.kt",
+    "Data.kt",
+)
+MAX_EXTENSION_SPRAWL_WARN = 10
+MAX_PARAM_LIST_WARN = 25
 UI_HASH_PATTERN = re.compile(r"\bui_[0-9a-f]{6,}\b")
+RAW_OKHTTP_BUILDER_PATTERN = re.compile(r"\bOkHttpClient\.Builder\s*\(")
+INTERNAL_EXTENSION_FUN_PATTERN = re.compile(
+    r"^internal\s+(?:suspend\s+)?fun\s+(?:<[^>]+>\s+)?[A-Z]\w*\.\w+\s*\(",
+    re.MULTILINE,
+)
+FUN_SIGNATURE_PATTERN = re.compile(
+    r"^(?:(?:private|internal|public|override|suspend|inline)\s+)*fun\s+(?:<[^>]+>\s+)?(?:[A-Z]\w*\.)?(\w+)\s*\((.*?)\)",
+    re.MULTILINE | re.DOTALL,
+)
 
 
 def check_directory_and_package_layout(errors: list[str]) -> None:
@@ -236,24 +257,70 @@ def check_abi_and_jni_parity(errors: list[str]) -> None:
         )
 
 
-def check_loc_ceiling(errors: list[str]) -> None:
+def check_loc_and_cohesion(errors: list[str], warnings: list[str]) -> None:
+    vipi_http_clients = APP_MAIN_JAVA / "transport/VipiHttpClients.kt"
     for root in (APP_MAIN_JAVA, CORE_MAIN_KOTLIN):
         for kt in sorted(root.rglob("*.kt")):
-            loc = len(kt.read_text(encoding="utf-8").splitlines())
-            if loc > MAX_MAIN_FILE_LOC:
-                errors.append(
-                    f"{kt.relative_to(REPO_ROOT)}: {loc} LOC exceeds {MAX_MAIN_FILE_LOC} LOC ceiling"
+            text = kt.read_text(encoding="utf-8")
+            rel = kt.relative_to(REPO_ROOT)
+            loc = len(text.splitlines())
+            is_data_catalog = kt.name.endswith(DATA_CATALOG_SUFFIXES)
+            hard_cap = DATA_CATALOG_HARD_MAX_LOC if is_data_catalog else HARD_MAX_LOC
+            if loc > hard_cap:
+                errors.append(f"{rel}: {loc} LOC exceeds {hard_cap} LOC hard ceiling")
+            elif loc > SOFT_WARN_LOC:
+                warnings.append(
+                    f"{rel}: {loc} LOC exceeds {SOFT_WARN_LOC} LOC cohesion warning threshold "
+                    f"(hard cap {hard_cap})"
                 )
+
+            if kt != vipi_http_clients and RAW_OKHTTP_BUILDER_PATTERN.search(text):
+                errors.append(
+                    f"{rel}: raw OkHttpClient.Builder() is forbidden outside "
+                    f"transport/VipiHttpClients.kt; share pooled clients via VipiHttpClients"
+                )
+
+            ext_count = len(INTERNAL_EXTENSION_FUN_PATTERN.findall(text))
+            if ext_count >= MAX_EXTENSION_SPRAWL_WARN:
+                warnings.append(
+                    f"{rel}: {ext_count} internal extension functions (>= {MAX_EXTENSION_SPRAWL_WARN}) "
+                    f"may indicate artificial file-splitting sprawl"
+                )
+
+            for match in FUN_SIGNATURE_PATTERN.finditer(text):
+                fn_name = match.group(1)
+                params_block = match.group(2)
+                if len(params_block) > 4000:
+                    continue
+                # Count top-level commas (outside nested generics/lambdas/parens)
+                depth = 0
+                param_count = 1 if params_block.strip() else 0
+                for ch in params_block:
+                    if ch in "(<[{":
+                        depth += 1
+                    elif ch in ")>]}":
+                        depth = max(0, depth - 1)
+                    elif ch == "," and depth == 0:
+                        param_count += 1
+                if param_count > MAX_PARAM_LIST_WARN:
+                    warnings.append(
+                        f"{rel}: fun {fn_name}() has {param_count} parameters "
+                        f"(> {MAX_PARAM_LIST_WARN}); consider grouping into a state holder"
+                    )
 
 
 def main() -> int:
     errors: list[str] = []
+    warnings: list[str] = []
     check_directory_and_package_layout(errors)
     check_core_purity(errors)
     check_subsystem_dependencies(errors)
     check_string_resources(errors)
     check_abi_and_jni_parity(errors)
-    check_loc_ceiling(errors)
+    check_loc_and_cohesion(errors, warnings)
+
+    for warn in warnings:
+        print(f"WARN: {warn}")
 
     if errors:
         for err in errors:
@@ -270,8 +337,9 @@ def main() -> int:
     max_loc = max(len(p.read_text(encoding="utf-8").splitlines()) for p in main_files)
     print(
         f"Android architecture check passed: {len(main_files)} main Kotlin files "
-        f"(max {max_loc} <= {MAX_MAIN_FILE_LOC} LOC), 14 subsystems, pure :core, "
-        f"canonical strings.xml, JNI/WorkManager/Manifest ABI verified."
+        f"(max {max_loc} <= {HARD_MAX_LOC} LOC, {len(warnings)} cohesion warning(s)), "
+        f"14 subsystems, pure :core, pooled VipiHttpClients, canonical strings.xml, "
+        f"JNI/WorkManager/Manifest ABI verified."
     )
     return 0
 

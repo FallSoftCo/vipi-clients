@@ -38,7 +38,7 @@ enum SenderLinkPreview {
         #endif
         let result = try await fetch(url, image: false, resolveAddress: resolveAddress, rawFetch: rawFetch)
         guard result.headers["content-type"]?.lowercased().hasPrefix("text/html") == true,
-            let html = String(data: result.body, encoding: .utf8)
+            let html = decodeUTF8TrimmingIncompleteTail(result.body)
         else { throw Failure.unavailable }
         let title = meta("og:title", html) ?? match("<title[^>]*>([\\s\\S]*?)</title>", html) ?? ""
         let plain = title.replacingOccurrences(of: "<[^>]+>", with: "", options: .regularExpression)
@@ -55,6 +55,20 @@ enum SenderLinkPreview {
             preview.thumbnail_jpeg = thumbnail(response.body)
         }
         return preview
+    }
+    /// Decodes UTF-8 HTML, tolerating at most 3 truncated trailing bytes from a multi-byte
+    /// scalar split across the byte cap while still rejecting invalid binary payloads.
+    static func decodeUTF8TrimmingIncompleteTail(_ data: Data) -> String? {
+        if let exact = String(data: data, encoding: .utf8) { return exact }
+        guard !data.isEmpty else { return "" }
+        let maxTrim = min(3, data.count)
+        for trim in 1...maxTrim {
+            let candidate = data.prefix(data.count - trim)
+            if let decoded = String(data: candidate, encoding: .utf8) {
+                return decoded
+            }
+        }
+        return nil
     }
     private static func match(_ pattern: String, _ value: String) -> String? {
         guard let re = try? NSRegularExpression(pattern: pattern, options: [.caseInsensitive]),
@@ -123,7 +137,12 @@ enum SenderLinkPreview {
                 }
                 var buf = [CChar](repeating: 0, count: Int(NI_MAXHOST))
                 if getnameinfo(addr, info.ai_addrlen, &buf, socklen_t(buf.count), nil, 0, NI_NUMERICHOST) == 0 {
-                    if result == nil || info.ai_family == AF_INET { result = String(cString: buf) }
+                    let hostString = buf.withUnsafeBufferPointer { ptr -> String in
+                        let length = ptr.firstIndex(of: 0) ?? ptr.count
+                        let bytes = ptr.prefix(length).map { UInt8(bitPattern: $0) }
+                        return String(decoding: bytes, as: UTF8.self)
+                    }
+                    if result == nil || info.ai_family == AF_INET { result = hostString }
                 }
             }
             guard let result else { throw Failure.unavailable }
@@ -218,29 +237,42 @@ enum SenderLinkPreview {
                             return
                         }
                         self.continuation = c
-                        self.connection.stateUpdateHandler = { state in
-                            if case .failed = state { self.finish(.failure(Failure.unavailable)) }
-                            if case .ready = state {
+                        self.connection.stateUpdateHandler = { [weak self] state in
+                            guard let self else { return }
+                            switch state {
+                            case .failed, .waiting:
+                                self.finish(.failure(Failure.unavailable))
+                            case .cancelled:
+                                self.finish(.failure(CancellationError()))
+                            case .ready:
                                 self.connection.send(
                                     content: request,
-                                    completion: .contentProcessed { error in
+                                    completion: .contentProcessed { [weak self] error in
+                                        guard let self else { return }
                                         if let error { self.finish(.failure(error)) } else { self.receive(limit) }
                                     })
+                            default:
+                                break
                             }
                         }
                         self.connection.start(queue: self.queue)
-                        self.queue.asyncAfter(deadline: .now() + 5) { self.finish(.failure(Failure.unavailable)) }
+                        self.queue.asyncAfter(deadline: .now() + 5) { [weak self] in
+                            self?.finish(.failure(Failure.unavailable))
+                        }
                     }
                 }
             } onCancel: {
-                self.queue.async {
+                self.queue.async { [weak self] in
+                    guard let self else { return }
                     self.cancelled = true
                     self.finish(.failure(CancellationError()))
                 }
             }
         }
         private func receive(_ limit: Int) {
-            connection.receive(minimumIncompleteLength: 1, maximumLength: 16_384) { data, _, complete, error in
+            connection.receive(minimumIncompleteLength: 1, maximumLength: 16_384) {
+                [weak self] data, _, complete, error in
+                guard let self else { return }
                 if let error {
                     self.finish(.failure(error))
                     return

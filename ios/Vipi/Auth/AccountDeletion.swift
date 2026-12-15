@@ -1,6 +1,7 @@
 import Foundation
 import Observation
 import Security
+import UserNotifications
 
 struct DeletionRecord: Codable {
     enum Phase: String, Codable { case prepared, requested, completed }
@@ -67,17 +68,19 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
                 string: "https://api.mambovipi.app/v1/account-deletions/" + record.account.uuidString.lowercased())!)
         request.setValue("Deletion " + record.secret, forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "Accept")
-        let (bytes, response) = try await http.bytes(for: request)
-        guard let response = response as? HTTPURLResponse, response.expectedContentLength <= 4096 else {
-            throw ServiceFailure(status: 0, code: "invalid_response")
-        }
-        var data = Data()
-        for try await byte in bytes {
-            guard data.count < 4096 else { throw ServiceFailure(status: 0, code: "invalid_response") }
-            data.append(byte)
-        }
+        let (data, response) = try await BoundedHTTPClient.data(
+            for: request,
+            using: http,
+            maxBytes: 4096,
+            overflowError: ServiceFailure(status: 0, code: "invalid_response"),
+            invalidResponseError: ServiceFailure(status: 0, code: "invalid_response")
+        )
         guard response.statusCode == 200 else {
-            throw ServiceFailure(status: response.statusCode, code: "deletion_status_unavailable")
+            throw ServiceFailure(
+                status: response.statusCode,
+                code: "deletion_status_unavailable",
+                retryAfterSeconds: ServiceFailure.parseRetryAfter(response)
+            )
         }
         return try JSONDecoder().decode(DeletionReply.self, from: data)
     }
@@ -89,6 +92,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
     private(set) var pending: DeletionRecord?
     private(set) var busy = false
     private(set) var loadFailed = false
+    private(set) var pendingProtectedDataReload = false
     private(set) var needsSignIn = false
     var notice: String?
     var active: Bool { pending != nil || loadFailed }
@@ -104,9 +108,39 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         self.service = service
         self.erase = erase
         self.signOut = signOut
-        do { pending = try store.load() } catch {
+        do {
+            pending = try store.load()
+            pendingProtectedDataReload = false
+            loadFailed = false
+        } catch let error as KeychainError where error.isInteractionNotAllowed {
+            pending = nil
+            loadFailed = false
+            pendingProtectedDataReload = true
+        } catch {
+            loadFailed = true
+            pendingProtectedDataReload = false
+            notice = String(localized: "Your deletion receipt couldn’t be opened. Close and reopen Vipi to try again.")
+        }
+    }
+    @discardableResult func reloadIfNeeded() -> Bool {
+        guard pendingProtectedDataReload || loadFailed else { return true }
+        do {
+            pending = try store.load()
+            pendingProtectedDataReload = false
+            loadFailed = false
+            notice = nil
+            return true
+        } catch let error as KeychainError where error.isInteractionNotAllowed {
+            pending = nil
+            loadFailed = false
+            pendingProtectedDataReload = true
+            return false
+        } catch {
+            pending = nil
+            pendingProtectedDataReload = false
             loadFailed = true
             notice = String(localized: "Your deletion receipt couldn’t be opened. Close and reopen Vipi to try again.")
+            return false
         }
     }
     convenience init(authentication: AuthenticationManager) {
@@ -141,15 +175,28 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         // Rendered message audio contains the same private conversation content
         // as the vault. Public downloaded voices and language packs are separate.
         try MessageSpeechCache.erase()
+        let invitationFolder = URL.applicationSupportDirectory.appendingPathComponent("Invitation", isDirectory: true)
+        if FileManager.default.fileExists(atPath: invitationFolder.path) {
+            try FileManager.default.removeItem(at: invitationFolder)
+        }
+        ClipInvitationHandoff.wipeAll()
+        AttachmentRepository.sweepTemporaryFiles()
+        UserDefaults.standard.removeObject(forKey: "notifications-enabled-" + record.account.uuidString.lowercased())
+        ConversationImmersion.evictActiveMemoryCaches()
+        try KeychainStore.deleteChecked(account: "pending-identity-link")
         try KeychainStore.deleteChecked(account: "profile-" + record.userID)
         await VoiceTranscriptCoordinator.shared.reset()
         await ChatMediaDrawerThumbnailCache.shared.reset()
         await LocalPhotoVision.shared.reset()
         await MessageReminderScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
         await CallMeSnoozeScheduler.cancelAll(forAccount: record.account, center: reminderCenter)
+        UNUserNotificationCenter.current().removeAllDeliveredNotifications()
     }
     func begin(account: UUID, userID: String, closeChat: () throws -> Void) throws {
-        guard !active, !busy else { throw ServiceFailure(status: 0, code: "deletion_in_progress") }
+        if pendingProtectedDataReload { _ = reloadIfNeeded() }
+        guard !active, !busy, !pendingProtectedDataReload else {
+            throw ServiceFailure(status: 0, code: "deletion_in_progress")
+        }
         var bytes = [UInt8](repeating: 0, count: 32)
         guard SecRandomCopyBytes(kSecRandomDefault, bytes.count, &bytes) == errSecSuccess else {
             throw MessageVault.Failure.invalidRecord

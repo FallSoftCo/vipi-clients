@@ -86,12 +86,16 @@ internal fun buildGroupUnreadDigest(
     messages: List<GroupMessage>,
     readMessageIds: Set<UUID>,
     selfAccountId: UUID,
+    readWatermarkMs: Long = Long.MIN_VALUE,
+    explicitUnreadIds: Set<UUID> = emptySet(),
 ): UnreadDigest? {
     val unreadSlice = messages.filter {
         it.sender != selfAccountId &&
             it.delivery == GroupDelivery.RECEIVED &&
-            it.features.reaction == null &&
-            it.id !in readMessageIds
+            !it.features.isNonTimelineEvent &&
+            (it.id in explicitUnreadIds ||
+                (it.id !in readMessageIds &&
+                    (readWatermarkMs == Long.MIN_VALUE || it.createdAt > readWatermarkMs)))
     }
     if (unreadSlice.size < UnreadDigestBuilder.MIN_UNREAD_FOR_DIGEST) return null
     return UnreadDigestBuilder.build(

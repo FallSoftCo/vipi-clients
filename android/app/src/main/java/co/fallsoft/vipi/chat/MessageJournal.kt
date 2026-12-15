@@ -1,7 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.app.LaunchFeedback
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupsStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentKind
@@ -146,7 +146,7 @@ internal data class DraftChat(
  * Transport-independent journal: retry returns the exact saved ciphertext; a receipt is permissible
  * only after receive() has returned from its commit.
  */
-internal class MessageJournal(private val vault: MessageVault) {
+internal class MessageJournal(private val vault: VaultStore) {
     fun saveDraft(
         id: UUID,
         recipient: UUID,
@@ -281,6 +281,32 @@ internal class MessageJournal(private val vault: MessageVault) {
         silent: Boolean = false,
         encrypt: (ByteArray) -> Pair<Int, ByteArray>,
     ): ChatEnvelope {
+        // Retry of an already-saved outgoing envelope MUST NOT re-enter saveDraft() or re-assert
+        // createdAt <= now + 5m (prevents head-of-line freeze after NTP clock step-back).
+        val existingOutgoing = vault.transaction {
+            require(now >= 0)
+            vault.get("outgoing", id.toString())?.let { saved ->
+                val existing = StoredChat.parse(saved)
+                require(
+                    existing.text == text &&
+                        existing.features == features &&
+                        existing.attachments == attachments &&
+                        existing.envelope.recipient == recipient &&
+                        existing.envelope.createdAt == createdAt &&
+                        existing.silent == silent
+                ) {
+                    "Message ID conflict"
+                }
+                check(
+                    existing.state in setOf("queued", "accepted") &&
+                        now < Math.addExact(createdAt, TTL)
+                ) {
+                    "Message is terminal"
+                }
+                existing.envelope
+            }
+        }
+        if (existingOutgoing != null) return existingOutgoing
         // Save the user's text before attempting session establishment/encryption.
         saveDraft(
             id,
@@ -458,12 +484,26 @@ internal class MessageJournal(private val vault: MessageVault) {
         }
         val text = payload.getString("text")
         require(text.isNotBlank() && text.toByteArray(Charsets.UTF_8).size <= 32768)
+        val rawFeatures = ChatFeatures.parse(payload, text)
+        val trustedSender = MessageRequests.isTrustedInTransaction(vault, envelope.sender)
+        val sanitizedFeatures =
+            rawFeatures.copy(
+                reply =
+                    rawFeatures.reply?.takeIf {
+                        it.sender == vault.account || it.sender == envelope.sender
+                    },
+                paymentRequest =
+                    rawFeatures.paymentRequest?.takeIf {
+                        trustedSender &&
+                            it.creditorId.equals(envelope.sender.toString(), ignoreCase = true)
+                    },
+            )
         return StoredChat(
                 envelope,
                 text,
                 "delivered",
                 attachments = MessageAttachments.parse(payload),
-                features = ChatFeatures.parse(payload, text),
+                features = sanitizedFeatures,
             )
             .also {
                 payload.optJSONObject("profile_avatar")?.let(ProfileAvatar::parse)?.let { update ->

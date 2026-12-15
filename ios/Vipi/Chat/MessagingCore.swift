@@ -1,3 +1,4 @@
+import CryptoKit
 import Foundation
 import LibSignalClient
 import VipiCore
@@ -43,6 +44,7 @@ struct RoutedMessage {
         let group_epoch: Int?
         let group_message_id: UUID?
         let group_kind: String?
+        var accepted_at_ms: Int64? = nil
         var hasGroupContext: Bool {
             group_id != nil || group_epoch != nil || group_message_id != nil || group_kind != nil
         }
@@ -82,14 +84,39 @@ struct OwnDeviceReplacement: Identifiable {
 }
 
 final class MessagingCore {
+    static let pendingCertMaxAgeMs: Int64 = 73 * 3_600_000
+    static let groupInviteCertMaxAgeMs: Int64 = 8 * 86_400_000
+    static let certMaxFutureSkewMs: Int64 = 5 * 60_000
+
+    static func resolveCertValidationTimeMs(
+        now: Int64, stampedAtMs: Int64?, maxAgeMs: Int64
+    ) -> Int64 {
+        guard let stampedAtMs else { return now }
+        let minValid = now >= maxAgeMs ? now - maxAgeMs : 0
+        let maxValid = now <= Int64.max - certMaxFutureSkewMs ? now + certMaxFutureSkewMs : Int64.max
+        return (minValid...maxValid).contains(stampedAtMs) ? stampedAtMs : now
+    }
+
     struct ReceivedOutcome {
         let sender: UUID
         let chat: StoredChat?
         let isReceipt: Bool
+        let droppedBlocked: Bool
+
+        init(sender: UUID, chat: StoredChat?, isReceipt: Bool, droppedBlocked: Bool = false) {
+            self.sender = sender
+            self.chat = chat
+            self.isReceipt = isReceipt
+            self.droppedBlocked = droppedBlocked
+        }
     }
     private struct SealedHeader: Decodable {
         let kind: String?
         let sender_device_id: String?
+    }
+    private struct HandledSealedMarker: Codable {
+        let hash: Data
+        let sender: UUID
     }
 
     private let vault: MessageVault
@@ -101,11 +128,14 @@ final class MessagingCore {
     private let trustRoots: [PublicKey]
     private let context = NullContext()
     private let decoder = JSONDecoder(), encoder = JSONEncoder()
-    init(vault: MessageVault, trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots) throws {
+    init(
+        vault: MessageVault, trustRoots: [PublicKey] = VipiTrustRoot.defaultTrustRoots,
+        monoClockMs: @escaping () -> Int64 = SignalKeys.defaultMonoClockMs
+    ) throws {
         self.vault = vault
         self.trustRoots = trustRoots
         store = try DurableSignalStore(vault: vault)
-        keys = SignalKeys(store: store)
+        keys = SignalKeys(store: store, monoClockMs: monoClockMs)
         journal = MessageJournal(vault: vault)
         device = try DeviceCredential.load(vault: vault)
         local = try ProtocolAddress(name: vault.account.uuidString.lowercased(), deviceId: 1)
@@ -289,7 +319,7 @@ final class MessagingCore {
             cert.deviceId == 1
         else { throw MessageJournal.Failure.invalidMessage }
         let peerKey = senderUUID.uuidString.lowercased()
-        let certIdentityData = try cert.publicKey.serialize()
+        let certIdentityData = cert.publicKey.serialize()
         if let pinnedIdentity = try vault.get("identity", peerKey + "/1"), pinnedIdentity != certIdentityData {
             throw DurableSignalStore.Failure.identityChanged
         }
@@ -320,14 +350,27 @@ final class MessagingCore {
         return clear
     }
 
+    private func parseHandledSealedMarker(
+        _ bytes: Data, ciphertextHash: Data, fallbackAccount: UUID
+    ) throws -> UUID {
+        if bytes == Data([1]) { return fallbackAccount }
+        let marker = try decoder.decode(HandledSealedMarker.self, from: bytes)
+        guard marker.hash == ciphertextHash else { throw MessageJournal.Failure.conflict }
+        return marker.sender
+    }
+
     func decryptOpaqueSealed(
-        _ sealed: Data, expectedSender: UUID, cacheKey: String, now: Int64
+        _ sealed: Data, expectedSender: UUID, cacheKey: String, now: Int64,
+        stampedAtMs: Int64? = nil, maxAgeMs: Int64 = MessagingCore.groupInviteCertMaxAgeMs
     ) throws -> Data {
         try vault.transaction {
             if let cached = try vault.get("sealed-opaque-cache", cacheKey) {
                 return cached
             }
-            let (usmc, senderUUID, certIdentityData) = try parseValidatedSealedEnvelope(sealed, now: now)
+            let certValidationMs = Self.resolveCertValidationTimeMs(
+                now: now, stampedAtMs: stampedAtMs, maxAgeMs: maxAgeMs)
+            let (usmc, senderUUID, certIdentityData) = try parseValidatedSealedEnvelope(
+                sealed, now: certValidationMs)
             guard senderUUID == expectedSender else { throw MessageJournal.Failure.invalidMessage }
             let clear = try decryptSealedContentInTransaction(
                 usmc, peerKey: senderUUID.uuidString.lowercased(), certIdentityData: certIdentityData)
@@ -347,11 +390,17 @@ final class MessagingCore {
 
     func receiveIncoming(
         _ item: RoutedMessage.Received, account: UUID, now: Int64,
+        fallbackAcceptedAtMs: Int64? = nil,
+        isBlocked: (UUID) -> Bool = { _ in false },
         validate: (UUID) throws -> Void = { _ in }, onNew: () -> Void = {},
         commitMetadata: () throws -> Void = {}
     ) throws -> ReceivedOutcome {
         guard item.cipher_type == 4 else {
             let routed = try item.routed(account: account)
+            if isBlocked(routed.envelope.sender) {
+                return ReceivedOutcome(
+                    sender: routed.envelope.sender, chat: nil, isReceipt: false, droppedBlocked: true)
+            }
             let saved = try receive(
                 routed, now: now, validate: { try validate(routed.envelope.sender) }, onNew: onNew,
                 commitMetadata: commitMetadata)
@@ -361,18 +410,16 @@ final class MessagingCore {
             (32...65536).contains(item.ciphertext.count)
         else { throw MessageJournal.Failure.invalidMessage }
         let created = try item.parseCreatedAt()
+        let ciphertextHash = Data(SHA256.hash(data: item.ciphertext))
+        let certValidationMs = Self.resolveCertValidationTimeMs(
+            now: now, stampedAtMs: item.accepted_at_ms ?? fallbackAcceptedAtMs,
+            maxAgeMs: Self.pendingCertMaxAgeMs)
         let result: (outcome: ReceivedOutcome, inserted: Bool) = try vault.transaction {
-            let (usmc, senderUUID, certIdentityData) = try parseValidatedSealedEnvelope(item.ciphertext, now: now)
-            let peerKey = senderUUID.uuidString.lowercased()
-            guard try vault.get("blocked", peerKey) == nil else {
-                throw DurableSignalStore.Failure.identityChanged
-            }
-            try validate(senderUUID)
             let msgKey = item.id.uuidString.lowercased()
-            if try vault.get("sealed-receipt-handled", msgKey) != nil {
-                try vault.put("receipt", msgKey, Data([1]))
-                return (ReceivedOutcome(sender: senderUUID, chat: nil, isReceipt: true), false)
-            }
+            // Validate trust roots and SenderCertificate first (stateless; never advances Signal ratchet).
+            let (usmc, senderUUID, certIdentityData) = try parseValidatedSealedEnvelope(
+                item.ciphertext, now: certValidationMs)
+            // Deduplicate before decrypting so interrupted ACKs never double-decrypt a ratcheted message.
             if let existing = try vault.get("incoming", msgKey) {
                 let saved = try decoder.decode(StoredChat.self, from: existing)
                 let env = ChatEnvelope(
@@ -382,25 +429,50 @@ final class MessagingCore {
                     throw MessageJournal.Failure.conflict
                 }
                 try vault.put("receipt", msgKey, Data([1]))
-                return (ReceivedOutcome(sender: senderUUID, chat: saved, isReceipt: false), false)
+                return (ReceivedOutcome(sender: saved.envelope.sender, chat: saved, isReceipt: false), false)
             }
+            if let markerBytes = try vault.get("sealed-receipt-handled", msgKey) {
+                let sender = try parseHandledSealedMarker(
+                    markerBytes, ciphertextHash: ciphertextHash, fallbackAccount: account)
+                try vault.put("receipt", msgKey, Data([1]))
+                return (ReceivedOutcome(sender: sender, chat: nil, isReceipt: true), false)
+            }
+            if let markerBytes = try vault.get("sealed-blocked-handled", msgKey) {
+                let sender = try parseHandledSealedMarker(
+                    markerBytes, ciphertextHash: ciphertextHash, fallbackAccount: account)
+                try vault.put("receipt", msgKey, Data([1]))
+                return (
+                    ReceivedOutcome(sender: sender, chat: nil, isReceipt: false, droppedBlocked: true), false
+                )
+            }
+            let peerKey = senderUUID.uuidString.lowercased()
+            let blockedInVault = try vault.get("blocked", peerKey) != nil
+            if isBlocked(senderUUID) || blockedInVault {
+                let marker = try encoder.encode(HandledSealedMarker(hash: ciphertextHash, sender: senderUUID))
+                try vault.put("sealed-blocked-handled", msgKey, marker)
+                try vault.put("receipt", msgKey, Data([1]))
+                return (
+                    ReceivedOutcome(sender: senderUUID, chat: nil, isReceipt: false, droppedBlocked: true), false
+                )
+            }
+            try validate(senderUUID)
             let clear = try decryptSealedContentInTransaction(
                 usmc, peerKey: peerKey, certIdentityData: certIdentityData)
             let header = try decoder.decode(SealedHeader.self, from: clear)
-            let senderDevice = header.sender_device_id.flatMap(UUID.init(uuidString:))
-            if let senderDevice {
-                let deviceData = Data(senderDevice.uuidString.lowercased().utf8)
-                if let stored = try vault.get("peer-device", peerKey), stored != deviceData {
-                    if try vault.get("retired-peer-device", peerKey + "/" + senderDevice.uuidString.lowercased())
-                        != nil
-                    {
-                        throw DurableSignalStore.Failure.retiredDevice
-                    }
-                    throw DurableSignalStore.Failure.identityChanged
-                }
-                try vault.put("peer-device", peerKey, deviceData)
-                try vault.put("incoming-route", msgKey, deviceData)
+            guard let rawSenderDevice = header.sender_device_id,
+                let senderDevice = UUID(uuidString: rawSenderDevice),
+                senderDevice.uuidString.lowercased() == rawSenderDevice
+            else { throw MessageJournal.Failure.invalidMessage }
+            let senderDeviceKey = senderDevice.uuidString.lowercased()
+            if try vault.get("retired-peer-device", peerKey + "/" + senderDeviceKey) != nil {
+                throw DurableSignalStore.Failure.retiredDevice
             }
+            let deviceData = Data(senderDeviceKey.utf8)
+            if let stored = try vault.get("peer-device", peerKey), stored != deviceData {
+                throw DurableSignalStore.Failure.identityChanged
+            }
+            try vault.put("peer-device", peerKey, deviceData)
+            try vault.put("incoming-route", msgKey, deviceData)
             if header.kind == "receipt" {
                 let receipt = try decoder.decode(SealedReceiptPayload.self, from: clear)
                 guard receipt.version == 1, receipt.sender.lowercased() == peerKey,
@@ -409,12 +481,14 @@ final class MessagingCore {
                 let targetIDs = receipt.message_ids.compactMap(UUID.init(uuidString:))
                 if receipt.receipt_type == "delivery" {
                     for targetID in targetIDs {
-                        try? journal.applyStatusInTransaction(targetID, state: "delivered")
+                        try? journal.applyStatusInTransaction(
+                            targetID, state: "delivered", expectedRecipient: senderUUID)
                     }
                 } else if receipt.receipt_type == "read" {
                     _ = try? journal.markOutgoingReadInTransaction(targetIDs, from: senderUUID)
                 }
-                try vault.put("sealed-receipt-handled", msgKey, Data([1]))
+                let marker = try encoder.encode(HandledSealedMarker(hash: ciphertextHash, sender: senderUUID))
+                try vault.put("sealed-receipt-handled", msgKey, marker)
                 try vault.put("receipt", msgKey, Data([1]))
                 return (ReceivedOutcome(sender: senderUUID, chat: nil, isReceipt: true), false)
             }

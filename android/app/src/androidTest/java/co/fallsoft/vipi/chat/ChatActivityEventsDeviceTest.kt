@@ -49,7 +49,7 @@ class ChatActivityEventsDeviceTest {
         save(outgoing, account, peer, "outgoing", "delivered")
         val calls = CopyOnWriteArrayList<JSONObject>()
         val online = java.util.concurrent.atomic.AtomicBoolean(false)
-        var redraws = 0
+        val redraws = java.util.concurrent.atomic.AtomicInteger(0)
         fun owner() =
             ChatActivityEvents(
                 vault,
@@ -64,7 +64,7 @@ class ChatActivityEventsDeviceTest {
                         .put("acknowledged", payload.getJSONArray("seen"))
                         .put("read", payload.getJSONArray("check"))
                 },
-                { redraws++ },
+                { redraws.incrementAndGet() },
             )
         var activity = owner()
         try {
@@ -92,7 +92,8 @@ class ChatActivityEventsDeviceTest {
                     StoredChat.parse(vault.get("incoming", unseen.toString())!!).seen
                 }
             )
-            assertTrue(redraws > 0)
+            withTimeout(2_000) { while (redraws.get() == 0) delay(15) }
+            assertTrue(redraws.get() > 0)
         } finally {
             withContext(Dispatchers.Main) { activity.close() }
             vault.close()

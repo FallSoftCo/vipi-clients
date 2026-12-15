@@ -5,6 +5,7 @@ import Foundation
 @MainActor protocol ForegroundEventSocket: AnyObject {
     var failureCode: Int { get }
     var hasAcceptedConnection: Bool { get }
+    var retryAfterSeconds: TimeInterval? { get }
     func receiveHint() async throws
     func receiveEvent() async throws -> ChatForegroundEvent
     func refreshAuthorization() async throws
@@ -13,6 +14,7 @@ import Foundation
 
 extension ForegroundEventSocket {
     var hasAcceptedConnection: Bool { false }
+    var retryAfterSeconds: TimeInterval? { nil }
     func receiveEvent() async throws -> ChatForegroundEvent {
         try await receiveHint()
         return .inbox
@@ -23,6 +25,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
     private let lock = NSLock()
     private var statusByTask: [Int: Int] = [:]
     private var openedTasks: Set<Int> = []
+    private var retryAfterByTask: [Int: TimeInterval] = [:]
 
     private func record(taskIdentifier: Int, code: Int) {
         guard code != 0 else { return }
@@ -66,10 +69,22 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         return closeCode == 0 ? (httpStatus ?? 0) : closeCode
     }
 
+    func retryAfter(for task: URLSessionWebSocketTask) -> TimeInterval? {
+        lock.lock()
+        let recorded = retryAfterByTask[task.taskIdentifier]
+        lock.unlock()
+        if let recorded { return recorded }
+        if let http = task.response as? HTTPURLResponse {
+            return ServiceFailure.parseRetryAfter(http)
+        }
+        return nil
+    }
+
     func clear(taskIdentifier: Int) {
         lock.lock()
         statusByTask.removeValue(forKey: taskIdentifier)
         openedTasks.remove(taskIdentifier)
+        retryAfterByTask.removeValue(forKey: taskIdentifier)
         lock.unlock()
     }
 
@@ -97,8 +112,15 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
     }
 
     func urlSession(_ session: URLSession, task: URLSessionTask, didCompleteWithError error: Error?) {
-        if let status = (task.response as? HTTPURLResponse)?.statusCode, status != 0 {
-            record(taskIdentifier: task.taskIdentifier, code: status)
+        if let http = task.response as? HTTPURLResponse {
+            if http.statusCode != 0 {
+                record(taskIdentifier: task.taskIdentifier, code: http.statusCode)
+            }
+            if let retryAfter = ServiceFailure.parseRetryAfter(http) {
+                lock.lock()
+                retryAfterByTask[task.taskIdentifier] = retryAfter
+                lock.unlock()
+            }
         }
         if let webSocketTask = task as? URLSessionWebSocketTask, webSocketTask.closeCode != .invalid {
             record(taskIdentifier: webSocketTask.taskIdentifier, code: webSocketTask.closeCode.rawValue)
@@ -113,6 +135,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
     private var heartbeat: Task<Void, Never>?
     private var closedCode: Int?
     private var closedAccepted = false
+    private var closedRetryAfter: TimeInterval?
     var failureCode: Int {
         if let closedCode { return closedCode }
         if let delegate { return delegate.failureCode(for: task) }
@@ -126,6 +149,11 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
     var hasAcceptedConnection: Bool {
         if closedCode != nil { return closedAccepted }
         return delegate?.didOpen(taskIdentifier: task.taskIdentifier) ?? false
+    }
+    var retryAfterSeconds: TimeInterval? {
+        if closedCode != nil { return closedRetryAfter }
+        if let delegate { return delegate.retryAfter(for: task) }
+        return (task.response as? HTTPURLResponse).flatMap { ServiceFailure.parseRetryAfter($0) }
     }
     init(
         task: URLSessionWebSocketTask,
@@ -182,6 +210,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         if closedCode == nil {
             closedCode = failureCode
             closedAccepted = delegate?.didOpen(taskIdentifier: task.taskIdentifier) ?? false
+            closedRetryAfter = delegate?.retryAfter(for: task)
         }
         heartbeat?.cancel()
         heartbeat = nil
@@ -202,6 +231,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
     private let authorizationEnded: @MainActor () -> Void
     private let sleep: @MainActor (Double) async throws -> Void
     private let jitter: @MainActor () -> Double
+    private let clock: @MainActor () -> ContinuousClock.Instant
     private var work: Task<Void, Never>?
     private var socket: (any ForegroundEventSocket)?
     private var generation = UUID()
@@ -211,7 +241,8 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         activity: @escaping @MainActor (ChatForegroundEvent) -> Void = { _ in },
         authorizationEnded: @escaping @MainActor () -> Void = {},
         sleep: @escaping @MainActor (Double) async throws -> Void = { try await Task.sleep(for: .seconds($0)) },
-        jitter: @escaping @MainActor () -> Double = { Double.random(in: 0...0.2) }
+        jitter: @escaping @MainActor () -> Double = { Double.random(in: 0...1) },
+        clock: @escaping @MainActor () -> ContinuousClock.Instant = { .now }
     ) {
         self.connect = connect
         self.hint = hint
@@ -219,6 +250,25 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         self.authorizationEnded = authorizationEnded
         self.sleep = sleep
         self.jitter = jitter
+        self.clock = clock
+    }
+    /// Full exponential jitter `[0, min(60s, 2^k)]`, `[2s, 15s]` anti-herd spread after healthy
+    /// disconnects (`>= 30s`), and explicit `Retry-After` compliance on `429`/`503`.
+    static func reconnectDelay(
+        failures: Int,
+        healthyDuration: Duration,
+        retryAfter: TimeInterval?,
+        unitRandom: Double
+    ) -> Double {
+        let u = min(1.0, max(0.0, unitRandom))
+        if let retryAfter {
+            return min(300.0, max(1.0, retryAfter)) + u * 3.0
+        }
+        if healthyDuration >= .seconds(30) {
+            return 2.0 + u * 13.0
+        }
+        let cap = min(60.0, pow(2.0, Double(min(max(0, failures), 6))))
+        return cap * u
     }
     func start() {
         guard work == nil, !blocked else { return }
@@ -245,7 +295,7 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
         }
         while generation == id && !Task.isCancelled {
             var connection: (any ForegroundEventSocket)?
-            let began = ContinuousClock.now
+            let began = clock()
             do {
                 let value = try await connect()
                 connection = value
@@ -264,7 +314,9 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
             } catch {
                 guard generation == id, !Task.isCancelled else { return }
                 let code = connection?.failureCode ?? (error as? ServiceFailure)?.status ?? 0
-                let accepted = connection?.hasAcceptedConnection == true || began.duration(to: .now) >= .seconds(5)
+                let retryAfter = connection?.retryAfterSeconds ?? (error as? ServiceFailure)?.retryAfterSeconds
+                let elapsed = began.duration(to: clock())
+                let accepted = connection?.hasAcceptedConnection == true || elapsed >= .seconds(5)
                 if accepted { refreshed = false }
                 connection?.close()
                 socket = nil
@@ -294,9 +346,14 @@ final class EventSocketSessionDelegate: NSObject, URLSessionWebSocketDelegate, @
                     authorizationEnded()
                     return
                 }
-                if began.duration(to: .now) >= .seconds(30) { failures = 0 }
-                let delay = min(30, pow(2, Double(min(failures, 5)))) * (1 + min(0.2, max(0, jitter())))
-                failures = min(failures + 1, 5)
+                if elapsed >= .seconds(30) { failures = 0 }
+                let delay = Self.reconnectDelay(
+                    failures: failures,
+                    healthyDuration: elapsed,
+                    retryAfter: (code == 429 || code == 503 || retryAfter != nil) ? retryAfter : nil,
+                    unitRandom: jitter()
+                )
+                failures = min(failures + 1, 6)
                 do { try await sleep(delay) } catch { return }
             }
         }

@@ -31,7 +31,7 @@ enum VipiCollabStore {
     }
 
     static func canReadScope(_ vault: MessageVault, ref: ConversationRef) -> Bool {
-        (try? vault.transaction { try canReadScopeInTransaction(vault, ref: ref) }) ?? false
+        (try? vault.readTransaction { try canReadScopeInTransaction(vault, ref: ref) }) ?? false
     }
 
     private static func isApprovedGroupMemberInTransaction(
@@ -220,7 +220,7 @@ enum VipiCollabStore {
     }
 
     static func load(_ vault: MessageVault, ref: ConversationRef, objectID: String) -> VipiCollabObject? {
-        try? vault.transaction {
+        try? vault.readTransaction {
             try loadInTransaction(vault, ref: ref, objectID: objectID)
         }
     }
@@ -233,7 +233,7 @@ enum VipiCollabStore {
         groupID: UUID?,
         splitID: String
     ) -> VipiCollabObject? {
-        try? vault.transaction {
+        try? vault.readTransaction {
             guard try canReadScopeInTransaction(vault, ref: primaryRef) else {
                 return nil
             }
@@ -288,7 +288,7 @@ enum VipiCollabStore {
         ref: ConversationRef,
         kind: VipiCollabKind? = nil
     ) -> [VipiCollabObject] {
-        (try? vault.transaction { try listInTransaction(vault, ref: ref, kind: kind) }) ?? []
+        (try? vault.readTransaction { try listInTransaction(vault, ref: ref, kind: kind) }) ?? []
     }
 
     // MARK: - Atomic Cleanup

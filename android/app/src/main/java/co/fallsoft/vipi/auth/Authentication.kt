@@ -16,11 +16,11 @@ import co.fallsoft.vipi.crypto.PrivateRecords
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.DeviceCredential
+import co.fallsoft.vipi.transport.VipiHttpClients
 import com.workos.android.helpers.PublicClient
 import java.io.IOException
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import kotlinx.coroutines.CancellationException
@@ -90,21 +90,25 @@ internal constructor(
     internal class ExchangeFailure(val status: Int) :
         IOException("Sign-in service unavailable (HTTP $status)")
 
+    private data class CachedAccessToken(
+        val generation: UUID,
+        val tokenRevision: Long,
+        val userID: String,
+        val token: String,
+    )
+
     private class StoreCoordinator {
         val generation = AtomicReference(UUID.randomUUID())
+        val tokenRevision = AtomicLong(0L)
         val lastRefreshEpochMs = AtomicLong(0L)
         val lastSkewedRefresh = AtomicReference<Pair<String, Long>?>(null)
         val refreshFlightLock = Mutex()
         val sessionStateLock = Any()
     }
 
-    internal val publicHTTP =
-        OkHttpClient.Builder()
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .retryOnConnectionFailure(false)
-            .callTimeout(20, TimeUnit.SECONDS)
-            .build()
+    private val cachedToken = AtomicReference<CachedAccessToken?>(null)
+    internal val publicHTTP: OkHttpClient = VipiHttpClients.authClient
+    internal val authRequestTag = Any()
     var userID by
         mutableStateOf(
             runCatching {
@@ -152,6 +156,41 @@ internal constructor(
             field = value
         }
 
+    private fun readSessionRecoveringKeyStore(): JSONObject? =
+        try {
+            records.read("session")
+        } catch (failure: Exception) {
+            if (
+                PrivateRecords.isUnrecoverableKeyStoreFailure(failure) &&
+                    records.recoverLostKeyStore()
+            ) {
+                userID = null
+                cachedToken.set(null)
+                null
+            } else {
+                throw failure
+            }
+        }
+
+    private fun writeRecordRecoveringKeyStore(name: String, value: JSONObject) {
+        try {
+            records.write(name, value)
+        } catch (failure: Exception) {
+            if (
+                PrivateRecords.isUnrecoverableKeyStoreFailure(failure) &&
+                    records.recoverLostKeyStore()
+            ) {
+                if (name != "session") {
+                    userID = null
+                    cachedToken.set(null)
+                }
+                records.write(name, value)
+            } else {
+                throw failure
+            }
+        }
+    }
+
     internal fun launchSignIn(
         context: Context,
         authority: IdentityAuthority,
@@ -171,7 +210,7 @@ internal constructor(
             )
         link?.let { pending.put("link", it.json()) }
         sourceLink?.let { pending.put("sourceLink", it.json()) }
-        records.write("pending-sign-in", pending)
+        writeRecordRecoveringKeyStore("pending-sign-in", pending)
         val url =
             signInAuthorizationURL(
                 start.url,
@@ -196,7 +235,7 @@ internal constructor(
         if (busy) return
         error = null
         try {
-            val saved = records.read("session")
+            val saved = readSessionRecoveringKeyStore()
             val authority =
                 IdentityAuthority.forSignIn(
                     saved?.let { IdentityAuthority.read(it) },
@@ -207,7 +246,7 @@ internal constructor(
             val boundUser = expectedUser ?: userID
             launchSignIn(context, authority, boundUser, provider)
         } catch (_: Exception) {
-            records.remove("pending-sign-in")
+            runCatching { records.remove("pending-sign-in") }
             error = appContext.getString(R.string.auth_open_browser_failed)
         }
     }
@@ -317,33 +356,11 @@ internal constructor(
                 return null
             }
             val nextRecord = sessionRecord(result, resultUser, authority)
-            var mismatch = false
-            withContext(NonCancellable) {
-                synchronized(coordinator.sessionStateLock) {
-                    if (started != generation) throw SignInRequired()
-                    val existing = records.read("session")
-                    if (
-                        existing != null &&
-                            (IdentityAuthority.read(existing) != authority ||
-                                existing.getString("userID") != resultUser)
-                    ) {
-                        mismatch = true
-                        return@synchronized
-                    }
-                    stage = "private-session-save"
-                    if (userID != resultUser) appContextOrNull?.let { PrivateSpeechCache.erase(it) }
-                    records.write("session", nextRecord)
-                    recordRefreshTimestamp(nextRecord.getString("accessToken"))
-                    generation = UUID.randomUUID()
-                    userID = resultUser
-                    signInRevision++
-                }
-            }
-            if (mismatch) {
+            stage = "private-session-save"
+            if (!commitInteractiveSession(started, resultUser, authority, nextRecord)) {
                 error = appContext.getString(R.string.auth_same_account_required)
                 return null
             }
-            onKeepAliveChanged(true)
             if (sourceLink != null) return sourceLink
         } catch (error: CancellationException) {
             throw error
@@ -362,6 +379,42 @@ internal constructor(
         return null
     }
 
+    internal suspend fun commitInteractiveSession(
+        started: UUID,
+        resultUser: String,
+        authority: IdentityAuthority,
+        nextRecord: JSONObject,
+    ): Boolean {
+        var mismatch = false
+        withContext(NonCancellable) {
+            synchronized(coordinator.sessionStateLock) {
+                if (started != generation) throw SignInRequired()
+                val existing = readSessionRecoveringKeyStore()
+                if (
+                    existing != null &&
+                        (IdentityAuthority.read(existing) != authority ||
+                            existing.getString("userID") != resultUser)
+                ) {
+                    mismatch = true
+                    return@synchronized
+                }
+                if (userID != resultUser) appContextOrNull?.let { PrivateSpeechCache.erase(it) }
+                writeRecordRecoveringKeyStore("session", nextRecord)
+                val access = nextRecord.getString("accessToken")
+                recordRefreshTimestamp(access)
+                val nextGen = UUID.randomUUID()
+                generation = nextGen
+                val rev = coordinator.tokenRevision.incrementAndGet()
+                cachedToken.set(CachedAccessToken(nextGen, rev, resultUser, access))
+                userID = resultUser
+                signInRevision++
+            }
+        }
+        if (mismatch) return false
+        onKeepAliveChanged(true)
+        return true
+    }
+
     internal suspend fun resumeFallsoftLink() = resumePendingFallsoftLink()
 
     internal var qualificationLinkRequest:
@@ -374,12 +427,28 @@ internal constructor(
 
     suspend fun accessToken(expectedUser: String, rejected: String? = null): String {
         currentCoroutineContext().ensureActive()
+        val cached = cachedToken.get()
+        if (
+            cached != null &&
+                cached.generation == generation &&
+                cached.tokenRevision == coordinator.tokenRevision.get() &&
+                cached.userID == expectedUser &&
+                (userID == null || userID == expectedUser) &&
+                (rejected == null || cached.token != rejected)
+        ) {
+            val nowMs = clockMs()
+            val needsRefresh =
+                !isRecentSkewedRefresh(cached.token, nowMs) &&
+                    isJwtExpiredOrExpiringSoon(cached.token, nowMs / 1000L)
+            if (!needsRefresh) return cached.token
+        }
         return authScope
             .async(ioDispatcher) {
                 coordinator.refreshFlightLock.withLock {
                     val (started, current, authority, token) =
                         synchronized(coordinator.sessionStateLock) {
                             val gen = generation
+                            val rev = coordinator.tokenRevision.get()
                             val saved = records.read("session") ?: throw SignInRequired()
                             val auth = IdentityAuthority.read(saved)
                             if (
@@ -387,7 +456,9 @@ internal constructor(
                                     (userID != null && userID != expectedUser)
                             )
                                 throw SignInRequired()
-                            Snapshot(gen, saved, auth, saved.getString("accessToken"))
+                            val savedToken = saved.getString("accessToken")
+                            cachedToken.set(CachedAccessToken(gen, rev, expectedUser, savedToken))
+                            Snapshot(gen, saved, auth, savedToken)
                         }
                     val nowMs = clockMs()
                     val skipSkewLoop = isRecentSkewedRefresh(token, nowMs)
@@ -510,7 +581,10 @@ internal constructor(
                 throw SignInRequired()
             val next = sessionRecord(result, expectedUser, authority)
             records.write("session", next)
-            recordRefreshTimestamp(next.getString("accessToken"))
+            val nextToken = next.getString("accessToken")
+            recordRefreshTimestamp(nextToken)
+            val rev = coordinator.tokenRevision.incrementAndGet()
+            cachedToken.set(CachedAccessToken(started, rev, expectedUser, nextToken))
             next
         }
     }
@@ -558,8 +632,11 @@ internal constructor(
                         saved.getString("accessToken") == candidate.getString("accessToken") &&
                         saved.getString("refreshToken") == candidate.getString("refreshToken")
                 )
-                recordRefreshTimestamp(saved.getString("accessToken"))
+                val nextToken = saved.getString("accessToken")
+                recordRefreshTimestamp(nextToken)
                 activateLinkedSubject(nextUser)
+                val rev = coordinator.tokenRevision.incrementAndGet()
+                cachedToken.set(CachedAccessToken(generation, rev, nextUser, nextToken))
             }
         }
     }
@@ -585,6 +662,7 @@ internal constructor(
                 .newCall(
                     Request.Builder()
                         .url(authenticateUrl)
+                        .tag(authRequestTag)
                         .header("Accept", "application/json")
                         .header("User-Agent", "Vipi/${BuildConfig.VERSION_NAME} (Android)")
                         .post(body)
@@ -640,9 +718,13 @@ internal constructor(
         // network I/O; sessionStateLock is never held across network calls and guarantees zero
         // session resurrection against any concurrent refresh commit.
         generation = UUID.randomUUID()
-        publicHTTP.dispatcher.cancelAll()
+        coordinator.tokenRevision.incrementAndGet()
+        cachedToken.set(null)
+        VipiHttpClients.cancelByTag(publicHTTP, authRequestTag)
         synchronized(coordinator.sessionStateLock) {
             generation = UUID.randomUUID()
+            coordinator.tokenRevision.incrementAndGet()
+            cachedToken.set(null)
             coordinator.lastRefreshEpochMs.set(0L)
             coordinator.lastSkewedRefresh.set(null)
             records.remove("session")

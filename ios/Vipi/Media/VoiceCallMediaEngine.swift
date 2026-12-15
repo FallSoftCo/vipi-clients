@@ -72,6 +72,8 @@ struct VoiceEngineStatsSnapshot: Equatable, Sendable {
     var isClipsChannelOpen: Bool { get }
     var currentLocalSdpFingerprint: String? { get }
     var currentRemoteSdpFingerprint: String? { get }
+    var hasLocalOfferPending: Bool { get }
+    var signalingStateAllowsRemoteAnswer: Bool { get }
 
     var onLocalIceCandidate: ((IceCandidatePayload) -> Void)? { get set }
     var onConnectionStateChanged: ((VoiceEngineConnectionState) -> Void)? { get set }
@@ -84,6 +86,7 @@ struct VoiceEngineStatsSnapshot: Equatable, Sendable {
     func acceptIncomingAndCreateAnswer() async throws -> String
     func applyRemoteAnswer(sdp: String) async throws
     func applyRemoteOfferAndCreateAnswer(sdp: String) async throws -> String
+    func applyRemoteOfferAndCreateAnswer(sdp: String, polite: Bool) async throws -> String?
     func triggerIceRestart(packetLossPercent: Double, spottyTier1: Bool) async throws -> String
     func addRemoteIceCandidate(_ candidate: IceCandidatePayload) async
     func setLocalAudioEnabled(_ enabled: Bool)
@@ -94,4 +97,14 @@ struct VoiceEngineStatsSnapshot: Equatable, Sendable {
     func audioSessionDidActivate(_ session: AVAudioSession)
     func audioSessionDidDeactivate(_ session: AVAudioSession)
     func close()
+}
+
+extension VoiceCallMediaEngine {
+    var hasLocalOfferPending: Bool { false }
+    var signalingStateAllowsRemoteAnswer: Bool { true }
+
+    func applyRemoteOfferAndCreateAnswer(sdp: String, polite: Bool) async throws -> String? {
+        if hasLocalOfferPending && !polite { return nil }
+        return try await applyRemoteOfferAndCreateAnswer(sdp: sdp)
+    }
 }

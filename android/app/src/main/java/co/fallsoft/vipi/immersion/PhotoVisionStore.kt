@@ -12,7 +12,6 @@ import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
@@ -86,19 +85,9 @@ internal object PhotoVisionStore {
     private var activeJob: Job? = null
 
     internal fun buildHttpClient(): OkHttpClient =
-        OkHttpClient.Builder()
-            .followRedirects(true)
-            .followSslRedirects(false)
-            .addNetworkInterceptor { chain ->
-                val request = chain.request()
-                if (!request.isHttps) {
-                    throw IOException("Refusing non-HTTPS vision model request")
-                }
-                chain.proceed(request)
-            }
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .build()
+        co.fallsoft.vipi.transport.VipiHttpClients.modelDownloadClient(
+            enforceHttpsNetworkInterceptor = true
+        )
 
     private val http: OkHttpClient by lazy { buildHttpClient() }
 

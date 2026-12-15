@@ -6,6 +6,7 @@ import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupsStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.media.MessageAttachments
 import co.fallsoft.vipi.media.VoiceTranscriptCache
 import java.security.SecureRandom
 import java.util.Locale
@@ -148,7 +149,7 @@ internal object ChatMediaDrawerStore {
 
     /** Live incremental indexing for group messages inside an existing vault transaction. */
     fun indexGroupMessageInTransaction(vault: VaultStore, message: GroupMessage): Int {
-        if (message.features.reaction != null || message.delivery == GroupDelivery.WITHHELD)
+        if (message.features.isNonTimelineEvent || message.delivery == GroupDelivery.WITHHELD)
             return 0
         val candidates = DrawerEntryExtractor.extractGroupCandidates(vault.account, message)
         return writeCandidatesInTransaction(
@@ -263,7 +264,20 @@ internal object ChatMediaDrawerStore {
                     }
                 }
                 is ConversationRef.Group -> {
-                    GroupsStore.ensureGroupHistoryBackfilledInTransaction(vault, ref.groupID)
+                    if (
+                        !GroupsStore.ensureGroupHistoryBackfilledStepInTransaction(
+                            vault,
+                            ref.groupID,
+                            chunkSize,
+                        )
+                    ) {
+                        return@transaction DrawerBackfillChunkResult(
+                            current,
+                            scannedMessages = 0,
+                            addedEntries = 0,
+                            complete = false,
+                        )
+                    }
                     pageKeys =
                         vault.pageIDs(
                             GroupsStore.GROUP_HISTORY_KIND,
@@ -278,7 +292,10 @@ internal object ChatMediaDrawerStore {
                                 ref.groupID,
                                 cursor,
                             ) ?: continue
-                        if (msg.features.reaction != null || msg.delivery == GroupDelivery.WITHHELD)
+                        if (
+                            msg.features.isNonTimelineEvent ||
+                                msg.delivery == GroupDelivery.WITHHELD
+                        )
                             continue
                         val candidates =
                             DrawerEntryExtractor.extractGroupCandidates(vault.account, msg)
@@ -409,17 +426,28 @@ internal object ChatMediaDrawerStore {
     fun resolveAttachmentManifests(
         vault: VaultStore,
         entries: List<DrawerEntry>,
+        ref: ConversationRef? = null,
     ): Map<UUID, AttachmentManifest> {
         val neededByMessage =
             entries
-                .mapNotNull { entry -> entry.attachmentId?.let { entry.messageId to it } }
-                .groupBy({ it.first }, { it.second })
+                .mapNotNull { entry ->
+                    entry.attachmentId?.let { Triple(entry.messageId, it, entry.key) }
+                }
+                .groupBy({ it.first }, { it.second to it.third })
         if (neededByMessage.isEmpty()) return emptyMap()
         return vault.transaction {
             val resolved = LinkedHashMap<UUID, AttachmentManifest>()
-            for ((msgId, attachmentIds) in neededByMessage) {
-                val idSet = attachmentIds.toSet()
-                for (manifest in readMessageAttachments(vault, msgId)) {
+            for ((msgId, items) in neededByMessage) {
+                val idSet = items.mapTo(HashSet()) { it.first }
+                val groupId =
+                    (ref as? ConversationRef.Group)?.groupID
+                        ?: items
+                            .firstOrNull { it.second.startsWith("group:") }
+                            ?.second
+                            ?.removePrefix("group:")
+                            ?.substringBefore('/')
+                            ?.let { runCatching { UUID.fromString(it) }.getOrNull() }
+                for (manifest in readMessageAttachments(vault, msgId, groupId)) {
                     if (manifest.id in idSet) resolved[manifest.id] = manifest
                 }
             }
@@ -604,7 +632,7 @@ internal object ChatMediaDrawerStore {
             "outgoing" -> {
                 val saved =
                     runCatching { StoredChat.parse(msgBytes) }.getOrNull() ?: return emptyList()
-                if (saved.features.reaction != null) return emptyList()
+                if (saved.features.isNonTimelineEvent) return emptyList()
                 val outgoing = kind == "outgoing"
                 DrawerEntryExtractor.extractDirectCandidates(
                     saved.envelope.id,
@@ -619,7 +647,7 @@ internal object ChatMediaDrawerStore {
             "draft" -> {
                 val draft =
                     runCatching { DraftChat.parse(msgBytes) }.getOrNull() ?: return emptyList()
-                if (draft.features.reaction != null) return emptyList()
+                if (draft.features.isNonTimelineEvent) return emptyList()
                 DrawerEntryExtractor.extractDirectCandidates(
                     draft.id,
                     draft.createdAt,
@@ -655,8 +683,17 @@ internal object ChatMediaDrawerStore {
     private fun readMessageAttachments(
         vault: VaultStore,
         messageId: UUID,
+        groupId: UUID? = null,
     ): List<AttachmentManifest> {
         val id = messageId.toString()
+        if (groupId != null) {
+            vault.get("group-message", "$groupId/$id")?.let { bytes ->
+                return runCatching {
+                        MessageAttachments.parse(JSONObject(bytes.toString(Charsets.UTF_8)))
+                    }
+                    .getOrDefault(emptyList())
+            }
+        }
         vault.get("incoming", id)?.let {
             return runCatching { StoredChat.parse(it).attachments }.getOrDefault(emptyList())
         }

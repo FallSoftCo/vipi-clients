@@ -236,7 +236,7 @@ internal class ConversationTranslation(
         if (store != null && value.mode == ImmersionMode.FULL_MESSAGES) {
             scope.launch(Dispatchers.IO) {
                 if (!synchronized(lock) { closed }) {
-                    runCatching { store.write(key, value) }
+                    runCatching { store.write(key, value, messageId = id) }
                 }
             }
         }
@@ -434,7 +434,9 @@ internal class ConversationTranslation(
         if (syncNow) uiState.applyPendingUiUpdates()
         scope.launch {
             try {
-                withContext(Dispatchers.IO) { store?.saveInputLanguage(oKey, language) }
+                withContext(Dispatchers.IO) {
+                    store?.saveInputLanguage(oKey, language, messageId = id)
+                }
                 resolve(id, text)
             } catch (cancelled: CancellationException) {
                 throw cancelled

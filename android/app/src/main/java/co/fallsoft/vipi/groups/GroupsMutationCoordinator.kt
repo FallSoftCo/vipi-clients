@@ -179,9 +179,15 @@ internal suspend fun GroupsSession.answerGroupInvitation(
     }
 }
 
-internal suspend fun GroupsSession.leaveGroupMutation(group: GroupSnapshot): Boolean =
-    perform {
-        val scope = "leave/${group.id}"
+internal suspend fun GroupsSession.leaveGroupMutation(group: GroupSnapshot): Boolean {
+    val scope = "leave/${group.id}"
+    val unbootstrapped =
+        store.vault.transaction {
+            membership.currentInTransaction(group.id) == null &&
+                store.vault.get("group-mutation", scope) == null
+        }
+    if (unbootstrapped) return recoverLeave(group)
+    return perform {
         val plan =
             store.vault.transaction {
                 store.vault.get("group-mutation", scope)?.let {
@@ -233,6 +239,7 @@ internal suspend fun GroupsSession.leaveGroupMutation(group: GroupSnapshot): Boo
         completeMutation(plan, scope, fanout, null, accepted)
         true
     } ?: false
+}
 
 internal fun GroupsSession.pendingCreateOperationTitle(): String? =
     store.vault.transaction {

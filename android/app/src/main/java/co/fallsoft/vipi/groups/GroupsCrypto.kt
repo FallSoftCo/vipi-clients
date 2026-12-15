@@ -5,10 +5,10 @@ import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.MessageJournal
 import co.fallsoft.vipi.chat.PeerLearningContextStore
 import co.fallsoft.vipi.chat.Wave6BChatHooks
-import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RoutedMessage
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.immersion.ConversationRef
 import java.time.Instant
 import java.util.Base64
@@ -98,7 +98,7 @@ internal data class GroupIncoming(
  * new encryption after an uncertain result.
  */
 internal class GroupsCrypto(
-    private val vault: MessageVault,
+    private val vault: VaultStore,
     private val core: MessagingCore,
     private val storage: GroupsStore,
 ) {
@@ -121,7 +121,7 @@ internal class GroupsCrypto(
                             saved.epoch == message.epoch
                     )
                     val original =
-                        storage.messagesInTransaction(message.group).single { it.id == message.id }
+                        requireNotNull(storage.messageInTransaction(message.group, message.id))
                     require(
                         original.sender == message.sender &&
                             original.membershipRevision == message.membershipRevision &&
@@ -280,8 +280,7 @@ internal class GroupsCrypto(
             }
         )
         vault.transaction {
-            val message =
-                storage.messagesInTransaction(fanout.group).single { it.id == fanout.message }
+            val message = requireNotNull(storage.messageInTransaction(fanout.group, fanout.message))
             val state =
                 when {
                     deliveries.all { it.getString("state") in setOf("accepted", "delivered") } ->
@@ -333,8 +332,8 @@ internal class GroupsCrypto(
         vault.get("group-envelope", envelope.id.toString())?.let { saved ->
             require(saved.contentEquals(fingerprint)) { "Group envelope context changed" }
             val message =
-                storage.messagesInTransaction(item.group).single {
-                    it.id == item.message && it.sender == envelope.sender
+                requireNotNull(storage.messageInTransaction(item.group, item.message)).also {
+                    require(it.sender == envelope.sender)
                 }
             vault.put("group-receipt", envelope.id.toString(), byteArrayOf(1))
             return@transaction message
@@ -436,9 +435,8 @@ internal class GroupsCrypto(
                 route.senderDevice.takeIf { features.reaction != null },
             )
         if (
-            storage.messagesInTransaction(message.group).any {
-                it.id == message.id && it.delivery == GroupDelivery.RECEIVED
-            }
+            storage.messageInTransaction(message.group, message.id)?.delivery ==
+                GroupDelivery.RECEIVED
         )
             message = message.copy(delivery = GroupDelivery.RECEIVED, withheldReason = null)
         val quarantineKey = "${message.group}/${message.id}"
@@ -506,7 +504,7 @@ internal class GroupsCrypto(
             return@transaction emptyList()
         val approved = membership.currentInTransaction(group) ?: return@transaction emptyList()
         storage
-            .messagesInTransaction(group)
+            .quarantinedMessagesInTransaction(group)
             .filter { message ->
                 if (
                     message.delivery != GroupDelivery.WITHHELD ||

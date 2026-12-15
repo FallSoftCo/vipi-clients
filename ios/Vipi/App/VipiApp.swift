@@ -97,6 +97,7 @@ import VipiCore
             .onReceive(
                 NotificationCenter.default.publisher(for: UIApplication.protectedDataDidBecomeAvailableNotification)
             ) { _ in
+                _ = deletion.reloadIfNeeded()
                 if authentication.reloadSessionIfNeeded(),
                     !QualificationLaunch.shouldIgnoreAuthSessionChange,
                     !ProcessInfo.processInfo.arguments.contains(where: { $0.hasPrefix("-vipi-") })
@@ -109,7 +110,11 @@ import VipiCore
                 NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
             ) { _ in
                 NeuralSpeech.shared.clear()
-                Task { await LocalPhotoVision.shared.handleMemoryWarning() }
+                ConversationImmersion.evictActiveMemoryCaches()
+                Task {
+                    await LocalPhotoVision.shared.handleMemoryWarning()
+                    await ChatMediaDrawerThumbnailCache.shared.reset()
+                }
             }
             .onOpenURL { url in
                 if deletion.active || !state.acceptInvitation(url, owner: authentication.session?.userID) {

@@ -200,7 +200,7 @@ enum ConversationSearch {
             else { break }
 
             let pageMatches: [ConversationSearchResult] =
-                (try? vault.transaction {
+                (try? vault.readTransaction {
                     var matched: [ConversationSearchResult] = []
                     for item in page {
                         let idKey = item.id.uuidString
@@ -280,7 +280,7 @@ enum ConversationSearch {
             let end = min(offset + chunkSize, candidates.count)
             let slice = candidates[offset..<end]
             let chunkMatches: [ConversationSearchResult] =
-                (try? vault.transaction {
+                (try? vault.readTransaction {
                     var matched: [ConversationSearchResult] = []
                     for message in slice {
                         let resident = residentTranslations[message.renderID.lowercased()] ?? []

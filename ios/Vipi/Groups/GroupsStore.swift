@@ -1,10 +1,12 @@
+import CryptoKit
 import Foundation
 
 /// All group content, drafts and notification/read preferences live in the same
 /// account-bound encrypted vault as direct chats. Never UserDefaults/plain files.
-final class GroupsStore {
+final class GroupsStore: @unchecked Sendable {
     static let historyKind = "group-history"
     static let historyMetaKind = "group-history-meta"
+    static let queuedKind = "group-queued"
     private struct HistoryBackfillCursor: Codable {
         var before: String?
         var done: Bool = false
@@ -17,7 +19,7 @@ final class GroupsStore {
     private let inboxLock = NSLock()
     private var inboxVersions: [UUID: Int] = [:]
     func inboxVersion(_ group: UUID) -> Int { inboxLock.withLock { inboxVersions[group, default: 0] } }
-    private func invalidateInbox(_ group: UUID) {
+    func invalidateInbox(_ group: UUID) {
         inboxLock.withLock { inboxVersions[group, default: 0] += 1 }
     }
     private let encoder = JSONEncoder(), decoder = JSONDecoder()
@@ -29,7 +31,7 @@ final class GroupsStore {
         var groupID: UUID?
     }
     func creationDraft() throws -> CreationDraft? {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.get("group-composer", "draft").map { try decoder.decode(CreationDraft.self, from: $0) }
         }
     }
@@ -53,42 +55,47 @@ final class GroupsStore {
         }
     }
     func snapshots() throws -> [GroupSnapshot] {
-        try vault.transaction {
-            try vault.ids("group-roster").compactMap { id in
-                try vault.get("group-roster", id).map { try decoder.decode(GroupSnapshot.self, from: $0) }
-            }
+        try vault.readTransaction { try snapshotsInTransaction() }
+    }
+    func snapshotsInTransaction() throws -> [GroupSnapshot] {
+        try vault.ids("group-roster").compactMap { id in
+            try vault.get("group-roster", id).map { try decoder.decode(GroupSnapshot.self, from: $0) }
         }
     }
     func activeIDs() throws -> Set<UUID>? {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.get("group-active", "ids").map { Set(try decoder.decode([UUID].self, from: $0)) }
         }
     }
     func saveActiveIDs(_ ids: Set<UUID>) throws {
-        try vault.transaction { try vault.put("group-active", "ids", encoder.encode(Array(ids))) }
+        try vault.transaction { try saveActiveIDsInTransaction(ids) }
+    }
+    func saveActiveIDsInTransaction(_ ids: Set<UUID>) throws {
+        try vault.put("group-active", "ids", encoder.encode(Array(ids)))
     }
     func save(_ value: GroupSnapshot) throws {
+        try vault.transaction { try saveInTransaction(value) }
+    }
+    func saveInTransaction(_ value: GroupSnapshot) throws {
         try value.validate()
-        try vault.transaction {
-            if let bytes = try vault.get("group-roster", key(value.id)) {
-                let old = try decoder.decode(GroupSnapshot.self, from: bytes)
-                guard value.epoch >= old.epoch else { throw GroupsFailure.membershipChanged }
-            }
-            try vault.put("group-roster", key(value.id), encoder.encode(value))
-            for person in value.members {
-                try vault.put("group-member", key(value.id) + "/" + key(person.id), encoder.encode(person))
-            }
+        if let bytes = try vault.get("group-roster", key(value.id)) {
+            let old = try decoder.decode(GroupSnapshot.self, from: bytes)
+            guard value.epoch >= old.epoch else { throw GroupsFailure.membershipChanged }
+        }
+        try vault.put("group-roster", key(value.id), encoder.encode(value))
+        for person in value.members {
+            try vault.put("group-member", key(value.id) + "/" + key(person.id), encoder.encode(person))
         }
     }
     func cachedMember(_ group: UUID, person: UUID) throws -> GroupMember? {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.get("group-member", key(group) + "/" + key(person)).map {
                 try decoder.decode(GroupMember.self, from: $0)
             }
         }
     }
     func preferences(_ id: UUID) throws -> GroupLocalPreferences {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.get("group-preferences", key(id)).map { try decoder.decode(GroupLocalPreferences.self, from: $0) }
                 ?? .init()
         }
@@ -103,15 +110,18 @@ final class GroupsStore {
             try vault.put("group-preferences", key(id), encoder.encode(value))
         }
     }
+    func messageInTransaction(_ group: UUID, id: UUID) throws -> GroupMessage? {
+        try vault.get("group-message", key(group) + "/" + key(id)).map {
+            try decoder.decode(GroupMessage.self, from: $0)
+        }
+    }
     func message(_ group: UUID, id: UUID) throws -> GroupMessage? {
-        try vault.transaction {
-            try vault.get("group-message", key(group) + "/" + key(id)).map {
-                try decoder.decode(GroupMessage.self, from: $0)
-            }
+        try vault.readTransaction {
+            try messageInTransaction(group, id: id)
         }
     }
     func messages(_ group: UUID) throws -> [GroupMessage] {
-        try vault.transaction {
+        try vault.readTransaction {
             try messagesInTransaction(group)
         }
     }
@@ -133,8 +143,10 @@ final class GroupsStore {
     }
     func saveMessageInTransaction(_ value: GroupMessage) throws {
         let id = key(value.groupID) + "/" + key(value.id)
+        var wasAlreadyReceived = false
         if let bytes = try vault.get("group-message", id) {
             let saved = try decoder.decode(GroupMessage.self, from: bytes)
+            wasAlreadyReceived = saved.delivery == .received
             guard saved.id == value.id, saved.groupID == value.groupID, saved.epoch == value.epoch,
                 saved.membershipRevision == value.membershipRevision,
                 saved.sender == value.sender, saved.text == value.text, saved.features == value.features,
@@ -145,7 +157,19 @@ final class GroupsStore {
         if !isSilentPatch {
             try ConversationStreak.observeGroup(vault, value)
         }
+        let groupKey = key(value.groupID)
+        if try vault.get(Self.historyMetaKind, groupKey) == nil,
+            try vault.pageIDs("group-message", prefix: groupKey + "/", before: nil, limit: 1).isEmpty
+        {
+            let cursor = HistoryBackfillCursor(before: nil, done: true)
+            try vault.put(Self.historyMetaKind, groupKey, encoder.encode(cursor))
+        }
         try vault.put("group-message", id, encoder.encode(value))
+        if value.sender == vault.account && value.delivery == .queued {
+            try vault.put(Self.queuedKind, id, Data([1]))
+        } else {
+            try vault.remove(Self.queuedKind, id)
+        }
         if value.sender == vault.account, let collab = value.collabObj {
             try VipiCollabStore.applyOutgoingInTransaction(
                 vault, ref: .group(value.groupID), payload: collab, now: value.createdAt)
@@ -156,6 +180,28 @@ final class GroupsStore {
                 Self.historyKey(group: value.groupID, createdAt: value.createdAt, id: value.id),
                 Data(key(value.id).utf8))
             try ChatMediaDrawerStore.indexGroupMessageInTransaction(vault, message: value)
+            if value.sender != vault.account && value.delivery == .received && !wasAlreadyReceived {
+                var prefs =
+                    try vault.get("group-preferences", groupKey).map {
+                        try decoder.decode(GroupLocalPreferences.self, from: $0)
+                    } ?? GroupLocalPreferences()
+                if prefs.isAtOrBeforeWatermark(id: value.id, createdAt: value.createdAt),
+                    !prefs.outOfOrderReadIDs.contains(value.id),
+                    !prefs.legacyReadIDs.contains(value.id)
+                {
+                    prefs.explicitUnreadIDs.insert(value.id)
+                    if prefs.explicitUnreadIDs.count > GroupLocalPreferences.maxExplicitUnreadIDs {
+                        let ranked = try prefs.explicitUnreadIDs.map { uid -> (UUID, Int64) in
+                            (uid, try messageInTransaction(value.groupID, id: uid)?.createdAt ?? 0)
+                        }.sorted { a, b in
+                            a.1 != b.1 ? a.1 > b.1 : a.0.uuidString < b.0.uuidString
+                        }
+                        prefs.explicitUnreadIDs = Set(
+                            ranked.prefix(GroupLocalPreferences.maxExplicitUnreadIDs).map(\.0))
+                    }
+                    try vault.put("group-preferences", groupKey, encoder.encode(prefs))
+                }
+            }
         }
         invalidateInbox(value.groupID)
     }
@@ -176,35 +222,194 @@ final class GroupsStore {
         }
     }
     func saveMessage(_ value: GroupMessage) throws { try vault.transaction { try saveMessageInTransaction(value) } }
+    /// Returns pending outgoing queued messages across `groupIDs` in O(queued) via `group-queued`.
+    func queuedMessages(for groupIDs: Set<UUID>, account: UUID, limit: Int = 50) throws -> [GroupMessage] {
+        guard !groupIDs.isEmpty else { return [] }
+        let needsBackfill = try vault.readTransaction {
+            try vault.get("metadata", "group-queued-index") == nil
+        }
+        if needsBackfill {
+            try vault.transaction {
+                if try vault.get("metadata", "group-queued-index") == nil {
+                    for id in try vault.ids("group-message") {
+                        guard let bytes = try vault.get("group-message", id),
+                            let msg = try? decoder.decode(GroupMessage.self, from: bytes)
+                        else { continue }
+                        if msg.sender == account && msg.delivery == .queued {
+                            try vault.put(Self.queuedKind, id, Data([1]))
+                        }
+                    }
+                    try vault.put("metadata", "group-queued-index", Data([1]))
+                }
+            }
+        }
+        let allowedPrefixes = Set(groupIDs.map { key($0) + "/" })
+        return try vault.readTransaction {
+            var result: [GroupMessage] = []
+            for queuedKey in try vault.ids(Self.queuedKind) {
+                guard let slash = queuedKey.firstIndex(of: "/"),
+                    allowedPrefixes.contains(String(queuedKey[...slash]))
+                else { continue }
+                guard let bytes = try vault.get("group-message", queuedKey),
+                    let message = try? decoder.decode(GroupMessage.self, from: bytes),
+                    message.sender == account, message.delivery == .queued
+                else { continue }
+                result.append(message)
+            }
+            return Array(
+                result.sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }.prefix(limit))
+        }
+    }
     func unread(_ group: UUID, account: UUID) throws -> Int {
-        let read = try preferences(group).readIDs
-        return try messages(group).filter {
-            $0.features?.reaction == nil && $0.collabObj?.op != .patch && $0.sender != account
-                && $0.delivery == .received && !read.contains($0.id)
-        }.count
+        let groupKey = key(group)
+        return try vault.readTransaction {
+            let prefs =
+                try vault.get("group-preferences", groupKey).map {
+                    try decoder.decode(GroupLocalPreferences.self, from: $0)
+                } ?? GroupLocalPreferences()
+            if try Self.isHistoryBackfillDoneInTransaction(vault, group: group) {
+                var count = 0
+                var countedExplicit: Set<UUID> = []
+                var page = try vault.pageIDs(Self.historyKind, prefix: groupKey + "/", before: nil, limit: 32)
+                var cursor: String? = nil
+                while !page.isEmpty {
+                    var reachedWatermark = false
+                    for hKey in page {
+                        guard let idBytes = try vault.get(Self.historyKind, hKey) else { continue }
+                        let msgKey = String(decoding: idBytes, as: UTF8.self)
+                        guard let raw = try vault.get("group-message", groupKey + "/" + msgKey),
+                            let message = try? decoder.decode(GroupMessage.self, from: raw)
+                        else { continue }
+                        if prefs.isAtOrBeforeWatermark(id: message.id, createdAt: message.createdAt) {
+                            reachedWatermark = true
+                            break
+                        }
+                        if message.features?.reaction == nil && message.collabObj?.op != .patch
+                            && message.sender != account && message.delivery == .received
+                            && !prefs.isRead(id: message.id, createdAt: message.createdAt)
+                        {
+                            count += 1
+                            countedExplicit.insert(message.id)
+                        }
+                    }
+                    if reachedWatermark || page.count < 32 { break }
+                    cursor = page.last
+                    page = try vault.pageIDs(Self.historyKind, prefix: groupKey + "/", before: cursor, limit: 32)
+                }
+                for explicitID in prefs.explicitUnreadIDs where !countedExplicit.contains(explicitID) {
+                    guard let message = try messageInTransaction(group, id: explicitID),
+                        message.features?.reaction == nil && message.collabObj?.op != .patch
+                            && message.sender != account && message.delivery == .received
+                            && !prefs.isRead(id: message.id, createdAt: message.createdAt)
+                    else { continue }
+                    count += 1
+                }
+                return count
+            }
+            return try messagesInTransaction(group).filter {
+                $0.features?.reaction == nil && $0.collabObj?.op != .patch && $0.sender != account
+                    && $0.delivery == .received && !prefs.isRead(id: $0.id, createdAt: $0.createdAt)
+            }.count
+        }
     }
     func markRead(_ group: UUID, visible: Set<UUID>) throws {
-        try updatePreferences(group) { $0.readIDs.formUnion(visible) }
-        invalidateInbox(group)
+        let groupKey = key(group)
+        var changed = false
+        try vault.transaction {
+            var prefs =
+                try vault.get("group-preferences", groupKey).map {
+                    try decoder.decode(GroupLocalPreferences.self, from: $0)
+                } ?? GroupLocalPreferences()
+            guard !visible.isEmpty || !prefs.legacyReadIDs.isEmpty else { return }
+            var resolved: [(id: UUID, createdAt: Int64)] = []
+            var unmatched: [UUID] = []
+            var newlyReadIDs: Set<UUID> = []
+            for id in visible {
+                newlyReadIDs.insert(id)
+                if let msg = try messageInTransaction(group, id: id) {
+                    if !prefs.isRead(id: msg.id, createdAt: msg.createdAt) {
+                        changed = true
+                    }
+                    resolved.append((msg.id, msg.createdAt))
+                } else {
+                    if !prefs.outOfOrderReadIDs.contains(id) || prefs.explicitUnreadIDs.contains(id) {
+                        changed = true
+                    }
+                    unmatched.append(id)
+                }
+            }
+            for oooID in prefs.outOfOrderReadIDs where !newlyReadIDs.contains(oooID) {
+                if let msg = try messageInTransaction(group, id: oooID) {
+                    resolved.append((msg.id, msg.createdAt))
+                }
+            }
+            if !prefs.legacyReadIDs.isEmpty {
+                for legacyID in prefs.legacyReadIDs {
+                    newlyReadIDs.insert(legacyID)
+                    if let msg = try messageInTransaction(group, id: legacyID) {
+                        resolved.append((msg.id, msg.createdAt))
+                    } else {
+                        unmatched.append(legacyID)
+                    }
+                }
+                changed = true
+            }
+            guard changed else { return }
+            var oldestUnread: (createdAt: Int64, id: UUID)? = nil
+            for msg in try messagesInTransaction(group) {
+                guard msg.features?.reaction == nil, msg.collabObj?.op != .patch,
+                    msg.sender != vault.account, msg.delivery == .received,
+                    !newlyReadIDs.contains(msg.id),
+                    !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
+                else { continue }
+                if let current = oldestUnread {
+                    if msg.createdAt < current.createdAt
+                        || (msg.createdAt == current.createdAt
+                            && msg.id.uuidString.lowercased() < current.id.uuidString.lowercased())
+                    {
+                        oldestUnread = (msg.createdAt, msg.id)
+                    }
+                } else {
+                    oldestUnread = (msg.createdAt, msg.id)
+                }
+            }
+            prefs.markRead(messages: resolved, unmatchedIDs: unmatched, oldestUnread: oldestUnread)
+            try vault.put("group-preferences", groupKey, encoder.encode(prefs))
+        }
+        if changed {
+            invalidateInbox(group)
+        }
     }
     /// Returns timestamp-ordered newest-first group messages via the `group-history` secondary index.
     func historyPage(group: UUID, before: String? = nil, limit: Int = 50) throws -> [GroupMessage] {
+        try historyPageWithCursor(group: group, before: before, limit: limit).messages
+    }
+    /// Paginated newest-first reader returning the next keyset cursor and whether more pages exist.
+    func historyPageWithCursor(
+        group: UUID, before: String? = nil, limit: Int = 50
+    ) throws -> (messages: [GroupMessage], nextCursor: String?, hasMore: Bool) {
         let clamped = max(1, min(100, limit))
         let groupKey = key(group)
-        return try vault.transaction {
-            let cursors = try vault.pageIDs(Self.historyKind, prefix: groupKey + "/", before: before, limit: clamped)
+        return try vault.readTransaction {
+            let fetchLimit = min(100, clamped + 1)
+            let cursors = try vault.pageIDs(
+                Self.historyKind, prefix: groupKey + "/", before: before, limit: fetchLimit)
+            let hasMore = cursors.count > clamped
+            let pageCursors = hasMore ? Array(cursors.prefix(clamped)) : cursors
             var result: [GroupMessage] = []
-            result.reserveCapacity(cursors.count)
-            for cursor in cursors {
+            result.reserveCapacity(pageCursors.count)
+            for cursor in pageCursors {
                 guard let idBytes = try vault.get(Self.historyKind, cursor) else { continue }
                 let msgKey = String(decoding: idBytes, as: UTF8.self)
                 if let raw = try vault.get("group-message", groupKey + "/" + msgKey),
-                    let message = try? decoder.decode(GroupMessage.self, from: raw)
+                    let message = try? decoder.decode(GroupMessage.self, from: raw),
+                    message.features?.reaction == nil,
+                    message.collabObj?.op != .patch
                 {
                     result.append(message)
                 }
             }
-            return result
+            return (result, hasMore ? pageCursors.last : nil, hasMore)
         }
     }
     static func isHistoryBackfillDoneInTransaction(_ vault: MessageVault, group: UUID) throws -> Bool {
@@ -230,7 +435,8 @@ final class GroupsStore {
             for id in page {
                 guard let raw = try vault.get("group-message", id),
                     let message = try? decoder.decode(GroupMessage.self, from: raw),
-                    message.features?.reaction == nil
+                    message.features?.reaction == nil,
+                    message.collabObj?.op != .patch
                 else { continue }
                 let hKey = historyKey(group: message.groupID, createdAt: message.createdAt, id: message.id)
                 if try vault.get(historyKind, hKey) == nil {
@@ -254,20 +460,101 @@ final class GroupsStore {
         try VipiCollabStore.purgeGroupInTransaction(vault, group: group)
         return try SavedMessageStore.purgeGroupInTransaction(vault, group: group)
     }
-    /// Atomically deletes all locally stored messages, history index, drawer index, and metadata for a group,
-    /// returning and cancelling any scheduled local reminder notification identifiers.
+    /// Deletes a group transactionally and cancels scheduled reminder notifications outside the SQLite lock.
+    @discardableResult
+    static func deleteGroup(_ vault: MessageVault, group: UUID) throws -> [String] {
+        let cancelledReminders = try vault.transaction {
+            try deleteGroupInTransaction(vault, group: group)
+        }
+        #if !VIPI_NOTIFICATION_EXTENSION
+        if !cancelledReminders.isEmpty {
+            MessageReminderScheduler.cancel(identifiers: cancelledReminders)
+        }
+        #endif
+        return cancelledReminders
+    }
+    /// Atomically deletes all locally stored messages, derived indexes, translation caches, membership,
+    /// control-plane, quarantine, and active-group entries for a group inside the caller's transaction.
+    /// Callers MUST cancel any returned reminder notification IDs outside the SQLite lock.
     @discardableResult
     static func deleteGroupInTransaction(_ vault: MessageVault, group: UUID) throws -> [String] {
         let groupKey = group.uuidString.lowercased()
         let prefix = groupKey + "/"
+        let decoder = JSONDecoder()
+
+        // Collect render IDs before deleting group-message rows so derivative translation caches purge cleanly.
+        var removedRenderIDs: Set<String> = []
+        var before: String? = nil
+        while true {
+            let page = try vault.pageIDs("group-message", prefix: prefix, before: before, limit: 100)
+            if page.isEmpty { break }
+            for rowKey in page {
+                let msgKey = String(rowKey.dropFirst(prefix.count))
+                removedRenderIDs.insert("group:\(groupKey):\(msgKey)")
+            }
+            if page.count < 100 { break }
+            before = page.last
+        }
+        for renderID in removedRenderIDs {
+            let planPrefix = vault.opaqueID(scope: "word-plan-message-v1", value: renderID) + "/"
+            try removePrefixedKeysInTransaction(vault, kind: "message-word-plan", prefix: planPrefix)
+            let hashPrefix = SHA256.hash(data: Data(renderID.utf8)).map { String(format: "%02x", $0) }.joined() + "/"
+            for namespace in [
+                "full-message-translation", "full-message-translation-failure", "message-input-language"
+            ] {
+                try removePrefixedKeysInTransaction(vault, kind: namespace, prefix: hashPrefix)
+            }
+        }
+        if !removedRenderIDs.isEmpty {
+            try SpacedExposureStore.wipeInTransaction(vault, attachmentIDs: [], messageIDs: removedRenderIDs)
+        }
+
         let cancelledReminders = try purgeDerivedIndexesInTransaction(vault, group: group)
         for kind in [
             "group-message", "group-member", "group-fanout", "group-fanout-lc", "group-fanout-pp",
-            "group-quarantine-proof"
+            "group-quarantine-proof", "group-queued", "group-approved-history",
+            "group-control-outgoing", "group-control-outgoing-change", "group-control-logical",
+            "group-control-pending", "group-join-plan", "group-logical", "group-quarantine",
+            "group-recovery-descriptor", "group-recovery-links", "group-recovery-receipt",
+            "group-recovery-archive", "group-recovery-archived-record"
         ] {
             try removePrefixedKeysInTransaction(vault, kind: kind, prefix: prefix)
         }
+        for key in try vault.ids("group-mutation") where key.contains(groupKey) {
+            try vault.remove("group-mutation", key)
+        }
+        struct HeldGroupProbe: Decodable {
+            struct Item: Decodable { let group_id: UUID }
+            let item: Item
+        }
+        for kind in ["group-held-envelope", "group-held-control"] {
+            for key in try vault.ids(kind) {
+                guard let bytes = try vault.get(kind, key),
+                    let probe = try? decoder.decode(HeldGroupProbe.self, from: bytes),
+                    probe.item.group_id == group
+                else { continue }
+                try vault.remove(kind, key)
+            }
+        }
+        struct BudgetProbe: Decodable { let group: UUID }
+        for key in try vault.ids("group-hold-budget") {
+            guard let bytes = try vault.get("group-hold-budget", key),
+                let entry = try? decoder.decode(BudgetProbe.self, from: bytes),
+                entry.group == group
+            else { continue }
+            try vault.remove("group-hold-budget", key)
+        }
+        if let activeBytes = try vault.get("group-active", "ids"),
+            var active = try? decoder.decode([UUID].self, from: activeBytes)
+        {
+            let beforeCount = active.count
+            active.removeAll { $0 == group }
+            if active.count != beforeCount {
+                try vault.put("group-active", "ids", JSONEncoder().encode(active))
+            }
+        }
         try vault.remove("group-roster", groupKey)
+        try vault.remove("group-approved", groupKey)
         try vault.remove("group-preferences", groupKey)
         try vault.remove("group-membership-conflict", groupKey)
         try vault.remove("group-last-rejection", groupKey)
@@ -286,11 +573,6 @@ final class GroupsStore {
         for kind in ["reaction-state", "reaction-unresolved", "reaction-sequence"] {
             try removePrefixedKeysInTransaction(vault, kind: kind, prefix: reactionPrefix)
         }
-        #if !VIPI_NOTIFICATION_EXTENSION
-        if !cancelledReminders.isEmpty {
-            MessageReminderScheduler.cancel(identifiers: cancelledReminders)
-        }
-        #endif
         return cancelledReminders
     }
     private static func removePrefixedKeysInTransaction(
@@ -304,53 +586,5 @@ final class GroupsStore {
             if page.count < 100 { break }
             before = page.last
         }
-    }
-}
-
-/// Read canonical encrypted records in short transactions. No cleartext inbox index is persisted.
-struct GroupInboxSummary: Sendable {
-    struct Latest: Sendable {
-        let id: UUID
-        let timestamp: Int64
-        let line: String
-    }
-    var latest: Latest?
-    var unread = 0
-
-    @concurrent static func load(_ vault: MessageVault, group: UUID) async throws -> Self {
-        let decoder = JSONDecoder()
-        let key = group.uuidString.lowercased()
-        let read = try vault.transaction {
-            try vault.get("group-preferences", key).map {
-                try decoder.decode(GroupLocalPreferences.self, from: $0).readIDs
-            } ?? []
-        }
-        var result = Self()
-        var cursor: String?
-        repeat {
-            try Task.checkCancellation()
-            cursor = try vault.transaction {
-                let page = try vault.pageIDs("group-message", prefix: key + "/", before: cursor, limit: 32)
-                for id in page {
-                    guard let bytes = try vault.get("group-message", id) else { continue }
-                    let message = try decoder.decode(GroupMessage.self, from: bytes)
-                    guard message.groupID == group, message.features?.reaction == nil,
-                        message.collabObj?.op != .patch, message.withheldReason == nil,
-                        message.sender == vault.account ? message.delivery == .accepted : message.delivery == .received
-                    else { continue }
-                    if message.sender != vault.account, !read.contains(message.id) { result.unread += 1 }
-                    if let latest = result.latest,
-                        (latest.timestamp, latest.id.uuidString) >= (message.createdAt, message.id.uuidString)
-                    {
-                        continue
-                    }
-                    result.latest = Latest(
-                        id: message.id, timestamp: message.createdAt, line: NotificationAccess.line(message.text))
-                }
-                return page.count == 32 ? page.last : nil
-            }
-            await Task.yield()
-        } while cursor != nil
-        return result
     }
 }

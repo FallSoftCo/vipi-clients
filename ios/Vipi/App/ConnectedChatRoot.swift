@@ -307,6 +307,11 @@ struct ConnectedChatRoot: View {
             PushNotifications.shared.detach()
             try? chat?.close()
         }
+        .onReceive(
+            NotificationCenter.default.publisher(for: UIApplication.didReceiveMemoryWarningNotification)
+        ) { _ in
+            chat?.clearAvatarCache()
+        }
         .task(id: chat?.ready == true && chat?.needsReauthentication == false) {
             chat?.setForeground(scenePhase == .active)
             if let chat, chat.ready && !chat.needsReauthentication {

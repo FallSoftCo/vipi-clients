@@ -14,7 +14,10 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 IOS_DIR = ROOT / "ios"
 VIPI_DIR = IOS_DIR / "Vipi"
-MAX_APP_SWIFT_LOC = 700
+SOFT_WARN_APP_SWIFT_LOC = 700
+MAX_APP_SWIFT_LOC = 1100
+SOFT_WARN_INTERNAL_STATE_VARS = 10
+INTERNAL_STATE_VAR_RE = re.compile(r"^\s*@State\s+(?:internal\s+)?var\b")
 
 
 def check_no_root_swift_files(errors: list[str]) -> None:
@@ -26,10 +29,13 @@ def check_no_root_swift_files(errors: list[str]) -> None:
         )
 
 
-def check_app_file_sizes(errors: list[str]) -> tuple[int, int, str]:
+def check_app_file_sizes(
+    errors: list[str], warnings: list[str]
+) -> tuple[int, int, str, int]:
     swift_files = sorted(VIPI_DIR.rglob("*.swift"))
     max_loc = 0
     max_file = ""
+    soft_warn_count = 0
     for path in swift_files:
         loc = len(path.read_text(encoding="utf-8").splitlines())
         rel = path.relative_to(ROOT).as_posix()
@@ -37,8 +43,30 @@ def check_app_file_sizes(errors: list[str]) -> tuple[int, int, str]:
             max_loc = loc
             max_file = rel
         if loc > MAX_APP_SWIFT_LOC:
-            errors.append(f"{rel} exceeds {MAX_APP_SWIFT_LOC} LOC ({loc} LOC)")
-    return len(swift_files), max_loc, max_file
+            errors.append(
+                f"{rel} exceeds hard cap of {MAX_APP_SWIFT_LOC} LOC ({loc} LOC)"
+            )
+        elif loc > SOFT_WARN_APP_SWIFT_LOC:
+            soft_warn_count += 1
+            warnings.append(
+                f"{rel} exceeds soft cohesion guideline of {SOFT_WARN_APP_SWIFT_LOC} LOC ({loc} LOC; hard cap {MAX_APP_SWIFT_LOC})"
+            )
+    return len(swift_files), max_loc, max_file, soft_warn_count
+
+
+def check_internal_state_proliferation(warnings: list[str]) -> list[dict[str, object]]:
+    flagged: list[dict[str, object]] = []
+    for path in sorted(VIPI_DIR.rglob("*.swift")):
+        lines = path.read_text(encoding="utf-8").splitlines()
+        count = sum(1 for line in lines if INTERNAL_STATE_VAR_RE.match(line))
+        if count >= SOFT_WARN_INTERNAL_STATE_VARS:
+            rel = path.relative_to(ROOT).as_posix()
+            flagged.append({"file": rel, "internal_state_vars": count})
+            warnings.append(
+                f"{rel} declares {count} internal '@State var' properties "
+                f"(>= {SOFT_WARN_INTERNAL_STATE_VARS}); prefer private @State with cohesive subviews or explicit @Binding"
+            )
+    return flagged
 
 
 def check_debug_qualification_guards(errors: list[str]) -> int:
@@ -178,8 +206,12 @@ def main() -> int:
     )
     args = parser.parse_args()
     errors: list[str] = []
+    warnings: list[str] = []
     check_no_root_swift_files(errors)
-    app_count, max_loc, max_file = check_app_file_sizes(errors)
+    app_count, max_loc, max_file, soft_loc_warnings = check_app_file_sizes(
+        errors, warnings
+    )
+    internal_state_flagged = check_internal_state_proliferation(warnings)
     dq_count = check_debug_qualification_guards(errors)
     yml_paths = check_project_yml_paths(errors)
     notice_count = check_third_party_notices(errors)
@@ -192,6 +224,14 @@ def main() -> int:
             print(f"  - {err}", file=sys.stderr)
         return 1
 
+    if warnings:
+        print(
+            f"iOS structural warnings ({len(warnings)}):",
+            file=sys.stderr,
+        )
+        for warn in warnings:
+            print(f"  ! {warn}", file=sys.stderr)
+
     print(
         json.dumps(
             {
@@ -199,6 +239,10 @@ def main() -> int:
                 "vipi_app_swift_files": app_count,
                 "vipi_app_max_loc": max_loc,
                 "vipi_app_largest_file": max_file,
+                "soft_loc_guideline": SOFT_WARN_APP_SWIFT_LOC,
+                "hard_loc_cap": MAX_APP_SWIFT_LOC,
+                "soft_loc_warning_files": soft_loc_warnings,
+                "internal_state_proliferation_warnings": internal_state_flagged,
                 "debug_qualification_files": dq_count,
                 "project_yml_paths_verified": yml_paths,
                 "third_party_notices_verified": notice_count,

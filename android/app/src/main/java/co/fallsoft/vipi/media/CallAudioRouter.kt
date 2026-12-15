@@ -122,7 +122,11 @@ internal interface CallAudioController {
     val routeState: CallAudioRouteState
     val pcmSnapshot: PcmFrameSnapshot
 
-    fun activateForCall(onRouteChanged: (CallAudioRouteState) -> Unit)
+    fun activateForCall(
+        onRouteChanged: (CallAudioRouteState) -> Unit,
+        onAudioFocusLost: (transient: Boolean) -> Unit = {},
+        onAudioFocusGained: () -> Unit = {},
+    )
 
     fun startNetworkMonitor(onNetworkTransition: () -> Unit)
 
@@ -164,14 +168,22 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
     private var previousAudioMode: Int = AudioManager.MODE_NORMAL
     private var focusRequest: AudioFocusRequest? = null
     private var routeListener: ((CallAudioRouteState) -> Unit)? = null
+    private var focusLostListener: ((Boolean) -> Unit)? = null
+    private var focusGainedListener: (() -> Unit)? = null
     private var commDeviceListener: AudioManager.OnCommunicationDeviceChangedListener? = null
     private var networkCallback: ConnectivityManager.NetworkCallback? = null
     private var activeNetworkId: Long? = null
     private var activeTransportKind: Int? = null
     private var forcedPhoneMic: Boolean = false
 
-    override fun activateForCall(onRouteChanged: (CallAudioRouteState) -> Unit) {
+    override fun activateForCall(
+        onRouteChanged: (CallAudioRouteState) -> Unit,
+        onAudioFocusLost: (transient: Boolean) -> Unit,
+        onAudioFocusGained: () -> Unit,
+    ) {
         routeListener = onRouteChanged
+        focusLostListener = onAudioFocusLost
+        focusGainedListener = onAudioFocusGained
         if (active) {
             refreshRouteState()
             return
@@ -192,7 +204,7 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
                 AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT)
                     .setAudioAttributes(attrs)
                     .setAcceptsDelayedFocusGain(false)
-                    .setOnAudioFocusChangeListener {}
+                    .setOnAudioFocusChangeListener(::handleAudioFocusChange)
                     .build()
             focusRequest = req
             audioManager.requestAudioFocus(req)
@@ -212,6 +224,22 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
             }
         }
         refreshRouteState()
+    }
+
+    internal fun handleAudioFocusChange(focusChange: Int) {
+        if (!active) return
+        when (focusChange) {
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+            AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> focusLostListener?.invoke(true)
+            AudioManager.AUDIOFOCUS_LOSS -> focusLostListener?.invoke(false)
+            AudioManager.AUDIOFOCUS_GAIN,
+            AudioManager.AUDIOFOCUS_GAIN_TRANSIENT -> {
+                runCatching { audioManager.mode = AudioManager.MODE_IN_COMMUNICATION }
+                applyRouteInternal(routeState.activeRoute)
+                refreshRouteState()
+                focusGainedListener?.invoke()
+            }
+        }
     }
 
     override fun startNetworkMonitor(onNetworkTransition: () -> Unit) {
@@ -336,6 +364,8 @@ internal class CallAudioRouter(private val context: Context) : CallAudioControll
         if (!active) return
         active = false
         routeListener = null
+        focusLostListener = null
+        focusGainedListener = null
         pcmInspector.reset()
 
         if (Build.VERSION.SDK_INT >= 31) {

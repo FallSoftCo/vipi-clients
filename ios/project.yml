@@ -225,6 +225,7 @@ targets:
       - path: Vipi/Notifications/NotificationEnvelope.swift
       - path: Vipi/Notifications/NotificationImmersion.swift
       - path: Vipi/Notifications/NotificationServiceProcessor.swift
+      - path: Vipi/Transport/BoundedHTTPClient.swift
       - path: Vipi/Immersion/IncrementalWords.swift
       - path: Vipi/Immersion/SpacedExposureStore.swift
       - path: Vipi/Immersion/ConversationLanguages.swift

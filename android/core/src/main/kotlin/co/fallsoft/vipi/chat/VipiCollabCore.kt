@@ -278,6 +278,12 @@ data class CollabWireObject(
         const val VERSION = 1
         const val DIGEST_HEX_LENGTH = 8
         const val MAX_TITLE_LENGTH = 200
+        const val MAX_FIELDS_COUNT = 128
+        const val MAX_ITEMS_COUNT = 256
+        const val MAX_ACTORS_COUNT = 64
+        const val MAX_ACTOR_ENTRIES_COUNT = 64
+        const val MAX_KEY_LENGTH = 64
+        const val MAX_ITEM_DATA_COUNT = 64
 
         private fun appendRegister(sb: StringBuilder, reg: CollabLwwRegister) {
             sb.append("{\"v\":")
@@ -308,8 +314,10 @@ data class CollabWireObject(
             val fields = LinkedHashMap<String, CollabLwwRegister>()
             val rawFields = entries["fields"] as? CollabJsonValue.Obj
             if (rawFields != null) {
+                if (rawFields.entries.size > MAX_FIELDS_COUNT) return null
                 for ((k, v) in rawFields.entries) {
-                    val reg = parseRegister(v) ?: continue
+                    if (k.isEmpty() || k.length > MAX_KEY_LENGTH) return null
+                    val reg = parseRegister(v) ?: return null
                     fields[k] = reg
                 }
             }
@@ -317,8 +325,10 @@ data class CollabWireObject(
             val items = LinkedHashMap<String, CollabItem>()
             val rawItems = entries["items"] as? CollabJsonValue.Obj
             if (rawItems != null) {
+                if (rawItems.entries.size > MAX_ITEMS_COUNT) return null
                 for ((itemId, v) in rawItems.entries) {
-                    val item = parseItem(v) ?: continue
+                    if (itemId.isEmpty() || itemId.length > MAX_KEY_LENGTH) return null
+                    val item = parseItem(v) ?: return null
                     items[itemId] = item
                 }
             }
@@ -326,18 +336,32 @@ data class CollabWireObject(
             val actorState = LinkedHashMap<String, Map<String, CollabLwwRegister>>()
             val rawActors = entries["actor_state"] as? CollabJsonValue.Obj
             if (rawActors != null) {
+                if (rawActors.entries.size > MAX_ACTORS_COUNT) return null
                 for ((actorId, actorVal) in rawActors.entries) {
-                    val actorObj = actorVal as? CollabJsonValue.Obj ?: continue
+                    val normalizedActor = actorId.lowercase()
+                    if (normalizedActor.isEmpty() || normalizedActor.length > MAX_KEY_LENGTH) {
+                        return null
+                    }
+                    val actorObj = actorVal as? CollabJsonValue.Obj ?: return null
+                    if (actorObj.entries.size > MAX_ACTOR_ENTRIES_COUNT) return null
                     val regs = LinkedHashMap<String, CollabLwwRegister>()
                     for ((k, v) in actorObj.entries) {
-                        val reg = parseRegister(v) ?: continue
+                        if (k.isEmpty() || k.length > MAX_KEY_LENGTH) return null
+                        val reg = parseRegister(v) ?: return null
                         regs[k] = reg
                     }
-                    if (regs.isNotEmpty()) actorState[actorId.lowercase()] = regs
+                    if (regs.isNotEmpty()) actorState[normalizedActor] = regs
                 }
             }
 
             val rawDigest = entries["digest"]?.asStringOrNull()?.lowercase()?.trim().orEmpty()
+            if (
+                rawDigest.isNotEmpty() &&
+                    (rawDigest.length != DIGEST_HEX_LENGTH ||
+                        !rawDigest.all { it in "0123456789abcdef" })
+            ) {
+                return null
+            }
             val obj =
                 CollabWireObject(
                     version = VERSION,
@@ -352,13 +376,7 @@ data class CollabWireObject(
                     digest = rawDigest,
                 )
             val computed = VipiCollabCore.computeDigest(obj)
-            val finalDigest =
-                if (
-                    rawDigest.length == DIGEST_HEX_LENGTH &&
-                        rawDigest.all { it in "0123456789abcdef" }
-                )
-                    rawDigest
-                else computed
+            val finalDigest = if (rawDigest.isNotEmpty()) rawDigest else computed
             return obj.copy(digest = finalDigest)
         }
 
@@ -380,12 +398,9 @@ data class CollabWireObject(
             val deleted = obj.entries["deleted"]?.asBoolOrNull() ?: return null
             val hlc = CollabHlc.parse(obj.entries["hlc"]?.asStringOrNull()) ?: return null
             val dataObj = obj.entries["data"] as? CollabJsonValue.Obj
-            return CollabItem(
-                rank = rank,
-                deleted = deleted,
-                hlc = hlc,
-                data = dataObj?.entries ?: emptyMap(),
-            )
+            val dataEntries = dataObj?.entries ?: emptyMap()
+            if (dataEntries.size > MAX_ITEM_DATA_COUNT) return null
+            return CollabItem(rank = rank, deleted = deleted, hlc = hlc, data = dataEntries)
         }
     }
 }

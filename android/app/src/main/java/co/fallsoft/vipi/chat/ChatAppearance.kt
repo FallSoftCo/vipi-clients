@@ -1,6 +1,9 @@
 package co.fallsoft.vipi.chat
 
 import android.animation.ValueAnimator
+import android.graphics.Bitmap
+import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.animateColorAsState
@@ -24,7 +27,11 @@ import androidx.compose.material.icons.outlined.*
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.dropShadow
@@ -398,6 +405,22 @@ internal fun contactInitials(name: String): String {
     }.uppercase(Locale.ROOT)
 }
 
+internal object ContactAvatarCache {
+    private val cache =
+        object : LruCache<String, Bitmap>(8 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+        }
+
+    fun get(userID: String, peer: java.util.UUID, revision: Int): Bitmap? =
+        cache.get("$userID/$peer/$revision")?.takeIf { !it.isRecycled }
+
+    fun put(userID: String, peer: java.util.UUID, revision: Int, bitmap: Bitmap) {
+        if (!bitmap.isRecycled) cache.put("$userID/$peer/$revision", bitmap)
+    }
+
+    fun clear() = cache.evictAll()
+}
+
 @Composable
 internal fun ContactAvatar(
     name: String,
@@ -407,12 +430,36 @@ internal fun ContactAvatar(
     // This is a decorative identity icon; the adjacent real name scales with
     // text settings. Keep its glyph inside the fixed circle at every font size.
     val avatars = LocalAvatarChat.current
-    val bitmap =
-        androidx.compose.runtime.remember(avatars, avatars?.revision, peer) {
-            avatars?.avatar(peer)?.jpeg?.let {
-                android.graphics.BitmapFactory.decodeByteArray(it, 0, it.size)
-            }
+    val avatarRev = avatars?.revision ?: 0
+    val cachedBitmap =
+        remember(avatars, avatarRev, peer) {
+            avatars?.let { ContactAvatarCache.get(it.userID, peer, avatarRev) }
         }
+    var bitmap by remember(avatars, peer) { mutableStateOf(cachedBitmap) }
+    LaunchedEffect(avatars, avatarRev, peer) {
+        if (avatars == null) {
+            bitmap = null
+            return@LaunchedEffect
+        }
+        val hit = ContactAvatarCache.get(avatars.userID, peer, avatarRev)
+        if (hit != null) {
+            bitmap = hit
+            return@LaunchedEffect
+        }
+        val decoded =
+            kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                runCatching {
+                    avatars.avatar(peer)?.jpeg?.let {
+                        BitmapFactory.decodeByteArray(it, 0, it.size)
+                    }
+                }
+                    .getOrNull()
+            }
+        if (decoded != null) {
+            ContactAvatarCache.put(avatars.userID, peer, avatarRev, decoded)
+        }
+        bitmap = decoded
+    }
     val glyphSize = with(LocalDensity.current) { (diameter.toPx() * .42f).toSp() }
     val palette = vipiPalette()
     val slot = ((peer.mostSignificantBits xor peer.leastSignificantBits) and 3).toInt()
@@ -422,9 +469,10 @@ internal fun ContactAvatar(
         modifier = Modifier.size(diameter).clearAndSetSemantics {},
     ) {
         Box(contentAlignment = Alignment.Center) {
-            if (bitmap != null)
+            val resolvedBitmap = bitmap
+            if (resolvedBitmap != null)
                 androidx.compose.foundation.Image(
-                    bitmap.asImageBitmap(),
+                    resolvedBitmap.asImageBitmap(),
                     null,
                     Modifier.size(diameter),
                 )

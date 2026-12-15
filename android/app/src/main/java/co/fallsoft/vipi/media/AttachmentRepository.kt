@@ -18,8 +18,9 @@ import java.io.ByteArrayInputStream
 import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
-import java.security.MessageDigest
+import java.security.GeneralSecurityException
 import java.util.UUID
+import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -41,11 +42,73 @@ import org.json.JSONObject
 internal class AttachmentRepository(
     private val context: Context,
     val account: UUID,
-    preview: Boolean = false,
+    private val preview: Boolean = false,
+    private val maxDiskCacheBytes: Long = DEFAULT_MAX_DISK_CACHE_BYTES,
 ) {
     companion object {
+        const val DEFAULT_MAX_DISK_CACHE_BYTES = 512L * 1024L * 1024L
+        private const val MAX_VERIFIED_TEMP_FILES = 16
+        private const val MAX_VERIFIED_TEMP_BYTES = 64L * 1024L * 1024L
         private val process = UUID.randomUUID().toString()
         private val cleaned = mutableSetOf<String>()
+        private val quotaLock = Any()
+
+        internal fun enforceDirectoryQuota(
+            directory: File,
+            maxBytes: Long,
+            protectedFiles: Set<String> = emptySet(),
+            nameFilter: (String) -> Boolean = { it.endsWith(".ciphertext") },
+        ) {
+            if (maxBytes <= 0L || !directory.isDirectory) return
+            synchronized(quotaLock) {
+                val files =
+                    directory
+                        .listFiles()
+                        ?.filter { it.isFile && nameFilter(it.name) }
+                        ?.sortedBy { it.lastModified() } ?: return
+                var total = files.sumOf { it.length() }
+                if (total <= maxBytes) return
+                for (candidate in files) {
+                    if (total <= maxBytes) break
+                    if (candidate.name in protectedFiles) continue
+                    val len = candidate.length()
+                    if (candidate.delete()) {
+                        total -= len
+                    }
+                }
+            }
+        }
+
+        internal fun pruneVerifiedPlaybackFiles(
+            directory: File,
+            protectedName: String? = null,
+            maxFiles: Int = MAX_VERIFIED_TEMP_FILES,
+            maxBytes: Long = MAX_VERIFIED_TEMP_BYTES,
+        ) {
+            if (!directory.isDirectory) return
+            synchronized(quotaLock) {
+                val tempFiles =
+                    directory
+                        .listFiles()
+                        ?.filter {
+                            it.isFile &&
+                                it.name.startsWith("play-") &&
+                                it.name.endsWith(".verified")
+                        }
+                        ?.sortedBy { it.lastModified() } ?: return
+                var count = tempFiles.size
+                var totalBytes = tempFiles.sumOf { it.length() }
+                for (candidate in tempFiles) {
+                    if (count <= maxFiles && totalBytes <= maxBytes) break
+                    if (candidate.name == protectedName) continue
+                    val len = candidate.length()
+                    if (candidate.delete()) {
+                        count--
+                        totalBytes -= len
+                    }
+                }
+            }
+        }
     }
 
     private val root =
@@ -231,6 +294,13 @@ internal class AttachmentRepository(
                     }
                 }
                 execution.ensureActive()
+                if (!preview) {
+                    enforceDirectoryQuota(
+                        root,
+                        maxDiskCacheBytes,
+                        protectedFiles = created.mapTo(HashSet()) { it.name },
+                    )
+                }
                 AttachmentManifest(
                         id,
                         kind,
@@ -295,6 +365,15 @@ internal class AttachmentRepository(
                 }
             }
             enqueue { committed = true }
+            if (committed && !this.preview) {
+                withContext(Dispatchers.IO) {
+                    enforceDirectoryQuota(
+                        root,
+                        maxDiskCacheBytes,
+                        protectedFiles = created.mapTo(HashSet()) { it.name },
+                    )
+                }
+            }
         } finally {
             if (!committed) created.forEach(File::delete)
         }
@@ -310,20 +389,28 @@ internal class AttachmentRepository(
         verified.listFiles()?.filter { it.name.startsWith(prefix) }?.forEach { it.delete() }
     }
 
+    fun cleanupVerifiedTempFiles() {
+        pruneVerifiedPlaybackFiles(verified, protectedName = null, maxFiles = 0, maxBytes = 0L)
+    }
+
     suspend fun openLocal(manifest: AttachmentManifest): File =
         withContext(Dispatchers.IO) {
             val execution = currentCoroutineContext()
+            pruneVerifiedPlaybackFiles(verified)
             val output = File.createTempFile("play-", ".verified", verified)
             try {
                 MediaCryptography.open(
-                    ciphertext(manifest.original),
-                    output,
-                    manifest.key,
-                    manifest.id,
-                    manifest.original,
-                ) {
-                    execution.ensureActive()
-                }
+                        ciphertext(manifest.original),
+                        output,
+                        manifest.key,
+                        manifest.id,
+                        manifest.original,
+                    ) {
+                        execution.ensureActive()
+                    }
+                    .also {
+                        pruneVerifiedPlaybackFiles(verified, protectedName = it.name)
+                    }
             } catch (failure: Exception) {
                 output.delete()
                 throw failure
@@ -388,8 +475,9 @@ internal class AttachmentRepository(
     ): Bitmap? {
         manifest.validate()
         val part = manifest.thumbnail ?: return null
-        val source = obtainCiphertext(part, bytes, device)
-        return withContext(Dispatchers.IO) { decodeThumbnailFile(source, manifest) }
+        return withObtainedCiphertext(part, bytes, device) { source ->
+            withContext(Dispatchers.IO) { decodeThumbnailFile(source, manifest) }
+        }
     }
 
     private suspend fun decodeThumbnailFile(
@@ -459,7 +547,17 @@ internal class AttachmentRepository(
                     } catch (error: CancellationException) {
                         throw error
                     } catch (error: ServiceFailure) {
-                        if (attempt == 0 && (error.status == 403 || error.status >= 500)) continue
+                        if (
+                            attempt == 0 &&
+                                (error.status == 403 || error.status == 429 || error.status >= 500)
+                        ) {
+                            val waitMs =
+                                error.retryAfterMs?.let {
+                                    (it + Random.nextLong(0L, 500L)).coerceAtMost(30_000L)
+                                }
+                            if (waitMs != null && waitMs > 0L) delay(waitMs)
+                            continue
+                        }
                         throw error
                     } catch (error: IOException) {
                         if (attempt == 0) continue
@@ -505,17 +603,18 @@ internal class AttachmentRepository(
     ): File {
         manifest.validate()
         val part = if (thumbnail) requireNotNull(manifest.thumbnail) else manifest.original
-        val source = obtainCiphertext(part, bytes, device)
-        return withContext(Dispatchers.IO) {
-            val execution = currentCoroutineContext()
-            MediaCryptography.open(
-                source,
-                File(verified, "${manifest.id}.${part.role}.verified"),
-                manifest.key,
-                manifest.id,
-                part,
-            ) {
-                execution.ensureActive()
+        return withObtainedCiphertext(part, bytes, device) { source ->
+            withContext(Dispatchers.IO) {
+                val execution = currentCoroutineContext()
+                MediaCryptography.open(
+                    source,
+                    File(verified, "${manifest.id}.${part.role}.verified"),
+                    manifest.key,
+                    manifest.id,
+                    part,
+                ) {
+                    execution.ensureActive()
+                }
             }
         }
     }
@@ -527,44 +626,62 @@ internal class AttachmentRepository(
     ): Bitmap {
         manifest.validate()
         require(manifest.kind == AttachmentKind.PHOTO)
-        val source = obtainCiphertext(manifest.original, bytes, device)
-        return withContext(Dispatchers.IO) {
-            val execution = currentCoroutineContext()
-            MediaCryptography.readOriginal(
-                source,
-                verified,
-                manifest,
-                { execution.ensureActive() },
-            ) { fd ->
-                decodePhotoDescriptor(fd, manifest.original.plaintextBytes, maxDimension = 2048)
+        return withObtainedCiphertext(manifest.original, bytes, device) { source ->
+            withContext(Dispatchers.IO) {
+                val execution = currentCoroutineContext()
+                MediaCryptography.readOriginal(
+                    source,
+                    verified,
+                    manifest,
+                    { execution.ensureActive() },
+                ) { fd ->
+                    decodePhotoDescriptor(fd, manifest.original.plaintextBytes, maxDimension = 2048)
+                }
             }
         }
     }
 
-    private suspend fun obtainCiphertext(
+    private suspend fun <T> withObtainedCiphertext(
         part: MediaPart,
         bytes: CiphertextTransport,
         device: DeviceCredential,
-    ): File {
+        consume: suspend (File) -> T,
+    ): T {
         val source = ciphertext(part)
-        val complete =
+        val cachedHit =
             withContext(Dispatchers.IO) {
-                source.isFile &&
-                    source.length() == part.ciphertextBytes &&
-                    source.inputStream().use { input ->
-                        val digest = MessageDigest.getInstance("SHA-256")
-                        val buffer = ByteArray(65536)
-                        while (true) {
-                            currentCoroutineContext().ensureActive()
-                            val count = input.read(buffer)
-                            if (count < 0) break
-                            digest.update(buffer, 0, count)
-                        }
-                        digest.digest().joinToString("") { "%02x".format(it) } ==
-                            part.ciphertextSHA256
-                    }
+                source.isFile && source.length() == part.ciphertextBytes
             }
-        return if (complete) source else bytes.download(part, source, device)
+        if (cachedHit) {
+            runCatching { source.setLastModified(System.currentTimeMillis()) }
+            try {
+                // MediaCryptography verifies GCM tag + SHA-256 in one streaming pass — avoiding a
+                // redundant full-blob SHA-256 pre-read before decryption.
+                return consume(source)
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (
+                    error !is IllegalArgumentException &&
+                        error !is GeneralSecurityException &&
+                        error !is IOException
+                ) {
+                    throw error
+                }
+                withContext(Dispatchers.IO) { source.delete() }
+            }
+        }
+        val downloaded = bytes.download(part, source, device)
+        if (!preview) {
+            withContext(Dispatchers.IO) {
+                enforceDirectoryQuota(
+                    root,
+                    maxDiskCacheBytes,
+                    protectedFiles = setOf(downloaded.name),
+                )
+            }
+        }
+        return consume(downloaded)
     }
 
     suspend fun cancelUnsent(

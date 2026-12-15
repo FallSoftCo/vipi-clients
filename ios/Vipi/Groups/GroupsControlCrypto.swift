@@ -69,7 +69,9 @@ final class GroupsControlCrypto {
             _ = try change.validated(group: roster.id, previous: previous, authenticatedSender: vault.account)
             let local = try ProtocolAddress(name: vault.account.uuidString.lowercased(), deviceId: 1)
             var envelopes: [[String: Any]] = []
-            if change.action == .add, roster.members.first(where: { $0.id == change.target_id })?.device_id == nil {
+            if (change.action == .add || change.action == .resync),
+                roster.members.first(where: { $0.id == change.target_id })?.device_id == nil
+            {
                 throw GroupsFailure.identityChanged
             }
             // The complete approved roster/delta remains authenticated. Only
@@ -120,6 +122,9 @@ final class GroupsControlCrypto {
         }
     }
     func accepted(_ response: GroupFanout.Acceptance, fanout: GroupFanout) throws {
+        try vault.transaction { try acceptedInTransaction(response, fanout: fanout) }
+    }
+    func acceptedInTransaction(_ response: GroupFanout.Acceptance, fanout: GroupFanout) throws {
         guard response.admitted, response.id == fanout.messageID, response.group_id == fanout.groupID,
             response.epoch == fanout.epoch,
             let object = try JSONSerialization.jsonObject(with: fanout.body) as? [String: Any],
@@ -130,30 +135,29 @@ final class GroupsControlCrypto {
                 ["accepted", "delivered", "expired", "failed", "unavailable", "identity_changed"].contains($0.state)
             })
         else { throw GroupsFailure.invalidResponse }
-        try vault.transaction {
-            let recordKey = key(fanout.groupID, fanout.messageID)
-            guard let bytes = try vault.get("group-control-outgoing-change", recordKey) else {
-                throw GroupsFailure.invalidResponse
+        let recordKey = key(fanout.groupID, fanout.messageID)
+        guard let bytes = try vault.get("group-control-outgoing-change", recordKey) else {
+            throw GroupsFailure.invalidResponse
+        }
+        let change = try decoder.decode(GroupRosterTransition.self, from: bytes)
+        if let saved = try vault.get("group-control-logical", recordKey) {
+            guard try decoder.decode(GroupRosterTransition.self, from: saved) == change else {
+                throw MessageJournal.Failure.conflict
             }
-            let change = try decoder.decode(GroupRosterTransition.self, from: bytes)
-            if let saved = try vault.get("group-control-logical", recordKey) {
-                guard try decoder.decode(GroupRosterTransition.self, from: saved) == change else {
-                    throw MessageJournal.Failure.conflict
-                }
-            } else {
-                try membership.applyInTransaction(change, group: fanout.groupID, authenticatedSender: vault.account)
-                try vault.put("group-control-logical", recordKey, bytes)
-            }
+        } else {
+            try membership.applyInTransaction(change, group: fanout.groupID, authenticatedSender: vault.account)
+            try vault.put("group-control-logical", recordKey, bytes)
         }
     }
     /// Called after the exact corresponding HTTP roster mutation succeeds (or
     /// after an add-existing-join approval). Until then text fanout stays frozen.
     func reconciled(_ fanout: GroupFanout) throws {
-        try vault.transaction {
-            let recordKey = key(fanout.groupID, fanout.messageID)
-            try vault.remove("group-control-outgoing", recordKey)
-            try vault.remove("group-control-outgoing-change", recordKey)
-        }
+        try vault.transaction { try reconciledInTransaction(fanout) }
+    }
+    func reconciledInTransaction(_ fanout: GroupFanout) throws {
+        let recordKey = key(fanout.groupID, fanout.messageID)
+        try vault.remove("group-control-outgoing", recordKey)
+        try vault.remove("group-control-outgoing-change", recordKey)
     }
 
     private func drainInTransaction(_ group: UUID) throws {
@@ -199,14 +203,14 @@ final class GroupsControlCrypto {
         }
     }
     func heldEnvelopes() throws -> [GroupIncoming] {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.ids("group-held-control").compactMap { id in
                 try vault.get("group-held-control", id).map { try decoder.decode(GroupHeldControl.self, from: $0).item }
             }
         }
     }
     func pending() throws -> [GroupPendingControl] {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.ids("group-control-pending").compactMap { id in
                 try vault.get("group-control-pending", id).map {
                     try decoder.decode(GroupPendingControl.self, from: $0)

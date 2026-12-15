@@ -2,6 +2,7 @@ import Foundation
 import Observation
 import UIKit
 import VipiCore
+import WebKit
 
 /// Ownership: Session coordinator for Vipi's Hybrid In-App Immersion Browser, enforcing
 /// Shallow-only live WKWebView immersion and progressive on-device translation for the
@@ -417,6 +418,92 @@ import VipiCore
         while cachedArticleOrder.count > maxCachedArticles {
             let evicted = cachedArticleOrder.removeFirst()
             cachedArticlesByURL.removeValue(forKey: evicted)
+        }
+    }
+}
+
+/// Compiles and caches a `WKContentRuleList` blocking page subresource requests
+/// (`fetch`, `XHR`, `<img>`, `<script>`, etc.) to loopback, RFC1918, link-local,
+/// CGNAT, and `.local`/`.internal` destinations inside `ImmersionWKWebView`.
+/// WebKit's Content Blocker regex engine forbids alternation (`|`) and grouped anchors,
+/// so each private host pattern is emitted as a flat DFA-compatible rule.
+@MainActor enum ImmersionBrowserContentRules {
+    static let rulesIdentifier = "co.fallsoft.vipi.immersion-browser.private-network-block-v3"
+    private static let schemePrefixes = ["^https?://", "^wss?://"]
+    private static let privateHostPatterns: [String] = [
+        // Localhost and private mDNS / internal suffixes
+        "localhost[:/?#]",
+        "localhost$",
+        "[^/?#]+\\.local[:/?#]",
+        "[^/?#]+\\.local$",
+        "[^/?#]+\\.internal[:/?#]",
+        "[^/?#]+\\.internal$",
+        "[^/?#]+\\.localhost[:/?#]",
+        "[^/?#]+\\.localhost$",
+        // IPv4 loopback, RFC1918, link-local, CGNAT, and unspecified
+        "127\\.[0-9]+\\.[0-9]+\\.[0-9]+[:/?#]",
+        "127\\.[0-9]+\\.[0-9]+\\.[0-9]+$",
+        "10\\.[0-9]+\\.[0-9]+\\.[0-9]+[:/?#]",
+        "10\\.[0-9]+\\.[0-9]+\\.[0-9]+$",
+        "192\\.168\\.[0-9]+\\.[0-9]+[:/?#]",
+        "192\\.168\\.[0-9]+\\.[0-9]+$",
+        "169\\.254\\.[0-9]+\\.[0-9]+[:/?#]",
+        "169\\.254\\.[0-9]+\\.[0-9]+$",
+        "172\\.1[6-9]\\.[0-9]+\\.[0-9]+[:/?#]",
+        "172\\.1[6-9]\\.[0-9]+\\.[0-9]+$",
+        "172\\.2[0-9]\\.[0-9]+\\.[0-9]+[:/?#]",
+        "172\\.2[0-9]\\.[0-9]+\\.[0-9]+$",
+        "172\\.3[0-1]\\.[0-9]+\\.[0-9]+[:/?#]",
+        "172\\.3[0-1]\\.[0-9]+\\.[0-9]+$",
+        "100\\.6[4-9]\\.[0-9]+\\.[0-9]+[:/?#]",
+        "100\\.6[4-9]\\.[0-9]+\\.[0-9]+$",
+        "100\\.[7-9][0-9]\\.[0-9]+\\.[0-9]+[:/?#]",
+        "100\\.[7-9][0-9]\\.[0-9]+\\.[0-9]+$",
+        "100\\.1[0-1][0-9]\\.[0-9]+\\.[0-9]+[:/?#]",
+        "100\\.1[0-1][0-9]\\.[0-9]+\\.[0-9]+$",
+        "100\\.12[0-7]\\.[0-9]+\\.[0-9]+[:/?#]",
+        "100\\.12[0-7]\\.[0-9]+\\.[0-9]+$",
+        "0\\.[0-9]+\\.[0-9]+\\.[0-9]+[:/?#]",
+        "0\\.[0-9]+\\.[0-9]+\\.[0-9]+$",
+        // IPv6 loopback, unspecified, full fe80::/10 link-local, unique-local, and all IPv4-mapped (hex & dotted)
+        "\\[::1\\]",
+        "\\[::\\]",
+        "\\[fe[89ab][0-9a-f]:",
+        "\\[fc[0-9a-f][0-9a-f]:",
+        "\\[fd[0-9a-f][0-9a-f]:",
+        "\\[::ffff:"
+    ]
+
+    static let urlFilterPatterns: [String] = schemePrefixes.flatMap { scheme in
+        privateHostPatterns.map { scheme + $0 }
+    }
+
+    static var rulesJSON: String {
+        let rules: [[String: Any]] = urlFilterPatterns.map { pattern in
+            [
+                "trigger": ["url-filter": pattern],
+                "action": ["type": "block"]
+            ]
+        }
+        guard let data = try? JSONSerialization.data(withJSONObject: rules),
+            let text = String(data: data, encoding: .utf8)
+        else { return "[]" }
+        return text
+    }
+
+    private(set) static var cachedRuleList: WKContentRuleList?
+
+    static func loadRuleList() async -> WKContentRuleList? {
+        if let cachedRuleList { return cachedRuleList }
+        guard let store = WKContentRuleListStore.default() else { return nil }
+        do {
+            let compiled = try await store.compileContentRuleList(
+                forIdentifier: rulesIdentifier,
+                encodedContentRuleList: rulesJSON)
+            cachedRuleList = compiled
+            return compiled
+        } catch {
+            return nil
         }
     }
 }

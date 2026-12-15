@@ -234,7 +234,7 @@ internal suspend fun ConversationTranslation.executeTranslationTask(
             throw CancellationException("Translation owner closed")
         }
         if (resident == null || resident != value) {
-            withContext(Dispatchers.IO) { store?.write(key, value) }
+            withContext(Dispatchers.IO) { store?.write(key, value, messageId = id) }
         }
         currentCoroutineContext().ensureActive()
         completeTaskSuccess(key, value)

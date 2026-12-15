@@ -129,7 +129,8 @@ extension GroupsSession {
     }
     func messageOriginal(_ id: UUID, group: UUID) -> String? {
         guard !closed else { return nil }
-        return messages(group).first { $0.id == id && $0.delivery != .withheld }?.text
+        guard let msg = try? store.message(group, id: id), msg.delivery != .withheld else { return nil }
+        return msg.text
     }
     func historyForImmersion() -> [GroupMessage] {
         guard !closed else { return [] }
@@ -143,10 +144,8 @@ extension GroupsSession {
         await refresh()
         guard !closed else { return }
         for group in groups { retryHeld(group.id) }
-        let all: [GroupMessage] = groups.flatMap { (try? store.messages($0.id)) ?? [] }
-        let queued = all.filter { $0.sender == account && $0.delivery == .queued }.sorted {
-            $0.createdAt < $1.createdAt
-        }.prefix(50)
+        let activeIDs = Set(groups.map(\.id))
+        let queued = (try? store.queuedMessages(for: activeIDs, account: account, limit: 50)) ?? []
         for message in queued {
             guard !closed, !Task.isCancelled else { return }
             await retry(message)
@@ -170,7 +169,7 @@ extension GroupsSession {
     func hasRejectedApproval(_ group: UUID) -> Bool {
         _ = revision
         return
-            (try? store.vault.transaction {
+            (try? store.vault.readTransaction {
                 try store.vault.get("group-last-rejection", group.uuidString.lowercased()) != nil
             }) == true
     }
@@ -183,21 +182,21 @@ extension GroupsSession {
         } catch { notice = Self.explanation(error) }
     }
     func pendingCreateTitle() -> String? {
-        try? store.vault.transaction {
+        try? store.vault.readTransaction {
             guard let data = try store.vault.get("group-operation", "create") else { return nil }
             return try JSONDecoder().decode([String: String].self, from: data)["title"]
         }
     }
     func pendingDescriptions(_ group: UUID, people: [ChatProfile]) -> [String] {
         do {
-            let plans: [GroupMutationPlan] = try store.vault.transaction {
+            let plans: [GroupMutationPlan] = try store.vault.readTransaction {
                 try store.vault.ids("group-mutation").compactMap { key in
                     try store.vault.get("group-mutation", key).map {
                         try JSONDecoder().decode(GroupMutationPlan.self, from: $0)
                     }
                 }.filter { $0.group.id == group }
             }
-            let joins: [GroupJoinApprovalPlan] = try store.vault.transaction {
+            let joins: [GroupJoinApprovalPlan] = try store.vault.readTransaction {
                 try store.vault.ids("group-join-plan").filter { $0.hasPrefix(group.uuidString.lowercased() + "/") }
                     .compactMap { key in
                         try store.vault.get("group-join-plan", key).map {
@@ -229,7 +228,7 @@ extension GroupsSession {
     func pendingChanges(_ group: UUID) -> Int {
         _ = revision
         return
-            (try? store.vault.transaction {
+            (try? store.vault.readTransaction {
                 try store.vault.ids("group-mutation").filter { $0.contains(group.uuidString.lowercased()) }.count
                     + store.vault.ids("group-join-plan").filter { $0.hasPrefix(group.uuidString.lowercased() + "/") }
                     .count
@@ -273,8 +272,10 @@ extension GroupsSession {
         return ((try? controls.pending()) ?? []).filter { $0.group == group }
     }
     func canBootstrap(_ control: GroupPendingControl) -> Bool {
-        (try? membership.current(control.group)) == nil && control.transition.action == .add
+        (try? membership.current(control.group)) == nil
+            && (control.transition.action == .add || control.transition.action == .resync)
             && control.transition.target_id == account
+            && control.transition.members.contains(where: { $0.user_id == account })
     }
     func confirmBootstrap(_ control: GroupPendingControl) {
         do {
@@ -311,20 +312,26 @@ extension GroupsSession {
                     to_revision: previous.revision + 1, server_epoch: group.epoch, previous_members: previous.members,
                     members: previous.members + [.init(user_id: person, role: .member)], title_key: titleKey)
                 _ = try change.validated(group: group.id, previous: previous, authenticatedSender: account)
-                let value = GroupJoinApprovalPlan(id: UUID(), group: group, change: change)
+                let value = GroupJoinApprovalPlan(
+                    id: UUID(), group: group, change: change, originalDevice: api.originalDeviceID)
                 try store.vault.put("group-join-plan", scope, JSONEncoder().encode(value))
                 return value
             }
+            try checkOriginalDevice(plan.originalDevice)
             for member in plan.group.members where member.id != account && member.device_id != nil {
                 guard !identityReview(member.id) else { throw GroupsFailure.identityChanged }
                 try await preparePeer(member.id)
             }
             let fanout = try controls.prepare(
                 id: plan.id, roster: plan.group, change: plan.change, now: Int64(Date().timeIntervalSince1970 * 1000))
-            try controls.accepted(try await api.sendControl(fanout), fanout: fanout)
-            try controls.reconciled(fanout)
-            try store.vault.transaction { try store.vault.remove("group-join-plan", scope) }
-            revision += 1
+            if let originalDevice = plan.originalDevice {
+                let op = try PreparedGroupOperation.capture(
+                    group: plan.group.id, request: plan.id, action: "control", expectedEpoch: plan.group.epoch,
+                    originalDevice: originalDevice, originalControl: fanout)
+                try recovery.remember(original: op, planKind: "group-join-plan", planID: scope, fanout: fanout)
+            }
+            let accepted = try await api.sendControl(fanout)
+            try completeJoin(plan: plan, scope: scope, fanout: fanout, accepted: accepted)
             return true
         }
     }

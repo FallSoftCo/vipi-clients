@@ -5,7 +5,7 @@ import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Paint
 import android.graphics.Rect
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.io.ByteArrayOutputStream
 import java.util.Base64
 import java.util.UUID
@@ -75,17 +75,17 @@ internal data class ProfileAvatar(val revision: Long, val jpeg: ByteArray?) {
     }
 }
 
-internal fun MessageVault.avatar(peer: UUID): ProfileAvatar? =
+internal fun VaultStore.avatar(peer: UUID): ProfileAvatar? =
     get("profile-avatar", peer.toString())?.let {
         ProfileAvatar.parse(JSONObject(it.toString(Charsets.UTF_8)))
     }
 
-internal fun MessageVault.storeAvatar(peer: UUID, avatar: ProfileAvatar) {
+internal fun VaultStore.storeAvatar(peer: UUID, avatar: ProfileAvatar) {
     put("profile-avatar", peer.toString(), avatar.json().toString().toByteArray())
 }
 
 /** Called inside the same transaction as Signal encryption and the durable envelope. */
-internal fun MessageVault.attachOwnAvatar(payload: JSONObject, peer: UUID, message: UUID) {
+internal fun VaultStore.attachOwnAvatar(payload: JSONObject, peer: UUID, message: UUID) {
     val avatar = avatar(account) ?: return
     val device = get("peer-device", peer.toString())?.toString(Charsets.UTF_8) ?: return
     val contact = "$peer/$device"
@@ -107,7 +107,7 @@ internal fun MessageVault.attachOwnAvatar(payload: JSONObject, peer: UUID, messa
     )
 }
 
-internal fun MessageVault.avatarStatus(message: UUID, status: String) {
+internal fun VaultStore.avatarStatus(message: UUID, status: String) {
     if (status == "accepted") return
     val receipt = get("avatar-outgoing", message.toString()) ?: return
     if (status == "read" || status == "delivered") {

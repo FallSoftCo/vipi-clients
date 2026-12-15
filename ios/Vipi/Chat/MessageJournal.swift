@@ -51,7 +51,7 @@ final class MessageJournal {
             && created <= now + 300_000 && now < created + Self.ttl
     }
     func avatar(_ account: UUID) throws -> PrivateProfileAvatar? {
-        try vault.transaction { try avatarInTransaction(account) }
+        try vault.readTransaction { try avatarInTransaction(account) }
     }
     private func avatarInTransaction(_ account: UUID) throws -> PrivateProfileAvatar? {
         try vault.get("private-avatar", key(account)).map { try decoder.decode(PrivateProfileAvatar.self, from: $0) }
@@ -131,6 +131,12 @@ final class MessageJournal {
                 throw Failure.conflict
             }
             try vault.put("draft", key(id), encoder.encode(draft))
+            if let callID = validCallSignal?.callID {
+                try vault.put(
+                    Self.callSignalIndexKind,
+                    Self.callSignalIndexKey(callID: callID, bucket: "draft", recordKey: key(id)),
+                    Data([1]))
+            }
             if let validCollab {
                 try VipiCollabStore.applyOutgoingInTransaction(
                     vault, ref: .direct(recipient), payload: validCollab, now: now)
@@ -160,7 +166,9 @@ final class MessageJournal {
         }
     }
     func draft(_ id: UUID) throws -> DraftChat? {
-        try vault.transaction { try vault.get("draft", key(id)).map { try decoder.decode(DraftChat.self, from: $0) } }
+        try vault.readTransaction {
+            try vault.get("draft", key(id)).map { try decoder.decode(DraftChat.self, from: $0) }
+        }
     }
     func pendingDrafts(now: Int64) throws -> [DraftChat] {
         try vault.transaction {
@@ -320,6 +328,15 @@ final class MessageJournal {
                         paymentRequest: validPaymentReq, callSignal: validCallSignal)))
             try vault.put("pending", key(id), Data([1]))
             try vault.remove("draft", key(id))
+            if let callID = validCallSignal?.callID {
+                try vault.remove(
+                    Self.callSignalIndexKind,
+                    Self.callSignalIndexKey(callID: callID, bucket: "draft", recordKey: key(id)))
+                try vault.put(
+                    Self.callSignalIndexKind,
+                    Self.callSignalIndexKey(callID: callID, bucket: "outgoing", recordKey: key(id)),
+                    Data([1]))
+            }
             if !silentControl {
                 try ConversationHistory.record(vault, kind: "outgoing", id: id, peer: recipient, createdAt: createdAt)
                 try ChatMediaDrawerStore.indexDirectMessageInTransaction(
@@ -420,6 +437,12 @@ final class MessageJournal {
             features: features, collabObj: validCollab, callMe: validCallMe, paymentRequest: validPaymentReq,
             callSignal: validCallSignal)
         try vault.put("incoming", key(envelope.id), encoder.encode(saved))
+        if let callID = validCallSignal?.callID {
+            try vault.put(
+                Self.callSignalIndexKind,
+                Self.callSignalIndexKey(callID: callID, bucket: "incoming", recordKey: key(envelope.id)),
+                Data([1]))
+        }
         let silentControl = Self.isSilentControlMessage(
             features: saved.features, collabObj: rawCollab, callMe: rawCallMe, callSignal: validCallSignal)
         if let reaction = saved.features?.reaction {
@@ -455,12 +478,12 @@ final class MessageJournal {
             event: envelope.id, reaction: reaction, targetKnown: known)
     }
     func outgoing(_ id: UUID) throws -> StoredChat? {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.get("outgoing", key(id)).map { try decoder.decode(StoredChat.self, from: $0) }
         }
     }
     func pendingReceipts() throws -> [UUID] {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.ids("receipt").map { value in
                 guard let id = UUID(uuidString: value) else { throw Failure.invalidMessage }
                 return id
@@ -477,6 +500,11 @@ final class MessageJournal {
                 signalType == .ice || signalType == .ringing
             {
                 try vault.remove("incoming", recordKey)
+                if let callID = saved.callSignal?.callID {
+                    try vault.remove(
+                        Self.callSignalIndexKind,
+                        Self.callSignalIndexKey(callID: callID, bucket: "incoming", recordKey: recordKey))
+                }
             }
         }
     }
@@ -543,13 +571,16 @@ final class MessageJournal {
         try vault.transaction { try applyStatusInTransaction(id, state: state) }
     }
 
-    func applyStatusInTransaction(_ id: UUID, state: String) throws {
+    func applyStatusInTransaction(_ id: UUID, state: String, expectedRecipient: UUID? = nil) throws {
         guard ["accepted", "delivered", "failed", "expired"].contains(state) else { throw Failure.invalidMessage }
         guard let bytes = try vault.get("outgoing", key(id)) else {
             try vault.remove("pending", key(id))
             return
         }
         var saved = try decoder.decode(StoredChat.self, from: bytes)
+        if let expectedRecipient, saved.envelope.recipient != expectedRecipient {
+            return
+        }
         if saved.state == "read" || saved.state == "delivered"
             || (state != "delivered" && ["failed", "expired", "cancelled"].contains(saved.state))
         {
@@ -634,7 +665,7 @@ final class MessageJournal {
     }
 
     func pendingSealedDeliveryReceipts() throws -> [UUID: [UUID]] {
-        try vault.transaction {
+        try vault.readTransaction {
             var grouped: [UUID: [UUID]] = [:]
             for recordKey in try vault.ids("sealed-delivery-receipt") {
                 guard let id = UUID(uuidString: recordKey),

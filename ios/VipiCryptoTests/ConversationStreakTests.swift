@@ -149,9 +149,10 @@ final class ConversationStreakTests: XCTestCase {
         try writer.finish()
         let verified = try HistoryBackupCodec.inspect(url: url, password: password, account: owner)
         _ = try HistoryBackupStore.merge(vault: vault, staged: url, password: password, verified: verified)
+        // Restoring paired incoming + outgoing history restores the conversation streak on the new device.
         let imported = try await ConversationStreak.load(vault, scope: .direct, id: peer, through: days[1])
-        XCTAssertEqual(imported, 0)
-        // The original strict backup has no outgoing delivery proof. Only subsequent local proof supplies that side.
+        XCTAssertEqual(imported, 2)
+        // Re-observing subsequent local delivery proofs stays idempotent at 2 days.
         let journal = MessageJournal(vault: vault)
         for (index, id) in outgoing.enumerated() {
             let at = days[index] * scale

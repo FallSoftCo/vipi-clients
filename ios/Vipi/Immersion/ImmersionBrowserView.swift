@@ -455,8 +455,16 @@ struct ImmersionWKWebView: UIViewRepresentable {
         webView.allowsBackForwardNavigationGestures = true
         proxy.webView = webView
         coordinator.observeWebView(webView)
-        if loadInitialURL {
-            webView.load(URLRequest(url: initialURL))
+        if let ruleList = ImmersionBrowserContentRules.cachedRuleList {
+            controller.add(ruleList)
+            coordinator.markContentRulesAttached()
+            if loadInitialURL {
+                webView.load(URLRequest(url: initialURL))
+            }
+        } else {
+            coordinator.attachContentRulesAndLoad(
+                webView: webView,
+                initialURL: loadInitialURL ? initialURL : nil)
         }
         return webView
     }
@@ -488,6 +496,9 @@ struct ImmersionWKWebView: UIViewRepresentable {
         private var progressObservation: NSKeyValueObservation?
         private var backObservation: NSKeyValueObservation?
         private var titleObservation: NSKeyValueObservation?
+        private var rulesLoadTask: Task<Void, Never>?
+        private var rulesAttached = false
+        private var invalidated = false
 
         init(
             model: ImmersionBrowserModel,
@@ -497,6 +508,35 @@ struct ImmersionWKWebView: UIViewRepresentable {
             self.model = model
             self.proxy = proxy
             self.openExternal = openExternal
+        }
+
+        func markContentRulesAttached() {
+            rulesAttached = true
+        }
+
+        func attachContentRulesAndLoad(
+            webView: WKWebView,
+            initialURL: URL?,
+            ruleListLoader: @escaping @MainActor () async -> WKContentRuleList? = {
+                await ImmersionBrowserContentRules.loadRuleList()
+            }
+        ) {
+            rulesLoadTask?.cancel()
+            rulesLoadTask = Task { @MainActor [weak self, weak webView] in
+                let ruleList = await ruleListLoader()
+                guard let self, let webView, !self.invalidated, !Task.isCancelled else { return }
+                guard let ruleList else {
+                    self.rulesAttached = false
+                    self.model.estimatedProgress = 0
+                    self.model.loadFailed = true
+                    return
+                }
+                webView.configuration.userContentController.add(ruleList)
+                self.rulesAttached = true
+                if let initialURL {
+                    webView.load(URLRequest(url: initialURL))
+                }
+            }
         }
 
         func observeWebView(_ webView: WKWebView) {
@@ -520,6 +560,9 @@ struct ImmersionWKWebView: UIViewRepresentable {
         }
 
         func invalidate(webView: WKWebView) {
+            invalidated = true
+            rulesLoadTask?.cancel()
+            rulesLoadTask = nil
             progressObservation?.invalidate()
             progressObservation = nil
             backObservation?.invalidate()
@@ -627,7 +670,8 @@ struct ImmersionWKWebView: UIViewRepresentable {
             sourceIsMainFrame: Bool,
             targetFrameIsNil: Bool
         ) -> WKWebView? {
-            if targetFrameIsNil,
+            if rulesAttached,
+                targetFrameIsNil,
                 navigationType == .linkActivated,
                 sourceIsMainFrame,
                 let url,

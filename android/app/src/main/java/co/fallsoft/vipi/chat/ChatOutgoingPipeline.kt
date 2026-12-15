@@ -263,6 +263,16 @@ internal suspend fun ChatSession.uploadDraftAttachments(
     }
 }
 
+internal fun isSessionFatalSendFailure(error: ServiceFailure): Boolean =
+    error.status == 401 ||
+        error.code in
+            setOf(
+                "device_revoked",
+                "device_replacement_confirmation_required",
+                "sign_in_required",
+                "recent_sign_in_required",
+            )
+
 internal fun terminalSendState(error: ServiceFailure): String? =
     when {
         error.status == 410 && error.code == "message_expired" -> "expired"

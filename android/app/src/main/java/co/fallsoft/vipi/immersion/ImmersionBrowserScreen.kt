@@ -42,6 +42,8 @@ import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.channels.BufferOverflow
+import kotlinx.coroutines.channels.Channel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
@@ -148,6 +150,12 @@ internal fun ImmersionBrowserSheet(
     var pendingSpeechRequestId by remember { mutableStateOf<String?>(null) }
     var readerTranslateJob by remember { mutableStateOf<Job?>(null) }
     var readerTimeoutJob by remember { mutableStateOf<Job?>(null) }
+    val translateBatchChannel = remember {
+        Channel<Pair<Int, BrowserBridgeInbound.TranslateBatch>>(
+            capacity = 4,
+            onBufferOverflow = BufferOverflow.DROP_OLDEST,
+        )
+    }
 
     val readerUnavailableText = stringResource(R.string.browser_reader_unavailable)
     val fallbackTranslator =
@@ -179,6 +187,7 @@ internal fun ImmersionBrowserSheet(
 
     fun resetReaderForNavigation() {
         cancelReaderWork()
+        pendingSpeechRequestId = null
         readerArticle = null
         readerTranslatedTitle = null
         readerParagraphs = emptyList()
@@ -324,40 +333,11 @@ internal fun ImmersionBrowserSheet(
                     ) {
                         return@rememberUpdatedState
                     }
-                    val capturedSession = pageSessionId
-                    scope.launch {
-                        try {
-                            val result =
-                                browserTranslator.translateLiveDomBatch(
-                                    inbound.segments,
-                                    BrowserLiveDomMode.SHALLOW,
-                                )
-                            if (
-                                capturedSession != pageSessionId ||
-                                    mode != BrowserImmersionMode.SHALLOW
-                            ) {
-                                return@launch
-                            }
-                            modelNotReady = result.modelNotReady
-                            bridge.sendJson(
-                                ImmersionBrowserJson.buildTranslationsMessage(
-                                    batchId = inbound.batchId,
-                                    mode = BrowserLiveDomMode.SHALLOW,
-                                    results = result.segments,
-                                )
-                            )
-                        } catch (cancelled: CancellationException) {
-                            throw cancelled
-                        } catch (_: Exception) {
-                            // Keep original page text untouched on bridge/translator failure.
-                        }
-                    }
+                    translateBatchChannel.trySend(pageSessionId to inbound)
                 }
                 is BrowserBridgeInbound.SpeechText -> {
-                    if (
-                        pendingSpeechRequestId != null &&
-                            inbound.requestId != pendingSpeechRequestId
-                    ) {
+                    val expectedRequestId = pendingSpeechRequestId
+                    if (expectedRequestId == null || inbound.requestId != expectedRequestId) {
                         return@rememberUpdatedState
                     }
                     pendingSpeechRequestId = null
@@ -403,6 +383,36 @@ internal fun ImmersionBrowserSheet(
         }
 
     bridge = remember(domScript) { ImmersionBrowserBridge(domScript) { inboundHandler(it) } }
+
+    LaunchedEffect(browserTranslator, bridge) {
+        for ((capturedSession, inbound) in translateBatchChannel) {
+            if (capturedSession != pageSessionId || mode != BrowserImmersionMode.SHALLOW) continue
+            try {
+                val boundedSegments =
+                    inbound.segments.take(ImmersionBrowserBridge.MAX_TRANSLATE_BATCH_SEGMENTS)
+                val result =
+                    browserTranslator.translateLiveDomBatch(
+                        boundedSegments,
+                        BrowserLiveDomMode.SHALLOW,
+                    )
+                if (capturedSession != pageSessionId || mode != BrowserImmersionMode.SHALLOW) {
+                    continue
+                }
+                modelNotReady = result.modelNotReady
+                bridge.sendJson(
+                    ImmersionBrowserJson.buildTranslationsMessage(
+                        batchId = inbound.batchId,
+                        mode = BrowserLiveDomMode.SHALLOW,
+                        results = result.segments,
+                    )
+                )
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                // Keep original page text untouched on bridge/translator failure.
+            }
+        }
+    }
 
     LaunchedEffect(readerStatusNotice) {
         if (readerStatusNotice != null) {
@@ -464,7 +474,9 @@ internal fun ImmersionBrowserSheet(
 
     DisposableEffect(Unit) {
         onDispose {
+            translateBatchChannel.close()
             cancelReaderWork()
+            pendingSpeechRequestId = null
             bridge.detach()
             webViewRef?.let(::destroyImmersionWebView)
             webViewRef = null

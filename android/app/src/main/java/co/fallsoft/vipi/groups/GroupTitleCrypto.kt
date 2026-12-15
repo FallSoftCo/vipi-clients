@@ -1,6 +1,6 @@
 package co.fallsoft.vipi.groups
 
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID
@@ -74,7 +74,7 @@ internal object GroupTitleCrypto {
         }
     }
 
-    fun saveKey(keyData: ByteArray, epoch: Int, group: UUID, vault: MessageVault) =
+    fun saveKey(keyData: ByteArray, epoch: Int, group: UUID, vault: VaultStore) =
         vault.transaction {
             saveKeyInTransaction(keyData, epoch, group, vault)
         }
@@ -83,7 +83,7 @@ internal object GroupTitleCrypto {
         keyData: ByteArray,
         epoch: Int,
         group: UUID,
-        vault: MessageVault,
+        vault: VaultStore,
     ) {
         require(keyData.size == 32)
         val existing = loadRecordInTransaction(group, vault)
@@ -97,11 +97,11 @@ internal object GroupTitleCrypto {
         vault.put("group-title-key", group.toString(), record)
     }
 
-    fun loadRecord(group: UUID, vault: MessageVault): GroupTitleKeyRecord? = vault.transaction {
+    fun loadRecord(group: UUID, vault: VaultStore): GroupTitleKeyRecord? = vault.transaction {
         loadRecordInTransaction(group, vault)
     }
 
-    fun loadRecordInTransaction(group: UUID, vault: MessageVault): GroupTitleKeyRecord? {
+    fun loadRecordInTransaction(group: UUID, vault: VaultStore): GroupTitleKeyRecord? {
         val raw = vault.get("group-title-key", group.toString()) ?: return null
         val o = JSONObject(raw.toString(Charsets.UTF_8))
         return GroupTitleKeyRecord(
@@ -110,14 +110,14 @@ internal object GroupTitleCrypto {
         )
     }
 
-    fun resolveInTransaction(snapshot: GroupSnapshot, vault: MessageVault): GroupSnapshot {
+    fun resolveInTransaction(snapshot: GroupSnapshot, vault: VaultStore): GroupSnapshot {
         val enc = snapshot.encryptedTitle ?: return snapshot
         val record = loadRecordInTransaction(snapshot.id, vault) ?: return snapshot
         val decrypted = decrypt(enc, record.key) ?: return snapshot
         return snapshot.copy(title = decrypted)
     }
 
-    fun resolve(snapshot: GroupSnapshot, vault: MessageVault): GroupSnapshot = vault.transaction {
+    fun resolve(snapshot: GroupSnapshot, vault: VaultStore): GroupSnapshot = vault.transaction {
         resolveInTransaction(snapshot, vault)
     }
 }

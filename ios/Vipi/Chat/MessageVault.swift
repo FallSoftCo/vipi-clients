@@ -4,13 +4,22 @@ import SQLite3
 
 /// Ownership: Per-account encrypted SQLite key-value store backing Signal ratchet
 /// state, message journals, group rosters, and cached derivative records.
-/// Threading: Synchronized via `NSRecursiveLock` (`@unchecked Sendable`); all reads
-/// and writes require an active `transaction { ... }` and reject nested transactions.
+/// Threading: Synchronized via `NSRecursiveLock` (`@unchecked Sendable`); reads run
+/// in `readTransaction` (`BEGIN DEFERRED`) and writes run in `writeTransaction` /
+/// `transaction` (`BEGIN IMMEDIATE`), rejecting nested transactions and writes inside
+/// read-only transactions.
 /// Security: Encrypts every value with AES-GCM under a Keychain-resident account key
 /// and blinds low-entropy lookup keys via `HMAC-SHA256` (`opaqueID`).
 final class MessageVault: @unchecked Sendable {
     enum Failure: Error {
-        case database(Int32), missingKey, incompatible, transactionRequired, nestedTransaction, invalidRecord
+        case database(Int32), missingKey, incompatible, transactionRequired, nestedTransaction, invalidRecord,
+            readOnlyTransaction
+    }
+    private enum TransactionMode {
+        case readOnly, readWrite
+    }
+    private enum PreparedQuery: Int {
+        case get, put, remove, ids, pageIDs
     }
     let account: UUID
     let url: URL
@@ -18,6 +27,8 @@ final class MessageVault: @unchecked Sendable {
     private let key: SymmetricKey
     private let lock = NSRecursiveLock()
     private var transactionThread: Thread?
+    private var transactionMode: TransactionMode?
+    private var preparedStatements: [PreparedQuery: OpaquePointer] = [:]
     private static let keyLock = NSLock()
     private let transient = unsafeBitCast(-1, to: sqlite3_destructor_type.self)
 
@@ -87,21 +98,35 @@ final class MessageVault: @unchecked Sendable {
         }
         do {
             sqlite3_busy_timeout(database, 5000)
+            if previewKey == nil {
+                try execute("PRAGMA auto_vacuum=INCREMENTAL")
+            }
             try execute("PRAGMA journal_mode=WAL")
             try execute("PRAGMA synchronous=FULL")
-            if previewKey == nil {
+            try execute("PRAGMA mmap_size=0")
+            if previewKey != nil {
+                try execute("PRAGMA cache_size=-1000")
+                try execute("PRAGMA wal_autocheckpoint=0")
+            } else {
+                try execute("PRAGMA cache_size=-4000")
+                try execute("PRAGMA wal_autocheckpoint=1000")
                 try execute(
                     "CREATE TABLE IF NOT EXISTS records (kind TEXT NOT NULL, id TEXT NOT NULL, value BLOB NOT NULL, PRIMARY KEY(kind,id))"
                 )
             }
-            try transaction {
-                if let version = try get("metadata", "schema") {
-                    guard version == Data([1]) else { throw Failure.incompatible }
-                } else {
-                    guard previewKey == nil else { throw Failure.incompatible }
-                    try put("metadata", "schema", Data([1]))
-                    if newAccount {
-                        try put("local", "outside-previews", JSONEncoder().encode(NotificationConsent()))
+            if previewKey != nil {
+                try readTransaction {
+                    guard try get("metadata", "schema") == Data([1]) else { throw Failure.incompatible }
+                }
+            } else {
+                try writeTransaction {
+                    if let version = try get("metadata", "schema") {
+                        guard version == Data([1]) else { throw Failure.incompatible }
+                    } else {
+                        try put("metadata", "schema", Data([1]))
+                        if newAccount {
+                            try put("local", "outside-previews", JSONEncoder().encode(NotificationConsent()))
+                        }
                     }
                 }
             }
@@ -111,6 +136,7 @@ final class MessageVault: @unchecked Sendable {
             }
             #endif
         } catch {
+            finalizePreparedStatements()
             sqlite3_close(database)
             database = nil
             throw error
@@ -130,23 +156,52 @@ final class MessageVault: @unchecked Sendable {
             .init(account: account, epoch: consent.epoch, key: key.withUnsafeBytes { Data($0) }))
     }
     #endif
-    deinit { if let database { sqlite3_close(database) } }
+    private func finalizePreparedStatements() {
+        for stmt in preparedStatements.values {
+            sqlite3_finalize(stmt)
+        }
+        preparedStatements.removeAll()
+    }
+    deinit {
+        finalizePreparedStatements()
+        if let database { sqlite3_close(database) }
+    }
     func close() throws {
         lock.lock()
         defer { lock.unlock() }
         guard transactionThread == nil else { throw Failure.nestedTransaction }
         guard let database else { return }
+        finalizePreparedStatements()
         let code = sqlite3_close(database)
         guard code == SQLITE_OK else { throw Failure.database(code) }
         self.database = nil
     }
-    func transaction<T>(_ operation: () throws -> T) throws -> T {
+    func incrementalVacuum(pages: Int = 64) throws {
         lock.lock()
         defer { lock.unlock() }
         guard transactionThread == nil else { throw Failure.nestedTransaction }
-        try execute("BEGIN IMMEDIATE")
+        try execute("PRAGMA incremental_vacuum(\(max(1, pages)))")
+    }
+    func readTransaction<T>(_ operation: () throws -> T) throws -> T {
+        try runTransaction(mode: .readOnly, beginSQL: "BEGIN DEFERRED", operation)
+    }
+    func writeTransaction<T>(_ operation: () throws -> T) throws -> T {
+        try runTransaction(mode: .readWrite, beginSQL: "BEGIN IMMEDIATE", operation)
+    }
+    func transaction<T>(_ operation: () throws -> T) throws -> T {
+        try writeTransaction(operation)
+    }
+    private func runTransaction<T>(mode: TransactionMode, beginSQL: String, _ operation: () throws -> T) throws -> T {
+        lock.lock()
+        defer { lock.unlock() }
+        guard transactionThread == nil else { throw Failure.nestedTransaction }
+        try execute(beginSQL)
         transactionThread = Thread.current
-        defer { transactionThread = nil }
+        transactionMode = mode
+        defer {
+            transactionThread = nil
+            transactionMode = nil
+        }
         do {
             let value = try operation()
             try execute("COMMIT")
@@ -161,20 +216,42 @@ final class MessageVault: @unchecked Sendable {
         let code = sqlite3_exec(database, sql, nil, nil, nil)
         guard code == SQLITE_OK else { throw Failure.database(code) }
     }
-    private func aad(_ kind: String, _ id: String) throws -> Data {
+    private static func isValidKind(_ kind: String) -> Bool {
+        let utf8 = kind.utf8
+        guard (1...48).contains(utf8.count) else { return false }
+        for byte in utf8 {
+            if !((byte >= 97 && byte <= 122) || byte == 45) { return false }
+        }
+        return true
+    }
+    private func aad(_ kind: String, _ id: String, requiresWrite: Bool = false) throws -> Data {
         guard transactionThread === Thread.current else { throw Failure.transactionRequired }
-        guard kind.range(of: "^[a-z-]{1,48}$", options: .regularExpression) != nil, (1...512).contains(id.utf16.count),
-            !id.contains("\0")
-        else { throw Failure.invalidRecord }
+        if requiresWrite && transactionMode != .readWrite {
+            throw Failure.readOnlyTransaction
+        }
+        guard Self.isValidKind(kind), (1...512).contains(id.utf16.count), !id.utf8.contains(0) else {
+            throw Failure.invalidRecord
+        }
         return Data("vipi.messages.v1\0\(account.uuidString.lowercased())\0\(kind)\0\(id)".utf8)
     }
-    private func statement<T>(_ sql: String, _ kind: String, _ id: String? = nil, body: (OpaquePointer) throws -> T)
-        throws -> T
-    {
+    private func cachedStatement(for query: PreparedQuery, sql: String) throws -> OpaquePointer {
+        guard let database else { throw Failure.database(SQLITE_MISUSE) }
+        if let existing = preparedStatements[query] { return existing }
         var raw: OpaquePointer?
         let code = sqlite3_prepare_v2(database, sql, -1, &raw, nil)
         guard code == SQLITE_OK, let raw else { throw Failure.database(code) }
-        defer { sqlite3_finalize(raw) }
+        preparedStatements[query] = raw
+        return raw
+    }
+    private func statement<T>(
+        _ query: PreparedQuery, _ sql: String, _ kind: String, _ id: String? = nil,
+        body: (OpaquePointer) throws -> T
+    ) throws -> T {
+        let raw = try cachedStatement(for: query, sql: sql)
+        defer {
+            sqlite3_clear_bindings(raw)
+            sqlite3_reset(raw)
+        }
         guard sqlite3_bind_text(raw, 1, kind, -1, transient) == SQLITE_OK else { throw Failure.invalidRecord }
         if let id {
             guard sqlite3_bind_text(raw, 2, id, -1, transient) == SQLITE_OK else { throw Failure.invalidRecord }
@@ -185,7 +262,7 @@ final class MessageVault: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         let associated = try aad(kind, id)
-        return try statement("SELECT value FROM records WHERE kind=? AND id=?", kind, id) { raw in
+        return try statement(.get, "SELECT value FROM records WHERE kind=? AND id=?", kind, id) { raw in
             let code = sqlite3_step(raw)
             if code == SQLITE_DONE { return nil }
             guard code == SQLITE_ROW else { throw Failure.database(code) }
@@ -202,12 +279,12 @@ final class MessageVault: @unchecked Sendable {
     func put(_ kind: String, _ id: String, _ value: Data) throws {
         lock.lock()
         defer { lock.unlock() }
-        let associated = try aad(kind, id)
+        let associated = try aad(kind, id, requiresWrite: true)
         guard value.count <= 2_097_152 else { throw Failure.invalidRecord }
         let encrypted = try AES.GCM.seal(value, using: key, authenticating: associated)
         guard let combined = encrypted.combined else { throw Failure.invalidRecord }
         let bytes = Data([1]) + combined
-        try statement("INSERT OR REPLACE INTO records(kind,id,value) VALUES(?,?,?)", kind, id) { raw in
+        try statement(.put, "INSERT OR REPLACE INTO records(kind,id,value) VALUES(?,?,?)", kind, id) { raw in
             let bound = bytes.withUnsafeBytes { sqlite3_bind_blob(raw, 3, $0.baseAddress, Int32($0.count), transient) }
             guard bound == SQLITE_OK else { throw Failure.database(bound) }
             let code = sqlite3_step(raw)
@@ -217,8 +294,8 @@ final class MessageVault: @unchecked Sendable {
     func remove(_ kind: String, _ id: String) throws {
         lock.lock()
         defer { lock.unlock() }
-        _ = try aad(kind, id)
-        try statement("DELETE FROM records WHERE kind=? AND id=?", kind, id) { raw in
+        _ = try aad(kind, id, requiresWrite: true)
+        try statement(.remove, "DELETE FROM records WHERE kind=? AND id=?", kind, id) { raw in
             let code = sqlite3_step(raw)
             guard code == SQLITE_DONE else { throw Failure.database(code) }
         }
@@ -227,7 +304,7 @@ final class MessageVault: @unchecked Sendable {
         lock.lock()
         defer { lock.unlock() }
         _ = try aad(kind, "enumerate")
-        return try statement("SELECT id FROM records WHERE kind=? ORDER BY id", kind) { raw in
+        return try statement(.ids, "SELECT id FROM records WHERE kind=? ORDER BY id", kind) { raw in
             var result: [String] = []
             while true {
                 let code = sqlite3_step(raw)
@@ -245,6 +322,7 @@ final class MessageVault: @unchecked Sendable {
         guard (1...100).contains(limit) else { throw Failure.invalidRecord }
         let upper = prefix + "\u{FFFF}"
         return try statement(
+            .pageIDs,
             "SELECT id FROM records WHERE kind=? AND id>=? AND id<? AND id<? ORDER BY id DESC LIMIT ?", kind, prefix
         ) { raw in
             guard sqlite3_bind_text(raw, 3, upper, -1, transient) == SQLITE_OK,

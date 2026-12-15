@@ -292,6 +292,8 @@ import XCTest
         var isClipsChannelOpen: Bool { real.isClipsChannelOpen }
         var currentLocalSdpFingerprint: String? { real.currentLocalSdpFingerprint }
         var currentRemoteSdpFingerprint: String? { real.currentRemoteSdpFingerprint }
+        var hasLocalOfferPending: Bool { real.hasLocalOfferPending }
+        var signalingStateAllowsRemoteAnswer: Bool { real.signalingStateAllowsRemoteAnswer }
 
         var onLocalIceCandidate: ((IceCandidatePayload) -> Void)? {
             didSet {
@@ -359,6 +361,17 @@ import XCTest
                 return answer
             } catch {
                 print("[VipiCrossPlatformE2E-iOS] applyRemoteOfferAndCreateAnswer ERROR: \(error)")
+                throw error
+            }
+        }
+
+        func applyRemoteOfferAndCreateAnswer(sdp: String, polite: Bool) async throws -> String? {
+            do {
+                let answer = try await real.applyRemoteOfferAndCreateAnswer(sdp: sdp, polite: polite)
+                if answer != nil { renegotiatedAnswerCount += 1 }
+                return answer
+            } catch {
+                print("[VipiCrossPlatformE2E-iOS] applyRemoteOfferAndCreateAnswer(polite:) ERROR: \(error)")
                 throw error
             }
         }

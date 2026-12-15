@@ -27,7 +27,10 @@ import org.signal.libsignal.protocol.state.*
  * Security/failure invariants: Strict base64/length validation on all remote key bundles; identity
  * replacement requires an explicit confirmed RecoveryPreview bound to a pending request ID.
  */
-internal class SignalKeys(private val store: DurableSignalStore) {
+internal class SignalKeys(
+    private val store: DurableSignalStore,
+    private val monoClockMs: () -> Long = Companion::defaultMonoClockMs,
+) {
     private val vault
         get() = store.vault
 
@@ -46,16 +49,31 @@ internal class SignalKeys(private val store: DurableSignalStore) {
     private fun setInteger(name: String, value: Int) =
         vault.put("key-directory", name, value.toString().toByteArray())
 
+    fun signedPreKeyNeedsRotation(now: Long): Boolean = vault.transaction {
+        signedPreKeyNeedsRotationInTransaction(now)
+    }
+
+    fun signedPreKeyNeedsRotationInTransaction(now: Long): Boolean {
+        val previousSigned = integer("signed")
+        if (previousSigned == 0) return true
+        val old = store.loadSignedPreKey(previousSigned)
+        return now - old.timestamp >= SIGNED_PREKEY_ROTATION_MS
+    }
+
     fun publication(now: Long, count: Int = 20): JSONObject = vault.transaction {
-        require(now >= 0 && count in 1..20)
+        require(now >= 0 && count in 0..20)
         vault.get("key-directory", "pending")?.let {
             return@transaction JSONObject(it.toString(Charsets.UTF_8))
         }
         val identity = store.identityKeyPair
         val previousSigned = integer("signed")
         val old = if (previousSigned == 0) null else store.loadSignedPreKey(previousSigned)
+        val rotatingSigned = old == null || now - old.timestamp >= SIGNED_PREKEY_ROTATION_MS
+        require(count > 0 || rotatingSigned) {
+            "Empty one-time prekey publication is only valid during Signed Pre-Key rotation"
+        }
         val signed =
-            if (old == null || now - old.timestamp >= 7 * 86_400_000L) {
+            if (rotatingSigned) {
                 val pair = ECKeyPair.generate()
                 val id = Math.addExact(previousSigned, 1)
                 SignedPreKeyRecord(
@@ -69,22 +87,25 @@ internal class SignalKeys(private val store: DurableSignalStore) {
                         setInteger("signed", id)
                     }
             } else old
-        val first = Math.addExact(integer("high"), 1)
-        val last = Math.addExact(first, count - 1)
         val keys = JSONArray()
-        for (id in first..last) {
-            val ec = ECKeyPair.generate()
-            val kem = KEMKeyPair.generate(KEMKeyType.KYBER_1024)
-            val signature = identity.privateKey.calculateSignature(kem.publicKey.serialize())
-            store.storePreKey(id, PreKeyRecord(id, ec))
-            store.storeKyberPreKey(id, KyberPreKeyRecord(id, now, kem, signature))
-            keys.put(
-                JSONObject()
-                    .put("id", id)
-                    .put("ec_key", ec.publicKey.serialize().b64())
-                    .put("key", kem.publicKey.serialize().b64())
-                    .put("signature", signature.b64())
-            )
+        if (count > 0) {
+            val first = Math.addExact(integer("high"), 1)
+            val last = Math.addExact(first, count - 1)
+            for (id in first..last) {
+                val ec = ECKeyPair.generate()
+                val kem = KEMKeyPair.generate(KEMKeyType.KYBER_1024)
+                val signature = identity.privateKey.calculateSignature(kem.publicKey.serialize())
+                store.storePreKey(id, PreKeyRecord(id, ec))
+                store.storeKyberPreKey(id, KyberPreKeyRecord(id, now, kem, signature))
+                keys.put(
+                    JSONObject()
+                        .put("id", id)
+                        .put("ec_key", ec.publicKey.serialize().b64())
+                        .put("key", kem.publicKey.serialize().b64())
+                        .put("signature", signature.b64())
+                )
+            }
+            setInteger("high", last)
         }
         val body =
             JSONObject()
@@ -99,7 +120,6 @@ internal class SignalKeys(private val store: DurableSignalStore) {
                         .put("signature", signed.signature.b64()),
                 )
                 .put("one_time", keys)
-        setInteger("high", last)
         vault.put("key-directory", "pending", body.toString().toByteArray(Charsets.UTF_8))
         body
     }
@@ -316,11 +336,37 @@ internal class SignalKeys(private val store: DurableSignalStore) {
         val expiresMs = o.getLong("expires_ms")
         val idKey = java.util.Base64.getDecoder().decode(o.getString("identity_key"))
         val localIdentity = store.identityKeyPair.publicKey.serialize()
-        if (!idKey.contentEquals(localIdentity) || expiresMs <= now + 3_600_000L) return null
+        if (!idKey.contentEquals(localIdentity)) return null
+        val hasServerNow = o.has("server_now_ms") && !o.isNull("server_now_ms")
+        val hasMonoAnchor =
+            o.has("fetched_mono_ms") &&
+                !o.isNull("fetched_mono_ms") &&
+                o.has("initial_remaining_ms") &&
+                !o.isNull("initial_remaining_ms")
+        val remainingMs =
+            if (hasMonoAnchor) {
+                val fetchedMono = o.getLong("fetched_mono_ms")
+                val initialRemaining = o.getLong("initial_remaining_ms")
+                val nowMono = monoClockMs()
+                if (nowMono >= fetchedMono) {
+                    val monoRemaining = initialRemaining - (nowMono - fetchedMono)
+                    if (hasServerNow) monoRemaining else minOf(monoRemaining, expiresMs - now)
+                } else {
+                    expiresMs - now
+                }
+            } else {
+                expiresMs - now
+            }
+        if (remainingMs <= SENDER_CERT_REFRESH_THRESHOLD_MS) return null
         return SenderCertificate(java.util.Base64.getDecoder().decode(o.getString("certificate")))
     }
 
-    fun saveSenderCertificate(bytes: ByteArray, expiresMs: Long) = vault.transaction {
+    fun saveSenderCertificate(
+        bytes: ByteArray,
+        expiresMs: Long,
+        serverNowMs: Long? = null,
+        fetchedAtWallMs: Long = System.currentTimeMillis(),
+    ) = vault.transaction {
         val cert = SenderCertificate(bytes)
         val localIdentity = store.identityKeyPair.publicKey.serialize()
         require(
@@ -330,18 +376,32 @@ internal class SignalKeys(private val store: DurableSignalStore) {
         ) {
             "Sender certificate does not match local identity"
         }
+        val anchorWallMs = serverNowMs ?: fetchedAtWallMs
+        val initialRemainingMs = expiresMs - anchorWallMs
+        val fetchedMonoMs = monoClockMs()
         val enc = java.util.Base64.getEncoder()
-        val payload =
+        val payloadObj =
             JSONObject()
                 .put("certificate", enc.encodeToString(bytes))
                 .put("expires_ms", expiresMs)
                 .put("identity_key", enc.encodeToString(localIdentity))
-                .toString()
-                .toByteArray(Charsets.UTF_8)
-        vault.put("sender-cert", "current", payload)
+                .put("fetched_mono_ms", fetchedMonoMs)
+                .put("initial_remaining_ms", initialRemainingMs)
+        if (serverNowMs != null) {
+            payloadObj.put("server_now_ms", serverNowMs)
+        }
+        vault.put("sender-cert", "current", payloadObj.toString().toByteArray(Charsets.UTF_8))
     }
 
     companion object {
+        internal const val SENDER_CERT_REFRESH_THRESHOLD_MS = 12L * 3_600_000L
+        internal const val SIGNED_PREKEY_ROTATION_MS = 7L * 86_400_000L
+
+        internal fun defaultMonoClockMs(): Long = runCatching {
+            android.os.SystemClock.elapsedRealtime()
+        }
+            .getOrElse { System.nanoTime() / 1_000_000L }
+
         internal fun recordPeerIdentityRecoveredInTransaction(vault: VaultStore, peer: UUID) {
             vault.remove("pending-recovery", peer.toString())
             vault.remove("peer-recovery-needed", peer.toString())

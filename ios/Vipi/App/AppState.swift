@@ -146,8 +146,10 @@ enum AppAppearance: String, CaseIterable, Identifiable {
             guestMode = false
             invitationUsername = nil
         }
-        if args.contains("-vipi-timeline-qa") {
+        if args.contains("-vipi-timeline-qa") || args.contains("-vipi-surfaces-qa") {
             invitationUsername = nil
+            if !args.contains("-vipi-source") { knownLanguage = "en" }
+            if !args.contains("-vipi-target") { targetLanguage = "es" }
             if !args.contains("-immersionMode") {
                 immersionMode = .incremental
             }

@@ -137,7 +137,9 @@ internal fun Authentication.startFallsoftLinkFlow(
         )
     } catch (_: Exception) {
         records.remove("pending-sign-in")
-        error = appContext.getString(R.string.auth_open_browser_failed)
+        error =
+            appContextOrNull?.getString(R.string.auth_open_browser_failed)
+                ?: "Could not open sign-in"
     }
 }
 
@@ -153,7 +155,7 @@ internal suspend fun Authentication.resumePendingFallsoftLink() {
     } catch (failure: CancellationException) {
         throw failure
     } catch (_: Exception) {
-        error = appContext.getString(R.string.auth_verify_failed)
+        error = appContextOrNull?.getString(R.string.auth_verify_failed) ?: "Verification failed"
     } finally {
         busy = false
     }
@@ -292,12 +294,15 @@ private suspend fun Authentication.linkRequest(
                 val source = requireNotNull(response.body).source()
                 source.request(65_537)
                 require(source.buffer.size <= 65_536)
-                val result = JSONObject(source.readUtf8())
-                if (!response.isSuccessful)
-                    throw ServiceFailure(
-                        response.code,
-                        result.optString("error", "service_unavailable"),
-                    )
-                result
+                val raw = source.readUtf8()
+                if (!response.isSuccessful) {
+                    val errorCode = runCatching {
+                        if (raw.isBlank()) "service_unavailable"
+                        else JSONObject(raw).optString("error", "service_unavailable")
+                    }
+                        .getOrDefault("service_unavailable")
+                    throw ServiceFailure(response.code, errorCode)
+                }
+                JSONObject(raw)
             }
     }

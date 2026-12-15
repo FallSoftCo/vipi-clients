@@ -66,6 +66,7 @@ struct AuthenticatedChatProfile: Decodable {
     struct CertificateResult: Decodable {
         let certificate: String
         let expires_ms: UInt64
+        let server_now_ms: Int64?
     }
     struct DeviceResult: Decodable {
         let id: UUID
@@ -81,9 +82,11 @@ struct AuthenticatedChatProfile: Decodable {
     private let signInSeedProvider: @MainActor () -> SignInProfileSeed
     var signInSeed: SignInProfileSeed { signInSeedProvider() }
     var suggestedDisplayName: String? { signInSeed.suggestedDisplayName }
+    static let keyInventoryCheckInterval: TimeInterval = 30 * 60
     var advertisedMediaDevice: UUID?
     var advertisedChatDevice: UUID?
     var lastChatAdvertisement = Date.distantPast
+    var nextKeyInventoryCheckUptime: TimeInterval = 0
     var registeringChatFeatures: Task<Bool, Never>?
     var mediaRegistration: Task<Bool, Never>?
     var mediaOverride: CiphertextTransport?
@@ -105,6 +108,13 @@ struct AuthenticatedChatProfile: Decodable {
         didSet { (api as? ServiceClient)?.acceptsGroupEnvelopes = groups != nil }
     }
     var voiceCalls: VoiceCallController?
+    @ObservationIgnored let avatarCache: NSCache<NSString, NSData> = {
+        let cache = NSCache<NSString, NSData>()
+        cache.countLimit = 128
+        cache.totalCostLimit = 8 * 1024 * 1024
+        return cache
+    }()
+    @ObservationIgnored var avatarMissCache = Set<UUID>()
     var profile: ChatProfile?
     var nextUsernameChangeAt: Date?
     var needsProfile = false

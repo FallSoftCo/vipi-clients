@@ -341,6 +341,7 @@ struct AvailabilityFinderSheet: View {
                 .strokeBorder(
                     highlighted ? VipiDesign.accent : VipiDesign.bubbleBorder, lineWidth: highlighted ? 1.5 : 0.75)
         )
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("availability-slot-\(slot.id)")
     }
 

@@ -90,7 +90,7 @@ enum HomeInboxSearch {
                 var fields: [String?] = [group.title, summary?.latest?.line]
                 fields += group.members.map(\.display_name)
                 if let owner = chat.translationFor(.group(group.id)), let groups {
-                    for message in groups.messages(group.id).suffix(25) {
+                    for message in groups.recentMessages(group.id, limit: 25) {
                         fields.append(message.text)
                         fields.append(message.features?.link_preview?.title)
                         let key = owner.identity(messageID: message.renderID, text: message.text)
@@ -105,6 +105,68 @@ enum HomeInboxSearch {
             }
         }
         return matched
+    }
+
+    @MainActor
+    static func matchingDestinationsAsync(
+        query: String,
+        conversations: [InboxConversation],
+        chat: ChatSession,
+        groups: GroupsSession?
+    ) async -> Set<HomeDestination> {
+        let tokens = BilingualSearchMatcher.tokens(in: query)
+        guard !tokens.isEmpty else { return Set(conversations.map(\.id)) }
+        let initialMatched = quickMatchingDestinations(
+            query: query,
+            conversations: conversations,
+            chat: chat,
+            groups: groups
+        )
+        guard let vault = chat.vault else { return initialMatched }
+
+        let residentByMessage = collectResidentTranslations(chat: chat)
+        let history = chat.history
+        let groupStore = groups?.store
+        let unmatchedFriends = conversations.compactMap { conversation -> (HomeDestination, UUID)? in
+            guard case .friend(let thread) = conversation, !initialMatched.contains(conversation.id) else { return nil }
+            return (conversation.id, thread.peer)
+        }
+        let unmatchedGroups = conversations.compactMap { conversation -> (HomeDestination, UUID)? in
+            guard case .group(let group, _) = conversation, !initialMatched.contains(conversation.id) else {
+                return nil
+            }
+            return (conversation.id, group.id)
+        }
+        if unmatchedFriends.isEmpty && unmatchedGroups.isEmpty {
+            return initialMatched
+        }
+
+        return await Task.detached(priority: .userInitiated) {
+            var matched = initialMatched
+            if let history {
+                for (destination, peer) in unmatchedFriends {
+                    if Task.isCancelled { return matched }
+                    if matchesDirectHistory(
+                        query: query, peer: peer, history: history, vault: vault,
+                        residentByMessage: residentByMessage)
+                    {
+                        matched.insert(destination)
+                    }
+                }
+            }
+            if let groupStore {
+                for (destination, groupID) in unmatchedGroups {
+                    if Task.isCancelled { return matched }
+                    if matchesGroupHistory(
+                        query: query, groupID: groupID, store: groupStore, vault: vault,
+                        residentByMessage: residentByMessage)
+                    {
+                        matched.insert(destination)
+                    }
+                }
+            }
+            return matched
+        }.value
     }
 
     @MainActor
@@ -124,22 +186,7 @@ enum HomeInboxSearch {
         )
         guard let vault = chat.vault else { return matched }
 
-        // Gather memory-cached translations across all resident owners so recently viewed
-        // messages match without extra decoding when available.
-        var residentByMessage: [String: [String]] = [:]
-        for owner in chat.translationOwners.values {
-            for (identity, value) in owner.translations {
-                residentByMessage[identity.messageID.lowercased(), default: []] += [
-                    value.original, value.practiceText, value.meaningText, value.practiceReading ?? ""
-                ]
-            }
-            for (identity, value) in owner.linkTitles {
-                residentByMessage[identity.messageID.lowercased(), default: []] += [
-                    value.original, value.practiceText, value.meaningText, value.practiceReading ?? ""
-                ]
-            }
-        }
-
+        let residentByMessage = collectResidentTranslations(chat: chat)
         let history = chat.history
         let groupStore = groups?.store
         let unmatchedFriends = conversations.compactMap { conversation -> (HomeDestination, UUID)? in
@@ -176,6 +223,24 @@ enum HomeInboxSearch {
         return matched
     }
 
+    @MainActor
+    private static func collectResidentTranslations(chat: ChatSession) -> [String: [String]] {
+        var residentByMessage: [String: [String]] = [:]
+        for owner in chat.translationOwners.values {
+            for (identity, value) in owner.translations {
+                residentByMessage[identity.messageID.lowercased(), default: []] += [
+                    value.original, value.practiceText, value.meaningText, value.practiceReading ?? ""
+                ]
+            }
+            for (identity, value) in owner.linkTitles {
+                residentByMessage[identity.messageID.lowercased(), default: []] += [
+                    value.original, value.practiceText, value.meaningText, value.practiceReading ?? ""
+                ]
+            }
+        }
+        return residentByMessage
+    }
+
     private static func matchesDirectHistory(
         query: String,
         peer: UUID,
@@ -185,11 +250,12 @@ enum HomeInboxSearch {
     ) -> Bool {
         var before: String? = nil
         for _ in 0..<4 {
+            if Task.isCancelled { return false }
             guard let page = try? history.messages(peer: peer, before: before, limit: 50), !page.isEmpty else {
                 break
             }
             let hit: Bool =
-                (try? vault.transaction {
+                (try? vault.readTransaction {
                     for item in page {
                         let idKey = item.id.uuidString
                         let resident = residentByMessage[idKey.lowercased()] ?? []
@@ -221,10 +287,48 @@ enum HomeInboxSearch {
         vault: MessageVault,
         residentByMessage: [String: [String]]
     ) -> Bool {
+        let backfillDone =
+            (try? vault.readTransaction {
+                try GroupsStore.isHistoryBackfillDoneInTransaction(vault, group: groupID)
+            }) == true
+        if backfillDone {
+            var before: String? = nil
+            var scannedPages = 0
+            while scannedPages < 4 {
+                if Task.isCancelled { return false }
+                guard let page = try? store.historyPageWithCursor(group: groupID, before: before, limit: 50),
+                    !page.messages.isEmpty
+                else { break }
+                let hit: Bool =
+                    (try? vault.readTransaction {
+                        for message in page.messages where message.delivery != .withheld {
+                            let renderID = message.renderID
+                            let resident = residentByMessage[renderID.lowercased()] ?? []
+                            if ConversationSearch.matchMessageInTransaction(
+                                vault,
+                                query: query,
+                                messageID: renderID,
+                                text: message.text,
+                                attachments: [],
+                                linkPreview: message.features?.link_preview,
+                                residentTranslations: resident
+                            ) != nil {
+                                return true
+                            }
+                        }
+                        return false
+                    }) ?? false
+                if hit { return true }
+                scannedPages += 1
+                guard let next = page.nextCursor else { break }
+                before = next
+            }
+            return false
+        }
         guard let messages = try? store.messages(groupID), !messages.isEmpty else { return false }
         let recent = Array(messages.suffix(200))
         return
-            (try? vault.transaction {
+            (try? vault.readTransaction {
                 for message in recent where message.features?.reaction == nil && message.delivery != .withheld {
                     let renderID = message.renderID
                     let resident = residentByMessage[renderID.lowercased()] ?? []

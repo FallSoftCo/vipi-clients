@@ -20,7 +20,7 @@ enum PhotoVisionCache {
 
     static func load(attachmentID: String, vault: MessageVault) -> PhotoVisionMetadata? {
         guard !attachmentID.isEmpty else { return nil }
-        return try? vault.transaction {
+        return try? vault.readTransaction {
             loadInTransaction(attachmentID: attachmentID, vault: vault)
         }
     }

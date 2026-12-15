@@ -113,6 +113,7 @@ private struct ClipImmersionPreviewCard: View {
 
     @State private var mode: Mode = .shallow
     @State private var revealing = false
+    @State private var revealedDuringPress = false
     @State private var revealTask: Task<Void, Never>?
 
     private var displayedText: AttributedString {
@@ -164,6 +165,10 @@ private struct ClipImmersionPreviewCard: View {
             )
             .contentShape(RoundedRectangle(cornerRadius: 16))
             .onTapGesture {
+                if revealedDuringPress {
+                    revealedDuringPress = false
+                    return
+                }
                 guard !revealing else { return }
                 mode = mode == .shallow ? .deep : .shallow
             }
@@ -173,9 +178,11 @@ private struct ClipImmersionPreviewCard: View {
                     revealTask?.cancel()
                     revealTask = nil
                     if pressing {
+                        revealedDuringPress = false
                         revealTask = Task { @MainActor in
                             try? await Task.sleep(for: .milliseconds(180))
                             guard !Task.isCancelled else { return }
+                            revealedDuringPress = true
                             revealing = true
                         }
                     } else {

@@ -7,10 +7,11 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 import kotlin.coroutines.resume
 import kotlin.coroutines.resumeWithException
+import kotlin.random.Random
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.suspendCancellableCoroutine
 import okhttp3.Call
 import okhttp3.Callback
@@ -29,19 +30,11 @@ import org.json.JSONObject
  */
 internal class CiphertextTransport(
     endpoint: String,
+    private val http: OkHttpClient = VipiHttpClients.mediaClient,
+    private val retryPause: suspend (Long) -> Unit = { delay(it) },
     private val authorize: suspend (rejected: String?) -> String,
 ) {
     private val base = endpoint.toHttpUrl()
-    private val http =
-        OkHttpClient.Builder()
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .retryOnConnectionFailure(false)
-            .connectTimeout(10, TimeUnit.SECONDS)
-            .readTimeout(30, TimeUnit.SECONDS)
-            .writeTimeout(30, TimeUnit.SECONDS)
-            .callTimeout(120, TimeUnit.SECONDS)
-            .build()
 
     init {
         require(
@@ -132,9 +125,11 @@ internal class CiphertextTransport(
     private fun checked(response: Response) {
         if (!response.isSuccessful) {
             val body = runCatching { json(response) }.getOrNull()
+            val retryAfterMs = RetryAfterHeader.parseDelayMs(response.header("Retry-After"))
             throw ServiceFailure(
-                response.code,
-                body?.optString("error", "media_unavailable") ?: "media_unavailable",
+                status = response.code,
+                code = body?.optString("error", "media_unavailable") ?: "media_unavailable",
+                retryAfterMs = retryAfterMs,
             )
         }
     }
@@ -168,20 +163,31 @@ internal class CiphertextTransport(
 
     private suspend fun <T> authenticated(operation: suspend (String) -> T): T {
         var token = authorize(null)
-        for (attempt in 0..1) {
+        var refreshedAuth = false
+        var retriedRateLimit = false
+        while (true) {
             try {
                 return operation(token)
             } catch (error: ServiceFailure) {
                 if (
-                    attempt == 0 &&
+                    !refreshedAuth &&
                         error.status == 401 &&
                         error.code !in setOf("device_revoked", "recent_sign_in_required")
-                )
+                ) {
+                    refreshedAuth = true
                     token = authorize(token)
-                else throw error
+                } else if (!retriedRateLimit && (error.status == 429 || error.status == 503)) {
+                    retriedRateLimit = true
+                    val waitMs =
+                        error.retryAfterMs?.let {
+                            (it + Random.nextLong(0L, 500L)).coerceAtMost(30_000L)
+                        } ?: Random.nextLong(500L, 2_000L)
+                    if (waitMs > 0L) retryPause(waitMs)
+                } else {
+                    throw error
+                }
             }
         }
-        throw ServiceFailure(401, "sign_in_required")
     }
 
     suspend fun upload(part: MediaPart, source: File, device: DeviceCredential): JSONObject {
@@ -288,7 +294,17 @@ internal class CiphertextTransport(
             } catch (error: CancellationException) {
                 throw error
             } catch (error: ServiceFailure) {
-                if (attempt == 0 && (error.status == 403 || error.status >= 500)) continue
+                if (
+                    attempt == 0 &&
+                        (error.status == 403 || error.status == 429 || error.status >= 500)
+                ) {
+                    val waitMs =
+                        error.retryAfterMs?.let {
+                            (it + Random.nextLong(0L, 500L)).coerceAtMost(30_000L)
+                        }
+                    if (waitMs != null && waitMs > 0L) retryPause(waitMs)
+                    continue
+                }
                 throw error
             } catch (error: IOException) {
                 if (attempt == 0) continue

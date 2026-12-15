@@ -13,6 +13,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
@@ -376,7 +377,10 @@ internal fun FriendConversationScreen(
                 }
             var voiceActive by remember(chat, peer) { mutableStateOf(false) }
             val artifactsEnabled = drawerAllowed && !blocked
-            val imeVisible = keyboardInsets.getBottom(viewDensity) > 0
+            val imeVisible by
+                remember(keyboardInsets, viewDensity) {
+                    derivedStateOf { keyboardInsets.getBottom(viewDensity) > 0 }
+                }
             val artifactPager =
                 rememberChatArtifactPagerController(
                     chat.streakVault,

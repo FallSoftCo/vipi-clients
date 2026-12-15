@@ -125,14 +125,8 @@ internal fun ChatMediaDrawerBody(
     val openInImmersionBrowser = LocalImmersionBrowserOpener.current
     val scope = rememberCoroutineScope()
 
-    var counts by
-        remember(vault, ref) {
-            mutableStateOf(
-                runCatching { ChatMediaDrawerStore.readCounts(vault, ref) }
-                    .getOrDefault(DrawerCountsState.EMPTY)
-            )
-        }
-    var backfilling by remember(vault, ref) { mutableStateOf(!counts.backfillComplete) }
+    var counts by remember(vault, ref) { mutableStateOf(DrawerCountsState.EMPTY) }
+    var backfilling by remember(vault, ref) { mutableStateOf(false) }
     var backfillRevision by remember(vault, ref) { mutableIntStateOf(0) }
     var selectedBucket by remember(vault, ref) { mutableStateOf<DrawerBucket?>(null) }
     var showSavedOnly by remember(vault, ref) { mutableStateOf(false) }
@@ -175,14 +169,26 @@ internal fun ChatMediaDrawerBody(
     var activePhoto by remember(vault, ref) { mutableStateOf<ActiveDrawerPhoto?>(null) }
 
     LaunchedEffect(vault, ref) {
-        if (!counts.backfillComplete) {
+        val initialCounts =
+            withContext(Dispatchers.IO) {
+                runCatching { ChatMediaDrawerStore.readCounts(vault, ref) }
+                    .getOrDefault(DrawerCountsState.EMPTY)
+            }
+        counts = initialCounts
+        onTotalCountChanged(initialCounts.totalCount)
+        if (!initialCounts.backfillComplete) {
             backfilling = true
+            var lastUiBumpMs = 0L
             try {
                 counts =
                     ChatMediaDrawerStore.backfillAll(vault, ref) { chunkState ->
                         counts = chunkState
                         onTotalCountChanged(chunkState.totalCount)
-                        backfillRevision++
+                        val nowMs = System.currentTimeMillis()
+                        if (nowMs - lastUiBumpMs >= 350L) {
+                            lastUiBumpMs = nowMs
+                            backfillRevision++
+                        }
                     }
                 onTotalCountChanged(counts.totalCount)
                 backfillRevision++
@@ -239,7 +245,7 @@ internal fun ChatMediaDrawerBody(
             }
             manifests =
                 withContext(Dispatchers.IO) {
-                    ChatMediaDrawerStore.resolveAttachmentManifests(vault, entries)
+                    ChatMediaDrawerStore.resolveAttachmentManifests(vault, entries, ref)
                 }
             voiceTranscripts =
                 withContext(Dispatchers.IO) {
@@ -270,7 +276,7 @@ internal fun ChatMediaDrawerBody(
                     }
                 val moreManifests =
                     withContext(Dispatchers.IO) {
-                        ChatMediaDrawerStore.resolveAttachmentManifests(vault, page.entries)
+                        ChatMediaDrawerStore.resolveAttachmentManifests(vault, page.entries, ref)
                     }
                 val moreTranscripts =
                     withContext(Dispatchers.IO) {

@@ -13,6 +13,8 @@ import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /*
@@ -30,6 +32,8 @@ import org.json.JSONObject
  */
 internal object MessageRequests {
     const val RECORD_ACCEPTED = "accepted-peer"
+    const val RECORD_HAS_OUTGOING = "peer-has-outgoing"
+    private const val RECORD_NO_OUTGOING_CURSOR = "peer-no-outgoing"
 
     data class DeletedConversation(
         val attachments: List<AttachmentManifest>,
@@ -40,6 +44,16 @@ internal object MessageRequests {
     fun markAcceptedInTransaction(vault: VaultStore, peer: UUID) {
         if (peer == vault.account) return
         vault.put(RECORD_ACCEPTED, peer.toString(), byteArrayOf(1))
+        vault.remove(RECORD_NO_OUTGOING_CURSOR, peer.toString())
+    }
+
+    fun markHasOutgoingInTransaction(vault: VaultStore, peer: UUID) {
+        if (peer == vault.account) return
+        val key = peer.toString()
+        if (vault.get(RECORD_HAS_OUTGOING, key) == null) {
+            vault.put(RECORD_HAS_OUTGOING, key, byteArrayOf(1))
+        }
+        vault.remove(RECORD_NO_OUTGOING_CURSOR, key)
     }
 
     fun accept(vault: VaultStore, peer: UUID) {
@@ -49,20 +63,36 @@ internal object MessageRequests {
     fun isBlockedInTransaction(vault: VaultStore, peer: UUID): Boolean =
         vault.get("blocked", peer.toString()) != null
 
-    fun hasOutgoingHistoryInTransaction(vault: VaultStore, peer: UUID): Boolean {
+    fun hasOutgoingHistoryInTransaction(
+        vault: VaultStore,
+        peer: UUID,
+        memoize: Boolean = false,
+    ): Boolean {
         val key = peer.toString()
+        if (vault.get(RECORD_HAS_OUTGOING, key) != null) return true
+        val scannedUpTo = vault.get(RECORD_NO_OUTGOING_CURSOR, key)?.toString(Charsets.UTF_8)
         val prefix = "$key/"
         var before: String? = null
-        while (true) {
+        var newestCursor: String? = null
+        var reachedWatermark = false
+        while (!reachedWatermark) {
             val page = vault.pageIDs("history", prefix, before, 100)
             if (page.isEmpty()) break
+            if (newestCursor == null) newestCursor = page.first()
             for (cursor in page) {
+                if (scannedUpTo != null && cursor <= scannedUpTo) {
+                    reachedWatermark = true
+                    break
+                }
                 val bytes = vault.get("history", cursor) ?: continue
                 val ref =
                     runCatching { JSONObject(bytes.toString(Charsets.UTF_8)) }.getOrNull()
                         ?: continue
                 val kind = ref.optString("kind")
-                if (kind == "outgoing" || kind == "draft") return true
+                if (kind == "outgoing" || kind == "draft") {
+                    if (memoize) markHasOutgoingInTransaction(vault, peer)
+                    return true
+                }
                 if (kind == "imported") {
                     val id = ref.optString("id")
                     val imported =
@@ -72,19 +102,32 @@ internal object MessageRequests {
                     if (
                         imported?.optString("direction") == "outgoing" ||
                             imported?.optBoolean("outgoing") == true
-                    )
+                    ) {
+                        if (memoize) markHasOutgoingInTransaction(vault, peer)
                         return true
+                    }
                 }
             }
             if (page.size < 100) break
             before = page.last()
         }
         // Fallback for any queued outgoing draft not yet indexed into history.
-        for (id in vault.ids("draft")) {
+        val draftIds = vault.ids("draft")
+        for (id in draftIds) {
             val draft =
                 vault.get("draft", id)?.let { runCatching { DraftChat.parse(it) }.getOrNull() }
                     ?: continue
-            if (draft.recipient == peer && !draft.features.isNonTimelineEvent) return true
+            if (draft.recipient == peer && !draft.features.isNonTimelineEvent) {
+                if (memoize) markHasOutgoingInTransaction(vault, peer)
+                return true
+            }
+        }
+        if (memoize && newestCursor != null && newestCursor != scannedUpTo) {
+            vault.put(
+                RECORD_NO_OUTGOING_CURSOR,
+                key,
+                newestCursor.toByteArray(Charsets.UTF_8),
+            )
         }
         return false
     }
@@ -97,13 +140,17 @@ internal object MessageRequests {
         if (peer == vault.account) return true
         val key = peer.toString()
         if (vault.get(RECORD_ACCEPTED, key) != null) return true
+        if (vault.get(RECORD_HAS_OUTGOING, key) != null) {
+            if (memoize) markAcceptedInTransaction(vault, peer)
+            return true
+        }
         if (vault.get("invited-thread", key) != null) return true
         val thread =
             vault.get("thread", key)?.let {
                 runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
             }
         if (thread != null && thread.optString("latest").isEmpty()) return true
-        if (hasOutgoingHistoryInTransaction(vault, peer)) {
+        if (hasOutgoingHistoryInTransaction(vault, peer, memoize = memoize)) {
             if (memoize) markAcceptedInTransaction(vault, peer)
             return true
         }
@@ -130,7 +177,7 @@ internal object MessageRequests {
     }
 
     fun isMessageRequest(vault: VaultStore, peer: UUID): Boolean = vault.transaction {
-        isMessageRequestInTransaction(vault, peer)
+        isMessageRequestInTransaction(vault, peer, memoize = true)
     }
 
     fun classifyPeersInTransaction(
@@ -406,6 +453,8 @@ internal object MessageRequests {
         vault.remove("thread", key)
         vault.remove("invited-thread", key)
         vault.remove(RECORD_ACCEPTED, key)
+        vault.remove(RECORD_HAS_OUTGOING, key)
+        vault.remove(RECORD_NO_OUTGOING_CURSOR, key)
         vault.remove("compose", key)
         vault.remove("action-compose", directRef)
         vault.remove("posted-notification", key)
@@ -543,6 +592,37 @@ internal fun ChatSession.deleteConversation(peer: UUID) {
     for (manifest in deleted.attachments) {
         runCatching { repository.discardCached(manifest) }
     }
+    finishDeleteConversationOnMain(peer, keepContact, deleted)
+}
+
+internal suspend fun ChatSession.deleteConversationAsync(peer: UUID) {
+    val store = sessionVault ?: return
+    check(!historyBusy) { "Conversation backup in progress" }
+    val keepContact = isActiveGroupMember(peer)
+    val journal = sessionCore?.journal
+    val deleted =
+        withContext(Dispatchers.IO) {
+            val removed =
+                journal?.deleteConversation(peer, removeContact = !keepContact)
+                    ?: MessageRequests.deleteConversation(store, peer, removeContact = !keepContact)
+            val repository = AttachmentRepository(appContext, store.account)
+            for (manifest in removed.attachments) {
+                runCatching { repository.discardCached(manifest) }
+            }
+            removed
+        }
+    withContext(Dispatchers.Main.immediate) {
+        if (!isSessionClosed) {
+            finishDeleteConversationOnMain(peer, keepContact, deleted)
+        }
+    }
+}
+
+private fun ChatSession.finishDeleteConversationOnMain(
+    peer: UUID,
+    keepContact: Boolean,
+    deleted: MessageRequests.DeletedConversation,
+) {
     sessionTranslations.forgetConversation(ConversationRef.Direct(peer), deleted.removedTexts)
     MessageReminderWorker.cancelConversation(appContext, ConversationRef.Direct(peer))
     CallMeReminderWorker.cancelPeer(appContext, peer)
@@ -563,5 +643,5 @@ internal suspend fun ChatSession.blockAndDeleteMessageRequest(
         report(reportItem, reportReason)
     }
     setBlocked(true, peer)
-    deleteConversation(peer)
+    deleteConversationAsync(peer)
 }

@@ -71,6 +71,51 @@ struct GroupQoLHostModifier: ViewModifier {
 }
 
 extension GroupConversationView {
+    func refreshGroupMessages() {
+        let page = groups.historyPage(groupID, before: nil, limit: 50)
+        if loadedMessages.isEmpty {
+            loadedMessages = page.messages.reversed()
+            earlierCursor = page.nextCursor
+            earlierAvailable = page.hasMore
+        } else {
+            var byID: [UUID: GroupMessage] = [:]
+            byID.reserveCapacity(loadedMessages.count + page.messages.count)
+            for existing in loadedMessages { byID[existing.id] = existing }
+            for fresh in page.messages { byID[fresh.id] = fresh }
+            loadedMessages = byID.values.sorted {
+                ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString)
+            }
+            if earlierCursor == nil {
+                earlierCursor = page.nextCursor
+                earlierAvailable = page.hasMore
+            }
+        }
+        refreshGroupBodySnapshots()
+    }
+
+    func loadEarlierGroupMessages() {
+        guard earlierAvailable else { return }
+        let page = groups.historyPage(groupID, before: earlierCursor, limit: 50)
+        let existingIDs = Set(loadedMessages.map(\.id))
+        let older = page.messages.reversed().filter { !existingIDs.contains($0.id) }
+        if !older.isEmpty {
+            loadedMessages = older + loadedMessages
+        }
+        earlierCursor = page.nextCursor
+        earlierAvailable = page.hasMore
+        refreshGroupBodySnapshots()
+    }
+
+    func refreshGroupBodySnapshots() {
+        let targets: [(id: UUID, author: UUID)] = loadedMessages.map { ($0.id, $0.sender) }
+        groupReactionsSnapshot =
+            (try? MessageReactions.entriesBatch(
+                groups.store.vault, scope: .group, conversation: groupID, targets: targets)) ?? [:]
+        groupActiveDecisionsSnapshot = groupCollabContext?.activeDecisions() ?? []
+        groupActiveTripsSnapshot = groupCollabContext?.activeTrips() ?? []
+        heldMessagesSnapshot = groups.heldMessages(groupID)
+    }
+
     func currentGroupReadingAnchorID() -> UUID? {
         if followingLatest {
             return messages.last?.id
@@ -79,6 +124,13 @@ extension GroupConversationView {
     }
 
     func jumpToGroupMessage(_ targetID: UUID, source: JumpBackSource, recordAnchor: Bool = true) {
+        if !messages.contains(where: { $0.id == targetID }) {
+            for _ in 0..<40 {
+                guard earlierAvailable else { break }
+                loadEarlierGroupMessages()
+                if messages.contains(where: { $0.id == targetID }) { break }
+            }
+        }
         guard messages.contains(where: { $0.id == targetID }) else { return }
         if recordAnchor {
             jumpBack.recordJump(
@@ -107,9 +159,10 @@ extension GroupConversationView {
     func captureGroupUnreadDigestIfNeeded() {
         guard !didCaptureUnreadDigest else { return }
         didCaptureUnreadDigest = true
-        let readIDs = groups.preferences(groupID).readIDs
+        let prefs = groups.preferences(groupID)
         let unreadIncoming = messages.filter {
-            $0.sender != groups.account && $0.delivery == .received && !readIDs.contains($0.id)
+            $0.sender != groups.account && $0.delivery == .received
+                && !prefs.isRead(id: $0.id, createdAt: $0.createdAt)
         }
         let projections = unreadIncoming.map { msg in
             UnreadDigestMessage(

@@ -160,6 +160,9 @@ import WorkOS
         super.init()
         loadInitialSession()
     }
+    deinit {
+        identityHTTP.invalidateAndCancel()
+    }
     #if DEBUG
     init(
         qualificationKeychainRead: @escaping @Sendable (String) throws -> Data?,
@@ -545,20 +548,22 @@ import WorkOS
         request.setValue(intent.deviceID.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
         request.setValue(intent.deviceSecret, forHTTPHeaderField: "X-Vipi-Device-Secret")
         if body != nil { request.setValue("application/json", forHTTPHeaderField: "Content-Type") }
-        let (stream, response) = try await identityHTTP.bytes(for: request)
-        guard let response = response as? HTTPURLResponse, response.expectedContentLength <= 65_536 else {
-            throw URLError(.badServerResponse)
-        }
-        var result = Data()
-        for try await byte in stream {
-            guard result.count < 65_536 else { throw URLError(.dataLengthExceedsMaximum) }
-            result.append(byte)
-        }
+        let (result, response) = try await BoundedHTTPClient.data(
+            for: request,
+            using: identityHTTP,
+            maxBytes: 65_536,
+            overflowError: URLError(.dataLengthExceedsMaximum),
+            invalidResponseError: URLError(.badServerResponse)
+        )
         guard (200...299).contains(response.statusCode) else {
             let error =
                 (try? JSONSerialization.jsonObject(with: result) as? [String: Any])?["error"] as? String
                 ?? "service_unavailable"
-            throw ServiceFailure(status: response.statusCode, code: error)
+            throw ServiceFailure(
+                status: response.statusCode,
+                code: error,
+                retryAfterSeconds: ServiceFailure.parseRetryAfter(response)
+            )
         }
         return result
     }
@@ -580,9 +585,11 @@ import WorkOS
         KeychainStore.delete(account: "pending-identity-link")
     }
     func eraseLocalSession(for userID: String) throws {
-        guard session?.userID == userID else { return }
+        let saved = try storedSession()
+        guard session?.userID == userID || saved?.userID == userID else { return }
         try KeychainStore.deleteChecked(account: "session")
         try KeychainStore.deleteChecked(account: "pending-sign-in")
+        try KeychainStore.deleteChecked(account: "pending-identity-link")
         signOutLocally()
     }
 }

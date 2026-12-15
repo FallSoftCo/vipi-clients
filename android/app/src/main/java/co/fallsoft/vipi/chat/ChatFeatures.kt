@@ -61,10 +61,12 @@ internal data class ChatFeatures(
     val callMe: CallMePayload? = null,
     val paymentRequest: PaymentRequestPayload? = null,
     val callSignal: CallSignalPayload? = null,
+    val ignoredReactionEvent: Boolean = false,
 ) {
     val isNonTimelineEvent: Boolean
         get() =
             reaction != null ||
+                ignoredReactionEvent ||
                 callSignal != null ||
                 (collabObj != null && collabObj.op == CollabOp.PATCH && paymentRequest == null) ||
                 (callMe != null && callMe.action != CallMeAction.REQUEST)
@@ -87,6 +89,7 @@ internal data class ChatFeatures(
             )
         }
         callSignal?.let { o.put(CallSignalPayload.FIELD_NAME, JSONObject(it.encodeJson())) }
+        if (ignoredReactionEvent) o.put("ignored_reaction_event", true)
     }
 
     /**
@@ -171,11 +174,15 @@ internal data class ChatFeatures(
 
         fun validEmoji(s: String): Boolean {
             if (s.isBlank() || s.toByteArray().size > 64 || s.any(Char::isISOControl)) return false
-            val iter = BreakIterator.getCharacterInstance().apply { setText(s) }
-            if (iter.next() != s.length) return false
-            return s.codePoints().anyMatch { cp ->
-                cp == 0x20e3 || cp > 127 && UCharacter.hasBinaryProperty(cp, UProperty.EMOJI)
-            }
+            return runCatching {
+                    val iter = BreakIterator.getCharacterInstance().apply { setText(s) }
+                    if (iter.next() != s.length) return@runCatching false
+                    s.codePoints().anyMatch { cp ->
+                        cp == 0x20e3 ||
+                            cp > 127 && UCharacter.hasBinaryProperty(cp, UProperty.EMOJI)
+                    }
+                }
+                .getOrDefault(false)
         }
 
         fun thumbnail(value: String?): String? {
@@ -187,8 +194,8 @@ internal data class ChatFeatures(
                 BitmapFactory.decodeByteArray(bytes, 0, bytes.size, options)
                 require(
                     options.outMimeType == "image/jpeg" &&
-                        options.outWidth in 1..1024 &&
-                        options.outHeight in 1..1024
+                        options.outWidth in 1..512 &&
+                        options.outHeight in 1..512
                 )
                 value
             }
@@ -235,12 +242,14 @@ internal data class ChatFeatures(
             }
                 .getOrNull()
             val f = o.optJSONObject("chat_features")
+            val ignoredReaction = o.optBoolean("ignored_reaction_event", false)
             if (f == null || f.opt("version") != 1) {
                 return if (
                     collabObj == null &&
                         callMe == null &&
                         paymentRequest == null &&
-                        callSignal == null
+                        callSignal == null &&
+                        !ignoredReaction
                 )
                     EMPTY
                 else
@@ -249,33 +258,50 @@ internal data class ChatFeatures(
                         callMe = callMe,
                         paymentRequest = paymentRequest,
                         callSignal = callSignal,
+                        ignoredReactionEvent = ignoredReaction,
                     )
             }
             if (f.has("reaction")) {
-                val r = f.getJSONObject("reaction")
-                require(f.length() == 2 && text == EVENT_BODY && r.has("emoji"))
-                val seq =
-                    (r.get("sequence") as? Int)?.takeIf { it > 0 }
-                        ?: error("Invalid reaction sequence")
-                val emoji =
-                    if (r.isNull("emoji")) null
-                    else (r.get("emoji") as String).also { require(validEmoji(it)) }
-                return ChatFeatures(
-                    reaction =
-                        MessageReaction(
-                            r.uuid("message_id"),
-                            r.uuid("target_sender_id"),
-                            seq,
-                            emoji,
-                        )
-                )
+                val parsedReaction = runCatching {
+                    val r = f.getJSONObject("reaction")
+                    require(f.length() == 2 && text == EVENT_BODY && r.has("emoji"))
+                    val seq =
+                        (r.get("sequence") as? Int)?.takeIf { it > 0 }
+                            ?: error("Invalid reaction sequence")
+                    val emoji =
+                        if (r.isNull("emoji")) null
+                        else (r.get("emoji") as String).also { require(validEmoji(it)) }
+                    MessageReaction(
+                        r.uuid("message_id"),
+                        r.uuid("target_sender_id"),
+                        seq,
+                        emoji,
+                    )
+                }
+                    .getOrNull()
+                return if (parsedReaction != null) {
+                    ChatFeatures(reaction = parsedReaction)
+                } else if (text == EVENT_BODY) {
+                    ChatFeatures(ignoredReactionEvent = true)
+                } else {
+                    ChatFeatures(
+                        collabObj = collabObj,
+                        callMe = callMe,
+                        paymentRequest = paymentRequest,
+                        callSignal = callSignal,
+                    )
+                }
             }
             val quote =
                 f.optJSONObject("reply")?.let { q ->
                     runCatching {
                         val excerpt = q.get("excerpt") as String
                         val kind = q.getString("kind")
-                        require(kind in kinds && excerpt.toByteArray().size <= 512)
+                        require(
+                            kind in kinds &&
+                                excerpt.isNotBlank() &&
+                                excerpt.toByteArray().size <= 512
+                        )
                         MessageQuote(q.uuid("message_id"), q.uuid("sender_id"), kind, excerpt)
                     }
                         .getOrNull()

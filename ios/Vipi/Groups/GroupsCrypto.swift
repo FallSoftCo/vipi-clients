@@ -122,9 +122,7 @@ final class GroupsCrypto {
             if let saved = try vault.get("group-fanout", recordID) {
                 let fanout = try decoder.decode(GroupFanout.self, from: saved)
                 guard fanout.groupID == message.groupID, fanout.messageID == message.id, fanout.epoch == message.epoch,
-                    let saved = try localStore.messagesInTransaction(message.groupID).first(where: {
-                        $0.id == message.id
-                    }),
+                    let saved = try localStore.messageInTransaction(message.groupID, id: message.id),
                     saved.sender == message.sender, saved.membershipRevision == message.membershipRevision,
                     saved.text == message.text, saved.features == message.features,
                     saved.collabObj == message.collabObj, (saved.silent == true) == (message.silent == true),
@@ -245,7 +243,7 @@ final class GroupsCrypto {
         }
     }
     func pending(_ group: UUID, _ message: UUID) throws -> GroupFanout? {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.get("group-fanout", index(group, message)).map { try decoder.decode(GroupFanout.self, from: $0) }
         }
     }
@@ -260,10 +258,7 @@ final class GroupsCrypto {
             })
         else { throw GroupsFailure.invalidResponse }
         try vault.transaction {
-            guard
-                var message = try localStore.messagesInTransaction(fanout.groupID).first(where: {
-                    $0.id == fanout.messageID
-                })
+            guard var message = try localStore.messageInTransaction(fanout.groupID, id: fanout.messageID)
             else { throw GroupsFailure.invalidResponse }
             if response.deliveries.allSatisfy({ ["accepted", "delivered"].contains($0.state) }) {
                 if message.features?.reaction == nil, message.delivery != .accepted, message.sender == vault.account,
@@ -370,9 +365,8 @@ final class GroupsCrypto {
                         .utf8)
             if let saved = try vault.get("group-envelope", key(item.id)) {
                 guard saved == fingerprint,
-                    let message = try localStore.messagesInTransaction(item.group_id).first(where: {
-                        $0.id == item.group_message_id && $0.sender == item.sender_id
-                    })
+                    let message = try localStore.messageInTransaction(item.group_id, id: item.group_message_id),
+                    message.sender == item.sender_id
                 else { throw MessageJournal.Failure.conflict }
                 try vault.put("group-receipt", key(item.id), Data([1]))
                 return message
@@ -440,7 +434,7 @@ final class GroupsCrypto {
                 value.withheldReason =
                     approved == nil || payload.group_revision > (approved?.revision ?? 0) ? "approval" : "changed"
             }
-            if let prior = try localStore.messagesInTransaction(value.groupID).first(where: { $0.id == value.id }),
+            if let prior = try localStore.messageInTransaction(value.groupID, id: value.id),
                 prior.delivery == .received
             {
                 // saveMessage still rejects changed immutable context. A new
@@ -485,7 +479,7 @@ final class GroupsCrypto {
         }
     }
     func heldEnvelopes() throws -> [GroupIncoming] {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.ids("group-held-envelope").compactMap { id in
                 try vault.get("group-held-envelope", id).map {
                     try decoder.decode(GroupHeldCiphertext.self, from: $0).item
@@ -498,11 +492,25 @@ final class GroupsCrypto {
             guard try vault.get("group-membership-conflict", key(group)) == nil,
                 let approved = try membership.currentInTransaction(group)
             else { return [] }
+            let prefix = key(group) + "/"
             var released: [GroupMessage] = []
-            for var message in try localStore.messagesInTransaction(group) where message.delivery == .withheld {
-                guard message.membershipRevision == approved.revision, approved.contains(message.sender),
-                    approved.contains(vault.account),
-                    let proofBytes = try vault.get("group-quarantine-proof", index(message.groupID, message.id))
+            var cursor: String? = nil
+            var proofKeys: [String] = []
+            while true {
+                let page = try vault.pageIDs("group-quarantine-proof", prefix: prefix, before: cursor, limit: 100)
+                if page.isEmpty { break }
+                proofKeys.append(contentsOf: page)
+                if page.count < 100 { break }
+                cursor = page.last
+            }
+            for proofKey in proofKeys {
+                guard let proofBytes = try vault.get("group-quarantine-proof", proofKey),
+                    let messageBytes = try vault.get("group-message", proofKey)
+                else { continue }
+                var message = try decoder.decode(GroupMessage.self, from: messageBytes)
+                guard message.delivery == .withheld,
+                    message.membershipRevision == approved.revision, approved.contains(message.sender),
+                    approved.contains(vault.account)
                 else { continue }
                 let proof = try decoder.decode(GroupQuarantineProof.self, from: proofBytes)
                 guard try vault.get("identity", key(message.sender) + "/1") == proof.pinnedIdentity,
@@ -520,15 +528,15 @@ final class GroupsCrypto {
                         now: Int64(Date().timeIntervalSince1970 * 1000))
                 }
                 try localStore.saveMessageInTransaction(message)
-                try holdBudget.releaseInTransaction(kind: "quarantine", id: index(message.groupID, message.id))
-                try vault.remove("group-quarantine-proof", index(message.groupID, message.id))
+                try holdBudget.releaseInTransaction(kind: "quarantine", id: proofKey)
+                try vault.remove("group-quarantine-proof", proofKey)
                 released.append(message)
             }
-            return released
+            return released.sorted { ($0.createdAt, $0.id.uuidString) < ($1.createdAt, $1.id.uuidString) }
         }
     }
     func receipts() throws -> [UUID] {
-        try vault.transaction { try vault.ids("group-receipt").compactMap(UUID.init(uuidString:)) }
+        try vault.readTransaction { try vault.ids("group-receipt").compactMap(UUID.init(uuidString:)) }
     }
     func receiptAccepted(_ id: UUID) throws { try vault.transaction { try vault.remove("group-receipt", key(id)) } }
 }

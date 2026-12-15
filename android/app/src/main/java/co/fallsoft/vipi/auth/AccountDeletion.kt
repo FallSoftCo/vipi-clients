@@ -7,25 +7,28 @@ import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.backup.HistoryTransferFiles
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
+import co.fallsoft.vipi.chat.ContactAvatarCache
+import co.fallsoft.vipi.chat.DrawerThumbnailCache
+import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.immersion.PhotoVisionCache
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import co.fallsoft.vipi.notifications.PushDelivery
 import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
+import co.fallsoft.vipi.transport.VipiHttpClients
 import java.io.File
 import java.security.KeyStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import org.json.JSONObject
 
@@ -91,13 +94,7 @@ internal interface DeletionTransport {
 
 internal class AccountDeletionService(private val authentication: Authentication) :
     DeletionTransport {
-    private val http =
-        OkHttpClient.Builder()
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .retryOnConnectionFailure(false)
-            .callTimeout(25, TimeUnit.SECONDS)
-            .build()
+    private val http = VipiHttpClients.apiClient
 
     override suspend fun submit(record: DeletionRecord) =
         ServiceClient(authentication, record.userID)
@@ -283,7 +280,11 @@ internal class AccountDeletion(
         }
 
         fun eraseLocal(context: Context, record: DeletionRecord) {
+            VoiceCallController.onAccountSignedOutSynchronously()
             ChatMediaDrawerStore.bumpGlobalPurgeEpoch()
+            PhotoVisionCache.bumpGlobalPurgeEpoch()
+            DrawerThumbnailCache.clear()
+            ContactAvatarCache.clear()
             Wave6BChatHooks.onAccountEraseLocal(context)
             VoiceCaptionOptInPrefs.clearForAccountErase(context)
             context
@@ -293,6 +294,7 @@ internal class AccountDeletion(
                 .remove("pendingNotificationPreviews")
                 .remove("invitationUsername")
                 .apply()
+            SessionKeepAliveWorker.cancel(context)
             MessageReminderWorker.cancelAll(context)
             PushDelivery.clearPosted(context)
             PrivateSpeechCache.erase(context)
@@ -308,7 +310,17 @@ internal class AccountDeletion(
                 MessageDigest.getInstance("SHA-256")
                     .digest(record.userID.toByteArray(Charsets.UTF_8))
                     .joinToString("") { "%02x".format(it) }
-            PrivateRecords(context).remove("profile-$digest")
+            val records = PrivateRecords(context)
+            records.remove("profile-$digest")
+            records.remove("outgoing-invitations")
+            records.remove("pending-invitation")
+            runCatching {
+                android.webkit.CookieManager.getInstance().apply {
+                    removeAllCookies(null)
+                    flush()
+                }
+            }
+            runCatching { android.webkit.WebStorage.getInstance().deleteAllData() }
         }
     }
 }

@@ -50,6 +50,9 @@ final class ChatImmersionTests: XCTestCase {
     }
 
     @MainActor func testOldestAndNewestMetadataActuallyGrowAndRemainReadable() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Live on-device MLKit Swahili translation requires physical arm64 hardware.")
+        #endif
         continueAfterFailure = false
         let app = XCUIApplication()
         let base = [
@@ -111,6 +114,9 @@ final class ChatImmersionTests: XCTestCase {
     }
 
     @MainActor func testLongImmersedHistoryPreservesReadingAcrossAppendAndEarlierPage() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Live on-device MLKit Swahili translation requires physical arm64 hardware.")
+        #endif
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
@@ -173,6 +179,9 @@ final class ChatImmersionTests: XCTestCase {
     }
 
     @MainActor func testVisibleImmersedRowAndPreparationNoticeAccessibility() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Live on-device MLKit Swahili translation requires physical arm64 hardware.")
+        #endif
         continueAfterFailure = true
         let app = XCUIApplication()
         defer {
@@ -196,6 +205,9 @@ final class ChatImmersionTests: XCTestCase {
     }
 
     @MainActor func testLanguagePreparationReturnResumesImmersionWithoutLosingDraft() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Live on-device Apple/MLKit translation requires physical arm64 hardware.")
+        #endif
         continueAfterFailure = false
         let app = XCUIApplication()
         app.launchArguments = [
@@ -232,6 +244,9 @@ final class ChatImmersionTests: XCTestCase {
     }
 
     @MainActor func testImmersedConversationAccessibilityAndLargestType() throws {
+        #if targetEnvironment(simulator)
+        throw XCTSkip("Live on-device MLKit Swahili translation requires physical arm64 hardware.")
+        #endif
         continueAfterFailure = true
         let app = XCUIApplication()
         defer {

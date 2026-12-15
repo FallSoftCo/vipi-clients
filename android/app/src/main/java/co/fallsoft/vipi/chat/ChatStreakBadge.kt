@@ -28,7 +28,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.repeatOnLifecycle
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.ui.VipiMotion
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.text.NumberFormat
@@ -46,7 +46,7 @@ internal val LocalStreakClock = staticCompositionLocalOf<() -> Long> { System::c
  */
 @Composable
 internal fun streakCounts(
-    vault: MessageVault?,
+    vault: VaultStore?,
     group: Boolean,
     ids: List<UUID>,
     revision: Int,

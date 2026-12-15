@@ -21,10 +21,7 @@ extension GroupConversationView {
         let target = MessageActionTarget(
             id: message.id, sender: message.sender,
             quote: .quoting(id: message.id, sender: message.sender, text: message.text))
-        let entries =
-            (try? MessageReactions.entries(
-                groups.store.vault, scope: .group, conversation: groupID, target: message.id, author: message.sender))
-            ?? []
+        let entries = messageReactions(message)
         let canReport =
             message.sender != groups.account && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
@@ -115,7 +112,7 @@ extension GroupConversationView {
         let preview = message.features?.link_preview
         let activeTrip =
             (isActiveMember && message.delivery != .withheld && message.collabObj == nil)
-            ? groupCollabContext?.activeTrips().first : nil
+            ? groupActiveTripsSnapshot.first : nil
         let placeSuggestion: TripPlaceSuggestion? =
             activeTrip != nil
             ? TripPlaceSuggestion.detect(
@@ -143,8 +140,7 @@ extension GroupConversationView {
     }
 
     func messageReactions(_ message: GroupMessage) -> [MessageReactions.Entry] {
-        (try? MessageReactions.entries(
-            groups.store.vault, scope: .group, conversation: groupID, target: message.id, author: message.sender)) ?? []
+        groupReactionsSnapshot[message.id] ?? []
     }
 
     func messageRow(_ message: GroupMessage, proxy: ScrollViewProxy, showRestingCornerHint: Bool = false) -> some View {

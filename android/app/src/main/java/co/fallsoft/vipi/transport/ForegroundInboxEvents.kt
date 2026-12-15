@@ -2,7 +2,6 @@ package co.fallsoft.vipi.transport
 
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.auth.Authentication
-import java.util.concurrent.TimeUnit
 import kotlin.random.Random
 import kotlinx.coroutines.*
 import kotlinx.coroutines.channels.Channel
@@ -18,12 +17,18 @@ internal class ForegroundInboxEvents(
     private val device: () -> DeviceCredential?,
     private val synchronize: suspend () -> Unit,
     endpoint: String = "https://api.mambovipi.app",
-    private val sockets: WebSocket.Factory = http,
+    private val sockets: WebSocket.Factory = VipiHttpClients.eventsClient,
     private val retryPause: suspend (Long) -> Unit = { delay(it) },
     private val onDeviceRevoked: () -> Unit = {},
+    private val verifyDeviceRevoked: (suspend () -> Boolean)? = null,
     private val onTyping: (java.util.UUID, Boolean) -> Unit = { _, _ -> },
     private val onReceipts: (java.util.UUID) -> Unit = {},
     private val onConnected: () -> Unit = {},
+    private val assertMainThread: () -> Unit = {
+        check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper())
+    },
+    private val randomLong: (Long, Long) -> Long = { from, until -> Random.nextLong(from, until) },
+    private val clockMs: () -> Long = System::currentTimeMillis,
 ) : AutoCloseable {
     private val base =
         endpoint.toHttpUrl().also {
@@ -40,10 +45,10 @@ internal class ForegroundInboxEvents(
         }
     private var job: Job? = null
 
-    private data class End(val code: Int, val openedForMs: Long)
+    private data class End(val code: Int, val openedForMs: Long, val retryAfterMs: Long? = null)
 
     fun start() {
-        check(android.os.Looper.myLooper() == android.os.Looper.getMainLooper())
+        assertMainThread()
         if (job?.isActive == true) return
         job = scope.launch {
             coroutineScope {
@@ -78,7 +83,7 @@ internal class ForegroundInboxEvents(
                                 throw error
                             } catch (_: Exception) {
                                 failures = (failures + 1).coerceAtMost(6)
-                                retryPause(backoff(failures))
+                                retryPause(backoff(failures, randomLong))
                                 continue
                             }
                         rejected = null
@@ -92,14 +97,39 @@ internal class ForegroundInboxEvents(
                                 .build()
                         val ended = connection(request, signals)
                         if (ended.code in setOf(403, 4403)) {
-                            onDeviceRevoked()
-                            break
+                            val confirmedRevoked =
+                                try {
+                                    if (verifyDeviceRevoked != null) {
+                                        verifyDeviceRevoked()
+                                    } else {
+                                        synchronize()
+                                        false
+                                    }
+                                } catch (error: CancellationException) {
+                                    throw error
+                                } catch (failure: ServiceFailure) {
+                                    failure.code == "device_revoked"
+                                } catch (_: Exception) {
+                                    false
+                                }
+                            if (confirmedRevoked) {
+                                onDeviceRevoked()
+                                break
+                            }
+                            if (device() == null) break
                         }
                         if (ended.code in setOf(1003, 1008)) break
                         if (ended.code in setOf(401, 4401)) rejected = token
-                        failures =
-                            if (ended.openedForMs >= 30_000) 0 else (failures + 1).coerceAtMost(6)
-                        retryPause(backoff(failures))
+                        val healthyDisconnect = ended.openedForMs >= HEALTHY_SESSION_MS
+                        failures = if (healthyDisconnect) 0 else (failures + 1).coerceAtMost(6)
+                        val delayMs =
+                            reconnectDelayMs(
+                                failures = failures,
+                                healthyDisconnect = healthyDisconnect,
+                                retryAfterMs = ended.retryAfterMs,
+                                randomLong = randomLong,
+                            )
+                        retryPause(delayMs)
                     }
                 } finally {
                     signals.close()
@@ -112,9 +142,14 @@ internal class ForegroundInboxEvents(
     private suspend fun connection(request: Request, signals: Channel<Unit>): End {
         val done = CompletableDeferred<End>()
         var openedAt = 0L
-        fun finish(code: Int) {
+        fun finish(code: Int, retryAfterMs: Long? = null) {
             done.complete(
-                End(code, if (openedAt == 0L) 0 else (System.nanoTime() - openedAt) / 1_000_000)
+                End(
+                    code = code,
+                    openedForMs =
+                        if (openedAt == 0L) 0 else (clockMs() - openedAt).coerceAtLeast(0L),
+                    retryAfterMs = retryAfterMs,
+                )
             )
         }
         val socket =
@@ -122,7 +157,7 @@ internal class ForegroundInboxEvents(
                 request,
                 object : WebSocketListener() {
                     override fun onOpen(webSocket: WebSocket, response: Response) {
-                        openedAt = System.nanoTime()
+                        openedAt = clockMs()
                         if (done.isActive) {
                             signals.trySend(Unit)
                             scope.launch {
@@ -190,7 +225,12 @@ internal class ForegroundInboxEvents(
                         t: Throwable,
                         response: Response?,
                     ) {
-                        finish(response?.code ?: 0)
+                        val retryAfter =
+                            RetryAfterHeader.parseDelayMs(
+                                response?.header("Retry-After"),
+                                nowMs = clockMs(),
+                            )
+                        finish(response?.code ?: 0, retryAfter)
                     }
                 },
             )
@@ -210,19 +250,36 @@ internal class ForegroundInboxEvents(
     override fun close() = stop()
 
     companion object {
-        private val http =
-            OkHttpClient.Builder()
-                .followRedirects(false)
-                .followSslRedirects(false)
-                .retryOnConnectionFailure(false)
-                .connectTimeout(15, TimeUnit.SECONDS)
-                .callTimeout(20, TimeUnit.SECONDS)
-                .readTimeout(0, TimeUnit.SECONDS)
-                .writeTimeout(10, TimeUnit.SECONDS)
-                .pingInterval(25, TimeUnit.SECONDS)
-                .build()
+        internal const val HEALTHY_SESSION_MS = 30_000L
+        internal const val HEALTHY_SPREAD_MIN_MS = 2_000L
+        internal const val HEALTHY_SPREAD_MAX_MS = 15_000L
+        internal const val MAX_BACKOFF_MS = 60_000L
 
-        private fun backoff(failures: Int) =
-            (1000L shl failures.coerceIn(0, 6)).coerceAtMost(60_000L) + Random.nextLong(0, 1000)
+        /** Full exponential jitter over `[0, min(60s, base * 2^failures)]`. */
+        internal fun backoff(
+            failures: Int,
+            randomLong: (Long, Long) -> Long = { from, until -> Random.nextLong(from, until) },
+        ): Long {
+            val ceiling = (1000L shl failures.coerceIn(0, 6)).coerceAtMost(MAX_BACKOFF_MS)
+            return randomLong(0L, ceiling + 1L).coerceIn(0L, ceiling)
+        }
+
+        internal fun reconnectDelayMs(
+            failures: Int,
+            healthyDisconnect: Boolean,
+            retryAfterMs: Long?,
+            randomLong: (Long, Long) -> Long = { from, until -> Random.nextLong(from, until) },
+        ): Long {
+            val baseDelay =
+                if (healthyDisconnect) {
+                    randomLong(HEALTHY_SPREAD_MIN_MS, HEALTHY_SPREAD_MAX_MS + 1L)
+                        .coerceIn(HEALTHY_SPREAD_MIN_MS, HEALTHY_SPREAD_MAX_MS)
+                } else {
+                    backoff(failures, randomLong)
+                }
+            if (retryAfterMs == null) return baseDelay
+            val spread = randomLong(0L, 2_001L).coerceIn(0L, 2_000L)
+            return maxOf(baseDelay, retryAfterMs + spread)
+        }
     }
 }

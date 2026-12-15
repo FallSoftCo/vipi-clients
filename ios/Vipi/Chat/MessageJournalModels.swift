@@ -58,41 +58,90 @@ struct DraftChat: Codable, Equatable {
 }
 
 extension MessageJournal {
-    /// Prunes completed ephemeral `call_signal` rows for a finished call once no pending send
-    /// or server receipt acknowledgement depends on them.
+    static let callSignalIndexKind = "call-signal-index"
+
+    static func callSignalIndexKey(callID: String, bucket: String, recordKey: String) -> String {
+        "\(callID.lowercased())/\(bucket)/\(recordKey.lowercased())"
+    }
+
+    /// Prunes completed ephemeral `call_signal` rows for a finished call in O(k) via
+    /// `call-signal-index` once no pending send or server receipt acknowledgement depends on them.
     @discardableResult
     func pruneCallSignals(forCallID callID: UUID) throws -> Int {
         let targetID = callID.uuidString.lowercased()
+        let prefix = targetID + "/"
         let decoder = JSONDecoder()
         return try vault.transaction {
             let pendingIDs = Set(try vault.ids("pending"))
             let receiptIDs = Set(try vault.ids("receipt"))
+            var indexKeys: [String] = []
+            var cursor: String? = nil
+            while true {
+                let page = try vault.pageIDs(Self.callSignalIndexKind, prefix: prefix, before: cursor, limit: 100)
+                if page.isEmpty { break }
+                indexKeys.append(contentsOf: page)
+                if page.count < 100 { break }
+                cursor = page.last
+            }
             var pruned = 0
-            for recordKey in try vault.ids("incoming") where !receiptIDs.contains(recordKey) {
-                guard let bytes = try vault.get("incoming", recordKey),
-                    let saved = try? decoder.decode(StoredChat.self, from: bytes),
-                    saved.callSignal?.callID.lowercased() == targetID
-                else { continue }
-                try vault.remove("incoming", recordKey)
-                pruned += 1
-            }
-            for recordKey in try vault.ids("outgoing") where !pendingIDs.contains(recordKey) {
-                guard let bytes = try vault.get("outgoing", recordKey),
-                    let saved = try? decoder.decode(StoredChat.self, from: bytes),
-                    saved.callSignal?.callID.lowercased() == targetID
-                else { continue }
-                try vault.remove("outgoing", recordKey)
-                try vault.remove("outgoing-route", recordKey)
-                pruned += 1
-            }
-            for recordKey in try vault.ids("draft") {
-                guard let bytes = try vault.get("draft", recordKey),
-                    let draft = try? decoder.decode(DraftChat.self, from: bytes),
-                    draft.callSignal?.callID.lowercased() == targetID,
-                    draft.callSignal?.type != .hangup
-                else { continue }
-                try vault.remove("draft", recordKey)
-                pruned += 1
+            for idxKey in indexKeys {
+                let parts = idxKey.split(separator: "/", maxSplits: 2).map(String.init)
+                guard parts.count == 3 else {
+                    try vault.remove(Self.callSignalIndexKind, idxKey)
+                    continue
+                }
+                let bucket = parts[1]
+                let recordKey = parts[2]
+                switch bucket {
+                case "incoming":
+                    guard !receiptIDs.contains(recordKey) else { continue }
+                    guard let bytes = try vault.get("incoming", recordKey) else {
+                        try vault.remove(Self.callSignalIndexKind, idxKey)
+                        continue
+                    }
+                    if let saved = try? decoder.decode(StoredChat.self, from: bytes),
+                        saved.callSignal?.callID.lowercased() == targetID
+                    {
+                        try vault.remove("incoming", recordKey)
+                        try vault.remove(Self.callSignalIndexKind, idxKey)
+                        pruned += 1
+                    } else {
+                        try vault.remove(Self.callSignalIndexKind, idxKey)
+                    }
+                case "outgoing":
+                    guard !pendingIDs.contains(recordKey) else { continue }
+                    guard let bytes = try vault.get("outgoing", recordKey) else {
+                        try vault.remove(Self.callSignalIndexKind, idxKey)
+                        continue
+                    }
+                    if let saved = try? decoder.decode(StoredChat.self, from: bytes),
+                        saved.callSignal?.callID.lowercased() == targetID
+                    {
+                        try vault.remove("outgoing", recordKey)
+                        try vault.remove("outgoing-route", recordKey)
+                        try vault.remove(Self.callSignalIndexKind, idxKey)
+                        pruned += 1
+                    } else {
+                        try vault.remove(Self.callSignalIndexKind, idxKey)
+                    }
+                case "draft":
+                    guard let bytes = try vault.get("draft", recordKey) else {
+                        try vault.remove(Self.callSignalIndexKind, idxKey)
+                        continue
+                    }
+                    if let draft = try? decoder.decode(DraftChat.self, from: bytes),
+                        draft.callSignal?.callID.lowercased() == targetID
+                    {
+                        guard draft.callSignal?.type != .hangup else { continue }
+                        try vault.remove("draft", recordKey)
+                        try vault.remove(Self.callSignalIndexKind, idxKey)
+                        pruned += 1
+                    } else {
+                        try vault.remove(Self.callSignalIndexKind, idxKey)
+                    }
+                default:
+                    try vault.remove(Self.callSignalIndexKind, idxKey)
+                }
             }
             return pruned
         }

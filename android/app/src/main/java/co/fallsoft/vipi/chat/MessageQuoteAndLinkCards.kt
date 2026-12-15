@@ -1,6 +1,8 @@
 package co.fallsoft.vipi.chat
 
+import android.graphics.Bitmap
 import android.graphics.BitmapFactory
+import android.util.LruCache
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.expandVertically
@@ -59,6 +61,19 @@ import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.Base64
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+
+private object LinkThumbnailCache {
+    private val cache =
+        object : LruCache<String, Bitmap>(4 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+        }
+
+    fun get(encoded: String): Bitmap? = cache.get(encoded)?.takeIf { !it.isRecycled }
+
+    fun put(encoded: String, bitmap: Bitmap) {
+        if (!bitmap.isRecycled) cache.put(encoded, bitmap)
+    }
+}
 
 @Composable
 internal fun QuoteStrip(
@@ -158,15 +173,26 @@ internal fun SnapshotCard(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        val image =
-            remember(value.thumbnail, showThumbnail) {
-                if (!showThumbnail) null
-                else
-                    value.thumbnail
-                        ?.let { Base64.getDecoder().decode(it) }
-                        ?.let { BitmapFactory.decodeByteArray(it, 0, it.size) }
+        val thumbnailRaw = if (showThumbnail) value.thumbnail else null
+        val cachedImage = remember(thumbnailRaw) { thumbnailRaw?.let(LinkThumbnailCache::get) }
+        var image by remember(thumbnailRaw) { mutableStateOf(cachedImage) }
+        LaunchedEffect(thumbnailRaw) {
+            if (thumbnailRaw == null) {
+                image = null
+            } else if (image == null) {
+                val decoded =
+                    kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+                        runCatching {
+                            val bytes = Base64.getDecoder().decode(thumbnailRaw)
+                            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+                        }
+                            .getOrNull()
+                    }
+                if (decoded != null) LinkThumbnailCache.put(thumbnailRaw, decoded)
+                image = decoded
             }
-        if (image != null) Image(image.asImageBitmap(), null, Modifier.size(42.dp))
+        }
+        image?.let { bmp -> Image(bmp.asImageBitmap(), null, Modifier.size(42.dp)) }
         Column(Modifier.weight(1f, fill = false)) {
             AnimatedContent(
                 targetState = displayTitle,

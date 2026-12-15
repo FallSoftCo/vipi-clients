@@ -188,7 +188,7 @@ struct SentenceSpan {
         {
             return true
         }
-        if let sourceCode, sourceScore >= 0.20, !distinctScript {
+        if sourceCode != nil, sourceScore >= 0.20, !distinctScript {
             return false
         }
         let hasDiacritic = trimmed.unicodeScalars.contains { !$0.isASCII && CharacterSet.letters.contains($0) }

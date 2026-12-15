@@ -187,7 +187,7 @@ class Wave6C1AppTest {
 
         override fun applyRemoteAnswer(remoteAnswerSdp: String) = Unit
 
-        override fun applyRemoteIceRestartOffer(remoteOfferSdp: String) = Unit
+        override fun applyRemoteIceRestartOffer(remoteOfferSdp: String, polite: Boolean) = Unit
 
         override fun addRemoteIceCandidate(candidate: IceCandidatePayload) {
             addedRemoteIce += candidate
@@ -243,7 +243,11 @@ class Wave6C1AppTest {
         var switchedToPhoneMicCount = 0
         var released = false
 
-        override fun activateForCall(onRouteChanged: (CallAudioRouteState) -> Unit) = Unit
+        override fun activateForCall(
+            onRouteChanged: (CallAudioRouteState) -> Unit,
+            onAudioFocusLost: (transient: Boolean) -> Unit,
+            onAudioFocusGained: () -> Unit,
+        ) = Unit
 
         override fun startNetworkMonitor(onNetworkTransition: () -> Unit) = Unit
 

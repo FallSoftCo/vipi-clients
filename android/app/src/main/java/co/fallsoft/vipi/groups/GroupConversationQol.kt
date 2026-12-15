@@ -78,12 +78,19 @@ internal class GroupConversationQolState {
 
     fun captureUnreadIfNeeded(
         messages: List<GroupMessage>,
-        readIds: Set<UUID>,
+        prefs: GroupPreferences,
         selfAccountId: UUID,
     ) {
         if (initialCaptured) return
         initialCaptured = true
-        unreadDigest = buildGroupUnreadDigest(messages, readIds, selfAccountId)
+        unreadDigest =
+            buildGroupUnreadDigest(
+                messages,
+                prefs.read,
+                selfAccountId,
+                prefs.readWatermarkMs,
+                prefs.explicitUnread,
+            )
     }
 
     val activeDigest: UnreadDigest?

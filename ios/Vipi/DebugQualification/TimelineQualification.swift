@@ -234,7 +234,10 @@ struct TimelineQualificationView: View {
                                         "Where is the phone charger?", "I like music."
                                     ]
             let immersionHistory = ProcessInfo.processInfo.arguments.contains("-vipi-immersion-history-qa")
-            for index in 1...(immersionQA && !immersionHistory ? immersionMessages.count : 70) {
+            let auditOnly = ProcessInfo.processInfo.arguments.contains("-vipi-timeline-audit")
+            let endIndex = immersionQA && !immersionHistory ? immersionMessages.count : 70
+            let startIndex = auditOnly && endIndex >= 53 ? 53 : 1
+            for index in startIndex...endIndex {
                 let extra =
                     index <= 20
                     ? String(repeating: " We can meet by the station and decide where to walk.", count: index % 5)

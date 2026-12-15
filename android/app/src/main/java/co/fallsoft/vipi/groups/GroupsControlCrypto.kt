@@ -1,9 +1,9 @@
 package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.chat.MessageJournal
-import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
+import co.fallsoft.vipi.crypto.VaultStore
 import java.util.UUID
 import org.json.JSONObject
 import org.signal.libsignal.protocol.SessionCipher
@@ -59,7 +59,7 @@ internal data class GroupPendingControl(
  * before decryption, then bound to bootstrap consent.
  */
 internal class GroupsControlCrypto(
-    private val vault: MessageVault,
+    private val vault: VaultStore,
     private val core: MessagingCore,
 ) {
     private val holdBudget = GroupsHoldBudget(vault)
@@ -98,7 +98,7 @@ internal class GroupsControlCrypto(
                             .containsAll(change.members)))
         )
         change.validated(roster.id, previous, vault.account)
-        if (change.action == GroupControlAction.ADD)
+        if (change.action == GroupControlAction.ADD || change.action == GroupControlAction.RESYNC)
             require(roster.members.singleOrNull { it.id == change.target }?.device != null) {
                 "The joining person needs to reconnect their device before approval."
             }

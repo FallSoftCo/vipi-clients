@@ -51,7 +51,7 @@ internal interface VoiceCallMediaEngine {
 
     fun applyRemoteAnswer(remoteAnswerSdp: String)
 
-    fun applyRemoteIceRestartOffer(remoteOfferSdp: String)
+    fun applyRemoteIceRestartOffer(remoteOfferSdp: String, polite: Boolean = true)
 
     fun addRemoteIceCandidate(candidate: IceCandidatePayload)
 

@@ -48,6 +48,7 @@ internal data class GroupInvitation(
     val epoch: Int,
     val encryptedTitle: ByteArray? = null,
     val groupEncryptedTitle: ByteArray? = null,
+    val createdAtMs: Long? = null,
 ) {
     companion object {
         fun parse(o: JSONObject): GroupInvitation {
@@ -58,6 +59,10 @@ internal data class GroupInvitation(
                 o.optString("group_encrypted_title", "")
                     .takeIf { it.isNotEmpty() }
                     ?.let(dec::decode)
+            val createdAtMs =
+                if (o.has("created_at_ms") && !o.isNull("created_at_ms")) {
+                    runCatching { o.getLong("created_at_ms") }.getOrNull()
+                } else null
             return GroupInvitation(
                 o.uuid("id"),
                 o.uuid("group_id"),
@@ -67,6 +72,7 @@ internal data class GroupInvitation(
                 o.getInt("epoch"),
                 enc,
                 grpEnc,
+                createdAtMs,
             )
         }
     }
@@ -149,6 +155,29 @@ internal data class GroupSnapshot(
     val encryptedTitle: ByteArray? = null,
     val inviteLink: GroupInviteLinkSummary? = null,
 ) {
+    override fun equals(other: Any?): Boolean =
+        other is GroupSnapshot &&
+            id == other.id &&
+            title == other.title &&
+            epoch == other.epoch &&
+            state == other.state &&
+            members == other.members &&
+            invitations == other.invitations &&
+            encryptedTitle.contentEquals(other.encryptedTitle) &&
+            inviteLink == other.inviteLink
+
+    override fun hashCode(): Int {
+        var result = id.hashCode()
+        result = 31 * result + title.hashCode()
+        result = 31 * result + epoch
+        result = 31 * result + state.hashCode()
+        result = 31 * result + members.hashCode()
+        result = 31 * result + invitations.hashCode()
+        result = 31 * result + (encryptedTitle?.contentHashCode() ?: 0)
+        result = 31 * result + (inviteLink?.hashCode() ?: 0)
+        return result
+    }
+
     fun role(user: UUID) = members.firstOrNull { it.id == user }?.role
 
     fun manages(user: UUID) = role(user) in setOf(GroupRole.OWNER, GroupRole.ADMIN)
@@ -320,7 +349,21 @@ internal data class GroupPreferences(
     val muted: Boolean = false,
     val read: Set<UUID> = emptySet(),
     val draft: String = "",
-)
+    val readWatermarkMs: Long = Long.MIN_VALUE,
+    val explicitUnread: Set<UUID> = emptySet(),
+) {
+    fun isRead(message: GroupMessage): Boolean = isRead(message.id, message.createdAt)
+
+    fun isRead(id: UUID, createdAt: Long): Boolean {
+        if (id in explicitUnread) return false
+        return id in read || (readWatermarkMs != Long.MIN_VALUE && createdAt <= readWatermarkMs)
+    }
+
+    companion object {
+        const val MAX_OUT_OF_ORDER_READ_IDS = 128
+        const val MAX_EXPLICIT_UNREAD_IDS = 256
+    }
+}
 
 internal object GroupSelection {
     fun name(text: String): String =

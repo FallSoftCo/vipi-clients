@@ -3,7 +3,7 @@ package co.fallsoft.vipi.media
 import android.net.Uri
 import android.os.Looper
 import android.os.ParcelFileDescriptor
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.io.Closeable
 import java.io.File
 import java.util.UUID
@@ -24,7 +24,7 @@ import org.json.JSONObject
  * An unsent review belongs to exactly one account and conversation. Only a stopped recording enters
  * this store. The encrypted original transfers to the outbox on Send.
  */
-internal class VoiceDrafts(private val vault: MessageVault, val repository: AttachmentRepository) :
+internal class VoiceDrafts(private val vault: VaultStore, val repository: AttachmentRepository) :
     Closeable {
     init {
         require(vault.account == repository.account)

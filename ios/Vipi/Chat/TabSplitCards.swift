@@ -142,6 +142,7 @@ struct TabSplitSummaryCard: View {
                 RoundedRectangle(cornerRadius: 14, style: .continuous)
                     .strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75)
             )
+            .accessibilityElement(children: .contain)
             .accessibilityIdentifier("tabsplit-summary-card-" + vm.splitID)
         }
     }
@@ -268,6 +269,7 @@ struct PaymentRequestDMCard: View {
                     lineWidth: identityChangeLocked && !outgoing ? 1.25 : 0.75
                 )
         )
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("payment-request-card-" + request.splitID)
     }
 

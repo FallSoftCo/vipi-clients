@@ -1,12 +1,12 @@
 package co.fallsoft.vipi.immersion
 
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.time.LocalDate
 import org.json.JSONArray
 import org.json.JSONObject
 
 /** Only local calendar dates are retained in the account's encrypted vault. */
-internal class HoldEducation(private val vault: MessageVault) {
+internal class HoldEducation(private val vault: VaultStore) {
     private val key = "hold-original-days-v1"
 
     private fun state() =

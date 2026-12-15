@@ -2,17 +2,18 @@ package co.fallsoft.vipi.transport
 
 import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.auth.Authentication
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.io.IOException
 import java.security.SecureRandom
 import java.util.Base64
 import java.util.UUID
-import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicLong
+import kotlin.random.Random
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
-import okhttp3.ConnectionPool
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -22,7 +23,7 @@ import org.json.JSONObject
 
 internal data class DeviceCredential(val id: UUID, val secret: String) {
     companion object {
-        fun load(vault: MessageVault): DeviceCredential = vault.transaction {
+        fun load(vault: VaultStore): DeviceCredential = vault.transaction {
             vault.get("local", "service-device")?.let {
                 val item = JSONObject(it.toString(Charsets.UTF_8))
                 return@transaction DeviceCredential(
@@ -54,6 +55,7 @@ internal class ServiceFailure(
     val status: Int,
     val code: String,
     val nextChangeAt: String? = null,
+    val retryAfterMs: Long? = null,
 ) : IOException(code)
 
 /**
@@ -91,17 +93,14 @@ internal class ServiceClient(
     internal val authentication: Authentication,
     val userID: String,
     endpoint: String = "https://api.mambovipi.app",
+    private val http: OkHttpClient = VipiHttpClients.apiClient,
+    private val clockMs: () -> Long = System::currentTimeMillis,
+    private val retryPause: suspend (Long) -> Unit = { delay(it) },
 ) : ChatTransport {
     val media =
         CiphertextTransport(endpoint) { rejected -> authentication.accessToken(userID, rejected) }
     private val base = endpoint.toHttpUrl()
-    private val http =
-        OkHttpClient.Builder()
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .retryOnConnectionFailure(false)
-            .callTimeout(25, TimeUnit.SECONDS)
-            .build()
+    private val retryNotBeforeMs = AtomicLong(0L)
     // A peer capability lookup is read-only. Reconnect once on a fresh socket if its transport
     // breaks.
     private val capabilityPath =
@@ -197,6 +196,11 @@ internal class ServiceClient(
                 device != null &&
                 capabilityPath.matches(path)
         var token = if (authenticated) authentication.accessToken(userID) else null
+        val waitMs = (retryNotBeforeMs.get() - clockMs()).coerceIn(0L, MAX_COOLDOWN_WAIT_MS)
+        if (waitMs > 0L) {
+            currentCoroutineContext().ensureActive()
+            retryPause(waitMs)
+        }
         for (attempt in 0..1) {
             val result =
                 withContext(Dispatchers.IO) {
@@ -227,7 +231,7 @@ internal class ServiceClient(
                             .header("X-Vipi-Device-Secret", it.secret)
                     }
                     val request = builder.build()
-                    fun read(client: OkHttpClient) =
+                    fun read(client: OkHttpClient): Triple<Int, JSONObject, Long?> =
                         client.newCall(request).execute().use { response ->
                             val source = requireNotNull(response.body).source()
                             source.request(12_000_001)
@@ -243,7 +247,12 @@ internal class ServiceClient(
                                         }
                                             .getOrElse { JSONObject() }
                                 }
-                            response.code to json
+                            val retryAfter =
+                                RetryAfterHeader.parseDelayMs(
+                                    response.header("Retry-After"),
+                                    nowMs = clockMs(),
+                                )
+                            Triple(response.code, json, retryAfter)
                         }
                     try {
                         read(http)
@@ -260,15 +269,16 @@ internal class ServiceClient(
                             throw failure
                         currentCoroutineContext().ensureActive()
                         canReconnect = false
-                        val fresh =
-                            http
-                                .newBuilder()
-                                .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
-                                .build()
-                        read(fresh)
+                        read(VipiHttpClients.freshConnectionApiClient())
                     }
                 }
             if (result.first in 200..299) return result.second
+            val retryAfterMs = result.third
+            if (result.first in setOf(429, 503) && retryAfterMs != null && retryAfterMs > 0L) {
+                val jitter = Random.nextLong(0L, 500L)
+                val target = clockMs() + (retryAfterMs + jitter).coerceAtMost(MAX_COOLDOWN_WAIT_MS)
+                retryNotBeforeMs.accumulateAndGet(target, ::maxOf)
+            }
             // An older FastAPI deployment has no invitation route. A structured 404 from the
             // invitation handler (for example profile_required) retains its account semantics.
             if (
@@ -296,12 +306,13 @@ internal class ServiceClient(
                     error !in NON_REFRESHABLE_401_ERRORS
             )
                 token = authentication.accessToken(userID, token)
-            else throw ServiceFailure(result.first, error, nextChangeAt)
+            else throw ServiceFailure(result.first, error, nextChangeAt, retryAfterMs)
         }
         throw Authentication.SignInRequired()
     }
 
     private companion object {
+        const val MAX_COOLDOWN_WAIT_MS = 30_000L
         val NON_REFRESHABLE_401_ERRORS = setOf("device_revoked", "recent_sign_in_required")
     }
 }

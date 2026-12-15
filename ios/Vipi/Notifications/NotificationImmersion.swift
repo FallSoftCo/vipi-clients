@@ -1,4 +1,5 @@
 import CryptoKit
+import Darwin
 import Foundation
 import NaturalLanguage
 @preconcurrency import Translation
@@ -112,8 +113,33 @@ struct NotificationImmersion: Sendable {
         return !face.isEmpty && face.utf8.count <= 2048 ? face : nil
     }
 
+    /// Headroom thresholds guarding the 24 MB Notification Service Extension Jetsam ceiling
+    /// before instantiating `NLLanguageRecognizer` or `TranslationSession`.
+    static let minimumRecognizerHeadroomBytes = 8 * 1024 * 1024
+    static let minimumTranslationHeadroomBytes = 10 * 1024 * 1024
+
+    static func currentAvailableMemoryBytes() -> Int {
+        #if os(iOS) || os(tvOS) || os(watchOS) || os(visionOS)
+        return Int(os_proc_available_memory())
+        #else
+        return Int.max
+        #endif
+    }
+
+    static func hasSufficientHeadroom(
+        requiredBytes: Int,
+        availableMemoryBytes: () -> Int = currentAvailableMemoryBytes
+    ) -> Bool {
+        let available = availableMemoryBytes()
+        // `os_proc_available_memory()` returns 0 on environments without a Jetsam budget (e.g. simulator).
+        return available == 0 || available >= requiredBytes
+    }
+
     // Caller already proved account, unread message, peer and preview consent in this transaction.
-    static func plan(vault: MessageVault, peer: UUID, id: UUID, original: String) throws -> Self? {
+    static func plan(
+        vault: MessageVault, peer: UUID, id: UUID, original: String,
+        availableMemoryBytes: () -> Int = currentAvailableMemoryBytes
+    ) throws -> Self? {
         guard original.utf8.count <= 512, let language = try NotificationLanguage.current(vault: vault, peer: peer)
         else { return nil }
         let policy = MessageTranslationCache.policy(full: language.full)
@@ -165,13 +191,23 @@ struct NotificationImmersion: Sendable {
             return nil
         }
         let tokens = IncrementalWords.tokens(original, language: language.source)
+        let allowRecognizer = hasSufficientHeadroom(
+            requiredBytes: minimumRecognizerHeadroomBytes,
+            availableMemoryBytes: availableMemoryBytes
+        )
         let detected =
-            (language.full || tokens.count >= 3) ? NLLanguageRecognizer.dominantLanguage(for: original)?.rawValue : nil
+            (allowRecognizer && (language.full || tokens.count >= 3))
+            ? NLLanguageRecognizer.dominantLanguage(for: original)?.rawValue : nil
         let input = detected.map { Locale(identifier: $0).language.languageCode?.identifier ?? $0 } ?? language.source
         guard input != language.target else { return nil }
+        let allowTranslation = hasSufficientHeadroom(
+            requiredBytes: minimumTranslationHeadroomBytes,
+            availableMemoryBytes: availableMemoryBytes
+        )
         if language.full {
             return .init(
-                language: language, original: original, input: input, request: original, replacements: [], cached: nil)
+                language: language, original: original, input: input,
+                request: allowTranslation ? original : nil, replacements: [], cached: nil)
         }
         let words = input == language.source ? tokens : IncrementalWords.tokens(original, language: input)
         guard words.count <= 48 else { return nil }
@@ -182,7 +218,10 @@ struct NotificationImmersion: Sendable {
                 known[key] = display(word)
             }
         }
-        let next = IncrementalWords.candidates(words.filter { known[$0.key] == nil }, messageID: id.uuidString).first
+        let next =
+            allowTranslation
+            ? IncrementalWords.candidates(words.filter { known[$0.key] == nil }, messageID: id.uuidString).first
+            : nil
         let replacements = words.compactMap { word -> Replacement? in
             guard known[word.key] != nil || word.key == next?.key else { return nil }
             return .init(range: word.range, known: known[word.key])
@@ -204,8 +243,15 @@ struct NotificationImmersion: Sendable {
         return result as String
     }
 
-    func installedPrediction() async -> String? {
-        guard #available(iOS 26, *), let request else { return nil }
+    func installedPrediction(
+        availableMemoryBytes: () -> Int = currentAvailableMemoryBytes
+    ) async -> String? {
+        guard #available(iOS 26, *), let request,
+            Self.hasSufficientHeadroom(
+                requiredBytes: Self.minimumTranslationHeadroomBytes,
+                availableMemoryBytes: availableMemoryBytes
+            )
+        else { return nil }
         let source = Locale.Language(identifier: input == "no" ? "nb" : input)
         let target = Locale.Language(identifier: language.target == "no" ? "nb" : language.target)
         guard await LanguageAvailability().status(from: source, to: target) == .installed, !Task.isCancelled else {

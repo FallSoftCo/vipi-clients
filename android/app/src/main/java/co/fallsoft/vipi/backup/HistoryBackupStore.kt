@@ -4,6 +4,7 @@ import co.fallsoft.vipi.chat.ChatItem
 import co.fallsoft.vipi.chat.ChatMediaDrawerStore
 import co.fallsoft.vipi.chat.ConversationHistory
 import co.fallsoft.vipi.chat.ConversationStreaks
+import co.fallsoft.vipi.chat.MessageRequests
 import co.fallsoft.vipi.chat.StoredChat
 import co.fallsoft.vipi.crypto.VaultStore
 import java.io.File
@@ -20,7 +21,8 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
         if (saved.features.isNonTimelineEvent) return null
         if (
             kind == "outgoing" &&
-                saved.state !in setOf("delivered", "failed", "expired", "cancelled")
+                saved.state !in
+                    setOf("accepted", "delivered", "read", "failed", "expired", "cancelled")
         )
             return null
         if (kind == "incoming" && saved.state != "delivered") return null
@@ -42,6 +44,7 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
             vault.transaction {
                 val peers = linkedSetOf<UUID>()
                 val ids = mutableSetOf<String>()
+                val rows = ArrayList<JSONObject>()
                 val kinds = listOf("incoming", "outgoing", "imported")
                 for (kind in kinds) for (id in vault.ids(kind)) {
                     check()
@@ -49,6 +52,7 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                     require(ids.add(row.getString("id"))) { "Conflicting history IDs" }
                     peers.add(UUID.fromString(row.getString("peer_id")))
                     require(ids.size + peers.size + 2 <= 200_000)
+                    rows.add(row)
                 }
                 for (peer in peers) {
                     val contact =
@@ -66,9 +70,9 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                             .put("display_name", contact?.opt("display_name") ?: JSONObject.NULL)
                     )
                 }
-                for (kind in kinds) for (id in vault.ids(kind)) {
+                for (row in rows) {
                     check()
-                    portable(kind, requireNotNull(vault.get(kind, id)))?.let(emit)
+                    emit(row)
                 }
             }
         }
@@ -145,6 +149,10 @@ internal class HistoryBackupStore(private val vault: VaultStore) {
                             val importedPeer = UUID.fromString(row.getString("peer_id"))
                             val importedTs = row.getLong("sent_at_ms")
                             val importedOutgoing = row.getString("direction") == "outgoing"
+                            if (importedOutgoing) {
+                                MessageRequests.markAcceptedInTransaction(vault, importedPeer)
+                                MessageRequests.markHasOutgoingInTransaction(vault, importedPeer)
+                            }
                             ConversationHistory.record(
                                 vault,
                                 "imported",

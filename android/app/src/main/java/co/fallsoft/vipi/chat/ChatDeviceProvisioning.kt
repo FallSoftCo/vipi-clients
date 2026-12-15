@@ -67,6 +67,9 @@ internal fun ChatSession.scheduleMediaRegistration() {
     }
 }
 
+private const val KEY_INVENTORY_CHECK_INTERVAL_MS = 15L * 60_000L
+private const val KEY_INVENTORY_ERROR_RETRY_MS = 60_000L
+
 internal suspend fun ChatSession.provisionDeviceAndKeys() {
     val activeCore = sessionCore ?: return
     val store = sessionVault ?: return
@@ -94,20 +97,60 @@ internal suspend fun ChatSession.provisionDeviceAndKeys() {
     }
     scheduleMediaRegistration()
     scheduleChatFeaturesRefresh()
+    val nowWall = System.currentTimeMillis()
+    val nowMono = SignalKeys.defaultMonoClockMs()
     val inventory = sessionRequest("GET", "/v1/keys", device = activeCore.device)
     val hasPending = store.transaction { store.get("key-directory", "pending") != null }
-    if (hasPending || inventory.getInt("remaining") < 10) {
-        val publication = activeCore.keys.publication(System.currentTimeMillis())
+    val remaining = inventory.getInt("remaining")
+    val spkNeedsRotation = activeCore.keys.signedPreKeyNeedsRotation(nowWall)
+    if (hasPending || remaining < 10 || spkNeedsRotation) {
+        val count = if (remaining >= 20) 0 else (20 - remaining).coerceIn(1, 20)
+        val publication = activeCore.keys.publication(nowWall, count = count)
         val result = sessionRequest("PUT", "/v1/keys", publication, activeCore.device)
         activeCore.keys.published(result.getInt("revision"))
     }
-    if (sessionCore === activeCore && ready) keysProvisionedDevice = activeCore.device.id
+    if (sessionCore === activeCore && ready) {
+        keysProvisionedDevice = activeCore.device.id
+        nextKeyInventoryCheckMonoMs = nowMono + KEY_INVENTORY_CHECK_INTERVAL_MS
+        keyInventoryCheckForced = false
+    }
 }
 
 internal suspend fun ChatSession.ensureKeysProvisionedIfNeeded() {
     if (!ready || isSessionClosed) return
     val active = sessionCore ?: return
-    if (keysProvisionedDevice != active.device.id) provisionDeviceAndKeys()
+    if (keysProvisionedDevice != active.device.id) {
+        provisionDeviceAndKeys()
+        return
+    }
+    val nowWall = System.currentTimeMillis()
+    val nowMono = SignalKeys.defaultMonoClockMs()
+    val due =
+        keyInventoryCheckForced ||
+            nowMono >= nextKeyInventoryCheckMonoMs ||
+            active.keys.signedPreKeyNeedsRotation(nowWall)
+    if (!due) return
+    try {
+        provisionDeviceAndKeys()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (error: Authentication.SignInRequired) {
+        throw error
+    } catch (error: ServiceFailure) {
+        if (
+            error.code in
+                setOf(
+                    "device_revoked",
+                    "device_replacement_confirmation_required",
+                    "sign_in_required",
+                    "recent_sign_in_required",
+                )
+        )
+            throw error
+        nextKeyInventoryCheckMonoMs = nowMono + KEY_INVENTORY_ERROR_RETRY_MS
+    } catch (_: Exception) {
+        nextKeyInventoryCheckMonoMs = nowMono + KEY_INVENTORY_ERROR_RETRY_MS
+    }
 }
 
 internal suspend fun ChatSession.runDeviceReplacement() {
@@ -115,6 +158,8 @@ internal suspend fun ChatSession.runDeviceReplacement() {
     busy = true
     ready = false
     keysProvisionedDevice = null
+    nextKeyInventoryCheckMonoMs = 0L
+    keyInventoryCheckForced = false
     notice = null
     recoveryNeedsSignIn = false
     try {
@@ -189,7 +234,11 @@ internal suspend fun ChatSession.ensureSenderCertificateFor(activeCore: Messagin
         }
     val certBytes = Base64.getDecoder().decode(response.getString("certificate"))
     val expiresMs = response.getLong("expires_ms")
-    activeCore.keys.saveSenderCertificate(certBytes, expiresMs)
+    val serverNowMs =
+        if (response.has("server_now_ms") && !response.isNull("server_now_ms")) {
+            runCatching { response.getLong("server_now_ms") }.getOrNull()
+        } else null
+    activeCore.keys.saveSenderCertificate(certBytes, expiresMs, serverNowMs = serverNowMs)
 }
 
 internal suspend fun ChatSession.establishPeerSession(peer: UUID) {

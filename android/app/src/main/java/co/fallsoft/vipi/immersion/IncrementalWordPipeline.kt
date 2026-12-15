@@ -86,6 +86,7 @@ internal suspend fun ConversationTranslation.resolveIncrementalMessage(
                             snapshot,
                             result.second,
                             vocabulary,
+                            messageId = id,
                         )
                     } else {
                         result.second?.let(vocabulary::commit)

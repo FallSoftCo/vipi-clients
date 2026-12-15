@@ -132,7 +132,7 @@ class Phase6RealUiDeviceTest {
 
         override fun applyRemoteAnswer(remoteAnswerSdp: String) = Unit
 
-        override fun applyRemoteIceRestartOffer(remoteOfferSdp: String) = Unit
+        override fun applyRemoteIceRestartOffer(remoteOfferSdp: String, polite: Boolean) = Unit
 
         override fun addRemoteIceCandidate(candidate: co.fallsoft.vipi.media.IceCandidatePayload) =
             Unit
@@ -174,7 +174,11 @@ class Phase6RealUiDeviceTest {
         override var routeState = CallAudioRouteState()
         override val pcmSnapshot = PcmFrameSnapshot()
 
-        override fun activateForCall(onRouteChanged: (CallAudioRouteState) -> Unit) = Unit
+        override fun activateForCall(
+            onRouteChanged: (CallAudioRouteState) -> Unit,
+            onAudioFocusLost: (transient: Boolean) -> Unit,
+            onAudioFocusGained: () -> Unit,
+        ) = Unit
 
         override fun startNetworkMonitor(onNetworkTransition: () -> Unit) = Unit
 

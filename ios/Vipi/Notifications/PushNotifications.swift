@@ -247,6 +247,9 @@ import UserNotifications
     ) -> Bool {
         UNUserNotificationCenter.current().delegate = self
         SessionKeepAlive.shared.register()
+        if ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil {
+            AttachmentRepository.sweepCachesOnLaunch()
+        }
         return true
     }
     func application(_ application: UIApplication, didRegisterForRemoteNotificationsWithDeviceToken deviceToken: Data) {

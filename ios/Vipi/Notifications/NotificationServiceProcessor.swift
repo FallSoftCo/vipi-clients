@@ -26,6 +26,12 @@ final class NotificationServiceProcessor: @unchecked Sendable {
         let repeated: Bool
     }
 
+    private struct PendingInvocation {
+        let original: UNNotificationContent
+        let delivery: (UNNotificationContent) -> Void
+        var operation: Task<Void, Never>?
+    }
+
     private let endpoint: URL
     private let sessionFactory: @Sendable () -> URLSession
     private let grantProvider: @Sendable () throws -> NotificationGrant?
@@ -34,9 +40,7 @@ final class NotificationServiceProcessor: @unchecked Sendable {
     private let nowMs: (@Sendable () -> Int64)?
 
     private let lock = NSLock()
-    private var delivery: ((UNNotificationContent) -> Void)?
-    private var original: UNNotificationContent?
-    private var operation: Task<Void, Never>?
+    private var activeRequests: [UUID: PendingInvocation] = [:]
 
     init(
         endpoint: URL = NotificationServiceProcessor.defaultEndpoint,
@@ -78,14 +82,15 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             contentHandler(request.content)
             return
         }
+        let invocationID = UUID()
         lock.lock()
-        original = request.content
-        delivery = contentHandler
-        operation = Task { [weak self] in
+        activeRequests[invocationID] = PendingInvocation(
+            original: request.content, delivery: contentHandler, operation: nil)
+        let task = Task { [weak self] in
             guard let self else { return }
             do {
                 guard let grant = try self.grantProvider(), let root = self.rootProvider() else {
-                    self.finish()
+                    self.finish(invocationID: invocationID)
                     return
                 }
                 let vault = try MessageVault(account: grant.account, directory: root, previewKey: grant.key)
@@ -99,21 +104,14 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                 lookup.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
                 let session = self.sessionFactory()
                 defer { session.invalidateAndCancel() }
-                let (stream, response) = try await session.bytes(for: lookup)
-                guard let httpResponse = response as? HTTPURLResponse,
-                    httpResponse.statusCode == 200,
-                    httpResponse.expectedContentLength <= Int64(Self.maxEnvelopeBytes)
-                else {
-                    self.finish()
+                let (data, httpResponse) = try await BoundedHTTPClient.data(
+                    for: lookup,
+                    using: session,
+                    maxBytes: Self.maxEnvelopeBytes
+                )
+                guard httpResponse.statusCode == 200 else {
+                    self.finish(invocationID: invocationID)
                     return
-                }
-                var data = Data()
-                for try await byte in stream {
-                    guard data.count < Self.maxEnvelopeBytes else {
-                        self.finish()
-                        return
-                    }
-                    data.append(byte)
                 }
                 let match = try JSONDecoder().decode(NotificationEnvelope.self, from: data)
                 let card = try match.previewWithPeer(
@@ -141,25 +139,33 @@ final class NotificationServiceProcessor: @unchecked Sendable {
                     }
                 }
                 guard try self.grantProvider() == grant else {
-                    self.finish()
+                    self.finish(invocationID: invocationID)
                     return
                 }
                 self.finish(
-                    Display(
+                    invocationID: invocationID,
+                    card: Display(
                         account: grant.account, peer: card.peer, message: match.id,
                         sender: card.sender, body: body, repeated: card.repeated))
             } catch {
-                self.finish()
+                self.finish(invocationID: invocationID)
             }
+        }
+        if activeRequests[invocationID] != nil {
+            activeRequests[invocationID]?.operation = task
+        } else {
+            task.cancel()
         }
         lock.unlock()
     }
 
-    private func finish(_ card: Display? = nil) {
+    private func finish(invocationID: UUID, card: Display? = nil) {
         lock.lock()
-        let callback = delivery
-        var result = original
-        if let card, let display = original?.mutableCopy() as? UNMutableNotificationContent {
+        let pending = activeRequests.removeValue(forKey: invocationID)
+        lock.unlock()
+        guard let pending else { return }
+        var result = pending.original
+        if let card, let display = pending.original.mutableCopy() as? UNMutableNotificationContent {
             display.title = card.sender
             display.body = card.body
             if card.repeated { display.sound = nil }
@@ -169,18 +175,17 @@ final class NotificationServiceProcessor: @unchecked Sendable {
             ]
             result = display
         }
-        delivery = nil
-        original = nil
-        operation = nil
-        lock.unlock()
-        if let result { callback?(result) }
+        pending.delivery(result)
     }
 
     func serviceExtensionTimeWillExpire() {
         lock.lock()
-        let task = operation
+        let pending = Array(activeRequests.values)
+        activeRequests.removeAll()
         lock.unlock()
-        task?.cancel()
-        finish()
+        for item in pending {
+            item.operation?.cancel()
+            item.delivery(item.original)
+        }
     }
 }

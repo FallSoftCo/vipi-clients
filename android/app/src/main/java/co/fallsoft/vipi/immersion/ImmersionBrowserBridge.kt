@@ -13,10 +13,15 @@ import android.webkit.WebMessage
 import android.webkit.WebMessagePort
 import android.webkit.WebResourceError
 import android.webkit.WebResourceRequest
+import android.webkit.WebResourceResponse
 import android.webkit.WebSettings
 import android.webkit.WebStorage
 import android.webkit.WebView
 import android.webkit.WebViewClient
+import co.fallsoft.vipi.BuildConfig
+import java.io.ByteArrayInputStream
+import java.net.URI
+import java.util.Locale
 import java.util.UUID
 import org.json.JSONObject
 
@@ -60,6 +65,7 @@ internal class ImmersionBrowserBridge(
     private val onInbound: (BrowserBridgeInbound) -> Unit,
 ) {
     private var nativePort: WebMessagePort? = null
+    private var pendingJsPort: WebMessagePort? = null
     private var activeOrigin: String? = null
     private var sessionToken: String = ""
 
@@ -70,9 +76,11 @@ internal class ImmersionBrowserBridge(
         sourceLanguage: String,
         targetLanguage: String,
         palette: BrowserPaletteColors,
+        debugLoopbackPort: Int? = null,
     ) {
+        check(debugLoopbackPort == null || BuildConfig.DEBUG)
         detach()
-        val origin = ImmersionBrowserUrlPolicy.originFor(pageUrl) ?: return
+        val origin = allowedOriginFor(pageUrl, debugLoopbackPort) ?: return
         val token = "vipi-port-" + UUID.randomUUID().toString()
         sessionToken = token
         activeOrigin = origin
@@ -81,6 +89,7 @@ internal class ImmersionBrowserBridge(
         val hostPort = channel[0]
         val jsPort = channel[1]
         nativePort = hostPort
+        pendingJsPort = jsPort
 
         hostPort.setWebMessageCallback(
             object : WebMessagePort.WebMessageCallback() {
@@ -110,7 +119,11 @@ internal class ImmersionBrowserBridge(
 
         webView.evaluateJavascript(bootstrap) {
             if (nativePort === hostPort && activeOrigin == origin) {
+                pendingJsPort = null
                 webView.postWebMessage(WebMessage(token, arrayOf(jsPort)), Uri.parse(origin))
+            } else {
+                runCatching { jsPort.close() }
+                if (pendingJsPort === jsPort) pendingJsPort = null
             }
         }
     }
@@ -124,13 +137,17 @@ internal class ImmersionBrowserBridge(
             nativePort?.postMessage(WebMessage(ImmersionBrowserJson.buildDestroyMessage()))
         }
         runCatching { nativePort?.close() }
+        runCatching { pendingJsPort?.close() }
         nativePort = null
+        pendingJsPort = null
         activeOrigin = null
         sessionToken = ""
     }
 
     companion object {
         private const val MAX_READER_PARAGRAPHS = 150
+        internal const val MAX_TRANSLATE_BATCH_SEGMENTS = 32
+        internal const val MAX_TRANSLATE_BATCH_CHARS = 4_096
 
         fun loadDomScript(context: Context): String =
             context.assets.open("browser/vipi-immersion-dom.js").bufferedReader().use {
@@ -152,15 +169,26 @@ internal class ImmersionBrowserBridge(
                         root.optString("batchId").takeIf { it.isNotBlank() } ?: return null
                     val arr = root.optJSONArray("segments") ?: return null
                     val segments =
-                        (0 until arr.length()).mapNotNull { idx ->
-                            val item = arr.optJSONObject(idx) ?: return@mapNotNull null
-                            val id =
-                                item.optString("id").takeIf { it.isNotBlank() }
-                                    ?: return@mapNotNull null
-                            val text = item.optString("text")
-                            if (text.isBlank()) return@mapNotNull null
-                            BrowserSegment(id, text, item.optString("kind", "textNode"))
-                        }
+                        ArrayList<BrowserSegment>(minOf(arr.length(), MAX_TRANSLATE_BATCH_SEGMENTS))
+                    var totalChars = 0
+                    for (idx in 0 until arr.length()) {
+                        if (segments.size >= MAX_TRANSLATE_BATCH_SEGMENTS) break
+                        val item = arr.optJSONObject(idx) ?: continue
+                        val id = item.optString("id").takeIf { it.isNotBlank() } ?: continue
+                        val rawText = item.optString("text")
+                        if (rawText.isBlank()) continue
+                        val remaining = MAX_TRANSLATE_BATCH_CHARS - totalChars
+                        if (remaining <= 0) break
+                        val boundedText =
+                            if (rawText.length <= remaining) rawText
+                            else if (segments.isEmpty()) rawText.take(remaining) else break
+                        if (boundedText.isBlank()) break
+                        totalChars += boundedText.length
+                        segments.add(
+                            BrowserSegment(id, boundedText, item.optString("kind", "textNode"))
+                        )
+                    }
+                    if (segments.isEmpty()) return null
                     BrowserBridgeInbound.TranslateBatch(
                         batchId = batchId,
                         mode = BrowserLiveDomMode.fromWire(root.optString("mode")),
@@ -232,12 +260,56 @@ internal interface ImmersionWebViewCallbacks {
     fun onLoadFailed()
 }
 
+internal fun isAllowedImmersionPageUrl(rawUrl: String, debugLoopbackPort: Int? = null): Boolean {
+    if (ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(rawUrl)) return true
+    if (debugLoopbackPort == null || !BuildConfig.DEBUG) return false
+    val uri = runCatching { URI(rawUrl) }.getOrNull() ?: return false
+    return uri.scheme?.lowercase(Locale.ROOT) == "http" &&
+        uri.host == "127.0.0.1" &&
+        uri.port == debugLoopbackPort &&
+        uri.rawUserInfo.isNullOrEmpty()
+}
+
+internal fun isAllowedImmersionSubresourceUrl(
+    rawUrl: String,
+    debugLoopbackPort: Int? = null,
+): Boolean {
+    val trimmed = rawUrl.trim()
+    if (trimmed.isEmpty()) return false
+    val scheme = trimmed.substringBefore(':').lowercase(Locale.ROOT)
+    if (scheme == "data" || scheme == "blob") return true
+    return isAllowedImmersionPageUrl(trimmed, debugLoopbackPort)
+}
+
+internal fun allowedOriginFor(rawUrl: String, debugLoopbackPort: Int? = null): String? {
+    ImmersionBrowserUrlPolicy.originFor(rawUrl)?.let {
+        return it
+    }
+    if (debugLoopbackPort == null || !BuildConfig.DEBUG) return null
+    return if (isAllowedImmersionPageUrl(rawUrl, debugLoopbackPort))
+        "http://127.0.0.1:$debugLoopbackPort"
+    else null
+}
+
+private fun blockedSubresourceResponse(): WebResourceResponse =
+    WebResourceResponse(
+        "text/plain",
+        "utf-8",
+        403,
+        "Forbidden",
+        emptyMap(),
+        ByteArrayInputStream(ByteArray(0)),
+    )
+
 @SuppressLint("SetJavaScriptEnabled")
 internal fun createImmersionWebView(
     context: Context,
     initialUrl: String,
     callbacks: ImmersionWebViewCallbacks,
+    debugLoopbackPort: Int? = null,
+    onBlockedSubresource: ((String) -> Unit)? = null,
 ): WebView {
+    check(debugLoopbackPort == null || BuildConfig.DEBUG)
     CookieManager.getInstance().apply {
         setAcceptCookie(false)
         removeAllCookies(null)
@@ -276,7 +348,7 @@ internal fun createImmersionWebView(
                     request: WebResourceRequest?,
                 ): Boolean {
                     val next = request?.url?.toString() ?: return true
-                    if (ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(next)) {
+                    if (isAllowedImmersionPageUrl(next, debugLoopbackPort)) {
                         callbacks.onNavigateHttps(next)
                         return false
                     }
@@ -290,10 +362,20 @@ internal fun createImmersionWebView(
                     return true
                 }
 
+                override fun shouldInterceptRequest(
+                    view: WebView?,
+                    request: WebResourceRequest?,
+                ): WebResourceResponse? {
+                    val target = request?.url?.toString() ?: return blockedSubresourceResponse()
+                    if (isAllowedImmersionSubresourceUrl(target, debugLoopbackPort)) return null
+                    onBlockedSubresource?.invoke(target)
+                    return blockedSubresourceResponse()
+                }
+
                 override fun onPageFinished(view: WebView?, url: String?) {
                     val wv = view ?: return
                     val loadedUrl = url ?: return
-                    if (ImmersionBrowserUrlPolicy.isAllowedHttpsUrl(loadedUrl)) {
+                    if (isAllowedImmersionPageUrl(loadedUrl, debugLoopbackPort)) {
                         callbacks.onPageFinishedHttps(wv, loadedUrl)
                     }
                 }
@@ -310,21 +392,29 @@ internal fun createImmersionWebView(
                     view: WebView?,
                     detail: RenderProcessGoneDetail?,
                 ): Boolean {
+                    view?.let { destroyImmersionWebView(it) }
                     callbacks.onLoadFailed()
                     return true
                 }
             }
-        loadUrl(initialUrl)
+        if (isAllowedImmersionPageUrl(initialUrl, debugLoopbackPort)) {
+            loadUrl(initialUrl)
+        } else {
+            callbacks.onLoadFailed()
+        }
     }
 }
 
 internal fun destroyImmersionWebView(webView: WebView) {
-    webView.stopLoading()
-    webView.loadUrl("about:blank")
-    webView.clearHistory()
-    webView.clearCache(true)
-    webView.clearFormData()
-    CookieManager.getInstance().removeAllCookies(null)
-    WebStorage.getInstance().deleteAllData()
-    webView.destroy()
+    (webView.parent as? ViewGroup)?.removeView(webView)
+    runCatching { webView.stopLoading() }
+    runCatching { webView.webChromeClient = null }
+    runCatching { webView.webViewClient = WebViewClient() }
+    runCatching { webView.loadUrl("about:blank") }
+    runCatching { webView.clearHistory() }
+    runCatching { webView.clearCache(true) }
+    runCatching { webView.clearFormData() }
+    runCatching { CookieManager.getInstance().removeAllCookies(null) }
+    runCatching { WebStorage.getInstance().deleteAllData() }
+    runCatching { webView.destroy() }
 }

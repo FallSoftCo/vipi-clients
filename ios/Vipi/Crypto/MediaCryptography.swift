@@ -102,8 +102,10 @@ actor MediaCryptography {
     }
     func open(source: URL, destination: URL, key: Data, attachment: String, part: MediaPart) throws -> URL {
         let clear = try authenticatedBytes(source: source, key: key, attachment: attachment, part: part)
-        try clear.write(to: destination, options: .atomic)
-        try FileManager.default.setAttributes([.posixPermissions: 0o600], ofItemAtPath: destination.path)
+        try clear.write(to: destination, options: [.atomic, .completeFileProtection])
+        try FileManager.default.setAttributes(
+            [.posixPermissions: 0o600, .protectionKey: FileProtectionType.complete],
+            ofItemAtPath: destination.path)
         try MediaDurability.sync(destination)
         return destination
     }

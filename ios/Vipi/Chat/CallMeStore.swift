@@ -115,10 +115,48 @@ enum CallMeStore {
     }
 
     static func canSendUrgent(in vault: MessageVault, peer: UUID, now: Int64 = currentEpochMs()) -> Bool {
-        (try? vault.transaction { try canSendUrgentInTransaction(vault, peer: peer, now: now) }) ?? true
+        (try? vault.readTransaction { try canSendUrgentInTransaction(vault, peer: peer, now: now) }) ?? true
     }
 
     // MARK: - Active Ping Lookup & Auto-Clearing
+
+    /// Pure read-only lookup for the most recent actionable `"Call Me"` ping (safe under WAL readTransaction).
+    static func readActivePing(
+        in vault: MessageVault,
+        peer: UUID,
+        now: Int64 = currentEpochMs(),
+        includeSnoozed: Bool = false
+    ) -> CallMeActiveRecord? {
+        (try? vault.readTransaction {
+            guard peer != vault.account else { return nil }
+            let pKey = peerKey(peer)
+            guard try vault.get("blocked", pKey) == nil,
+                try vault.get("identity-change", pKey) == nil,
+                try MessageRequests.isTrustedInTransaction(vault, peer: peer)
+            else { return nil }
+            let prefix = pKey + "/"
+            var candidates: [CallMeActiveRecord] = []
+            var before: String? = nil
+            while true {
+                let page = try vault.pageIDs(activeKind, prefix: prefix, before: before, limit: 100)
+                if page.isEmpty { break }
+                for key in page {
+                    guard let raw = try vault.get(activeKind, key),
+                        let record = try? decoder.decode(CallMeActiveRecord.self, from: raw),
+                        !record.isTerminal(at: now),
+                        record.isActionable(at: now, includeSnoozed: includeSnoozed)
+                    else { continue }
+                    candidates.append(record)
+                }
+                if page.count < 100 { break }
+                before = page.last
+            }
+            return candidates.max { lhs, rhs in
+                if lhs.outgoing != rhs.outgoing { return lhs.outgoing }
+                return (lhs.createdAtMs, lhs.payload.id) < (rhs.createdAtMs, rhs.payload.id)
+            }
+        }) ?? nil
+    }
 
     /// Returns the most recent actionable `"Call Me"` ping for `peer`, automatically pruning any
     /// expired (`now >= expires_at_ms`) or terminal records. Strictly blocked on untrusted peers.
@@ -344,7 +382,7 @@ extension ChatSession {
         guard !closed, !blockedPeers.contains(peer), !changedIdentities.contains(peer),
             isTrustedLive(peer), let vault
         else { return nil }
-        return CallMeStore.activePing(in: vault, peer: peer, now: now ?? self.now)
+        return CallMeStore.readActivePing(in: vault, peer: peer, now: now ?? self.now)
     }
 
     @discardableResult

@@ -372,12 +372,12 @@ extension FriendConversationView {
             HStack(spacing: 4) {
                 if isSaved {
                     Image(systemName: "bookmark.fill")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .accessibilityLabel("Saved")
                 }
                 if showMutedBell {
                     Image(systemName: "bell.slash")
-                        .font(.system(size: 9, weight: .semibold))
+                        .font(.caption2.weight(.semibold))
                         .accessibilityLabel("Sent quietly")
                         .accessibilityIdentifier("message-silent-" + item.id.uuidString)
                 }
@@ -393,12 +393,12 @@ extension FriendConversationView {
                 HStack(spacing: 3) {
                     if isSaved {
                         Image(systemName: "bookmark.fill")
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.caption2.weight(.semibold))
                             .accessibilityLabel("Saved")
                     }
                     if showMutedBell {
                         Image(systemName: "bell.slash")
-                            .font(.system(size: 9, weight: .semibold))
+                            .font(.caption2.weight(.semibold))
                             .accessibilityLabel("Sent quietly")
                     }
                     Text(displayedTime).monospacedDigit().fixedSize(horizontal: false, vertical: true)

@@ -13,7 +13,6 @@ import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
 import java.security.MessageDigest
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.CoroutineScope
@@ -70,12 +69,9 @@ internal object NeuralVoiceStore {
     internal fun isSafeVoiceUrl(url: String): Boolean = url.toHttpUrlOrNull()?.isHttps == true
 
     internal fun createHttpClient(): OkHttpClient =
-        OkHttpClient.Builder()
-            .followRedirects(true)
-            .followSslRedirects(false)
-            .connectTimeout(15, TimeUnit.SECONDS)
-            .readTimeout(60, TimeUnit.SECONDS)
-            .build()
+        co.fallsoft.vipi.transport.VipiHttpClients.modelDownloadClient(
+            enforceHttpsNetworkInterceptor = false
+        )
 
     private val http: OkHttpClient by lazy { createHttpClient() }
 

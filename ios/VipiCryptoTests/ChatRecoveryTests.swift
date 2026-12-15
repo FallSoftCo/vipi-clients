@@ -211,9 +211,13 @@ import XCTest
             try? chat.close()
             KeychainStore.delete(account: "profile-" + user)
             KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
-            let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("Messages/" + account.uuidString.lowercased())
-            try? FileManager.default.removeItem(at: folder)
+            KeychainStore.delete(account: "notification-store-location-" + account.uuidString.lowercased())
+            for root in [NotificationAccess.legacyRoot, NotificationAccess.root].compactMap({ $0 }) {
+                let folder = root.appendingPathComponent(account.uuidString.lowercased())
+                if FileManager.default.fileExists(atPath: folder.path) {
+                    try? FileManager.default.removeItem(at: folder)
+                }
+            }
         }
         await chat.start()
         XCTAssertFalse(chat.ready)
@@ -257,9 +261,13 @@ import XCTest
             try? chat.close()
             KeychainStore.delete(account: "profile-" + user)
             KeychainStore.delete(account: "messages-" + account.uuidString.lowercased())
-            let folder = FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
-                .appendingPathComponent("Messages/" + account.uuidString.lowercased())
-            try? FileManager.default.removeItem(at: folder)
+            KeychainStore.delete(account: "notification-store-location-" + account.uuidString.lowercased())
+            for root in [NotificationAccess.legacyRoot, NotificationAccess.root].compactMap({ $0 }) {
+                let folder = root.appendingPathComponent(account.uuidString.lowercased())
+                if FileManager.default.fileExists(atPath: folder.path) {
+                    try? FileManager.default.removeItem(at: folder)
+                }
+            }
         }
         await chat.start()
         let candidate = try chat.deviceReplacementCandidate(), oldActive = api.active

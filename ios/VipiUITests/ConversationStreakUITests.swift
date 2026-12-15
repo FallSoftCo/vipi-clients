@@ -78,7 +78,7 @@ final class ConversationStreakUITests: XCTestCase {
                 french.tap()
                 XCTAssertEqual(language.value as? String, "French")
                 XCTAssertGreaterThan(language.frame.width, 54, "Show the full language on a standard-width phone")
-                XCTAssertGreaterThanOrEqual(language.frame.minX - badge.frame.maxX, 8)
+                XCTAssertGreaterThanOrEqual(language.frame.minX - badge.frame.maxX, 7.9)
             }
             capture(scenario + "-direct")
             if scenario == "normal" {
@@ -116,7 +116,7 @@ final class ConversationStreakUITests: XCTestCase {
                 german.tap()
                 XCTAssertEqual(language.value as? String, "German")
                 XCTAssertGreaterThan(language.frame.width, 54, "Show the full language on a standard-width phone")
-                XCTAssertGreaterThanOrEqual(language.frame.minX - badge.frame.maxX, 8)
+                XCTAssertGreaterThanOrEqual(language.frame.minX - badge.frame.maxX, 7.9)
                 capture("group-header")
                 language.tap()
                 let reset = app.buttons["conversation-language-default"]

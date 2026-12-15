@@ -50,6 +50,7 @@ class ForegroundInboxEventsDeviceTest {
             val received = CompletableDeferred<Unit>()
             val retry = CompletableDeferred<Unit>()
             val pause = CompletableDeferred<Unit>()
+            val waits = mutableListOf<Long>()
             var syncs = 0
             var revoked = false
             val device = DeviceCredential(UUID.randomUUID(), "isolated-qa-device-secret")
@@ -77,11 +78,12 @@ class ForegroundInboxEventsDeviceTest {
                             }
                         },
                     retryPause = { wait ->
-                        assertTrue(wait >= 1000)
+                        waits.add(wait)
                         pause.complete(Unit)
                         retry.await()
                     },
                     onDeviceRevoked = { revoked = true },
+                    verifyDeviceRevoked = { true },
                 )
             try {
                 events.start()
@@ -100,6 +102,10 @@ class ForegroundInboxEventsDeviceTest {
                 assertEquals(2, syncs)
                 first.listener.onClosing(first, 4401, "Expired")
                 withTimeout(3000) { pause.await() }
+                assertTrue(
+                    "Expected jittered reconnect backoff in 0..2000ms, got $waits",
+                    waits.isNotEmpty() && waits.all { it in 0L..2_000L },
+                )
                 assertTrue(first.cancelled)
                 retry.complete(Unit)
                 withTimeout(3000) { while (sockets.size < 2 || syncs < 3) delay(10) }

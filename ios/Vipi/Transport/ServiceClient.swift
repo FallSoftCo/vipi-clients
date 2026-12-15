@@ -174,18 +174,20 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         var request = URLRequest(url: URL(string: "https://api.mambovipi.app/v1/invitations/draft")!)
         request.httpMethod = "POST"
         request.timeoutInterval = 15
-        let (stream, response) = try await session.bytes(for: request)
-        guard let response = response as? HTTPURLResponse else {
-            throw ServiceFailure(status: 0, code: "invalid_response")
-        }
-        var data = Data()
-        for try await byte in stream {
-            guard data.count < 2048 else { throw ServiceFailure(status: 0, code: "invalid_response") }
-            data.append(byte)
-        }
+        let (data, response) = try await BoundedHTTPClient.data(
+            for: request,
+            using: session,
+            maxBytes: 2048,
+            overflowError: ServiceFailure(status: 0, code: "invalid_response"),
+            invalidResponseError: ServiceFailure(status: 0, code: "invalid_response")
+        )
         guard response.statusCode == 200 else {
             let decoded = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
-            throw ServiceFailure(status: response.statusCode, code: decoded?.error ?? "service_unavailable")
+            throw ServiceFailure(
+                status: response.statusCode,
+                code: decoded?.error ?? "service_unavailable",
+                retryAfterSeconds: ServiceFailure.parseRetryAfter(response)
+            )
         }
         return try JSONDecoder().decode(OutgoingInvitation.self, from: data)
     }
@@ -201,21 +203,23 @@ extension AuthenticationManager: ChatAccessTokenSource {}
         request.httpBody = try JSONSerialization.data(withJSONObject: [
             "email": email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         ])
-        let (stream, response) = try await session.bytes(for: request)
-        guard let response = response as? HTTPURLResponse else {
-            throw ServiceFailure(status: 0, code: "invalid_response")
-        }
-        var data = Data()
-        for try await byte in stream {
-            guard data.count < 4096 else { throw ServiceFailure(status: 0, code: "invalid_response") }
-            data.append(byte)
-        }
+        let (data, response) = try await BoundedHTTPClient.data(
+            for: request,
+            using: session,
+            maxBytes: 4096,
+            overflowError: ServiceFailure(status: 0, code: "invalid_response"),
+            invalidResponseError: ServiceFailure(status: 0, code: "invalid_response")
+        )
         guard (200...299).contains(response.statusCode) else {
             let decoded = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
             if response.statusCode == 404, decoded?.error == nil, decoded?.detail == "Not Found" {
                 throw ServiceFailure(status: 404, code: "magic_auth_unavailable")
             }
-            throw ServiceFailure(status: response.statusCode, code: decoded?.error ?? "service_unavailable")
+            throw ServiceFailure(
+                status: response.statusCode,
+                code: decoded?.error ?? "service_unavailable",
+                retryAfterSeconds: ServiceFailure.parseRetryAfter(response)
+            )
         }
     }
 
@@ -233,21 +237,23 @@ extension AuthenticationManager: ChatAccessTokenSource {}
             "email": email.trimmingCharacters(in: .whitespacesAndNewlines).lowercased(),
             "code": code.trimmingCharacters(in: .whitespacesAndNewlines)
         ])
-        let (stream, response) = try await session.bytes(for: request)
-        guard let response = response as? HTTPURLResponse else {
-            throw ServiceFailure(status: 0, code: "invalid_response")
-        }
-        var data = Data()
-        for try await byte in stream {
-            guard data.count < 16_384 else { throw ServiceFailure(status: 0, code: "invalid_response") }
-            data.append(byte)
-        }
+        let (data, response) = try await BoundedHTTPClient.data(
+            for: request,
+            using: session,
+            maxBytes: 16_384,
+            overflowError: ServiceFailure(status: 0, code: "invalid_response"),
+            invalidResponseError: ServiceFailure(status: 0, code: "invalid_response")
+        )
         guard (200...299).contains(response.statusCode) else {
             let decoded = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
             if response.statusCode == 404, decoded?.error == nil, decoded?.detail == "Not Found" {
                 throw ServiceFailure(status: 404, code: "magic_auth_unavailable")
             }
-            throw ServiceFailure(status: response.statusCode, code: decoded?.error ?? "service_unavailable")
+            throw ServiceFailure(
+                status: response.statusCode,
+                code: decoded?.error ?? "service_unavailable",
+                retryAfterSeconds: ServiceFailure.parseRetryAfter(response)
+            )
         }
         return try JSONDecoder().decode(MagicAuthSessionResponse.self, from: data)
     }
@@ -346,15 +352,13 @@ extension AuthenticationManager: ChatAccessTokenSource {}
                 request.setValue(device.id.uuidString.lowercased(), forHTTPHeaderField: "X-Vipi-Device-ID")
                 request.setValue(device.secret, forHTTPHeaderField: "X-Vipi-Device-Secret")
             }
-            let (stream, response) = try await http.bytes(for: request)
-            guard let response = response as? HTTPURLResponse, response.expectedContentLength <= 12_000_000 else {
-                throw ServiceFailure(status: 0, code: "invalid_response")
-            }
-            var data = Data()
-            for try await byte in stream {
-                guard data.count < 12_000_000 else { throw ServiceFailure(status: 0, code: "response_too_large") }
-                data.append(byte)
-            }
+            let (data, response) = try await BoundedHTTPClient.data(
+                for: request,
+                using: http,
+                maxBytes: 12_000_000,
+                overflowError: ServiceFailure(status: 0, code: "response_too_large"),
+                invalidResponseError: ServiceFailure(status: 0, code: "invalid_response")
+            )
             if response.statusCode == 204, data.isEmpty, let noContent = NoContentResponse() as? T { return noContent }
             if (200...299).contains(response.statusCode) { return try JSONDecoder().decode(T.self, from: data) }
             let decodedError = try? JSONDecoder().decode(ServiceErrorBody.self, from: data)
@@ -371,7 +375,11 @@ extension AuthenticationManager: ChatAccessTokenSource {}
                 token = try await authentication.accessToken(for: userID, rejected: token)
             } else {
                 throw ServiceFailure(
-                    status: response.statusCode, code: code, nextChangeAt: decodedError?.next_change_at)
+                    status: response.statusCode,
+                    code: code,
+                    nextChangeAt: decodedError?.next_change_at,
+                    retryAfterSeconds: ServiceFailure.parseRetryAfter(response)
+                )
             }
         }
         throw AuthenticationManager.SessionFailure.signInRequired

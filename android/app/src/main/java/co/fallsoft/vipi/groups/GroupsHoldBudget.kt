@@ -1,6 +1,6 @@
 package co.fallsoft.vipi.groups
 
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.util.UUID
 import org.json.JSONObject
 
@@ -8,7 +8,7 @@ import org.json.JSONObject
  * Counts encoded recovery payloads, not total SQLite/WAL disk; never evicts existing recovery
  * messages.
  */
-internal class GroupsHoldBudget(private val vault: MessageVault) {
+internal class GroupsHoldBudget(private val vault: VaultStore) {
     fun reserveInTransaction(kind: String, id: String, group: UUID, bytes: Int) {
         val key = "$kind/$id"
         if (vault.get("group-hold-budget", key) != null) return

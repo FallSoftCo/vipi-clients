@@ -97,8 +97,12 @@ extension FriendConversationView {
                         sharedGroups: chat.sharedGroupTitles(peer))
                 }
                 if earlierAvailable {
-                    Button("Earlier messages", action: earlier).font(.footnote).padding(8).background(
-                        VipiDesign.canvas, in: Capsule())
+                    Button("Earlier messages", action: earlier)
+                        .font(.footnote)
+                        .padding(.horizontal, 14)
+                        .frame(minHeight: 44)
+                        .background(VipiDesign.canvas, in: Capsule())
+                        .contentShape(Capsule())
                 }
                 if loaded && messages.isEmpty {
                     VStack(spacing: 12) {
@@ -590,7 +594,7 @@ extension FriendConversationView {
     }
     func authorName(_ id: UUID) -> String { id == chat.profile?.id ? String(localized: "You") : chat.name(id) }
     @ViewBuilder func replyDecoration(_ item: ChatItem, reply: ChatFeatures.Reply) -> some View {
-        let original = chat.quotedOriginal(reply.message_id, peer: peer, author: reply.sender_id)
+        let original = quotedOriginalsSnapshot[reply.message_id]
         let value = original.map { quotedText($0, reply: reply) } ?? reply.excerpt
         let jump: (() -> Void)? = original.map { orig in { jumpToQuote(orig) } }
         BubbleQuotedReplyCard(author: authorName(reply.sender_id), excerpt: value)
@@ -615,12 +619,7 @@ extension FriendConversationView {
         return cached.speech(source: state.knownLanguage, target: state.targetLanguage).map(\.text).joined()
     }
     func messageReactions(_ item: ChatItem) -> [MessageReactions.Entry] {
-        guard let account = chat.profile?.id else { return [] }
-        let target = actionTarget(item, account: account)
-        return chat.feedbackVault.flatMap {
-            try? MessageReactions.entries(
-                $0, scope: .direct, conversation: peer, target: item.id, author: target.sender)
-        } ?? []
+        reactionsSnapshot[item.id] ?? []
     }
     @ViewBuilder func actionMetadata(_ item: ChatItem) -> some View {
         if let account = chat.profile?.id {

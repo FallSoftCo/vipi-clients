@@ -179,7 +179,6 @@ internal object MediaCryptography {
         }
     }
 
-    @Synchronized
     fun seal(
         input: InputStream,
         directory: File,
@@ -233,7 +232,6 @@ internal object MediaCryptography {
         }
     }
 
-    @Synchronized
     private fun decrypt(
         source: File,
         output: java.io.OutputStream,

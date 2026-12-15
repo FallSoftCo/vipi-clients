@@ -47,16 +47,29 @@ struct PeerIdentityChange {
 /// Private keys and the exact pending publication are persisted before network
 /// activity. All libsignal mutations share the message vault transaction.
 final class SignalKeys {
+    static let senderCertRefreshThresholdMs: Int64 = 12 * 3_600_000
+    static let signedPreKeyRotationMs: UInt64 = 7 * 86_400_000
+    static func defaultMonoClockMs() -> Int64 {
+        Int64((ProcessInfo.processInfo.systemUptime * 1000).rounded())
+    }
+
     enum Failure: Error { case invalidBundle, revisionConflict, existingSession, unchangedIdentity }
     private let store: DurableSignalStore
+    private let monoClockMs: () -> Int64
     private var vault: MessageVault { store.vault }
     private let context = NullContext()
-    init(store: DurableSignalStore) { self.store = store }
+    init(store: DurableSignalStore, monoClockMs: @escaping () -> Int64 = SignalKeys.defaultMonoClockMs) {
+        self.store = store
+        self.monoClockMs = monoClockMs
+    }
 
     private struct CachedSenderCertificate: Codable {
         let certificate: Data
         let expires_ms: UInt64
         let identity_key: Data
+        var server_now_ms: Int64? = nil
+        var fetched_mono_ms: Int64? = nil
+        var initial_remaining_ms: Int64? = nil
     }
 
     func cachedSenderCertificate(now: Int64) throws -> SenderCertificate? {
@@ -67,22 +80,44 @@ final class SignalKeys {
         guard let raw = try vault.get("sender-cert", "current") else { return nil }
         let cached = try JSONDecoder().decode(CachedSenderCertificate.self, from: raw)
         let localIdentity = try store.identityKeyPair(context: context).identityKey.serialize()
-        guard cached.identity_key == localIdentity,
-            cached.expires_ms > UInt64(max(0, now)) + 3_600_000
-        else { return nil }
+        guard cached.identity_key == localIdentity else { return nil }
+        let expiresSigned = Int64(min(cached.expires_ms, UInt64(Int64.max)))
+        let wallRemaining = expiresSigned - max(0, now)
+        let remainingMs: Int64
+        if let fetchedMono = cached.fetched_mono_ms, let initialRemaining = cached.initial_remaining_ms {
+            let nowMono = monoClockMs()
+            if nowMono >= fetchedMono {
+                let monoRemaining = initialRemaining - (nowMono - fetchedMono)
+                remainingMs = cached.server_now_ms != nil ? monoRemaining : min(monoRemaining, wallRemaining)
+            } else {
+                remainingMs = wallRemaining
+            }
+        } else {
+            remainingMs = wallRemaining
+        }
+        guard remainingMs > Self.senderCertRefreshThresholdMs else { return nil }
         return try SenderCertificate(cached.certificate)
     }
 
-    func saveSenderCertificate(_ bytes: Data, expiresMs: UInt64) throws {
+    func saveSenderCertificate(
+        _ bytes: Data, expiresMs: UInt64, serverNowMs: Int64? = nil,
+        fetchedAtWallMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000)
+    ) throws {
         let cert = try SenderCertificate(bytes)
         try vault.transaction {
             let localIdentity = try store.identityKeyPair(context: context).identityKey.serialize()
             guard cert.senderUuid.lowercased() == vault.account.uuidString.lowercased(),
                 cert.deviceId == 1,
-                try cert.publicKey.serialize() == localIdentity
+                cert.publicKey.serialize() == localIdentity
             else { throw Failure.invalidBundle }
+            let anchorWallMs = serverNowMs ?? fetchedAtWallMs
+            let expiresSigned = Int64(min(expiresMs, UInt64(Int64.max)))
+            let initialRemainingMs = expiresSigned - anchorWallMs
+            let fetchedMonoMs = monoClockMs()
             let record = CachedSenderCertificate(
-                certificate: bytes, expires_ms: expiresMs, identity_key: localIdentity)
+                certificate: bytes, expires_ms: expiresMs, identity_key: localIdentity,
+                server_now_ms: serverNowMs, fetched_mono_ms: fetchedMonoMs,
+                initial_remaining_ms: initialRemainingMs)
             try vault.put("sender-cert", "current", JSONEncoder().encode(record))
         }
     }
@@ -94,9 +129,17 @@ final class SignalKeys {
     private func setInteger(_ name: String, _ value: UInt32) throws {
         try vault.put("key-directory", name, Data(String(value).utf8))
     }
+    func needsSignedPreKeyRotation(now: Int64) throws -> Bool {
+        try vault.readTransaction {
+            let previousSigned = try integer("signed")
+            guard previousSigned > 0 else { return false }
+            let old = try store.loadSignedPreKey(id: previousSigned, context: context)
+            return UInt64(max(0, now)) >= old.timestamp + Self.signedPreKeyRotationMs
+        }
+    }
     func publication(now: Int64, count: Int = 20) throws -> KeyPublication {
         try vault.transaction {
-            guard now >= 0, (1...20).contains(count) else { throw Failure.invalidBundle }
+            guard now >= 0, (0...20).contains(count) else { throw Failure.invalidBundle }
             if let data = try vault.get("key-directory", "pending") {
                 return try JSONDecoder().decode(KeyPublication.self, from: data)
             }
@@ -104,7 +147,7 @@ final class SignalKeys {
             let previousSigned = try integer("signed")
             let old = previousSigned == 0 ? nil : try store.loadSignedPreKey(id: previousSigned, context: context)
             let signed: SignedPreKeyRecord
-            if let old, UInt64(now) < old.timestamp + 7 * 86_400_000 {
+            if let old, UInt64(now) < old.timestamp + Self.signedPreKeyRotationMs {
                 signed = old
             } else {
                 guard previousSigned < Int32.max else { throw Failure.revisionConflict }
@@ -115,21 +158,27 @@ final class SignalKeys {
                 try store.storeSignedPreKey(signed, id: id, context: context)
                 try setInteger("signed", id)
             }
+            guard count > 0 || (old != nil && signed.id != old?.id) else {
+                throw Failure.invalidBundle
+            }
             let high = try integer("high"), revision = try integer("revision")
             guard high <= UInt32(Int32.max) - UInt32(count), revision < Int32.max else {
                 throw Failure.revisionConflict
             }
             var keys: [OneTimePublicKey] = []
-            for id in (high + 1)...(high + UInt32(count)) {
-                let ec = PrivateKey.generate(), kem = KEMKeyPair.generate()
-                let signature = identity.privateKey.generateSignature(message: kem.publicKey.serialize())
-                try store.storePreKey(PreKeyRecord(id: id, privateKey: ec), id: id, context: context)
-                try store.storeKyberPreKey(
-                    KyberPreKeyRecord(id: id, timestamp: UInt64(now), keyPair: kem, signature: signature), id: id,
-                    context: context)
-                keys.append(
-                    OneTimePublicKey(
-                        id: id, ec_key: ec.publicKey.serialize(), key: kem.publicKey.serialize(), signature: signature))
+            if count > 0 {
+                for id in (high + 1)...(high + UInt32(count)) {
+                    let ec = PrivateKey.generate(), kem = KEMKeyPair.generate()
+                    let signature = identity.privateKey.generateSignature(message: kem.publicKey.serialize())
+                    try store.storePreKey(PreKeyRecord(id: id, privateKey: ec), id: id, context: context)
+                    try store.storeKyberPreKey(
+                        KyberPreKeyRecord(id: id, timestamp: UInt64(now), keyPair: kem, signature: signature), id: id,
+                        context: context)
+                    keys.append(
+                        OneTimePublicKey(
+                            id: id, ec_key: ec.publicKey.serialize(), key: kem.publicKey.serialize(),
+                            signature: signature))
+                }
             }
             let body = KeyPublication(
                 revision: revision + 1, registration_id: try store.localRegistrationId(context: context),

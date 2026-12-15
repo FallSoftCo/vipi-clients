@@ -7,12 +7,12 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import co.fallsoft.vipi.chat.PeerLearningContextStore
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 
 /** Owns language overrides, the active translator and replay eligibility for one chat session. */
 internal class ConversationTranslations(
     private val context: Context,
-    private val vault: () -> MessageVault?,
+    private val vault: () -> VaultStore?,
     private val isClosed: () -> Boolean,
     private val conversations: () -> List<ConversationRef>,
     private val savedMessages:
@@ -43,7 +43,7 @@ internal class ConversationTranslations(
     // Publish changes when the active owner changes without changing the selected language.
     private var translationGeneration by mutableIntStateOf(0)
 
-    fun restoreOverrides(store: MessageVault) {
+    fun restoreOverrides(store: VaultStore) {
         conversationLanguages.clear()
         conversationLanguages.putAll(ConversationLanguageStore(store).all())
         PeerLearningContextStore.syncGlobalConfig(

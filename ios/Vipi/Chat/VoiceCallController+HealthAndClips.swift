@@ -35,7 +35,27 @@ extension VoiceCallController {
             activeCall?.playingClipID = nil
             activeCall?.canResumeLiveFromClips = false
             activeCall?.statusHint = nil
-            triggerProactiveIceRestartIfNeeded(nowMs: clockMs(), packetLossPercent: 0, spottyTier1: false)
+            let now = clockMs()
+            try? dispatchSignal(.makeResumeLive(callID: call.callID, sentAtMs: now), to: call.peer)
+            triggerProactiveIceRestartIfNeeded(nowMs: now, packetLossPercent: 0, spottyTier1: false)
+        }
+    }
+
+    func applyRemoteResumeLive() {
+        guard let call = activeCall, call.state == .instantClips else { return }
+        clipRecordingIntentActive = false
+        clipRecordStartTask?.cancel()
+        clipRecordStartTask = nil
+        audioRouter.cancelInstantClipRecording()
+        audioRouter.stopInstantClipPlayback()
+        if stateMachine.apply(.resumeLiveAudio) {
+            engine.setLocalAudioEnabled(!call.isMuted)
+            engine.setRemotePlayoutEnabled(true)
+            activeCall?.state = .connected
+            activeCall?.isRecordingClip = false
+            activeCall?.playingClipID = nil
+            activeCall?.canResumeLiveFromClips = false
+            activeCall?.statusHint = nil
         }
     }
 
@@ -146,7 +166,9 @@ extension VoiceCallController {
         mime: String,
         nowMs: Int64
     ) {
-        guard let call = activeCall else { return }
+        guard let call = activeCall,
+            call.state == .connected || call.state == .reconnecting || call.state == .instantClips
+        else { return }
         if call.instantClips.contains(where: { $0.id == id }) { return }
         if call.state != .instantClips {
             _ = stateMachine.apply(.enterInstantClips)
@@ -287,6 +309,7 @@ extension VoiceCallController {
                 packetLossPercent: packetLossPercent,
                 spottyTier1: spottyTier1
             ) {
+                guard self.activeCall?.callID == call.callID else { return }
                 try? self.dispatchSignal(
                     .makeIceRestart(callID: call.callID, sdp: restartSdp, sentAtMs: self.clockMs()),
                     to: call.peer

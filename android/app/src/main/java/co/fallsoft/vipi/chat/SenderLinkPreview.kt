@@ -3,23 +3,20 @@ package co.fallsoft.vipi.chat
 import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.text.Html
+import co.fallsoft.vipi.transport.VipiHttpClients
 import java.io.ByteArrayOutputStream
 import java.io.IOException
 import java.net.InetAddress
-import java.net.Proxy
 import java.net.UnknownHostException
 import java.util.Base64
-import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import okhttp3.Call
 import okhttp3.Callback
-import okhttp3.ConnectionPool
 import okhttp3.Dns
 import okhttp3.HttpUrl
-import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.Response
 
@@ -49,24 +46,17 @@ internal object SenderLinkPreview {
             !(a[0] == 203 && a[1] == 0 && a[2] == 113)
     }
 
-    private val client =
-        OkHttpClient.Builder()
-            .connectionPool(ConnectionPool(0, 1, TimeUnit.SECONDS))
-            .proxy(Proxy.NO_PROXY)
-            .dns(
-                object : Dns {
-                    override fun lookup(hostname: String): List<InetAddress> =
-                        Dns.SYSTEM.lookup(hostname).also { addresses ->
-                            if (addresses.isEmpty() || addresses.any { !publicAddress(it) })
-                                throw UnknownHostException()
-                        }
-                }
-            )
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .retryOnConnectionFailure(false)
-            .callTimeout(8, TimeUnit.SECONDS)
-            .build()
+    private val client by lazy {
+        VipiHttpClients.publicPreviewClient(
+            object : Dns {
+                override fun lookup(hostname: String): List<InetAddress> =
+                    Dns.SYSTEM.lookup(hostname).also { addresses ->
+                        if (addresses.isEmpty() || addresses.any { !publicAddress(it) })
+                            throw UnknownHostException()
+                    }
+            }
+        )
+    }
 
     internal data class Resource(val url: HttpUrl, val bytes: ByteArray)
 
@@ -80,37 +70,37 @@ internal object SenderLinkPreview {
             call.enqueue(
                 object : Callback {
                     override fun onFailure(call: Call, e: IOException) {
-                        continuation.resumeWith(Result.failure(e))
+                        if (continuation.isActive) continuation.resumeWith(Result.failure(e))
                     }
 
                     override fun onResponse(call: Call, response: Response) {
-                        continuation.resumeWith(
-                            runCatching {
-                                response.use { result ->
-                                    if (result.code in setOf(301, 302, 303, 307, 308))
-                                        return@use Page(location = result.header("Location"))
-                                    val body = result.body ?: return@use null
-                                    val mime = body.contentType()
-                                    if (
-                                        !result.isSuccessful ||
-                                            if (image) mime?.type != "image"
-                                            else mime?.subtype != "html"
-                                    )
-                                        return@use null
-                                    val limit = if (image) 256 * 1024 else 96 * 1024
-                                    if (image && body.contentLength() > limit) return@use null
-                                    val source = body.source()
-                                    val over = source.request(limit + 1L)
-                                    if (image && over) return@use null
-                                    Page(
-                                        bytes =
-                                            source.readByteArray(
-                                                minOf(source.buffer.size, limit.toLong())
-                                            )
-                                    )
-                                }
+                        val parsed = runCatching {
+                            response.use { result ->
+                                if (!continuation.isActive) return@use null
+                                if (result.code in setOf(301, 302, 303, 307, 308))
+                                    return@use Page(location = result.header("Location"))
+                                val body = result.body ?: return@use null
+                                val mime = body.contentType()
+                                if (
+                                    !result.isSuccessful ||
+                                        if (image) mime?.type != "image"
+                                        else mime?.subtype != "html"
+                                )
+                                    return@use null
+                                val limit = if (image) 256 * 1024 else 96 * 1024
+                                if (image && body.contentLength() > limit) return@use null
+                                val source = body.source()
+                                val over = source.request(limit + 1L)
+                                if (image && over) return@use null
+                                Page(
+                                    bytes =
+                                        source.readByteArray(
+                                            minOf(source.buffer.size, limit.toLong())
+                                        )
+                                )
                             }
-                        )
+                        }
+                        if (continuation.isActive) continuation.resumeWith(parsed)
                     }
                 }
             )

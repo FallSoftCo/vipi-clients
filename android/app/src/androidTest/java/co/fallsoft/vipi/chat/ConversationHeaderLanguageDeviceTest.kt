@@ -45,27 +45,33 @@ class ConversationHeaderLanguageDeviceTest {
             ) {
                 VipiTheme(Appearance.LIGHT) {
                     Surface(Modifier.fillMaxSize()) {
-                        ConversationHeader(
-                            "A long conversation name",
-                            peer,
-                            false,
-                            true,
-                            {},
-                            ImmersionMode.NEW_WORD,
-                            {},
-                            48.dp,
-                            Modifier.width(width).testTag("conversation-header"),
-                            languageSource = "en",
-                            languageTarget = "es",
-                            languageDefaultTarget = "fr",
-                            languageUsesDefault = false,
-                            onLanguage = {},
-                            onUseDefaultLanguage = {},
-                            back = {
-                                IconButton({}) { Icon(Icons.AutoMirrored.Outlined.ArrowBack, null) }
-                            },
-                            overflow = { IconButton({}) { Icon(Icons.Outlined.MoreVert, null) } },
-                        )
+                        Box(Modifier.fillMaxSize()) {
+                            ConversationHeader(
+                                "A long conversation name",
+                                peer,
+                                false,
+                                true,
+                                {},
+                                ImmersionMode.NEW_WORD,
+                                {},
+                                48.dp,
+                                Modifier.width(width).testTag("conversation-header"),
+                                languageSource = "en",
+                                languageTarget = "es",
+                                languageDefaultTarget = "fr",
+                                languageUsesDefault = false,
+                                onLanguage = {},
+                                onUseDefaultLanguage = {},
+                                back = {
+                                    IconButton({}) {
+                                        Icon(Icons.AutoMirrored.Outlined.ArrowBack, null)
+                                    }
+                                },
+                                overflow = {
+                                    IconButton({}) { Icon(Icons.Outlined.MoreVert, null) }
+                                },
+                            )
+                        }
                     }
                 }
             }

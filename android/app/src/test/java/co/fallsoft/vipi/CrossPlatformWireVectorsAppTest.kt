@@ -131,11 +131,12 @@ class CrossPlatformWireVectorsAppTest {
                 "unsupported_version_7" ->
                     assertEquals(ChatFeatures.EMPTY, ChatFeatures.parse(outer, parentText))
                 "reaction_sequence_zero" -> {
-                    val failure = runCatching {
-                        ChatFeatures.parse(outer, parentText)
-                    }
-                        .exceptionOrNull()
-                    assertNotNull("reaction_sequence_zero must reject", failure)
+                    val parsed = ChatFeatures.parse(outer, parentText)
+                    assertNull("reaction_sequence_zero must be rejected", parsed.reaction)
+                    assertTrue(
+                        "dropped reaction event must stay non-timeline so inbox never poison-pills",
+                        parsed.isNonTimelineEvent,
+                    )
                 }
             }
         }

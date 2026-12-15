@@ -405,6 +405,7 @@ struct MessageRequestDecisionBar: View {
             .padding(.vertical, 12)
         }
         .background(VipiDesign.surface)
+        .accessibilityElement(children: .contain)
         .accessibilityIdentifier("message-request-decision-bar")
     }
 }

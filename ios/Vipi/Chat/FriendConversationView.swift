@@ -17,6 +17,10 @@ struct FriendConversationView: View {
     let peer: UUID
     let usesAppTranslationServices: Bool
     @State var messages: [ChatItem] = []
+    @State var reactionsSnapshot: [UUID: [MessageReactions.Entry]] = [:]
+    @State var quotedOriginalsSnapshot: [UUID: ChatItem] = [:]
+    @State var activeDecisionsSnapshot: [DecisionViewModel] = []
+    @State var activeCallMeSnapshot: CallMeActiveRecord? = nil
     @State var actionDraft = MessageActionDraft()
     @State var selectedActions: UUID?
     @State var overlayRegistry = MessageOverlayRegistry()
@@ -140,11 +144,13 @@ struct FriendConversationView: View {
         }
     }
     func deleteConversationAndDismiss() {
-        do {
-            try chat.deleteConversation(peer)
-            dismiss()
-        } catch {
-            self.error = String(localized: "Couldn’t delete this conversation. Please try again.")
+        Task { @MainActor in
+            do {
+                try await chat.deleteConversationAsync(peer)
+                dismiss()
+            } catch {
+                self.error = String(localized: "Couldn’t delete this conversation. Please try again.")
+            }
         }
     }
     func clearConversationActivity() {
@@ -433,6 +439,7 @@ struct FriendConversationView: View {
         .safeAreaInset(edge: .bottom) { directBottomInset }
         .onChange(of: canOpenMediaDrawer) { _, allowed in
             if !allowed { footerMode = .chat }
+            refreshBodySnapshots()
         }
     }
     var body: some View {

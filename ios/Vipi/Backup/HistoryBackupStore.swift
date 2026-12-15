@@ -211,7 +211,11 @@ enum HistoryBackupStore {
                         existing += 1
                     } else {
                         try vault.put("imported", message.id.uuidString.lowercased(), JSONEncoder().encode(message))
-                        if !message.outgoing {
+                        if message.outgoing {
+                            try MessageRequests.markAcceptedInTransaction(vault, peer: message.peer)
+                            try ConversationStreak.observe(
+                                vault, scope: .direct, id: message.peer, sender: vault.account, at: message.createdAt)
+                        } else {
                             try ConversationStreak.observe(
                                 vault, scope: .direct, id: message.peer, sender: message.peer, at: message.createdAt)
                         }

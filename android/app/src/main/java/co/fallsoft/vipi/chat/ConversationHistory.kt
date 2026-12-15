@@ -1,7 +1,6 @@
 package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.backup.HistoryBackupStore
-import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupsStore
 import co.fallsoft.vipi.media.AttachmentKind
@@ -65,7 +64,7 @@ internal data class ChatThread(val peer: UUID, val latest: ChatItem?, val unread
  * Keyset-paged opaque message references. All text, input drafts, contacts and unread counts stay
  * encrypted. Journal mutations update this index atomically.
  */
-internal class ConversationHistory(private val vault: MessageVault) {
+internal class ConversationHistory(private val vault: VaultStore) {
     init {
         vault.transaction {
             val version = vault.get("metadata", "history-index")
@@ -236,6 +235,20 @@ internal class ConversationHistory(private val vault: MessageVault) {
             val exists = vault.get("history", index) != null
             val ref = JSONObject().put("kind", kind).put("id", id.toString())
             vault.put("history", index, ref.toString().toByteArray(Charsets.UTF_8))
+            if (kind == "outgoing" || kind == "draft") {
+                MessageRequests.markHasOutgoingInTransaction(vault, peer)
+            } else if (kind == "imported") {
+                val imported =
+                    vault.get("imported", id.toString())?.let {
+                        runCatching { JSONObject(it.toString(Charsets.UTF_8)) }.getOrNull()
+                    }
+                if (
+                    imported?.optString("direction") == "outgoing" ||
+                        imported?.optBoolean("outgoing") == true
+                ) {
+                    MessageRequests.markHasOutgoingInTransaction(vault, peer)
+                }
+            }
             val summary =
                 vault.get("thread", peer.toString())?.let {
                     JSONObject(it.toString(Charsets.UTF_8))

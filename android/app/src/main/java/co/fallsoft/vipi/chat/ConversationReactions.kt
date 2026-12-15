@@ -1,6 +1,6 @@
 package co.fallsoft.vipi.chat
 
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupDelivery
 import co.fallsoft.vipi.groups.GroupMessage
 import co.fallsoft.vipi.groups.GroupsStore
@@ -13,7 +13,7 @@ import org.json.JSONObject
  * The journal caller validates the Signal sender device in the same transaction. Bind both target
  * ID and its author. Pre-target updates are held under a separate bounded index.
  */
-internal class ConversationReactions(private val vault: MessageVault) {
+internal class ConversationReactions(private val vault: VaultStore) {
     private fun key(ref: ConversationRef, target: UUID, sender: UUID) =
         "${ref.storageKey}/$target/$sender"
 

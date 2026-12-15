@@ -13,7 +13,7 @@ extension ChatSession {
         guard let vault, let id = UUID(uuidString: value.id), let peer = value.peer else { return }
         let arrival = ChatMessageArrival(id: value.id, peer: peer) { [weak vault] in
             guard let vault else { return nil }
-            return try? vault.transaction {
+            return try? vault.readTransaction {
                 let key = id.uuidString.lowercased()
                 if let bytes = try vault.get("draft", key) {
                     let draft = try JSONDecoder().decode(DraftChat.self, from: bytes)
@@ -90,7 +90,7 @@ extension ChatSession {
             let device = remote.device_id
         else { return false }
         return
-            (try? vault.transaction {
+            (try? vault.readTransaction {
                 try vault.get("peer-device", peer.uuidString.lowercased()) == Data(device.uuidString.lowercased().utf8)
             }) == true
     }
@@ -114,12 +114,33 @@ extension ChatSession {
     func avatar(_ peer: UUID) -> Data? {
         _ = revision
         if !isTrustedLive(peer) { return nil }
-        return try? core?.journal.avatar(peer)?.jpeg
+        let cacheKey = peer.uuidString.lowercased() as NSString
+        if let cached = avatarCache.object(forKey: cacheKey) {
+            return cached as Data
+        }
+        if avatarMissCache.contains(peer) { return nil }
+        let jpeg = try? core?.journal.avatar(peer)?.jpeg
+        if let jpeg {
+            avatarCache.setObject(jpeg as NSData, forKey: cacheKey, cost: jpeg.count)
+        } else {
+            if avatarMissCache.count >= 256 { avatarMissCache.removeAll(keepingCapacity: true) }
+            avatarMissCache.insert(peer)
+        }
+        return jpeg
+    }
+    func invalidateAvatar(for peer: UUID) {
+        avatarCache.removeObject(forKey: peer.uuidString.lowercased() as NSString)
+        avatarMissCache.remove(peer)
+    }
+    func clearAvatarCache() {
+        avatarCache.removeAllObjects()
+        avatarMissCache.removeAll(keepingCapacity: false)
     }
     func setAvatar(_ jpeg: Data?) throws {
         try ensureOpen()
         guard let core else { throw ServiceFailure(status: 0, code: "device_not_ready") }
         try core.journal.setOwnAvatar(jpeg, now: now)
+        if let ownID = profile?.id { invalidateAvatar(for: ownID) }
         revision += 1
     }
     func openMedia(_ manifest: AttachmentManifest, peer: UUID) async throws -> URL {
@@ -135,7 +156,7 @@ extension ChatSession {
     }
     func voiceDraft(peer: UUID) throws -> AttachmentManifest? {
         guard let vault else { return nil }
-        return try vault.transaction {
+        return try vault.readTransaction {
             try vault.get("voice-compose", peer.uuidString.lowercased()).map {
                 try JSONDecoder().decode(AttachmentManifest.self, from: $0)
             }

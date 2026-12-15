@@ -219,7 +219,7 @@ struct LanguageSelectionView: View {
         } label: {
             HStack(spacing: 16) {
                 Text(localName ? "\(language.localizedName) · \(language.localName)" : language.localizedName)
-                    .font(.body).foregroundStyle(.primary)
+                    .font(.body).foregroundStyle(VipiDesign.ink)
                     .fixedSize(horizontal: false, vertical: true)
                 Spacer(minLength: 0)
                 if isSelected {
@@ -257,9 +257,10 @@ struct LanguageSelectionView: View {
                     if language.id != options.last?.id { Divider().padding(.leading, 18) }
                 }
             }
-            .background(Color(uiColor: .secondarySystemGroupedBackground), in: RoundedRectangle(cornerRadius: 12))
+            .background(VipiDesign.surface, in: RoundedRectangle(cornerRadius: 12))
             .padding(20).frame(maxWidth: 760).frame(maxWidth: .infinity)
         }
+        .clipped()
         .background(VipiDesign.canvas)
         .sensoryFeedback(VipiHaptics.selection, trigger: selectionTrigger)
         .task(id: "\(practiceSource ?? ""):\(scenePhase == .active)") {
@@ -271,6 +272,8 @@ struct LanguageSelectionView: View {
             checkedSource = source
         }
         .navigationTitle(title).navigationBarTitleDisplayMode(.inline)
+        .toolbarBackground(VipiDesign.canvas, for: .navigationBar)
+        .toolbarBackground(.visible, for: .navigationBar)
         .searchable(text: $search, placement: .navigationBarDrawer(displayMode: .always))
         .overlay { if visibleChoices.isEmpty { ContentUnavailableView.search(text: search) } }
     }

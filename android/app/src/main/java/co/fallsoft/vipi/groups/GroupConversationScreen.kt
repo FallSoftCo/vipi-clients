@@ -18,11 +18,13 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.withFrameNanos
@@ -75,8 +77,12 @@ import co.fallsoft.vipi.speech.SpeechPlayback
 import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import java.util.UUID
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 @Composable
 internal fun GroupConversationScreen(
@@ -104,19 +110,87 @@ internal fun GroupConversationScreen(
     val revision = session.revision
     val group = session.group(groupID)
     val blockedPeers = chat.blockedPeers
-    val messages = GroupSafetyFilter.visibleMessages(session.messages(groupID), blockedPeers)
-    val heldMessages =
-        GroupSafetyFilter.visibleHeldMessages(session.heldMessages(groupID), blockedPeers)
-    var text by
-        remember(session.account, groupID) { mutableStateOf(session.preferences(groupID).draft) }
+    var pagedEntries by
+        remember(session, groupID) { mutableStateOf<List<Pair<String, GroupMessage>>>(emptyList()) }
+    var hasOlderMessages by remember(session, groupID) { mutableStateOf(false) }
+    var loadingOlder by remember(session, groupID) { mutableStateOf(false) }
+    var heldMessagesRaw by
+        remember(session, groupID) { mutableStateOf<List<GroupIncoming>>(emptyList()) }
+    var savedMessageIds by remember(session, groupID) { mutableStateOf<Set<UUID>>(emptySet()) }
+    var text by remember(session.account, groupID) { mutableStateOf("") }
+    var draftLoaded by remember(session.account, groupID) { mutableStateOf(false) }
     val ref = remember(groupID) { ConversationRef.Group(groupID) }
     val qol = remember(groupID) { GroupConversationQolState() }
-    LaunchedEffect(groupID) {
-        qol.captureUnreadIfNeeded(messages, session.preferences(groupID).read, session.account)
+
+    LaunchedEffect(session, groupID) {
+        val loadedDraft =
+            withContext(Dispatchers.IO) { runCatching { session.draft(groupID) }.getOrDefault("") }
+        if (!draftLoaded) {
+            if (text.isEmpty() && loadedDraft.isNotEmpty()) text = loadedDraft
+            draftLoaded = true
+        }
     }
-    val savedMessageIds =
-        remember(revision, groupID) {
-            SavedMessageStore.savedMessageIds(session.store.vault, ref)
+    LaunchedEffect(session, groupID, text, draftLoaded) {
+        if (!draftLoaded) return@LaunchedEffect
+        delay(250)
+        withContext(Dispatchers.IO) { runCatching { session.draft(groupID, text) } }
+    }
+    val latestText by rememberUpdatedState(text)
+    DisposableEffect(session, groupID) {
+        onDispose {
+            if (draftLoaded) {
+                val pendingDraft = latestText
+                kotlinx.coroutines.CoroutineScope(Dispatchers.IO).launch {
+                    runCatching { session.draft(groupID, pendingDraft) }
+                }
+            }
+        }
+    }
+    LaunchedEffect(session, groupID, revision) {
+        try {
+            val loaded =
+                withContext(Dispatchers.IO) {
+                    val newestDesc = session.pageMessages(groupID, before = null, limit = 50)
+                    val held = session.heldMessages(groupID)
+                    val saved = SavedMessageStore.savedMessageIds(session.store.vault, ref)
+                    val prefs = if (!qol.initialCaptured) session.preferences(groupID) else null
+                    Triple(newestDesc, held, saved to prefs)
+                }
+            val newestChrono = loaded.first.asReversed()
+            val merged =
+                if (pagedEntries.isEmpty()) {
+                    hasOlderMessages = loaded.first.size == 50
+                    newestChrono
+                } else {
+                    val newestById = newestChrono.associateBy { it.second.id }
+                    val olderKept = pagedEntries.filter { it.second.id !in newestById }
+                    (olderKept + newestChrono).sortedWith(
+                        compareBy({ it.second.createdAt }, { it.second.id.toString() })
+                    )
+                }
+            pagedEntries = merged
+            heldMessagesRaw = loaded.second
+            savedMessageIds = loaded.third.first
+            loaded.third.second?.let { prefs ->
+                qol.captureUnreadIfNeeded(
+                    GroupSafetyFilter.visibleMessages(merged.map { it.second }, blockedPeers),
+                    prefs,
+                    session.account,
+                )
+            }
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (_: Exception) {
+            // Keep existing timeline snapshot if vault closes mid-load.
+        }
+    }
+    val messages =
+        remember(pagedEntries, blockedPeers) {
+            GroupSafetyFilter.visibleMessages(pagedEntries.map { it.second }, blockedPeers)
+        }
+    val heldMessages =
+        remember(heldMessagesRaw, blockedPeers) {
+            GroupSafetyFilter.visibleHeldMessages(heldMessagesRaw, blockedPeers)
         }
     val draftActions = remember(session, ref) { MessageActionDraft(session.store.vault, ref) }
     val inputFocus = remember(groupID) { FocusRequester() }
@@ -295,7 +369,44 @@ internal fun GroupConversationScreen(
                 )
         }
     }
-    val imeVisible = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+    LaunchedEffect(list, groupID, hasOlderMessages) {
+        snapshotFlow { list.firstVisibleItemIndex }
+            .distinctUntilChanged()
+            .collect { firstIndex ->
+                if (firstIndex <= 3 && hasOlderMessages && !loadingOlder) {
+                    val oldestCursor = pagedEntries.firstOrNull()?.first ?: return@collect
+                    loadingOlder = true
+                    try {
+                        val olderDesc =
+                            withContext(Dispatchers.IO) {
+                                runCatching {
+                                        session.pageMessages(
+                                            groupID,
+                                            before = oldestCursor,
+                                            limit = 50,
+                                        )
+                                    }
+                                    .getOrDefault(emptyList())
+                            }
+                        if (olderDesc.isEmpty()) {
+                            hasOlderMessages = false
+                        } else {
+                            val seen = pagedEntries.mapTo(HashSet()) { it.second.id }
+                            val olderChrono =
+                                olderDesc.asReversed().filter { seen.add(it.second.id) }
+                            pagedEntries = olderChrono + pagedEntries
+                            hasOlderMessages = olderDesc.size == 50
+                        }
+                    } finally {
+                        loadingOlder = false
+                    }
+                }
+            }
+    }
+    val density = LocalDensity.current
+    val imeInsets = WindowInsets.ime
+    val imeVisible by
+        remember(imeInsets, density) { derivedStateOf { imeInsets.getBottom(density) > 0 } }
     val focusManager = LocalFocusManager.current
     val pagerState =
         rememberPagerState(
@@ -426,7 +537,6 @@ internal fun GroupConversationScreen(
                                     onHighlight = { highlight = it },
                                     onCopyDraft = { draft ->
                                         text = draft
-                                        session.draft(groupID, draft)
                                     },
                                     onInfo = onInfo,
                                     onActionError = { actionError = it },
@@ -539,21 +649,32 @@ internal fun GroupConversationScreen(
                         )
                     }
                     val readable =
-                        messages
-                            .filter {
-                                it.delivery == GroupDelivery.RECEIVED &&
-                                    it.sender != session.account
-                            }
-                            .map { it.id }
-                            .toSet()
+                        remember(messages, session.account) {
+                            messages
+                                .filter {
+                                    it.delivery == GroupDelivery.RECEIVED &&
+                                        it.sender != session.account
+                                }
+                                .map { it.id }
+                                .toSet()
+                        }
                     LaunchedEffect(groupID, foreground, list, readable) {
+                        if (readable.isEmpty()) return@LaunchedEffect
                         snapshotFlow {
                             list.layoutInfo.visibleItemsInfo.mapNotNull { it.key as? UUID }.toSet()
                         }
                             .distinctUntilChanged()
                             .collect { visible ->
-                                if (foreground && visible.isNotEmpty())
-                                    session.markRead(groupID, visible)
+                                if (foreground && visible.isNotEmpty()) {
+                                    val visibleReadable = visible.intersect(readable)
+                                    if (visibleReadable.isNotEmpty()) {
+                                        withContext(Dispatchers.IO) {
+                                            runCatching {
+                                                session.markRead(groupID, visibleReadable)
+                                            }
+                                        }
+                                    }
+                                }
                             }
                     }
                     if (pagerState.currentPage == ChatArtifactPage.CHAT.index) {
@@ -580,10 +701,7 @@ internal fun GroupConversationScreen(
                             translation = translation,
                             draftActions = draftActions,
                             text = text,
-                            onTextChange = {
-                                text = it
-                                session.draft(groupID, it)
-                            },
+                            onTextChange = { text = it },
                             onClearText = { text = "" },
                             inputFocus = inputFocus,
                             composerFocused = composerFocused,

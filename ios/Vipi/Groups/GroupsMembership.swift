@@ -41,7 +41,7 @@ struct GroupApprovedRoster: Codable, Equatable {
         else { throw GroupsFailure.invalidResponse }
     }
 }
-enum GroupControlAction: String, Codable { case add, remove, role, transfer, leave, rename }
+enum GroupControlAction: String, Codable { case add, remove, role, transfer, leave, rename, resync }
 struct GroupRosterTransition: Codable, Equatable {
     let actor_id: UUID
     let action: GroupControlAction
@@ -86,7 +86,14 @@ struct GroupRosterTransition: Codable, Equatable {
             "actor_id", "action", "target_id", "from_revision", "to_revision", "server_epoch", "previous_members",
             "members"
         ]
-        action = try values.decode(GroupControlAction.self, forKey: Key(stringValue: "action"))
+        let rawAction = try values.decode(String.self, forKey: Key(stringValue: "action"))
+        if rawAction == "reapprove" {
+            action = .resync
+        } else if let parsedAction = GroupControlAction(rawValue: rawAction) {
+            action = parsedAction
+        } else {
+            throw GroupsFailure.invalidResponse
+        }
         let expected =
             required
             .union(action == .role ? ["role"] : [])
@@ -108,8 +115,9 @@ struct GroupRosterTransition: Codable, Equatable {
     func validated(group: UUID, previous: GroupApprovedRoster, authenticatedSender: UUID) throws -> GroupApprovedRoster
     {
         try previous.validate()
+        let expectedToRevision = action == .resync ? from_revision : from_revision + 1
         guard actor_id == authenticatedSender, from_revision == previous.revision, from_revision < Int.max,
-            to_revision == from_revision + 1, server_epoch > 0,
+            to_revision == expectedToRevision, server_epoch > 0,
             (action == .role || role == nil),
             Set(previous_members) == Set(previous.members), previous_members.count == previous.members.count
         else { throw GroupsFailure.invalidResponse }
@@ -152,6 +160,10 @@ struct GroupRosterTransition: Codable, Equatable {
             guard [.owner, .admin].contains(actor.role), target_id == actor_id else {
                 throw GroupsFailure.noPermission
             }
+        case .resync:
+            guard before[target_id] != nil else {
+                throw GroupsFailure.noPermission
+            }
         }
         guard expected == after else { throw GroupsFailure.invalidResponse }
         return next
@@ -163,7 +175,7 @@ final class GroupsMembership {
     private let encoder = JSONEncoder(), decoder = JSONDecoder()
     init(vault: MessageVault) { self.vault = vault }
     func current(_ group: UUID) throws -> GroupApprovedRoster? {
-        try vault.transaction { try currentInTransaction(group) }
+        try vault.readTransaction { try currentInTransaction(group) }
     }
     func currentInTransaction(_ group: UUID) throws -> GroupApprovedRoster? {
         try vault.get("group-approved", group.uuidString.lowercased()).map {
@@ -205,6 +217,10 @@ final class GroupsMembership {
         let next = try change.validated(group: group, previous: previous, authenticatedSender: authenticatedSender)
         if let existing = try historyInTransaction(group, revision: next.revision) {
             guard Set(existing.members) == Set(next.members) else { throw MessageJournal.Failure.conflict }
+            if let titleKey = change.title_key {
+                try GroupTitleCrypto.saveKeyInTransaction(
+                    titleKey, epoch: max(change.server_epoch, change.to_revision), for: group, in: vault)
+            }
             return  // Reissued/equivalent approved transition never rewinds state.
         }
         guard current.revision == change.from_revision else { throw GroupsFailure.retryRequiresReview }
@@ -214,20 +230,35 @@ final class GroupsMembership {
                 titleKey, epoch: max(change.server_epoch, change.to_revision), for: group, in: vault)
         }
     }
-    /// Explicit bootstrap is restricted to a pending, authenticated add-self
-    /// control from a previously pinned inviter/admin. UI must show its full
+    /// Explicit bootstrap is restricted to a pending, authenticated add-self or
+    /// resync control from a previously pinned inviter/member. UI must show its full
     /// roster and bind confirmation to that exact control/identity, never GET.
     func bootstrapInTransaction(
         _ change: GroupRosterTransition, group: UUID, authenticatedSender: UUID, confirmedInviter: UUID
     ) throws {
         guard try currentInTransaction(group) == nil, authenticatedSender == confirmedInviter,
-            change.action == .add, change.target_id == vault.account
+            change.target_id == vault.account
         else { throw GroupsFailure.noPermission }
-        let previous = GroupApprovedRoster(
-            group_id: group, revision: change.from_revision, members: change.previous_members)
-        let next = try change.validated(group: group, previous: previous, authenticatedSender: authenticatedSender)
-        try putInTransaction(previous)  // Explicitly reviewed trust anchor; no network-derived authority.
-        try putInTransaction(next)
+        switch change.action {
+        case .add:
+            let previous = GroupApprovedRoster(
+                group_id: group, revision: change.from_revision, members: change.previous_members)
+            let next = try change.validated(group: group, previous: previous, authenticatedSender: authenticatedSender)
+            try putInTransaction(previous)  // Explicitly reviewed trust anchor; no network-derived authority.
+            try putInTransaction(next)
+        case .resync:
+            let roster = GroupApprovedRoster(
+                group_id: group, revision: change.from_revision, members: change.members)
+            try roster.validate(allowEmpty: false)
+            guard roster.contains(vault.account), roster.contains(authenticatedSender) else {
+                throw GroupsFailure.noPermission
+            }
+            let validated = try change.validated(
+                group: group, previous: roster, authenticatedSender: authenticatedSender)
+            try putInTransaction(validated)
+        default:
+            throw GroupsFailure.noPermission
+        }
         if let titleKey = change.title_key {
             try GroupTitleCrypto.saveKeyInTransaction(
                 titleKey, epoch: max(change.server_epoch, change.to_revision), for: group, in: vault)

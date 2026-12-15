@@ -6,6 +6,7 @@ import ai.onnxruntime.OrtSession
 import android.content.res.AssetManager
 import java.io.BufferedReader
 import java.io.InputStreamReader
+import java.lang.ref.WeakReference
 import java.nio.FloatBuffer
 import java.nio.LongBuffer
 import java.util.Locale
@@ -43,9 +44,14 @@ internal class IndicXlitNormalizer(private val assets: AssetManager) : AutoClose
     private var env: OrtEnvironment? = null
     private var encoder: OrtSession? = null
     private var decoder: OrtSession? = null
-    private var vocab: Vocab? = null
-    private var rules: Rules? = null
-    private var lexicon: Map<String, Map<String, Double>>? = null
+    @Volatile private var vocab: Vocab? = null
+    @Volatile private var rules: Rules? = null
+    @Volatile private var lexicon: Map<String, Map<String, Double>>? = null
+
+    init {
+        registerInstance(this)
+    }
+
     private val wordCache =
         object : LinkedHashMap<Pair<String, String>, List<Pair<String, Double>>>(256, 0.75f, true) {
             override fun removeEldestEntry(
@@ -359,17 +365,21 @@ internal class IndicXlitNormalizer(private val assets: AssetManager) : AutoClose
     private fun ensureSessions() {
         if (encoder != null && decoder != null) return
         val ortEnv = OrtEnvironment.getEnvironment()
-        val opts =
-            OrtSession.SessionOptions().apply {
-                setIntraOpNumThreads(2)
-                setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
-            }
-        val encBytes = assets.open("scriptcore/indicxlit-encoder.int8.onnx").use { it.readBytes() }
-        val decBytes = assets.open("scriptcore/indicxlit-decoder.int8.onnx").use { it.readBytes() }
-        env = ortEnv
-        encoder = ortEnv.createSession(encBytes, opts)
-        decoder = ortEnv.createSession(decBytes, opts)
-        opts.close()
+        val opts = OrtSession.SessionOptions()
+        try {
+            opts.setIntraOpNumThreads(2)
+            opts.setOptimizationLevel(OrtSession.SessionOptions.OptLevel.ALL_OPT)
+            opts.addConfigEntry("session.intra_op.allow_spinning", "0")
+            val encBytes =
+                assets.open("scriptcore/indicxlit-encoder.int8.onnx").use { it.readBytes() }
+            val decBytes =
+                assets.open("scriptcore/indicxlit-decoder.int8.onnx").use { it.readBytes() }
+            env = ortEnv
+            encoder = ortEnv.createSession(encBytes, opts)
+            decoder = ortEnv.createSession(decBytes, opts)
+        } finally {
+            runCatching { opts.close() }
+        }
     }
 
     private fun loadVocab(): Vocab {
@@ -480,11 +490,32 @@ internal class IndicXlitNormalizer(private val assets: AssetManager) : AutoClose
             runCatching { decoder?.close() }
             encoder = null
             decoder = null
+            lexicon = null
             wordCache.clear()
         }
     }
 
     companion object {
         private val wordRegex = Regex("[A-Za-z0-9']+")
+        private val instancesLock = Any()
+        private val instances = ArrayList<WeakReference<IndicXlitNormalizer>>()
+
+        private fun registerInstance(instance: IndicXlitNormalizer) {
+            synchronized(instancesLock) {
+                instances.removeAll { it.get() == null }
+                instances.add(WeakReference(instance))
+            }
+        }
+
+        fun evictAll() {
+            val active =
+                synchronized(instancesLock) {
+                    instances.removeAll { it.get() == null }
+                    instances.mapNotNull { it.get() }
+                }
+            for (normalizer in active) {
+                runCatching { normalizer.close() }
+            }
+        }
     }
 }

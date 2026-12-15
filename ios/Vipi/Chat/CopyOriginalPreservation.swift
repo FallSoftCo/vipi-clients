@@ -60,7 +60,30 @@ struct CopyOriginalPicker: View {
     @ObservationIgnored private var stagedTouch: Snapshot?
     @ObservationIgnored private weak var stagedTouchEvent: UITouch?
     @ObservationIgnored private weak var menuControl: UIControl?
-    @ObservationIgnored private var frames: CADisplayLink?
+    @ObservationIgnored private let displayLinkBox = DisplayLinkBox()
+    @ObservationIgnored private var frames: CADisplayLink? {
+        get { displayLinkBox.link }
+        set { displayLinkBox.link = newValue }
+    }
+    private final class DisplayLinkBox: @unchecked Sendable {
+        var link: CADisplayLink?
+        func invalidate() {
+            link?.invalidate()
+            link = nil
+        }
+        deinit { invalidate() }
+    }
+    @MainActor private final class DisplayLinkProxy: NSObject {
+        weak var target: CopyOriginalContext?
+        init(_ target: CopyOriginalContext) { self.target = target }
+        @objc func step(_ link: CADisplayLink) {
+            if let target {
+                target.restoreFrame()
+            } else {
+                link.invalidate()
+            }
+        }
+    }
     @ObservationIgnored private var attempts = 0
     @ObservationIgnored private var stableFrames = 0
     @ObservationIgnored private var keyboardMoving = false
@@ -324,7 +347,7 @@ struct CopyOriginalPicker: View {
         attempts = 0
         stableFrames = 0
         frames?.invalidate()
-        let frames = CADisplayLink(target: self, selector: #selector(restoreFrame))
+        let frames = CADisplayLink(target: DisplayLinkProxy(self), selector: #selector(DisplayLinkProxy.step(_:)))
         self.frames = frames
         frames.add(to: .main, forMode: .common)
     }
@@ -428,18 +451,28 @@ struct CopyOriginalAnchor: UIViewRepresentable {
 struct CopyOriginalMenuCapture: UIViewRepresentable {
     let context: CopyOriginalContext
     final class Probe: UIView {
-        private(set) var owner: CopyOriginalContext?
+        private(set) weak var owner: CopyOriginalContext?
         private weak var installedWindow: UIWindow?
         private weak var menuControl: UIControl?
         private var observer: TouchObserver?
-        func setOwner(_ value: CopyOriginalContext) {
+        func setOwner(_ value: CopyOriginalContext?) {
             if owner !== value {
                 owner?.bindMenuControl(nil)
                 owner = value
-                value.bindMenuControl(menuControl)
+                value?.bindMenuControl(menuControl)
                 observer?.updateOwner(value)
             }
             refreshMenuBinding()
+        }
+        func teardown() {
+            menuControl?.removeTarget(self, action: #selector(menuTriggered(_:forEvent:)), for: .menuActionTriggered)
+            menuControl = nil
+            owner?.bindMenuControl(nil)
+            owner = nil
+            observer?.updateOwner(nil)
+            if let observer { installedWindow?.removeGestureRecognizer(observer) }
+            observer = nil
+            installedWindow = nil
         }
         private func refreshMenuBinding() {
             var candidate: UIControl?, view = superview
@@ -498,7 +531,7 @@ struct CopyOriginalMenuCapture: UIViewRepresentable {
             super.init(target: nil, action: nil)
         }
         @available(*, unavailable) required init?(coder: NSCoder) { return nil }
-        func updateOwner(_ value: CopyOriginalContext) { owner = value }
+        func updateOwner(_ value: CopyOriginalContext?) { owner = value }
         override func touchesBegan(_ touches: Set<UITouch>, with event: UIEvent) {
             if let label, let touch = touches.first, label.bounds.contains(touch.location(in: label)) {
                 owner?.captureBeforeMenu(touch: touch)
@@ -515,4 +548,5 @@ struct CopyOriginalMenuCapture: UIViewRepresentable {
         return view
     }
     func updateUIView(_ view: Probe, context: Context) { view.setOwner(self.context) }
+    static func dismantleUIView(_ view: Probe, coordinator: ()) { view.teardown() }
 }

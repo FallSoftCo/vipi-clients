@@ -15,6 +15,9 @@ import java.util.Base64
 import java.util.UUID
 import kotlinx.coroutines.launch
 
+private val INSTANT_CLIP_ALLOWED_STATES =
+    setOf(CallSessionState.CONNECTED, CallSessionState.RECONNECTING, CallSessionState.INSTANT_CLIPS)
+
 /**
  * Instant Clips fallback mode operations for [VoiceCallController]: seamless switch from live
  * duplex voice without hanging up, hold-to-speak clip transmission over SCTP `vipi-clips` with E2EE
@@ -66,6 +69,36 @@ internal fun VoiceCallController.enterRemoteInstantClipsMode() {
 
 internal fun VoiceCallController.resumeLiveCallFromClips() {
     val current = activeCall ?: return
+    val nextState =
+        CallSessionStateMachine.reduce(current.sessionState, CallSessionEvent.ResumeLiveCall)
+    if (nextState != CallSessionState.CONNECTED) return
+    activeClipPlayer?.stopPlayback()
+    activeEngine?.setMicrophoneMuted(current.muted)
+    activeEngine?.setRemotePlayoutMuted(false)
+    healthRuntime.resetForRouteOrModeRecovery()
+    sendOrBufferSignal(
+        current.peer,
+        CallSignalPayload(
+            callId = current.callId,
+            type = CallSignalType.RESUME_LIVE,
+            sentAtMs = wallClockMs(),
+        ),
+    )
+    if (activeEngine?.isClipsChannelOpen != true) {
+        activeEngine?.restartIce()
+    }
+    updateCallState {
+        it.copy(
+            sessionState = nextState,
+            healthState = CallHealthState.CALM,
+            signalRecoveredInClipsMode = false,
+            playingClipId = null,
+            micEnabledOnEngine = activeEngine?.isMicEnabled ?: !current.muted,
+        )
+    }
+}
+
+private fun VoiceCallController.applyRemoteResumeLive(current: ActiveVoiceCallState) {
     val nextState =
         CallSessionStateMachine.reduce(current.sessionState, CallSessionEvent.ResumeLiveCall)
     if (nextState != CallSessionState.CONNECTED) return
@@ -164,9 +197,11 @@ internal fun VoiceCallController.acceptIncomingInstantClip(
     durationMs: Int,
     mime: String,
 ) {
+    val snapshot = activeCall ?: return
+    if (snapshot.sessionState !in INSTANT_CLIP_ALLOWED_STATES) return
     val item = InstantClipItem(clipId, false, durationMs, bytes, mime, wallClockMs())
     val enteringClips =
-        activeCall?.sessionState in setOf(CallSessionState.CONNECTED, CallSessionState.RECONNECTING)
+        snapshot.sessionState in setOf(CallSessionState.CONNECTED, CallSessionState.RECONNECTING)
     if (enteringClips) {
         healthRuntime.resetForRouteOrModeRecovery()
         activeEngine?.setMicrophoneMuted(true)
@@ -195,6 +230,7 @@ internal fun VoiceCallController.dispatchActiveCallSignal(
 ): Boolean =
     when (signal.type) {
         CallSignalType.ANSWER -> {
+            if (!current.sessionState.isActiveSession) return false
             val sdp = signal.sdp?.takeIf(SdpAudioPolicy::hasValidDtlsFingerprint) ?: return false
             cancelRingTimeout()
             activeEngine?.applyRemoteAnswer(sdp)
@@ -202,6 +238,7 @@ internal fun VoiceCallController.dispatchActiveCallSignal(
             true
         }
         CallSignalType.ICE -> {
+            if (!current.sessionState.isActiveSession) return false
             val ice = signal.ice ?: return false
             activeEngine?.addRemoteIceCandidate(ice)
             true
@@ -213,12 +250,17 @@ internal fun VoiceCallController.dispatchActiveCallSignal(
                         CallSessionState.CONNECTED,
                         CallSessionState.RECONNECTING,
                         CallSessionState.CONNECTING,
+                        CallSessionState.INSTANT_CLIPS,
                     )
             ) {
                 return false
             }
             val sdp = signal.sdp?.takeIf(SdpAudioPolicy::hasValidDtlsFingerprint) ?: return false
-            activeEngine?.applyRemoteIceRestartOffer(sdp)
+            val polite =
+                currentAccountId?.let {
+                    CallSessionStateMachine.isPolitePeer(it.toString(), current.peer.toString())
+                } ?: true
+            activeEngine?.applyRemoteIceRestartOffer(sdp, polite = polite)
             true
         }
         CallSignalType.RINGING -> {
@@ -240,6 +282,7 @@ internal fun VoiceCallController.dispatchActiveCallSignal(
             true
         }
         CallSignalType.INSTANT_CLIP -> {
+            if (current.sessionState !in INSTANT_CLIP_ALLOWED_STATES) return false
             val b64 = signal.clipBase64
             if (b64 != null) {
                 val decoded = runCatching { Base64.getDecoder().decode(b64) }.getOrNull()
@@ -256,6 +299,11 @@ internal fun VoiceCallController.dispatchActiveCallSignal(
             }
             true
         }
+        CallSignalType.RESUME_LIVE -> {
+            if (current.sessionState != CallSessionState.INSTANT_CLIPS) return false
+            applyRemoteResumeLive(current)
+            true
+        }
         CallSignalType.OFFER -> false
     }
 
@@ -266,7 +314,11 @@ internal fun VoiceCallController.buildEngineListener(
     object : VoiceCallEngineListener {
         override fun onLocalOfferReady(sdp: String, isIceRestart: Boolean) {
             scope.launch {
-                if (activeCall?.callId != callId) return@launch
+                if (
+                    activeCall?.let { it.callId == callId && it.sessionState.isActiveSession } !=
+                        true
+                )
+                    return@launch
                 sendOrBufferSignal(
                     peer,
                     CallSignalPayload(
@@ -282,7 +334,11 @@ internal fun VoiceCallController.buildEngineListener(
 
         override fun onLocalAnswerReady(sdp: String) {
             scope.launch {
-                if (activeCall?.callId != callId) return@launch
+                if (
+                    activeCall?.let { it.callId == callId && it.sessionState.isActiveSession } !=
+                        true
+                )
+                    return@launch
                 sendOrBufferSignal(
                     peer,
                     CallSignalPayload(
@@ -297,7 +353,14 @@ internal fun VoiceCallController.buildEngineListener(
 
         override fun onLocalIceCandidate(candidate: IceCandidatePayload) {
             scope.launch {
-                if (activeCall?.callId != callId) return@launch
+                if (
+                    activeCall?.let {
+                        it.callId == callId &&
+                            it.sessionState.isActiveSession &&
+                            it.sessionState != CallSessionState.INCOMING_RINGING
+                    } != true
+                )
+                    return@launch
                 sendOrBufferSignal(
                     peer,
                     CallSignalPayload(
@@ -317,7 +380,7 @@ internal fun VoiceCallController.buildEngineListener(
         ) {
             scope.launch {
                 val current = activeCall ?: return@launch
-                if (current.callId != callId) return@launch
+                if (current.callId != callId || !current.sessionState.isActiveSession) return@launch
                 when {
                     connected -> handleEngineConnected(peer)
                     disconnected && current.sessionState == CallSessionState.CONNECTED ->
@@ -329,7 +392,10 @@ internal fun VoiceCallController.buildEngineListener(
 
         override fun onRemoteHealthPacket(packet: CallHealthPacket) {
             scope.launch {
-                if (activeCall?.callId == callId) {
+                if (
+                    activeCall?.let { it.callId == callId && it.sessionState.isActiveSession } ==
+                        true
+                ) {
                     healthRuntime.onRemoteHealthPacket(packet, currentMonoClockMs())
                 }
             }
@@ -342,7 +408,11 @@ internal fun VoiceCallController.buildEngineListener(
             mime: String,
         ) {
             scope.launch {
-                if (activeCall?.callId == callId) {
+                if (
+                    activeCall?.let {
+                        it.callId == callId && it.sessionState in INSTANT_CLIP_ALLOWED_STATES
+                    } == true
+                ) {
                     acceptIncomingInstantClip(clipId, bytes, durationMs, mime)
                 }
             }

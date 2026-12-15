@@ -37,7 +37,7 @@ class MediaResourceDeviceTest {
         }
 
     @Test
-    fun providerAdmissionSerializesSealAgainstOpenAcrossRepositories() {
+    fun statelessSealAndOpenRunConcurrentlyWithoutBlockingOrCorruption() {
         val directory =
             File(context.noBackupFilesDir, "media-admission-${UUID.randomUUID()}").also {
                 check(it.mkdir())
@@ -51,6 +51,7 @@ class MediaResourceDeviceTest {
         val release = java.util.concurrent.CountDownLatch(1)
         val secondEntered = java.util.concurrent.CountDownLatch(1)
         val firstCheck = AtomicBoolean(true)
+        val verified = File(directory, "verified.bin")
         val pool = java.util.concurrent.Executors.newFixedThreadPool(2)
         try {
             val first = pool.submit {
@@ -69,24 +70,18 @@ class MediaResourceDeviceTest {
             }
             assertTrue(firstEntered.await(1, java.util.concurrent.TimeUnit.SECONDS))
             val second = pool.submit {
-                MediaCryptography.open(
-                    source,
-                    File(directory, "verified.bin"),
-                    key,
-                    attachment,
-                    part,
-                ) {
+                MediaCryptography.open(source, verified, key, attachment, part) {
                     secondEntered.countDown()
                 }
             }
-            assertFalse(
-                "Two provider operations admitted together",
-                secondEntered.await(100, java.util.concurrent.TimeUnit.MILLISECONDS),
+            assertTrue(
+                "Stateless open must not block behind a concurrent seal",
+                secondEntered.await(1, java.util.concurrent.TimeUnit.SECONDS),
             )
+            second.get(5, java.util.concurrent.TimeUnit.SECONDS)
+            assertArrayEquals(content, verified.readBytes())
             release.countDown()
             first.get(5, java.util.concurrent.TimeUnit.SECONDS)
-            second.get(5, java.util.concurrent.TimeUnit.SECONDS)
-            assertEquals(0, secondEntered.count.toInt())
         } finally {
             release.countDown()
             pool.shutdownNow()

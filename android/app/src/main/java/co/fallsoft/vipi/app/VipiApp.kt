@@ -31,8 +31,12 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalDensity
@@ -57,6 +61,7 @@ import co.fallsoft.vipi.chat.ChatsInbox
 import co.fallsoft.vipi.chat.FriendConversationScreen
 import co.fallsoft.vipi.chat.NewChatView
 import co.fallsoft.vipi.chat.ProfileSetupScreen
+import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.chat.VoiceCallOverlayHost
 import co.fallsoft.vipi.chat.tryRecoverAuthentication
 import co.fallsoft.vipi.groups.GroupsNavigator
@@ -64,6 +69,7 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.ImmersionMode
 import co.fallsoft.vipi.immersion.ImmersionTutorialContent
 import co.fallsoft.vipi.speech.WarmTtsPool
+import co.fallsoft.vipi.transport.ForegroundInboxEvents
 import co.fallsoft.vipi.ui.PredictiveBackHost
 import co.fallsoft.vipi.ui.rememberVipiMotionEnabled
 import co.fallsoft.vipi.ui.rememberWaterClock
@@ -237,6 +243,10 @@ internal fun VipiApp(model: VipiModel) {
         lifecycle.addObserver(observer)
         onDispose { lifecycle.removeObserver(observer) }
     }
+    val voiceCalls =
+        remember(model) { VoiceCallController.ensureInitialized(model.getApplication()) }
+    val activeVoiceCallSession = voiceCalls.activeCall?.sessionState?.isActiveSession == true
+    var activeForegroundEvents by remember { mutableStateOf<ForegroundInboxEvents?>(null) }
     DisposableEffect(
         lifecycle,
         model.chat,
@@ -253,18 +263,34 @@ internal fun VipiApp(model: VipiModel) {
                         it.userID == model.authentication.userID
                 }
                 ?.let { model.foregroundEvents(syncScope, it) }
+        activeForegroundEvents = events
         val observer = LifecycleEventObserver { _, event ->
             when (event) {
                 Lifecycle.Event.ON_START -> events?.start()
-                Lifecycle.Event.ON_STOP -> events?.stop()
+                Lifecycle.Event.ON_STOP -> {
+                    if (voiceCalls.activeCall?.sessionState?.isActiveSession != true) {
+                        events?.stop()
+                    }
+                }
                 else -> Unit
             }
         }
         lifecycle.addObserver(observer)
-        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) events?.start()
+        if (
+            lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) ||
+                voiceCalls.activeCall?.sessionState?.isActiveSession == true
+        ) {
+            events?.start()
+        }
         onDispose {
             lifecycle.removeObserver(observer)
+            if (activeForegroundEvents === events) activeForegroundEvents = null
             events?.close()
+        }
+    }
+    LaunchedEffect(activeVoiceCallSession, activeForegroundEvents) {
+        if (!activeVoiceCallSession && !lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED)) {
+            activeForegroundEvents?.stop()
         }
     }
     LaunchedEffect(model.targetLanguage, model.authentication.userID) {

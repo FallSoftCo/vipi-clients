@@ -131,4 +131,19 @@ enum ClipInvitationHandoff {
         try FileManager.default.removeItem(at: url)
         SecItemDelete(query(id) as CFDictionary)
     }
+
+    static func wipeAll() {
+        if let url = try? recordURL() {
+            if let raw = try? String(contentsOf: url, encoding: .utf8), let id = UUID(uuidString: raw) {
+                SecItemDelete(query(id) as CFDictionary)
+            }
+            try? FileManager.default.removeItem(at: url)
+        }
+        let allItems: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: service,
+            kSecAttrSynchronizable as String: false
+        ]
+        SecItemDelete(allItems as CFDictionary)
+    }
 }

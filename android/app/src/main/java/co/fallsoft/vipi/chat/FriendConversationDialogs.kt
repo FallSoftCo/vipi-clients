@@ -306,12 +306,20 @@ internal fun MessageRequestDialogs(
                 TextButton(
                     enabled = !state.busy,
                     onClick = {
-                        state.confirmDeleteChat = false
-                        runCatching { chat.deleteConversation(peer) }
-                            .onSuccess { onConversationRemoved() }
-                            .onFailure {
+                        state.busy = true
+                        scope.launch {
+                            try {
+                                chat.deleteConversationAsync(peer)
+                                state.confirmDeleteChat = false
+                                onConversationRemoved()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
                                 onErrorChange(context.getString(R.string.delete_chat_failed_notice))
+                            } finally {
+                                state.busy = false
                             }
+                        }
                     },
                 ) {
                     Text(
@@ -339,12 +347,20 @@ internal fun MessageRequestDialogs(
                 TextButton(
                     enabled = !state.busy,
                     onClick = {
-                        state.confirmDeleteRequest = false
-                        runCatching { chat.deleteConversation(peer) }
-                            .onSuccess { onConversationRemoved() }
-                            .onFailure {
+                        state.busy = true
+                        scope.launch {
+                            try {
+                                chat.deleteConversationAsync(peer)
+                                state.confirmDeleteRequest = false
+                                onConversationRemoved()
+                            } catch (cancelled: CancellationException) {
+                                throw cancelled
+                            } catch (_: Exception) {
                                 onErrorChange(context.getString(R.string.delete_chat_failed_notice))
+                            } finally {
+                                state.busy = false
                             }
+                        }
                     },
                 ) {
                     Text(

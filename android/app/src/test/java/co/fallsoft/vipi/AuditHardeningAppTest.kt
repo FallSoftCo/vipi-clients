@@ -208,7 +208,7 @@ class AuditHardeningAppTest {
 
         override fun applyRemoteAnswer(remoteAnswerSdp: String) = Unit
 
-        override fun applyRemoteIceRestartOffer(remoteOfferSdp: String) {
+        override fun applyRemoteIceRestartOffer(remoteOfferSdp: String, polite: Boolean) {
             remoteIceRestartOffers += remoteOfferSdp
             listener?.onLocalAnswerReady("v=0\r\nm=audio 9 UDP/TLS/RTP/SAVPF 111\r\n")
         }
@@ -259,7 +259,11 @@ class AuditHardeningAppTest {
         override var pcmSnapshot = PcmFrameSnapshot()
         var released = false
 
-        override fun activateForCall(onRouteChanged: (CallAudioRouteState) -> Unit) = Unit
+        override fun activateForCall(
+            onRouteChanged: (CallAudioRouteState) -> Unit,
+            onAudioFocusLost: (transient: Boolean) -> Unit,
+            onAudioFocusGained: () -> Unit,
+        ) = Unit
 
         override fun startNetworkMonitor(onNetworkTransition: () -> Unit) = Unit
 

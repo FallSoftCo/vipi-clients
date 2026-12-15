@@ -294,7 +294,7 @@ struct ImmersionBubble: View {
             .onChange(of: result) { register() }
             .onChange(of: fullReading) { register() }
             .onChange(of: speech?.state) { register() }
-            .onChange(of: interactionPaused) { if !$0 { register() } }
+            .onChange(of: interactionPaused) { _, paused in if !paused { register() } }
             .onDisappear { controls.remove(binding) }
             .onChange(of: scenePhase) { _, phase in
                 if phase != .active {

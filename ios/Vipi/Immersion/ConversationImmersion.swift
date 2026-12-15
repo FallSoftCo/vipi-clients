@@ -132,6 +132,29 @@ struct ChatMessageArrival {
     var swahili: [String: SwahiliTranslation] = [:]
     var foregroundRetryExhausted: Set<ImmersionRequestIdentity> = []
 
+    private final class WeakInstance {
+        weak var value: ConversationImmersion?
+        init(_ value: ConversationImmersion) { self.value = value }
+    }
+    private static var activeInstances: [ObjectIdentifier: WeakInstance] = [:]
+
+    private static func registerActive(_ instance: ConversationImmersion) {
+        if activeInstances.count > 32 {
+            activeInstances = activeInstances.filter { $0.value.value != nil }
+        }
+        activeInstances[ObjectIdentifier(instance)] = WeakInstance(instance)
+    }
+
+    static func evictActiveMemoryCaches() {
+        var live: [ObjectIdentifier: WeakInstance] = [:]
+        for (id, ref) in activeInstances {
+            guard let instance = ref.value else { continue }
+            live[id] = ref
+            instance.handleMemoryWarning()
+        }
+        activeInstances = live
+    }
+
     init(
         modelStatus: @escaping (TranslationPair) async -> LocalLanguageAvailability = {
             await LanguagePreparation.nativeStatus($0)
@@ -155,6 +178,7 @@ struct ChatMessageArrival {
         self.identify = identify ?? { try await MessageLanguage().identify($0) }
         self.nativeTranslation = nativeTranslation
         readings = FullReadingCache(policy: FullSentenceReadings.policy, producer: fullReadingProducer)
+        Self.registerActive(self)
     }
     func identity(messageID: String, text: String) -> ImmersionRequestIdentity {
         .init(
@@ -345,6 +369,7 @@ struct ChatMessageArrival {
     }
 
     func close() {
+        Self.activeInstances.removeValue(forKey: ObjectIdentifier(self))
         introducedWords.close()
         transientPlans.removeAll()
         linkTitles.removeAll()

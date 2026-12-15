@@ -22,6 +22,7 @@ import Foundation
     }
     let transport: any ChatTransport
     let device: DeviceCredential
+    var originalDeviceID: UUID { device.id }
     init(transport: any ChatTransport, device: DeviceCredential) {
         self.transport = transport
         self.device = device
@@ -68,6 +69,21 @@ import Foundation
             ]), device: device)
         guard value.left == true, let accepted = value.control_acceptance else { throw GroupsFailure.invalidResponse }
         return accepted
+    }
+    func recoverLeave(_ group: GroupSnapshot, request: UUID) async throws {
+        let value: Flag = try await transport.request(
+            "POST", path(group.id) + "/recover-leave",
+            body: data(["request_id": request.uuidString.lowercased(), "expected_epoch": group.epoch]),
+            device: device)
+        guard value.left != false else { throw GroupsFailure.invalidResponse }
+    }
+    func resolve(_ original: PreparedGroupOperation) async throws -> GroupOperationResolution {
+        let raw: GroupRecoveryRawJSON = try await transport.request(
+            "POST",
+            path(original.group) + "/operations/\(original.request.uuidString.lowercased())/cancel",
+            body: original.body,
+            device: device)
+        return try original.resolution(from: raw.encodedData())
     }
     func send(_ fanout: GroupFanout) async throws -> GroupFanout.Acceptance {
         try await transport.request("POST", path(fanout.groupID) + "/messages", body: fanout.body, device: device)

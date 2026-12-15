@@ -313,8 +313,16 @@ struct HomeView: View {
                     searchMatchedDestinations = nil
                     return
                 }
-                searchMatchedDestinations = HomeInboxSearch.matchingDestinations(
+                do {
+                    try await Task.sleep(for: .milliseconds(200))
+                } catch {
+                    return
+                }
+                guard !Task.isCancelled else { return }
+                let matches = await HomeInboxSearch.matchingDestinationsAsync(
                     query: searchQuery, conversations: inbox, chat: chat, groups: groupSession)
+                guard !Task.isCancelled else { return }
+                searchMatchedDestinations = matches
             }
             .toolbar {
                 ToolbarItem(placement: narrowPadToolbar ? .topBarTrailing : .principal) {

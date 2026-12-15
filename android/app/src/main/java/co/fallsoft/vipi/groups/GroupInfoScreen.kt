@@ -16,6 +16,7 @@ import co.fallsoft.vipi.chat.ChatProfile
 import co.fallsoft.vipi.chat.ChatSession
 import co.fallsoft.vipi.chat.CollabPlanSheetState
 import co.fallsoft.vipi.chat.CollabPlansOverlaysHost
+import co.fallsoft.vipi.chat.DrawerCountsState
 import co.fallsoft.vipi.chat.DrawerSummaryCardRow
 import co.fallsoft.vipi.chat.GroupChatMediaDrawer
 import co.fallsoft.vipi.chat.MessageChoice
@@ -30,7 +31,9 @@ import co.fallsoft.vipi.immersion.ConversationTranslation
 import co.fallsoft.vipi.immersion.ImmersionBrowserHost
 import co.fallsoft.vipi.notifications.MessageReminderWorker
 import java.util.UUID
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 
 private data class GroupConfirmation(
     val title: String,
@@ -73,12 +76,25 @@ internal fun GroupInfoScreen(
     val globalSharing = remember(chatRevision) { chat.isGlobalLanguageSharingEnabled() }
     val groupSharing =
         remember(chatRevision, groupRef) { chat.isChatLanguageSharingEnabled(groupRef) }
-    val reportableMessages =
-        GroupSafetyFilter.reportableMessages(
-            session.messages(groupID),
-            session.account,
-            chat.blockedPeers,
-        )
+    var reportableMessages by remember(groupID) { mutableStateOf<List<GroupMessage>>(emptyList()) }
+    LaunchedEffect(revision, groupID, chat.blockedPeers) {
+        reportableMessages =
+            withContext(Dispatchers.IO) {
+                runCatching {
+                        val recent =
+                            session
+                                .pageMessages(groupID, before = null, limit = 100)
+                                .asReversed()
+                                .map { it.second }
+                        GroupSafetyFilter.reportableMessages(
+                            recent,
+                            session.account,
+                            chat.blockedPeers,
+                        )
+                    }
+                    .getOrDefault(emptyList())
+            }
+    }
     val fallbackMemberName = stringResource(R.string.group_member_fallback)
     fun memberDisplayName(id: UUID): String =
         group?.members?.firstOrNull { it.id == id }?.name
@@ -94,11 +110,14 @@ internal fun GroupInfoScreen(
     var blockBusy by remember(groupID) { mutableStateOf(false) }
     var safetyNotice by remember(groupID) { mutableStateOf<String?>(null) }
     var showMediaDrawer by remember(groupID) { mutableStateOf(false) }
-    val mediaCounts =
-        remember(revision, groupID, showMediaDrawer) {
-            runCatching { ChatMediaDrawerStore.readCounts(session.store.vault, groupRef) }
-                .getOrNull()
-        }
+    var mediaCounts by remember(groupID) { mutableStateOf<DrawerCountsState?>(null) }
+    LaunchedEffect(revision, groupID, showMediaDrawer) {
+        mediaCounts =
+            withContext(Dispatchers.IO) {
+                runCatching { ChatMediaDrawerStore.readCounts(session.store.vault, groupRef) }
+                    .getOrNull()
+            }
+    }
     val scope = rememberCoroutineScope()
     ImmersionBrowserHost(
         sourceLanguage = source,

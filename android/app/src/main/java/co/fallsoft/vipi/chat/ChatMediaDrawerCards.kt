@@ -5,6 +5,7 @@ import android.content.Context
 import android.content.Intent
 import android.graphics.Bitmap
 import android.net.Uri
+import android.util.LruCache
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -532,9 +533,25 @@ internal fun DrawerVoiceNoteCard(
     }
 }
 
+internal object DrawerThumbnailCache {
+    private val cache =
+        object : LruCache<String, Bitmap>(16 * 1024 * 1024) {
+            override fun sizeOf(key: String, value: Bitmap): Int = value.byteCount.coerceAtLeast(1)
+        }
+
+    fun get(account: UUID, attachmentId: UUID): Bitmap? =
+        cache.get("$account/$attachmentId")?.takeIf { !it.isRecycled }
+
+    fun put(account: UUID, attachmentId: UUID, bitmap: Bitmap) {
+        if (!bitmap.isRecycled) cache.put("$account/$attachmentId", bitmap)
+    }
+
+    fun clear() = cache.evictAll()
+}
+
 /**
  * Decodes ONLY the local encrypted thumbnail from [AttachmentRepository] (zero network fetches!)
- * for the 3-column Photos grid.
+ * for the 3-column Photos grid, backed by a bounded in-memory [DrawerThumbnailCache].
  */
 @Composable
 internal fun DrawerPhotoGridTile(
@@ -544,10 +561,20 @@ internal fun DrawerPhotoGridTile(
     onClick: (Bitmap?) -> Unit,
 ) {
     val palette = vipiPalette()
-    var thumbnail by remember(entry.attachmentId, manifest?.id) { mutableStateOf<Bitmap?>(null) }
+    val cached =
+        remember(entry.attachmentId, manifest?.id, photoRepository?.account) {
+            if (manifest != null && photoRepository != null) {
+                DrawerThumbnailCache.get(photoRepository.account, manifest.id)
+            } else null
+        }
+    var thumbnail by remember(entry.attachmentId, manifest?.id) { mutableStateOf(cached) }
     LaunchedEffect(manifest?.id, photoRepository) {
-        if (manifest != null && photoRepository != null) {
-            thumbnail = runCatching { photoRepository.localPhotoThumbnail(manifest) }.getOrNull()
+        if (thumbnail == null && manifest != null && photoRepository != null) {
+            val decoded = runCatching { photoRepository.localPhotoThumbnail(manifest) }.getOrNull()
+            if (decoded != null) {
+                DrawerThumbnailCache.put(photoRepository.account, manifest.id, decoded)
+                thumbnail = decoded
+            }
         }
     }
     Box(
@@ -590,10 +617,20 @@ internal fun DrawerPhotoCompactCard(
 ) {
     val locale = LocalConfiguration.current.locales[0]
     val palette = vipiPalette()
-    var thumbnail by remember(entry.attachmentId, manifest?.id) { mutableStateOf<Bitmap?>(null) }
+    val cached =
+        remember(entry.attachmentId, manifest?.id, photoRepository?.account) {
+            if (manifest != null && photoRepository != null) {
+                DrawerThumbnailCache.get(photoRepository.account, manifest.id)
+            } else null
+        }
+    var thumbnail by remember(entry.attachmentId, manifest?.id) { mutableStateOf(cached) }
     LaunchedEffect(manifest?.id, photoRepository) {
-        if (manifest != null && photoRepository != null) {
-            thumbnail = runCatching { photoRepository.localPhotoThumbnail(manifest) }.getOrNull()
+        if (thumbnail == null && manifest != null && photoRepository != null) {
+            val decoded = runCatching { photoRepository.localPhotoThumbnail(manifest) }.getOrNull()
+            if (decoded != null) {
+                DrawerThumbnailCache.put(photoRepository.account, manifest.id, decoded)
+                thumbnail = decoded
+            }
         }
     }
     Surface(

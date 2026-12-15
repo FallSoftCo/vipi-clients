@@ -365,9 +365,22 @@ internal fun ChatSession.savedMessagesSequence(
             )
         }
     }
-    refs.filterIsInstance<ConversationRef.Group>().forEach { ref ->
-        groups?.messages(ref.groupID).orEmpty().forEach { message ->
-            yield(ConversationTranslation.SavedMessage(message.renderID, message.text))
+    val groupSessions = groups
+    if (groupSessions != null) {
+        val groupIds = refs.filterIsInstance<ConversationRef.Group>().map { it.groupID }
+        val groupCursors = groupIds.associateWith { null as String? }.toMutableMap()
+        while (groupCursors.isNotEmpty()) {
+            for (groupId in groupIds) {
+                if (groupId !in groupCursors) continue
+                val page = groupSessions.pageMessages(groupId, groupCursors[groupId], limit = 16)
+                if (page.size < 16) groupCursors.remove(groupId)
+                else groupCursors[groupId] = page.last().first
+                for ((_, message) in page) {
+                    if (!message.features.isNonTimelineEvent) {
+                        yield(ConversationTranslation.SavedMessage(message.renderID, message.text))
+                    }
+                }
+            }
         }
     }
 }

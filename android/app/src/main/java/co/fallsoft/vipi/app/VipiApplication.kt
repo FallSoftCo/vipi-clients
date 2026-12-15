@@ -15,8 +15,11 @@ import co.fallsoft.vipi.BuildConfig
 import co.fallsoft.vipi.R
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.SessionKeepAliveWorker
+import co.fallsoft.vipi.chat.ContactAvatarCache
+import co.fallsoft.vipi.chat.DrawerThumbnailCache
 import co.fallsoft.vipi.immersion.BergamotEnginePool
 import co.fallsoft.vipi.immersion.BergamotRuntimeContext
+import co.fallsoft.vipi.immersion.IndicXlitNormalizer
 import co.fallsoft.vipi.immersion.LocalPhotoVision
 import co.fallsoft.vipi.notifications.CallMeReminderWorker
 import co.fallsoft.vipi.notifications.InboxWorker
@@ -101,6 +104,9 @@ class VipiApplication : Application(), Configuration.Provider {
         ) {
             LocalPhotoVision.evictAsync()
             BergamotEnginePool.evictAsync()
+            IndicXlitNormalizer.evictAll()
+            DrawerThumbnailCache.clear()
+            ContactAvatarCache.clear()
             NeuralSpeech.clear()
         }
     }

@@ -126,7 +126,7 @@ struct NeuralVoiceSettingsRow: View {
         let needsUpgrade = hasAppleVoice == false && state != .installed
 
         Group {
-            if let spec, case .downloading(let progress) = state {
+            if spec != nil, case .downloading(let progress) = state {
                 let pct = min(max(Int((progress * 100).rounded()), 0), 100)
                 HStack(spacing: 12) {
                     ProgressView().controlSize(.small)

@@ -2,7 +2,7 @@ package co.fallsoft.vipi.auth
 
 import co.fallsoft.vipi.chat.DraftChat
 import co.fallsoft.vipi.chat.StoredChat
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.transport.DeviceCredential
 import java.security.SecureRandom
 import java.util.Base64
@@ -12,7 +12,7 @@ import org.signal.libsignal.protocol.IdentityKeyPair
 
 /** A takeover intent survives an uncertain HTTP response; it is never an automatic takeover. */
 internal object DeviceRecovery {
-    fun candidate(vault: MessageVault, previous: DeviceCredential): DeviceCredential =
+    fun candidate(vault: VaultStore, previous: DeviceCredential): DeviceCredential =
         vault.transaction {
             vault.get("local", "replacement-device")?.let {
                 val row = JSONObject(it.toString(Charsets.UTF_8))
@@ -40,7 +40,7 @@ internal object DeviceRecovery {
             next
         }
 
-    fun commit(vault: MessageVault, previous: DeviceCredential, next: DeviceCredential) =
+    fun commit(vault: VaultStore, previous: DeviceCredential, next: DeviceCredential) =
         vault.transaction {
             val pending =
                 JSONObject(

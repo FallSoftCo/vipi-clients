@@ -45,6 +45,45 @@ final class AttachmentRepository: Sendable {
             if fm.fileExists(atPath: owned.path) { try fm.removeItem(at: owned) }
         }
     }
+    static func sweepTemporaryFiles(in directory: URL = FileManager.default.temporaryDirectory) {
+        let fm = FileManager.default
+        let mediaExts: Set<String> = ["m4a", "wav", "caf", "mp4", "mov", "jpg", "jpeg", "png", "heic", "webp"]
+        guard
+            let items = try? fm.contentsOfDirectory(
+                at: directory, includingPropertiesForKeys: [.isRegularFileKey], options: [.skipsHiddenFiles])
+        else { return }
+        for item in items {
+            guard (try? item.resourceValues(forKeys: [.isRegularFileKey]).isRegularFile) == true else { continue }
+            let name = item.lastPathComponent
+            let stem = item.deletingPathExtension().lastPathComponent
+            let ext = item.pathExtension.lowercased()
+            let isVipiPrefixed = name.hasPrefix("vipi-") || name.hasPrefix("qa-photo-")
+            let isBareMediaUUID = UUID(uuidString: stem) != nil && mediaExts.contains(ext)
+            if isVipiPrefixed || isBareMediaUUID {
+                try? fm.removeItem(at: item)
+            }
+        }
+    }
+    static func sweepCachesOnLaunch(
+        cachesDirectory: URL? = nil,
+        tempDirectory: URL = FileManager.default.temporaryDirectory
+    ) {
+        let fm = FileManager.default
+        if let cachesBase =
+            cachesDirectory
+            ?? (try? fm.url(for: .cachesDirectory, in: .userDomainMask, appropriateFor: nil, create: false))
+        {
+            let attachmentsCache = cachesBase.appendingPathComponent("Attachments", isDirectory: true)
+            if let accounts = try? fm.contentsOfDirectory(
+                at: attachmentsCache, includingPropertiesForKeys: nil, options: [.skipsHiddenFiles])
+            {
+                for accountDir in accounts {
+                    try? fm.removeItem(at: accountDir)
+                }
+            }
+        }
+        sweepTemporaryFiles(in: tempDirectory)
+    }
     func ciphertext(_ part: MediaPart) -> URL { root.appendingPathComponent(part.blobID + ".ciphertext") }
     func discardPrepared(_ manifest: AttachmentManifest) {
         for part in [manifest.original, manifest.thumbnail].compactMap({ $0 }) {
@@ -269,10 +308,27 @@ final class AttachmentRepository: Sendable {
         return digest.finalize().map { String(format: "%02x", $0) }.joined() == part.ciphertextSHA256
     }
     enum PhotoFailure: Error { case dimensions }
-    private static func checkPhotoDimensions(width: Int, height: Int) throws {
+    static func checkPhotoDimensions(width: Int, height: Int) throws {
         guard (1...16384).contains(width), (1...16384).contains(height), width * height <= 64_000_000 else {
             throw PhotoFailure.dimensions
         }
+    }
+    static func decodeSafeThumbnail(source: CGImageSource, maxPixelSize: Int) -> CGImage? {
+        guard let type = CGImageSourceGetType(source),
+            UTType(type as String)?.conforms(to: .image) == true,
+            let properties = CGImageSourceCopyPropertiesAtIndex(source, 0, nil) as? [CFString: Any],
+            let width = properties[kCGImagePropertyPixelWidth] as? NSNumber,
+            let height = properties[kCGImagePropertyPixelHeight] as? NSNumber,
+            (try? checkPhotoDimensions(width: width.intValue, height: height.intValue)) != nil
+        else { return nil }
+        return CGImageSourceCreateThumbnailAtIndex(
+            source, 0,
+            [
+                kCGImageSourceCreateThumbnailFromImageAlways: true,
+                kCGImageSourceCreateThumbnailWithTransform: true,
+                kCGImageSourceShouldCacheImmediately: true,
+                kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
+            ] as CFDictionary)
     }
     private func obtain(_ part: MediaPart, bytes: CiphertextTransport, device: DeviceCredential) async throws -> URL {
         let source = ciphertext(part)
@@ -350,14 +406,7 @@ final class AttachmentRepository: Sendable {
                 !Task.isCancelled,
                 let decoder = CGImageSourceCreateWithData(
                     data as CFData, [kCGImageSourceShouldCache: false] as CFDictionary),
-                let image = CGImageSourceCreateThumbnailAtIndex(
-                    decoder, 0,
-                    [
-                        kCGImageSourceCreateThumbnailFromImageAlways: true,
-                        kCGImageSourceCreateThumbnailWithTransform: true,
-                        kCGImageSourceShouldCacheImmediately: true,
-                        kCGImageSourceThumbnailMaxPixelSize: maxPixelSize
-                    ] as CFDictionary)
+                let image = Self.decodeSafeThumbnail(source: decoder, maxPixelSize: maxPixelSize)
             else { continue }
             return image
         }

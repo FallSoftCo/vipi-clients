@@ -1,6 +1,5 @@
 package co.fallsoft.vipi.chat
 
-import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupDelivery
 import co.fallsoft.vipi.groups.GroupMessage
@@ -102,7 +101,7 @@ internal object ConversationStreaks {
      * Resumable keyset pages. Live updates use the very same transaction as the message and can
      * safely interleave with migration, including behind a cursor.
      */
-    suspend fun backfill(vault: MessageVault) {
+    suspend fun backfill(vault: VaultStore) {
         vault.transaction {
             if (vault.get("metadata", "streak-needs-rebuild") != null) {
                 sources.forEach { vault.remove("metadata", "streak-backfill-$it") }
@@ -129,7 +128,7 @@ internal object ConversationStreaks {
                             "outgoing" -> outgoing(vault, StoredChat.parse(data))
                             "incoming" -> {
                                 val chat = StoredChat.parse(data)
-                                if (chat.features.reaction != null) continue
+                                if (chat.features.isNonTimelineEvent) continue
                                 val e = chat.envelope
                                 if (e.recipient == vault.account)
                                     direct(vault, e.sender, false, e.createdAt)
@@ -145,7 +144,7 @@ internal object ConversationStreaks {
     }
 
     suspend fun counts(
-        vault: MessageVault,
+        vault: VaultStore,
         group: Boolean,
         ids: List<UUID>,
         day: Long,
@@ -168,7 +167,7 @@ internal object ConversationStreaks {
     }
 
     /** At most one decryption per 32 streak days, independent of message volume. */
-    fun count(vault: MessageVault, group: Boolean, conversation: UUID, today: Long): Int {
+    fun count(vault: VaultStore, group: Boolean, conversation: UUID, today: Long): Int {
         var loaded = -1L
         var days: JSONObject? = null
         fun qualified(day: Long): Boolean {

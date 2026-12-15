@@ -190,17 +190,20 @@ class WebRtcAndAudioHardwareDeviceTest {
             assertTrue("Offer must negotiate opus", offerSdp.contains("opus/48000/2", true))
             assertTrue("Offer must negotiate useinbandfec=1", offerSdp.contains("useinbandfec=1"))
 
-            // 2. Callee prepares incoming offer (Pre-Ring ICE warm-up): mic MUST stay disabled
-            //    and remote playout MUST stay muted while ringing & gathering ICE candidates!
+            // 2. Callee prepares incoming offer (Pre-Ring ICE warm-up): mic MUST stay disabled,
+            //    remote playout MUST stay muted, AND zero outbound ICE candidates may leak before
+            //    answerIncomingCall()!
             callee.prepareIncomingOffer(offerSdp, emptyList(), calleeListener)
-            val preRingDeadline = System.currentTimeMillis() + 5_000L
-            while (
-                calleeIceBeforeAnswer.isEmpty() && System.currentTimeMillis() < preRingDeadline
-            ) {
+            val preRingDeadline = System.currentTimeMillis() + 600L
+            while (System.currentTimeMillis() < preRingDeadline) {
                 assertFalse("Pre-ring mic MUST stay disabled while ringing", callee.isMicEnabled)
                 assertTrue(
                     "Pre-ring remote playout MUST stay muted while ringing",
                     callee.isRemotePlayoutMuted,
+                )
+                assertTrue(
+                    "Pre-ring callee MUST NOT leak outbound ICE candidates before answer",
+                    calleeIceBeforeAnswer.isEmpty(),
                 )
                 Thread.sleep(25L)
             }
@@ -208,6 +211,10 @@ class WebRtcAndAudioHardwareDeviceTest {
             assertTrue(
                 "Pre-ring remote playout MUST remain muted before answer",
                 callee.isRemotePlayoutMuted,
+            )
+            assertTrue(
+                "Pre-ring callee MUST NOT leak outbound ICE candidates before answer",
+                calleeIceBeforeAnswer.isEmpty(),
             )
 
             // 3. Callee answers -> unmutes audio and emits cached/warmed SDP answer.
@@ -329,7 +336,7 @@ class WebRtcAndAudioHardwareDeviceTest {
         val router = CallAudioRouter(context)
         val routeUpdates = CopyOnWriteArrayList<CallAudioRouteState>()
         try {
-            router.activateForCall { state -> routeUpdates += state }
+            router.activateForCall(onRouteChanged = { state -> routeUpdates += state })
             assertEquals(AudioManager.MODE_IN_COMMUNICATION, audioManager.mode)
             assertTrue(routeUpdates.isNotEmpty())
 

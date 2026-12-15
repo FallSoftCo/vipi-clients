@@ -75,7 +75,12 @@ internal constructor(
     internal val prefs = application.getSharedPreferences("preferences", 0)
     internal val inviteRecords = PrivateRecords(application)
     internal var pendingInvitation by
-        mutableStateOf(inviteRecords.read("pending-invitation")?.let(PendingInvitation::from))
+        mutableStateOf(
+            runCatching {
+                inviteRecords.read("pending-invitation")?.let(PendingInvitation::from)
+            }
+                .getOrNull()
+        )
 
     internal var invitationError by mutableStateOf<Int?>(null)
     internal var pendingGroupJoin by mutableStateOf<PendingGroupJoin?>(null)
@@ -390,6 +395,7 @@ internal constructor(
                         throw IOException("Inbox synchronization incomplete")
                 },
                 onDeviceRevoked = current::noteDeviceRevoked,
+                verifyDeviceRevoked = current::verifyDeviceRevoked,
                 onTyping = current::peerTypingEvent,
                 onReceipts = current::receiptEvent,
                 onConnected = current::eventConnected,

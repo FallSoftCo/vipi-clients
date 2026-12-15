@@ -29,7 +29,8 @@ enum class CallSignalType(val wire: String) {
     BUSY("busy"),
     HANGUP("hangup"),
     ICE_RESTART("ice_restart"),
-    INSTANT_CLIP("instant_clip");
+    INSTANT_CLIP("instant_clip"),
+    RESUME_LIVE("resume_live");
 
     companion object {
         fun fromWire(raw: String?): CallSignalType? = entries.firstOrNull { it.wire == raw }
@@ -103,6 +104,7 @@ data class CallSignalPayload(
             CallSignalType.HANGUP -> "Voice call ended"
             CallSignalType.ICE_RESTART -> "Voice call reconnecting"
             CallSignalType.INSTANT_CLIP -> "Instant voice clip"
+            CallSignalType.RESUME_LIVE -> "Voice call resumed"
         }
 
     fun encodeJson(): String {
@@ -289,7 +291,8 @@ data class CallSignalPayload(
                 }
                 CallSignalType.RINGING,
                 CallSignalType.BUSY,
-                CallSignalType.HANGUP -> Unit
+                CallSignalType.HANGUP,
+                CallSignalType.RESUME_LIVE -> Unit
             }
 
             return CallSignalPayload(
@@ -651,4 +654,10 @@ object CallSessionStateMachine {
 
     fun isPreRingWarmupState(state: CallSessionState): Boolean =
         state == CallSessionState.INCOMING_RINGING
+
+    /**
+     * RFC 8829 Perfect Negotiation tiebreaker: lexicographically lower UUID acts as polite peer.
+     */
+    fun isPolitePeer(selfAccountId: String, peerAccountId: String): Boolean =
+        selfAccountId.lowercase() < peerAccountId.lowercase()
 }

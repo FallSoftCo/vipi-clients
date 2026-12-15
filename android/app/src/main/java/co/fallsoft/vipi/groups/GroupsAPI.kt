@@ -96,6 +96,17 @@ internal class GroupsAPI(
         return response.getJSONObject("control_acceptance")
     }
 
+    suspend fun recoverLeave(group: GroupSnapshot, request: UUID) {
+        val response =
+            transport.request(
+                "POST",
+                "/v1/groups/${group.id}/recover-leave",
+                JSONObject().put("request_id", request).put("expected_epoch", group.epoch),
+                device,
+            )
+        require(response.optBoolean("left", true))
+    }
+
     suspend fun sendControl(fanout: GroupFanout) =
         transport.request(
             "POST",

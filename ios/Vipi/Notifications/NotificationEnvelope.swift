@@ -8,6 +8,7 @@ struct NotificationEnvelope: Decodable {
     let display_name: String?
     let accepted_at: Double
     let messages: [RoutedMessage.Received]
+    var accepted_at_ms: Int64? = nil
 
     func preview(
         grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
@@ -37,6 +38,9 @@ struct NotificationEnvelope: Decodable {
         let core = try MessagingCore(vault: vault, trustRoots: trustRoots)
         guard core.device.id == device.id else { throw MessageVault.Failure.invalidRecord }
         var resolvedPeer = peer
+        let envelopeAcceptedAtMs: Int64? =
+            accepted_at_ms
+            ?? ((accepted_at.isFinite && accepted_at > 0) ? Int64((accepted_at * 1000).rounded()) : nil)
         for message in messages {
             guard message.recipient_device_id == device.id else {
                 throw MessageVault.Failure.invalidRecord
@@ -46,6 +50,7 @@ struct NotificationEnvelope: Decodable {
             }
             let outcome = try core.receiveIncoming(
                 message, account: grant.account, now: effectiveNowMs,
+                fallbackAcceptedAtMs: envelopeAcceptedAtMs,
                 validate: { senderUUID in
                     try self.check(grant, vault: vault, device: device, peer: senderUUID, checkGrant: checkGrant)
                 },
@@ -53,7 +58,7 @@ struct NotificationEnvelope: Decodable {
                     try vault.put("notification-sync", message.id.uuidString.lowercased(), Data([1]))
                 })
             if message.id == id {
-                if outcome.isReceipt { throw MessageVault.Failure.invalidRecord }
+                if outcome.isReceipt || outcome.droppedBlocked { throw MessageVault.Failure.invalidRecord }
                 resolvedPeer = outcome.sender
             }
         }
@@ -148,7 +153,7 @@ struct NotificationEnvelope: Decodable {
         grant: NotificationGrant, vault: MessageVault, device: DeviceCredential,
         checkGrant: () throws -> NotificationGrant?
     ) throws -> NotificationLanguage? {
-        try vault.transaction {
+        try vault.readTransaction {
             let targetPeer: UUID?
             if let peer {
                 targetPeer = peer

@@ -88,26 +88,25 @@ internal class GroupsSession(
 
     fun messages(id: UUID) = if (closed) emptyList() else store.messages(id)
 
+    fun pageMessages(
+        id: UUID,
+        before: String? = null,
+        limit: Int = 50,
+    ): List<Pair<String, GroupMessage>> =
+        if (closed) emptyList() else store.pageMessages(id, before, limit)
+
+    fun message(group: UUID, id: UUID): GroupMessage? =
+        if (closed) null else store.message(group, id)
+
     fun preferences(id: UUID) = if (closed) GroupPreferences() else store.preferences(id)
 
     fun unread(id: UUID) = if (closed) 0 else store.unread(id, account)
 
     fun markRead(id: UUID, visible: Set<UUID>) {
-        if (closed) return
-        val old = store.preferences(id).read
-        val eligible =
-            store
-                .messages(id)
-                .filter {
-                    it.id in visible &&
-                        it.sender != account &&
-                        it.delivery == GroupDelivery.RECEIVED
-                }
-                .map { it.id }
-                .toSet() - old
-        if (eligible.isEmpty()) return
-        store.preferences(id) { it.copy(read = it.read + eligible) }
-        revision++
+        if (closed || visible.isEmpty()) return
+        if (store.markMessagesRead(id, visible, account)) {
+            revision++
+        }
     }
 
     fun mute(id: UUID, value: Boolean) {
@@ -115,8 +114,11 @@ internal class GroupsSession(
         revision++
     }
 
+    fun draft(id: UUID): String = if (closed) "" else store.draft(id)
+
     fun draft(id: UUID, text: String) {
-        store.preferences(id) { it.copy(draft = text) }
+        if (closed) return
+        store.saveDraft(id, text)
     }
 
     suspend fun refresh() {
@@ -143,6 +145,7 @@ internal class GroupsSession(
                                     inv.invitedBy,
                                     inv.id.toString(),
                                     nowMs,
+                                    stampedAtMs = inv.createdAtMs,
                                 )
                             val pkg = GroupInviteTitlePackage.parse(clear)
                             if (pkg.groupId == inv.group) {
@@ -262,6 +265,80 @@ internal class GroupsSession(
 
     suspend fun leave(group: GroupSnapshot): Boolean = leaveGroupMutation(group)
 
+    suspend fun recoverLeave(group: GroupSnapshot): Boolean =
+        perform {
+            require(membership.current(group.id) == null) {
+                "Use standard leave while authenticated group membership is present."
+            }
+            val opScope = "recover-leave/${group.id}"
+            val requestId = operation(opScope, mapOf("epoch" to group.epoch.toString()))
+            api.recoverLeave(group, requestId)
+            val active = groups.map { it.id }.toSet() - group.id
+            store.vault.transaction {
+                store.saveActiveIDsInTransaction(active)
+                GroupsStore.purgeGroupDerivedIndexesInTransaction(store.vault, group.id)
+                store.vault.remove("group-operation", opScope)
+            }
+            onGroupLeft(group.id)
+            reloadSavedGroups()
+            true
+        } ?: false
+
+    suspend fun sendResyncToMember(groupId: UUID, targetUserId: UUID): Boolean =
+        perform {
+            require(targetUserId != account) { "Choose another group member to resync." }
+            val roster = api.detail(groupId)
+            put(roster)
+            val previous =
+                requireNotNull(membership.current(groupId)) {
+                    "Authenticated group membership is missing."
+                }
+            require(previous.matches(roster) && previous.contains(targetUserId)) {
+                "Authenticated group membership does not match this group."
+            }
+            val targetMember =
+                requireNotNull(roster.members.firstOrNull { it.id == targetUserId }) {
+                    "This person is not in the group."
+                }
+            require(targetMember.device != null) {
+                "This person needs to reconnect their device before resyncing."
+            }
+            val titleKey = GroupTitleCrypto.loadRecord(groupId, store.vault)?.key
+            val change =
+                GroupRosterTransition(
+                    actor = account,
+                    action = GroupControlAction.RESYNC,
+                    target = targetUserId,
+                    fromRevision = previous.revision,
+                    toRevision = previous.revision,
+                    serverEpoch = roster.epoch,
+                    previousMembers = previous.members,
+                    members = previous.members,
+                    titleKey = titleKey,
+                )
+            change.validated(groupId, previous, account)
+            roster.members
+                .filter { it.id != account && it.device != null }
+                .forEach { member ->
+                    if (needsIdentityReview(member.id)) throw PeerIdentityChanged(member.id)
+                    preparePeer(member.id)
+                }
+            val fanout =
+                controls.prepare(UUID.randomUUID(), roster, change, System.currentTimeMillis())
+            try {
+                val accepted = api.sendControl(fanout)
+                store.vault.transaction {
+                    controls.acceptedInTransaction(accepted, fanout)
+                    controls.reconciledInTransaction(fanout)
+                }
+            } catch (error: Exception) {
+                runCatching { controls.reconciled(fanout) }
+                throw error
+            }
+            revision++
+            true
+        } ?: false
+
     suspend fun react(group: GroupSnapshot, target: UUID, sender: UUID, emoji: String?): UUID {
         val roster = api.detail(group.id)
         require(
@@ -272,12 +349,12 @@ internal class GroupsSession(
                     .filter { it.id != account }
                     .all { it.device != null && it.chatFeaturesVersion >= 1 }
         )
+        val targetMessage = store.message(group.id, target)
         require(
-            messages(group.id).any {
-                it.id == target &&
-                    it.sender == sender &&
-                    it.delivery in setOf(GroupDelivery.ACCEPTED, GroupDelivery.RECEIVED)
-            }
+            targetMessage != null &&
+                !targetMessage.features.isNonTimelineEvent &&
+                targetMessage.sender == sender &&
+                targetMessage.delivery in setOf(GroupDelivery.ACCEPTED, GroupDelivery.RECEIVED)
         )
         val approved = requireNotNull(membership.current(group.id))
         require(approved.matches(roster))
@@ -444,8 +521,11 @@ internal class GroupsSession(
     fun messageOriginal(group: UUID, id: UUID): String? =
         if (closed) null
         else
-            messages(group)
-                .firstOrNull { it.id == id && it.delivery != GroupDelivery.WITHHELD }
+            store
+                .message(group, id)
+                ?.takeIf {
+                    !it.features.isNonTimelineEvent && it.delivery != GroupDelivery.WITHHELD
+                }
                 ?.text
 
     fun pendingReceipts() = crypto.receipts()
@@ -458,10 +538,7 @@ internal class GroupsSession(
         groups.forEach { retryHeld(it.id) }
         val queued =
             groups
-                .flatMap { group ->
-                    store.vault.transaction { store.messagesInTransaction(group.id) }
-                }
-                .filter { it.sender == account && it.delivery == GroupDelivery.QUEUED }
+                .flatMap { group -> store.queuedMessages(group.id, limit = 50) }
                 .sortedBy { it.createdAt }
                 .take(50)
         queued.forEach { if (!closed) retry(it) }
@@ -512,8 +589,10 @@ internal class GroupsSession(
 
     fun canBootstrap(control: GroupPendingControl) =
         membership.current(control.group) == null &&
-            control.transition.action == GroupControlAction.ADD &&
-            control.transition.target == account
+            control.transition.target == account &&
+            (control.transition.action == GroupControlAction.ADD ||
+                (control.transition.action == GroupControlAction.RESYNC &&
+                    control.transition.members.any { it.id == account }))
 
     fun confirmBootstrap(control: GroupPendingControl) = confirmBootstrapControl(control)
 
@@ -533,7 +612,7 @@ internal class GroupsSession(
 
     fun receive(item: GroupIncoming): GroupMessage? {
         check(!closed)
-        val duplicate = store.messages(item.group).any { it.id == item.message }
+        val duplicate = store.message(item.group, item.message) != null
         return crypto.receive(item, System.currentTimeMillis()).also { message ->
             revision++
             if (

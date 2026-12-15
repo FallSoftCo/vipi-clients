@@ -46,6 +46,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /*
@@ -80,6 +81,8 @@ internal class ChatSession(
     internal var registeredMediaDevice: UUID? = null
     internal var registeringMedia = false
     internal var keysProvisionedDevice: UUID? = null
+    internal var nextKeyInventoryCheckMonoMs = 0L
+    internal var keyInventoryCheckForced = false
     internal var chatFeatureDevice: UUID? = null
     internal var nextChatFeatureRefresh = 0L
 
@@ -211,7 +214,9 @@ internal class ChatSession(
                     .joinToString("") { "%02x".format(it) }
 
     init {
-        sessionRecords.read(profileCacheKey)?.let { openAccountVault(ChatProfile.parse(it)) }
+        runCatching { sessionRecords.read(profileCacheKey) }
+            .getOrNull()
+            ?.let { openAccountVault(ChatProfile.parse(it)) }
     }
 
     fun avatar(peer: UUID): ProfileAvatar? =
@@ -302,37 +307,69 @@ internal class ChatSession(
 
     internal suspend fun checkInboxProtocol() = checkRemoteInboxProtocol()
 
-    internal fun reloadSession() {
-        threads = sessionHistory?.threads() ?: emptyList()
-        val store = sessionVault
-        if (store != null) {
-            val (loadedImported, classified) =
-                store.transaction {
-                    val names =
-                        store
-                            .ids("imported-peer")
-                            .mapNotNull { id ->
-                                val row =
-                                    JSONObject(
-                                        requireNotNull(store.get("imported-peer", id))
-                                            .toString(Charsets.UTF_8)
-                                    )
-                                if (row.isNull("display_name")) null
-                                else UUID.fromString(id) to row.getString("display_name")
-                            }
-                            .toMap()
-                    names to
-                        MessageRequests.classifyPeersInTransaction(store, threads, blockedPeers)
-                }
-            importedNames = loadedImported
-            acceptedPeers = classified.first
-            pendingRequestPeers = classified.second
-        } else {
-            importedNames = emptyMap()
-            acceptedPeers = emptySet()
-            pendingRequestPeers = emptySet()
+    private data class ReloadedSessionSnapshot(
+        val threads: List<ChatThread>,
+        val importedNames: Map<UUID, String>,
+        val acceptedPeers: Set<UUID>,
+        val pendingRequestPeers: Set<UUID>,
+    )
+
+    private fun readSessionSnapshot(
+        history: ConversationHistory?,
+        store: MessageVault?,
+        blocked: Set<UUID>,
+    ): ReloadedSessionSnapshot {
+        val loadedThreads = history?.threads() ?: emptyList()
+        if (store == null) {
+            return ReloadedSessionSnapshot(loadedThreads, emptyMap(), emptySet(), emptySet())
         }
+        val (loadedImported, classified) =
+            store.transaction {
+                val names =
+                    store
+                        .ids("imported-peer")
+                        .mapNotNull { id ->
+                            val row =
+                                JSONObject(
+                                    requireNotNull(store.get("imported-peer", id))
+                                        .toString(Charsets.UTF_8)
+                                )
+                            if (row.isNull("display_name")) null
+                            else UUID.fromString(id) to row.getString("display_name")
+                        }
+                        .toMap()
+                names to MessageRequests.classifyPeersInTransaction(store, loadedThreads, blocked)
+            }
+        return ReloadedSessionSnapshot(
+            threads = loadedThreads,
+            importedNames = loadedImported,
+            acceptedPeers = classified.first,
+            pendingRequestPeers = classified.second,
+        )
+    }
+
+    private fun applySessionSnapshot(snapshot: ReloadedSessionSnapshot) {
+        threads = snapshot.threads
+        importedNames = snapshot.importedNames
+        acceptedPeers = snapshot.acceptedPeers
+        pendingRequestPeers = snapshot.pendingRequestPeers
         revision++
+    }
+
+    internal fun reloadSession() {
+        applySessionSnapshot(readSessionSnapshot(sessionHistory, sessionVault, blockedPeers))
+    }
+
+    internal suspend fun reloadSessionAsync() {
+        val history = sessionHistory
+        val store = sessionVault
+        val blocked = blockedPeers
+        val snapshot = withContext(Dispatchers.IO) { readSessionSnapshot(history, store, blocked) }
+        withContext(Dispatchers.Main.immediate) {
+            if (!isSessionClosed && sessionVault === store) {
+                applySessionSnapshot(snapshot)
+            }
+        }
     }
 
     suspend fun exportHistory(file: File, password: String) = runHistoryOperation { store, check ->
@@ -608,15 +645,45 @@ internal class ChatSession(
         PushDelivery.clearPosted(appContext)
         ready = false
         keysProvisionedDevice = null
+        nextKeyInventoryCheckMonoMs = 0L
+        keyInventoryCheckForced = false
         needsDeviceRecovery = true
         needsReauthentication = false
         notice = appContext.getString(R.string.device_moved_elsewhere_notice)
+    }
+
+    /**
+     * Verifies a WebSocket HTTP 403 / close 4403 against the authenticated JSON REST API before
+     * triggering destructive device recovery (distinguishing real `device_revoked` from captive
+     * portals, WAF blocks, and `recent_sign_in_required`).
+     */
+    internal suspend fun verifyDeviceRevoked(): Boolean {
+        if (isSessionClosed) return false
+        if (needsDeviceRecovery) return true
+        val device = eventDevice() ?: return needsDeviceRecovery
+        return try {
+            sessionRequest("GET", "/v1/messages/pending", device = device)
+            false
+        } catch (cancel: CancellationException) {
+            throw cancel
+        } catch (failure: ServiceFailure) {
+            if (failure.code == "device_revoked") {
+                noteDeviceRevoked()
+                true
+            } else {
+                false
+            }
+        } catch (_: Exception) {
+            false
+        }
     }
 
     override fun close() {
         runCatching { VoiceCallController.ensureInitialized(appContext).onSessionClosed(this) }
         sessionMediaScope.cancel()
         keysProvisionedDevice = null
+        nextKeyInventoryCheckMonoMs = 0L
+        keyInventoryCheckForced = false
         sessionActivity?.close()
         sessionActivity = null
         newMessageObservers.clear()

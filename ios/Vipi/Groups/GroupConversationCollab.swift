@@ -87,7 +87,7 @@ extension GroupConversationView {
             accountID: groups.account,
             immersion: immersion,
             nameForID: authorName,
-            onRefresh: {},
+            onRefresh: { refreshGroupMessages() },
             onToast: { showGroupQoLToast($0) },
             onJumpToMessage: { msgID in
                 withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion, reduced: VipiMotion.reducedFade) {
@@ -99,9 +99,9 @@ extension GroupConversationView {
     }
 
     @ViewBuilder var groupDecisionPinStrip: some View {
-        if let context = groupCollabContext {
+        if groupCollabContext != nil {
             DecisionPinStrip(
-                decisions: context.activeDecisions(),
+                decisions: groupActiveDecisionsSnapshot,
                 dismissedIDs: collab.dismissedDecisionIDs,
                 onOpen: { collab.openDecision($0.decisionID) },
                 onDismiss: { collab.dismissDecisionBanner($0) }

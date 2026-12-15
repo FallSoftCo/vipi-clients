@@ -63,9 +63,16 @@ struct GroupConversationView: View {
     @State private var openSearchAfterInfoDismiss = false
     @State var qolToast: QoLToastState?
     @State var qolToastTask: Task<Void, Never>?
+    @State var loadedMessages: [GroupMessage] = []
+    @State var earlierCursor: String?
+    @State var earlierAvailable = false
+    @State var groupReactionsSnapshot: [UUID: [MessageReactions.Entry]] = [:]
+    @State var groupActiveDecisionsSnapshot: [DecisionViewModel] = []
+    @State var groupActiveTripsSnapshot: [TripViewModel] = []
+    @State var heldMessagesSnapshot: [GroupIncoming] = []
     var group: GroupSnapshot? { groups.snapshot(groupID) }
     var messages: [GroupMessage] {
-        groups.messages(groupID).filter { !chat.blockedPeers.contains($0.sender) }
+        loadedMessages.filter { !chat.blockedPeers.contains($0.sender) }
     }
     var isActiveMember: Bool { groups.isActive(groupID) && group?.role(for: groups.account) != nil }
     private var hasReceivedMessages: Bool {
@@ -126,6 +133,7 @@ struct GroupConversationView: View {
         }
         .onChange(of: isActiveMember) { _, active in
             if !active { footerMode = .chat }
+            refreshGroupBodySnapshots()
         }
         .background(VipiDesign.canvas)
         .background { ChatNavigationPopGuard() }
@@ -261,7 +269,11 @@ struct GroupConversationView: View {
                 downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
                 gesturesGuideDismissed = ChatGesturesGuideStore.isDismissed(groups.store.vault)
                 reactionCornerRetired = ReactionCornerHintStore.isRetired(groups.store.vault)
+                refreshGroupMessages()
                 captureGroupUnreadDigestIfNeeded()
+            }
+            .onChange(of: groups.revision) { _, _ in
+                refreshGroupMessages()
             }
             .onChange(of: hasReceivedMessages, initial: true) { _, received in
                 if received { offerGroupNotifications(trigger: .receivedMessage) }
@@ -348,6 +360,14 @@ struct GroupConversationView: View {
         ScrollViewReader { proxy in
             ScrollView {
                 LazyVStack(alignment: .leading, spacing: 18) {
+                    if earlierAvailable {
+                        Button("Earlier messages", action: loadEarlierGroupMessages)
+                            .font(.footnote)
+                            .padding(.horizontal, 12).padding(.vertical, 8)
+                            .background(VipiDesign.surface, in: Capsule())
+                            .frame(maxWidth: .infinity)
+                            .accessibilityIdentifier("group-earlier-messages")
+                    }
                     if messages.isEmpty {
                         VStack(alignment: .leading, spacing: 12) {
                             Text("Your group starts here").font(.title2.bold())
@@ -361,7 +381,7 @@ struct GroupConversationView: View {
                         }.padding(.vertical, 24)
                     }
                     ForEach(
-                        groups.heldMessages(groupID).filter { !chat.blockedPeers.contains($0.sender_id) }, id: \.id
+                        heldMessagesSnapshot.filter { !chat.blockedPeers.contains($0.sender_id) }, id: \.id
                     ) { item in
                         heldMessageRow(item)
                     }

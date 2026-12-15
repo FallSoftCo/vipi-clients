@@ -3,7 +3,10 @@ import java.security.MessageDigest
 plugins {
     id("com.android.application")
     id("org.jetbrains.kotlin.plugin.compose")
+    jacoco
 }
+
+jacoco { toolVersion = "0.8.14" }
 
 val qualifyRelease =
     providers
@@ -151,6 +154,8 @@ android {
     // The local debug certificate is never configured for a normal release.
     buildTypes {
         getByName("debug") {
+            enableUnitTestCoverage = true
+            enableAndroidTestCoverage = true
             buildConfigField("boolean", "GROUPS_QUALIFICATION", qualifyGroups.toString())
             if (qualifySourceContext)
                 applicationIdSuffix =
@@ -217,6 +222,7 @@ android {
         disable +=
             setOf("MissingTranslation", "LocalContextGetResourceValueCall", "AppCompatCustomView")
     }
+    testCoverage { jacocoVersion = "0.8.14" }
 }
 
 kotlin { compilerOptions { jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17) } }
@@ -410,6 +416,54 @@ val verifyProductionRelease =
     }
 
 tasks.matching { it.name == "preReleaseBuild" }.configureEach { dependsOn(verifyProductionRelease) }
+
+val jacocoClassExcludes =
+    listOf("**/R.class", "**/R$*.class", "**/BuildConfig.*", "**/Manifest*.*", "**/*Test*.*")
+
+fun registerAppJacocoReport(taskName: String, includeAndroidTestEc: Boolean) {
+    tasks.register<JacocoReport>(taskName) {
+        dependsOn("compileDebugKotlin", "compileDebugJavaWithJavac")
+        mustRunAfter("testDebugUnitTest")
+        group = "verification"
+        description =
+            if (includeAndroidTestEc)
+                "Generate merged unit + instrumented JaCoCo coverage report for debug."
+            else "Generate JVM unit test JaCoCo coverage report for debug."
+        reports {
+            xml.required.set(true)
+            html.required.set(false)
+        }
+        val kotlinClasses =
+            layout.buildDirectory.dir(
+                "intermediates/built_in_kotlinc/debug/compileDebugKotlin/classes"
+            )
+        val javaClasses =
+            layout.buildDirectory.dir("intermediates/javac/debug/compileDebugJavaWithJavac/classes")
+        classDirectories.setFrom(
+            files(
+                kotlinClasses.map { dir ->
+                    fileTree(dir) { exclude(jacocoClassExcludes) }
+                },
+                javaClasses.map { dir ->
+                    fileTree(dir) { exclude(jacocoClassExcludes) }
+                },
+            )
+        )
+        sourceDirectories.setFrom(files("src/main/java"))
+        executionData.setFrom(
+            fileTree(layout.buildDirectory) {
+                include("outputs/unit_test_code_coverage/debugUnitTest/testDebugUnitTest.exec")
+                if (includeAndroidTestEc) {
+                    include("outputs/code_coverage/debugAndroidTest/connected/**/*.ec")
+                }
+            }
+        )
+    }
+}
+
+registerAppJacocoReport("jacocoDebugUnitTestReport", includeAndroidTestEc = false)
+
+registerAppJacocoReport("jacocoDebugMergedReport", includeAndroidTestEc = true)
 
 dependencies {
     implementation("com.android.installreferrer:installreferrer:2.2")

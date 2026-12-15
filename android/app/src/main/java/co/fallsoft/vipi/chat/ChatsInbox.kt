@@ -83,6 +83,7 @@ import co.fallsoft.vipi.ui.vipiPressScale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 
@@ -136,15 +137,16 @@ internal fun ChatsInbox(
                 compareByDescending<InboxEntry> { it.time }.thenBy { it.key }
             )
         }
-    var matchedKeys by
-        remember(searchQuery, rows, chat, groups) { mutableStateOf<Set<String>?>(null) }
+    var matchedKeys by remember(chat, groups) { mutableStateOf<Set<String>?>(null) }
     LaunchedEffect(searchQuery, rows, chat?.revision, groups?.revision) {
         val activeChat = chat
-        matchedKeys =
-            if (searchQuery.isBlank() || activeChat == null) null
-            else
+        if (searchQuery.isBlank() || activeChat == null) {
+            matchedKeys = null
+        } else {
+            delay(200)
+            matchedKeys =
                 withContext(Dispatchers.IO) {
-                    LocalMessageSearch.filterInboxEntries(
+                    LocalMessageSearch.filterInboxEntriesSuspend(
                         chat = activeChat,
                         groups = groups,
                         query = searchQuery,
@@ -154,6 +156,7 @@ internal fun ChatsInbox(
                         summaries = summaries,
                     )
                 }
+        }
     }
     val visibleRows =
         remember(rows, searchQuery, matchedKeys) {

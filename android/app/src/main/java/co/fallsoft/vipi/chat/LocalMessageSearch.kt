@@ -8,6 +8,8 @@ import co.fallsoft.vipi.immersion.BilingualSearchMatcher
 import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.FullMessageTranslation
 import java.util.UUID
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import org.json.JSONObject
 
 /** Encrypted message candidate along with its owning conversation key and original text. */
@@ -25,23 +27,44 @@ internal data class SearchableMessage(
  */
 internal object LocalMessageSearch {
     private val cachedNamespaces = listOf("incremental-message", "full-message-review")
+    internal const val MAX_CACHED_TRANSLATION_SCAN = 400
+    internal const val INBOX_MESSAGES_PER_CONVERSATION = 50
 
     fun readCachedTranslationsByOriginal(
-        vault: VaultStore?
+        vault: VaultStore?,
+        maxEntries: Int = MAX_CACHED_TRANSLATION_SCAN,
+        checkCancelled: () -> Unit = {},
     ): Map<String, List<FullMessageTranslation>> {
         if (vault == null) return emptyMap()
-        return vault.transaction { readCachedTranslationsInTransaction(vault) }
+        return vault.transaction {
+            readCachedTranslationsInTransaction(vault, maxEntries, checkCancelled)
+        }
     }
 
     fun readCachedTranslationsInTransaction(
-        vault: VaultStore
+        vault: VaultStore,
+        maxEntries: Int = MAX_CACHED_TRANSLATION_SCAN,
+        checkCancelled: () -> Unit = {},
     ): Map<String, List<FullMessageTranslation>> {
         val grouped = LinkedHashMap<String, MutableList<FullMessageTranslation>>()
+        var scanned = 0
         for (namespace in cachedNamespaces) {
-            for (cacheKey in vault.ids(namespace)) {
-                val bytes = vault.get(namespace, cacheKey) ?: continue
-                val parsed = parseTranslation(bytes) ?: continue
-                grouped.getOrPut(parsed.original) { mutableListOf() } += parsed
+            var before: String? = null
+            while (scanned < maxEntries) {
+                checkCancelled()
+                val pageLimit = minOf(100, maxEntries - scanned).coerceAtLeast(1)
+                val page = vault.pageIDs(namespace, "", before, pageLimit)
+                if (page.isEmpty()) break
+                for (cacheKey in page) {
+                    checkCancelled()
+                    val bytes = vault.get(namespace, cacheKey) ?: continue
+                    val parsed = parseTranslation(bytes) ?: continue
+                    grouped.getOrPut(parsed.original) { mutableListOf() } += parsed
+                    scanned++
+                    if (scanned >= maxEntries) break
+                }
+                if (page.size < pageLimit) break
+                before = page.last()
             }
         }
         return grouped
@@ -96,21 +119,28 @@ internal object LocalMessageSearch {
         directMessagesByPeer: Map<UUID, List<ChatItem>>,
         groupMessagesById: Map<UUID, List<GroupMessage>>,
         liveTranslation: ((ConversationRef, String, String) -> FullMessageTranslation?)? = null,
+        checkCancelled: () -> Unit = {},
     ): Set<String> {
         if (BilingualSearchMatcher.normalize(query).isEmpty()) return conversationTitles.keys
-        val cached = readCachedTranslationsByOriginal(vault)
+        checkCancelled()
         val matched = linkedSetOf<String>()
         for ((key, title) in conversationTitles) {
+            checkCancelled()
             if (BilingualSearchMatcher.matches(query, title)) {
                 matched += key
             }
         }
-        for ((peer, items) in directMessagesByPeer) {
+        val remainingDirect = directMessagesByPeer.filterKeys { it.toString() !in matched }
+        val remainingGroups = groupMessagesById.filterKeys { "group-$it" !in matched }
+        if (remainingDirect.isEmpty() && remainingGroups.isEmpty()) return matched
+        val cached = readCachedTranslationsByOriginal(vault, checkCancelled = checkCancelled)
+        for ((peer, items) in remainingDirect) {
+            checkCancelled()
             val convKey = peer.toString()
-            if (convKey in matched) continue
             val ref = ConversationRef.Direct(peer)
             val title = conversationTitles[convKey].orEmpty()
             val hits = items.any { msg ->
+                checkCancelled()
                 val live = liveTranslation?.invoke(ref, msg.id.toString(), msg.text)
                 val attachmentSignals =
                     if (msg.attachments.isNotEmpty())
@@ -132,12 +162,13 @@ internal object LocalMessageSearch {
             }
             if (hits) matched += convKey
         }
-        for ((groupId, items) in groupMessagesById) {
+        for ((groupId, items) in remainingGroups) {
+            checkCancelled()
             val convKey = "group-$groupId"
-            if (convKey in matched) continue
             val ref = ConversationRef.Group(groupId)
             val title = conversationTitles[convKey].orEmpty()
             val hits = items.any { msg ->
+                checkCancelled()
                 val live = liveTranslation?.invoke(ref, msg.renderID, msg.text)
                 val signals =
                     ConversationSearch.collectSignals(
@@ -158,7 +189,7 @@ internal object LocalMessageSearch {
         return matched
     }
 
-    fun filterInboxEntries(
+    suspend fun filterInboxEntriesSuspend(
         chat: ChatSession,
         groups: GroupsSession?,
         query: String,
@@ -167,8 +198,32 @@ internal object LocalMessageSearch {
         activeGroups: List<GroupSnapshot>,
         summaries: Map<UUID, Pair<GroupMessage?, Int>>,
     ): Set<String>? {
+        val context = currentCoroutineContext()
+        return filterInboxEntries(
+            chat = chat,
+            groups = groups,
+            query = query,
+            rows = rows,
+            acceptedThreads = acceptedThreads,
+            activeGroups = activeGroups,
+            summaries = summaries,
+            checkCancelled = { context.ensureActive() },
+        )
+    }
+
+    fun filterInboxEntries(
+        chat: ChatSession,
+        groups: GroupsSession?,
+        query: String,
+        rows: List<InboxEntry>,
+        acceptedThreads: List<ChatThread>,
+        activeGroups: List<GroupSnapshot>,
+        summaries: Map<UUID, Pair<GroupMessage?, Int>>,
+        checkCancelled: () -> Unit = {},
+    ): Set<String>? {
         val trimmed = query.trim()
         if (trimmed.isEmpty()) return null
+        checkCancelled()
         val titles = rows.associate { row ->
             when (row) {
                 is InboxEntry.Direct -> row.key to chat.name(row.thread.peer)
@@ -184,14 +239,19 @@ internal object LocalMessageSearch {
             ref to chat.sessionTranslations.translationFor(ref)
         }
         val directMessages = acceptedThreads.associate { thread ->
+            checkCancelled()
             val msgs =
-                chat.sessionHistory?.messages(thread.peer, limit = 50)
+                chat.sessionHistory?.messages(thread.peer, limit = INBOX_MESSAGES_PER_CONVERSATION)
                     ?: listOfNotNull(thread.latest)
             thread.peer to msgs
         }
         val groupMessages = activeGroups.associate { group ->
+            checkCancelled()
             val msgs =
-                groups?.store?.messages(group.id) ?: listOfNotNull(summaries[group.id]?.first)
+                groups
+                    ?.store
+                    ?.pageMessages(group.id, before = null, limit = INBOX_MESSAGES_PER_CONVERSATION)
+                    ?.map { it.second } ?: listOfNotNull(summaries[group.id]?.first)
             group.id to msgs
         }
         return matchingConversationKeys(
@@ -201,6 +261,7 @@ internal object LocalMessageSearch {
             directMessagesByPeer = directMessages,
             groupMessagesById = groupMessages,
             liveTranslation = { ref, id, text -> ownersByRef[ref]?.state(id, text)?.value },
+            checkCancelled = checkCancelled,
         )
     }
 

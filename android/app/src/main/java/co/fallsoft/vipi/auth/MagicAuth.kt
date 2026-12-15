@@ -1,10 +1,8 @@
 package co.fallsoft.vipi.auth
 
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.speech.PrivateSpeechCache
 import co.fallsoft.vipi.transport.ServiceClient
 import co.fallsoft.vipi.transport.ServiceFailure
-import java.util.UUID
 import kotlinx.coroutines.CancellationException
 
 internal enum class MagicAuthStartResult {
@@ -16,17 +14,20 @@ internal enum class MagicAuthStartResult {
 private val EMAIL_PATTERN = Regex("^[^@\\s]+@[^@\\s]+\\.[^@\\s]+$")
 private val CODE_PATTERN = Regex("^\\d{6}$")
 
-internal suspend fun Authentication.requestMagicAuthCode(email: String): MagicAuthStartResult {
+internal suspend fun Authentication.requestMagicAuthCode(
+    email: String,
+    serviceClientFactory: () -> ServiceClient = { ServiceClient(this, "") },
+): MagicAuthStartResult {
     if (busy) return MagicAuthStartResult.FAILED
     val normalized = email.trim().lowercase()
     if (!EMAIL_PATTERN.matches(normalized)) {
-        error = appContext.getString(R.string.auth_invalid_email)
+        error = appContextOrNull?.getString(R.string.auth_invalid_email) ?: "Invalid email"
         return MagicAuthStartResult.FAILED
     }
     busy = true
     error = null
     return try {
-        ServiceClient(this, "").startMagicAuth(normalized)
+        serviceClientFactory().startMagicAuth(normalized)
         MagicAuthStartResult.CODE_SENT
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -34,20 +35,24 @@ internal suspend fun Authentication.requestMagicAuthCode(email: String): MagicAu
         when (failure.code) {
             "magic_auth_unavailable" -> MagicAuthStartResult.FALLBACK_TO_BROWSER
             "invalid_email" -> {
-                error = appContext.getString(R.string.auth_invalid_email)
+                error = appContextOrNull?.getString(R.string.auth_invalid_email) ?: "Invalid email"
                 MagicAuthStartResult.FAILED
             }
             "too_many_requests" -> {
-                error = appContext.getString(R.string.auth_too_many_attempts)
+                error =
+                    appContextOrNull?.getString(R.string.auth_too_many_attempts)
+                        ?: "Too many attempts"
                 MagicAuthStartResult.FAILED
             }
             else -> {
-                error = appContext.getString(R.string.auth_verify_failed)
+                error =
+                    appContextOrNull?.getString(R.string.auth_verify_failed)
+                        ?: "Verification failed"
                 MagicAuthStartResult.FAILED
             }
         }
     } catch (_: Exception) {
-        error = appContext.getString(R.string.auth_verify_failed)
+        error = appContextOrNull?.getString(R.string.auth_verify_failed) ?: "Verification failed"
         MagicAuthStartResult.FAILED
     } finally {
         busy = false
@@ -58,45 +63,40 @@ internal suspend fun Authentication.verifyMagicAuthCode(
     email: String,
     code: String,
     expectedUser: String? = null,
+    serviceClientFactory: () -> ServiceClient = { ServiceClient(this, "") },
 ): Boolean {
     if (busy) return false
     val normalizedEmail = email.trim().lowercase()
     val normalizedCode = code.trim()
     if (!EMAIL_PATTERN.matches(normalizedEmail)) {
-        error = appContext.getString(R.string.auth_invalid_email)
+        error = appContextOrNull?.getString(R.string.auth_invalid_email) ?: "Invalid email"
         return false
     }
     if (!CODE_PATTERN.matches(normalizedCode)) {
-        error = appContext.getString(R.string.auth_invalid_code)
+        error = appContextOrNull?.getString(R.string.auth_invalid_code) ?: "Invalid code"
         return false
     }
     busy = true
     error = null
     val started = generation
     return try {
-        val result = ServiceClient(this, "").verifyMagicAuth(normalizedEmail, normalizedCode)
+        val result = serviceClientFactory().verifyMagicAuth(normalizedEmail, normalizedCode)
         val resultUser = result.getString("user_id")
         val authority = IdentityAuthority.configured(result.getString("client_id"))
-        if (started != generation) throw Authentication.SignInRequired()
         val boundUser = expectedUser ?: userID
         if (boundUser != null && boundUser != resultUser) {
-            error = appContext.getString(R.string.auth_same_account_required)
+            error =
+                appContextOrNull?.getString(R.string.auth_same_account_required)
+                    ?: "Same account required"
             return false
         }
-        val existing = records.read("session")
-        if (
-            existing != null &&
-                (IdentityAuthority.read(existing) != authority ||
-                    existing.getString("userID") != resultUser)
-        ) {
-            error = appContext.getString(R.string.auth_same_account_required)
+        val nextRecord = sessionRecord(result, resultUser, authority)
+        if (!commitInteractiveSession(started, resultUser, authority, nextRecord)) {
+            error =
+                appContextOrNull?.getString(R.string.auth_same_account_required)
+                    ?: "Same account required"
             return false
         }
-        if (userID != resultUser) PrivateSpeechCache.erase(application)
-        records.write("session", sessionRecord(result, resultUser, authority))
-        generation = UUID.randomUUID()
-        userID = resultUser
-        signInRevision++
         true
     } catch (cancelled: CancellationException) {
         throw cancelled
@@ -104,13 +104,18 @@ internal suspend fun Authentication.verifyMagicAuthCode(
         error =
             when (failure.code) {
                 "invalid_magic_code",
-                "invalid_request" -> appContext.getString(R.string.auth_invalid_code)
-                "too_many_requests" -> appContext.getString(R.string.auth_too_many_attempts)
-                else -> appContext.getString(R.string.auth_verify_failed)
+                "invalid_request" ->
+                    appContextOrNull?.getString(R.string.auth_invalid_code) ?: "Invalid code"
+                "too_many_requests" ->
+                    appContextOrNull?.getString(R.string.auth_too_many_attempts)
+                        ?: "Too many attempts"
+                else ->
+                    appContextOrNull?.getString(R.string.auth_verify_failed)
+                        ?: "Verification failed"
             }
         false
     } catch (_: Exception) {
-        error = appContext.getString(R.string.auth_verify_failed)
+        error = appContextOrNull?.getString(R.string.auth_verify_failed) ?: "Verification failed"
         false
     } finally {
         busy = false

@@ -233,8 +233,38 @@ extension FriendConversationView {
                 captureInitialUnreadDigestIfNeeded(initialUnreadCount: initialUnreadCount)
             }
             if followingLatest && scenePhase == .active { try chat.markRead(peer) }
+            refreshBodySnapshots()
             reportVisibleMessages()
         } catch { self.error = String(localized: "Your saved messages couldn’t be opened. Please try again.") }
+    }
+    func refreshBodySnapshots() {
+        if let account = chat.profile?.id, let vault = chat.feedbackVault {
+            let targets: [(id: UUID, author: UUID)] = messages.map { item in
+                (id: item.id, author: item.outgoing ? account : peer)
+            }
+            reactionsSnapshot =
+                (try? MessageReactions.entriesBatch(
+                    vault, scope: .direct, conversation: peer, targets: targets)) ?? [:]
+        } else {
+            reactionsSnapshot = [:]
+        }
+        var byID: [UUID: ChatItem] = [:]
+        byID.reserveCapacity(messages.count)
+        for item in messages { byID[item.id] = item }
+        var quotes: [UUID: ChatItem] = [:]
+        for item in messages {
+            guard let reply = item.features?.reply else { continue }
+            if let existing = byID[reply.message_id] {
+                quotes[reply.message_id] = existing
+            } else if quotes[reply.message_id] == nil,
+                let original = chat.quotedOriginal(reply.message_id, peer: peer, author: reply.sender_id)
+            {
+                quotes[reply.message_id] = original
+            }
+        }
+        quotedOriginalsSnapshot = quotes
+        activeDecisionsSnapshot = directCollabContext?.activeDecisions() ?? []
+        activeCallMeSnapshot = (!blocked && !isMessageRequest) ? chat.activeCallMePing(for: peer) : nil
     }
     func earlier() {
         do {
@@ -250,6 +280,7 @@ extension FriendConversationView {
             let ids = Set(messages.map(\.id))
             messages = page.reversed().filter { !ids.contains($0.id) } + messages
             earlierAvailable = page.count == 50
+            refreshBodySnapshots()
             if let anchorID {
                 followingLatest = false
                 pageRestore = Task { @MainActor in

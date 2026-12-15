@@ -158,7 +158,7 @@ extension PreparedSpeechPair {
             let rawMarks = try? JSONDecoder().decode([SpeechMark].self, from: bytes)
         {
             let marks = SpeechChunks.alignedNativeMarks(rawMarks, spans: normalized)
-            var result = try await Task.detached(priority: .userInitiated) {
+            let result = try await Task.detached(priority: .userInitiated) {
                 var inspected = try Self.inspect(output, loadPCM: true)
                 inspected.marks = marks
                 return inspected

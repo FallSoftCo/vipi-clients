@@ -1,6 +1,6 @@
 package co.fallsoft.vipi.app
 
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import co.fallsoft.vipi.groups.GroupDelivery
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
@@ -22,20 +22,20 @@ internal enum class FundingChoice(val wire: String) {
 }
 
 /** Per-account encrypted records. No text, recipient, or usage counters leave the device. */
-internal class LaunchFeedback(private val vault: MessageVault) {
+internal class LaunchFeedback(private val vault: VaultStore) {
     companion object {
         const val PATH = "/v1/me/surveys/private-chat-usd1-v1"
         private const val DAY = 86_400_000L
         private const val KEY = "private-chat-usd1-v1"
         private val successful = setOf("accepted", "delivered", "read")
 
-        fun directAccepted(vault: MessageVault, id: String, authoredAt: Long) =
+        fun directAccepted(vault: VaultStore, id: String, authoredAt: Long) =
             record(vault, "d/$id", authoredAt)
 
-        fun groupAccepted(vault: MessageVault, id: String, authoredAt: Long) =
+        fun groupAccepted(vault: VaultStore, id: String, authoredAt: Long) =
             record(vault, "g/$id", authoredAt)
 
-        private fun record(vault: MessageVault, id: String, authoredAt: Long) {
+        private fun record(vault: VaultStore, id: String, authoredAt: Long) {
             // The first forty distinct messages suffice even when the fourteenth day arrives later.
             if (vault.get("local", "chat-usage-complete") != null) return
             val bytes = vault.get("local", "chat-usage")

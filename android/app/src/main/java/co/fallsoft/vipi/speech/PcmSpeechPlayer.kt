@@ -49,8 +49,14 @@ internal class PcmSpeechPlayer(
         get() = if (closed.get()) 0 else track.underrunCount
 
     init {
-        check(track.state == AudioTrack.STATE_INITIALIZED)
-        applyPlaybackSpeed()
+        try {
+            check(track.state == AudioTrack.STATE_INITIALIZED)
+            applyPlaybackSpeed()
+        } catch (error: Throwable) {
+            closed.set(true)
+            runCatching { track.release() }
+            throw error
+        }
     }
 
     private fun applyPlaybackSpeed(): Boolean {

@@ -2,6 +2,7 @@ package co.fallsoft.vipi.crypto
 
 import android.content.Context
 import android.security.keystore.KeyGenParameterSpec
+import android.security.keystore.KeyPermanentlyInvalidatedException
 import android.security.keystore.KeyProperties
 import android.system.Os
 import android.system.OsConstants
@@ -12,7 +13,9 @@ import java.io.IOException
 import java.nio.file.Files
 import java.nio.file.LinkOption.NOFOLLOW_LINKS
 import java.security.KeyStore
+import java.security.UnrecoverableKeyException
 import java.util.concurrent.ConcurrentHashMap
+import javax.crypto.AEADBadTagException
 import javax.crypto.Cipher
 import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
@@ -23,6 +26,8 @@ internal interface PrivateRecordKeyProvider {
     fun getKey(alias: String): SecretKey?
 
     fun generateKey(alias: String): SecretKey
+
+    fun deleteKey(alias: String) {}
 }
 
 internal interface PrivateRecordStorage {
@@ -54,6 +59,15 @@ private object AndroidPrivateRecordKeyProvider : PrivateRecordKeyProvider {
                 )
             }
             .generateKey()
+
+    override fun deleteKey(alias: String) {
+        runCatching {
+            KeyStore.getInstance("AndroidKeyStore").apply {
+                load(null)
+                deleteEntry(alias)
+            }
+        }
+    }
 }
 
 private object AndroidPrivateRecordStorage : PrivateRecordStorage {
@@ -96,6 +110,9 @@ internal enum class PrivateRecordCommitState {
     UNKNOWN,
 }
 
+internal class PrivateRecordKeyLostException(message: String, cause: Throwable? = null) :
+    IllegalStateException(message, cause)
+
 internal class PrivateRecordWriteFailure(
     val commitState: PrivateRecordCommitState,
     cause: Exception,
@@ -125,6 +142,15 @@ internal constructor(
 
     companion object {
         private val locks = ConcurrentHashMap<String, Any>()
+
+        internal fun isUnrecoverableKeyStoreFailure(error: Throwable): Boolean =
+            generateSequence<Throwable>(error) { it.cause }
+                .any { cause ->
+                    cause is PrivateRecordKeyLostException ||
+                        cause is AEADBadTagException ||
+                        cause is KeyPermanentlyInvalidatedException ||
+                        cause is UnrecoverableKeyException
+                }
     }
 
     private fun currentBytes(baseFile: File): ByteArray? {
@@ -140,11 +166,48 @@ internal constructor(
         keyProvider.getKey(alias)?.let {
             return it
         }
-        check(!hasEncryptedRecords()) {
-            "Keystore key '$alias' is unavailable while encrypted private records exist"
+        if (hasEncryptedRecords()) {
+            throw PrivateRecordKeyLostException(
+                "Keystore key '$alias' is unavailable while encrypted private records exist"
+            )
         }
         return keyProvider.generateKey(alias)
     }
+
+    /**
+     * Purges undecryptable orphaned `private-records` files and regenerates the KeyStore key after
+     * an unrecoverable Android KeyStore loss (`AEADBadTagException`, invalidated alias, or missing
+     * alias), ONLY when no readable `account-deletion` receipt blocks reset.
+     */
+    fun recoverLostKeyStore(): Boolean =
+        synchronized(recordLock) {
+            val deletionBase = recordFile("account-deletion")
+            val deletionBackup = File("${deletionBase.path}.bak")
+            if (deletionBase.exists() || deletionBackup.exists()) {
+                val readableDeletion = runCatching { read("account-deletion") }.getOrNull()
+                if (readableDeletion != null) return@synchronized false
+            }
+            for (file in directory.listFiles().orEmpty()) {
+                if (file.isFile) {
+                    Files.deleteIfExists(file.toPath())
+                }
+            }
+            runCatching { storage.syncDirectory(directory) }
+            val existingKey = runCatching { keyProvider.getKey(alias) }.getOrNull()
+            val usable =
+                existingKey != null &&
+                    runCatching {
+                            Cipher.getInstance("AES/GCM/NoPadding")
+                                .init(Cipher.ENCRYPT_MODE, existingKey)
+                            true
+                        }
+                        .getOrDefault(false)
+            if (!usable) {
+                keyProvider.deleteKey(alias)
+                keyProvider.generateKey(alias)
+            }
+            true
+        }
 
     private fun recordFile(name: String): File {
         require(name.matches(Regex("[a-z0-9-]{1,80}")))

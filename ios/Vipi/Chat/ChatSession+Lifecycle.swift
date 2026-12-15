@@ -31,36 +31,39 @@ extension ChatSession {
             core = try MessagingCore(vault: store)
             history = try ConversationHistory(vault: store)
             configureActivity(store)
-            previewsOutsideApp = try store.transaction { try store.notificationConsent() != nil }
-            previewsWhileOpen = try store.transaction { try store.get("local", "foreground-previews") == Data([1]) }
-            ready = try store.transaction {
-                try store.get("local", "registered-device") == Data(core!.device.id.uuidString.lowercased().utf8)
-            }
-            hasPendingDeviceReplacement = try store.transaction {
-                try store.get("local", "replacement-consent") == Data(core!.device.id.uuidString.lowercased().utf8)
-            }
-            contacts = try store.transaction {
-                var result: [UUID: ChatProfile] = [:]
+            let opened = try store.readTransaction {
+                let deviceBytes = Data(core!.device.id.uuidString.lowercased().utf8)
+                let previewsOut = try store.notificationConsent() != nil
+                let previewsIn = try store.get("local", "foreground-previews") == Data([1])
+                let isReady = try store.get("local", "registered-device") == deviceBytes
+                let hasPendingReplace = try store.get("local", "replacement-consent") == deviceBytes
+                var loadedContacts: [UUID: ChatProfile] = [:]
                 for key in try store.ids("contact") {
                     guard let data = try store.get("contact", key) else { continue }
                     let contact = try JSONDecoder().decode(ChatProfile.self, from: data)
-                    result[contact.id] = contact
+                    loadedContacts[contact.id] = contact
                 }
-                return result
-            }
-            importedPeers = try store.transaction {
-                var result: [UUID: HistoryBackupPeer] = [:]
+                var loadedImported: [UUID: HistoryBackupPeer] = [:]
                 for key in try store.ids("imported-peer") {
                     guard let bytes = try store.get("imported-peer", key) else { continue }
                     let value = try JSONDecoder().decode(HistoryBackupPeer.self, from: bytes)
-                    result[value.id] = value
+                    loadedImported[value.id] = value
                 }
-                return result
+                let changed = Set(try store.ids("identity-change").compactMap(UUID.init(uuidString:)))
+                let blocked = Set(try store.ids("blocked").compactMap(UUID.init(uuidString:)))
+                return (
+                    previewsOut, previewsIn, isReady, hasPendingReplace, loadedContacts, loadedImported, changed,
+                    blocked
+                )
             }
-            changedIdentities = try store.transaction {
-                Set(try store.ids("identity-change").compactMap(UUID.init(uuidString:)))
-            }
-            blockedPeers = try store.transaction { Set(try store.ids("blocked").compactMap(UUID.init(uuidString:))) }
+            previewsOutsideApp = opened.0
+            previewsWhileOpen = opened.1
+            ready = opened.2
+            hasPendingDeviceReplacement = opened.3
+            contacts = opened.4
+            importedPeers = opened.5
+            changedIdentities = opened.6
+            blockedPeers = opened.7
         }
         if let vault {
             try? saveNotificationLanguage(in: vault)
@@ -70,12 +73,15 @@ extension ChatSession {
         }
         profile = value
         needsProfile = false
-        if voiceCalls == nil {
-            voiceCalls = VoiceCallController(chat: self)
-        }
         try KeychainStore.save(JSONEncoder().encode(value), account: cacheKey)
         try reload()
         replayTranslations()
+    }
+    @discardableResult func ensureVoiceCalls() -> VoiceCallController {
+        if let existing = voiceCalls { return existing }
+        let created = VoiceCallController(chat: self)
+        voiceCalls = created
+        return created
     }
     func openAuthenticatedProfile(_ response: AuthenticatedChatProfile) throws {
         try open(response.profile)
@@ -323,8 +329,15 @@ extension ChatSession {
         defer { busy = false }
         events?.stop()
         events = nil
+        let reopenGroups = groups != nil
+        closeGroups()
         try core.confirmDeviceReplacement(candidate)
-        self.core = try MessagingCore(vault: vault)
+        let newCore = try MessagingCore(vault: vault)
+        self.core = newCore
+        nextKeyInventoryCheckUptime = 0
+        if reopenGroups {
+            try openGroups(vault, core: newCore)
+        }
         ready = false
         needsDeviceReplacement = false
         hasPendingDeviceReplacement = true
@@ -345,6 +358,11 @@ extension ChatSession {
         }
         busy = true
         defer { busy = false }
+        if groups != nil, let vault, let core {
+            closeGroups()
+            try openGroups(vault, core: core)
+        }
+        nextKeyInventoryCheckUptime = 0
         do {
             try await provision()
             notice = nil
@@ -421,6 +439,7 @@ extension ChatSession {
         voiceCalls = nil
         groups?.close()
         groups = nil
+        clearAvatarCache()
         try vault?.close()
         vault = nil
         Task {
@@ -475,7 +494,7 @@ extension ChatSession {
             try HistoryBackupStore.merge(vault: $0, staged: staged, password: password, verified: verified)
         }
         guard let vault else { throw CancellationError() }
-        importedPeers = try vault.transaction {
+        importedPeers = try vault.readTransaction {
             var result: [UUID: HistoryBackupPeer] = [:]
             for key in try vault.ids("imported-peer") {
                 guard let bytes = try vault.get("imported-peer", key) else { continue }
@@ -484,6 +503,7 @@ extension ChatSession {
             }
             return result
         }
+        clearAvatarCache()
         try reload()
         replayTranslations()
         return value

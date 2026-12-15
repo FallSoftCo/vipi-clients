@@ -232,15 +232,75 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
     var onRouteChanged: ((CallAudioRoute) -> Void)?
     var onNetworkPathTransition: ((Bool, String) -> Void)?
 
-    private var routeObserver: NSObjectProtocol?
-    private var networkWatcher: CallNetworkPathWatcher?
-    private var earconEngine: AVAudioEngine?
-    private var earconPlayer: AVAudioPlayerNode?
-    private var clipRecorder: AVAudioRecorder?
-    private var clipRecordingURL: URL?
+    private final class ResourceBox: @unchecked Sendable {
+        var routeObserver: NSObjectProtocol?
+        var networkWatcher: CallNetworkPathWatcher?
+        var earconEngine: AVAudioEngine?
+        var earconPlayer: AVAudioPlayerNode?
+        var clipRecorder: AVAudioRecorder?
+        var clipRecordingURL: URL?
+        var clipPlayer: AVAudioPlayer?
+
+        func teardown() {
+            networkWatcher?.stop()
+            networkWatcher = nil
+            if let routeObserver {
+                NotificationCenter.default.removeObserver(routeObserver)
+                self.routeObserver = nil
+            }
+            earconPlayer?.stop()
+            earconEngine?.stop()
+            earconPlayer = nil
+            earconEngine = nil
+            clipPlayer?.delegate = nil
+            clipPlayer?.stop()
+            clipPlayer = nil
+            clipRecorder?.stop()
+            clipRecorder = nil
+            if let url = clipRecordingURL {
+                try? FileManager.default.removeItem(at: url)
+                clipRecordingURL = nil
+            }
+        }
+
+        deinit { teardown() }
+    }
+
+    private let resources = ResourceBox()
+    private var routeObserver: NSObjectProtocol? {
+        get { resources.routeObserver }
+        set { resources.routeObserver = newValue }
+    }
+    private var networkWatcher: CallNetworkPathWatcher? {
+        get { resources.networkWatcher }
+        set { resources.networkWatcher = newValue }
+    }
+    private var earconEngine: AVAudioEngine? {
+        get { resources.earconEngine }
+        set { resources.earconEngine = newValue }
+    }
+    private var earconPlayer: AVAudioPlayerNode? {
+        get { resources.earconPlayer }
+        set { resources.earconPlayer = newValue }
+    }
+    private var clipRecorder: AVAudioRecorder? {
+        get { resources.clipRecorder }
+        set { resources.clipRecorder = newValue }
+    }
+    private var clipRecordingURL: URL? {
+        get { resources.clipRecordingURL }
+        set { resources.clipRecordingURL = newValue }
+    }
     private var clipRecordingStartMs: Int64 = 0
-    private var clipPlayer: AVAudioPlayer?
+    private var clipPlayer: AVAudioPlayer? {
+        get { resources.clipPlayer }
+        set { resources.clipPlayer = newValue }
+    }
     private var onClipPlaybackFinished: (@MainActor () -> Void)?
+
+    deinit {
+        resources.teardown()
+    }
 
     func requestRecordPermission() async -> Bool {
         await AVAudioApplication.requestRecordPermission()
@@ -372,15 +432,22 @@ private final class CallNetworkPathWatcher: @unchecked Sendable {
             AVNumberOfChannelsKey: 1,
             AVEncoderBitRateKey: 16_000
         ]
+        FileManager.default.createFile(
+            atPath: url.path,
+            contents: nil,
+            attributes: [.protectionKey: FileProtectionType.complete]
+        )
         let recorder = try AVAudioRecorder(url: url, settings: settings)
-        // 12 s at 16 kbps AAC stays reliably under `maxInstantClipBytes` (32_000 bytes).
-        guard recorder.record(forDuration: 12.0) else {
-            throw MediaCryptography.Failure.invalidFile
-        }
+        recorder.prepareToRecord()
         try? FileManager.default.setAttributes(
             [.protectionKey: FileProtectionType.complete],
             ofItemAtPath: url.path
         )
+        // 12 s at 16 kbps AAC stays reliably under `maxInstantClipBytes` (32_000 bytes).
+        guard recorder.record(forDuration: 12.0) else {
+            try? FileManager.default.removeItem(at: url)
+            throw MediaCryptography.Failure.invalidFile
+        }
         clipRecorder = recorder
         clipRecordingURL = url
         clipRecordingStartMs = Int64(Date().timeIntervalSince1970 * 1_000)

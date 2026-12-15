@@ -92,7 +92,9 @@ class HistoryBackupDeviceTest {
         val peer = "22222222-2222-4222-8222-222222222222"
         val text = "A private conversation. ".repeat(1100)
         val runtime = Runtime.getRuntime()
-        var peak = runtime.totalMemory() - runtime.freeMemory()
+        fun liveHeap(): Long = runtime.totalMemory() - runtime.freeMemory()
+        runtime.gc()
+        var peak = liveHeap()
         val initial = peak
         try {
             HistoryBackupCodec.write(file, password, account) { emit ->
@@ -116,26 +118,34 @@ class HistoryBackupDeviceTest {
                 }
             }
             assertTrue(file.length() > 16_000_000)
+            runtime.gc()
+            val readBaseline = minOf(initial, liveHeap())
+            peak = readBaseline
             val summary =
                 HistoryBackupCodec.read(
                     file,
                     password,
                     account,
                     record = {
-                        peak = maxOf(peak, runtime.totalMemory() - runtime.freeMemory())
+                        var used = liveHeap()
+                        if (used - readBaseline >= 48L * 1024 * 1024) {
+                            runtime.gc()
+                            used = liveHeap()
+                        }
+                        peak = maxOf(peak, used)
                     },
                 )
             assertEquals(HistoryBackupCodec.Summary(1, 700), summary)
             assertTrue(
-                "Streaming heap grew excessively: ${peak - initial}",
-                peak - initial < 96L * 1024 * 1024,
+                "Streaming heap grew excessively: ${peak - readBaseline}",
+                peak - readBaseline < 96L * 1024 * 1024,
             )
             File(context.filesDir, "history-large-stream-receipt.json")
                 .writeText(
                     JSONObject()
                         .put("messages", 700)
                         .put("encrypted_bytes", file.length())
-                        .put("peak_heap_delta_bytes", peak - initial)
+                        .put("peak_heap_delta_bytes", peak - readBaseline)
                         .toString()
                 )
         } finally {

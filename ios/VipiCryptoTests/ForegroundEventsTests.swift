@@ -80,7 +80,7 @@ import XCTest
                 value.failureCode = opens == 4 ? 4403 : 0
                 return value
             }, hint: { XCTFail("No hint expected") }, authorizationEnded: { ended += 1 }, sleep: { delays.append($0) },
-            jitter: { 0 })
+            jitter: { 1 })
         defer { events.stop() }
         events.start()
         try await until { events.blocked }
@@ -223,7 +223,7 @@ extension ForegroundEventsTests {
             hint: { hints += 1 },
             authorizationEnded: { ended += 1 },
             sleep: { delays.append($0) },
-            jitter: { 0 })
+            jitter: { 1 })
         defer { events.stop() }
         events.start()
         try await until { third.waiting != nil }

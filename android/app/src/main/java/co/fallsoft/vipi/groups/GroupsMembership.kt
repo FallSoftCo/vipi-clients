@@ -1,6 +1,6 @@
 package co.fallsoft.vipi.groups
 
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.util.UUID
 import org.json.JSONArray
 import org.json.JSONObject
@@ -71,6 +71,7 @@ internal enum class GroupControlAction(val wire: String) {
     TRANSFER("transfer"),
     LEAVE("leave"),
     RENAME("rename"),
+    RESYNC("resync"),
 }
 
 internal data class GroupRosterTransition(
@@ -128,7 +129,8 @@ internal data class GroupRosterTransition(
                 previous.group == group &&
                 fromRevision == previous.revision &&
                 fromRevision < Int.MAX_VALUE &&
-                toRevision == fromRevision + 1 &&
+                (if (action == GroupControlAction.RESYNC) toRevision == fromRevision
+                else toRevision == fromRevision + 1) &&
                 serverEpoch > 0
         )
         require(action == GroupControlAction.ROLE || newRole == null)
@@ -186,6 +188,9 @@ internal data class GroupRosterTransition(
             GroupControlAction.RENAME -> {
                 require(role in setOf(GroupRole.OWNER, GroupRole.ADMIN) && target == actor)
             }
+            GroupControlAction.RESYNC -> {
+                require(target in before)
+            }
         }
         require(expected == after) { "Authenticated group change modified extra people or roles" }
         return next
@@ -238,9 +243,13 @@ internal data class GroupRosterTransition(
                 )
             val keys = o.keys().asSequence().toSet()
             require(keys == required || keys == required + base)
+            val rawAction = o.getString("action")
+            val parsedAction =
+                if (rawAction == "reapprove") GroupControlAction.RESYNC
+                else GroupControlAction.entries.single { it.wire == rawAction }
             return GroupRosterTransition(
                 o.uuid("actor_id"),
-                GroupControlAction.entries.single { it.wire == o.getString("action") },
+                parsedAction,
                 o.uuid("target_id"),
                 o.strictInt("from_revision"),
                 o.strictInt("to_revision"),
@@ -256,7 +265,7 @@ internal data class GroupRosterTransition(
     }
 }
 
-internal class GroupsMembership(private val vault: MessageVault) {
+internal class GroupsMembership(private val vault: VaultStore) {
     fun current(group: UUID) = vault.transaction { currentInTransaction(group) }
 
     fun currentInTransaction(group: UUID) =
@@ -315,6 +324,14 @@ internal class GroupsMembership(private val vault: MessageVault) {
             require(it.members.toSet() == next.members.toSet()) {
                 "Conflicting authenticated group approvals"
             }
+            change.titleKey?.let { key ->
+                GroupTitleCrypto.saveKeyInTransaction(
+                    key,
+                    maxOf(change.serverEpoch, change.toRevision),
+                    group,
+                    vault,
+                )
+            }
             return
         }
         require(current.revision == change.fromRevision)
@@ -342,13 +359,25 @@ internal class GroupsMembership(private val vault: MessageVault) {
         require(
             currentInTransaction(group) == null &&
                 authenticatedSender == confirmedInviter &&
-                change.action == GroupControlAction.ADD &&
                 change.target == vault.account
         )
-        val previous = GroupApprovedRoster(group, change.fromRevision, change.previousMembers)
-        val next = change.validated(group, previous, authenticatedSender)
-        putInTransaction(previous)
-        putInTransaction(next)
+        when (change.action) {
+            GroupControlAction.ADD -> {
+                val previous =
+                    GroupApprovedRoster(group, change.fromRevision, change.previousMembers)
+                val next = change.validated(group, previous, authenticatedSender)
+                putInTransaction(previous)
+                putInTransaction(next)
+            }
+            GroupControlAction.RESYNC -> {
+                val roster = GroupApprovedRoster(group, change.fromRevision, change.members)
+                roster.validate(false)
+                require(roster.contains(vault.account) && roster.contains(authenticatedSender))
+                val validated = change.validated(group, roster, authenticatedSender)
+                putInTransaction(validated)
+            }
+            else -> throw IllegalArgumentException("Unsupported group bootstrap action")
+        }
         change.titleKey?.let {
             GroupTitleCrypto.saveKeyInTransaction(
                 it,

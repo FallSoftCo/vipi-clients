@@ -222,7 +222,8 @@ internal fun PaymentRequestDmCard(
     val vault = chat.streakVault
     val selfId = chat.profile?.id ?: return
     val groupUuid = request.groupId?.let { runCatching { UUID.fromString(it) }.getOrNull() }
-    val isDebtor = !outgoing && selfId.toString() != request.creditorId
+    val isCreditor = outgoing && selfId.toString().equals(request.creditorId, ignoreCase = true)
+    val isDebtor = !outgoing && !selfId.toString().equals(request.creditorId, ignoreCase = true)
     val debtorIdStr = if (isDebtor) selfId.toString() else peer.toString()
 
     val identityLocked =
@@ -475,7 +476,7 @@ internal fun PaymentRequestDmCard(
                         }
                     }
                 }
-            } else {
+            } else if (isCreditor) {
                 val peerName = chat.name(peer)
                 val statusLine =
                     if (settlementState == TabSettlementState.CLAIMED_PAID) {

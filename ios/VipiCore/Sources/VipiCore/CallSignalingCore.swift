@@ -10,6 +10,7 @@ public enum CallSignalType: String, Codable, Equatable, Hashable, CaseIterable, 
     case hangup = "hangup"
     case iceRestart = "ice_restart"
     case instantClip = "instant_clip"
+    case resumeLive = "resume_live"
 }
 
 /// Terminal call reason carried in `call_signal.reason` (exact Android parity).
@@ -227,7 +228,7 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
             guard validatedSdp != nil else { return nil }
         case .ice:
             guard validatedIce != nil else { return nil }
-        case .ringing, .busy, .hangup:
+        case .ringing, .busy, .hangup, .resumeLive:
             break
         case .instantClip:
             if clipID == nil && clipDataBase64 == nil && clipDurationMs == nil {
@@ -286,6 +287,7 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
             }
         case .iceRestart: return "📞 Reconnecting voice call"
         case .instantClip: return "📞 Instant voice clip"
+        case .resumeLive: return "📞 Resuming voice call"
         }
     }
 
@@ -368,6 +370,14 @@ public struct CallSignalPayload: Codable, Equatable, Hashable, Sendable {
         CallSignalPayload(
             callID: callID.uuidString.lowercased(),
             type: .instantClip,
+            sentAtMs: sentAtMs
+        )
+    }
+
+    public static func makeResumeLive(callID: UUID, sentAtMs: Int64) -> CallSignalPayload {
+        CallSignalPayload(
+            callID: callID.uuidString.lowercased(),
+            type: .resumeLive,
             sentAtMs: sentAtMs
         )
     }
@@ -834,5 +844,10 @@ public struct CallSessionStateMachine: Equatable, Sendable {
 
     public mutating func reset() {
         self = CallSessionStateMachine()
+    }
+
+    /// RFC 8829 Perfect Negotiation tiebreaker: lexicographically lower UUID acts as polite peer.
+    public static func isPolitePeer(localUserID: UUID, peerUserID: UUID) -> Bool {
+        localUserID.uuidString.lowercased() < peerUserID.uuidString.lowercased()
     }
 }

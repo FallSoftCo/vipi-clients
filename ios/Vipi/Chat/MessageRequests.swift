@@ -13,6 +13,7 @@ import UserNotifications
 /// deletion preserves Signal ratchet sessions, server-dequeue receipts, and blocks.
 enum MessageRequests {
     static let acceptedRecord = "accepted-peer"
+    static let unacceptedRecord = "request-peer"
 
     struct DeletedConversation: Sendable {
         let attachments: [AttachmentManifest]
@@ -29,7 +30,9 @@ enum MessageRequests {
 
     static func markAcceptedInTransaction(_ vault: MessageVault, peer: UUID) throws {
         guard peer != vault.account else { return }
-        try vault.put(acceptedRecord, key(peer), Data([1]))
+        let peerKey = key(peer)
+        try vault.put(acceptedRecord, peerKey, Data([1]))
+        try vault.remove(unacceptedRecord, peerKey)
     }
 
     static func accept(_ vault: MessageVault, peer: UUID) throws {
@@ -80,6 +83,7 @@ enum MessageRequests {
         let peerKey = key(peer)
         if try vault.get(acceptedRecord, peerKey) != nil { return true }
         if try vault.get("invited-thread", peerKey) != nil { return true }
+        if try vault.get(unacceptedRecord, peerKey) != nil { return false }
         if let bytes = try vault.get("thread", peerKey),
             let summary = try? JSONDecoder().decode(ThreadSummaryProbe.self, from: bytes),
             summary.latest == nil
@@ -90,11 +94,17 @@ enum MessageRequests {
             if memoize { try markAcceptedInTransaction(vault, peer: peer) }
             return true
         }
+        if memoize, try hasHistoryInTransaction(vault, peer: peer) {
+            try vault.put(unacceptedRecord, peerKey, Data([1]))
+        }
         return false
     }
 
     static func isTrusted(_ vault: MessageVault, peer: UUID, memoize: Bool = false) throws -> Bool {
-        try vault.transaction { try isTrustedInTransaction(vault, peer: peer, memoize: memoize) }
+        if memoize {
+            return try vault.transaction { try isTrustedInTransaction(vault, peer: peer, memoize: true) }
+        }
+        return try vault.readTransaction { try isTrustedInTransaction(vault, peer: peer, memoize: false) }
     }
 
     static func hasHistoryInTransaction(_ vault: MessageVault, peer: UUID) throws -> Bool {
@@ -111,7 +121,7 @@ enum MessageRequests {
     }
 
     static func isMessageRequest(_ vault: MessageVault, peer: UUID) throws -> Bool {
-        try vault.transaction { try isMessageRequestInTransaction(vault, peer: peer) }
+        try vault.readTransaction { try isMessageRequestInTransaction(vault, peer: peer) }
     }
 
     static func classifyPeersInTransaction(
@@ -124,10 +134,19 @@ enum MessageRequests {
         for id in try vault.ids("invited-thread") {
             if let uuid = UUID(uuidString: id) { accepted.insert(uuid) }
         }
+        let knownUnaccepted = Set(try vault.ids(unacceptedRecord).compactMap(UUID.init(uuidString:)))
         var pending = Set<UUID>()
         for thread in threads {
             let peer = thread.peer
             if peer == vault.account || accepted.contains(peer) { continue }
+            if knownUnaccepted.contains(peer) {
+                if !blocked.contains(peer) {
+                    if try thread.latest != nil || hasHistoryInTransaction(vault, peer: peer) {
+                        pending.insert(peer)
+                    }
+                }
+                continue
+            }
             if try isTrustedInTransaction(vault, peer: peer, memoize: true) {
                 accepted.insert(peer)
             } else if !blocked.contains(peer) {
@@ -205,6 +224,11 @@ enum MessageRequests {
                 draft.recipient == peer
             else { continue }
             if let items = draft.attachments { attachments.append(contentsOf: items) }
+            if let callID = draft.callSignal?.callID {
+                try vault.remove(
+                    MessageJournal.callSignalIndexKind,
+                    MessageJournal.callSignalIndexKey(callID: callID, bucket: "draft", recordKey: id))
+            }
             removedIDs.insert(id)
             removedUUIDs.insert(draft.id)
             try vault.remove("draft", id)
@@ -215,6 +239,11 @@ enum MessageRequests {
                 stored.envelope.recipient == peer
             else { continue }
             if let items = stored.attachments { attachments.append(contentsOf: items) }
+            if let callID = stored.callSignal?.callID {
+                try vault.remove(
+                    MessageJournal.callSignalIndexKind,
+                    MessageJournal.callSignalIndexKey(callID: callID, bucket: "outgoing", recordKey: id))
+            }
             removedIDs.insert(id)
             removedUUIDs.insert(stored.envelope.id)
             try vault.remove("outgoing", id)
@@ -225,6 +254,11 @@ enum MessageRequests {
                 stored.envelope.sender == peer
             else { continue }
             if let items = stored.attachments { attachments.append(contentsOf: items) }
+            if let callID = stored.callSignal?.callID {
+                try vault.remove(
+                    MessageJournal.callSignalIndexKind,
+                    MessageJournal.callSignalIndexKey(callID: callID, bucket: "incoming", recordKey: id))
+            }
             removedIDs.insert(id)
             removedUUIDs.insert(stored.envelope.id)
             try vault.remove("incoming", id)
@@ -298,6 +332,7 @@ enum MessageRequests {
         try vault.remove("thread", peerKey)
         try vault.remove("invited-thread", peerKey)
         try vault.remove(acceptedRecord, peerKey)
+        try vault.remove(unacceptedRecord, peerKey)
         try vault.remove("compose", peerKey)
         try vault.remove("compose-features", directStorageKey)
         try vault.remove("compose-preview-muted", directStorageKey)
@@ -458,6 +493,24 @@ extension ChatSession {
         let deleted =
             try core?.journal.deleteConversation(peer: peer, removeContact: !keepContact)
             ?? MessageRequests.deleteConversation(vault, peer: peer, removeContact: !keepContact)
+        try finishConversationDeletion(peer: peer, vault: vault, keepContact: keepContact, deleted: deleted)
+    }
+
+    /// Runs heavy vault deletion off `@MainActor` so deleting large conversations never stalls the UI.
+    func deleteConversationAsync(_ peer: UUID) async throws {
+        guard !historyBusy else { throw ServiceFailure(status: 0, code: "history_busy") }
+        guard let vault else { return }
+        let keepContact = isActiveGroupMember(peer)
+        let deleted = try await Task.detached(priority: .userInitiated) {
+            try MessageRequests.deleteConversation(vault, peer: peer, removeContact: !keepContact)
+        }.value
+        guard !closed, self.vault === vault else { return }
+        try finishConversationDeletion(peer: peer, vault: vault, keepContact: keepContact, deleted: deleted)
+    }
+
+    private func finishConversationDeletion(
+        peer: UUID, vault: MessageVault, keepContact: Bool, deleted: MessageRequests.DeletedConversation
+    ) throws {
         if !deleted.cancelledReminderIDs.isEmpty {
             MessageReminderScheduler.cancel(identifiers: deleted.cancelledReminderIDs)
         }
@@ -503,6 +556,7 @@ extension ChatSession {
             }
         }
         composerActivity(peer, active: false)
+        invalidateAvatar(for: peer)
         if !keepContact {
             contacts.removeValue(forKey: peer)
             importedPeers.removeValue(forKey: peer)
@@ -519,7 +573,7 @@ extension ChatSession {
             try await report(peer: peer, message: reportMessage, reason: reportReason)
         }
         try await setBlocked(true, peer: peer)
-        try deleteConversation(peer)
+        try await deleteConversationAsync(peer)
     }
 }
 #endif

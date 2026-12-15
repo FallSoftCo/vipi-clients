@@ -98,6 +98,7 @@ final class ImmersionTutorialTests: XCTestCase {
         app.launchArguments = ["-vipi-welcome", "-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.launch()
         app.terminate()
+        app.launchArguments = ["-AppleLanguages", "(fr)", "-AppleLocale", "fr_FR"]
         app.open(try XCTUnwrap(URL(string: "co.fallsoft.vipi://invite/vqa_launch")))
         let invitation = app.staticTexts["pending-friend-invitation"]
         XCTAssertTrue(invitation.waitForExistence(timeout: 15))

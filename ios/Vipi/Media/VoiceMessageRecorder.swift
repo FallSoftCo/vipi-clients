@@ -13,12 +13,47 @@ import AVFoundation
 
 @MainActor @Observable final class VoiceMessageRecorder: NSObject, AVAudioRecorderDelegate, VoiceCapture {
     enum Phase { case idle, asking, permissionReady, recording, review, denied, failed }
+    private final class ResourceBox: @unchecked Sendable {
+        var recorder: AVAudioRecorder?
+        var url: URL?
+        var ownsSession = false
+
+        func teardown() {
+            recorder?.delegate = nil
+            recorder?.stop()
+            recorder = nil
+            if let url {
+                try? FileManager.default.removeItem(at: url)
+                self.url = nil
+            }
+            if ownsSession {
+                try? AVAudioSession.sharedInstance().setActive(false, options: .notifyOthersOnDeactivation)
+                ownsSession = false
+            }
+        }
+
+        deinit { teardown() }
+    }
     private(set) var phase = Phase.idle
     private(set) var seconds = 0.0
-    private var recorder: AVAudioRecorder?
-    private var url: URL?
-    private var ownsSession = false
+    @ObservationIgnored private let resources = ResourceBox()
+    private var recorder: AVAudioRecorder? {
+        get { resources.recorder }
+        set { resources.recorder = newValue }
+    }
+    private var url: URL? {
+        get { resources.url }
+        set { resources.url = newValue }
+    }
+    private var ownsSession: Bool {
+        get { resources.ownsSession }
+        set { resources.ownsSession = newValue }
+    }
     private var generation = UUID()
+
+    deinit {
+        resources.teardown()
+    }
     func begin() async {
         cancel()
         let attempt = generation
@@ -45,6 +80,8 @@ import AVFoundation
             let file = FileManager.default.temporaryDirectory.appendingPathComponent(UUID().uuidString)
                 .appendingPathExtension("m4a")
             url = file
+            FileManager.default.createFile(
+                atPath: file.path, contents: nil, attributes: [.protectionKey: FileProtectionType.complete])
             let capture = try AVAudioRecorder(
                 url: file,
                 settings: [
@@ -54,9 +91,10 @@ import AVFoundation
             capture.isMeteringEnabled = true
             recorder = capture
             capture.delegate = self
-            guard capture.record(forDuration: 175) else { throw MediaCryptography.Failure.invalidFile }
+            capture.prepareToRecord()
             try FileManager.default.setAttributes(
                 [.protectionKey: FileProtectionType.complete], ofItemAtPath: file.path)
+            guard capture.record(forDuration: 175) else { throw MediaCryptography.Failure.invalidFile }
             phase = .recording
         } catch {
             cancel()
@@ -81,14 +119,15 @@ import AVFoundation
         finish(success: seconds > 0.1)
     }
     nonisolated func audioRecorderDidFinishRecording(_ recorder: AVAudioRecorder, successfully flag: Bool) {
-        Task { @MainActor in
-            guard self.recorder === recorder, self.phase == .recording else { return }
+        Task { @MainActor [weak self] in
+            guard let self, self.recorder === recorder, self.phase == .recording else { return }
             self.seconds = min(175, max(self.seconds, (try? AVAudioPlayer(contentsOf: recorder.url))?.duration ?? 0))
             self.finish(success: flag && self.seconds > 0.1)
         }
     }
     nonisolated func audioRecorderEncodeErrorDidOccur(_ recorder: AVAudioRecorder, error: Error?) {
-        Task { @MainActor in
+        Task { @MainActor [weak self] in
+            guard let self else { return }
             if self.recorder === recorder {
                 self.cancel()
                 self.phase = .failed

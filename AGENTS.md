@@ -15,6 +15,6 @@
 
 ## 3. Repository Guardrails
 - On `apple@macbook-pro`, **NEVER open foreground `Terminal.app` windows** (`open -a Terminal` is forbidden). Run all `xcodebuild`, `codesign`, and physical-device test jobs silently in the background via the persistent Aqua-session `tmux` server (`~/Library/LaunchAgents/co.fallsoft.vipi.tmux-aqua.plist`): `/opt/homebrew/bin/tmux -L vipi-aqua new-window -d -t vipi -n <job> "<cmd> > /tmp/<job>.log 2>&1; echo \$? > /tmp/<job>.exit"`.
-- Keep every main Kotlin and Swift file `<= 700 LOC`; run `scripts/check-android-architecture.py`, `./gradlew checkKotlinFormat`, `:app:lintDebug` (0 errors), and `scripts/check-ios-structure.py` (`xcrun swift-format lint --strict`, 0 Swift 6 warnings).
+- Follow the tiered architecture gates instead of arbitrary file-splitting: Kotlin (`scripts/check-android-architecture.py`: `800` soft / `1,200` hard LOC, pooled `VipiHttpClients`, pure `:core`, anti-slicing warnings), Swift (`scripts/check-ios-structure.py`: `700` soft / `1,100` hard LOC, anti-`internal @State` warnings, `xcrun swift-format lint --strict`, 0 Swift 6 warnings), plus `./gradlew checkKotlinFormat` and `:app:lintDebug` (0 errors).
 - On `apple@macbook-pro`, never touch `~/Development/vipi-invitations-ios-20261129`, and always clean up temporary staging directories and DerivedData.
 - Never run `grep -rn` across `android/` (hits `.gradle`).

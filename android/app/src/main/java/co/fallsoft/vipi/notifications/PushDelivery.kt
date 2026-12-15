@@ -19,8 +19,10 @@ import androidx.work.BackoffPolicy
 import androidx.work.Constraints
 import androidx.work.ExistingWorkPolicy
 import androidx.work.NetworkType
+import androidx.work.OneTimeWorkRequest
 import androidx.work.OneTimeWorkRequestBuilder
 import androidx.work.OutOfQuotaPolicy
+import androidx.work.WorkInfo
 import androidx.work.WorkManager
 import androidx.work.workDataOf
 import co.fallsoft.vipi.BuildConfig
@@ -31,6 +33,7 @@ import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.immersion.MessageTranslationPhase
 import co.fallsoft.vipi.media.CallSignalPayload
 import java.util.UUID
+import java.util.concurrent.Executors
 import java.util.concurrent.TimeUnit
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.first
@@ -49,9 +52,56 @@ internal object PushDelivery {
     private const val INBOX_WORK = "vipi-inbox"
     private const val REGISTER_WORK = "vipi-push-registration"
     private const val GROUP = "vipi-delivery"
+    private val enqueueExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "vipi-push-enqueue").apply { isDaemon = true }
+    }
+
+    internal enum class InboxEnqueueAction {
+        ENQUEUE_REPLACE,
+        APPEND_SUCCESSOR,
+        COALESCE_NOOP,
+    }
+
+    /**
+     * Pure 2-slot coalescing decision: permits at most 1 RUNNING + 1 queued (ENQUEUED/BLOCKED)
+     * successor job so wakeups arriving during an active drain are never lost while offline/push
+     * storms can never build unbounded WorkManager chains.
+     */
+    internal fun decideInboxEnqueueAction(states: List<WorkInfo.State>): InboxEnqueueAction {
+        val hasQueued = states.any { it == WorkInfo.State.ENQUEUED || it == WorkInfo.State.BLOCKED }
+        if (hasQueued) return InboxEnqueueAction.COALESCE_NOOP
+        val hasRunning = states.any { it == WorkInfo.State.RUNNING }
+        return if (hasRunning) InboxEnqueueAction.APPEND_SUCCESSOR
+        else InboxEnqueueAction.ENQUEUE_REPLACE
+    }
+
+    internal fun enqueueUniqueCoalesced(
+        workManager: WorkManager,
+        uniqueName: String,
+        request: OneTimeWorkRequest,
+    ): InboxEnqueueAction {
+        val states = runCatching {
+            workManager.getWorkInfosForUniqueWork(uniqueName).get().map { it.state }
+        }
+            .getOrDefault(emptyList())
+        val action = decideInboxEnqueueAction(states)
+        when (action) {
+            InboxEnqueueAction.COALESCE_NOOP -> Unit
+            InboxEnqueueAction.APPEND_SUCCESSOR ->
+                workManager.enqueueUniqueWork(
+                    uniqueName,
+                    ExistingWorkPolicy.APPEND_OR_REPLACE,
+                    request,
+                )
+            InboxEnqueueAction.ENQUEUE_REPLACE ->
+                workManager.enqueueUniqueWork(uniqueName, ExistingWorkPolicy.REPLACE, request)
+        }
+        return action
+    }
 
     fun request(context: Context, registration: Boolean = false) {
         if (!BuildConfig.FIREBASE_CONFIGURED) return
+        val appContext = context.applicationContext
         val request =
             OneTimeWorkRequestBuilder<InboxWorker>()
                 .setInputData(workDataOf("registration" to registration))
@@ -62,15 +112,12 @@ internal object PushDelivery {
                 .setExpedited(OutOfQuotaPolicy.RUN_AS_NON_EXPEDITED_WORK_REQUEST)
                 .addTag(GROUP)
                 .build()
-        // KEEP can lose a wakeup after an active worker's final inbox check.
-        // Persist a successor instead; the relay coalesces pushes, while each
-        // worker drains the inbox and the journal makes repeated drains safe.
-        WorkManager.getInstance(context)
-            .enqueueUniqueWork(
-                if (registration) REGISTER_WORK else INBOX_WORK,
-                ExistingWorkPolicy.APPEND_OR_REPLACE,
-                request,
-            )
+        val uniqueName = if (registration) REGISTER_WORK else INBOX_WORK
+        enqueueExecutor.execute {
+            runCatching {
+                enqueueUniqueCoalesced(WorkManager.getInstance(appContext), uniqueName, request)
+            }
+        }
     }
 
     fun cancel(context: Context) {

@@ -16,6 +16,7 @@ internal object PhotoVisionCache {
     private const val MAX_TRACKED_PURGES = 512
 
     private val deletionEpoch = AtomicLong(0L)
+    private val globalPurgeEpoch = AtomicLong(0L)
     private val purgeLock = Any()
     private val purgedAtEpoch =
         object : LinkedHashMap<String, Long>(64, 0.75f, true) {
@@ -26,6 +27,13 @@ internal object PhotoVisionCache {
 
     /** Captures a monotonic deletion token before starting asynchronous photo inference. */
     fun currentDeletionToken(): Long = deletionEpoch.get()
+
+    /** Advances a global purge watermark on account erasure so in-flight inference cannot write. */
+    fun bumpGlobalPurgeEpoch() {
+        val token = deletionEpoch.incrementAndGet()
+        globalPurgeEpoch.set(token)
+        synchronized(purgeLock) { purgedAtEpoch.clear() }
+    }
 
     fun read(vault: VaultStore, attachmentId: String): PhotoVisionMetadata? = vault.transaction {
         readInTransaction(vault, attachmentId)
@@ -91,6 +99,7 @@ internal object PhotoVisionCache {
     }
 
     private fun isPurgedSince(attachmentId: String, startedAtToken: Long): Boolean {
+        if (globalPurgeEpoch.get() > startedAtToken) return true
         val purgedToken = synchronized(purgeLock) { purgedAtEpoch[attachmentId] } ?: return false
         return purgedToken > startedAtToken
     }

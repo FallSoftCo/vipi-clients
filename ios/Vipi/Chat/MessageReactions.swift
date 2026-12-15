@@ -56,9 +56,29 @@ enum MessageReactions {
     static func entries(_ vault: MessageVault, scope: Scope, conversation: UUID, target: UUID, author: UUID) throws
         -> [Entry]
     {
-        try vault.transaction {
+        try vault.readTransaction {
             let id = key(scope, conversation, target, author)
             return try vault.get("reaction-state", id).map { try JSONDecoder().decode([Entry].self, from: $0) } ?? []
+        }
+    }
+    static func entriesBatch(
+        _ vault: MessageVault, scope: Scope, conversation: UUID, targets: [(id: UUID, author: UUID)]
+    ) throws -> [UUID: [Entry]] {
+        guard !targets.isEmpty else { return [:] }
+        let decoder = JSONDecoder()
+        return try vault.readTransaction {
+            var result: [UUID: [Entry]] = [:]
+            result.reserveCapacity(targets.count)
+            for target in targets {
+                let recordKey = key(scope, conversation, target.id, target.author)
+                if let bytes = try vault.get("reaction-state", recordKey),
+                    let entries = try? decoder.decode([Entry].self, from: bytes),
+                    !entries.isEmpty
+                {
+                    result[target.id] = entries
+                }
+            }
+            return result
         }
     }
 }

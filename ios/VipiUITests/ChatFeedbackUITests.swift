@@ -58,16 +58,19 @@ final class ChatFeedbackUITests: XCTestCase {
         XCTAssertTrue(guide.isHittable)
         guide.tap()
         let rows = app.descendants(matching: .any).matching(identifier: "immersionText")
-        let source = rows.matching(NSPredicate(format: "label == %@", "Coffee tomorrow?")).firstMatch
+        let shallow = rows.matching(NSPredicate(format: "label CONTAINS %@", "Café tomorrow?")).firstMatch
         let practice = rows.matching(NSPredicate(format: "label == %@", "¿Café mañana?")).firstMatch
-        XCTAssertTrue(source.waitForExistence(timeout: 15))
+        XCTAssertTrue(shallow.waitForExistence(timeout: 15), "Immersion guide must open with the Shallow example")
+        let deepButton = app.buttons["Deep"]
+        XCTAssertTrue(deepButton.waitForExistence(timeout: 6))
+        deepButton.tap()
+        XCTAssertTrue(practice.waitForExistence(timeout: 6), "Switching guide to Deep must show full Spanish example")
+        practice.press(forDuration: 0.65)
         let held = XCTAttachment(screenshot: app.screenshot())
         held.name = "ios-guide-hold-demonstration"
         held.lifetime = .keepAlways
         add(held)
-        XCTAssertTrue(practice.waitForExistence(timeout: 6))
-        practice.press(forDuration: 0.65)
-        XCTAssertTrue(practice.waitForExistence(timeout: 4))
+        XCTAssertTrue(practice.waitForExistence(timeout: 4), "Releasing hold must restore practice text")
         XCTAssertFalse(app.staticTexts["chat-gesture-hint"].exists)
         app.buttons["tutorial-continue"].tap()
         XCTAssertTrue(guide.waitForExistence(timeout: 5))

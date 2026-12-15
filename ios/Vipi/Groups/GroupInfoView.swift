@@ -137,6 +137,22 @@ struct GroupInfoView: View {
                         ).font(.body)
                         Button("Resume saved group change") { Task { await groups.resumePending(groupID) } }.disabled(
                             groups.busy)
+                        if groups.hasRecoverableChange(groupID) {
+                            Button("Check or cancel saved change") {
+                                Task { _ = await groups.checkSavedGroupChange(groupID) }
+                            }.disabled(groups.busy)
+                        }
+                        if let review = groups.recoveryReview, review.current.id == groupID {
+                            Text(
+                                "The server confirmed this saved change was never applied. Review the current people below, then close it to start a new change."
+                            ).font(.body)
+                            ForEach(review.current.members) { person in
+                                Text("\(person.display_name) · \(person.role.rawValue.capitalized)").font(.subheadline)
+                            }
+                            Button("Close cancelled change", role: .destructive) {
+                                Task { _ = await groups.confirmCancelledGroupChange() }
+                            }.disabled(groups.busy)
+                        }
                     }
                 }
                 Section("Group name") {

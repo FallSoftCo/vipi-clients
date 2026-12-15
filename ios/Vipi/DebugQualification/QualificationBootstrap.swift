@@ -69,6 +69,8 @@ import VipiCore
             NativeReadQualificationView()
         } else if arguments.contains("-vipi-reauth-qa") {
             ReauthenticationQualificationView()
+        } else if arguments.contains("-vipi-surfaces-qa") {
+            SurfacesQualificationView()
         } else if arguments.contains("-vipi-timeline-qa") {
             TimelineQualificationView()
         } else if arguments.contains("-vipi-home-preview-display-qa"),

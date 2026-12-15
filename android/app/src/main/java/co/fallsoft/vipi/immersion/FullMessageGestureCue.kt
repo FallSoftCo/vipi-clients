@@ -45,7 +45,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import kotlinx.coroutines.delay
 
 /** Names match the actual native message actions, independent of touch grammar. */
@@ -194,13 +194,13 @@ internal object ChatGesturesGuideStore {
     private const val SCOPE = "local"
     private const val KEY = "chat-gestures-guide-v1"
 
-    fun isDismissed(vault: MessageVault?): Boolean {
+    fun isDismissed(vault: VaultStore?): Boolean {
         if (vault == null) return false
         return runCatching { vault.transaction { vault.get(SCOPE, KEY) != null } }
             .getOrDefault(false)
     }
 
-    fun dismiss(vault: MessageVault?) {
+    fun dismiss(vault: VaultStore?) {
         if (vault == null) return
         runCatching { vault.transaction { vault.put(SCOPE, KEY, byteArrayOf(1)) } }
     }

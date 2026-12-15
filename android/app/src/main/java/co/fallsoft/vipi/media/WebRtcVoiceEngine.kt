@@ -6,6 +6,7 @@ import co.fallsoft.vipi.transport.IceServerConfig
 import java.nio.ByteBuffer
 import java.util.Base64
 import java.util.concurrent.Executors
+import java.util.concurrent.TimeUnit
 import java.util.concurrent.atomic.AtomicBoolean
 import org.json.JSONObject
 import org.webrtc.AudioSource
@@ -14,8 +15,10 @@ import org.webrtc.DataChannel
 import org.webrtc.IceCandidate
 import org.webrtc.MediaConstraints
 import org.webrtc.MediaStream
+import org.webrtc.MediaStreamTrack
 import org.webrtc.PeerConnection
 import org.webrtc.PeerConnectionFactory
+import org.webrtc.RtpTransceiver
 import org.webrtc.SessionDescription
 import org.webrtc.audio.JavaAudioDeviceModule
 
@@ -37,17 +40,19 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     private var peerConnection: PeerConnection? = null
     private var audioSource: AudioSource? = null
     private var localAudioTrack: AudioTrack? = null
-    @Volatile private var healthChannel: DataChannel? = null
-    @Volatile private var clipsChannel: DataChannel? = null
+    private var healthChannel: DataChannel? = null
+    private var clipsChannel: DataChannel? = null
+    @Volatile private var healthChannelOpen = false
+    @Volatile private var clipsChannelOpen = false
     @Volatile private var listener: VoiceCallEngineListener? = null
 
     private val pendingRemoteIce = ArrayList<IceCandidatePayload>()
+    private val pendingLocalIce = ArrayList<IceCandidatePayload>()
     private var remoteDescriptionSet = false
+    private var remoteOfferApplying = false
+    private var pendingAnswerAfterOffer = false
     private var userMuted = false
     private var answeredOrOutgoing = false
-    private var preRingPreparedAnswerSdp: String? = null
-    private var preRingAnswerInFlight = false
-    private var preRingAnswerRequested = false
     @Volatile private var closed = false
 
     private val statsTracker = InboundAudioStatsTracker()
@@ -65,7 +70,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         private set
 
     override val isClipsChannelOpen: Boolean
-        get() = clipsChannel?.state() == DataChannel.State.OPEN
+        get() = !closed && clipsChannelOpen
 
     override fun startOutgoingCall(
         iceServers: List<IceServerConfig>,
@@ -77,10 +82,10 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             this.answeredOrOutgoing = true
             this.userMuted = false
             this.remoteDescriptionSet = false
-            this.preRingPreparedAnswerSdp = null
-            this.preRingAnswerInFlight = false
-            this.preRingAnswerRequested = false
+            this.remoteOfferApplying = false
+            this.pendingAnswerAfterOffer = false
             this.pendingRemoteIce.clear()
+            this.pendingLocalIce.clear()
             resetStatsCounters()
             val pc = initPeerConnection(iceServers, preRingMuted = false)
             if (pc == null) {
@@ -107,30 +112,39 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             this.answeredOrOutgoing = false
             this.userMuted = false
             this.remoteDescriptionSet = false
-            this.preRingPreparedAnswerSdp = null
-            this.preRingAnswerInFlight = false
-            this.preRingAnswerRequested = false
+            this.remoteOfferApplying = true
+            this.pendingAnswerAfterOffer = false
             this.pendingRemoteIce.clear()
+            this.pendingLocalIce.clear()
             resetStatsCounters()
             val pc = initPeerConnection(iceServers, preRingMuted = true)
             if (pc == null) {
+                remoteOfferApplying = false
                 notifyFailure()
                 return@execute
             }
             pc.setRemoteDescription(
                 SimpleWebRtcSdpObserver(
                     onSuccess = {
-                        executor.execute {
-                            if (closed) return@execute
+                        runOnEngine {
+                            remoteOfferApplying = false
                             remoteDescriptionSet = true
                             flushPendingRemoteIce(pc)
-                            // Pre-Ring ICE warm-up: create & apply local answer immediately while
-                            // keeping mic disabled & playout muted so callee ICE/TURN candidates
-                            // gather during ringing; transmit answer only on answerIncomingCall().
-                            beginPreRingAnswerWarmup(pc)
+                            if (pendingAnswerAfterOffer || answeredOrOutgoing) {
+                                pendingAnswerAfterOffer = false
+                                attachLocalAudioTrackIfNeeded(pc)
+                                applyAudioMuteStates()
+                                createAndSetLocalAnswer(pc)
+                            }
                         }
                     },
-                    onFailure = { runOnEngine { notifyFailure() } },
+                    onFailure = {
+                        runOnEngine {
+                            remoteOfferApplying = false
+                            pendingAnswerAfterOffer = false
+                            notifyFailure()
+                        }
+                    },
                 ),
                 SessionDescription(SessionDescription.Type.OFFER, remoteOfferSdp),
             )
@@ -141,18 +155,13 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         runOnEngine {
             val pc = peerConnection ?: return@runOnEngine
             answeredOrOutgoing = true
+            if (remoteOfferApplying || !remoteDescriptionSet) {
+                pendingAnswerAfterOffer = true
+                return@runOnEngine
+            }
+            attachLocalAudioTrackIfNeeded(pc)
             applyAudioMuteStates()
-            val cached = preRingPreparedAnswerSdp
-            if (cached != null) {
-                preRingPreparedAnswerSdp = null
-                listener?.onLocalAnswerReady(cached)
-                return@runOnEngine
-            }
-            if (preRingAnswerInFlight) {
-                preRingAnswerRequested = true
-                return@runOnEngine
-            }
-            createAndSetLocalAnswer(pc, isPreRingWarmup = false)
+            createAndSetLocalAnswer(pc)
         }
     }
 
@@ -160,6 +169,9 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         runOnEngine {
             if (!SdpAudioPolicy.hasValidDtlsFingerprint(remoteAnswerSdp)) return@runOnEngine
             val pc = peerConnection ?: return@runOnEngine
+            if (pc.signalingState() != PeerConnection.SignalingState.HAVE_LOCAL_OFFER) {
+                return@runOnEngine
+            }
             pc.setRemoteDescription(
                 SimpleWebRtcSdpObserver(
                     onSuccess = {
@@ -174,29 +186,39 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         }
     }
 
-    override fun applyRemoteIceRestartOffer(remoteOfferSdp: String) {
+    override fun applyRemoteIceRestartOffer(remoteOfferSdp: String, polite: Boolean) {
         runOnEngine {
             if (!SdpAudioPolicy.hasValidDtlsFingerprint(remoteOfferSdp)) return@runOnEngine
             val pc = peerConnection ?: return@runOnEngine
-            preRingPreparedAnswerSdp = null
-            preRingAnswerInFlight = false
-            preRingAnswerRequested = false
             val applyOffer = {
+                remoteOfferApplying = true
                 pc.setRemoteDescription(
                     SimpleWebRtcSdpObserver(
                         onSuccess = {
                             runOnEngine {
+                                remoteOfferApplying = false
                                 remoteDescriptionSet = true
                                 flushPendingRemoteIce(pc)
-                                createAndSetLocalAnswer(pc, isPreRingWarmup = false)
+                                if (answeredOrOutgoing) attachLocalAudioTrackIfNeeded(pc)
+                                createAndSetLocalAnswer(pc)
                             }
                         },
-                        onFailure = { runOnEngine { notifyFailure() } },
+                        onFailure = {
+                            runOnEngine {
+                                remoteOfferApplying = false
+                                notifyFailure()
+                            }
+                        },
                     ),
                     SessionDescription(SessionDescription.Type.OFFER, remoteOfferSdp),
                 )
             }
             if (pc.signalingState() == PeerConnection.SignalingState.HAVE_LOCAL_OFFER) {
+                if (!polite) {
+                    // RFC 8829 Perfect Negotiation: impolite peer ignores colliding remote
+                    // ICE_RESTART offer so its own offer wins without symmetric rollback.
+                    return@runOnEngine
+                }
                 pc.setLocalDescription(
                     SimpleWebRtcSdpObserver(
                         onSuccess = { runOnEngine { applyOffer() } },
@@ -264,10 +286,20 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     }
 
     override fun sendHealthPacket(packet: CallHealthPacket): Boolean {
-        val channel = healthChannel ?: return false
-        if (channel.state() != DataChannel.State.OPEN) return false
+        if (closed || !healthChannelOpen || executor.isShutdown) return false
         val encoded = packet.encode()
-        return runCatching { channel.send(DataChannel.Buffer(ByteBuffer.wrap(encoded), true)) }
+        return runCatching {
+                executor.execute {
+                    if (closed) return@execute
+                    val channel = healthChannel ?: return@execute
+                    if (channel.state() != DataChannel.State.OPEN) {
+                        healthChannelOpen = false
+                        return@execute
+                    }
+                    runCatching { channel.send(DataChannel.Buffer(ByteBuffer.wrap(encoded), true)) }
+                }
+                true
+            }
             .getOrDefault(false)
     }
 
@@ -277,8 +309,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         durationMs: Int,
         mime: String,
     ): Boolean {
-        val channel = clipsChannel ?: return false
-        if (channel.state() != DataChannel.State.OPEN) return false
+        if (closed || !clipsChannelOpen || executor.isShutdown) return false
         val payload =
             JSONObject()
                 .put("clip_id", clipId)
@@ -287,7 +318,22 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
                 .put("audio_b64", Base64.getEncoder().encodeToString(bytes))
                 .toString()
                 .toByteArray(Charsets.UTF_8)
-        return runCatching { channel.send(DataChannel.Buffer(ByteBuffer.wrap(payload), false)) }
+        return runCatching {
+                executor
+                    .submit<Boolean> {
+                        if (closed) return@submit false
+                        val channel = clipsChannel ?: return@submit false
+                        if (channel.state() != DataChannel.State.OPEN) {
+                            clipsChannelOpen = false
+                            return@submit false
+                        }
+                        runCatching {
+                                channel.send(DataChannel.Buffer(ByteBuffer.wrap(payload), false))
+                            }
+                            .getOrDefault(false)
+                    }
+                    .get(500, TimeUnit.MILLISECONDS)
+            }
             .getOrDefault(false)
     }
 
@@ -341,16 +387,20 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         executor.execute {
             if (closed) return@execute
             closed = true
+            healthChannelOpen = false
+            clipsChannelOpen = false
             isMicEnabled = false
             isRemotePlayoutMuted = true
-            preRingPreparedAnswerSdp = null
-            preRingAnswerInFlight = false
-            preRingAnswerRequested = false
+            remoteOfferApplying = false
+            pendingAnswerAfterOffer = false
             listener = null
             pendingRemoteIce.clear()
+            pendingLocalIce.clear()
+            runCatching { healthChannel?.unregisterObserver() }
             runCatching { healthChannel?.close() }
             runCatching { healthChannel?.dispose() }
             healthChannel = null
+            runCatching { clipsChannel?.unregisterObserver() }
             runCatching { clipsChannel?.close() }
             runCatching { clipsChannel?.dispose() }
             clipsChannel = null
@@ -408,22 +458,47 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
                 bundlePolicy = PeerConnection.BundlePolicy.MAXBUNDLE
                 rtcpMuxPolicy = PeerConnection.RtcpMuxPolicy.REQUIRE
             }
-        val pc = pcf.createPeerConnection(rtcConfig, peerObserver()) ?: return null
+        val pc = pcf.createPeerConnection(rtcConfig, peerObserver())
+        if (pc == null) {
+            runCatching { pcf.dispose() }
+            factory = null
+            runCatching { adm.release() }
+            audioDeviceModule = null
+            return null
+        }
         peerConnection = pc
 
+        // Pre-Ring safety: defer AudioRecord / local mic track attachment on incoming calls until
+        // answerIncomingCall() (after RECORD_AUDIO permission is confirmed), avoiding Android 12+
+        // premature mic indicator and dead first-call audio capture.
+        isMicEnabled = !preRingMuted && !userMuted
+        isRemotePlayoutMuted = preRingMuted
+        runCatching { adm.setMicrophoneMute(!isMicEnabled) }
+        runCatching { adm.setSpeakerMute(isRemotePlayoutMuted) }
+        if (!preRingMuted) {
+            attachLocalAudioTrackIfNeeded(pc)
+        }
+        return pc
+    }
+
+    private fun attachLocalAudioTrackIfNeeded(pc: PeerConnection) {
+        if (localAudioTrack != null) return
+        val pcf = factory ?: return
         val source = pcf.createAudioSource(audioProcessingConstraints())
         audioSource = source
         val track = pcf.createAudioTrack("vipi-audio-0", source)
         localAudioTrack = track
-
-        // Pre-Ring ICE Warm-Up safety: disable mic & mute remote playout while ringing.
-        isMicEnabled = !preRingMuted && !userMuted
-        isRemotePlayoutMuted = preRingMuted
-        track.setEnabled(isMicEnabled)
-        runCatching { adm.setMicrophoneMute(!isMicEnabled) }
-        runCatching { adm.setSpeakerMute(isRemotePlayoutMuted) }
-        pc.addTrack(track, listOf("vipi-voice-stream"))
-        return pc
+        track.setEnabled(answeredOrOutgoing && !userMuted)
+        val audioTransceiver =
+            pc.transceivers.firstOrNull {
+                it.mediaType == MediaStreamTrack.MediaType.MEDIA_TYPE_AUDIO
+            }
+        if (audioTransceiver != null) {
+            audioTransceiver.sender.setTrack(track, false)
+            audioTransceiver.direction = RtpTransceiver.RtpTransceiverDirection.SEND_RECV
+        } else {
+            pc.addTrack(track, listOf("vipi-voice-stream"))
+        }
     }
 
     private fun peerObserver(): PeerConnection.Observer =
@@ -462,7 +537,14 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
             override fun onIceCandidate(candidate: IceCandidate?) {
                 val c = candidate ?: return
                 val payload = IceCandidatePayload(c.sdpMid ?: "0", c.sdpMLineIndex, c.sdp)
-                if (payload.isValid()) listener?.onLocalIceCandidate(payload)
+                if (!payload.isValid()) return
+                runOnEngine {
+                    if (answeredOrOutgoing) {
+                        listener?.onLocalIceCandidate(payload)
+                    } else if (pendingLocalIce.size < MAX_BUFFERED_ICE) {
+                        pendingLocalIce.add(payload)
+                    }
+                }
             }
 
             override fun onIceCandidatesRemoved(candidates: Array<out IceCandidate>?) = Unit
@@ -473,9 +555,11 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
 
             override fun onDataChannel(channel: DataChannel?) {
                 val dc = channel ?: return
-                when (dc.label()) {
-                    CallHealthPacket.DATA_CHANNEL_LABEL -> bindHealthChannel(dc)
-                    CallHealthPacket.CLIPS_DATA_CHANNEL_LABEL -> bindClipsChannel(dc)
+                runOnEngine {
+                    when (dc.label()) {
+                        CallHealthPacket.DATA_CHANNEL_LABEL -> bindHealthChannel(dc)
+                        CallHealthPacket.CLIPS_DATA_CHANNEL_LABEL -> bindClipsChannel(dc)
+                    }
                 }
             }
 
@@ -496,14 +580,25 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     }
 
     private fun bindHealthChannel(channel: DataChannel) {
+        healthChannel?.let { previous ->
+            if (previous !== channel) {
+                runCatching { previous.unregisterObserver() }
+                runCatching { previous.close() }
+                runCatching { previous.dispose() }
+            }
+        }
         healthChannel = channel
+        healthChannelOpen = !closed && channel.state() == DataChannel.State.OPEN
         channel.registerObserver(
             object : DataChannel.Observer {
                 override fun onBufferedAmountChange(previousAmount: Long) = Unit
 
-                override fun onStateChange() = Unit
+                override fun onStateChange() {
+                    healthChannelOpen = !closed && channel.state() == DataChannel.State.OPEN
+                }
 
                 override fun onMessage(buffer: DataChannel.Buffer?) {
+                    if (closed) return
                     val buf = buffer?.data ?: return
                     val bytes = ByteArray(buf.remaining())
                     buf.get(bytes)
@@ -517,14 +612,25 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
     }
 
     private fun bindClipsChannel(channel: DataChannel) {
+        clipsChannel?.let { previous ->
+            if (previous !== channel) {
+                runCatching { previous.unregisterObserver() }
+                runCatching { previous.close() }
+                runCatching { previous.dispose() }
+            }
+        }
         clipsChannel = channel
+        clipsChannelOpen = !closed && channel.state() == DataChannel.State.OPEN
         channel.registerObserver(
             object : DataChannel.Observer {
                 override fun onBufferedAmountChange(previousAmount: Long) = Unit
 
-                override fun onStateChange() = Unit
+                override fun onStateChange() {
+                    clipsChannelOpen = !closed && channel.state() == DataChannel.State.OPEN
+                }
 
                 override fun onMessage(buffer: DataChannel.Buffer?) {
+                    if (closed) return
                     val buf = buffer?.data ?: return
                     if (buf.remaining() > MAX_CLIPS_DC_BYTES) return
                     val bytes = ByteArray(buf.remaining())
@@ -547,12 +653,7 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
         )
     }
 
-    private fun beginPreRingAnswerWarmup(pc: PeerConnection) {
-        preRingAnswerInFlight = true
-        createAndSetLocalAnswer(pc, isPreRingWarmup = true)
-    }
-
-    private fun createAndSetLocalAnswer(pc: PeerConnection, isPreRingWarmup: Boolean) {
+    private fun createAndSetLocalAnswer(pc: PeerConnection) {
         if (closed) return
         pc.createAnswer(
             SimpleWebRtcSdpObserver(
@@ -563,42 +664,30 @@ internal class WebRtcVoiceEngine(context: Context) : VoiceCallMediaEngine {
                             SimpleWebRtcSdpObserver(
                                 onSuccess = {
                                     runOnEngine {
-                                        if (isPreRingWarmup) {
-                                            preRingAnswerInFlight = false
-                                            if (preRingAnswerRequested || answeredOrOutgoing) {
-                                                preRingAnswerRequested = false
-                                                preRingPreparedAnswerSdp = null
-                                                applyAudioMuteStates()
-                                                listener?.onLocalAnswerReady(munged)
-                                            } else {
-                                                preRingPreparedAnswerSdp = munged
-                                                applyAudioMuteStates()
-                                            }
-                                        } else {
-                                            listener?.onLocalAnswerReady(munged)
-                                        }
+                                        applyAudioMuteStates()
+                                        listener?.onLocalAnswerReady(munged)
+                                        flushPendingLocalIce()
                                     }
                                 },
-                                onFailure = {
-                                    runOnEngine {
-                                        if (isPreRingWarmup) preRingAnswerInFlight = false
-                                        notifyFailure()
-                                    }
-                                },
+                                onFailure = { runOnEngine { notifyFailure() } },
                             ),
                             SessionDescription(desc.type, munged),
                         )
                     }
                 },
-                onFailure = {
-                    runOnEngine {
-                        if (isPreRingWarmup) preRingAnswerInFlight = false
-                        notifyFailure()
-                    }
-                },
+                onFailure = { runOnEngine { notifyFailure() } },
             ),
             audioOnlyConstraints(iceRestart = false),
         )
+    }
+
+    private fun flushPendingLocalIce() {
+        if (!answeredOrOutgoing || pendingLocalIce.isEmpty()) return
+        val queued = pendingLocalIce.toList()
+        pendingLocalIce.clear()
+        for (cand in queued) {
+            listener?.onLocalIceCandidate(cand)
+        }
     }
 
     private fun createOfferAndEmit(

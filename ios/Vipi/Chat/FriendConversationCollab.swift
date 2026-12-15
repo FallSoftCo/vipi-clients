@@ -94,9 +94,9 @@ extension FriendConversationView {
     }
 
     @ViewBuilder var directDecisionPinStrip: some View {
-        if let context = directCollabContext {
+        if directCollabContext != nil {
             DecisionPinStrip(
-                decisions: context.activeDecisions(),
+                decisions: activeDecisionsSnapshot,
                 dismissedIDs: collab.dismissedDecisionIDs,
                 onOpen: { collab.openDecision($0.decisionID) },
                 onDismiss: { collab.dismissDecisionBanner($0) }
@@ -131,10 +131,11 @@ extension FriendConversationView {
     }
 
     func startDirectVoiceCall() {
-        guard let voiceCalls = chat.voiceCalls else {
+        guard chat.ready, !chat.closed, chat.profile != nil else {
             showQoLToast(String(localized: "Connect once to start a voice call."))
             return
         }
+        let voiceCalls = chat.ensureVoiceCalls()
         speech.stop()
         autoplay.stop(speech: speech)
         Task { @MainActor in
@@ -147,7 +148,7 @@ extension FriendConversationView {
     }
 
     @ViewBuilder var directCallMeStickyBanner: some View {
-        if !blocked, !isMessageRequest, let activePing = chat.activeCallMePing(for: peer) {
+        if !blocked, !isMessageRequest, let activePing = activeCallMeSnapshot {
             CallMeStickyBanner(
                 record: activePing,
                 peerName: chat.name(peer),
@@ -393,7 +394,7 @@ extension FriendConversationView {
                     onOpenDecision: { collab.openDecision($0) }
                 )
             } else if let callMe = item.callMe, callMe.action == .request {
-                let active = chat.activeCallMePing(for: peer)?.payload.id == callMe.id
+                let active = activeCallMeSnapshot?.payload.id == callMe.id
                 CallMeTimelinePill(payload: callMe, outgoing: item.outgoing, isActive: active)
             }
         }

@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.chat
 
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
 import co.fallsoft.vipi.crypto.RetiredPeerMessage
@@ -12,8 +13,10 @@ import co.fallsoft.vipi.transport.ServiceFailure
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /*
@@ -21,10 +24,13 @@ import org.json.JSONObject
  *
  * Ownership: Serializes incoming inbox decryption, unknown-sender contact resolution, direct
  * and sealed delivery receipts, draft encryption, outgoing envelope delivery, and group sync.
- * Threading/persistence: Runs on ChatSession's main-thread coordinator; awaits active backup
- * operations and coalesces concurrent callers via syncAgain/syncDone.
+ * Threading/persistence: Coordinates Compose state snapshots on Main while offloading Signal
+ * crypto and MessageVault transactions onto Dispatchers.IO; awaits active backup operations
+ * and coalesces concurrent callers via syncAgain/syncDone.
  * Security/failure invariants: Group packets never fall through to the direct journal, retired
- * device ciphertexts are never acknowledged, and durable journal writes always precede receipts.
+ * device ciphertexts are never acknowledged, blocked sealed-sender packets dequeue cleanly
+ * without committing plaintext or poisoning peer identity state, and durable journal writes
+ * always precede receipts.
  */
 internal suspend fun ChatSession.runSynchronize() {
     val activeCore = sessionCore ?: return
@@ -47,9 +53,14 @@ internal suspend fun ChatSession.runSynchronize() {
         ensureKeysProvisionedIfNeeded()
         do {
             syncAgain = false
+            completed = true
             currentCoroutineContext().ensureActive()
             val unknownSenders = linkedSetOf<UUID>()
+            // Flush any previously committed direct receipts before re-fetching the server queue
+            // so already-ratcheted envelopes are dequeued first.
+            if (!acknowledgeDirectReceipts(activeCore)) completed = false
             if (!drainInboxPages(activeCore, unknownSenders)) completed = false
+            if (keyInventoryCheckForced) ensureKeysProvisionedIfNeeded()
             resolveUnknownSenders(activeCore, unknownSenders)
             if (!acknowledgeDirectReceipts(activeCore)) completed = false
             sendSealedDeliveryReceipts(activeCore)
@@ -65,7 +76,7 @@ internal suspend fun ChatSession.runSynchronize() {
     } finally {
         syncing = false
         try {
-            reloadSession()
+            reloadSessionAsync()
         } catch (_: Exception) {
             lastSyncComplete = false
             notice = appContext.getString(R.string.chat_conversations_open_failed)
@@ -94,18 +105,18 @@ private suspend fun ChatSession.drainInboxPages(
                 query = cursor?.let { mapOf("after" to it) } ?: emptyMap(),
             )
         val inbox = result.getJSONArray("messages")
-        repeat(inbox.length()) { index ->
+        for (index in 0 until inbox.length()) {
             try {
                 val raw = inbox.getJSONObject(index)
                 if (GroupIncoming.hasContext(raw)) {
                     handleGroupPacket(raw, unknownSenders)
-                    return@repeat
+                    continue
                 }
                 handleDirectPacket(activeCore, raw, unknownSenders)
             } catch (error: Exception) {
                 if (error is CancellationException) throw error
                 if (error is RetiredPeerMessage)
-                    return@repeat // Never acknowledge unread ciphertext from an
+                    continue // Never acknowledge unread ciphertext from an
                 // explicitly retired device.
                 if (error is PeerIdentityChanged) markPeerRecoveryNeeded(error.peer)
                 completed = false
@@ -122,53 +133,74 @@ private suspend fun ChatSession.drainInboxPages(
     return completed
 }
 
-private fun ChatSession.handleGroupPacket(
+private suspend fun ChatSession.handleGroupPacket(
     raw: JSONObject,
     unknownSenders: LinkedHashSet<UUID>,
 ) {
     // A group packet never falls through to the direct journal.
-    groups
-        ?.takeIf { it.remoteAvailable }
-        ?.let { controller ->
-            val incoming = GroupIncoming.parse(raw, requireNotNull(profile).id)
-            require(incoming.kind in setOf("message", "control"))
-            val sender = incoming.routed.envelope.sender
-            val store = requireNotNull(sessionVault)
-            val changedRoute = store.transaction {
+    val controller = groups?.takeIf { it.remoteAvailable } ?: return
+    val accountId = requireNotNull(profile).id
+    val store = requireNotNull(sessionVault)
+    val incoming = GroupIncoming.parse(raw, accountId)
+    require(incoming.kind in setOf("message", "control"))
+    val sender = incoming.routed.envelope.sender
+    val changedRoute =
+        withContext(Dispatchers.IO) {
+            store.transaction {
                 val savedDevice =
                     store.get("peer-device", sender.toString())?.toString(Charsets.UTF_8)
                 store.get("identity", "$sender/1") != null &&
                     savedDevice != null &&
                     savedDevice != incoming.routed.senderDevice.toString()
             }
-            if (changedRoute) markPeerRecoveryNeeded(sender)
-            if (incoming.kind == "control") controller.receiveControl(incoming)
-            else controller.receive(incoming)
-            if (sender !in contacts && unknownSenders.size < 20) unknownSenders.add(sender)
         }
+    if (changedRoute) markPeerRecoveryNeeded(sender)
+    if (incoming.kind == "control") {
+        withContext(Dispatchers.IO) { controller.receiveControl(incoming) }
+    } else {
+        withContext(Dispatchers.IO) { controller.receive(incoming) }
+    }
+    if (sender !in contacts && unknownSenders.size < 20) unknownSenders.add(sender)
 }
 
-private fun ChatSession.handleDirectPacket(
+private suspend fun ChatSession.handleDirectPacket(
     activeCore: MessagingCore,
     raw: JSONObject,
     unknownSenders: LinkedHashSet<UUID>,
 ) {
+    val blockedSnapshot = blockedPeers
     if (raw.has("sender_id") && !raw.isNull("sender_id")) {
         val rawSender = UUID.fromString(raw.getString("sender_id"))
-        if (rawSender in blockedPeers) return
+        if (rawSender in blockedSnapshot) return
     }
     val msgId = UUID.fromString(raw.getString("id"))
+    val accountId = requireNotNull(profile).id
     val store = requireNotNull(sessionVault)
-    val duplicate = store.transaction {
-        store.get("incoming", msgId.toString()) != null ||
-            store.get("sealed-receipt-handled", msgId.toString()) != null
-    }
-    val outcome =
-        activeCore.receiveIncoming(raw, requireNotNull(profile).id, System.currentTimeMillis()) {
-            sender ->
-            if (sender in blockedPeers) throw PeerIdentityChanged(sender)
+    val cipherType = raw.optInt("cipher_type", 0)
+    val (duplicate, establishedNewSession, outcome) =
+        withContext(Dispatchers.IO) {
+            val dup = store.transaction {
+                store.get("incoming", msgId.toString()) != null ||
+                    store.get("sealed-receipt-handled", msgId.toString()) != null ||
+                    store.get("sealed-blocked-handled", msgId.toString()) != null
+            }
+            val sessionCountBefore =
+                if (!dup && (cipherType == 3 || cipherType == 4)) {
+                    store.transaction { store.ids("session").size }
+                } else 0
+            val receivedOutcome =
+                activeCore.receiveIncoming(raw, accountId, System.currentTimeMillis()) { sender ->
+                    sender in blockedSnapshot
+                }
+            val newSession =
+                !dup &&
+                    (cipherType == 3 ||
+                        (cipherType == 4 &&
+                            store.transaction { store.ids("session").size } > sessionCountBefore))
+            Triple(dup, newSession, receivedOutcome)
         }
-    if (outcome.isReceipt) return
+    if (establishedNewSession) keyInventoryCheckForced = true
+    if (outcome.isReceipt || outcome.droppedBlocked) return
     val received = requireNotNull(outcome.chat)
     received.features.callSignal?.let { signal ->
         if (!duplicate) {
@@ -185,7 +217,9 @@ private fun ChatSession.handleDirectPacket(
     if (received.features.isNonTimelineEvent) return
     if (!duplicate) sessionActivity?.remoteTyping(outcome.sender, false)
     if (!duplicate && outcome.sender !in acceptedPeers && outcome.sender !in blockedPeers) {
-        if (MessageRequests.isMessageRequest(store, outcome.sender)) {
+        val isRequest =
+            withContext(Dispatchers.IO) { MessageRequests.isMessageRequest(store, outcome.sender) }
+        if (isRequest) {
             pendingRequestPeers = pendingRequestPeers + outcome.sender
         }
     }
@@ -211,12 +245,14 @@ private suspend fun ChatSession.resolveUnknownSenders(
                     sessionRequest("GET", "/v1/people/by-id/$peer", device = activeCore.device)
                 )
             require(value.id == peer)
-            store.transaction {
-                store.put(
-                    "contact",
-                    peer.toString(),
-                    value.json().toString().toByteArray(Charsets.UTF_8),
-                )
+            withContext(Dispatchers.IO) {
+                store.transaction {
+                    store.put(
+                        "contact",
+                        peer.toString(),
+                        value.json().toString().toByteArray(Charsets.UTF_8),
+                    )
+                }
             }
             contacts = contacts + (peer to value)
         } catch (error: CancellationException) {
@@ -228,44 +264,51 @@ private suspend fun ChatSession.resolveUnknownSenders(
 }
 
 private suspend fun ChatSession.acknowledgeDirectReceipts(activeCore: MessagingCore): Boolean {
-    for (id in activeCore.journal.pendingReceipts()) {
+    val pendingIds = withContext(Dispatchers.IO) { activeCore.journal.pendingReceipts() }
+    for (id in pendingIds) {
         try {
             val state =
                 sessionRequest("POST", "/v1/messages/$id/receipt", device = activeCore.device)
                     .getString("state")
-            if (state in setOf("delivered", "expired", "unavailable", "identity_changed"))
-                activeCore.journal.receiptAccepted(id)
+            if (state in setOf("delivered", "expired", "unavailable", "identity_changed")) {
+                withContext(Dispatchers.IO) { activeCore.journal.receiptAccepted(id) }
+            }
         } catch (error: ServiceFailure) {
-            if (error.status == 404 && error.code == "message_not_found")
-                activeCore.journal.receiptAccepted(id)
-            else if (error.status == 429) return false else throw error
+            if (error.status == 404 && error.code == "message_not_found") {
+                withContext(Dispatchers.IO) { activeCore.journal.receiptAccepted(id) }
+            } else if (error.status == 429) return false else throw error
         }
     }
     return true
 }
 
 private suspend fun ChatSession.sendSealedDeliveryReceipts(activeCore: MessagingCore) {
-    val pendingSealedReceipts = activeCore.journal.pendingSealedDeliveryReceipts()
+    val pendingSealedReceipts =
+        withContext(Dispatchers.IO) { activeCore.journal.pendingSealedDeliveryReceipts() }
     if (pendingSealedReceipts.isEmpty()) return
     try {
         ensureSenderCertificateFor(activeCore)
         for ((peer, ids) in pendingSealedReceipts) {
             if (peer in blockedPeers || peer in peersNeedingRecovery) {
-                activeCore.journal.removeSealedDeliveryReceipts(ids)
+                withContext(Dispatchers.IO) { activeCore.journal.removeSealedDeliveryReceipts(ids) }
                 continue
             }
             if (!isTrustedLive(peer)) continue
             try {
                 val routed =
-                    activeCore.queueSealedReceipt(
-                        ids,
-                        "delivery",
-                        peer,
-                        System.currentTimeMillis(),
-                    )
+                    withContext(Dispatchers.IO) {
+                        activeCore.queueSealedReceipt(
+                            ids,
+                            "delivery",
+                            peer,
+                            System.currentTimeMillis(),
+                        )
+                    }
                 if (routed != null) {
                     sessionRequest("POST", "/v1/messages", routed.sendJSON(), activeCore.device)
-                    activeCore.journal.removeSealedDeliveryReceipts(ids)
+                    withContext(Dispatchers.IO) {
+                        activeCore.journal.removeSealedDeliveryReceipts(ids)
+                    }
                 }
             } catch (error: ServiceFailure) {
                 if (error.status == 429) break
@@ -282,7 +325,9 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
     var completed = true
     val store = requireNotNull(sessionVault)
     val pendingDraftList =
-        activeCore.journal.pendingDrafts(System.currentTimeMillis()).sortedBy { it.createdAt }
+        withContext(Dispatchers.IO) {
+            activeCore.journal.pendingDrafts(System.currentTimeMillis()).sortedBy { it.createdAt }
+        }
     for (draft in pendingDraftList) {
         try {
             if (draft.recipient in blockedPeers || draft.recipient in peersNeedingRecovery) continue
@@ -291,39 +336,42 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
             establishPeerSession(draft.recipient)
             ensureSenderCertificateFor(activeCore)
             if (draft.recipient in blockedPeers) continue
-            if (draft.features.reaction != null) {
-                val matches = store.transaction {
-                    val expected = store.get("action-recipient-device", draft.id.toString())
-                    val pinned = store.get("peer-device", draft.recipient.toString())
-                    expected != null && pinned != null && expected.contentEquals(pinned)
-                }
-                if (!matches) {
-                    store.transaction {
-                        if (store.get("draft", draft.id.toString()) != null) {
-                            store.put(
-                                "draft",
-                                draft.id.toString(),
-                                draft.copy(state = "cancelled").encode(),
-                            )
-                        }
+            withContext(Dispatchers.IO) {
+                if (draft.features.reaction != null) {
+                    val matches = store.transaction {
+                        val expected = store.get("action-recipient-device", draft.id.toString())
+                        val pinned = store.get("peer-device", draft.recipient.toString())
+                        expected != null && pinned != null && expected.contentEquals(pinned)
                     }
-                    continue
+                    if (!matches) {
+                        store.transaction {
+                            if (store.get("draft", draft.id.toString()) != null) {
+                                store.put(
+                                    "draft",
+                                    draft.id.toString(),
+                                    draft.copy(state = "cancelled").encode(),
+                                )
+                            }
+                        }
+                        return@withContext
+                    }
                 }
+                val stillQueued = store.transaction {
+                    store.get("draft", draft.id.toString())?.let(DraftChat::parse)?.state ==
+                        "queued"
+                }
+                if (!stillQueued) return@withContext
+                activeCore.queue(
+                    draft.id,
+                    draft.recipient,
+                    draft.text,
+                    draft.createdAt,
+                    System.currentTimeMillis(),
+                    draft.attachments,
+                    draft.features,
+                    silent = draft.silent,
+                )
             }
-            val stillQueued = store.transaction {
-                store.get("draft", draft.id.toString())?.let(DraftChat::parse)?.state == "queued"
-            }
-            if (!stillQueued) continue
-            activeCore.queue(
-                draft.id,
-                draft.recipient,
-                draft.text,
-                draft.createdAt,
-                System.currentTimeMillis(),
-                draft.attachments,
-                draft.features,
-                silent = draft.silent,
-            )
         } catch (error: CancellationException) {
             throw error
         } catch (error: Exception) {
@@ -338,45 +386,52 @@ private suspend fun ChatSession.encryptPendingDrafts(activeCore: MessagingCore):
 private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCore): Boolean {
     var completed = true
     val store = requireNotNull(sessionVault)
-    for (envelope in activeCore.journal.pending(System.currentTimeMillis())) {
+    val pendingEnvelopes =
+        withContext(Dispatchers.IO) { activeCore.journal.pending(System.currentTimeMillis()) }
+    for (envelope in pendingEnvelopes) {
         if (envelope.recipient in blockedPeers) continue
         try {
-            val saved = activeCore.journal.outgoing(envelope.id) ?: continue
+            val saved =
+                withContext(Dispatchers.IO) { activeCore.journal.outgoing(envelope.id) } ?: continue
             if (saved.state == "queued") uploadDraftAttachments(activeCore, saved.attachments)
             if (envelope.recipient in blockedPeers || envelope.recipient in peersNeedingRecovery)
                 continue
-            if (activeCore.journal.outgoing(envelope.id) == null) continue
-            if (saved.features.reaction != null) {
-                val bound = store.transaction {
-                    store.get("action-recipient-device", envelope.id.toString())
-                }
-                val pinned = store.transaction {
-                    store.get("peer-device", envelope.recipient.toString())
-                }
-                if (bound == null || pinned == null || !bound.contentEquals(pinned)) {
-                    activeCore.journal.applyStatus(envelope.id, "failed")
-                    continue
-                }
-            }
             val routed =
-                activeCore.queue(
-                    envelope.id,
-                    envelope.recipient,
-                    saved.text,
-                    envelope.createdAt,
-                    System.currentTimeMillis(),
-                    saved.attachments,
-                    saved.features,
-                    silent = saved.silent,
-                )
+                withContext(Dispatchers.IO) {
+                    if (activeCore.journal.outgoing(envelope.id) == null) return@withContext null
+                    if (saved.features.reaction != null) {
+                        val bound = store.transaction {
+                            store.get("action-recipient-device", envelope.id.toString())
+                        }
+                        val pinned = store.transaction {
+                            store.get("peer-device", envelope.recipient.toString())
+                        }
+                        if (bound == null || pinned == null || !bound.contentEquals(pinned)) {
+                            activeCore.journal.applyStatus(envelope.id, "failed")
+                            return@withContext null
+                        }
+                    }
+                    activeCore.queue(
+                        envelope.id,
+                        envelope.recipient,
+                        saved.text,
+                        envelope.createdAt,
+                        System.currentTimeMillis(),
+                        saved.attachments,
+                        saved.features,
+                        silent = saved.silent,
+                    )
+                } ?: continue
             val state =
                 sessionRequest("POST", "/v1/messages", routed.sendJSON(), activeCore.device)
                     .getString("state")
             if (state == "identity_changed") markPeerRecoveryNeeded(envelope.recipient)
-            activeCore.journal.applyStatus(
-                envelope.id,
-                if (state in setOf("unavailable", "identity_changed")) "failed" else state,
-            )
+            withContext(Dispatchers.IO) {
+                activeCore.journal.applyStatus(
+                    envelope.id,
+                    if (state in setOf("unavailable", "identity_changed")) "failed" else state,
+                )
+            }
             if (
                 !saved.features.isNonTimelineEvent &&
                     saved.state !in setOf("accepted", "delivered", "read") &&
@@ -384,14 +439,25 @@ private suspend fun ChatSession.deliverPendingEnvelopes(activeCore: MessagingCor
             ) {
                 sessionActivity?.outgoingAccepted(envelope.id, envelope.recipient)
             }
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Authentication.SignInRequired) {
+            throw error
         } catch (error: ServiceFailure) {
+            if (isSessionFatalSendFailure(error)) throw error
             if (error.code == "recipient_identity_changed")
                 markPeerRecoveryNeeded(envelope.recipient)
             val state = terminalSendState(error)
-            if (state != null) activeCore.journal.applyStatus(envelope.id, state)
-            else if (error.code !in setOf("recipient_queue_full", "chat_features_backlog_full"))
-                throw error
-            else completed = false
+            if (state != null) {
+                withContext(Dispatchers.IO) { activeCore.journal.applyStatus(envelope.id, state) }
+            } else {
+                completed = false
+            }
+            notice = ChatSession.explanation(appContext, error)
+            if (error.status == 429) break
+        } catch (error: Exception) {
+            if (error is PeerIdentityChanged) markPeerRecoveryNeeded(error.peer)
+            completed = false
             notice = ChatSession.explanation(appContext, error)
         }
     }
@@ -403,7 +469,8 @@ private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: Messagi
         ?.takeIf { it.remoteAvailable }
         ?.let { controller ->
             controller.synchronize()
-            for (id in controller.pendingReceipts()) {
+            val pending = withContext(Dispatchers.IO) { controller.pendingReceipts() }
+            for (id in pending) {
                 try {
                     val state =
                         sessionRequest(
@@ -412,12 +479,13 @@ private suspend fun ChatSession.synchronizeGroupsAndReceipts(activeCore: Messagi
                                 device = activeCore.device,
                             )
                             .getString("state")
-                    if (state in setOf("delivered", "expired", "unavailable", "identity_changed"))
-                        controller.receiptAccepted(id)
+                    if (state in setOf("delivered", "expired", "unavailable", "identity_changed")) {
+                        withContext(Dispatchers.IO) { controller.receiptAccepted(id) }
+                    }
                 } catch (failure: ServiceFailure) {
-                    if (failure.status == 404 && failure.code == "message_not_found")
-                        controller.receiptAccepted(id)
-                    else if (failure.status == 429) break else throw failure
+                    if (failure.status == 404 && failure.code == "message_not_found") {
+                        withContext(Dispatchers.IO) { controller.receiptAccepted(id) }
+                    } else if (failure.status == 429) break else throw failure
                 }
             }
         }

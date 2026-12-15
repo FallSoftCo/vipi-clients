@@ -33,7 +33,7 @@ struct ChatThread: Identifiable {
 
 /// Only opaque IDs/timestamps are indexed. Text, draft input, contacts and unread
 /// counts remain authenticated encrypted values in the native message vault.
-final class ConversationHistory {
+final class ConversationHistory: @unchecked Sendable {
     // Editing allowance, separate from the unchanged 32 KiB send limit.
     // 128 KiB stays well within the vault’s 2 MiB authenticated-record bound.
     static let maximumDraftBytes = 128 * 1024
@@ -94,6 +94,8 @@ final class ConversationHistory {
         let key = index(peer: peer, createdAt: createdAt, id: id), peerKey = peer.uuidString.lowercased()
         if kind == "incoming" {
             try ConversationStreak.observe(vault, scope: .direct, id: peer, sender: peer, at: createdAt)
+        } else if kind == "outgoing" || kind == "draft" {
+            try vault.remove(MessageRequests.unacceptedRecord, peerKey)
         }
         let existing = try vault.get("history", key)
         try vault.put("history", key, JSONEncoder().encode(Reference(kind: kind, id: id)))
@@ -134,7 +136,7 @@ final class ConversationHistory {
     }
     func original(_ target: UUID, peer: UUID, author: UUID) throws -> ChatItem? {
         guard author == vault.account || author == peer else { return nil }
-        return try vault.transaction {
+        return try vault.readTransaction {
             let id = target.uuidString.lowercased(), kind = author == vault.account ? "outgoing" : "incoming"
             if let data = try vault.get(kind, id) {
                 let row = try JSONDecoder().decode(StoredChat.self, from: data)
@@ -152,7 +154,7 @@ final class ConversationHistory {
         }
     }
     func messages(peer: UUID, before: String? = nil, limit: Int = 50) throws -> [ChatItem] {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.pageIDs("history", prefix: peer.uuidString.lowercased() + "/", before: before, limit: limit).map(
                 item)
         }
@@ -167,7 +169,7 @@ final class ConversationHistory {
             var cursor: String?
             repeat {
                 try Task.checkCancellation()
-                let page = try vault.transaction {
+                let page = try vault.readTransaction {
                     try vault.pageIDs("thread", prefix: String(prefix), before: cursor, limit: 100)
                 }
                 for key in page {
@@ -182,7 +184,7 @@ final class ConversationHistory {
         return peers
     }
     func backupPage(peer: UUID, before: String?) throws -> (messages: [HistoryBackupMessage], next: String?) {
-        try vault.transaction {
+        try vault.readTransaction {
             let ids = try vault.pageIDs(
                 "history", prefix: peer.uuidString.lowercased() + "/", before: before, limit: 100)
             var result: [HistoryBackupMessage] = []
@@ -192,7 +194,7 @@ final class ConversationHistory {
                 guard
                     ref.kind == "imported" || (ref.kind == "incoming" && value.state == "delivered")
                         || (ref.kind == "outgoing"
-                            && ["delivered", "failed", "expired", "cancelled"].contains(value.state))
+                            && ["accepted", "delivered", "read", "failed", "expired", "cancelled"].contains(value.state))
                 else { continue }
                 result.append(
                     HistoryBackupMessage(
@@ -211,7 +213,7 @@ final class ConversationHistory {
     }
 
     func threads() throws -> [ChatThread] {
-        try vault.transaction {
+        try vault.readTransaction {
             try vault.ids("thread").map { key in
                 guard let data = try vault.get("thread", key) else { throw MessageJournal.Failure.missingMessage }
                 let value = try JSONDecoder().decode(Summary.self, from: data)
@@ -241,7 +243,7 @@ final class ConversationHistory {
         }
     }
     func composeDraft(_ peer: UUID) throws -> String {
-        try vault.transaction {
+        try vault.readTransaction {
             String(decoding: try vault.get("compose", peer.uuidString.lowercased()) ?? Data(), as: UTF8.self)
         }
     }

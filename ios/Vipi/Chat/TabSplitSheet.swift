@@ -452,8 +452,10 @@ struct TabSplitSheet: View {
         defer { media.discard() }
         scanningReceipt = true
         defer { scanningReceipt = false }
-        guard let source = CGImageSourceCreateWithURL(media.url as CFURL, nil),
-            let cgImage = CGImageSourceCreateImageAtIndex(source, 0, nil)
+        guard
+            let source = CGImageSourceCreateWithURL(
+                media.url as CFURL, [kCGImageSourceShouldCache: false] as CFDictionary),
+            let cgImage = AttachmentRepository.decodeSafeThumbnail(source: source, maxPixelSize: 2048)
         else {
             errorNotice = String(localized: "Couldn’t open that receipt image.")
             return

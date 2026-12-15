@@ -202,11 +202,16 @@ internal class FullMessageTranslationStore(private val vault: VaultStore) {
         marker: WordMessagePlan,
         addition: IntroducedWord?,
         words: IntroducedWords,
+        messageId: String? = null,
     ) {
         val encounteredChanged = vault.transaction {
             check(vault.get("word-message-plan", planKey) == null) {
                 "Immutable progression plan already committed"
             }
+            updateIndexMigrationStateBeforeWriteInTransaction(
+                vault,
+                hasMessageId = messageId != null,
+            )
             if (addition != null) words.commit(addition)
             vault.put(
                 "word-message-plan",
@@ -218,6 +223,10 @@ internal class FullMessageTranslationStore(private val vault: VaultStore) {
                 key,
                 value.json().toString().toByteArray(Charsets.UTF_8),
             )
+            if (messageId != null) {
+                vault.put(KIND_MSG_INDEX, "$messageId/word-message-plan/$planKey", byteArrayOf(1))
+                vault.put(KIND_MSG_INDEX, "$messageId/incremental-message/$key", byteArrayOf(1))
+            }
             words.recordCommittedWordsInTransaction(planKey, value)
         }
         if (encounteredChanged) EncounteredVocabStore.bumpRevision()
@@ -234,30 +243,122 @@ internal class FullMessageTranslationStore(private val vault: VaultStore) {
                 ?.let { FullMessageTranslation.parse(JSONObject(it.toString(Charsets.UTF_8))) }
         }
 
-    fun write(key: String, value: FullMessageTranslation) = vault.transaction {
-        vault.put(
-            if (value.mode == ImmersionMode.FULL_MESSAGES) "full-message-review"
-            else "incremental-message",
-            key,
-            value.json().toString().toByteArray(Charsets.UTF_8),
-        )
-    }
+    fun write(key: String, value: FullMessageTranslation, messageId: String? = null) =
+        vault.transaction {
+            updateIndexMigrationStateBeforeWriteInTransaction(
+                vault,
+                hasMessageId = messageId != null,
+            )
+            val namespace =
+                if (value.mode == ImmersionMode.FULL_MESSAGES) "full-message-review"
+                else "incremental-message"
+            vault.put(namespace, key, value.json().toString().toByteArray(Charsets.UTF_8))
+            if (messageId != null) {
+                vault.put(KIND_MSG_INDEX, "$messageId/$namespace/$key", byteArrayOf(1))
+            }
+        }
 
     fun inputLanguage(key: String): String? = vault.transaction {
         vault.get("message-input-language", key)?.toString(Charsets.UTF_8)
     }
 
-    fun saveInputLanguage(key: String, language: String?) = vault.transaction {
-        if (language == null) vault.remove("message-input-language", key)
-        else vault.put("message-input-language", key, language.toByteArray(Charsets.UTF_8))
-    }
+    fun saveInputLanguage(key: String, language: String?, messageId: String? = null) =
+        vault.transaction {
+            if (language == null) {
+                vault.remove("message-input-language", key)
+                if (messageId != null) vault.remove(KIND_OVERRIDE_INDEX, "$messageId/$key")
+            } else {
+                updateIndexMigrationStateBeforeWriteInTransaction(
+                    vault,
+                    hasMessageId = messageId != null,
+                )
+                vault.put("message-input-language", key, language.toByteArray(Charsets.UTF_8))
+                if (messageId != null) {
+                    vault.put(KIND_OVERRIDE_INDEX, "$messageId/$key", byteArrayOf(1))
+                }
+            }
+        }
 
     companion object {
+        const val KIND_MSG_INDEX = "translation-msg-index"
+        const val KIND_OVERRIDE_INDEX = "translation-override-index"
+        private const val KIND_META = "translation-meta"
+        private const val META_INDEX_MIGRATED = "index-v2-clean"
+
+        private fun hasAnyLegacyTranslationEntriesInTransaction(vault: VaultStore): Boolean =
+            vault.ids("incremental-message").isNotEmpty() ||
+                vault.ids("full-message-review").isNotEmpty() ||
+                vault.ids("word-message-plan").isNotEmpty() ||
+                vault.ids("message-input-language").isNotEmpty()
+
+        private fun updateIndexMigrationStateBeforeWriteInTransaction(
+            vault: VaultStore,
+            hasMessageId: Boolean,
+        ) {
+            if (!hasMessageId) {
+                vault.remove(KIND_META, META_INDEX_MIGRATED)
+                return
+            }
+            if (
+                vault.get(KIND_META, META_INDEX_MIGRATED) == null &&
+                    !hasAnyLegacyTranslationEntriesInTransaction(vault)
+            ) {
+                vault.put(KIND_META, META_INDEX_MIGRATED, byteArrayOf(1))
+            }
+        }
+
+        private fun collectPrefixedKeys(
+            vault: VaultStore,
+            kind: String,
+            prefix: String,
+        ): List<String> {
+            val out = mutableListOf<String>()
+            var before: String? = null
+            while (true) {
+                val page = vault.pageIDs(kind, prefix, before, 100)
+                if (page.isEmpty()) break
+                out += page
+                if (page.size < 100) break
+                before = page.last()
+            }
+            return out
+        }
+
         fun purgeMessagesInTransaction(vault: VaultStore, removedTexts: Map<String, String>) {
             if (removedTexts.isEmpty()) return
+            val indexedHandledIds = HashSet<String>()
+            for (id in removedTexts.keys) {
+                val msgIndexKeys = collectPrefixedKeys(vault, KIND_MSG_INDEX, "$id/")
+                if (msgIndexKeys.isNotEmpty()) {
+                    indexedHandledIds += id
+                    for (idxKey in msgIndexKeys) {
+                        val rest = idxKey.removePrefix("$id/")
+                        val sep = rest.indexOf('/')
+                        if (sep > 0 && sep + 1 < rest.length) {
+                            vault.remove(rest.substring(0, sep), rest.substring(sep + 1))
+                        }
+                        vault.remove(KIND_MSG_INDEX, idxKey)
+                    }
+                }
+                val overrideKeys = collectPrefixedKeys(vault, KIND_OVERRIDE_INDEX, "$id/")
+                for (idxKey in overrideKeys) {
+                    val oKey = idxKey.removePrefix("$id/")
+                    if (oKey.isNotEmpty()) vault.remove("message-input-language", oKey)
+                    vault.remove(KIND_OVERRIDE_INDEX, idxKey)
+                }
+            }
+            // Pre-migration vaults may hold unindexed legacy translation/plan/override rows for
+            // messages that also have newly indexed rows; keep running legacy cleanup across all
+            // removed IDs until migration completes (zero unindexed rows remain).
+            val indexMigrated = vault.get(KIND_META, META_INDEX_MIGRATED) != null
+            val legacyRemoved =
+                if (!indexMigrated || indexedHandledIds.isEmpty()) removedTexts
+                else removedTexts.filterKeys { it !in indexedHandledIds }
+            if (legacyRemoved.isEmpty()) return
+
             val idsByText = mutableMapOf<String, MutableList<String>>()
             val idsByHash = mutableMapOf<String, MutableList<String>>()
-            for ((id, text) in removedTexts) {
+            for ((id, text) in legacyRemoved) {
                 idsByText.getOrPut(text) { mutableListOf() } += id
                 idsByHash.getOrPut(WordMessagePlan.hash(text)) { mutableListOf() } += id
             }
@@ -342,20 +443,34 @@ internal class FullMessageTranslationStore(private val vault: VaultStore) {
             }
             val existingOverrides = vault.ids("message-input-language").toSet()
             if (existingOverrides.isNotEmpty()) {
+                val activeLanguages = linkedSetOf<String>()
+                activeLanguages += "en"
+                for (convKey in vault.ids("conversation-language")) {
+                    vault
+                        .get("conversation-language", convKey)
+                        ?.toString(Charsets.UTF_8)
+                        ?.trim()
+                        ?.takeIf { it.isNotEmpty() }
+                        ?.let { activeLanguages += it }
+                }
                 val pairs = buildSet {
                     addAll(observedPairs)
-                    for (src in translationCodes) {
-                        for (dst in translationCodes) {
+                    val bounded = activeLanguages.take(8)
+                    for (src in bounded) {
+                        for (dst in bounded) {
                             if (src != dst) add(src to dst)
                         }
                     }
                 }
-                for ((id, text) in removedTexts) {
+                for ((id, text) in legacyRemoved) {
                     for ((src, dst) in pairs) {
                         val oKey = FullMessageTranslation.overrideKey(id, text, src, dst)
                         if (oKey in existingOverrides) vault.remove("message-input-language", oKey)
                     }
                 }
+            }
+            if (!indexMigrated && !hasAnyLegacyTranslationEntriesInTransaction(vault)) {
+                vault.put(KIND_META, META_INDEX_MIGRATED, byteArrayOf(1))
             }
         }
 

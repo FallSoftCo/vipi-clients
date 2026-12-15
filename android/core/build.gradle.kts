@@ -1,8 +1,21 @@
-plugins { id("org.jetbrains.kotlin.jvm") }
+plugins {
+    id("org.jetbrains.kotlin.jvm")
+    jacoco
+}
+
+jacoco { toolVersion = "0.8.14" }
 
 kotlin {
     jvmToolchain(17)
     compilerOptions { allWarningsAsErrors.set(true) }
+}
+
+tasks.named<JacocoReport>("jacocoTestReport") {
+    dependsOn(tasks.named("test"))
+    reports {
+        xml.required.set(true)
+        html.required.set(false)
+    }
 }
 
 dependencies { testImplementation("junit:junit:4.13.2") }

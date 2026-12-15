@@ -1,6 +1,6 @@
 package co.fallsoft.vipi.groups
 
-import co.fallsoft.vipi.crypto.MessageVault
+import co.fallsoft.vipi.crypto.VaultStore
 import java.security.MessageDigest
 import java.security.SecureRandom
 import java.util.Base64
@@ -119,7 +119,7 @@ internal object GroupInviteLinkCrypto {
         }
     }
 
-    fun saveStoredLink(vault: MessageVault, record: StoredGroupInviteLink) = vault.transaction {
+    fun saveStoredLink(vault: VaultStore, record: StoredGroupInviteLink) = vault.transaction {
         val bytes =
             JSONObject()
                 .put("id", record.id.toString())
@@ -131,7 +131,7 @@ internal object GroupInviteLinkCrypto {
         vault.put(VAULT_TABLE, record.groupId.toString(), bytes)
     }
 
-    fun loadStoredLink(vault: MessageVault, groupId: UUID): StoredGroupInviteLink? =
+    fun loadStoredLink(vault: VaultStore, groupId: UUID): StoredGroupInviteLink? =
         vault.transaction {
             val raw = vault.get(VAULT_TABLE, groupId.toString()) ?: return@transaction null
             runCatching {
@@ -146,7 +146,7 @@ internal object GroupInviteLinkCrypto {
                 .getOrNull()
         }
 
-    fun removeStoredLink(vault: MessageVault, groupId: UUID) = vault.transaction {
+    fun removeStoredLink(vault: VaultStore, groupId: UUID) = vault.transaction {
         vault.remove(VAULT_TABLE, groupId.toString())
     }
 

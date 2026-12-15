@@ -19,6 +19,7 @@ enum GroupTitleCrypto {
     }
 
     static func encrypt(_ title: String, keyData: Data) throws -> Data {
+        guard keyData.count == 32 else { throw GroupsFailure.invalidMessage }
         let key = SymmetricKey(data: keyData)
         let sealed = try AES.GCM.seal(Data(title.utf8), using: key)
         guard let combined = sealed.combined else { throw GroupsFailure.invalidMessage }
@@ -26,7 +27,7 @@ enum GroupTitleCrypto {
     }
 
     static func decrypt(_ combined: Data, keyData: Data) -> String? {
-        guard keyData.count == 32,
+        guard keyData.count == 32, combined.count >= 29,
             let box = try? AES.GCM.SealedBox(combined: combined),
             let clear = try? AES.GCM.open(box, using: SymmetricKey(data: keyData)),
             let title = try? GroupSelection.name(String(decoding: clear, as: UTF8.self))
@@ -41,7 +42,7 @@ enum GroupTitleCrypto {
     }
 
     static func saveKeyInTransaction(_ keyData: Data, epoch: Int, for group: UUID, in vault: MessageVault) throws {
-        guard keyData.count == 32 else { throw GroupsFailure.invalidMessage }
+        guard keyData.count == 32, epoch >= 1 else { throw GroupsFailure.invalidMessage }
         let id = group.uuidString.lowercased()
         if let existing = try loadRecordInTransaction(for: group, in: vault), existing.epoch > epoch {
             return
@@ -50,7 +51,7 @@ enum GroupTitleCrypto {
     }
 
     static func loadRecord(for group: UUID, in vault: MessageVault) throws -> GroupTitleKeyRecord? {
-        try vault.transaction { try loadRecordInTransaction(for: group, in: vault) }
+        try vault.readTransaction { try loadRecordInTransaction(for: group, in: vault) }
     }
 
     static func loadRecordInTransaction(for group: UUID, in vault: MessageVault) throws -> GroupTitleKeyRecord? {
@@ -61,6 +62,15 @@ enum GroupTitleCrypto {
     static func resolve(_ group: inout GroupSnapshot, in vault: MessageVault) {
         if let enc = group.encrypted_title,
             let record = try? loadRecord(for: group.id, in: vault),
+            let decrypted = decrypt(enc, keyData: record.key)
+        {
+            group.title = decrypted
+        }
+    }
+
+    static func resolveInTransaction(_ group: inout GroupSnapshot, in vault: MessageVault) {
+        if let enc = group.encrypted_title,
+            let record = try? loadRecordInTransaction(for: group.id, in: vault),
             let decrypted = decrypt(enc, keyData: record.key)
         {
             group.title = decrypted

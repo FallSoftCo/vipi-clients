@@ -9,6 +9,7 @@ struct GroupMutationPlan: Codable {
     let fields: [String: String]
     let previous: GroupApprovedRoster?
     var titleKey: Data? = nil
+    var originalDevice: UUID? = nil
     func transition(actor: UUID) throws -> GroupRosterTransition? {
         guard group.epoch < Int.max, previous?.revision != Int.max else { throw GroupsFailure.invalidResponse }
         if suffix == "/leave", let previous {
@@ -54,4 +55,5 @@ struct GroupJoinApprovalPlan: Codable {
     let id: UUID
     let group: GroupSnapshot
     let change: GroupRosterTransition
+    var originalDevice: UUID? = nil
 }

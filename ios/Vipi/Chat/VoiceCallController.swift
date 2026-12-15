@@ -92,6 +92,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
     @ObservationIgnored var isAnsweringCall = false
     @ObservationIgnored var clipRecordingIntentActive = false
     @ObservationIgnored var clipRecordStartTask: Task<Void, Never>?
+    @ObservationIgnored var activeEngineCallID: UUID?
 
     init(
         chat: ChatSession,
@@ -165,8 +166,16 @@ struct ActiveVoiceCall: Identifiable, Equatable {
 
         do {
             let iceServers = await chat.api.fetchTurnCredentials(device: device)
+            guard activeCall?.callID == callID else {
+                closeStaleEngineIfOwned(callID: callID)
+                return
+            }
+            activeEngineCallID = callID
             let sdp = try await engine.startOutgoingOffer(iceServers: iceServers, forceRelay: false)
-            guard activeCall?.callID == callID else { return }
+            guard activeCall?.callID == callID else {
+                closeStaleEngineIfOwned(callID: callID)
+                return
+            }
             activeCall?.dtlsFingerprintPrefix = SdpAudioPolicy.shortFingerprintPrefix(from: sdp)
             let signal = CallSignalPayload.makeOffer(
                 callID: callID, sdp: sdp, sentAtMs: clockMs(), preRingWarm: true
@@ -174,6 +183,10 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             try dispatchSignal(signal, to: peer)
             callKit.reportOutgoingCallConnecting(callUUID: callID)
         } catch {
+            guard activeCall?.callID == callID else {
+                closeStaleEngineIfOwned(callID: callID)
+                return
+            }
             lastError = ChatSession.explanation(error)
             teardownCall(reason: .failed, notifyPeer: false, callKitAction: .reportRemoteOrFailure)
             throw error
@@ -201,6 +214,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             guard activeCall?.callID == callID, activeCall?.peer == peer,
                 activeCall?.state != .incomingRinging, let sdp = validated.sdp
             else { return }
+            guard engine.signalingStateAllowsRemoteAnswer else { return }
             ringTimeoutTask?.cancel()
             ringTimeoutTask = nil
             lastRemoteActivityMs = now
@@ -211,10 +225,13 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             activeCall?.dtlsFingerprintPrefix = SdpAudioPolicy.shortFingerprintPrefix(from: sdp)
             Task { @MainActor [weak self] in
                 guard let self, self.activeCall?.callID == callID else { return }
+                guard self.engine.signalingStateAllowsRemoteAnswer else { return }
                 do {
                     try await self.engine.applyRemoteAnswer(sdp: sdp)
+                    guard self.activeCall?.callID == callID else { return }
                     await self.flushPendingRemoteIce()
                 } catch {
+                    guard self.activeCall?.callID == callID else { return }
                     self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
                 }
             }
@@ -229,23 +246,40 @@ struct ActiveVoiceCall: Identifiable, Equatable {
 
         case .iceRestart:
             guard activeCall?.callID == callID, activeCall?.peer == peer,
-                activeCall?.state != .incomingRinging, let sdp = validated.sdp
+                let state = activeCall?.state,
+                state == .connecting || state == .connected || state == .reconnecting || state == .instantClips,
+                let sdp = validated.sdp
             else { return }
+            let isPolite: Bool
+            if let localUserID = chat?.profile?.id ?? chat?.vault?.account {
+                isPolite = CallSessionStateMachine.isPolitePeer(localUserID: localUserID, peerUserID: peer)
+            } else {
+                isPolite = true
+            }
+            if engine.hasLocalOfferPending && !isPolite {
+                return
+            }
             lastRemoteActivityMs = now
-            activeCall?.dtlsFingerprintPrefix = SdpAudioPolicy.shortFingerprintPrefix(from: sdp)
-            if activeCall?.state != .instantClips {
+            if state != .instantClips {
                 _ = stateMachine.apply(.networkHandoffStarted)
                 activeCall?.state = stateMachine.state
             }
             Task { @MainActor [weak self] in
                 guard let self, self.activeCall?.callID == callID else { return }
                 do {
-                    let answerSdp = try await self.engine.applyRemoteOfferAndCreateAnswer(sdp: sdp)
+                    guard
+                        let answerSdp = try await self.engine.applyRemoteOfferAndCreateAnswer(
+                            sdp: sdp, polite: isPolite)
+                    else { return }
+                    guard self.activeCall?.callID == callID else { return }
+                    self.activeCall?.dtlsFingerprintPrefix = SdpAudioPolicy.shortFingerprintPrefix(from: sdp)
                     await self.flushPendingRemoteIce()
+                    guard self.activeCall?.callID == callID else { return }
                     try self.dispatchSignal(
                         .makeAnswer(callID: callID, sdp: answerSdp, sentAtMs: self.clockMs()), to: peer
                     )
                 } catch {
+                    guard self.activeCall?.callID == callID else { return }
                     self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
                 }
             }
@@ -264,7 +298,10 @@ struct ActiveVoiceCall: Identifiable, Equatable {
             teardownCall(reason: reason, notifyPeer: false, callKitAction: .reportRemoteOrFailure)
 
         case .instantClip:
-            guard activeCall?.callID == callID, activeCall?.peer == peer else { return }
+            guard activeCall?.callID == callID, activeCall?.peer == peer,
+                let state = activeCall?.state,
+                state == .connected || state == .reconnecting || state == .instantClips
+            else { return }
             if let clipID = validated.clipID, let b64 = validated.clipDataBase64,
                 let data = Data(base64Encoded: b64), let durationMs = validated.clipDurationMs
             {
@@ -272,9 +309,16 @@ struct ActiveVoiceCall: Identifiable, Equatable {
                     id: clipID, audioData: data, durationMs: durationMs,
                     mime: validated.clipMime ?? "audio/mp4", nowMs: now
                 )
-            } else if activeCall?.state != .instantClips {
+            } else if state != .instantClips {
                 switchToInstantClips(notifyPeer: false)
             }
+
+        case .resumeLive:
+            guard activeCall?.callID == callID, activeCall?.peer == peer,
+                activeCall?.state == .instantClips
+            else { return }
+            lastRemoteActivityMs = now
+            applyRemoteResumeLive()
         }
     }
 
@@ -302,7 +346,13 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         // Synchronous CallKit incoming call report BEFORE any async work.
         callKit.reportIncomingCallSynchronously(
             callUUID: callID, peerDisplayName: peerName, peerHandle: peerHandle
-        ) { _ in }
+        ) { [weak self] error in
+            guard error != nil else { return }
+            Task { @MainActor [weak self] in
+                guard let self, self.activeCall?.callID == callID else { return }
+                self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .none)
+            }
+        }
 
         activeCall = makeInitialCall(
             callID: callID, peer: peer, peerName: peerName, avatar: chat.avatar(peer),
@@ -315,15 +365,31 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         preRingWarmTask = Task { @MainActor [weak self] in
             guard let self, self.activeCall?.callID == callID else { return }
             let iceServers = await chat.api.fetchTurnCredentials(device: device)
-            guard !Task.isCancelled, self.activeCall?.callID == callID else { return }
+            guard !Task.isCancelled, self.activeCall?.callID == callID else {
+                self.closeStaleEngineIfOwned(callID: callID)
+                return
+            }
             do {
+                self.activeEngineCallID = callID
                 try await self.engine.prepareIncomingOffer(sdp: sdp, iceServers: iceServers, forceRelay: false)
+                guard !Task.isCancelled, self.activeCall?.callID == callID else {
+                    self.closeStaleEngineIfOwned(callID: callID)
+                    return
+                }
                 self.remoteOfferReady = true
                 await self.flushPendingRemoteIce()
+                guard !Task.isCancelled, self.activeCall?.callID == callID else {
+                    self.closeStaleEngineIfOwned(callID: callID)
+                    return
+                }
                 try? self.dispatchSignal(
                     .makeRinging(callID: callID, sentAtMs: self.clockMs(), preRingWarm: true), to: peer
                 )
             } catch {
+                guard self.activeCall?.callID == callID else {
+                    self.closeStaleEngineIfOwned(callID: callID)
+                    return
+                }
                 self.teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
             }
         }
@@ -343,16 +409,19 @@ struct ActiveVoiceCall: Identifiable, Equatable {
 
     func answerIncomingCallAsync() async {
         guard !isAnsweringCall, let call = activeCall, call.state == .incomingRinging else { return }
+        let callID = call.callID
         isAnsweringCall = true
         defer { isAnsweringCall = false }
 
-        guard await audioRouter.requestRecordPermission() else {
+        let granted = await audioRouter.requestRecordPermission()
+        guard activeCall?.callID == callID, activeCall?.state == .incomingRinging else { return }
+        guard granted else {
             lastError = ChatSession.explanation(ServiceFailure(status: 0, code: "microphone_permission_denied"))
             teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
             return
         }
         if let warmTask = preRingWarmTask { await warmTask.value }
-        guard activeCall?.callID == call.callID, activeCall?.state == .incomingRinging else { return }
+        guard activeCall?.callID == callID, activeCall?.state == .incomingRinging else { return }
 
         ringTimeoutTask?.cancel()
         ringTimeoutTask = nil
@@ -363,12 +432,20 @@ struct ActiveVoiceCall: Identifiable, Equatable {
 
         do {
             let answerSdp = try await engine.acceptIncomingAndCreateAnswer()
+            guard activeCall?.callID == callID else {
+                closeStaleEngineIfOwned(callID: callID)
+                return
+            }
             engine.setLocalAudioEnabled(!(activeCall?.isMuted ?? false))
             engine.setRemotePlayoutEnabled(true)
             try dispatchSignal(
-                .makeAnswer(callID: call.callID, sdp: answerSdp, sentAtMs: clockMs()), to: call.peer
+                .makeAnswer(callID: callID, sdp: answerSdp, sentAtMs: clockMs()), to: call.peer
             )
         } catch {
+            guard activeCall?.callID == callID else {
+                closeStaleEngineIfOwned(callID: callID)
+                return
+            }
             lastError = ChatSession.explanation(error)
             teardownCall(reason: .failed, notifyPeer: true, callKitAction: .reportRemoteOrFailure)
         }
@@ -527,6 +604,7 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         }
 
         _ = stateMachine.apply(.end(reason))
+        activeEngineCallID = nil
         engine.close()
         audioRouter.teardown()
         activeCall = nil
@@ -538,6 +616,15 @@ struct ActiveVoiceCall: Identifiable, Equatable {
         stateMachine.reset()
         if let endedCallID {
             _ = try? chat?.core?.journal.pruneCallSignals(forCallID: endedCallID)
+        }
+    }
+
+    func closeStaleEngineIfOwned(callID: UUID) {
+        if activeEngineCallID == callID || activeCall == nil {
+            engine.close()
+            if activeEngineCallID == callID {
+                activeEngineCallID = nil
+            }
         }
     }
 
