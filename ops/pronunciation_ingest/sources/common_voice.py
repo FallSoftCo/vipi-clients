@@ -81,8 +81,8 @@ def _load_clip_durations(durations_path: Path | None) -> dict[str, int]:
     if durations_path is None or not durations_path.exists():
         return {}
     durations: dict[str, int] = {}
-    with durations_path.open("r", encoding="utf-8") as fh:
-        reader = csv.DictReader(fh, delimiter="\t")
+    with durations_path.open("r", encoding="utf-8", errors="replace") as fh:
+        reader = csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
         for row in reader:
             clip = (row.get("clip") or "").strip()
             raw_ms = (row.get("duration[ms]") or row.get("duration_ms") or "").strip()
@@ -127,8 +127,8 @@ def load_common_voice_tsv(
     durations = _load_clip_durations(durations_tsv)
     candidates: list[AudioCandidate] = []
 
-    with tsv_path.open("r", encoding="utf-8") as fh:
-        reader = csv.DictReader(fh, delimiter="\t")
+    with tsv_path.open("r", encoding="utf-8", errors="replace") as fh:
+        reader = csv.DictReader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
         for row in reader:
             sentence = (row.get("sentence") or "").strip()
             clip_rel = (row.get("path") or "").strip()

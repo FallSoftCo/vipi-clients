@@ -78,8 +78,8 @@ def load_fleurs_tsv(
     canon_lang, region_tag = resolve_fleurs_locale(fleurs_locale)
     candidates: list[AudioCandidate] = []
 
-    with tsv_path.open("r", encoding="utf-8") as fh:
-        reader = csv.reader(fh, delimiter="\t")
+    with tsv_path.open("r", encoding="utf-8", errors="replace") as fh:
+        reader = csv.reader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
         for row_idx, row in enumerate(reader):
             if len(row) < 3:
                 continue

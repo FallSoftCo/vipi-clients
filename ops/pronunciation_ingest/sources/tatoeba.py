@@ -36,8 +36,8 @@ def load_tatoeba_sentences_map(
     """Load Tatoeba `sentences.csv` (`sentence_id\\tlang\\ttext`) into `{id: (lang, text)}`."""
     target_lang = canonical_lang_code(lang_filter) if lang_filter else None
     mapping: dict[str, tuple[str, str]] = {}
-    with sentences_csv.open("r", encoding="utf-8") as fh:
-        reader = csv.reader(fh, delimiter="\t")
+    with sentences_csv.open("r", encoding="utf-8", errors="replace") as fh:
+        reader = csv.reader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
         for row in reader:
             if len(row) < 3:
                 continue
@@ -95,8 +95,8 @@ def load_tatoeba_audio(
     gate = verifier or LicenseVerifier()
     candidates: list[AudioCandidate] = []
 
-    with audio_csv.open("r", encoding="utf-8") as fh:
-        reader = csv.reader(fh, delimiter="\t")
+    with audio_csv.open("r", encoding="utf-8", errors="replace") as fh:
+        reader = csv.reader(fh, delimiter="\t", quoting=csv.QUOTE_NONE)
         for row_idx, row in enumerate(reader):
             if len(row) < 4:
                 continue
