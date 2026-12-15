@@ -65,7 +65,12 @@ def parse_lingualibre_filename(filename: str) -> tuple[str, str, str] | None:
 
 
 def build_lingualibre_sparql_query(iso3_code: str, limit: int = 500) -> str:
-    """Construct a Lingua Libre SPARQL query for recordings in `iso3_code`."""
+    """Construct a Lingua Libre SPARQL query for recordings in `iso3_code`.
+
+    Note: Lingua Libre SPARQL records do not expose authoritative per-file license
+    triples; callers MUST verify each file's license via Wikimedia Commons
+    `extmetadata` before commercial ingestion (never assume a default license).
+    """
     safe_iso = re.sub(r"[^a-zA-Z0-9_-]", "", iso3_code.lower())
     return (
         "SELECT ?record ?transcription ?audio ?speakerLabel ?regionLabel WHERE {\n"
@@ -306,14 +311,96 @@ def fetch_lingualibre_words(
     return candidates
 
 
+def _fetch_commons_extmetadata_batch(
+    slugs: list[str],
+    client: PoliteHttpClient,
+) -> dict[str, dict[str, str]]:
+    """Batch-fetch authoritative Wikimedia Commons `extmetadata` (50 titles/request)."""
+    unique_titles: list[str] = []
+    seen: set[str] = set()
+    for slug in slugs:
+        cleaned = slug.strip()
+        if not cleaned:
+            continue
+        title = cleaned if cleaned.startswith("File:") else f"File:{cleaned}"
+        norm = title.replace(" ", "_")
+        if norm not in seen:
+            seen.add(norm)
+            unique_titles.append(title)
+
+    meta_map: dict[str, dict[str, str]] = {}
+    for start in range(0, len(unique_titles), 50):
+        chunk = unique_titles[start : start + 50]
+        data = client.get_json(
+            COMMONS_API_URL,
+            params={
+                "action": "query",
+                "format": "json",
+                "titles": "|".join(chunk),
+                "prop": "imageinfo",
+                "iiprop": "url|user|extmetadata|size|mime",
+            },
+        )
+        query = data.get("query")
+        if not isinstance(query, dict):
+            continue
+
+        reverse_norm: dict[str, list[str]] = {}
+        normalized = query.get("normalized")
+        if isinstance(normalized, list):
+            for item in normalized:
+                if isinstance(item, dict) and item.get("from") and item.get("to"):
+                    reverse_norm.setdefault(str(item["to"]), []).append(
+                        str(item["from"])
+                    )
+
+        pages = query.get("pages")
+        if not isinstance(pages, dict):
+            continue
+        for page in pages.values():
+            if not isinstance(page, dict) or "missing" in page:
+                continue
+            title = str(page.get("title") or "").strip()
+            imageinfo = page.get("imageinfo")
+            if (
+                not title
+                or not isinstance(imageinfo, list)
+                or not imageinfo
+                or not isinstance(imageinfo[0], dict)
+            ):
+                continue
+            info = imageinfo[0]
+            raw_license = _extract_extmeta(
+                info, "LicenseShortName"
+            ) or _extract_extmeta(info, "License")
+            entry = {
+                "raw_license": raw_license,
+                "audio_url": str(info.get("url") or "").strip(),
+                "source_url": str(info.get("descriptionurl") or "").strip(),
+                "speaker_name": _extract_extmeta(info, "Artist")
+                or str(info.get("user") or "").strip(),
+            }
+            aliases = [title, *reverse_norm.get(title, [])]
+            for alias in aliases:
+                key = alias[5:] if alias.startswith("File:") else alias
+                meta_map[key] = entry
+                meta_map[key.replace(" ", "_")] = entry
+    return meta_map
+
+
 def fetch_lingualibre_sparql(
     lang: str,
     *,
     limit: int = 200,
     iso3_override: str | None = None,
+    enrich_commons: bool = True,
     client: PoliteHttpClient | None = None,
 ) -> list[AudioCandidate]:
-    """Query Lingua Libre SPARQL endpoint and enrich license from Commons when needed."""
+    """Query Lingua Libre SPARQL endpoint and enrich verified license from Commons `extmetadata`.
+
+    Missing licenses are NEVER fabricated; records lacking verified Commons
+    `extmetadata` retain `raw_license=""` and are hard-rejected by `LicenseVerifier`.
+    """
     http = client or PoliteHttpClient()
     canon_lang = canonical_lang_code(lang)
     iso3 = iso3_override or VIPI_TO_LL_ISO3.get(canon_lang, (canon_lang,))[0]
@@ -338,9 +425,9 @@ def fetch_lingualibre_sparql(
         audio_name = str((row.get("audio") or {}).get("value", "")).strip()
         speaker = str((row.get("speakerLabel") or {}).get("value", "")).strip()
         region_raw = str((row.get("regionLabel") or {}).get("value", "")).strip()
-        raw_license = str(
-            (row.get("license") or {}).get("value", "CC-BY-SA-4.0")
-        ).strip()
+        # Never fabricate a default license; blank licenses are enriched via Commons
+        # extmetadata below or hard-rejected by LicenseVerifier.
+        raw_license = str((row.get("license") or {}).get("value", "")).strip()
         if not transcription or not audio_name:
             continue
         canon_key = normalize_term(transcription, canon_lang)
@@ -353,7 +440,7 @@ def fetch_lingualibre_sparql(
                 lang=canon_lang,
                 display_text=transcription,
                 canonical_key=canon_key,
-                speaker_name=speaker or "Lingua Libre Speaker",
+                speaker_name=speaker,
                 source_id="lingualibre",
                 raw_license=raw_license,
                 source_url=_commons_file_url(slug),
@@ -364,6 +451,22 @@ def fetch_lingualibre_sparql(
                 is_phrase=len(canon_key.split()) > 1,
             )
         )
+
+    if enrich_commons and candidates:
+        meta_map = _fetch_commons_extmetadata_batch([c.slug for c in candidates], http)
+        for cand in candidates:
+            meta = meta_map.get(cand.slug) or meta_map.get(cand.slug.replace("_", " "))
+            if meta is None:
+                continue
+            if meta["raw_license"]:
+                cand.raw_license = meta["raw_license"]
+            if meta["audio_url"]:
+                cand.audio_url = meta["audio_url"]
+            if meta["source_url"]:
+                cand.source_url = meta["source_url"]
+            if not cand.speaker_name and meta["speaker_name"]:
+                cand.speaker_name = meta["speaker_name"]
+
     return candidates
 
 

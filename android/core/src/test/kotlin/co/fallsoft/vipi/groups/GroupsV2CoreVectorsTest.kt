@@ -122,18 +122,34 @@ class GroupsV2CoreVectorsTest {
             assertEquals(
                 "hash b64 case=$name",
                 c.str("expected_hash_b64"),
-                GroupsV2RosterHash.compute(gid, epoch, revision, members),
+                GroupsV2RosterHash.compute(gid, revision, members),
             )
             assertEquals(
                 "hash hex case=$name",
                 c.str("expected_hash_hex"),
-                GroupsV2RosterHash.computeHex(gid, epoch, revision, members),
+                GroupsV2RosterHash.computeHex(gid, revision, members),
+            )
+            // Mutable server epoch MUST NOT alter canonical roster_hash.
+            assertEquals(
+                "epoch-compat case=$name",
+                c.str("expected_hash_b64"),
+                GroupsV2RosterHash.compute(gid, epoch, revision, members),
+            )
+            assertEquals(
+                "epoch-bumped invariance case=$name",
+                c.str("expected_hash_b64"),
+                GroupsV2RosterHash.compute(gid, epoch + 99, revision, members),
+            )
+            assertEquals(
+                "roster epoch invariance case=$name",
+                c.str("expected_hash_b64"),
+                GroupsV2RosterHash.compute(GroupsV2Roster(gid, epoch + 42, revision, members)),
             )
             // Shuffled reverse order MUST yield identical canonical roster hash.
             assertEquals(
                 "reversed order case=$name",
                 c.str("expected_hash_b64"),
-                GroupsV2RosterHash.compute(gid, epoch, revision, members.reversed()),
+                GroupsV2RosterHash.compute(gid, revision, members.reversed()),
             )
         }
     }
@@ -375,5 +391,200 @@ class GroupsV2CoreVectorsTest {
         assertTrue(GroupProtocolNegotiation.isValidTransition(1, 2))
         assertTrue(GroupProtocolNegotiation.isValidTransition(2, 2))
         assertFalse(GroupProtocolNegotiation.isValidTransition(2, 1))
+    }
+
+    @Test
+    fun skdmPayloadVectorsMatchByteForByteAndRejectTampered() {
+        val section = root.obj("skdm_payload_vectors")
+        assertEquals(GroupV2SKDMPayload.WIRE_KIND, section.str("wire_kind"))
+
+        val valid = section.arr("valid_payloads")
+        assertTrue(valid.size >= 3)
+        for (raw in valid) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val inputJson = c.optStr("input_json") ?: c.str("canonical_json")
+            val canonicalJson = c.str("canonical_json")
+            val exp = c.obj("expected")
+
+            val decoded = GroupV2SKDMPayload.decode(inputJson.toByteArray(Charsets.UTF_8))
+            assertEquals("groupId $name", exp.str("group_id"), decoded.groupId)
+            assertEquals("distId $name", exp.str("distribution_id"), decoded.distributionId)
+            assertEquals("senderId $name", exp.str("sender_id"), decoded.senderId)
+            assertEquals(
+                "senderDeviceId $name",
+                exp.str("sender_device_id"),
+                decoded.senderDeviceId,
+            )
+            assertEquals("keyGen $name", exp.long("key_generation").toInt(), decoded.keyGeneration)
+            assertEquals("skdmB64 $name", exp.str("skdm_b64"), decoded.skdmB64)
+            assertEquals(
+                "bootstrap $name",
+                exp.optStr("bootstrap_roster_zlib"),
+                decoded.bootstrapRosterZlib,
+            )
+            assertTrue("skdmBytes non-empty $name", decoded.skdmBytes().isNotEmpty())
+            if (decoded.bootstrapRosterZlib != null) {
+                val bsBytes = decoded.bootstrapRosterZlibBytes()!!
+                val bsPacket = BootstrapRosterPacket.decodeAndVerify(bsBytes)
+                assertEquals(decoded.groupId, bsPacket.groupId)
+            } else {
+                assertNull(decoded.bootstrapRosterZlibBytes())
+            }
+
+            // Re-encoding MUST match canonical JSON byte-for-byte.
+            assertEquals("canonical encode $name", canonicalJson, decoded.encodeJson())
+            assertEquals(
+                "bytes roundtrip $name",
+                decoded,
+                GroupV2SKDMPayload.decode(decoded.encode()),
+            )
+        }
+
+        val invalid = section.arr("invalid_payloads")
+        assertTrue(invalid.size >= 10)
+        for (raw in invalid) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val expectedError = c.str("expected_error")
+            try {
+                GroupV2SKDMPayload.decode(c.str("raw_json").toByteArray(Charsets.UTF_8))
+                fail("Expected GroupV2SKDMPayload failure($expectedError) for '$name'")
+            } catch (ex: GroupsV2ValidationException) {
+                assertEquals("skdm error for '$name'", expectedError, ex.code.wire)
+            }
+        }
+
+        // Encode-side strict validation (uppercase UUID normalizes; mismatch/bad keyGen rejected).
+        val upper =
+            GroupV2SKDMPayload(
+                groupId = "10000000-0000-4000-8000-000000000001".uppercase(),
+                distributionId = "10000000-0000-4000-8000-000000000001",
+                senderId = "AAAAAAAA-0000-4000-8000-000000000001",
+                senderDeviceId = "A1A1A1A1-0000-4000-8000-000000000011",
+                keyGeneration = 1,
+                skdmB64 = "AQIDBA==",
+            )
+        val decodedUpper = GroupV2SKDMPayload.decode(upper.encode())
+        assertEquals("10000000-0000-4000-8000-000000000001", decodedUpper.groupId)
+        assertEquals("aaaaaaaa-0000-4000-8000-000000000001", decodedUpper.senderId)
+
+        try {
+            upper.copy(distributionId = "20000000-0000-4000-8000-000000000002").encode()
+            fail("Expected encode rejection for distribution_id != group_id")
+        } catch (ex: GroupsV2ValidationException) {
+            assertEquals("distribution_id_mismatch", ex.code.wire)
+        }
+        try {
+            upper.copy(keyGeneration = 0).encode()
+            fail("Expected encode rejection for key_generation < 1")
+        } catch (ex: GroupsV2ValidationException) {
+            assertEquals("invalid_key_generation", ex.code.wire)
+        }
+        try {
+            upper.copy(skdmB64 = "").encode()
+            fail("Expected encode rejection for empty skdm_b64")
+        } catch (ex: GroupsV2ValidationException) {
+            assertEquals("invalid_skdm", ex.code.wire)
+        }
+    }
+
+    @Test
+    fun broadcastPayloadVectorsMatchByteForByteAndRejectTampered() {
+        val section = root.obj("broadcast_payload_vectors")
+        assertEquals(GroupV2BroadcastPayload.WIRE_KIND, section.str("wire_kind"))
+
+        val valid = section.arr("valid_payloads")
+        assertTrue(valid.size >= 5)
+        for (raw in valid) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val canonicalJson = c.str("canonical_json")
+            val exp = c.obj("expected")
+
+            val decoded = GroupV2BroadcastPayload.decode(canonicalJson.toByteArray(Charsets.UTF_8))
+            assertEquals("messageId $name", exp.str("message_id"), decoded.messageId)
+            assertEquals("groupId $name", exp.str("group_id"), decoded.groupId)
+            assertEquals("senderId $name", exp.str("sender_id"), decoded.senderId)
+            assertEquals(
+                "senderDeviceId $name",
+                exp.str("sender_device_id"),
+                decoded.senderDeviceId,
+            )
+            assertEquals("epoch $name", exp.long("epoch").toInt(), decoded.epoch)
+            assertEquals(
+                "membershipRevision $name",
+                exp.long("membership_revision").toInt(),
+                decoded.membershipRevision,
+            )
+            assertEquals("createdAtMs $name", exp.long("created_at_ms"), decoded.createdAtMs)
+            assertEquals("text $name", exp.str("text"), decoded.text)
+            assertEquals("attachment $name", exp.optStr("attachment_json"), decoded.attachmentJson)
+            assertEquals(
+                "chatFeatures $name",
+                exp.optStr("chat_features_json"),
+                decoded.chatFeaturesJson,
+            )
+            assertEquals("collabObj $name", exp.optStr("collab_obj_json"), decoded.collabObjJson)
+            assertEquals(
+                "paymentProfile $name",
+                exp.optStr("payment_profile_json"),
+                decoded.paymentProfileJson,
+            )
+            assertEquals(
+                "paymentRequest $name",
+                exp.optStr("payment_request_json"),
+                decoded.paymentRequestJson,
+            )
+            assertEquals("callMe $name", exp.optStr("call_me_json"), decoded.callMeJson)
+
+            // Re-encoding MUST match canonical JSON byte-for-byte with zero spurious keys.
+            assertEquals("canonical encode $name", canonicalJson, decoded.encodeJson())
+            assertEquals(
+                "bytes roundtrip $name",
+                decoded,
+                GroupV2BroadcastPayload.decode(decoded.encode()),
+            )
+        }
+
+        val invalid = section.arr("invalid_payloads")
+        assertTrue(invalid.size >= 11)
+        for (raw in invalid) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val expectedError = c.str("expected_error")
+            try {
+                GroupV2BroadcastPayload.decode(c.str("raw_json").toByteArray(Charsets.UTF_8))
+                fail("Expected GroupV2BroadcastPayload failure($expectedError) for '$name'")
+            } catch (ex: GroupsV2ValidationException) {
+                assertEquals("broadcast error for '$name'", expectedError, ex.code.wire)
+            }
+        }
+
+        // Encode-side strict validation.
+        val sample =
+            GroupV2BroadcastPayload(
+                messageId = "55555555-0000-4000-8000-000000000001",
+                groupId = "10000000-0000-4000-8000-000000000001",
+                senderId = "aaaaaaaa-0000-4000-8000-000000000001",
+                senderDeviceId = "a1a1a1a1-0000-4000-8000-000000000011",
+                epoch = 0,
+                membershipRevision = 1,
+                createdAtMs = 0L,
+                text = "hi",
+            )
+        assertEquals(sample, GroupV2BroadcastPayload.decode(sample.encode()))
+        try {
+            sample.copy(text = "").encode()
+            fail("Expected encode rejection for empty content")
+        } catch (ex: GroupsV2ValidationException) {
+            assertEquals("empty_content", ex.code.wire)
+        }
+        try {
+            sample.copy(chatFeaturesJson = "[1,2,3]").encode()
+            fail("Expected encode rejection for non-object chat_features")
+        } catch (ex: GroupsV2ValidationException) {
+            assertEquals("invalid_json", ex.code.wire)
+        }
     }
 }

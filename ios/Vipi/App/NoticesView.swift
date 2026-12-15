@@ -44,7 +44,7 @@ struct NoticesView: View {
                             Text("\(credit.language.uppercased()) · \(credit.licenseSPDX)")
                                 .font(.caption)
                                 .foregroundStyle(VipiDesign.secondary)
-                            if let url = URL(string: credit.baseURL), !credit.baseURL.isEmpty {
+                            if let url = Self.allowedAttributionURL(credit.baseURL) {
                                 Link(credit.baseURL, destination: url)
                                     .font(.caption2)
                             }
@@ -72,6 +72,18 @@ struct NoticesView: View {
             guard !Task.isCancelled else { return }
             pronunciationCredits = credits
         }
+    }
+
+    static func allowedAttributionURL(_ raw: String) -> URL? {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty,
+            let url = URL(string: trimmed),
+            let scheme = url.scheme?.lowercased(),
+            scheme == "https" || scheme == "http",
+            let host = url.host,
+            !host.isEmpty
+        else { return nil }
+        return url
     }
 }
 private struct NoticeTextView: UIViewRepresentable {

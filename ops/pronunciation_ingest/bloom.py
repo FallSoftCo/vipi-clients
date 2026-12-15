@@ -15,7 +15,7 @@ Binary header (`16 B`, little-endian):
 Hashing uses Kirsch-Mitzenmacher double hashing over `SHA-256(lang + ":" + key)`:
     h1 = uint64_be(digest[0:8])
     h2 = uint64_be(digest[8:16]) | 1
-    pos_j = (h1 + j * h2) % bit_count   for j in 0..hash_count-1
+    pos_j = ((h1 + j * h2) & 0xFFFFFFFFFFFFFFFF) % bit_count   for j in 0..hash_count-1
 """
 
 from __future__ import annotations
@@ -33,6 +33,7 @@ BLOOM_HEADER_STRUCT = struct.Struct("<4sBBHII")
 MIN_BIT_COUNT = 64
 MAX_BIT_COUNT = 64_000_000
 MAX_HASH_COUNT = 16
+UINT64_MASK = 0xFFFFFFFFFFFFFFFF
 
 assert BLOOM_HEADER_STRUCT.size == 16
 
@@ -73,6 +74,11 @@ def _bloom_hashes(lang: str, canonical_key: str) -> tuple[int, int]:
     h1 = int.from_bytes(digest[0:8], "big", signed=False)
     h2 = int.from_bytes(digest[8:16], "big", signed=False) | 1
     return h1, h2
+
+
+def bloom_bit_position(h1: int, h2: int, j: int, bit_count: int) -> int:
+    """Compute unsigned 64-bit wrapped double-hash bit position matching Kotlin/Swift."""
+    return ((h1 + j * h2) & UINT64_MASK) % bit_count
 
 
 class LanguageBloomFilter:
@@ -174,7 +180,7 @@ class LanguageBloomFilter:
         m = self.bit_count
         bits = self._bits
         for j in range(self.hash_count):
-            pos = (h1 + j * h2) % m
+            pos = ((h1 + j * h2) & UINT64_MASK) % m
             bits[pos >> 3] |= 1 << (pos & 7)
 
     def might_contain_canonical(
@@ -186,7 +192,7 @@ class LanguageBloomFilter:
         m = self.bit_count
         bits = self._bits
         for j in range(self.hash_count):
-            pos = (h1 + j * h2) % m
+            pos = ((h1 + j * h2) & UINT64_MASK) % m
             if not (bits[pos >> 3] & (1 << (pos & 7))):
                 return False
         return True

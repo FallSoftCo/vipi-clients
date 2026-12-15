@@ -200,25 +200,28 @@ public struct VpackBloomFilter: Sendable, Equatable {
 }
 
 func vpackReadLeU16(_ data: Data, offset: Int) -> UInt16 {
-    UInt16(data[offset]) | (UInt16(data[offset + 1]) << 8)
+    let i = data.startIndex + offset
+    return UInt16(data[i]) | (UInt16(data[i + 1]) << 8)
 }
 
 func vpackReadLeU32(_ data: Data, offset: Int) -> UInt32 {
-    UInt32(data[offset])
-        | (UInt32(data[offset + 1]) << 8)
-        | (UInt32(data[offset + 2]) << 16)
-        | (UInt32(data[offset + 3]) << 24)
+    let i = data.startIndex + offset
+    return UInt32(data[i])
+        | (UInt32(data[i + 1]) << 8)
+        | (UInt32(data[i + 2]) << 16)
+        | (UInt32(data[i + 3]) << 24)
 }
 
 func vpackReadLeU64(_ data: Data, offset: Int) -> UInt64 {
-    UInt64(data[offset])
-        | (UInt64(data[offset + 1]) << 8)
-        | (UInt64(data[offset + 2]) << 16)
-        | (UInt64(data[offset + 3]) << 24)
-        | (UInt64(data[offset + 4]) << 32)
-        | (UInt64(data[offset + 5]) << 40)
-        | (UInt64(data[offset + 6]) << 48)
-        | (UInt64(data[offset + 7]) << 56)
+    let i = data.startIndex + offset
+    return UInt64(data[i])
+        | (UInt64(data[i + 1]) << 8)
+        | (UInt64(data[i + 2]) << 16)
+        | (UInt64(data[i + 3]) << 24)
+        | (UInt64(data[i + 4]) << 32)
+        | (UInt64(data[i + 5]) << 40)
+        | (UInt64(data[i + 6]) << 48)
+        | (UInt64(data[i + 7]) << 56)
 }
 
 func vpackReadBeU64(_ bytes: [UInt8], offset: Int) -> UInt64 {

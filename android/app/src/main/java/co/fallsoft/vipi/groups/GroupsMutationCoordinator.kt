@@ -710,9 +710,8 @@ internal fun buildCompactControlFromTransition(
     val gid = group.id.toString().lowercase()
     val prevMembers = toV2Members(change.previousMembers)
     val nextMembers = toV2Members(change.members)
-    val prevHash = GroupsV2RosterHash.compute(gid, group.epoch, change.fromRevision, prevMembers)
-    val nextHash =
-        GroupsV2RosterHash.compute(gid, change.serverEpoch, change.toRevision, nextMembers)
+    val prevHash = GroupsV2RosterHash.compute(gid, change.fromRevision, prevMembers)
+    val nextHash = GroupsV2RosterHash.compute(gid, change.toRevision, nextMembers)
     val titleKeyB64 = change.titleKey?.let { Base64.getEncoder().encodeToString(it) }
     val targetStr = change.target.toString().lowercase()
     val actorStr = change.actor.toString().lowercase()

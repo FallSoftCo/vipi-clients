@@ -12,6 +12,9 @@ import java.io.ByteArrayOutputStream
 import java.nio.ByteBuffer
 import java.nio.ByteOrder
 import kotlin.math.roundToInt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /*
  * OggOpusDecoder — zero-dependency native Android Ogg Opus decoder (`MediaExtractor` + `MediaCodec`)
@@ -28,6 +31,11 @@ internal class OggOpusDecodeException(message: String, cause: Throwable? = null)
 
 internal interface OpusAudioDecoder {
     fun decodeToPcm24k(oggOpusBytes: ByteArray): ShortArray
+
+    suspend fun decodeToPcm24kCancellable(oggOpusBytes: ByteArray): ShortArray {
+        currentCoroutineContext().ensureActive()
+        return decodeToPcm24k(oggOpusBytes)
+    }
 
     fun decodeToWave24k(oggOpusBytes: ByteArray): PcmWave =
         PcmWave(
@@ -83,7 +91,30 @@ internal object OggOpusDecoder : OpusAudioDecoder {
     override fun decodeToPcm24k(oggOpusBytes: ByteArray): ShortArray =
         decodeSliceToPcm24k(oggOpusBytes, 0, oggOpusBytes.size)
 
-    fun decodeSliceToPcm24k(bytes: ByteArray, offset: Int, length: Int): ShortArray {
+    override suspend fun decodeToPcm24kCancellable(oggOpusBytes: ByteArray): ShortArray =
+        decodeSliceToPcm24kCancellable(oggOpusBytes, 0, oggOpusBytes.size)
+
+    fun decodeSliceToPcm24k(bytes: ByteArray, offset: Int, length: Int): ShortArray =
+        decodeSliceCore(bytes, offset, length) {
+            if (Thread.currentThread().isInterrupted) {
+                throw CancellationException("Ogg Opus decode interrupted")
+            }
+        }
+
+    suspend fun decodeSliceToPcm24kCancellable(
+        bytes: ByteArray,
+        offset: Int,
+        length: Int,
+    ): ShortArray =
+        decodeSliceCore(bytes, offset, length) { currentCoroutineContext().ensureActive() }
+
+    private inline fun decodeSliceCore(
+        bytes: ByteArray,
+        offset: Int,
+        length: Int,
+        checkActive: () -> Unit,
+    ): ShortArray {
+        checkActive()
         validateCompressedInput(bytes, offset, length)
         val extractor = MediaExtractor()
         var codec: MediaCodec? = null
@@ -113,6 +144,7 @@ internal object OggOpusDecoder : OpusAudioDecoder {
                     AudioFormat.ENCODING_PCM_16BIT
                 }
             validateFormatParameters(outputSampleRate, outputChannels)
+            checkActive()
 
             codec = MediaCodec.createDecoderByType(MediaFormat.MIMETYPE_AUDIO_OPUS)
             codec.configure(trackFormat, null, null, 0)
@@ -128,6 +160,7 @@ internal object OggOpusDecoder : OpusAudioDecoder {
             val startedMs = System.nanoTime() / 1_000_000L
 
             while (!outputDone) {
+                checkActive()
                 iterations++
                 val elapsedMs = (System.nanoTime() / 1_000_000L) - startedMs
                 if (iterations > MAX_DECODE_ITERATIONS || elapsedMs > MAX_DECODE_WALL_MS) {
@@ -160,6 +193,7 @@ internal object OggOpusDecoder : OpusAudioDecoder {
                     }
                 }
 
+                checkActive()
                 val outIdx = codec.dequeueOutputBuffer(bufferInfo, DEQUEUE_TIMEOUT_US)
                 when {
                     outIdx == MediaCodec.INFO_OUTPUT_FORMAT_CHANGED -> {
@@ -214,6 +248,7 @@ internal object OggOpusDecoder : OpusAudioDecoder {
                 }
             }
 
+            checkActive()
             val rawPcm = pcmOut.toByteArray()
             if (rawPcm.isEmpty()) {
                 throw OggOpusDecodeException("Decoded Ogg Opus stream contained zero audio frames")
@@ -227,6 +262,8 @@ internal object OggOpusDecoder : OpusAudioDecoder {
                 )
             }
             return shorts
+        } catch (cancelled: CancellationException) {
+            throw cancelled
         } catch (ex: OggOpusDecodeException) {
             throw ex
         } catch (ex: Exception) {

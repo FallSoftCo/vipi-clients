@@ -29,6 +29,8 @@ import kotlin.math.log10
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import org.json.JSONArray
 import org.json.JSONObject
@@ -48,8 +50,10 @@ class NativePronunciationUnitTest {
         val headers: Map<String, String>,
     )
 
-    private class LoopbackCdnServer(private val routes: Map<String, Pair<Int, ByteArray>>) :
-        AutoCloseable {
+    private class LoopbackCdnServer(
+        private val routes: Map<String, Pair<Int, ByteArray>>,
+        private val delayByPathMs: Map<String, Long> = emptyMap(),
+    ) : AutoCloseable {
         private val server = ServerSocket(0, 32, InetAddress.getByName("127.0.0.1"))
         private val running = AtomicBoolean(true)
         val requests = CopyOnWriteArrayList<CapturedHttpRequest>()
@@ -65,33 +69,45 @@ class NativePronunciationUnitTest {
                         } catch (_: Exception) {
                             break
                         }
-                    socket.use { s ->
-                        val reader = BufferedReader(InputStreamReader(s.getInputStream()))
-                        val reqLine = reader.readLine() ?: return@use
-                        val parts = reqLine.split(' ')
-                        val method = parts.getOrNull(0).orEmpty()
-                        val path = parts.getOrNull(1).orEmpty()
-                        val headers = LinkedHashMap<String, String>()
-                        while (true) {
-                            val line = reader.readLine() ?: break
-                            if (line.isEmpty()) break
-                            val colon = line.indexOf(':')
-                            if (colon > 0) {
-                                headers[line.substring(0, colon).trim()] =
-                                    line.substring(colon + 1).trim()
+                    thread(start = true, isDaemon = true, name = "pronunciation-loopback-conn") {
+                        runCatching {
+                            socket.use { s ->
+                                val reader = BufferedReader(InputStreamReader(s.getInputStream()))
+                                val reqLine = reader.readLine() ?: return@use
+                                val parts = reqLine.split(' ')
+                                val method = parts.getOrNull(0).orEmpty()
+                                val path = parts.getOrNull(1).orEmpty()
+                                val headers = LinkedHashMap<String, String>()
+                                while (true) {
+                                    val line = reader.readLine() ?: break
+                                    if (line.isEmpty()) break
+                                    val colon = line.indexOf(':')
+                                    if (colon > 0) {
+                                        headers[line.substring(0, colon).trim()] =
+                                            line.substring(colon + 1).trim()
+                                    }
+                                }
+                                requests.add(CapturedHttpRequest(method, path, headers))
+                                val delayMs = delayByPathMs[path] ?: 0L
+                                if (delayMs > 0L) {
+                                    try {
+                                        Thread.sleep(delayMs)
+                                    } catch (_: InterruptedException) {
+                                        return@use
+                                    }
+                                }
+                                val (code, body) = routes[path] ?: (404 to ByteArray(0))
+                                val statusText = if (code == 200) "OK" else "Not Found"
+                                val out = s.getOutputStream()
+                                val headerText =
+                                    "HTTP/1.1 $code $statusText\r\n" +
+                                        "Content-Length: ${body.size}\r\n" +
+                                        "Connection: close\r\n\r\n"
+                                out.write(headerText.toByteArray(Charsets.US_ASCII))
+                                if (body.isNotEmpty()) out.write(body)
+                                out.flush()
                             }
                         }
-                        requests.add(CapturedHttpRequest(method, path, headers))
-                        val (code, body) = routes[path] ?: (404 to ByteArray(0))
-                        val statusText = if (code == 200) "OK" else "Not Found"
-                        val out = s.getOutputStream()
-                        val headerText =
-                            "HTTP/1.1 $code $statusText\r\n" +
-                                "Content-Length: ${body.size}\r\n" +
-                                "Connection: close\r\n\r\n"
-                        out.write(headerText.toByteArray(Charsets.US_ASCII))
-                        if (body.isNotEmpty()) out.write(body)
-                        out.flush()
                     }
                 }
             }
@@ -762,5 +778,215 @@ class NativePronunciationUnitTest {
                     tmpRoot.deleteRecursively()
                 }
             }
+    }
+
+    @Test
+    fun zeroCopyMmapReloadBoundedBucketCacheAndAtomicReplace() = runBlocking {
+        val vectors = loadProtocolVectors()
+        val esCore = fixtureBytes(vectors, "vpack_valid_fixtures", "es_core_two_accents")
+        val arBucket = fixtureBytes(vectors, "vpack_valid_fixtures", "ar_bucket_single_term")
+        val tmpRoot = Files.createTempDirectory("vipi-pron-mmap-").toFile()
+        try {
+            val noBackup = File(tmpRoot, "noBackup")
+            val cache = File(tmpRoot, "cache")
+            val store1 =
+                PronunciationStoreInstance(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    isOfflineOnlyProvider = { true },
+                )
+            store1.installCorePackBytes("es", esCore)
+            // Atomic replace over an existing core pack must succeed cleanly without vanishing!
+            store1.installCorePackBytes("es", esCore)
+            assertTrue(store1.corePackFile("es").isFile)
+
+            // Cold-start instance opens already-verified pack via FileChannel.map + openVerified!
+            val coldStore =
+                PronunciationStoreInstance(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    isOfflineOnlyProvider = { true },
+                )
+            assertTrue(coldStore.isCorePackInstalled("es"))
+            val coldHit = coldStore.lookupOffline("es", "cafetería")
+            assertNotNull(coldHit)
+            assertEquals("cafetería", coldHit!!.term.canonicalKey)
+
+            // Insert 12 distinct verified buckets -> in-memory reader map stays strictly <= 8!
+            for (i in 0 until 12) {
+                val hex = "%02x".format(i)
+                coldStore.putVerifiedBucket("ar", hex, arBucket)
+            }
+            assertTrue(
+                "In-memory bucketReaders must stay bounded <= ${PronunciationStoreInstance.MAX_IN_MEMORY_BUCKET_READERS}, was ${coldStore.inMemoryBucketReaderCount()}",
+                coldStore.inMemoryBucketReaderCount() <=
+                    PronunciationStoreInstance.MAX_IN_MEMORY_BUCKET_READERS,
+            )
+            // Collecting attributions across all 12 buckets must NOT blow past bounded reader
+            // cache!
+            val attrs = coldStore.collectAudioAttributions()
+            assertTrue(attrs.any { it.speakerName == "Marreromarco" })
+            assertTrue(attrs.any { it.speakerName == "Zinou2go" })
+            assertTrue(
+                coldStore.inMemoryBucketReaderCount() <=
+                    PronunciationStoreInstance.MAX_IN_MEMORY_BUCKET_READERS
+            )
+        } finally {
+            tmpRoot.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun stage2ConcurrentPrefetchBoundedTimeoutPreventsSequentialHang() = runBlocking {
+        val vectors = loadProtocolVectors()
+        val arBucket = fixtureBytes(vectors, "vpack_valid_fixtures", "ar_bucket_single_term")
+        val bucketCount = 64
+        val fastWord = "نعم"
+        val slowWords = listOf("بيت", "كتاب", "شمس", "قمر")
+        val fastPath = "/" + VpackBucketKey.bucketPath("ar", fastWord, bucketCount)
+        val slowPaths = slowWords.map { "/" + VpackBucketKey.bucketPath("ar", it, bucketCount) }
+        val distinctPaths = (listOf(fastPath) + slowPaths).distinct()
+        assertTrue("Need distinct slow paths", distinctPaths.size >= 3)
+        val bloomBytes =
+            VpackBloomFilter.build("ar", listOf(fastWord) + slowWords, 2048, 5).encode()
+        val tmpRoot = Files.createTempDirectory("vipi-pron-timeout-").toFile()
+
+        val routes =
+            buildMap<String, Pair<Int, ByteArray>> {
+                put(fastPath, 200 to arBucket)
+                for (sp in slowPaths) {
+                    if (sp != fastPath) put(sp, 200 to arBucket)
+                }
+            }
+        val delays =
+            buildMap<String, Long> {
+                for (sp in slowPaths) {
+                    if (sp != fastPath) put(sp, 5_000L)
+                }
+            }
+        LoopbackCdnServer(routes = routes, delayByPathMs = delays).use { server ->
+            try {
+                val cdn = PronunciationCdnClient(server.baseUrl, allowCleartextLoopback = true)
+                val store =
+                    PronunciationStoreInstance(
+                        noBackupFilesDir = File(tmpRoot, "noBackup"),
+                        cacheDir = File(tmpRoot, "cache"),
+                        cdnClient = cdn,
+                        isOfflineOnlyProvider = { false },
+                    )
+                store.installBloomFilterBytes("ar", bloomBytes, bucketCount = bucketCount)
+                val bridge =
+                    HumanPronunciationBridge(
+                        store = store,
+                        decoder = SyntheticToneDecoder(),
+                        stage2PrefetchTimeoutMs = 450L,
+                    )
+                val startNs = System.nanoTime()
+                val planned =
+                    bridge.planNextTapWithFormatter(
+                        targetId = "msg-hang-guard",
+                        pieceTexts = listOf((slowWords + fastWord).joinToString(" ")),
+                        language = "ar",
+                        allowNetwork = true,
+                    )
+                val elapsedMs = (System.nanoTime() - startNs) / 1_000_000L
+                assertNotNull(planned)
+                assertTrue(
+                    "Stage 2 prefetch must terminate near 450ms timeout (never 4x5s hang), took ${elapsedMs}ms",
+                    elapsedMs < 2_000L,
+                )
+                assertTrue(
+                    "Fast bucket word must still be fetched concurrently and matched",
+                    planned!!.capabilities.matchedHumanWordCount >= 1,
+                )
+            } finally {
+                tmpRoot.deleteRecursively()
+            }
+        }
+    }
+
+    @Test
+    fun capParityAndUtteranceCeiling120SecondsAndDecoderCancellation() = runBlocking {
+        // P2-5A constant parity with iOS
+        assertEquals(2_880_000, HumanSpeechStitcher.MAX_UTTERANCE_SAMPLES)
+        assertEquals(25L * 1024L * 1024L, PronunciationCdnClient.MAX_CORE_PACK_BYTES)
+        assertEquals(2L * 1024L * 1024L, PronunciationCdnClient.MAX_BUCKET_BYTES)
+        assertEquals(1_800L, PronunciationStoreInstance.STAGE2_PREFETCH_TIMEOUT_MS)
+
+        val vectors = loadProtocolVectors()
+        val esCore = fixtureBytes(vectors, "vpack_valid_fixtures", "es_core_two_accents")
+        val tmpRoot = Files.createTempDirectory("vipi-pron-cap-").toFile()
+        try {
+            val store =
+                PronunciationStoreInstance(
+                    noBackupFilesDir = File(tmpRoot, "noBackup"),
+                    cacheDir = File(tmpRoot, "cache"),
+                    isOfflineOnlyProvider = { true },
+                )
+            store.installCorePackBytes("es", esCore)
+
+            // 1. 400 repetitions x 500ms = 200s uncapped -> MUST cap cleanly <= 120s (2,880,000
+            // samples)!
+            val longDecoder = SyntheticToneDecoder(durationMs = 500)
+            val stitcher = HumanSpeechStitcher(store = store, decoder = longDecoder)
+            val longText = List(400) { "cafetería" }.joinToString(" ")
+            val plan =
+                stitcher.planUtterance(longText, "es", hasNeuralTts = true, allowNetwork = false)
+            val wordsDecision =
+                PronunciationPlaybackCyclePolicy.availableDecisions(plan.capabilities).first {
+                    it.mode == PronunciationPlaybackMode.HUMAN_WORDS_NORMAL
+                }
+            val stitched = stitcher.synthesize(plan, wordsDecision)
+            assertNotNull(stitched)
+            val totalSamples = stitched!!.wave.samples.size / 2
+            assertTrue(
+                "Stitched utterance must never exceed 120s (2,880,000 samples), got $totalSamples",
+                totalSamples <= HumanSpeechStitcher.MAX_UTTERANCE_SAMPLES,
+            )
+            assertTrue(
+                "Should have capped before decoding all 400 words",
+                stitched.humanWordCount < 400,
+            )
+
+            // 2. Coroutine cancellation mid-stitch propagates CancellationException immediately!
+            var cancelledCaught = false
+            val cancelingDecoder =
+                object : OpusAudioDecoder {
+                    var count = 0
+
+                    override fun decodeToPcm24k(oggOpusBytes: ByteArray): ShortArray =
+                        ShortArray(240)
+
+                    override suspend fun decodeToPcm24kCancellable(
+                        oggOpusBytes: ByteArray
+                    ): ShortArray {
+                        count++
+                        if (count == 2) throw CancellationException("rapid tap cancelled decode")
+                        return ShortArray(240)
+                    }
+                }
+            val cancelStitcher = HumanSpeechStitcher(store = store, decoder = cancelingDecoder)
+            val shortPlan =
+                cancelStitcher.planUtterance("¿Cómo estás cafetería?", "es", allowNetwork = false)
+            val job = launch {
+                try {
+                    cancelStitcher.synthesize(shortPlan, wordsDecision)
+                } catch (_: CancellationException) {
+                    cancelledCaught = true
+                }
+            }
+            job.join()
+            assertTrue(
+                "CancellationException must propagate cleanly out of synthesize()",
+                cancelledCaught,
+            )
+            assertEquals(
+                "Must stop immediately upon cancellation without decoding remaining words",
+                2,
+                cancelingDecoder.count,
+            )
+        } finally {
+            tmpRoot.deleteRecursively()
+        }
     }
 }

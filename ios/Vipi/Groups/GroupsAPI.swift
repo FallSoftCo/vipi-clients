@@ -73,7 +73,7 @@ import Foundation
     func recoverLeave(_ group: GroupSnapshot, request: UUID) async throws {
         let value: Flag = try await transport.request(
             "POST", path(group.id) + "/recover-leave",
-            body: data(["request_id": request.uuidString.lowercased(), "expected_epoch": group.epoch]),
+            body: data(["request_id": request.uuidString.lowercased()]),
             device: device)
         guard value.left != false else { throw GroupsFailure.invalidResponse }
     }

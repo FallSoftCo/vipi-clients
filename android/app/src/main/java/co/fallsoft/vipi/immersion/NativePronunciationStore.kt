@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import co.fallsoft.vipi.pronunciation.ByteBufferSource
 import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.VpackBloomFilter
 import co.fallsoft.vipi.pronunciation.VpackBucketKey
@@ -12,10 +13,20 @@ import co.fallsoft.vipi.pronunciation.VpackTerm
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.channels.FileChannel
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.util.UUID
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.withTimeoutOrNull
 import org.json.JSONObject
 
 /*
@@ -81,13 +92,20 @@ internal class PronunciationStoreInstance(
     private val coreLock = Any()
     private val stage2Lock = Any()
     private val coreReaders = HashMap<String, VpackReader>()
-    private val bucketReaders = HashMap<String, VpackReader>()
+    private val bucketReaders =
+        object : LinkedHashMap<String, VpackReader>(16, 0.75f, true) {
+            override fun removeEldestEntry(
+                eldest: MutableMap.MutableEntry<String, VpackReader>?
+            ): Boolean = size > MAX_IN_MEMORY_BUCKET_READERS
+        }
     private val bucketLruOrder = LinkedHashMap<String, Long>(64, 0.75f, true)
     private val bloomFilters = HashMap<String, VpackBloomFilter>()
     private val bucketCounts = HashMap<String, Int>()
     private val inFlightBuckets = ConcurrentHashMap<String, CompletableDeferred<VpackReader?>>()
     private var lruSeeded = false
     private var lruClock = 0L
+
+    internal fun inMemoryBucketReaderCount(): Int = synchronized(stage2Lock) { bucketReaders.size }
 
     private val coreDir: File
         get() = File(noBackupFilesDir, CORE_DIR_NAME)
@@ -98,20 +116,14 @@ internal class PronunciationStoreInstance(
     private val bloomRootDir: File
         get() = File(cacheDir, BLOOM_DIR_NAME)
 
-    fun corePackFile(language: String): File {
-        val baseLang = canonicalSafeLang(language)
-        return File(coreDir, "$baseLang-core-v1.vpack")
-    }
+    fun corePackFile(language: String): File =
+        File(coreDir, "${canonicalSafeLang(language)}-core-v1.vpack")
 
-    fun bloomFile(language: String): File {
-        val baseLang = canonicalSafeLang(language)
-        return File(bloomRootDir, "$baseLang-bloom-v1.bin")
-    }
+    fun bloomFile(language: String): File =
+        File(bloomRootDir, "${canonicalSafeLang(language)}-bloom-v1.bin")
 
-    fun bucketMetaFile(language: String): File {
-        val baseLang = canonicalSafeLang(language)
-        return File(bloomRootDir, "$baseLang-meta.json")
-    }
+    fun bucketMetaFile(language: String): File =
+        File(bloomRootDir, "${canonicalSafeLang(language)}-meta.json")
 
     fun bucketFile(language: String, bucketHex: String): File {
         val baseLang = canonicalSafeLang(language)
@@ -138,20 +150,23 @@ internal class PronunciationStoreInstance(
         )
     }
 
-    /** Atomically installs verified Stage 1 Core Pack bytes onto disk and into memory. */
+    /**
+     * Atomically installs verified Stage 1 Core Pack bytes onto disk and opens via zero-copy mmap.
+     */
     fun installCorePackBytes(language: String, rawBytes: ByteArray): VpackReader {
         val baseLang = canonicalSafeLang(language)
-        val reader = VpackReader.parse(rawBytes)
-        require(reader.header.packKind == VpackPackKind.CORE) {
-            "Expected CORE pack, got ${reader.header.packKind}"
+        val verified = VpackReader.parse(rawBytes)
+        require(verified.header.packKind == VpackPackKind.CORE) {
+            "Expected CORE pack, got ${verified.header.packKind}"
         }
-        require(reader.header.language == baseLang) {
-            "Core pack language mismatch: ${reader.header.language} != $baseLang"
+        require(verified.header.language == baseLang) {
+            "Core pack language mismatch: ${verified.header.language} != $baseLang"
         }
         val target = corePackFile(baseLang)
         atomicWrite(target, rawBytes)
-        synchronized(coreLock) { coreReaders[baseLang] = reader }
-        return reader
+        val mmapReader = openMmapVerified(target)
+        synchronized(coreLock) { coreReaders[baseLang] = mmapReader }
+        return mmapReader
     }
 
     /** Installs a verified `VBF1` Bloom filter + optional bucket count into Stage 2 cache. */
@@ -253,6 +268,55 @@ internal class PronunciationStoreInstance(
         val candidates = PronunciationTextNormalizer.lookupCandidates(rawText, baseLang)
         if (candidates.isEmpty()) return null
         return lookupLocalStages(baseLang, candidates)
+    }
+
+    /**
+     * Concurrently prefetches distinct missing Stage 2 buckets for all Bloom-passing terms in
+     * [texts] within a strict wall-clock [timeoutMs] budget (`1,800 ms` default) so slow/hung CDN
+     * responses never cause sequential multi-second hangs.
+     */
+    suspend fun prefetchMissingBuckets(
+        language: String,
+        texts: List<String>,
+        timeoutMs: Long = STAGE2_PREFETCH_TIMEOUT_MS,
+    ) {
+        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        if (!PronunciationCdnClient.isSafeLangCode(baseLang) || isOfflineOnlyProvider()) return
+        val bloom = loadBloomFilter(baseLang) ?: return
+        val bucketCount = loadBucketCount(baseLang)
+        val missingBuckets = LinkedHashSet<String>()
+
+        fun collectFor(raw: String) {
+            val candidates = PronunciationTextNormalizer.lookupCandidates(raw, baseLang)
+            if (candidates.isEmpty() || lookupLocalStages(baseLang, candidates) != null) return
+            for (candidate in candidates) {
+                if (!bloom.mightContain(baseLang, candidate)) continue
+                val hex = VpackBucketKey.bucketHex(baseLang, candidate, bucketCount)
+                if (
+                    hex !in missingBuckets && loadCachedBucketReader(baseLang, hex, false) == null
+                ) {
+                    missingBuckets.add(hex)
+                }
+            }
+        }
+
+        for (text in texts) {
+            if (text.isBlank()) continue
+            collectFor(text)
+            for (span in PronunciationTextNormalizer.tokenize(text, baseLang)) {
+                collectFor(span.token)
+            }
+        }
+        if (missingBuckets.isEmpty()) return
+
+        withTimeoutOrNull(timeoutMs.coerceAtLeast(1L)) {
+            coroutineScope {
+                missingBuckets
+                    .take(MAX_CONCURRENT_PREFETCH_BUCKETS)
+                    .map { hex -> async(Dispatchers.IO) { fetchAndCacheBucket(baseLang, hex) } }
+                    .awaitAll()
+            }
+        }
     }
 
     private fun lookupLocalStages(
@@ -371,14 +435,15 @@ internal class PronunciationStoreInstance(
         }
         val target = bucketFile(baseLang, hex)
         atomicWrite(target, rawBytes)
+        val mmapReader = openMmapVerified(target)
         val key = "$baseLang/$hex"
         synchronized(stage2Lock) {
             seedLruLocked()
-            bucketReaders[key] = reader
+            bucketReaders[key] = mmapReader
             bucketLruOrder[key] = ++lruClock
             evictLruLocked(protectedKey = key)
         }
-        return reader
+        return mmapReader
     }
 
     fun bucketCacheBytesUsed(): Long {
@@ -441,16 +506,27 @@ internal class PronunciationStoreInstance(
                 )
             }
         }
-        // Scan Stage 1 installed core packs
+        // Scan Stage 1 installed core packs (zero-copy mmap header + speaker table only!)
         if (coreDir.isDirectory) {
             for (file in coreDir.listFiles().orEmpty().sortedBy { it.name }) {
                 if (!file.isFile || !file.name.endsWith("-core-v1.vpack")) continue
                 val lang = file.name.removeSuffix("-core-v1.vpack")
                 if (!PronunciationCdnClient.isSafeLangCode(lang)) continue
-                loadCoreReader(lang)?.let(::addFromReader)
+                val reader =
+                    synchronized(coreLock) { coreReaders[lang] }
+                        ?: runCatching {
+                            openMmapVerified(file).also {
+                                require(
+                                    it.header.packKind == VpackPackKind.CORE &&
+                                        it.header.language == lang
+                                )
+                            }
+                        }
+                            .getOrNull()
+                reader?.let(::addFromReader)
             }
         }
-        // Scan Stage 2 cached buckets
+        // Scan Stage 2 cached buckets via lightweight mmap speaker headers (never bloats heap!)
         if (bucketsRootDir.isDirectory) {
             for (langDir in bucketsRootDir.listFiles().orEmpty().sortedBy { it.name }) {
                 if (!langDir.isDirectory) continue
@@ -460,7 +536,16 @@ internal class PronunciationStoreInstance(
                     if (!file.isFile || !file.name.endsWith(".vpack")) continue
                     val hex = file.name.removeSuffix(".vpack")
                     if (!BUCKET_HEX_REGEX.matches(hex)) continue
-                    loadCachedBucketReader(lang, hex, touchLru = false)?.let(::addFromReader)
+                    val reader = runCatching {
+                        openMmapVerified(file).also {
+                            require(
+                                it.header.packKind == VpackPackKind.BUCKET &&
+                                    it.header.language == lang
+                            )
+                        }
+                    }
+                        .getOrNull()
+                    reader?.let(::addFromReader)
                 }
             }
         }
@@ -481,7 +566,7 @@ internal class PronunciationStoreInstance(
         val file = corePackFile(baseLang)
         if (!file.isFile) return null
         val parsed = runCatching {
-            val reader = VpackReader.parse(file.readBytes())
+            val reader = openMmapVerified(file)
             require(reader.header.packKind == VpackPackKind.CORE)
             require(reader.header.language == baseLang)
             reader
@@ -522,7 +607,7 @@ internal class PronunciationStoreInstance(
         val file = bucketFile(baseLang, bucketHex)
         if (!file.isFile) return null
         val parsed = runCatching {
-            val reader = VpackReader.parse(file.readBytes())
+            val reader = openMmapVerified(file)
             require(reader.header.packKind == VpackPackKind.BUCKET)
             require(reader.header.language == baseLang)
             reader
@@ -543,6 +628,18 @@ internal class PronunciationStoreInstance(
             }
         }
         return parsed
+    }
+
+    private fun openMmapVerified(file: File): VpackReader {
+        val length = file.length()
+        if (length < VpackReader.HEADER_BYTES.toLong() || length > Int.MAX_VALUE.toLong()) {
+            throw IOException("Invalid .vpack file size: $length")
+        }
+        val mapped =
+            FileChannel.open(file.toPath(), StandardOpenOption.READ).use { channel ->
+                channel.map(FileChannel.MapMode.READ_ONLY, 0L, length)
+            }
+        return VpackReader.openVerified(ByteBufferSource(mapped))
     }
 
     private fun loadBloomFilter(baseLang: String): VpackBloomFilter? {
@@ -637,29 +734,24 @@ internal class PronunciationStoreInstance(
     }
 
     private fun materializeTerm(reader: VpackReader, term: VpackTerm): ResolvedPronunciationTerm {
-        val resolvedClips =
+        val kind = reader.header.packKind
+        val lang = reader.header.language
+        val clips =
             term.clips.map { clip ->
                 ResolvedPronunciationClip(
-                    clip = clip,
-                    speaker = reader.speakerFor(clip),
-                    audioBytes = reader.readClipAudio(clip),
-                    packKind = reader.header.packKind,
-                    language = reader.header.language,
+                    clip,
+                    reader.speakerFor(clip),
+                    reader.readClipAudio(clip),
+                    kind,
+                    lang,
                 )
             }
-        return ResolvedPronunciationTerm(
-            term = term,
-            clips = resolvedClips,
-            packKind = reader.header.packKind,
-            language = reader.header.language,
-        )
+        return ResolvedPronunciationTerm(term, clips, kind, lang)
     }
 
     private fun atomicWrite(target: File, bytes: ByteArray) {
         val parent = target.parentFile ?: throw IOException("Missing parent directory")
-        check(parent.isDirectory || parent.mkdirs()) {
-            "Could not create directory ${parent.path}"
-        }
+        check(parent.isDirectory || parent.mkdirs()) { "Could not create directory ${parent.path}" }
         val tmp = File(parent, "${target.name}.tmp-${UUID.randomUUID()}")
         try {
             FileOutputStream(tmp).use { out ->
@@ -667,25 +759,33 @@ internal class PronunciationStoreInstance(
                 out.flush()
                 out.fd.sync()
             }
-            if (target.exists()) target.delete()
-            if (!tmp.renameTo(target)) {
-                throw IOException("Atomic rename failed for ${target.path}")
+            try {
+                Files.move(
+                    tmp.toPath(),
+                    target.toPath(),
+                    StandardCopyOption.REPLACE_EXISTING,
+                    StandardCopyOption.ATOMIC_MOVE,
+                )
+            } catch (_: AtomicMoveNotSupportedException) {
+                Files.move(tmp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
             }
         } finally {
             if (tmp.exists()) tmp.delete()
         }
     }
 
-    private fun canonicalSafeLang(language: String): String {
-        val baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
-        require(PronunciationCdnClient.isSafeLangCode(baseLang)) {
-            "Unsupported language code: $language"
+    private fun canonicalSafeLang(language: String): String =
+        PronunciationTextNormalizer.canonicalizeLanguage(language).also {
+            require(PronunciationCdnClient.isSafeLangCode(it)) {
+                "Unsupported language code: $language"
+            }
         }
-        return baseLang
-    }
 
     companion object {
         const val DEFAULT_MAX_BUCKET_CACHE_BYTES = 30L * 1024L * 1024L
+        const val MAX_IN_MEMORY_BUCKET_READERS = 8
+        const val STAGE2_PREFETCH_TIMEOUT_MS = 1_800L
+        const val MAX_CONCURRENT_PREFETCH_BUCKETS = 16
         const val CORE_DIR_NAME = "pronunciation-packs"
         const val BUCKETS_DIR_NAME = "pronunciation-buckets"
         const val BLOOM_DIR_NAME = "pronunciation-bloom"

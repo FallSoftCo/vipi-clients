@@ -35,15 +35,14 @@ enum HumanSpeechStitcher: Sendable {
     }
 
     /// Synthesizes one utterance span in a human-first playback mode (`.humanPhraseNormal`,
-    /// `.humanWordsNormal`, or `.humanSlow`), returning `nil` if no human audio is usable so
-    /// callers can cleanly fall back to full-utterance neural TTS.
-    @MainActor
-    static func renderSpan(
+    /// `.humanWordsNormal`, or `.humanSlow`) completely off `@MainActor`, returning `nil` if no human
+    /// audio is usable so callers can cleanly fall back to full-utterance neural TTS.
+    nonisolated static func renderSpan(
         text: String,
         language: String,
         decision: PronunciationCycleDecision,
         store: NativePronunciationStore,
-        allowNetwork: Bool = true,
+        allowNetwork: Bool = false,
         ttsWordBridge: @escaping TTSWordBridge
     ) async throws -> StitchedHumanSpeech? {
         let baseLang = PronunciationTextNormalizer.canonicalizeLanguage(language)
@@ -51,15 +50,26 @@ enum HumanSpeechStitcher: Sendable {
 
         // Whole-phrase recording path (`HUMAN_PHRASE_NORMAL` or `HUMAN_SLOW` with whole-phrase clip).
         if decision.usesWholePhraseClip {
-            if let phraseMatch = await store.lookupTerm(rawText: text, language: baseLang, allowNetwork: allowNetwork),
+            let resolved = await store.resolveSpanMatches(
+                text: text,
+                language: baseLang,
+                usesWholePhrase: true,
+                tokens: [],
+                allowNetwork: allowNetwork
+            )
+            try Task.checkCancellation()
+            if let phraseMatch = resolved.phrase,
                 let selected = selectPhraseClip(
                     in: phraseMatch,
                     preferAlternateAccent: decision.preferAlternateAccent
                 )
             {
-                let audioData = phraseMatch.reader.readClipAudio(for: selected.clip)
-                let stitched = try await Task.detached(priority: .userInitiated) {
-                    try buildWholePhraseSpeech(
+                return try await Task.detached(priority: .userInitiated) {
+                    try Task.checkCancellation()
+                    guard let audioData = try? phraseMatch.reader.readClipAudioVerified(for: selected.clip) else {
+                        return nil
+                    }
+                    return try buildWholePhraseSpeech(
                         text: text,
                         language: baseLang,
                         audioData: audioData,
@@ -68,9 +78,6 @@ enum HumanSpeechStitcher: Sendable {
                         decision: decision
                     )
                 }.value
-                if let stitched {
-                    return stitched
-                }
             }
             return nil
         }
@@ -79,43 +86,41 @@ enum HumanSpeechStitcher: Sendable {
         let spans = PronunciationTextNormalizer.tokenize(text, language: baseLang)
         guard !spans.isEmpty else { return nil }
 
-        var matchesByIndex: [Int: PronunciationTermMatch] = [:]
-        matchesByIndex.reserveCapacity(spans.count)
-        for (idx, span) in spans.enumerated() {
-            try Task.checkCancellation()
-            if let match = await store.lookupTerm(rawText: span.token, language: baseLang, allowNetwork: allowNetwork),
-                !match.term.clips.isEmpty
-            {
-                matchesByIndex[idx] = match
-            }
-        }
+        let resolved = await store.resolveSpanMatches(
+            text: text,
+            language: baseLang,
+            usesWholePhrase: false,
+            tokens: spans,
+            allowNetwork: allowNetwork
+        )
+        try Task.checkCancellation()
+        let matchesByIndex = resolved.words
         guard !matchesByIndex.isEmpty else { return nil }
 
-        let anchor = chooseAnchorSpeaker(matches: Array(matchesByIndex.values))
-        let slow = decision.mode == .humanSlow
+        return try await Task.detached(priority: .userInitiated) {
+            let anchor = chooseAnchorSpeaker(matches: Array(matchesByIndex.values))
+            let slow = decision.mode == .humanSlow
 
-        var resolvedClips: [ResolvedWordClip] = []
-        resolvedClips.reserveCapacity(spans.count)
-        var humanCount = 0
-        var bridgedCount = 0
-        var usedAccent: String?
+            var resolvedClips: [ResolvedWordClip] = []
+            resolvedClips.reserveCapacity(spans.count)
+            var humanCount = 0
+            var bridgedCount = 0
+            var usedAccent: String?
 
-        for (idx, span) in spans.enumerated() {
-            try Task.checkCancellation()
-            if let match = matchesByIndex[idx],
-                let picked = pickWordClip(
-                    in: match,
-                    anchorKey: anchor?.speakerKey,
-                    anchorF0: anchor?.f0MedianHz ?? 0,
-                    primaryAccent: anchor?.accentCode,
-                    preferAlternateAccent: decision.preferAlternateAccent
-                )
-            {
-                let opusData = match.reader.readClipAudio(for: picked.clip)
-                let decoded = try? await Task.detached(priority: .userInitiated) {
-                    try decodeAndTrimClip(opusData, clip: picked.clip)
-                }.value
-                if let decoded, !decoded.isEmpty {
+            for (idx, span) in spans.enumerated() {
+                try Task.checkCancellation()
+                if let match = matchesByIndex[idx],
+                    let picked = pickWordClip(
+                        in: match,
+                        anchorKey: anchor?.speakerKey,
+                        anchorF0: anchor?.f0MedianHz ?? 0,
+                        primaryAccent: anchor?.accentCode,
+                        preferAlternateAccent: decision.preferAlternateAccent
+                    ),
+                    let opusData = try? match.reader.readClipAudioVerified(for: picked.clip),
+                    let decoded = try? decodeAndTrimClip(opusData, clip: picked.clip),
+                    !decoded.isEmpty
+                {
                     humanCount += 1
                     if usedAccent == nil && !picked.clip.accentCode.isEmpty {
                         usedAccent = picked.clip.accentCode
@@ -131,14 +136,12 @@ enum HumanSpeechStitcher: Sendable {
                     )
                     continue
                 }
-            }
 
-            // Rare missing word -> bridge seamlessly via Piper Neural TTS / local voice PCM.
-            if let bridged = try? await ttsWordBridge(span.token, baseLang) {
-                let normalized = try? await Task.detached(priority: .userInitiated) {
-                    try prepareBridgedWordPCM(bridged)
-                }.value
-                if let normalized, !normalized.isEmpty {
+                // Rare missing word -> bridge seamlessly via Piper Neural TTS / local voice PCM.
+                if let bridged = try? await ttsWordBridge(span.token, baseLang),
+                    let normalized = try? prepareBridgedWordPCM(bridged),
+                    !normalized.isEmpty
+                {
                     bridgedCount += 1
                     resolvedClips.append(
                         ResolvedWordClip(
@@ -151,23 +154,19 @@ enum HumanSpeechStitcher: Sendable {
                     )
                 }
             }
-        }
 
-        guard humanCount > 0, !resolvedClips.isEmpty else { return nil }
-
-        let finalClips = resolvedClips
-        let rendered = try await Task.detached(priority: .userInitiated) {
-            try stitchClipsDSP(clips: finalClips, slow: slow)
+            guard humanCount > 0, !resolvedClips.isEmpty else { return nil }
+            try Task.checkCancellation()
+            let rendered = try stitchClipsDSP(clips: resolvedClips, slow: slow)
+            return StitchedHumanSpeech(
+                rendered: rendered,
+                decision: decision,
+                humanWordCount: humanCount,
+                bridgedWordCount: bridgedCount,
+                anchorSpeakerName: anchor?.speakerName,
+                accentCode: usedAccent ?? anchor?.accentCode
+            )
         }.value
-
-        return StitchedHumanSpeech(
-            rendered: rendered,
-            decision: decision,
-            humanWordCount: humanCount,
-            bridgedWordCount: bridgedCount,
-            anchorSpeakerName: anchor?.speakerName,
-            accentCode: usedAccent ?? anchor?.accentCode
-        )
     }
 
     // MARK: - Anchor & Accent Selection

@@ -57,10 +57,12 @@ extension GroupsSession {
                 let prevV2 = previous.toV2Roster(
                     epoch: previous.epoch ?? group.epoch, maxMembers: current.effectiveMaxMembers)
                 let nextMembers = (prevV2.members + addedMembers).sorted { $0.canonicalUserID < $1.canonicalUserID }
-                let prevHash = GroupsV2RosterHash.compute(roster: prevV2)
+                let prevHash = GroupsV2RosterHash.compute(
+                    groupID: prevV2.canonicalGroupID,
+                    revision: prevV2.revision,
+                    members: prevV2.members)
                 let nextHash = GroupsV2RosterHash.compute(
                     groupID: current.id.uuidString.lowercased(),
-                    epoch: current.epoch,
                     revision: previous.revision + 1,
                     members: nextMembers)
                 let titleKeyB64 = try GroupTitleCrypto.loadRecord(for: current.id, in: store.vault)?
@@ -207,12 +209,13 @@ extension GroupsSession {
         let actorID = actor.uuidString.lowercased()
         let prevV2 = previous.toV2Roster(
             epoch: previous.epoch ?? previousEpoch, maxMembers: group.effectiveMaxMembers)
-        let prevHash = GroupsV2RosterHash.compute(roster: prevV2)
+        let prevHash = GroupsV2RosterHash.compute(
+            groupID: prevV2.canonicalGroupID, revision: prevV2.revision, members: prevV2.members)
         let toRevision = previous.revision + 1
 
         if method == "PATCH", suffix.isEmpty, let titleKey {
             let nextHash = GroupsV2RosterHash.compute(
-                groupID: gid, epoch: group.epoch, revision: toRevision, members: prevV2.members)
+                groupID: gid, revision: toRevision, members: prevV2.members)
             return CompactGroupControl(
                 groupID: gid, action: .titleRotated, epoch: group.epoch,
                 fromRevision: previous.revision, toRevision: toRevision,
@@ -227,7 +230,7 @@ extension GroupsSession {
         if method == "DELETE" {
             let nextMembers = prevV2.members.filter { $0.canonicalUserID != targetID }
             let nextHash = GroupsV2RosterHash.compute(
-                groupID: gid, epoch: group.epoch, revision: toRevision, members: nextMembers)
+                groupID: gid, revision: toRevision, members: nextMembers)
             return CompactGroupControl(
                 groupID: gid, action: .remove, epoch: group.epoch,
                 fromRevision: previous.revision, toRevision: toRevision,
@@ -250,7 +253,7 @@ extension GroupsSession {
                 return member
             }
             let nextHash = GroupsV2RosterHash.compute(
-                groupID: gid, epoch: group.epoch, revision: toRevision, members: nextMembers)
+                groupID: gid, revision: toRevision, members: nextMembers)
             return CompactGroupControl(
                 groupID: gid, action: .roleChanged, epoch: group.epoch,
                 fromRevision: previous.revision, toRevision: toRevision,
@@ -276,9 +279,10 @@ extension GroupsSession {
                     let control = CompactGroupControl(
                         groupID: group.id.uuidString.lowercased(), action: .remove, epoch: group.epoch + 1,
                         fromRevision: previous.revision, toRevision: previous.revision + 1,
-                        prevRosterHash: GroupsV2RosterHash.compute(roster: prevV2),
+                        prevRosterHash: GroupsV2RosterHash.compute(
+                            groupID: prevV2.canonicalGroupID, revision: prevV2.revision, members: prevV2.members),
                         nextRosterHash: GroupsV2RosterHash.compute(
-                            groupID: group.id.uuidString.lowercased(), epoch: group.epoch + 1,
+                            groupID: group.id.uuidString.lowercased(),
                             revision: previous.revision + 1, members: nextMembers),
                         delta: CompactGroupControlDelta(removed: [selfID]),
                         actorID: selfID, rotateSenderKey: true)
@@ -318,9 +322,10 @@ extension GroupsSession {
             let control = CompactGroupControl(
                 groupID: group.id.uuidString.lowercased(), action: .add, epoch: group.epoch,
                 fromRevision: previous.revision, toRevision: previous.revision + 1,
-                prevRosterHash: GroupsV2RosterHash.compute(roster: prevV2),
+                prevRosterHash: GroupsV2RosterHash.compute(
+                    groupID: prevV2.canonicalGroupID, revision: prevV2.revision, members: prevV2.members),
                 nextRosterHash: GroupsV2RosterHash.compute(
-                    groupID: group.id.uuidString.lowercased(), epoch: group.epoch,
+                    groupID: group.id.uuidString.lowercased(),
                     revision: previous.revision + 1, members: nextMembers),
                 delta: CompactGroupControlDelta(added: [addedMember]),
                 actorID: account.uuidString.lowercased(), titleKeyB64: titleKeyB64, rotateSenderKey: false)

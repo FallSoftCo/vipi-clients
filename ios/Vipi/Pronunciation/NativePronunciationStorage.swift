@@ -37,8 +37,15 @@ struct PronunciationTermMatch: Sendable {
 /// Thread-safe disk storage and bounded LRU cache for Vipi's two-stage pronunciation packs:
 /// - Stage 1 Core Packs: `Application Support/PronunciationPacks/{lang}-core-v1.vpack`
 /// - Stage 2 Privacy Buckets & Blooms: `Caches/PronunciationBuckets/{lang}/...` (`<= 30 MB` LRU)
+///
+/// Runtime reads open `.vpack` files zero-copy via `Data(contentsOf:options: .mappedIfSafe)` +
+/// `VpackReader.openVerified(mappedData:)` (zero 15 MB heap copy, zero runtime full-file CRC32C),
+/// while download/install paths run full `VpackReader.parse(_:)` once and enforce strict `packKind`
+/// (`.core` vs `.bucket`). LRU `touchBucket` updates in-memory sequence state immediately and
+/// flushes `lru-index.json` asynchronously off `@MainActor` after a 500 ms debounce.
 final class NativePronunciationStorage: @unchecked Sendable {
     static let defaultMaxBucketCacheBytes: Int64 = 30 * 1024 * 1024  // 30 MB hard cap
+    static let lruFlushDebounceMs: Int = 500
     private static let lruIndexFileName = "lru-index.json"
 
     private struct LRUEntry: Codable, Equatable {
@@ -57,6 +64,10 @@ final class NativePronunciationStorage: @unchecked Sendable {
     private let corePacksRootOverride: URL?
     private let bucketCacheRootOverride: URL?
     private let lock = NSLock()
+    private let lruFlushQueue = DispatchQueue(label: "co.fallsoft.vipi.pronunciation-lru", qos: .utility)
+    private var cachedLRUIndex: LRUIndex?
+    private var lruDirty = false
+    private var pendingFlushWorkItem: DispatchWorkItem?
 
     init(
         corePacksDirectory: URL? = nil,
@@ -111,11 +122,14 @@ final class NativePronunciationStorage: @unchecked Sendable {
 
     // MARK: - Stage 1 Offline Core Packs
 
+    /// Zero-copy runtime open over `.mappedIfSafe` using `VpackReader.openVerified(mappedData:)`.
+    /// Enforces `packKind == .core` and canonical language match.
     func loadCorePack(language: String) -> (reader: VpackReader, bytes: Int64)? {
         guard let url = try? corePackURL(for: language),
             FileManager.default.fileExists(atPath: url.path),
             let data = try? Data(contentsOf: url, options: .mappedIfSafe),
-            let reader = try? VpackReader.parse(data),
+            let reader = try? VpackReader.openVerified(mappedData: data),
+            reader.header.packKind == .core,
             reader.header.language == PronunciationTextNormalizer.canonicalizeLanguage(language)
         else {
             return nil
@@ -123,6 +137,8 @@ final class NativePronunciationStorage: @unchecked Sendable {
         return (reader, Int64(data.count))
     }
 
+    /// Download/install-time full CRC32C + exhaustive structural validation via `VpackReader.parse(_:)`,
+    /// enforcing `packKind == .core` before atomically publishing and re-opening zero-copy.
     func installVerifiedCorePack(from tempURL: URL, language: String, expectedSha256: String? = nil) throws -> (
         reader: VpackReader, bytes: Int64
     ) {
@@ -134,15 +150,20 @@ final class NativePronunciationStorage: @unchecked Sendable {
                 throw PronunciationCdnError.checksumMismatch
             }
         }
-        let reader = try VpackReader.parse(data)
-        guard reader.header.language == lang else {
-            throw PronunciationCdnError.languageMismatch(expected: lang, actual: reader.header.language)
+        let verified = try VpackReader.parse(data)
+        guard verified.header.packKind == .core else {
+            throw VpackError.invalidPackKind
+        }
+        guard verified.header.language == lang else {
+            throw PronunciationCdnError.languageMismatch(expected: lang, actual: verified.header.language)
         }
         var root = try corePacksDirectory()
         try ensureProtectedExcludedDirectory(&root)
         let target = root.appendingPathComponent("\(lang)-core-v1.vpack")
         try atomicPublish(from: tempURL, to: target)
-        return (reader, Int64(data.count))
+        let mapped = try Data(contentsOf: target, options: .mappedIfSafe)
+        let runtimeReader = try VpackReader.openVerified(mappedData: mapped)
+        return (runtimeReader, Int64(mapped.count))
     }
 
     func installVerifiedCorePackData(_ data: Data, language: String, expectedSha256: String? = nil) throws -> (
@@ -197,7 +218,7 @@ final class NativePronunciationStorage: @unchecked Sendable {
         defer { lock.unlock() }
         var index = readLRUIndexLocked()
         index.bucketCounts[lang] = count
-        try? writeLRUIndexLocked(index)
+        persistLRUIndexLocked(index)
     }
 
     func loadBloomFilter(language: String) -> VpackBloomFilter? {
@@ -229,18 +250,21 @@ final class NativePronunciationStorage: @unchecked Sendable {
         {
             var index = readLRUIndexLocked()
             index.bucketCounts[lang] = bucketCount
-            try? writeLRUIndexLocked(index)
+            persistLRUIndexLocked(index)
         }
         return filter
     }
 
+    /// Zero-copy runtime open over `.mappedIfSafe` using `VpackReader.openVerified(mappedData:)`.
+    /// Enforces `packKind == .bucket` and canonical language match.
     func loadCachedBucket(language: String, bucketHex: String) -> VpackReader? {
         guard let lang = try? sanitizeLanguage(language),
             let hex = try? sanitizeHex(bucketHex),
             let url = try? bucketURL(language: lang, bucketHex: hex),
             FileManager.default.fileExists(atPath: url.path),
             let data = try? Data(contentsOf: url, options: .mappedIfSafe),
-            let reader = try? VpackReader.parse(data),
+            let reader = try? VpackReader.openVerified(mappedData: data),
+            reader.header.packKind == .bucket,
             reader.header.language == lang
         else {
             return nil
@@ -249,6 +273,8 @@ final class NativePronunciationStorage: @unchecked Sendable {
         return reader
     }
 
+    /// Download/install-time full CRC32C + structural validation via `VpackReader.parse(_:)`,
+    /// enforcing `packKind == .bucket` before atomic publish and LRU eviction.
     func storeVerifiedBucket(_ data: Data, language: String, bucketHex: String) throws -> VpackReader {
         let lang = try sanitizeLanguage(language)
         let hex = try sanitizeHex(bucketHex)
@@ -256,9 +282,12 @@ final class NativePronunciationStorage: @unchecked Sendable {
         guard size <= maxBucketCacheBytes else {
             throw PronunciationCdnError.sizeExceeded(maxBucketCacheBytes)
         }
-        let reader = try VpackReader.parse(data)
-        guard reader.header.language == lang else {
-            throw PronunciationCdnError.languageMismatch(expected: lang, actual: reader.header.language)
+        let verified = try VpackReader.parse(data)
+        guard verified.header.packKind == .bucket else {
+            throw VpackError.invalidPackKind
+        }
+        guard verified.header.language == lang else {
+            throw PronunciationCdnError.languageMismatch(expected: lang, actual: verified.header.language)
         }
 
         lock.lock()
@@ -280,10 +309,14 @@ final class NativePronunciationStorage: @unchecked Sendable {
         index.nextSeq &+= 1
         index.entries[rel] = LRUEntry(relativePath: rel, bytes: size, accessSeq: seq)
         evictIfNeededLocked(index: &index, root: root, protectedKey: rel)
-        try? writeLRUIndexLocked(index)
-        return reader
+        persistLRUIndexLocked(index)
+
+        let mapped = try Data(contentsOf: target, options: .mappedIfSafe)
+        return try VpackReader.openVerified(mappedData: mapped)
     }
 
+    /// Records a bucket hit in-memory immediately and schedules an off-Main debounced flush
+    /// (`500 ms`) to `lru-index.json` so sentence playback never blocks on synchronous JSON rewrites.
     func touchBucket(language: String, bucketHex: String, bytes: Int64) {
         guard let lang = try? sanitizeLanguage(language),
             let hex = try? sanitizeHex(bucketHex)
@@ -291,13 +324,30 @@ final class NativePronunciationStorage: @unchecked Sendable {
             return
         }
         lock.lock()
-        defer { lock.unlock() }
         var index = readLRUIndexLocked()
         let rel = "\(lang)/\(hex).vpack"
         let seq = index.nextSeq
         index.nextSeq &+= 1
         index.entries[rel] = LRUEntry(relativePath: rel, bytes: bytes, accessSeq: seq)
-        try? writeLRUIndexLocked(index)
+        cachedLRUIndex = index
+        lruDirty = true
+        pendingFlushWorkItem?.cancel()
+        let work = DispatchWorkItem { [weak self] in
+            self?.flushPendingLRUIndex()
+        }
+        pendingFlushWorkItem = work
+        lock.unlock()
+        lruFlushQueue.asyncAfter(deadline: .now() + .milliseconds(Self.lruFlushDebounceMs), execute: work)
+    }
+
+    /// Flushes any pending debounced LRU index updates to disk (safe to call from any thread).
+    func flushPendingLRUIndex() {
+        lock.lock()
+        defer { lock.unlock() }
+        guard lruDirty, let snapshot = cachedLRUIndex else { return }
+        lruDirty = false
+        pendingFlushWorkItem = nil
+        try? writeLRUIndexLocked(snapshot)
     }
 
     func totalBucketCacheBytes() -> Int64 {
@@ -317,11 +367,17 @@ final class NativePronunciationStorage: @unchecked Sendable {
     func clearTransientCache() {
         lock.lock()
         defer { lock.unlock() }
+        pendingFlushWorkItem?.cancel()
+        pendingFlushWorkItem = nil
+        cachedLRUIndex = nil
+        lruDirty = false
         if let root = try? bucketCacheDirectory(), FileManager.default.fileExists(atPath: root.path) {
             try? FileManager.default.removeItem(at: root)
         }
     }
 
+    /// Collects speaker attribution entries from Stage 1 and Stage 2 packs using zero-copy
+    /// `VpackReader.openVerified(mappedData:)` (reads header + lightweight speaker table only).
     func collectAllAttributionEntries() -> [PronunciationAttributionEntry] {
         var seen = Set<PronunciationAttributionEntry>()
         for lang in installedCorePackLanguages() {
@@ -343,7 +399,8 @@ final class NativePronunciationStorage: @unchecked Sendable {
             for rel in cachedBucketRelativePaths() {
                 let url = root.appendingPathComponent(rel)
                 if let data = try? Data(contentsOf: url, options: .mappedIfSafe),
-                    let reader = try? VpackReader.parse(data)
+                    let reader = try? VpackReader.openVerified(mappedData: data),
+                    reader.header.packKind == .bucket
                 {
                     for speaker in reader.speakers {
                         seen.insert(
@@ -417,14 +474,29 @@ final class NativePronunciationStorage: @unchecked Sendable {
     }
 
     private func readLRUIndexLocked() -> LRUIndex {
+        if let cached = cachedLRUIndex {
+            return cached
+        }
         guard let root = try? bucketCacheDirectory() else { return LRUIndex() }
         let file = root.appendingPathComponent(Self.lruIndexFileName)
-        guard let data = try? Data(contentsOf: file),
+        let loaded: LRUIndex
+        if let data = try? Data(contentsOf: file),
             let decoded = try? JSONDecoder().decode(LRUIndex.self, from: data)
-        else {
-            return LRUIndex()
+        {
+            loaded = decoded
+        } else {
+            loaded = LRUIndex()
         }
-        return decoded
+        cachedLRUIndex = loaded
+        return loaded
+    }
+
+    private func persistLRUIndexLocked(_ index: LRUIndex) {
+        pendingFlushWorkItem?.cancel()
+        pendingFlushWorkItem = nil
+        cachedLRUIndex = index
+        lruDirty = false
+        try? writeLRUIndexLocked(index)
     }
 
     private func writeLRUIndexLocked(_ index: LRUIndex) throws {

@@ -7,7 +7,7 @@ import VipiCore
 /// transactions; revisions advance monotonically through verified controls only.
 /// Security: Treats server rosters and epochs as untrusted proposals/fences; any
 /// relay member or role divergence fails closed (`unapprovedMembership`).
-struct GroupApprovedPerson: Codable, Equatable, Hashable {
+struct GroupApprovedPerson: Codable, Equatable, Hashable, Sendable {
     let user_id: UUID
     let role: GroupRole
     init(user_id: UUID, role: GroupRole) {
@@ -27,7 +27,7 @@ struct GroupApprovedPerson: Codable, Equatable, Hashable {
         role = try values.decode(GroupRole.self, forKey: Key(stringValue: "role"))
     }
 }
-struct GroupApprovedRoster: Codable, Equatable {
+struct GroupApprovedRoster: Codable, Equatable, Sendable {
     let group_id: UUID
     let revision: Int
     let members: [GroupApprovedPerson]
@@ -44,7 +44,8 @@ struct GroupApprovedRoster: Codable, Equatable {
 
     func contains(_ user: UUID) -> Bool { members.contains { $0.user_id == user } }
     func matches(_ snapshot: GroupSnapshot) -> Bool {
-        snapshot.id == group_id
+        !snapshot.isCompactSummary && snapshot.id == group_id
+            && members.count == snapshot.members.count
             && Set(members) == Set(snapshot.members.map { GroupApprovedPerson(user_id: $0.id, role: $0.role) })
     }
     func validate(allowEmpty: Bool = false, maxMembers: Int = GroupsV2Policy.maxGroupMembersHardCap) throws {
@@ -209,29 +210,28 @@ struct GroupRosterTransition: Codable, Equatable {
     }
 }
 
-final class GroupsMembership {
+final class GroupsMembership: @unchecked Sendable {
     private let vault: MessageVault
-    private let encoder = JSONEncoder(), decoder = JSONDecoder()
     init(vault: MessageVault) { self.vault = vault }
     func current(_ group: UUID) throws -> GroupApprovedRoster? {
         try vault.readTransaction { try currentInTransaction(group) }
     }
     func currentInTransaction(_ group: UUID) throws -> GroupApprovedRoster? {
         try vault.get("group-approved", group.uuidString.lowercased()).map {
-            try decoder.decode(GroupApprovedRoster.self, from: $0)
+            try JSONDecoder().decode(GroupApprovedRoster.self, from: $0)
         }
     }
     func historyInTransaction(_ group: UUID, revision: Int) throws -> GroupApprovedRoster? {
         try vault.get("group-approved-history", group.uuidString.lowercased() + "/" + String(revision)).map {
-            try decoder.decode(GroupApprovedRoster.self, from: $0)
+            try JSONDecoder().decode(GroupApprovedRoster.self, from: $0)
         }
     }
     private func putInTransaction(_ roster: GroupApprovedRoster) throws {
         try roster.validate(allowEmpty: true)
-        let data = try encoder.encode(roster), key = roster.group_id.uuidString.lowercased()
+        let data = try JSONEncoder().encode(roster), key = roster.group_id.uuidString.lowercased()
         let historyID = key + "/" + String(roster.revision)
         if let bytes = try vault.get("group-approved-history", historyID) {
-            let prior = try decoder.decode(GroupApprovedRoster.self, from: bytes)
+            let prior = try JSONDecoder().decode(GroupApprovedRoster.self, from: bytes)
             guard prior.group_id == roster.group_id, prior.revision == roster.revision, prior.members == roster.members
             else {
                 throw MessageJournal.Failure.conflict
@@ -321,8 +321,11 @@ final class GroupsMembership {
         guard let current = try currentInTransaction(groupID) else { throw GroupsFailure.retryRequiresReview }
         if current.revision >= control.toRevision, control.action != .resync {
             if let existing = try historyInTransaction(groupID, revision: control.toRevision) {
+                let existingV2 = existing.toV2Roster(maxMembers: maxMembers)
                 let existingHash = GroupsV2RosterHash.compute(
-                    roster: existing.toV2Roster(epoch: existing.epoch ?? control.epoch, maxMembers: maxMembers))
+                    groupID: existingV2.canonicalGroupID,
+                    revision: existing.revision,
+                    members: existingV2.members)
                 guard existingHash == control.nextRosterHash else { throw MessageJournal.Failure.conflict }
                 if let tkB64 = control.titleKeyB64, let tkData = Data(base64Encoded: tkB64), tkData.count == 32 {
                     try GroupTitleCrypto.saveKeyInTransaction(
@@ -335,7 +338,9 @@ final class GroupsMembership {
         guard let previous = try historyInTransaction(groupID, revision: control.fromRevision) else {
             throw GroupsFailure.retryRequiresReview
         }
-        let previousV2 = previous.toV2Roster(epoch: previous.epoch ?? currentEpoch, maxMembers: maxMembers)
+        let prevEpoch =
+            previous.epoch ?? (control.action == .resync ? control.epoch : min(currentEpoch, control.epoch))
+        let previousV2 = previous.toV2Roster(epoch: prevEpoch, maxMembers: maxMembers)
         let validatedV2 = try GroupsV2ControlValidator.applyCompactControl(
             currentRoster: previousV2,
             control: control,
@@ -354,17 +359,37 @@ final class GroupsMembership {
         return next
     }
 
-    /// Bootstraps local approved membership from a hash-verified `BootstrapRosterPacket` received over
-    /// an authenticated pairwise Signal session from an existing member/admin.
+    /// Bootstraps initial local approved membership from a hash-verified `BootstrapRosterPacket`
+    /// received over an authenticated pairwise Signal session from an owner/admin.
+    /// Unconditionally ignores `bootstrap_roster_zlib` whenever local approved membership already exists
+    /// (ongoing updates MUST flow exclusively through authorized `CompactGroupControl` transitions),
+    /// requires full server roster match and owner/admin sender on initial bootstrap, and refuses to
+    /// overwrite an existing `title_key`.
     @discardableResult
-    func bootstrapFromPacketInTransaction(_ packet: BootstrapRosterPacket) throws -> GroupApprovedRoster {
+    func bootstrapFromPacketInTransaction(
+        _ packet: BootstrapRosterPacket,
+        authenticatedSender: UUID,
+        serverGroup: GroupSnapshot?
+    ) throws -> GroupApprovedRoster {
         let roster = try GroupApprovedRoster.fromV2Roster(packet.toRoster())
         guard roster.contains(vault.account) else { throw GroupsFailure.noPermission }
-        if let existing = try currentInTransaction(roster.group_id), existing.revision > roster.revision {
+        if let existing = try currentInTransaction(roster.group_id) {
             return existing
         }
+        guard let serverGroup,
+            !serverGroup.isCompactSummary,
+            roster.matches(serverGroup),
+            let serverSenderRole = serverGroup.role(for: authenticatedSender),
+            serverSenderRole == .owner || serverSenderRole == .admin,
+            let packetSenderRole = roster.members.first(where: { $0.user_id == authenticatedSender })?.role,
+            packetSenderRole == .owner || packetSenderRole == .admin
+        else {
+            throw GroupsFailure.noPermission
+        }
         try putInTransaction(roster)
-        if let tkB64 = packet.titleKeyB64, let tkData = Data(base64Encoded: tkB64), tkData.count == 32 {
+        if try GroupTitleCrypto.loadRecordInTransaction(for: roster.group_id, in: vault) == nil,
+            let tkB64 = packet.titleKeyB64, let tkData = Data(base64Encoded: tkB64), tkData.count == 32
+        {
             try GroupTitleCrypto.saveKeyInTransaction(
                 tkData, epoch: max(packet.epoch, packet.revision), for: roster.group_id, in: vault)
         }

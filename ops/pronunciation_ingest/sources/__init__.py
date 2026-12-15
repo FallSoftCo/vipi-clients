@@ -7,7 +7,9 @@ from ops.pronunciation_ingest.sources.fleurs import (
 )
 from ops.pronunciation_ingest.sources.http_client import (
     DEFAULT_USER_AGENT,
+    HttpCircuitBreakerOpenError,
     PoliteHttpClient,
+    parse_retry_after,
 )
 from ops.pronunciation_ingest.sources.lingualibre import (
     VIPI_TO_LL_ISO3,
@@ -38,6 +40,7 @@ from ops.pronunciation_ingest.sources.wiktionary_commons import (
 __all__ = [
     "CommonsFileMeta",
     "DEFAULT_USER_AGENT",
+    "HttpCircuitBreakerOpenError",
     "KaikkiExtractionResult",
     "PoliteHttpClient",
     "VIPI_TO_LL_ISO3",
@@ -56,6 +59,7 @@ __all__ = [
     "load_tatoeba_sentences_map",
     "parse_commons_audio_filename",
     "parse_lingualibre_filename",
+    "parse_retry_after",
     "parse_swac_index_tags",
     "resolve_fleurs_locale",
 ]

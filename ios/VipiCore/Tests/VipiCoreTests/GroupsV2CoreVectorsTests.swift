@@ -87,19 +87,36 @@ final class GroupsV2CoreVectorsTests: XCTestCase {
             let members = try Self.parseMembers(try XCTUnwrap(entry["members"] as? [[String: Any]]))
 
             XCTAssertEqual(
-                GroupsV2RosterHash.compute(groupID: gid, epoch: epoch, revision: revision, members: members),
+                GroupsV2RosterHash.compute(groupID: gid, revision: revision, members: members),
                 entry["expected_hash_b64"] as? String,
                 "hash b64 case=\(name)"
             )
             XCTAssertEqual(
-                GroupsV2RosterHash.computeHex(groupID: gid, epoch: epoch, revision: revision, members: members),
+                GroupsV2RosterHash.computeHex(groupID: gid, revision: revision, members: members),
                 entry["expected_hash_hex"] as? String,
                 "hash hex case=\(name)"
+            )
+            // Mutable server epoch MUST NOT alter canonical roster_hash.
+            XCTAssertEqual(
+                GroupsV2RosterHash.compute(groupID: gid, epoch: epoch, revision: revision, members: members),
+                entry["expected_hash_b64"] as? String,
+                "epoch-compat case=\(name)"
+            )
+            XCTAssertEqual(
+                GroupsV2RosterHash.compute(groupID: gid, epoch: epoch + 99, revision: revision, members: members),
+                entry["expected_hash_b64"] as? String,
+                "epoch-bumped invariance case=\(name)"
+            )
+            XCTAssertEqual(
+                GroupsV2RosterHash.compute(
+                    roster: GroupsV2Roster(groupID: gid, epoch: epoch + 42, revision: revision, members: members)
+                ),
+                entry["expected_hash_b64"] as? String,
+                "roster epoch invariance case=\(name)"
             )
             XCTAssertEqual(
                 GroupsV2RosterHash.compute(
                     groupID: gid,
-                    epoch: epoch,
                     revision: revision,
                     members: members.reversed()
                 ),
@@ -306,5 +323,140 @@ final class GroupsV2CoreVectorsTests: XCTestCase {
         XCTAssertTrue(GroupProtocolNegotiation.isValidTransition(from: 1, to: 2))
         XCTAssertTrue(GroupProtocolNegotiation.isValidTransition(from: 2, to: 2))
         XCTAssertFalse(GroupProtocolNegotiation.isValidTransition(from: 2, to: 1))
+    }
+
+    func testSKDMPayloadVectorsMatchByteForByteAndRejectTampered() throws {
+        let root = try Self.loadVectors()
+        let section = try XCTUnwrap(root["skdm_payload_vectors"] as? [String: Any])
+        XCTAssertEqual(GroupV2SKDMPayload.wireKind, section["wire_kind"] as? String)
+
+        let valid = try XCTUnwrap(section["valid_payloads"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(valid.count, 3)
+        for entry in valid {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let canonicalJSON = try XCTUnwrap(entry["canonical_json"] as? String)
+            let inputJSON = (entry["input_json"] as? String) ?? canonicalJSON
+            let exp = try XCTUnwrap(entry["expected"] as? [String: Any])
+
+            let decoded = try GroupV2SKDMPayload.decode(Data(inputJSON.utf8))
+            XCTAssertEqual(decoded.groupID, exp["group_id"] as? String, name)
+            XCTAssertEqual(decoded.distributionID, exp["distribution_id"] as? String, name)
+            XCTAssertEqual(decoded.senderID, exp["sender_id"] as? String, name)
+            XCTAssertEqual(decoded.senderDeviceID, exp["sender_device_id"] as? String, name)
+            XCTAssertEqual(decoded.keyGeneration, (exp["key_generation"] as? NSNumber)?.intValue, name)
+            XCTAssertEqual(decoded.skdmB64, exp["skdm_b64"] as? String, name)
+            XCTAssertEqual(decoded.bootstrapRosterZlib, exp["bootstrap_roster_zlib"] as? String, name)
+            XCTAssertFalse(try decoded.skdmBytes().isEmpty, name)
+            if let bsBytes = try decoded.bootstrapRosterZlibBytes() {
+                let bsPacket = try BootstrapRosterPacket.decodeAndVerify(bsBytes)
+                XCTAssertEqual(bsPacket.groupID, decoded.groupID, name)
+            } else {
+                XCTAssertNil(decoded.bootstrapRosterZlib, name)
+            }
+
+            XCTAssertEqual(try decoded.encodeJSON(), canonicalJSON, "canonical encode \(name)")
+            XCTAssertEqual(try GroupV2SKDMPayload.decode(try decoded.encode()), decoded, "roundtrip \(name)")
+        }
+
+        let invalid = try XCTUnwrap(section["invalid_payloads"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(invalid.count, 10)
+        for entry in invalid {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let expectedError = try XCTUnwrap(entry["expected_error"] as? String)
+            let rawJSON = try XCTUnwrap(entry["raw_json"] as? String)
+            do {
+                _ = try GroupV2SKDMPayload.decode(Data(rawJSON.utf8))
+                XCTFail("Expected GroupV2SKDMPayload error(\(expectedError)) for \(name)")
+            } catch let error as GroupsV2ValidationError {
+                XCTAssertEqual(error.wireCode, expectedError, "SKDM error mismatch for \(name)")
+            }
+        }
+
+        // Encode-side strict validation.
+        let upper = GroupV2SKDMPayload(
+            groupID: "10000000-0000-4000-8000-000000000001".uppercased(),
+            distributionID: "10000000-0000-4000-8000-000000000001",
+            senderID: "AAAAAAAA-0000-4000-8000-000000000001",
+            senderDeviceID: "A1A1A1A1-0000-4000-8000-000000000011",
+            keyGeneration: 1,
+            skdmB64: "AQIDBA=="
+        )
+        let decodedUpper = try GroupV2SKDMPayload.decode(try upper.encode())
+        XCTAssertEqual(decodedUpper.groupID, "10000000-0000-4000-8000-000000000001")
+        XCTAssertEqual(decodedUpper.senderID, "aaaaaaaa-0000-4000-8000-000000000001")
+
+        let mismatched = GroupV2SKDMPayload(
+            groupID: "10000000-0000-4000-8000-000000000001",
+            distributionID: "20000000-0000-4000-8000-000000000002",
+            senderID: "aaaaaaaa-0000-4000-8000-000000000001",
+            senderDeviceID: "a1a1a1a1-0000-4000-8000-000000000011",
+            keyGeneration: 1,
+            skdmB64: "AQIDBA=="
+        )
+        XCTAssertThrowsError(try mismatched.encode()) { error in
+            XCTAssertEqual(error as? GroupsV2ValidationError, .distributionIDMismatch)
+        }
+    }
+
+    func testBroadcastPayloadVectorsMatchByteForByteAndRejectTampered() throws {
+        let root = try Self.loadVectors()
+        let section = try XCTUnwrap(root["broadcast_payload_vectors"] as? [String: Any])
+        XCTAssertEqual(GroupV2BroadcastPayload.wireKind, section["wire_kind"] as? String)
+
+        let valid = try XCTUnwrap(section["valid_payloads"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(valid.count, 5)
+        for entry in valid {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let canonicalJSON = try XCTUnwrap(entry["canonical_json"] as? String)
+            let exp = try XCTUnwrap(entry["expected"] as? [String: Any])
+
+            let decoded = try GroupV2BroadcastPayload.decode(Data(canonicalJSON.utf8))
+            XCTAssertEqual(decoded.messageID, exp["message_id"] as? String, name)
+            XCTAssertEqual(decoded.groupID, exp["group_id"] as? String, name)
+            XCTAssertEqual(decoded.senderID, exp["sender_id"] as? String, name)
+            XCTAssertEqual(decoded.senderDeviceID, exp["sender_device_id"] as? String, name)
+            XCTAssertEqual(decoded.epoch, (exp["epoch"] as? NSNumber)?.intValue, name)
+            XCTAssertEqual(decoded.membershipRevision, (exp["membership_revision"] as? NSNumber)?.intValue, name)
+            XCTAssertEqual(decoded.createdAtMs, (exp["created_at_ms"] as? NSNumber)?.int64Value, name)
+            XCTAssertEqual(decoded.text, exp["text"] as? String, name)
+            XCTAssertEqual(decoded.attachmentJSON, exp["attachment_json"] as? String, name)
+            XCTAssertEqual(decoded.chatFeaturesJSON, exp["chat_features_json"] as? String, name)
+            XCTAssertEqual(decoded.collabObjJSON, exp["collab_obj_json"] as? String, name)
+            XCTAssertEqual(decoded.paymentProfileJSON, exp["payment_profile_json"] as? String, name)
+            XCTAssertEqual(decoded.paymentRequestJSON, exp["payment_request_json"] as? String, name)
+            XCTAssertEqual(decoded.callMeJSON, exp["call_me_json"] as? String, name)
+
+            XCTAssertEqual(try decoded.encodeJSON(), canonicalJSON, "canonical encode \(name)")
+            XCTAssertEqual(try GroupV2BroadcastPayload.decode(try decoded.encode()), decoded, "roundtrip \(name)")
+        }
+
+        let invalid = try XCTUnwrap(section["invalid_payloads"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(invalid.count, 11)
+        for entry in invalid {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let expectedError = try XCTUnwrap(entry["expected_error"] as? String)
+            let rawJSON = try XCTUnwrap(entry["raw_json"] as? String)
+            do {
+                _ = try GroupV2BroadcastPayload.decode(Data(rawJSON.utf8))
+                XCTFail("Expected GroupV2BroadcastPayload error(\(expectedError)) for \(name)")
+            } catch let error as GroupsV2ValidationError {
+                XCTAssertEqual(error.wireCode, expectedError, "Broadcast error mismatch for \(name)")
+            }
+        }
+
+        // Encode-side strict validation.
+        let emptyContent = GroupV2BroadcastPayload(
+            messageID: "55555555-0000-4000-8000-000000000001",
+            groupID: "10000000-0000-4000-8000-000000000001",
+            senderID: "aaaaaaaa-0000-4000-8000-000000000001",
+            senderDeviceID: "a1a1a1a1-0000-4000-8000-000000000011",
+            epoch: 0,
+            membershipRevision: 1,
+            createdAtMs: 0,
+            text: ""
+        )
+        XCTAssertThrowsError(try emptyContent.encode()) { error in
+            XCTAssertEqual(error as? GroupsV2ValidationError, .emptyContent)
+        }
     }
 }

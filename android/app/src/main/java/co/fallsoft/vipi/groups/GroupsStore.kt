@@ -85,6 +85,14 @@ internal class GroupsStore(val vault: VaultStore) {
         val previous =
             vault.get("group-roster", group.id.toString())?.let { GroupSnapshot.parse(json(it)) }
         if (previous != null) {
+            require(
+                GroupProtocolNegotiation.isValidTransition(
+                    previous.protocolVersion,
+                    group.protocolVersion,
+                )
+            ) {
+                "Group protocol downgrade from v${previous.protocolVersion} to v${group.protocolVersion} is forbidden."
+            }
             require(previous.epoch <= group.epoch) {
                 "The group changed. Refresh and review the people."
             }
@@ -475,8 +483,11 @@ internal class GroupsStore(val vault: VaultStore) {
         val previous = vault.get("group-message", key)?.let { GroupMessage.parse(json(it)) }
         if (previous != null)
             require(
-                previous.copy(delivery = value.delivery, withheldReason = value.withheldReason) ==
-                    value
+                previous.copy(
+                    delivery = value.delivery,
+                    withheldReason = value.withheldReason,
+                    broadcastSeq = previous.broadcastSeq ?: value.broadcastSeq,
+                ) == value
             ) {
                 "Group message context changed"
             }
@@ -750,10 +761,8 @@ internal class GroupsStore(val vault: VaultStore) {
 
         fun purgeGroupHistoryInTransaction(vault: VaultStore, group: UUID) {
             val prefix = "$group/"
-            for (kind in listOf(GROUP_HISTORY_KIND, GROUP_QUEUED_KIND, GROUP_QUARANTINE_KIND)) {
-                for (key in collectPrefixedKeys(vault, kind, prefix)) {
-                    vault.remove(kind, key)
-                }
+            listOf(GROUP_HISTORY_KIND, GROUP_QUEUED_KIND, GROUP_QUARANTINE_KIND).forEach { kind ->
+                collectPrefixedKeys(vault, kind, prefix).forEach { vault.remove(kind, it) }
             }
             vault.remove(GROUP_HISTORY_META_KIND, group.toString())
             vault.remove(GROUP_HISTORY_META_KIND, "cursor/$group")
@@ -771,7 +780,7 @@ internal class GroupsStore(val vault: VaultStore) {
         }
 
         fun purgeAllGroupHistoryInTransaction(vault: VaultStore) {
-            for (kind in
+            val kinds =
                 listOf(
                     GROUP_HISTORY_KIND,
                     GROUP_HISTORY_META_KIND,
@@ -780,13 +789,12 @@ internal class GroupsStore(val vault: VaultStore) {
                     GROUP_DRAFT_KIND,
                     GROUP_V2_CURSOR_KIND,
                     GroupsV2SenderKeys.KIND_SK_META,
+                    GroupsV2SenderKeys.KIND_SK_COUNT,
                     GroupsV2SenderKeys.KIND_SK_PEER,
+                    GroupsV2SenderKeys.KIND_SK_SKIP,
                     GroupsV2SenderKeys.KIND_V2_QUARANTINE,
-                )) {
-                for (id in vault.ids(kind)) {
-                    vault.remove(kind, id)
-                }
-            }
+                )
+            for (kind in kinds) vault.ids(kind).forEach { vault.remove(kind, it) }
         }
     }
 }

@@ -45,15 +45,19 @@ data class GroupsV2Roster(
 }
 
 /**
- * Canonical deterministic `rosterHash(groupId, epoch, revision, sortedMembers)` using SHA-256 over
- * canonical UTF-8 lines (`user_id:role` sorted lexicographically by lowercase UUID).
+ * Canonical deterministic `rosterHash(groupId, revision, sortedMembers)` using SHA-256 over
+ * canonical UTF-8 lines
+ * (`vipi-group-roster-v2\n{lowercase_group_id}\n{revision}\n{uid}:{role}\n...`, sorted
+ * lexicographically by lowercase UUID).
+ *
+ * Mutable server `epoch` is intentionally excluded so server-only epoch bumps (`invite`, `accept`,
+ * `decline-join`, `upgrade-v2`) and v1→v2 upgrades never break the cryptographic hash chain.
  */
 object GroupsV2RosterHash {
     private const val DOMAIN_TAG = "vipi-group-roster-v2"
 
     fun computeDigestBytes(
         groupId: String,
-        epoch: Int,
         revision: Int,
         members: List<GroupsV2Member>,
     ): ByteArray {
@@ -62,7 +66,6 @@ object GroupsV2RosterHash {
         val sb = StringBuilder(64 + sorted.size * 48)
         sb.append(DOMAIN_TAG).append('\n')
         sb.append(canonicalGid).append('\n')
-        sb.append(epoch).append('\n')
         sb.append(revision).append('\n')
         for ((uid, role) in sorted) {
             sb.append(uid).append(':').append(role).append('\n')
@@ -71,19 +74,35 @@ object GroupsV2RosterHash {
             .digest(sb.toString().toByteArray(Charsets.UTF_8))
     }
 
-    fun compute(groupId: String, epoch: Int, revision: Int, members: List<GroupsV2Member>): String =
-        Base64.getEncoder().encodeToString(computeDigestBytes(groupId, epoch, revision, members))
+    fun computeDigestBytes(
+        groupId: String,
+        @Suppress("UNUSED_PARAMETER") epoch: Int,
+        revision: Int,
+        members: List<GroupsV2Member>,
+    ): ByteArray = computeDigestBytes(groupId, revision, members)
+
+    fun compute(groupId: String, revision: Int, members: List<GroupsV2Member>): String =
+        Base64.getEncoder().encodeToString(computeDigestBytes(groupId, revision, members))
+
+    fun compute(
+        groupId: String,
+        @Suppress("UNUSED_PARAMETER") epoch: Int,
+        revision: Int,
+        members: List<GroupsV2Member>,
+    ): String = compute(groupId, revision, members)
 
     fun compute(roster: GroupsV2Roster): String =
-        compute(roster.groupId, roster.epoch, roster.revision, roster.members)
+        compute(roster.groupId, roster.revision, roster.members)
+
+    fun computeHex(groupId: String, revision: Int, members: List<GroupsV2Member>): String =
+        computeDigestBytes(groupId, revision, members).joinToString("") { "%02x".format(it) }
 
     fun computeHex(
         groupId: String,
-        epoch: Int,
+        @Suppress("UNUSED_PARAMETER") epoch: Int,
         revision: Int,
         members: List<GroupsV2Member>,
-    ): String =
-        computeDigestBytes(groupId, epoch, revision, members).joinToString("") { "%02x".format(it) }
+    ): String = computeHex(groupId, revision, members)
 }
 
 enum class CompactGroupControlAction(val wire: String) {
@@ -304,6 +323,16 @@ enum class GroupsV2ValidationError(val wire: String) {
     ROSTER_HASH_MISMATCH("roster_hash_mismatch"),
     INVALID_COMPRESSION("invalid_compression"),
     INVALID_JSON("invalid_json"),
+    INVALID_KIND("invalid_kind"),
+    INVALID_UUID("invalid_uuid"),
+    DISTRIBUTION_ID_MISMATCH("distribution_id_mismatch"),
+    INVALID_KEY_GENERATION("invalid_key_generation"),
+    INVALID_SKDM("invalid_skdm"),
+    INVALID_BOOTSTRAP_ROSTER("invalid_bootstrap_roster"),
+    INVALID_EPOCH("invalid_epoch"),
+    INVALID_REVISION("invalid_revision"),
+    INVALID_TIMESTAMP("invalid_timestamp"),
+    EMPTY_CONTENT("empty_content"),
 }
 
 class GroupsV2ValidationException(val code: GroupsV2ValidationError, message: String) :
@@ -402,12 +431,7 @@ object GroupsV2ControlValidator {
         val sortedNextMembers =
             memberMap.entries.sortedBy { it.key }.map { GroupsV2Member(it.key, it.value) }
         val computedNextHash =
-            GroupsV2RosterHash.compute(
-                groupId,
-                control.epoch,
-                control.toRevision,
-                sortedNextMembers,
-            )
+            GroupsV2RosterHash.compute(groupId, control.toRevision, sortedNextMembers)
         if (control.nextRosterHash != computedNextHash) {
             throw GroupsV2ValidationException(
                 GroupsV2ValidationError.NEXT_ROSTER_HASH_MISMATCH,

@@ -355,14 +355,11 @@ internal class SpeechPlayback(
             "practice_text" to spans.joinToString("") { it.text },
         )
         if (closed || !ready) return
-        if (activeMessage == message) {
-            val endedCycleTarget = activeCycleTargetId
-            stopInternal(resetCadence = false)
-            endedCycleTarget?.let { pronunciationBridge.onPlaybackEnded(it) }
-            return
-        }
         if (BuildConfig.DEBUG) qualificationInput?.invoke(message, spans)
         val priorPrewarm = prewarmJob
+        val priorRendering = rendering
+        // Rapidly tapping the same actively speaking message or composer draft advances cleanly to
+        // the next mode in the degrading cycle (matching iOS `cycleTap`) without resetting cadence.
         stopInternal(resetCadence = false)
         val chunks =
             if (value != null && value.words?.isEmpty() != true) MessageSpeech.pieces(value)
@@ -381,6 +378,7 @@ internal class SpeechPlayback(
             scope.launch(Dispatchers.Main.immediate) {
                 try {
                     priorPrewarm?.join()
+                    priorRendering?.join()
                     val planned =
                         withContext(Dispatchers.IO) {
                             pronunciationBridge.planNextTap(
@@ -449,7 +447,7 @@ internal class SpeechPlayback(
                                                     plan = piecePlan,
                                                     decision = planned.decision,
                                                     renderNeuralFallbackWave = { wordText, lang ->
-                                                        runCatching {
+                                                        try {
                                                             pair
                                                                 .renderWave(
                                                                     listOf(
@@ -458,8 +456,11 @@ internal class SpeechPlayback(
                                                                     SpeechCadencePolicy.NORMAL_RATE,
                                                                 )
                                                                 .wave
+                                                        } catch (cancelled: CancellationException) {
+                                                            throw cancelled
+                                                        } catch (_: Exception) {
+                                                            null
                                                         }
-                                                            .getOrNull()
                                                     },
                                                 )
                                             } else {

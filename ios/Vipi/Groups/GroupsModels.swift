@@ -169,10 +169,12 @@ struct GroupSnapshot: Codable, Identifiable, Equatable, Sendable {
         push_level.flatMap(GroupPushLevel.init(rawValue:)) ?? largeRoomBehavior.defaultPushLevel
     }
 
-    func role(for user: UUID) -> GroupRole? { members.first { $0.user_id == user }?.role }
+    func role(for user: UUID) -> GroupRole? {
+        members.first { $0.user_id == user }?.role ?? (isCompactSummary ? my_role : nil)
+    }
     func canManage(_ user: UUID) -> Bool { role(for: user) == .owner || role(for: user) == .admin }
     func canRemove(_ actor: UUID, _ subject: UUID) -> Bool {
-        guard actor != subject, let target = role(for: subject) else { return false }
+        guard !isCompactSummary, actor != subject, let target = role(for: subject) else { return false }
         return role(for: actor) == .owner || (role(for: actor) == .admin && target == .member)
     }
     func validate() throws {
@@ -204,7 +206,7 @@ struct GroupPendingInvitation: Codable, Identifiable, Equatable, Sendable {
 enum GroupDelivery: String, Codable, Sendable {
     case queued, sending, accepted, failed, expired, membershipChanged, identityChanged, received, withheld
 }
-struct GroupMessage: Codable, Identifiable, Equatable {
+struct GroupMessage: Codable, Identifiable, Equatable, Sendable {
     let id: UUID
     let groupID: UUID
     let epoch: Int
@@ -219,6 +221,8 @@ struct GroupMessage: Codable, Identifiable, Equatable {
     var silent: Bool? = nil
     var attachments: [AttachmentManifest]? = nil
     var broadcastSeq: Int? = nil
+    var paymentRequest: PaymentRequestPayload? = nil
+    var callMe: CallMePayload? = nil
     var renderID: String { "group:\(groupID.uuidString.lowercased()):\(id.uuidString.lowercased())" }
 }
 struct GroupLocalPreferences: Codable, Equatable {

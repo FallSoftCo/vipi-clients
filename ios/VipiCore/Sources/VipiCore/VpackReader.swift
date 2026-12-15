@@ -166,6 +166,14 @@ public struct VpackTerm: Sendable, Equatable, Hashable {
 
 /// Zero-copy, bounds-checked `.vpack` v1 binary reader powering BOTH Offline Core Packs (`CORE=1`)
 /// and Stage 2 `k ≈ 100` CDN Privacy Buckets (`BUCKET=2`).
+///
+/// - Use `parse(_:)` once at download/install time (and in security tests) to enforce full-file
+///   CRC32C and exhaustive structural validation across every term, clip, speaker, and `OggS` slice.
+/// - Use `openVerified(mappedData:)` at runtime over `Data(contentsOf: url, options: .mappedIfSafe)`
+///   for already download-verified packs: retains `mappedData` with zero copying, validates only the
+///   `64 B` header + section bounds + speaker table (`license_id <= 6`) so untouched VM pages stay
+///   un-faulted, binary-searches `32 B` term records directly, and validates/slices only the matched
+///   clip records and `OggS` headers on hit.
 public final class VpackReader: Sendable {
     public static let headerBytes = 64
     public static let termRecordBytes = 32
@@ -183,19 +191,213 @@ public final class VpackReader: Sendable {
     private let bytes: Data
     public let header: VpackHeader
     public let speakers: [VpackSpeaker]
-    private let clips: [VpackClip]
 
-    private init(bytes: Data, header: VpackHeader, speakers: [VpackSpeaker], clips: [VpackClip]) {
+    private init(bytes: Data, header: VpackHeader, speakers: [VpackSpeaker]) {
         self.bytes = bytes
         self.header = header
         self.speakers = speakers
-        self.clips = clips
     }
 
+    /// Performs full CRC32C + exhaustive structural validation while retaining `rawBytes` directly
+    /// (zero copying — preserves `.mappedIfSafe` virtual memory mappings).
     public static func parse(_ rawBytes: Data) throws -> VpackReader {
-        let data = Data(rawBytes)
+        let header = try parseHeader(rawBytes, verifyChecksum: true)
+        let strBase = Int(header.stringOffset)
+        let strPoolLen = UInt64(header.blobOffset) - UInt64(header.stringOffset)
+        let blobBase = Int(header.blobOffset)
+        let blobLen = UInt64(header.totalBytes) - UInt64(header.blobOffset)
+
+        let speakers = try parseSpeakers(
+            rawBytes,
+            speakerOff: Int(header.speakerOffset),
+            speakerCount: header.speakerCount,
+            strBase: strBase,
+            strPoolLen: strPoolLen
+        )
+        try validateAllClips(
+            rawBytes,
+            clipOff: Int(header.clipOffset),
+            clipCount: header.clipCount,
+            speakerCount: speakers.count,
+            strBase: strBase,
+            strPoolLen: strPoolLen,
+            blobBase: blobBase,
+            blobLen: blobLen
+        )
+        try validateTermIndex(
+            rawBytes,
+            termOff: Int(header.termOffset),
+            termCount: header.termCount,
+            clipCountU64: UInt64(header.clipCount),
+            strBase: strBase,
+            strPoolLen: strPoolLen
+        )
+        return VpackReader(bytes: rawBytes, header: header, speakers: speakers)
+    }
+
+    /// Opens an already download-verified `.vpack` `Data` (typically loaded with `.mappedIfSafe`)
+    /// with zero copying, validating ONLY the `64 B` header + section bounds + speaker table
+    /// (`license_id <= 6`) so untouched VM pages stay un-faulted until a term hit.
+    public static func openVerified(mappedData: Data) throws -> VpackReader {
+        let header = try parseHeader(mappedData, verifyChecksum: false)
+        let strBase = Int(header.stringOffset)
+        let strPoolLen = UInt64(header.blobOffset) - UInt64(header.stringOffset)
+        let speakers = try parseSpeakers(
+            mappedData,
+            speakerOff: Int(header.speakerOffset),
+            speakerCount: header.speakerCount,
+            strBase: strBase,
+            strPoolLen: strPoolLen
+        )
+        return VpackReader(bytes: mappedData, header: header, speakers: speakers)
+    }
+
+    /// Performs `O(log N)` binary search on unsigned `key_hash64` followed by exact UTF-8 byte
+    /// equality verification against the string pool and on-hit clip/OggS validation.
+    ///
+    /// Fails closed by returning `nil` if the term is absent or if an on-hit slice is corrupted.
+    public func lookup(_ canonicalKey: String) -> VpackTerm? {
+        try? lookupVerified(canonicalKey)
+    }
+
+    /// Strict variant of `lookup(_:)` that throws `VpackError` if a matched term or any of its
+    /// clip records/audio slices fail bounds, UTF-8, speaker-index, or `OggS` magic validation.
+    public func lookupVerified(_ canonicalKey: String) throws -> VpackTerm? {
+        guard !canonicalKey.isEmpty && header.termCount > 0 else { return nil }
+        let targetHash = VpackBucketKey.termKeyHash64(language: header.language, canonicalKey: canonicalKey)
+        let termBase = Int(header.termOffset)
+        let count = header.termCount
+
+        var lo = 0
+        var hi = count
+        while lo < hi {
+            let mid = (lo + hi) >> 1
+            let midHash = vpackReadLeU64(bytes, offset: termBase + mid * Self.termRecordBytes)
+            if midHash < targetHash { lo = mid + 1 } else { hi = mid }
+        }
+
+        let strBase = Int(header.stringOffset)
+        let strPoolLen = UInt64(header.blobOffset) - UInt64(header.stringOffset)
+        let clipBase = Int(header.clipOffset)
+        let clipCountU64 = UInt64(header.clipCount)
+        let blobBase = Int(header.blobOffset)
+        let blobLen = UInt64(header.totalBytes) - UInt64(header.blobOffset)
+
+        var idx = lo
+        while idx < count {
+            let recOff = termBase + idx * Self.termRecordBytes
+            let recHash = vpackReadLeU64(bytes, offset: recOff)
+            if recHash != targetHash { break }
+
+            let keyOff = UInt64(vpackReadLeU32(bytes, offset: recOff + 8))
+            let keyLen = Int(vpackReadLeU16(bytes, offset: recOff + 12))
+            let clipRunLen = Int(vpackReadLeU16(bytes, offset: recOff + 14))
+            let firstClipIdx = UInt64(vpackReadLeU32(bytes, offset: recOff + 16))
+            let metaOff = UInt64(vpackReadLeU32(bytes, offset: recOff + 20))
+            let metaLen = Int(vpackReadLeU16(bytes, offset: recOff + 24))
+            let termFlags = vpackReadLeU16(bytes, offset: recOff + 26)
+            let reserved = vpackReadLeU32(bytes, offset: recOff + 28)
+
+            guard
+                keyLen > 0,
+                clipRunLen > 0,
+                firstClipIdx + UInt64(clipRunLen) <= clipCountU64,
+                reserved == 0
+            else {
+                throw VpackError.invalidTermRecord
+            }
+            try Self.checkStringBounds(offset: keyOff, length: keyLen, poolLen: strPoolLen)
+            let decodedKey = try Self.decodeStrictUTF8(bytes, offset: strBase + Int(keyOff), length: keyLen)
+            if decodedKey == canonicalKey {
+                let meta: String
+                if metaLen > 0 {
+                    try Self.checkStringBounds(offset: metaOff, length: metaLen, poolLen: strPoolLen)
+                    meta = try Self.decodeStrictUTF8(bytes, offset: strBase + Int(metaOff), length: metaLen)
+                } else {
+                    meta = ""
+                }
+                let parts = meta.isEmpty ? [] : meta.split(separator: "\u{1F}", omittingEmptySubsequences: false)
+                let firstIdxInt = Int(firstClipIdx)
+                var matchedClips: [VpackClip] = []
+                matchedClips.reserveCapacity(clipRunLen)
+                for c in 0..<clipRunLen {
+                    matchedClips.append(
+                        try Self.parseClipAt(
+                            bytes,
+                            clipBase: clipBase,
+                            clipIndex: firstIdxInt + c,
+                            speakerCount: speakers.count,
+                            strBase: strBase,
+                            strPoolLen: strPoolLen,
+                            blobBase: blobBase,
+                            blobLen: blobLen
+                        )
+                    )
+                }
+                return VpackTerm(
+                    canonicalKey: decodedKey,
+                    keyHash64: recHash,
+                    display: parts.indices.contains(0) ? String(parts[0]) : "",
+                    ipa: parts.indices.contains(1) ? String(parts[1]) : "",
+                    lemma: parts.indices.contains(2) ? String(parts[2]) : "",
+                    termFlags: termFlags,
+                    clips: matchedClips
+                )
+            }
+            idx += 1
+        }
+        return nil
+    }
+
+    /// Looks up using `PronunciationTextNormalizer.lookupCandidates` in priority order.
+    public func lookupWithFallback(_ rawText: String) -> VpackTerm? {
+        for candidate in PronunciationTextNormalizer.lookupCandidates(rawText, language: header.language) {
+            if let hit = lookup(candidate) {
+                return hit
+            }
+        }
+        return nil
+    }
+
+    /// Returns the verified standalone Ogg Opus audio bytes for `clip`, reading only the clip slice.
+    public func readClipAudio(for clip: VpackClip) -> Data {
+        let start = clip.audioAbsoluteOffset
+        let end = start + clip.audioLength
+        precondition(
+            start >= Int(header.blobOffset) && end <= bytes.count && clip.audioLength >= Self.oggsMagic.count
+                && clip.audioLength <= Self.maxAudioClipBytes
+        )
+        let base = bytes.startIndex
+        return Data(bytes[(base + start)..<(base + end)])
+    }
+
+    /// Throwing variant of `readClipAudio(for:)` that validates bounds and `OggS` magic on the slice.
+    public func readClipAudioVerified(for clip: VpackClip) throws -> Data {
+        let start = clip.audioAbsoluteOffset
+        let length = clip.audioLength
+        guard
+            length >= Self.oggsMagic.count,
+            length <= Self.maxAudioClipBytes,
+            start >= Int(header.blobOffset),
+            UInt64(start) + UInt64(length) <= UInt64(bytes.count)
+        else {
+            throw VpackError.invalidClipBounds
+        }
+        let base = bytes.startIndex
+        for m in 0..<Self.oggsMagic.count where bytes[base + start + m] != Self.oggsMagic[m] {
+            throw VpackError.invalidAudioFormat
+        }
+        return Data(bytes[(base + start)..<(base + start + length)])
+    }
+
+    public func speaker(for clip: VpackClip) -> VpackSpeaker {
+        speakers[clip.speakerIndex]
+    }
+
+    private static func parseHeader(_ data: Data, verifyChecksum: Bool) throws -> VpackHeader {
         guard data.count >= headerBytes else { throw VpackError.truncated }
-        for i in 0..<magic.count where data[i] != magic[i] {
+        let base = data.startIndex
+        for i in 0..<magic.count where data[base + i] != magic[i] {
             throw VpackError.invalidMagic
         }
         let version = vpackReadLeU16(data, offset: 8)
@@ -218,9 +420,11 @@ public final class VpackReader: Sendable {
         let expectedCrc = vpackReadLeU32(data, offset: 60)
 
         guard UInt64(totalBytes) == UInt64(data.count) else { throw VpackError.sizeMismatch }
-        var crc = VpackCrc32c.update(0xFFFF_FFFF, data: data, offset: 0, length: 60)
-        crc = VpackCrc32c.update(crc, data: data, offset: headerBytes, length: data.count - headerBytes)
-        guard VpackCrc32c.finalize(crc) == expectedCrc else { throw VpackError.checksumMismatch }
+        if verifyChecksum {
+            var crc = VpackCrc32c.update(0xFFFF_FFFF, data: data, offset: 0, length: 60)
+            crc = VpackCrc32c.update(crc, data: data, offset: headerBytes, length: data.count - headerBytes)
+            guard VpackCrc32c.finalize(crc) == expectedCrc else { throw VpackError.checksumMismatch }
+        }
         guard
             termCountU64 <= UInt64(maxTermCount),
             clipCountU64 <= UInt64(maxClipCount),
@@ -249,44 +453,14 @@ public final class VpackReader: Sendable {
             throw VpackError.invalidSectionLayout
         }
 
-        let strBase = Int(stringOff)
-        let strPoolLen = blobOff64 - stringOff64
-        let blobBase = Int(blobOff)
-        let blobLen = totalBytes64 - blobOff64
-        let speakers = try parseSpeakers(
-            data,
-            speakerOff: Int(speakerOff),
-            speakerCount: Int(speakerCountU64),
-            strBase: strBase,
-            strPoolLen: strPoolLen
-        )
-        let clips = try parseClips(
-            data,
-            clipOff: Int(clipOff),
-            clipCount: Int(clipCountU64),
-            speakerCount: speakers.count,
-            strBase: strBase,
-            strPoolLen: strPoolLen,
-            blobBase: blobBase,
-            blobLen: blobLen
-        )
-        try validateTermIndex(
-            data,
-            termOff: Int(termOff),
-            termCount: Int(termCountU64),
-            clipCountU64: clipCountU64,
-            strBase: strBase,
-            strPoolLen: strPoolLen
-        )
-
-        let header = VpackHeader(
+        return VpackHeader(
             version: version,
             packKind: packKind,
             language: lang,
             packRevision: packRev,
             termCount: Int(termCountU64),
             clipCount: Int(clipCountU64),
-            speakerCount: speakers.count,
+            speakerCount: Int(speakerCountU64),
             termOffset: termOff,
             clipOffset: clipOff,
             speakerOffset: speakerOff,
@@ -295,82 +469,6 @@ public final class VpackReader: Sendable {
             totalBytes: totalBytes,
             checksumCrc32c: expectedCrc
         )
-        return VpackReader(bytes: data, header: header, speakers: speakers, clips: clips)
-    }
-
-    /// Performs `O(log N)` binary search on unsigned `key_hash64` followed by exact UTF-8 byte
-    /// equality verification against the string pool.
-    public func lookup(_ canonicalKey: String) -> VpackTerm? {
-        guard !canonicalKey.isEmpty && header.termCount > 0 else { return nil }
-        let targetHash = VpackBucketKey.termKeyHash64(language: header.language, canonicalKey: canonicalKey)
-        let termBase = Int(header.termOffset)
-        let count = header.termCount
-
-        var lo = 0
-        var hi = count
-        while lo < hi {
-            let mid = (lo + hi) >> 1
-            let midHash = vpackReadLeU64(bytes, offset: termBase + mid * Self.termRecordBytes)
-            if midHash < targetHash { lo = mid + 1 } else { hi = mid }
-        }
-
-        let strBase = Int(header.stringOffset)
-        var idx = lo
-        while idx < count {
-            let recOff = termBase + idx * Self.termRecordBytes
-            let recHash = vpackReadLeU64(bytes, offset: recOff)
-            if recHash != targetHash { break }
-
-            let keyOff = Int(vpackReadLeU32(bytes, offset: recOff + 8))
-            let keyLen = Int(vpackReadLeU16(bytes, offset: recOff + 12))
-            if let decodedKey = try? Self.decodeStrictUTF8(bytes, offset: strBase + keyOff, length: keyLen),
-                decodedKey == canonicalKey
-            {
-                let clipRunLen = Int(vpackReadLeU16(bytes, offset: recOff + 14))
-                let firstClipIdx = Int(vpackReadLeU32(bytes, offset: recOff + 16))
-                let metaOff = Int(vpackReadLeU32(bytes, offset: recOff + 20))
-                let metaLen = Int(vpackReadLeU16(bytes, offset: recOff + 24))
-                let termFlags = vpackReadLeU16(bytes, offset: recOff + 26)
-                let meta =
-                    metaLen > 0
-                    ? ((try? Self.decodeStrictUTF8(bytes, offset: strBase + metaOff, length: metaLen)) ?? "")
-                    : ""
-                let parts = meta.isEmpty ? [] : meta.split(separator: "\u{1F}", omittingEmptySubsequences: false)
-                return VpackTerm(
-                    canonicalKey: decodedKey,
-                    keyHash64: recHash,
-                    display: parts.indices.contains(0) ? String(parts[0]) : "",
-                    ipa: parts.indices.contains(1) ? String(parts[1]) : "",
-                    lemma: parts.indices.contains(2) ? String(parts[2]) : "",
-                    termFlags: termFlags,
-                    clips: Array(clips[firstClipIdx..<(firstClipIdx + clipRunLen)])
-                )
-            }
-            idx += 1
-        }
-        return nil
-    }
-
-    /// Looks up using `PronunciationTextNormalizer.lookupCandidates` in priority order.
-    public func lookupWithFallback(_ rawText: String) -> VpackTerm? {
-        for candidate in PronunciationTextNormalizer.lookupCandidates(rawText, language: header.language) {
-            if let hit = lookup(candidate) {
-                return hit
-            }
-        }
-        return nil
-    }
-
-    /// Returns the verified standalone Ogg Opus audio bytes for `clip`.
-    public func readClipAudio(for clip: VpackClip) -> Data {
-        let start = clip.audioAbsoluteOffset
-        let end = start + clip.audioLength
-        precondition(start >= Int(header.blobOffset) && end <= bytes.count && clip.audioLength > 0)
-        return Data(bytes[start..<end])
-    }
-
-    public func speaker(for clip: VpackClip) -> VpackSpeaker {
-        speakers[clip.speakerIndex]
     }
 
     private static func parseSpeakers(
@@ -380,6 +478,7 @@ public final class VpackReader: Sendable {
         strBase: Int,
         strPoolLen: UInt64
     ) throws -> [VpackSpeaker] {
+        let base = data.startIndex
         var speakers: [VpackSpeaker] = []
         speakers.reserveCapacity(speakerCount)
         for i in 0..<speakerCount {
@@ -391,8 +490,8 @@ public final class VpackReader: Sendable {
             let srcLen = Int(vpackReadLeU16(data, offset: off + 14))
             let urlLen = Int(vpackReadLeU16(data, offset: off + 16))
             let f0MedianHz = vpackReadLeU16(data, offset: off + 18)
-            let licenseId = data[off + 20]
-            let timbreClass = data[off + 21]
+            let licenseId = data[base + off + 20]
+            let timbreClass = data[base + off + 21]
             let reserved = vpackReadLeU16(data, offset: off + 22)
 
             guard let license = VpackLicense(rawValue: licenseId) else { throw VpackError.disallowedLicense }
@@ -415,7 +514,7 @@ public final class VpackReader: Sendable {
         return speakers
     }
 
-    private static func parseClips(
+    private static func validateAllClips(
         _ data: Data,
         clipOff: Int,
         clipCount: Int,
@@ -424,59 +523,77 @@ public final class VpackReader: Sendable {
         strPoolLen: UInt64,
         blobBase: Int,
         blobLen: UInt64
-    ) throws -> [VpackClip] {
-        var clips: [VpackClip] = []
-        clips.reserveCapacity(clipCount)
+    ) throws {
         for i in 0..<clipCount {
-            let off = clipOff + i * clipRecordBytes
-            let audioRelOff = vpackReadLeU32(data, offset: off)
-            let audioLenU64 = UInt64(vpackReadLeU32(data, offset: off + 4))
-            let slugOff = UInt64(vpackReadLeU32(data, offset: off + 8))
-            let speakerIdx = Int(vpackReadLeU16(data, offset: off + 12))
-            let durationMs = vpackReadLeU16(data, offset: off + 14)
-            let vadStartMs = vpackReadLeU16(data, offset: off + 16)
-            let vadEndMs = vpackReadLeU16(data, offset: off + 18)
-            let lufsQ8 = Int16(bitPattern: vpackReadLeU16(data, offset: off + 20))
-            let f0MedianHz = vpackReadLeU16(data, offset: off + 22)
-            let slugLen = Int(data[off + 24])
-            let clipFlags = data[off + 25]
-            let accentCode = try decodeFixedAscii(data, offset: off + 26, maxLen: 6)
-
-            guard
-                audioLenU64 >= 4,
-                audioLenU64 <= UInt64(maxAudioClipBytes),
-                UInt64(audioRelOff) + audioLenU64 <= blobLen,
-                speakerIdx < speakerCount,
-                durationMs > 0,
-                vadStartMs <= vadEndMs,
-                vadEndMs <= durationMs
-            else {
-                throw VpackError.invalidClipBounds
-            }
-            let absAudioOff = blobBase + Int(audioRelOff)
-            for m in 0..<oggsMagic.count where data[absAudioOff + m] != oggsMagic[m] {
-                throw VpackError.invalidAudioFormat
-            }
-            try checkStringBounds(offset: slugOff, length: slugLen, poolLen: strPoolLen)
-            clips.append(
-                VpackClip(
-                    index: i,
-                    audioAbsoluteOffset: absAudioOff,
-                    audioRelativeOffset: audioRelOff,
-                    audioLength: Int(audioLenU64),
-                    speakerIndex: speakerIdx,
-                    durationMs: durationMs,
-                    vadStartMs: vadStartMs,
-                    vadEndMs: vadEndMs,
-                    lufsQ8: lufsQ8,
-                    f0MedianHz: f0MedianHz,
-                    clipFlags: clipFlags,
-                    accentCode: accentCode,
-                    sourceSlug: try decodeStrictUTF8(data, offset: strBase + Int(slugOff), length: slugLen)
-                )
+            _ = try parseClipAt(
+                data,
+                clipBase: clipOff,
+                clipIndex: i,
+                speakerCount: speakerCount,
+                strBase: strBase,
+                strPoolLen: strPoolLen,
+                blobBase: blobBase,
+                blobLen: blobLen
             )
         }
-        return clips
+    }
+
+    private static func parseClipAt(
+        _ data: Data,
+        clipBase: Int,
+        clipIndex: Int,
+        speakerCount: Int,
+        strBase: Int,
+        strPoolLen: UInt64,
+        blobBase: Int,
+        blobLen: UInt64
+    ) throws -> VpackClip {
+        let base = data.startIndex
+        let off = clipBase + clipIndex * clipRecordBytes
+        let audioRelOff = vpackReadLeU32(data, offset: off)
+        let audioLenU64 = UInt64(vpackReadLeU32(data, offset: off + 4))
+        let slugOff = UInt64(vpackReadLeU32(data, offset: off + 8))
+        let speakerIdx = Int(vpackReadLeU16(data, offset: off + 12))
+        let durationMs = vpackReadLeU16(data, offset: off + 14)
+        let vadStartMs = vpackReadLeU16(data, offset: off + 16)
+        let vadEndMs = vpackReadLeU16(data, offset: off + 18)
+        let lufsQ8 = Int16(bitPattern: vpackReadLeU16(data, offset: off + 20))
+        let f0MedianHz = vpackReadLeU16(data, offset: off + 22)
+        let slugLen = Int(data[base + off + 24])
+        let clipFlags = data[base + off + 25]
+        let accentCode = try decodeFixedAscii(data, offset: off + 26, maxLen: 6)
+
+        guard
+            audioLenU64 >= 4,
+            audioLenU64 <= UInt64(maxAudioClipBytes),
+            UInt64(audioRelOff) + audioLenU64 <= blobLen,
+            speakerIdx < speakerCount,
+            durationMs > 0,
+            vadStartMs <= vadEndMs,
+            vadEndMs <= durationMs
+        else {
+            throw VpackError.invalidClipBounds
+        }
+        let absAudioOff = blobBase + Int(audioRelOff)
+        for m in 0..<oggsMagic.count where data[base + absAudioOff + m] != oggsMagic[m] {
+            throw VpackError.invalidAudioFormat
+        }
+        try checkStringBounds(offset: slugOff, length: slugLen, poolLen: strPoolLen)
+        return VpackClip(
+            index: clipIndex,
+            audioAbsoluteOffset: absAudioOff,
+            audioRelativeOffset: audioRelOff,
+            audioLength: Int(audioLenU64),
+            speakerIndex: speakerIdx,
+            durationMs: durationMs,
+            vadStartMs: vadStartMs,
+            vadEndMs: vadEndMs,
+            lufsQ8: lufsQ8,
+            f0MedianHz: f0MedianHz,
+            clipFlags: clipFlags,
+            accentCode: accentCode,
+            sourceSlug: try decodeStrictUTF8(data, offset: strBase + Int(slugOff), length: slugLen)
+        )
     }
 
     private static func validateTermIndex(
@@ -519,13 +636,14 @@ public final class VpackReader: Sendable {
     }
 
     private static func decodeFixedAscii(_ data: Data, offset: Int, maxLen: Int) throws -> String {
+        let base = data.startIndex
         var len = 0
-        while len < maxLen && data[offset + len] != 0 {
-            let b = data[offset + len]
+        while len < maxLen && data[base + offset + len] != 0 {
+            let b = data[base + offset + len]
             if b < 0x20 || b > 0x7E { throw VpackError.invalidUTF8 }
             len += 1
         }
-        guard let str = String(bytes: data[offset..<(offset + len)], encoding: .ascii) else {
+        guard let str = String(bytes: data[(base + offset)..<(base + offset + len)], encoding: .ascii) else {
             throw VpackError.invalidUTF8
         }
         return str
@@ -533,7 +651,8 @@ public final class VpackReader: Sendable {
 
     private static func decodeStrictUTF8(_ data: Data, offset: Int, length: Int) throws -> String {
         if length == 0 { return "" }
-        guard let str = String(bytes: data[offset..<(offset + length)], encoding: .utf8) else {
+        let base = data.startIndex
+        guard let str = String(bytes: data[(base + offset)..<(base + offset + length)], encoding: .utf8) else {
             throw VpackError.invalidUTF8
         }
         return str

@@ -35,19 +35,24 @@ internal class HumanPronunciationBridge(
     private val decoder: OpusAudioDecoder = OggOpusDecoder,
     private val policy: PronunciationPlaybackCyclePolicy = PronunciationPlaybackCyclePolicy(),
     private val clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
+    private val stage2PrefetchTimeoutMs: Long =
+        PronunciationStoreInstance.STAGE2_PREFETCH_TIMEOUT_MS,
 ) {
     private val stitcher = HumanSpeechStitcher(store = store, decoder = decoder)
+    private val policyLock = Any()
 
     constructor(
         context: Context,
         decoder: OpusAudioDecoder = OggOpusDecoder,
         policy: PronunciationPlaybackCyclePolicy = PronunciationPlaybackCyclePolicy(),
         clockMs: () -> Long = { System.nanoTime() / 1_000_000L },
+        stage2PrefetchTimeoutMs: Long = PronunciationStoreInstance.STAGE2_PREFETCH_TIMEOUT_MS,
     ) : this(
         store = NativePronunciationStore.instance(context),
         decoder = decoder,
         policy = policy,
         clockMs = clockMs,
+        stage2PrefetchTimeoutMs = stage2PrefetchTimeoutMs,
     )
 
     internal data class PlannedUtterance(
@@ -63,35 +68,15 @@ internal class HumanPronunciationBridge(
         language: String,
         hasNeuralTts: Boolean = true,
         allowNetwork: Boolean = true,
-    ): PlannedUtterance? {
-        val nonBlank = pieceTexts.filter { it.isNotBlank() }
-        if (nonBlank.isEmpty()) return null
-        val plans = nonBlank.map { text ->
-            stitcher.planUtterance(
-                text = text,
-                language = language,
-                hasNeuralTts = hasNeuralTts,
-                allowNetwork = allowNetwork,
-            )
-        }
-        val caps = aggregateCapabilities(plans, hasNeuralTts)
-        val decision =
-            policy.nextDecision(targetId = targetId, capabilities = caps, nowMs = clockMs())
-                ?: return null
-        val humanMode = isHumanMode(decision.mode)
-        val label = formatModeLabel(context, decision)
-        return PlannedUtterance(
-            piecePlans = plans,
-            capabilities = caps,
-            decision =
-                HumanPlaybackDecision(
-                    cycleDecision = decision,
-                    label = label,
-                    playbackRate = decision.playbackRate.toFloat(),
-                    isHumanMode = humanMode,
-                ),
+    ): PlannedUtterance? =
+        planNextTapWithFormatter(
+            targetId = targetId,
+            pieceTexts = pieceTexts,
+            language = language,
+            hasNeuralTts = hasNeuralTts,
+            allowNetwork = allowNetwork,
+            labelFormatter = { decision -> formatModeLabel(context, decision) },
         )
-    }
 
     /** Pure decision helper for unit tests without Android [Context]. */
     suspend fun planNextTapWithFormatter(
@@ -104,18 +89,26 @@ internal class HumanPronunciationBridge(
     ): PlannedUtterance? {
         val nonBlank = pieceTexts.filter { it.isNotBlank() }
         if (nonBlank.isEmpty()) return null
+        if (allowNetwork) {
+            store.prefetchMissingBuckets(
+                language = language,
+                texts = nonBlank,
+                timeoutMs = stage2PrefetchTimeoutMs,
+            )
+        }
         val plans = nonBlank.map { text ->
             stitcher.planUtterance(
                 text = text,
                 language = language,
                 hasNeuralTts = hasNeuralTts,
-                allowNetwork = allowNetwork,
+                allowNetwork = false,
             )
         }
         val caps = aggregateCapabilities(plans, hasNeuralTts)
         val decision =
-            policy.nextDecision(targetId = targetId, capabilities = caps, nowMs = clockMs())
-                ?: return null
+            synchronized(policyLock) {
+                policy.nextDecision(targetId = targetId, capabilities = caps, nowMs = clockMs())
+            } ?: return null
         return PlannedUtterance(
             piecePlans = plans,
             capabilities = caps,
@@ -166,11 +159,11 @@ internal class HumanPronunciationBridge(
     }
 
     fun onPlaybackEnded(targetId: String) {
-        policy.onPlaybackEnded(targetId, clockMs())
+        synchronized(policyLock) { policy.onPlaybackEnded(targetId, clockMs()) }
     }
 
     fun reset() {
-        policy.reset()
+        synchronized(policyLock) { policy.reset() }
     }
 
     companion object {

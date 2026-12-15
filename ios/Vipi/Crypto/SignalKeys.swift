@@ -361,32 +361,35 @@ final class SignalKeys {
                 response: r, previousIdentity: previousIdentity, previousDevice: previousDevice, number: number)
         }
     }
+    private func claimFingerprint(peer: UUID, response r: ClaimedKeys) throws -> Data {
+        var digest = SHA256()
+        if let oneTime = r.one_time {
+            digest.update(
+                data: Data(
+                    "\(peer.uuidString.lowercased())/\(r.device_id.uuidString.lowercased())/\(r.registration_id)/\(r.signed.id)/\(oneTime.id)/"
+                        .utf8))
+            for data in [
+                r.identity_key, r.signed.key, r.signed.signature, oneTime.ec_key, oneTime.key, oneTime.signature
+            ] { digest.update(data: data) }
+        } else if let lr = r.last_resort_kem {
+            digest.update(
+                data: Data(
+                    "\(peer.uuidString.lowercased())/\(r.device_id.uuidString.lowercased())/\(r.registration_id)/\(r.signed.id)/lr/\(lr.key_id)/"
+                        .utf8))
+            for data in [
+                r.identity_key, r.signed.key, r.signed.signature, lr.public_key, lr.signature
+            ] { digest.update(data: data) }
+        } else {
+            throw Failure.invalidBundle
+        }
+        return Data(digest.finalize())
+    }
     func establish(peer: UUID, requestID: UUID, response r: ClaimedKeys, replacing reviewed: PeerIdentityChange? = nil)
         throws -> UUID
     {
         try vault.transaction {
             let bundle = try validatedBundle(peer: peer, requestID: requestID, response: r)
-            var digest = SHA256()
-            if let oneTime = r.one_time {
-                digest.update(
-                    data: Data(
-                        "\(peer.uuidString.lowercased())/\(r.device_id.uuidString.lowercased())/\(r.registration_id)/\(r.signed.id)/\(oneTime.id)/"
-                            .utf8))
-                for data in [
-                    r.identity_key, r.signed.key, r.signed.signature, oneTime.ec_key, oneTime.key, oneTime.signature
-                ] { digest.update(data: data) }
-            } else if let lr = r.last_resort_kem {
-                digest.update(
-                    data: Data(
-                        "\(peer.uuidString.lowercased())/\(r.device_id.uuidString.lowercased())/\(r.registration_id)/\(r.signed.id)/lr/\(lr.key_id)/"
-                            .utf8))
-                for data in [
-                    r.identity_key, r.signed.key, r.signed.signature, lr.public_key, lr.signature
-                ] { digest.update(data: data) }
-            } else {
-                throw Failure.invalidBundle
-            }
-            let fingerprint = Data(digest.finalize()), request = requestID.uuidString.lowercased()
+            let fingerprint = try claimFingerprint(peer: peer, response: r), request = requestID.uuidString.lowercased()
             if let saved = try vault.get("key-claim", request) {
                 guard reviewed == nil, saved == fingerprint else { throw Failure.invalidBundle }
                 return r.device_id
@@ -449,6 +452,59 @@ final class SignalKeys {
                 ourAddress: ProtocolAddress(name: vault.account.uuidString.lowercased(), deviceId: 1),
                 sessionStore: store, identityStore: store, context: context)
             try vault.put("peer-device", peer.uuidString.lowercased(), Data(r.device_id.uuidString.lowercased().utf8))
+            try vault.put("key-claim", request, fingerprint)
+            return r.device_id
+        }
+    }
+    /// Establishes a pairwise PQXDH session for Groups v2 SKDM fanout.
+    /// In large groups (`> 25` members), automatically accepts identity/device replacement for peers
+    /// who have NOT been explicitly safety-number verified (`identity-verification == nil`), matching
+    /// Android so a single reinstalled co-member never permanently stalls SKDM delivery.
+    func establishGroupPeer(
+        peer: UUID, requestID: UUID, response r: ClaimedKeys, autoAcceptUnverifiedChange: Bool = false
+    ) throws -> UUID {
+        try vault.transaction {
+            let bundle = try validatedBundle(peer: peer, requestID: requestID, response: r)
+            let fingerprint = try claimFingerprint(peer: peer, response: r)
+            let request = requestID.uuidString.lowercased()
+            if let saved = try vault.get("key-claim", request) {
+                guard saved == fingerprint else { throw Failure.invalidBundle }
+                return r.device_id
+            }
+            let peerKey = peer.uuidString.lowercased()
+            let newDeviceData = Data(r.device_id.uuidString.lowercased().utf8)
+            let address = try ProtocolAddress(name: peerKey, deviceId: 1)
+            let existingDevice = try vault.get("peer-device", peerKey)
+            let existingIdentity = try store.identity(for: address, context: context)
+            let identityMatches = existingIdentity.map { $0.serialize() == r.identity_key } ?? true
+            let deviceMatches = existingDevice.map { $0 == newDeviceData } ?? true
+            if try store.loadSession(for: address, context: context) != nil && deviceMatches && identityMatches {
+                try vault.put("key-claim", request, fingerprint)
+                return r.device_id
+            }
+            if !deviceMatches || !identityMatches {
+                let explicitlyVerified = try vault.get("identity-verification", peerKey) != nil
+                guard autoAcceptUnverifiedChange && !explicitlyVerified else {
+                    throw DurableSignalStore.Failure.identityChanged
+                }
+                if let existingDevice, existingDevice != newDeviceData {
+                    let oldDevice = String(decoding: existingDevice, as: UTF8.self)
+                    if UUID(uuidString: oldDevice) != nil {
+                        try vault.put("retired-peer-device", peerKey + "/" + oldDevice, Data([1]))
+                    }
+                }
+                try vault.remove("session", peerKey + "/1")
+                try vault.remove("identity", peerKey + "/1")
+                try vault.remove("peer-device", peerKey)
+                try vault.remove("pending-claim", peerKey)
+                try vault.remove("identity-change", peerKey)
+                try vault.remove("pending-review-claim", peerKey)
+            }
+            try processPreKeyBundle(
+                bundle, for: address,
+                ourAddress: ProtocolAddress(name: vault.account.uuidString.lowercased(), deviceId: 1),
+                sessionStore: store, identityStore: store, context: context)
+            try vault.put("peer-device", peerKey, newDeviceData)
             try vault.put("key-claim", request, fingerprint)
             return r.device_id
         }

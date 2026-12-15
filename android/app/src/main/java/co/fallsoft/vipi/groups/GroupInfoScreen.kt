@@ -76,6 +76,7 @@ internal fun GroupInfoScreen(
     val globalSharing = remember(chatRevision) { chat.isGlobalLanguageSharingEnabled() }
     val groupSharing =
         remember(chatRevision, groupRef) { chat.isChatLanguageSharingEnabled(groupRef) }
+    val approvedMemberIds = remember(revision, groupID) { session.approvedMemberIds(groupID) }
     var reportableMessages by remember(groupID) { mutableStateOf<List<GroupMessage>>(emptyList()) }
     LaunchedEffect(revision, groupID, chat.blockedPeers) {
         reportableMessages =
@@ -436,7 +437,7 @@ internal fun GroupInfoScreen(
                                     }
                                 }
                                 if (
-                                    !session.approved(groupID, member.id) &&
+                                    member.id !in approvedMemberIds &&
                                         session.isActive(groupID) &&
                                         group.manages(session.account) &&
                                         member.id != session.account

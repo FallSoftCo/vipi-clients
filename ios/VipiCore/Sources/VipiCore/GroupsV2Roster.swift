@@ -71,24 +71,26 @@ public struct GroupsV2Roster: Sendable, Equatable, Hashable {
     }
 }
 
-/// Canonical deterministic `rosterHash(groupId, epoch, revision, sortedMembers)` using SHA-256 over
-/// canonical UTF-8 lines (`user_id:role` sorted lexicographically by lowercase UUID).
+/// Canonical deterministic `rosterHash(groupID, revision, sortedMembers)` using SHA-256 over
+/// canonical UTF-8 lines (`vipi-group-roster-v2\n{lowercase_group_id}\n{revision}\n{uid}:{role}\n...`,
+/// sorted lexicographically by lowercase UUID).
+///
+/// Mutable server `epoch` is intentionally excluded so server-only epoch bumps (`invite`, `accept`,
+/// `decline-join`, `upgrade-v2`) and v1→v2 upgrades never break the cryptographic hash chain.
 public enum GroupsV2RosterHash: Sendable {
     private static let domainTag = "vipi-group-roster-v2"
 
     public static func computeDigestBytes(
         groupID: String,
-        epoch: Int,
         revision: Int,
         members: [GroupsV2Member]
     ) -> Data {
         let canonicalGID = groupID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
         let sorted = members.map { ($0.canonicalUserID, $0.role.rawValue) }.sorted { $0.0 < $1.0 }
         var lines: [String] = []
-        lines.reserveCapacity(4 + sorted.count)
+        lines.reserveCapacity(3 + sorted.count)
         lines.append(domainTag)
         lines.append(canonicalGID)
-        lines.append(String(epoch))
         lines.append(String(revision))
         for (uid, role) in sorted {
             lines.append("\(uid):\(role)")
@@ -97,20 +99,36 @@ public enum GroupsV2RosterHash: Sendable {
         return Data(SHA256.hash(data: Data(preimage.utf8)))
     }
 
+    public static func computeDigestBytes(
+        groupID: String,
+        epoch _: Int,
+        revision: Int,
+        members: [GroupsV2Member]
+    ) -> Data {
+        computeDigestBytes(groupID: groupID, revision: revision, members: members)
+    }
+
     public static func compute(
         groupID: String,
-        epoch: Int,
         revision: Int,
         members: [GroupsV2Member]
     ) -> String {
-        computeDigestBytes(groupID: groupID, epoch: epoch, revision: revision, members: members)
+        computeDigestBytes(groupID: groupID, revision: revision, members: members)
             .base64EncodedString()
+    }
+
+    public static func compute(
+        groupID: String,
+        epoch _: Int,
+        revision: Int,
+        members: [GroupsV2Member]
+    ) -> String {
+        compute(groupID: groupID, revision: revision, members: members)
     }
 
     public static func compute(roster: GroupsV2Roster) -> String {
         compute(
             groupID: roster.groupID,
-            epoch: roster.epoch,
             revision: roster.revision,
             members: roster.members
         )
@@ -118,13 +136,21 @@ public enum GroupsV2RosterHash: Sendable {
 
     public static func computeHex(
         groupID: String,
-        epoch: Int,
         revision: Int,
         members: [GroupsV2Member]
     ) -> String {
-        computeDigestBytes(groupID: groupID, epoch: epoch, revision: revision, members: members)
+        computeDigestBytes(groupID: groupID, revision: revision, members: members)
             .map { String(format: "%02x", $0) }
             .joined()
+    }
+
+    public static func computeHex(
+        groupID: String,
+        epoch _: Int,
+        revision: Int,
+        members: [GroupsV2Member]
+    ) -> String {
+        computeHex(groupID: groupID, revision: revision, members: members)
     }
 }
 
@@ -319,6 +345,16 @@ public enum GroupsV2ValidationError: Error, Sendable, Equatable, Hashable {
     case rosterHashMismatch
     case invalidCompression
     case invalidJSON
+    case invalidKind
+    case invalidUUID
+    case distributionIDMismatch
+    case invalidKeyGeneration
+    case invalidSKDM
+    case invalidBootstrapRoster
+    case invalidEpoch
+    case invalidRevision
+    case invalidTimestamp
+    case emptyContent
 
     public var wireCode: String {
         switch self {
@@ -340,6 +376,16 @@ public enum GroupsV2ValidationError: Error, Sendable, Equatable, Hashable {
         case .rosterHashMismatch: return "roster_hash_mismatch"
         case .invalidCompression: return "invalid_compression"
         case .invalidJSON: return "invalid_json"
+        case .invalidKind: return "invalid_kind"
+        case .invalidUUID: return "invalid_uuid"
+        case .distributionIDMismatch: return "distribution_id_mismatch"
+        case .invalidKeyGeneration: return "invalid_key_generation"
+        case .invalidSKDM: return "invalid_skdm"
+        case .invalidBootstrapRoster: return "invalid_bootstrap_roster"
+        case .invalidEpoch: return "invalid_epoch"
+        case .invalidRevision: return "invalid_revision"
+        case .invalidTimestamp: return "invalid_timestamp"
+        case .emptyContent: return "empty_content"
         }
     }
 }
@@ -406,7 +452,6 @@ public enum GroupsV2ControlValidator: Sendable {
         let sortedNextMembers = memberMap.keys.sorted().map { GroupsV2Member(userID: $0, role: memberMap[$0]!) }
         let computedNextHash = GroupsV2RosterHash.compute(
             groupID: groupID,
-            epoch: control.epoch,
             revision: control.toRevision,
             members: sortedNextMembers
         )

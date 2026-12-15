@@ -210,7 +210,7 @@ data class BootstrapRosterPacket(
                 )
             }
 
-            val computedHash = GroupsV2RosterHash.compute(groupId, epoch, revision, members)
+            val computedHash = GroupsV2RosterHash.compute(groupId, revision, members)
             if (computedHash != rosterHash) {
                 throw GroupsV2ValidationException(
                     GroupsV2ValidationError.ROSTER_HASH_MISMATCH,

@@ -148,19 +148,37 @@ data class VpackTerm(
 /**
  * Zero-copy, bounds-checked `.vpack` v1 binary reader powering BOTH Offline Core Packs (`CORE=1`)
  * and Stage 2 `k ≈ 100` CDN Privacy Buckets (`BUCKET=2`).
+ *
+ * - Use [parse] once at download/install time (and in security tests) to enforce full-file CRC32C
+ *   and exhaustive structural validation across every term, clip, speaker, and `OggS` slice.
+ * - Use [openVerified] at runtime over an mmap'd [ByteBufferSource] for already download-verified
+ *   packs: reads only the `64 B` header + speaker table at open time, binary-searches `O(log N)`
+ *   `32 B` term records directly from the source, and reads/verifies only the matched clip slices.
  */
 class VpackReader
 private constructor(
-    private val bytes: ByteArray,
+    private val source: VpackByteSource,
     val header: VpackHeader,
     val speakers: List<VpackSpeaker>,
-    private val clips: List<VpackClip>,
 ) {
     /**
      * Performs `O(log N)` binary search on unsigned `key_hash64` followed by exact UTF-8 byte
-     * equality verification against the string pool.
+     * equality verification against the string pool and on-hit clip/OggS validation.
+     *
+     * Fails closed by returning `null` if the term is absent or if an on-hit slice is corrupted.
      */
-    fun lookup(canonicalKey: String): VpackTerm? {
+    fun lookup(canonicalKey: String): VpackTerm? =
+        try {
+            lookupVerified(canonicalKey)
+        } catch (_: VpackParseException) {
+            null
+        }
+
+    /**
+     * Strict variant of [lookup] that throws [VpackParseException] if a matched term or any of its
+     * clip records/audio slices fail bounds, UTF-8, speaker-index, or `OggS` magic validation.
+     */
+    fun lookupVerified(canonicalKey: String): VpackTerm? {
         if (canonicalKey.isEmpty() || header.termCount == 0) return null
         val targetHash = VpackBucketKey.termKeyHash64(header.language, canonicalKey)
         val termBase = header.termOffset.toInt()
@@ -170,29 +188,67 @@ private constructor(
         var hi = count
         while (lo < hi) {
             val mid = (lo + hi) ushr 1
-            val midHash = readLeU64(bytes, termBase + mid * TERM_RECORD_BYTES)
+            val midHash = source.readLeU64(termBase + mid * TERM_RECORD_BYTES)
             if (midHash < targetHash) lo = mid + 1 else hi = mid
         }
 
         val strBase = header.stringOffset.toInt()
+        val strPoolLen = header.blobOffset - header.stringOffset
+        val clipBase = header.clipOffset.toInt()
+        val clipCountLong = header.clipCount.toLong()
+        val blobBase = header.blobOffset.toInt()
+        val blobLen = header.totalBytes - header.blobOffset
+
         var idx = lo
         while (idx < count) {
             val recOff = termBase + idx * TERM_RECORD_BYTES
-            val recHash = readLeU64(bytes, recOff)
+            val recHash = source.readLeU64(recOff)
             if (recHash != targetHash) break
 
-            val keyOff = readLeU32(bytes, recOff + 8).toInt()
-            val keyLen = readLeU16(bytes, recOff + 12)
-            val decodedKey = decodeStrictUtf8(bytes, strBase + keyOff, keyLen)
+            val keyOff = source.readLeU32(recOff + 8)
+            val keyLen = source.readLeU16(recOff + 12)
+            val clipRunLen = source.readLeU16(recOff + 14)
+            val firstClipIdx = source.readLeU32(recOff + 16)
+            val metaOff = source.readLeU32(recOff + 20)
+            val metaLen = source.readLeU16(recOff + 24)
+            val termFlags = source.readLeU16(recOff + 26)
+            val reserved = source.readLeU32(recOff + 28)
+
+            if (
+                keyLen == 0 ||
+                    clipRunLen == 0 ||
+                    firstClipIdx + clipRunLen.toLong() > clipCountLong ||
+                    reserved != 0L
+            ) {
+                throw VpackParseException(VpackErrorCode.INVALID_TERM_RECORD, "Invalid term $idx")
+            }
+            checkStringBounds(keyOff, keyLen, strPoolLen)
+            val decodedKey = decodeStrictUtf8(source, strBase + keyOff.toInt(), keyLen)
             if (decodedKey == canonicalKey) {
-                val clipRunLen = readLeU16(bytes, recOff + 14)
-                val firstClipIdx = readLeU32(bytes, recOff + 16).toInt()
-                val metaOff = readLeU32(bytes, recOff + 20).toInt()
-                val metaLen = readLeU16(bytes, recOff + 24)
-                val termFlags = readLeU16(bytes, recOff + 26)
                 val meta =
-                    if (metaLen > 0) decodeStrictUtf8(bytes, strBase + metaOff, metaLen) else ""
+                    if (metaLen > 0) {
+                        checkStringBounds(metaOff, metaLen, strPoolLen)
+                        decodeStrictUtf8(source, strBase + metaOff.toInt(), metaLen)
+                    } else {
+                        ""
+                    }
                 val parts = if (meta.isEmpty()) emptyList() else meta.split('\u001F')
+                val firstIdxInt = firstClipIdx.toInt()
+                val matchedClips = ArrayList<VpackClip>(clipRunLen)
+                for (c in 0 until clipRunLen) {
+                    matchedClips.add(
+                        parseClipAt(
+                            source = source,
+                            clipBase = clipBase,
+                            clipIndex = firstIdxInt + c,
+                            speakerCount = speakers.size,
+                            strBase = strBase,
+                            strPoolLen = strPoolLen,
+                            blobBase = blobBase,
+                            blobLen = blobLen,
+                        )
+                    )
+                }
                 return VpackTerm(
                     canonicalKey = decodedKey,
                     keyHash64 = recHash,
@@ -200,7 +256,7 @@ private constructor(
                     ipa = parts.getOrNull(1).orEmpty(),
                     lemma = parts.getOrNull(2).orEmpty(),
                     termFlags = termFlags,
-                    clips = clips.subList(firstClipIdx, firstClipIdx + clipRunLen).toList(),
+                    clips = matchedClips,
                 )
             }
             idx++
@@ -221,11 +277,28 @@ private constructor(
     /** Returns the verified standalone Ogg Opus audio bytes for [clip]. */
     fun readClipAudio(clip: VpackClip): ByteArray {
         val start = clip.audioAbsoluteOffset
-        val end = start + clip.audioLength
-        require(start >= header.blobOffset.toInt() && end <= bytes.size && clip.audioLength > 0) {
-            "Clip slice out of bounds"
+        val length = clip.audioLength
+        if (
+            length < OGGS_MAGIC.size ||
+                length > MAX_AUDIO_CLIP_BYTES ||
+                start < header.blobOffset.toInt() ||
+                start.toLong() + length.toLong() > source.size.toLong()
+        ) {
+            throw VpackParseException(
+                VpackErrorCode.INVALID_CLIP_BOUNDS,
+                "Clip slice out of bounds",
+            )
         }
-        return bytes.copyOfRange(start, end)
+        val slice = source.readBytes(start, length)
+        for (m in OGGS_MAGIC.indices) {
+            if (slice[m] != OGGS_MAGIC[m]) {
+                throw VpackParseException(
+                    VpackErrorCode.INVALID_AUDIO_FORMAT,
+                    "Missing OggS header",
+                )
+            }
+        }
+        return slice
     }
 
     fun speakerFor(clip: VpackClip): VpackSpeaker = speakers[clip.speakerIndex]
@@ -244,63 +317,134 @@ private constructor(
         private val MAGIC = byteArrayOf(0x56, 0x50, 0x4B, 0x31, 0x0D, 0x0A, 0x1A, 0x0A)
         private val OGGS_MAGIC = byteArrayOf(0x4F, 0x67, 0x67, 0x53)
 
-        fun parse(rawBytes: ByteArray): VpackReader {
-            val bytes = rawBytes.copyOf()
-            if (bytes.size < HEADER_BYTES) {
+        /**
+         * Performs full CRC32C + exhaustive structural validation over [rawBytes] with zero heap
+         * copying (`ByteArraySource` wraps [rawBytes] directly).
+         */
+        fun parse(rawBytes: ByteArray): VpackReader = parse(ByteArraySource(rawBytes))
+
+        /** Performs full CRC32C + exhaustive structural validation over any [VpackByteSource]. */
+        fun parse(source: VpackByteSource): VpackReader {
+            val header = parseHeader(source, verifyChecksum = true)
+            val strBase = header.stringOffset.toInt()
+            val strPoolLen = header.blobOffset - header.stringOffset
+            val blobBase = header.blobOffset.toInt()
+            val blobLen = header.totalBytes - header.blobOffset
+
+            val speakers =
+                parseSpeakers(
+                    source,
+                    header.speakerOffset.toInt(),
+                    header.speakerCount,
+                    strBase,
+                    strPoolLen,
+                )
+            validateAllClips(
+                source,
+                header.clipOffset.toInt(),
+                header.clipCount,
+                speakers.size,
+                strBase,
+                strPoolLen,
+                blobBase,
+                blobLen,
+            )
+            validateTermIndex(
+                source,
+                header.termOffset.toInt(),
+                header.termCount,
+                header.clipCount.toLong(),
+                strBase,
+                strPoolLen,
+            )
+            return VpackReader(source, header, speakers)
+        }
+
+        /**
+         * Opens an already download-verified `.vpack` source for low-latency runtime queries.
+         *
+         * Reads ONLY the `64 B` header + section bounds + speaker table (`24 B × S`, enforcing the
+         * `0..6` commercial-safe license allowlist) without running a full-file CRC32C or eagerly
+         * instantiating all clip objects. Matched term/clip slices and their `OggS` headers are
+         * strictly bounds- and magic-checked on hit.
+         */
+        fun openVerified(source: VpackByteSource): VpackReader {
+            val header = parseHeader(source, verifyChecksum = false)
+            val strBase = header.stringOffset.toInt()
+            val strPoolLen = header.blobOffset - header.stringOffset
+            val speakers =
+                parseSpeakers(
+                    source,
+                    header.speakerOffset.toInt(),
+                    header.speakerCount,
+                    strBase,
+                    strPoolLen,
+                )
+            return VpackReader(source, header, speakers)
+        }
+
+        fun openVerified(rawBytes: ByteArray): VpackReader = openVerified(ByteArraySource(rawBytes))
+
+        fun openVerified(buffer: ByteBuffer): VpackReader = openVerified(ByteBufferSource(buffer))
+
+        private fun parseHeader(source: VpackByteSource, verifyChecksum: Boolean): VpackHeader {
+            if (source.size < HEADER_BYTES) {
                 throw VpackParseException(
                     VpackErrorCode.TRUNCATED,
                     "File shorter than $HEADER_BYTES bytes",
                 )
             }
             for (i in MAGIC.indices) {
-                if (bytes[i] != MAGIC[i]) {
+                if (source.getByte(i) != MAGIC[i]) {
                     throw VpackParseException(VpackErrorCode.INVALID_MAGIC, "Invalid .vpack magic")
                 }
             }
-            val version = readLeU16(bytes, 8)
+            val version = source.readLeU16(8)
             if (version != FORMAT_VERSION) {
                 throw VpackParseException(
                     VpackErrorCode.UNSUPPORTED_VERSION,
                     "Unsupported version $version",
                 )
             }
-            val flags = readLeU16(bytes, 10)
+            val flags = source.readLeU16(10)
             val packKind =
                 VpackPackKind.fromWire(flags)
                     ?: throw VpackParseException(
                         VpackErrorCode.INVALID_PACK_KIND,
                         "Unknown kind $flags",
                     )
-            val lang = decodeFixedAscii(bytes, 12, 8)
+            val lang = decodeFixedAscii(source, 12, 8)
             if (lang.isEmpty()) {
                 throw VpackParseException(VpackErrorCode.INVALID_LANGUAGE, "Empty header language")
             }
 
-            val packRev = readLeU32(bytes, 20)
-            val termCountLong = readLeU32(bytes, 24)
-            val clipCountLong = readLeU32(bytes, 28)
-            val speakerCountLong = readLeU32(bytes, 32)
-            val termOff = readLeU32(bytes, 36)
-            val clipOff = readLeU32(bytes, 40)
-            val speakerOff = readLeU32(bytes, 44)
-            val stringOff = readLeU32(bytes, 48)
-            val blobOff = readLeU32(bytes, 52)
-            val totalBytes = readLeU32(bytes, 56)
-            val expectedCrc = readLeU32(bytes, 60)
+            val packRev = source.readLeU32(20)
+            val termCountLong = source.readLeU32(24)
+            val clipCountLong = source.readLeU32(28)
+            val speakerCountLong = source.readLeU32(32)
+            val termOff = source.readLeU32(36)
+            val clipOff = source.readLeU32(40)
+            val speakerOff = source.readLeU32(44)
+            val stringOff = source.readLeU32(48)
+            val blobOff = source.readLeU32(52)
+            val totalBytes = source.readLeU32(56)
+            val expectedCrc = source.readLeU32(60)
 
-            if (totalBytes != bytes.size.toLong()) {
+            if (totalBytes != source.size.toLong()) {
                 throw VpackParseException(
                     VpackErrorCode.SIZE_MISMATCH,
-                    "Size mismatch $totalBytes != ${bytes.size}",
+                    "Size mismatch $totalBytes != ${source.size}",
                 )
             }
-            var crc = VpackCrc32c.update(0xFFFFFFFF.toInt(), bytes, 0, 60)
-            crc = VpackCrc32c.update(crc, bytes, HEADER_BYTES, bytes.size - HEADER_BYTES)
-            if (VpackCrc32c.finalize(crc) != expectedCrc) {
-                throw VpackParseException(
-                    VpackErrorCode.CHECKSUM_MISMATCH,
-                    "CRC32C checksum mismatch",
-                )
+            if (verifyChecksum) {
+                var crc = source.updateCrc32c(0xFFFFFFFF.toInt(), 0, 60)
+                crc = source.updateCrc32c(crc, HEADER_BYTES, source.size - HEADER_BYTES)
+                if (VpackCrc32c.finalize(crc) != expectedCrc) {
+                    throw VpackParseException(
+                        VpackErrorCode.CHECKSUM_MISMATCH,
+                        "CRC32C checksum mismatch",
+                    )
+                }
             }
             if (
                 termCountLong > MAX_TERM_COUNT ||
@@ -330,60 +474,26 @@ private constructor(
                 )
             }
 
-            val strBase = stringOff.toInt()
-            val strPoolLen = blobOff - stringOff
-            val blobBase = blobOff.toInt()
-            val blobLen = totalBytes - blobOff
-            val speakers =
-                parseSpeakers(
-                    bytes,
-                    speakerOff.toInt(),
-                    speakerCountLong.toInt(),
-                    strBase,
-                    strPoolLen,
-                )
-            val clips =
-                parseClips(
-                    bytes,
-                    clipOff.toInt(),
-                    clipCountLong.toInt(),
-                    speakers.size,
-                    strBase,
-                    strPoolLen,
-                    blobBase,
-                    blobLen,
-                )
-            validateTermIndex(
-                bytes,
-                termOff.toInt(),
-                termCountLong.toInt(),
-                clipCountLong,
-                strBase,
-                strPoolLen,
+            return VpackHeader(
+                version = version,
+                packKind = packKind,
+                language = lang,
+                packRevision = packRev,
+                termCount = termCountLong.toInt(),
+                clipCount = clipCountLong.toInt(),
+                speakerCount = speakerCountLong.toInt(),
+                termOffset = termOff,
+                clipOffset = clipOff,
+                speakerOffset = speakerOff,
+                stringOffset = stringOff,
+                blobOffset = blobOff,
+                totalBytes = totalBytes,
+                checksumCrc32c = expectedCrc,
             )
-
-            val header =
-                VpackHeader(
-                    version = version,
-                    packKind = packKind,
-                    language = lang,
-                    packRevision = packRev,
-                    termCount = termCountLong.toInt(),
-                    clipCount = clipCountLong.toInt(),
-                    speakerCount = speakers.size,
-                    termOffset = termOff,
-                    clipOffset = clipOff,
-                    speakerOffset = speakerOff,
-                    stringOffset = stringOff,
-                    blobOffset = blobOff,
-                    totalBytes = totalBytes,
-                    checksumCrc32c = expectedCrc,
-                )
-            return VpackReader(bytes, header, speakers, clips)
         }
 
         private fun parseSpeakers(
-            bytes: ByteArray,
+            source: VpackByteSource,
             speakerOff: Int,
             speakerCount: Int,
             strBase: Int,
@@ -392,16 +502,16 @@ private constructor(
             val speakers = ArrayList<VpackSpeaker>(speakerCount)
             for (i in 0 until speakerCount) {
                 val off = speakerOff + i * SPEAKER_RECORD_BYTES
-                val nameOff = readLeU32(bytes, off)
-                val srcOff = readLeU32(bytes, off + 4)
-                val urlOff = readLeU32(bytes, off + 8)
-                val nameLen = readLeU16(bytes, off + 12)
-                val srcLen = readLeU16(bytes, off + 14)
-                val urlLen = readLeU16(bytes, off + 16)
-                val f0MedianHz = readLeU16(bytes, off + 18)
-                val licenseId = bytes[off + 20].toInt() and 0xFF
-                val timbreClass = bytes[off + 21].toInt() and 0xFF
-                val reserved = readLeU16(bytes, off + 22)
+                val nameOff = source.readLeU32(off)
+                val srcOff = source.readLeU32(off + 4)
+                val urlOff = source.readLeU32(off + 8)
+                val nameLen = source.readLeU16(off + 12)
+                val srcLen = source.readLeU16(off + 14)
+                val urlLen = source.readLeU16(off + 16)
+                val f0MedianHz = source.readLeU16(off + 18)
+                val licenseId = source.getByte(off + 20).toInt() and 0xFF
+                val timbreClass = source.getByte(off + 21).toInt() and 0xFF
+                val reserved = source.readLeU16(off + 22)
 
                 val license =
                     VpackLicense.fromId(licenseId)
@@ -421,9 +531,9 @@ private constructor(
                 speakers.add(
                     VpackSpeaker(
                         index = i,
-                        name = decodeStrictUtf8(bytes, strBase + nameOff.toInt(), nameLen),
-                        source = decodeStrictUtf8(bytes, strBase + srcOff.toInt(), srcLen),
-                        baseUrl = decodeStrictUtf8(bytes, strBase + urlOff.toInt(), urlLen),
+                        name = decodeStrictUtf8(source, strBase + nameOff.toInt(), nameLen),
+                        source = decodeStrictUtf8(source, strBase + srcOff.toInt(), srcLen),
+                        baseUrl = decodeStrictUtf8(source, strBase + urlOff.toInt(), urlLen),
                         f0MedianHz = f0MedianHz,
                         license = license,
                         timbreClass = timbreClass,
@@ -433,8 +543,8 @@ private constructor(
             return speakers
         }
 
-        private fun parseClips(
-            bytes: ByteArray,
+        private fun validateAllClips(
+            source: VpackByteSource,
             clipOff: Int,
             clipCount: Int,
             speakerCount: Int,
@@ -442,67 +552,88 @@ private constructor(
             strPoolLen: Long,
             blobBase: Int,
             blobLen: Long,
-        ): List<VpackClip> {
-            val clips = ArrayList<VpackClip>(clipCount)
+        ) {
             for (i in 0 until clipCount) {
-                val off = clipOff + i * CLIP_RECORD_BYTES
-                val audioRelOff = readLeU32(bytes, off)
-                val audioLenLong = readLeU32(bytes, off + 4)
-                val slugOff = readLeU32(bytes, off + 8)
-                val speakerIdx = readLeU16(bytes, off + 12)
-                val durationMs = readLeU16(bytes, off + 14)
-                val vadStartMs = readLeU16(bytes, off + 16)
-                val vadEndMs = readLeU16(bytes, off + 18)
-                val lufsQ8 = readLeI16(bytes, off + 20)
-                val f0MedianHz = readLeU16(bytes, off + 22)
-                val slugLen = bytes[off + 24].toInt() and 0xFF
-                val clipFlags = bytes[off + 25].toInt() and 0xFF
-                val accentCode = decodeFixedAscii(bytes, off + 26, 6)
-
-                if (
-                    audioLenLong < 4L ||
-                        audioLenLong > MAX_AUDIO_CLIP_BYTES.toLong() ||
-                        audioRelOff + audioLenLong > blobLen ||
-                        speakerIdx >= speakerCount ||
-                        durationMs == 0 ||
-                        vadStartMs > vadEndMs ||
-                        vadEndMs > durationMs
-                ) {
-                    throw VpackParseException(VpackErrorCode.INVALID_CLIP_BOUNDS, "Invalid clip $i")
-                }
-                val absAudioOff = blobBase + audioRelOff.toInt()
-                for (m in OGGS_MAGIC.indices) {
-                    if (bytes[absAudioOff + m] != OGGS_MAGIC[m]) {
-                        throw VpackParseException(
-                            VpackErrorCode.INVALID_AUDIO_FORMAT,
-                            "Missing OggS header",
-                        )
-                    }
-                }
-                checkStringBounds(slugOff, slugLen, strPoolLen)
-                clips.add(
-                    VpackClip(
-                        index = i,
-                        audioAbsoluteOffset = absAudioOff,
-                        audioRelativeOffset = audioRelOff,
-                        audioLength = audioLenLong.toInt(),
-                        speakerIndex = speakerIdx,
-                        durationMs = durationMs,
-                        vadStartMs = vadStartMs,
-                        vadEndMs = vadEndMs,
-                        lufsQ8 = lufsQ8,
-                        f0MedianHz = f0MedianHz,
-                        clipFlags = clipFlags,
-                        accentCode = accentCode,
-                        sourceSlug = decodeStrictUtf8(bytes, strBase + slugOff.toInt(), slugLen),
-                    )
+                parseClipAt(
+                    source = source,
+                    clipBase = clipOff,
+                    clipIndex = i,
+                    speakerCount = speakerCount,
+                    strBase = strBase,
+                    strPoolLen = strPoolLen,
+                    blobBase = blobBase,
+                    blobLen = blobLen,
                 )
             }
-            return clips
+        }
+
+        private fun parseClipAt(
+            source: VpackByteSource,
+            clipBase: Int,
+            clipIndex: Int,
+            speakerCount: Int,
+            strBase: Int,
+            strPoolLen: Long,
+            blobBase: Int,
+            blobLen: Long,
+        ): VpackClip {
+            val off = clipBase + clipIndex * CLIP_RECORD_BYTES
+            val audioRelOff = source.readLeU32(off)
+            val audioLenLong = source.readLeU32(off + 4)
+            val slugOff = source.readLeU32(off + 8)
+            val speakerIdx = source.readLeU16(off + 12)
+            val durationMs = source.readLeU16(off + 14)
+            val vadStartMs = source.readLeU16(off + 16)
+            val vadEndMs = source.readLeU16(off + 18)
+            val lufsQ8 = source.readLeI16(off + 20)
+            val f0MedianHz = source.readLeU16(off + 22)
+            val slugLen = source.getByte(off + 24).toInt() and 0xFF
+            val clipFlags = source.getByte(off + 25).toInt() and 0xFF
+            val accentCode = decodeFixedAscii(source, off + 26, 6)
+
+            if (
+                audioLenLong < 4L ||
+                    audioLenLong > MAX_AUDIO_CLIP_BYTES.toLong() ||
+                    audioRelOff + audioLenLong > blobLen ||
+                    speakerIdx >= speakerCount ||
+                    durationMs == 0 ||
+                    vadStartMs > vadEndMs ||
+                    vadEndMs > durationMs
+            ) {
+                throw VpackParseException(
+                    VpackErrorCode.INVALID_CLIP_BOUNDS,
+                    "Invalid clip $clipIndex",
+                )
+            }
+            val absAudioOff = blobBase + audioRelOff.toInt()
+            for (m in OGGS_MAGIC.indices) {
+                if (source.getByte(absAudioOff + m) != OGGS_MAGIC[m]) {
+                    throw VpackParseException(
+                        VpackErrorCode.INVALID_AUDIO_FORMAT,
+                        "Missing OggS header",
+                    )
+                }
+            }
+            checkStringBounds(slugOff, slugLen, strPoolLen)
+            return VpackClip(
+                index = clipIndex,
+                audioAbsoluteOffset = absAudioOff,
+                audioRelativeOffset = audioRelOff,
+                audioLength = audioLenLong.toInt(),
+                speakerIndex = speakerIdx,
+                durationMs = durationMs,
+                vadStartMs = vadStartMs,
+                vadEndMs = vadEndMs,
+                lufsQ8 = lufsQ8,
+                f0MedianHz = f0MedianHz,
+                clipFlags = clipFlags,
+                accentCode = accentCode,
+                sourceSlug = decodeStrictUtf8(source, strBase + slugOff.toInt(), slugLen),
+            )
         }
 
         private fun validateTermIndex(
-            bytes: ByteArray,
+            source: VpackByteSource,
             termOff: Int,
             termCount: Int,
             clipCountLong: Long,
@@ -512,7 +643,7 @@ private constructor(
             var prevHash = 0UL
             for (i in 0 until termCount) {
                 val off = termOff + i * TERM_RECORD_BYTES
-                val keyHash = readLeU64(bytes, off)
+                val keyHash = source.readLeU64(off)
                 if (i > 0 && keyHash < prevHash) {
                     throw VpackParseException(
                         VpackErrorCode.UNSORTED_TERM_INDEX,
@@ -521,13 +652,13 @@ private constructor(
                 }
                 prevHash = keyHash
 
-                val keyOff = readLeU32(bytes, off + 8)
-                val keyLen = readLeU16(bytes, off + 12)
-                val clipRunLen = readLeU16(bytes, off + 14)
-                val firstClipIdx = readLeU32(bytes, off + 16)
-                val metaOff = readLeU32(bytes, off + 20)
-                val metaLen = readLeU16(bytes, off + 24)
-                val reserved = readLeU32(bytes, off + 28)
+                val keyOff = source.readLeU32(off + 8)
+                val keyLen = source.readLeU16(off + 12)
+                val clipRunLen = source.readLeU16(off + 14)
+                val firstClipIdx = source.readLeU32(off + 16)
+                val metaOff = source.readLeU32(off + 20)
+                val metaLen = source.readLeU16(off + 24)
+                val reserved = source.readLeU32(off + 28)
 
                 if (
                     keyLen == 0 ||
@@ -538,10 +669,10 @@ private constructor(
                     throw VpackParseException(VpackErrorCode.INVALID_TERM_RECORD, "Invalid term $i")
                 }
                 checkStringBounds(keyOff, keyLen, strPoolLen)
-                decodeStrictUtf8(bytes, strBase + keyOff.toInt(), keyLen)
+                decodeStrictUtf8(source, strBase + keyOff.toInt(), keyLen)
                 if (metaLen > 0) {
                     checkStringBounds(metaOff, metaLen, strPoolLen)
-                    decodeStrictUtf8(bytes, strBase + metaOff.toInt(), metaLen)
+                    decodeStrictUtf8(source, strBase + metaOff.toInt(), metaLen)
                 }
             }
         }
@@ -555,25 +686,27 @@ private constructor(
             }
         }
 
-        private fun decodeFixedAscii(bytes: ByteArray, offset: Int, maxLen: Int): String {
+        private fun decodeFixedAscii(source: VpackByteSource, offset: Int, maxLen: Int): String {
+            val raw = source.readBytes(offset, maxLen)
             var len = 0
-            while (len < maxLen && bytes[offset + len].toInt() != 0) {
-                val b = bytes[offset + len].toInt() and 0xFF
+            while (len < maxLen && raw[len].toInt() != 0) {
+                val b = raw[len].toInt() and 0xFF
                 if (b < 0x20 || b > 0x7E) {
                     throw VpackParseException(VpackErrorCode.INVALID_UTF8, "Invalid ASCII byte $b")
                 }
                 len++
             }
-            return String(bytes, offset, len, Charsets.US_ASCII)
+            return String(raw, 0, len, Charsets.US_ASCII)
         }
 
-        private fun decodeStrictUtf8(bytes: ByteArray, offset: Int, length: Int): String {
+        private fun decodeStrictUtf8(source: VpackByteSource, offset: Int, length: Int): String {
             if (length == 0) return ""
+            val slice = source.readBytes(offset, length)
             return try {
                 Charsets.UTF_8.newDecoder()
                     .onMalformedInput(CodingErrorAction.REPORT)
                     .onUnmappableCharacter(CodingErrorAction.REPORT)
-                    .decode(ByteBuffer.wrap(bytes, offset, length))
+                    .decode(ByteBuffer.wrap(slice))
                     .toString()
             } catch (ex: CharacterCodingException) {
                 throw VpackParseException(

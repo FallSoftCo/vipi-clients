@@ -13,6 +13,9 @@ import kotlin.math.cos
 import kotlin.math.pow
 import kotlin.math.roundToInt
 import kotlin.math.sqrt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 /*
  * HumanSpeechStitcher — Anchor-speaker DSP word stitching & whole-phrase human audio engine.
@@ -162,10 +165,11 @@ internal class HumanSpeechStitcher(
         return synthesizeStitchedWords(plan, decision, slow, neuralWordFallback)
     }
 
-    private fun synthesizeWholePhrase(
+    private suspend fun synthesizeWholePhrase(
         plan: UtterancePronunciationPlan,
         decision: PronunciationCycleDecision,
     ): StitchedHumanSpeech? {
+        currentCoroutineContext().ensureActive()
         val term = plan.phraseTerm ?: return null
         val primary = selectBestClip(term.clips, null, null, null) ?: return null
         val chosen =
@@ -175,22 +179,31 @@ internal class HumanSpeechStitcher(
                 primary
             }
         val decoded =
-            runCatching { decoder.decodeToPcm24k(chosen.audioBytes) }.getOrNull() ?: return null
+            try {
+                decoder.decodeToPcm24kCancellable(chosen.audioBytes)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (_: Exception) {
+                return null
+            }
         if (decoded.isEmpty()) return null
 
         val leadFrames = msToSamples(LEAD_PAD_MS)
         val tailFrames = msToSamples(TAIL_PAD_MS)
-        val totalFrames = leadFrames + decoded.size + tailFrames
+        val maxAudioFrames = (MAX_UTTERANCE_SAMPLES - leadFrames - tailFrames).coerceAtLeast(1)
+        val boundedDecoded =
+            if (decoded.size > maxAudioFrames) decoded.copyOf(maxAudioFrames) else decoded
+        val totalFrames = leadFrames + boundedDecoded.size + tailFrames
         val output = generateFilteredRoomTone(totalFrames, seed = seedFor(plan.text, decision.mode))
-        blendClipWithHannCrossfade(output, leadFrames, decoded)
+        blendClipWithHannCrossfade(output, leadFrames, boundedDecoded)
 
         val vadStartFrames =
-            (msToSamples(chosen.clip.vadStartMs)).coerceIn(0, maxOf(0, decoded.size - 1))
+            (msToSamples(chosen.clip.vadStartMs)).coerceIn(0, maxOf(0, boundedDecoded.size - 1))
         val vadEndFrames =
             if (chosen.clip.vadEndMs > chosen.clip.vadStartMs) {
-                msToSamples(chosen.clip.vadEndMs).coerceIn(vadStartFrames + 1, decoded.size)
+                msToSamples(chosen.clip.vadEndMs).coerceIn(vadStartFrames + 1, boundedDecoded.size)
             } else {
-                decoded.size
+                boundedDecoded.size
             }
         val activeFrames = (vadEndFrames - vadStartFrames).coerceAtLeast(1)
         val weights = plan.spans.map { maxOf(1, it.token.length) + 1 }
@@ -271,11 +284,16 @@ internal class HumanSpeechStitcher(
             val pauseAfterMs: Int,
         )
 
+        val leadFrames = msToSamples(LEAD_PAD_MS)
+        val tailFrames = msToSamples(TAIL_PAD_MS)
         val prepared = ArrayList<PreparedWord>(plan.spans.size)
         var humanCount = 0
         var neuralCount = 0
+        var accumulatedFrames = leadFrames + tailFrames
 
         for (i in plan.spans.indices) {
+            currentCoroutineContext().ensureActive()
+            if (accumulatedFrames >= MAX_UTTERANCE_SAMPLES) break
             val span = plan.spans[i]
             val term = plan.wordTerms.getOrNull(i)
             val chosenClip = term?.let {
@@ -288,10 +306,14 @@ internal class HumanSpeechStitcher(
             var accCode: String? = null
 
             if (chosenClip != null) {
-                val decoded = runCatching {
-                    decoder.decodeToPcm24k(chosenClip.audioBytes)
-                }
-                    .getOrNull()
+                val decoded =
+                    try {
+                        decoder.decodeToPcm24kCancellable(chosenClip.audioBytes)
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (_: Exception) {
+                        null
+                    }
                 if (decoded != null && decoded.isNotEmpty()) {
                     pcm =
                         trimHumanClipByVad(
@@ -302,7 +324,6 @@ internal class HumanSpeechStitcher(
                     isHuman = true
                     spkName = chosenClip.speaker.name.ifBlank { null }
                     accCode = chosenClip.clip.accentCode.ifBlank { null }
-                    humanCount++
                 }
             }
 
@@ -311,7 +332,6 @@ internal class HumanSpeechStitcher(
                 if (fallback != null && fallback.isNotEmpty()) {
                     pcm = conditionNeuralBridgeWord(fallback)
                     isHuman = false
-                    neuralCount++
                 }
             }
 
@@ -322,6 +342,14 @@ internal class HumanSpeechStitcher(
                     } else {
                         0
                     }
+                val priorPauseFrames =
+                    if (prepared.isNotEmpty()) msToSamples(prepared.last().pauseAfterMs) else 0
+                val projected = accumulatedFrames + priorPauseFrames + pcm.size
+                if (projected > MAX_UTTERANCE_SAMPLES) {
+                    break
+                }
+                accumulatedFrames = projected
+                if (isHuman) humanCount++ else neuralCount++
                 prepared.add(
                     PreparedWord(
                         span = span,
@@ -337,15 +365,7 @@ internal class HumanSpeechStitcher(
 
         if (prepared.isEmpty() || humanCount == 0) return null
 
-        val leadFrames = msToSamples(LEAD_PAD_MS)
-        val tailFrames = msToSamples(TAIL_PAD_MS)
-        var totalFrames = leadFrames + tailFrames
-        for (idx in prepared.indices) {
-            totalFrames += prepared[idx].pcm.size
-            if (idx < prepared.lastIndex) {
-                totalFrames += msToSamples(prepared[idx].pauseAfterMs)
-            }
-        }
+        val totalFrames = accumulatedFrames.coerceAtMost(MAX_UTTERANCE_SAMPLES)
 
         val output = generateFilteredRoomTone(totalFrames, seed = seedFor(plan.text, decision.mode))
         val timedWords = ArrayList<TimedWord>(prepared.size)
@@ -490,6 +510,7 @@ internal class HumanSpeechStitcher(
 
     companion object {
         const val SAMPLE_RATE = OggOpusDecoder.TARGET_SAMPLE_RATE
+        const val MAX_UTTERANCE_SAMPLES = SAMPLE_RATE * 120 // 2,880,000 samples (120 s @ 24 kHz)
         const val CROSSFADE_MS = 18
         const val CROSSFADE_SAMPLES = SAMPLE_RATE * CROSSFADE_MS / 1000 // 432 samples
         const val ROOM_TONE_DBFS = -62.0
@@ -507,42 +528,55 @@ internal class HumanSpeechStitcher(
 
         /**
          * Generates a deterministic, low-pass filtered room-tone bed calibrated to exactly
-         * [ROOM_TONE_DBFS] (`-62 dBFS`) RMS, eliminating harsh digital dead-air gating between
-         * stitched word clips.
+         * [ROOM_TONE_DBFS] (`-62 dBFS`) RMS using zero intermediate heap arrays, eliminating harsh
+         * digital dead-air gating between stitched word clips.
          */
         fun generateFilteredRoomTone(
             sampleCount: Int,
             seed: Long = 0x56495049524F4F4DL,
         ): ShortArray {
             if (sampleCount <= 0) return ShortArray(0)
-            val raw = DoubleArray(sampleCount)
-            var state = if (seed != 0L) seed else 0x9E3779B97F4A7C15UL.toLong()
+            val initState = if (seed != 0L) seed else 0x9E3779B97F4A7C15UL.toLong()
+            // Pass 1: mean
+            var state = initState
             var filtered = 0.0
-            var mean = 0.0
+            var sum = 0.0
             for (i in 0 until sampleCount) {
-                // XorShift64* triangular dither noise -> 1-pole warm low-pass (~750 Hz @ 24 kHz)
                 state = xorshift64(state)
                 val u1 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
                 state = xorshift64(state)
                 val u2 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
-                val white = u1 + u2
-                filtered += ROOM_TONE_LPF_ALPHA * (white - filtered)
-                raw[i] = filtered
-                mean += filtered
+                filtered += ROOM_TONE_LPF_ALPHA * ((u1 + u2) - filtered)
+                sum += filtered
             }
-            mean /= sampleCount.toDouble()
+            val mean = sum / sampleCount.toDouble()
+            // Pass 2: centered RMS
+            state = initState
+            filtered = 0.0
             var sumSq = 0.0
             for (i in 0 until sampleCount) {
-                val centered = raw[i] - mean
-                raw[i] = centered
+                state = xorshift64(state)
+                val u1 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
+                state = xorshift64(state)
+                val u2 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
+                filtered += ROOM_TONE_LPF_ALPHA * ((u1 + u2) - filtered)
+                val centered = filtered - mean
                 sumSq += centered * centered
             }
             val currentRms = sqrt(sumSq / sampleCount.toDouble())
             if (currentRms <= 1e-12) return ShortArray(sampleCount)
             val targetRms = 10.0.pow(ROOM_TONE_DBFS / 20.0) * 32768.0
             val gain = targetRms / currentRms
-            return ShortArray(sampleCount) { i ->
-                (raw[i] * gain).roundToInt().coerceIn(-32768, 32767).toShort()
+            // Pass 3: write calibrated PCM16 directly
+            state = initState
+            filtered = 0.0
+            return ShortArray(sampleCount) {
+                state = xorshift64(state)
+                val u1 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
+                state = xorshift64(state)
+                val u2 = ((state ushr 11) and 0x1FFFFFL).toDouble() / 2_097_152.0 - 0.5
+                filtered += ROOM_TONE_LPF_ALPHA * ((u1 + u2) - filtered)
+                ((filtered - mean) * gain).roundToInt().coerceIn(-32768, 32767).toShort()
             }
         }
 

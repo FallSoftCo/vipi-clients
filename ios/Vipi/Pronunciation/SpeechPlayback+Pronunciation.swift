@@ -80,15 +80,17 @@ extension SpeechPlayback {
         return initialDecision
     }
 
-    /// Renders spans via `HumanSpeechStitcher` using Stage 1/Stage 2 human Ogg Opus clips and
-    /// bridging any rare missing word through Vipi's Piper Neural TTS / local speech pair.
+    /// Renders spans via `HumanSpeechStitcher` off `@MainActor` using cached Stage 1/Stage 2 human
+    /// Ogg Opus clips (`allowNetwork: false` after bounded prefetch completes) and bridging any rare
+    /// missing word through Vipi's Piper Neural TTS / local speech pair.
     func renderHumanAudioSpans(
         _ spans: [(text: String, language: String)],
         decision: PronunciationCycleDecision,
-        allowNetwork: Bool
+        allowNetwork: Bool = false
     ) async throws -> [(span: (text: String, language: String), audio: RenderedSpeech)]? {
         guard decision.mode.isHuman else { return nil }
         let bridge = makeTTSWordBridge()
+        let store = pronunciationStore
         var renderedSpans: [(span: (text: String, language: String), audio: RenderedSpeech)] = []
         renderedSpans.reserveCapacity(spans.count)
         var anyHuman = false
@@ -102,7 +104,7 @@ extension SpeechPlayback {
                 text: span.text,
                 language: span.language,
                 decision: decision,
-                store: pronunciationStore,
+                store: store,
                 allowNetwork: allowNetwork,
                 ttsWordBridge: bridge
             ) {

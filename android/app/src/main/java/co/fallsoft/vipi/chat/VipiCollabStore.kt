@@ -118,6 +118,35 @@ internal object VipiCollabStore {
         incoming: CollabWireObject,
     ): CollabWireObject = vault.transaction { applyLocalInTransaction(vault, ref, incoming) }
 
+    private fun maxActorsFor(kind: CollabKind): Int =
+        when (kind) {
+            CollabKind.DECISION,
+            CollabKind.AVAILABILITY -> GroupsV2Policy.MAX_POLL_OR_RSVP_ACTORS
+            else -> CollabWireObject.MAX_ACTORS_COUNT
+        }
+
+    /**
+     * Deterministically bounds `actorState` to the kind's cap (500 for polls/RSVPs, 64 otherwise)
+     * before vault write so a 501st voter after member churn never bricks or wipes an existing
+     * poll/RSVP. Keeps the most recently active actors (tie-broken by canonical actor ID).
+     */
+    internal fun capMergedActors(obj: CollabWireObject): CollabWireObject {
+        val limit = maxActorsFor(obj.kind)
+        if (obj.actorState.size <= limit) return obj
+        val retained =
+            obj.actorState.entries
+                .sortedWith(
+                    compareByDescending<Map.Entry<String, Map<String, CollabLwwRegister>>> { entry
+                            ->
+                            entry.value.values.maxOfOrNull { it.hlc }
+                        }
+                        .thenBy { it.key }
+                )
+                .take(limit)
+                .associateTo(LinkedHashMap(limit)) { it.key to it.value }
+        return obj.copy(actorState = retained).withComputedDigest()
+    }
+
     fun applyLocalInTransaction(
         vault: VaultStore,
         ref: ConversationRef,
@@ -126,11 +155,13 @@ internal object VipiCollabStore {
         val key = objectKey(ref, incoming.id)
         val existing = readKeyInTransaction(vault, key)
         val merged =
-            if (existing != null && existing.kind == incoming.kind) {
-                VipiCollabCore.merge(existing, incoming)
-            } else {
-                incoming.withComputedDigest()
-            }
+            capMergedActors(
+                if (existing != null && existing.kind == incoming.kind) {
+                    VipiCollabCore.merge(existing, incoming)
+                } else {
+                    incoming.withComputedDigest()
+                }
+            )
         writeKeyInTransaction(vault, key, merged)
         mirrorCrossScopeTabSplitPatchInTransaction(vault, ref, incoming, authenticatedSender = null)
         return merged
@@ -163,11 +194,13 @@ internal object VipiCollabStore {
             VipiCollabCore.sanitizeIncomingForSender(incoming, sender.toString(), existing)
                 ?: return null
         val merged =
-            if (existing != null && existing.kind == sanitized.kind) {
-                VipiCollabCore.merge(existing, sanitized)
-            } else {
-                sanitized.withComputedDigest()
-            }
+            capMergedActors(
+                if (existing != null && existing.kind == sanitized.kind) {
+                    VipiCollabCore.merge(existing, sanitized)
+                } else {
+                    sanitized.withComputedDigest()
+                }
+            )
         writeKeyInTransaction(vault, key, merged)
         mirrorCrossScopeTabSplitPatchInTransaction(
             vault,
@@ -316,7 +349,7 @@ internal object VipiCollabStore {
                 writeKeyInTransaction(
                     vault,
                     groupTargetKey,
-                    VipiCollabCore.merge(existingGroup, safePatch),
+                    capMergedActors(VipiCollabCore.merge(existingGroup, safePatch)),
                 )
             }
             return
@@ -348,7 +381,7 @@ internal object VipiCollabStore {
                         writeKeyInTransaction(
                             vault,
                             key,
-                            VipiCollabCore.merge(existingGroup, safePatch),
+                            capMergedActors(VipiCollabCore.merge(existingGroup, safePatch)),
                         )
                     }
                 }

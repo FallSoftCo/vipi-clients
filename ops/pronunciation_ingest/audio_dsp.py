@@ -25,6 +25,12 @@ import wave
 from dataclasses import dataclass
 from pathlib import Path
 
+from ops.pronunciation_ingest.dsp_cache import (
+    ConditionedAudioResult,
+    compute_audio_cache_key,
+    load_conditioned_cache,
+    store_conditioned_cache,
+)
 from ops.pronunciation_ingest.models import (
     AudioCandidate,
     ClipFlags,
@@ -66,20 +72,6 @@ class AudioAnalysis:
     noise_floor_dbfs: float
     snr_db: float
     f0_median_hz: float
-
-
-@dataclass(frozen=True, slots=True)
-class ConditionedAudioResult:
-    """Encoded Ogg Opus bytes plus verified DSP metrics."""
-
-    opus_bytes: bytes
-    duration_ms: int
-    speech_start_ms: int
-    speech_end_ms: int
-    lufs: float
-    f0_median_hz: float
-    rms_dbfs: float
-    snr_db: float
 
 
 def _run_ffmpeg(
@@ -350,10 +342,30 @@ def condition_audio_file(
     max_duration_ms: int = MAX_DURATION_MS,
     min_rms_dbfs: float = MIN_SPEECH_RMS_DBFS,
     min_snr_db: float = MIN_SNR_DB,
+    cache_dir: Path | None = None,
 ) -> ConditionedAudioResult:
     """Run full DSP conditioning + 2-pass EBU R128 + 20 kbps Ogg Opus encoding."""
     if not input_path.exists():
         raise FileNotFoundError(f"Audio input not found: {input_path}")
+
+    cache_key: str | None = None
+    if cache_dir is not None:
+        cache_key = compute_audio_cache_key(
+            input_path,
+            bitrate=bitrate,
+            min_duration_ms=min_duration_ms,
+            max_duration_ms=max_duration_ms,
+            min_rms_dbfs=min_rms_dbfs,
+            min_snr_db=min_snr_db,
+        )
+        cached = load_conditioned_cache(cache_dir, cache_key, expected_bitrate=bitrate)
+        if cached is not None:
+            try:
+                validate_ogg_opus_bytes(cached.opus_bytes)
+            except AudioQualityError:
+                cached = None
+        if cached is not None:
+            return cached
 
     with tempfile.TemporaryDirectory(prefix="vipi_dsp_") as tmp:
         tmp_dir = Path(tmp)
@@ -493,7 +505,7 @@ def condition_audio_file(
         if pass2_stats and _is_finite_float(pass2_stats.get("output_i")):
             output_lufs = float(pass2_stats["output_i"])
 
-        return ConditionedAudioResult(
+        result = ConditionedAudioResult(
             opus_bytes=opus_bytes,
             duration_ms=analysis.trimmed_duration_ms,
             speech_start_ms=analysis.speech_start_ms,
@@ -503,6 +515,9 @@ def condition_audio_file(
             rms_dbfs=analysis.rms_dbfs,
             snr_db=analysis.snr_db,
         )
+        if cache_dir is not None and cache_key is not None:
+            store_conditioned_cache(cache_dir, cache_key, bitrate=bitrate, entry=result)
+        return result
 
 
 def condition_candidate(
@@ -511,9 +526,10 @@ def condition_candidate(
     license_id: int,
     audio_path: Path,
     bitrate: str = "20k",
+    cache_dir: Path | None = None,
 ) -> ConditionedClip:
     """Condition an `AudioCandidate`'s local audio file into a `ConditionedClip`."""
-    res = condition_audio_file(audio_path, bitrate=bitrate)
+    res = condition_audio_file(audio_path, bitrate=bitrate, cache_dir=cache_dir)
     flags = ClipFlags.NONE
     if candidate.is_studio:
         flags |= ClipFlags.STUDIO

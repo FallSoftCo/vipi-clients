@@ -1,5 +1,6 @@
 package co.fallsoft.vipi.immersion
 
+import co.fallsoft.vipi.pronunciation.ByteBufferSource
 import co.fallsoft.vipi.pronunciation.PronunciationTextNormalizer
 import co.fallsoft.vipi.pronunciation.VpackBloomFilter
 import co.fallsoft.vipi.pronunciation.VpackPackKind
@@ -9,14 +10,25 @@ import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.FileOutputStream
 import java.io.IOException
+import java.nio.channels.FileChannel
+import java.nio.file.AtomicMoveNotSupportedException
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
+import kotlin.coroutines.resume
+import kotlin.coroutines.resumeWithException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.suspendCancellableCoroutine
 import kotlinx.coroutines.withContext
+import okhttp3.Call
+import okhttp3.Callback
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 import okhttp3.OkHttpClient
 import okhttp3.Request
+import okhttp3.Response
 import org.json.JSONObject
 
 /*
@@ -183,7 +195,7 @@ internal class PronunciationCdnClient(
             val tempFile = File(parent, "${targetFile.name}.partial")
             val request = Request.Builder().url(url).get().build()
             try {
-                http.newCall(request).execute().use { response ->
+                executeCancellable(request).use { response ->
                     if (!response.isSuccessful) {
                         throw IOException("Core pack HTTP ${response.code}")
                     }
@@ -224,20 +236,26 @@ internal class PronunciationCdnClient(
                         throw IOException("Core pack SHA-256 mismatch")
                     }
                 }
-                val parsed = VpackReader.parse(tempFile.readBytes())
-                if (parsed.header.packKind != VpackPackKind.CORE) {
+                // Full CRC32C + exhaustive structural validation over mmap'd tempFile (zero heap
+                // copy!)
+                val verifiedTemp =
+                    FileChannel.open(tempFile.toPath(), StandardOpenOption.READ).use { ch ->
+                        val mapped = ch.map(FileChannel.MapMode.READ_ONLY, 0L, ch.size())
+                        VpackReader.parse(ByteBufferSource(mapped))
+                    }
+                if (verifiedTemp.header.packKind != VpackPackKind.CORE) {
                     throw IOException("Downloaded pack is not a CORE pack")
                 }
-                if (parsed.header.language != baseLang) {
+                if (verifiedTemp.header.language != baseLang) {
                     throw IOException(
-                        "Downloaded pack language mismatch (${parsed.header.language} != $baseLang)"
+                        "Downloaded pack language mismatch (${verifiedTemp.header.language} != $baseLang)"
                     )
                 }
-                if (targetFile.exists()) targetFile.delete()
-                if (!tempFile.renameTo(targetFile)) {
-                    throw IOException("Atomic publish of core pack failed")
+                atomicReplaceFile(tempFile, targetFile)
+                FileChannel.open(targetFile.toPath(), StandardOpenOption.READ).use { ch ->
+                    val mapped = ch.map(FileChannel.MapMode.READ_ONLY, 0L, ch.size())
+                    VpackReader.openVerified(ByteBufferSource(mapped))
                 }
-                parsed
             } finally {
                 if (tempFile.exists()) tempFile.delete()
             }
@@ -275,6 +293,27 @@ internal class PronunciationCdnClient(
             )
         }
 
+    private suspend fun executeCancellable(request: Request): Response =
+        suspendCancellableCoroutine { cont ->
+            val call = http.newCall(request)
+            cont.invokeOnCancellation { call.cancel() }
+            call.enqueue(
+                object : Callback {
+                    override fun onFailure(call: Call, e: IOException) {
+                        if (cont.isActive) cont.resumeWithException(e)
+                    }
+
+                    override fun onResponse(call: Call, response: Response) {
+                        if (cont.isActive) {
+                            cont.resume(response)
+                        } else {
+                            response.close()
+                        }
+                    }
+                }
+            )
+        }
+
     private suspend fun getBytes(
         relativePath: String,
         maxBytes: Long,
@@ -282,7 +321,7 @@ internal class PronunciationCdnClient(
     ): ByteArray? {
         val url = buildSafeUrl(relativePath)
         val request = Request.Builder().url(url).get().build()
-        http.newCall(request).execute().use { response ->
+        executeCancellable(request).use { response ->
             if (allow404 && response.code == 404) return null
             if (!response.isSuccessful) {
                 throw IOException("Pronunciation CDN HTTP ${response.code} for $relativePath")
@@ -304,6 +343,19 @@ internal class PronunciationCdnClient(
                 }
             }
             return out.toByteArray()
+        }
+    }
+
+    private fun atomicReplaceFile(source: File, target: File) {
+        try {
+            Files.move(
+                source.toPath(),
+                target.toPath(),
+                StandardCopyOption.REPLACE_EXISTING,
+                StandardCopyOption.ATOMIC_MOVE,
+            )
+        } catch (_: AtomicMoveNotSupportedException) {
+            Files.move(source.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
         }
     }
 

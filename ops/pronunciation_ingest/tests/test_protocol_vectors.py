@@ -109,6 +109,73 @@ def test_golden_bloom_filter_vbf1_byte_for_byte_parity() -> None:
             )
 
 
+def _reference_kotlin_swift_bloom_positions(
+    lang: str, canonical_key: str, *, bit_count: int, hash_count: int
+) -> list[int]:
+    """Reference unsigned 64-bit wrapping formula matching Kotlin ULong & Swift UInt64."""
+    u64 = 0xFFFFFFFFFFFFFFFF
+    digest = hashlib.sha256(f"{lang}:{canonical_key}".encode("utf-8")).digest()
+    h1 = int.from_bytes(digest[0:8], "big", signed=False)
+    h2 = int.from_bytes(digest[8:16], "big", signed=False) | 1
+    positions: list[int] = []
+    for j in range(hash_count):
+        mul = (j * h2) & u64
+        wrapped = (h1 + mul) & u64
+        positions.append(wrapped % bit_count)
+    return positions
+
+
+@pytest.mark.parametrize("bit_count", [10056, 2040])
+def test_bloom_non_power_of_two_uint64_wrapping_zero_false_negatives(
+    bit_count: int,
+) -> None:
+    """[P0-5A] Prove 1000/1000 hits (0% FN) vs Kotlin/Swift uint64 formula on non-2^k sizes."""
+    keys = [f"termino_{i}" for i in range(1000)]
+    hash_count = 7
+    bf = LanguageBloomFilter.build_exact(
+        "es", keys, bit_count=bit_count, hash_count=hash_count
+    )
+    blob = bf.to_bytes()
+    bitset = blob[16:]
+
+    # 1. Construct independent reference bitset with exact Kotlin/Swift uint64 wrapping.
+    ref_bits = bytearray((bit_count + 7) // 8)
+    for key in keys:
+        for pos in _reference_kotlin_swift_bloom_positions(
+            "es", key, bit_count=bit_count, hash_count=hash_count
+        ):
+            ref_bits[pos >> 3] |= 1 << (pos & 7)
+    assert bitset == bytes(ref_bits)
+
+    # 2. Query all 1,000 keys through BOTH the reference Kotlin/Swift reader and Python reader.
+    kotlin_swift_hits = 0
+    for key in keys:
+        positions = _reference_kotlin_swift_bloom_positions(
+            "es", key, bit_count=bit_count, hash_count=hash_count
+        )
+        if all((bitset[pos >> 3] >> (pos & 7)) & 1 for pos in positions):
+            kotlin_swift_hits += 1
+    assert kotlin_swift_hits == 1000
+
+    reloaded = LanguageBloomFilter.from_bytes(blob, lang="es")
+    assert sum(1 for k in keys if reloaded.might_contain_canonical(k)) == 1000
+
+    # 3. Non-tautology guard: prove the legacy unwrapped Python formula would have
+    #    diverged on >80% of keys due to uint64 overflow when bit_count is not a power of 2!
+    unwrapped_divergences = 0
+    for key in keys:
+        digest = hashlib.sha256(f"es:{key}".encode("utf-8")).digest()
+        h1 = int.from_bytes(digest[0:8], "big", signed=False)
+        h2 = int.from_bytes(digest[8:16], "big", signed=False) | 1
+        unwrapped = [(h1 + j * h2) % bit_count for j in range(hash_count)]
+        wrapped = _reference_kotlin_swift_bloom_positions(
+            "es", key, bit_count=bit_count, hash_count=hash_count
+        )
+        if unwrapped != wrapped:
+            unwrapped_divergences += 1
+    assert unwrapped_divergences > 800
+
+
 def test_golden_vpack_valid_and_invalid_fixtures_plus_reserialize_roundtrip() -> None:
     data = _load_vectors()
 

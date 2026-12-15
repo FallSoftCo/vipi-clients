@@ -66,8 +66,8 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
     static let defaultBaseURL = URL(string: "https://voices.vipi.app")!
     static let maxCatalogBytes: Int64 = 512 * 1024
     static let maxBloomBytes: Int64 = 4 * 1024 * 1024
-    static let maxBucketBytes: Int64 = 4 * 1024 * 1024
-    static let maxCorePackBytes: Int64 = 20 * 1024 * 1024
+    static let maxBucketBytes: Int64 = 2 * 1024 * 1024
+    static let maxCorePackBytes: Int64 = 25 * 1024 * 1024
 
     let baseURL: URL
     let allowLoopbackHTTP: Bool
@@ -229,8 +229,17 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
     }
 
     func resolvedURL(relativePath: String) throws -> URL {
+        guard !relativePath.contains("://"),
+            !relativePath.contains("//"),
+            !relativePath.contains("?"),
+            !relativePath.contains("#"),
+            !relativePath.contains(".."),
+            !relativePath.contains("\\")
+        else {
+            throw PronunciationCdnError.insecureURL
+        }
         let trimmed = relativePath.hasPrefix("/") ? String(relativePath.dropFirst()) : relativePath
-        guard !trimmed.isEmpty, !trimmed.contains(".."), !trimmed.contains("\\"),
+        guard !trimmed.isEmpty,
             let url = URL(string: trimmed, relativeTo: baseURL)?.absoluteURL,
             isAllowedURL(url)
         else {
@@ -240,7 +249,16 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
     }
 
     func isAllowedURL(_ url: URL) -> Bool {
-        guard let scheme = url.scheme?.lowercased(), let host = url.host?.lowercased(), !host.isEmpty else {
+        guard let scheme = url.scheme?.lowercased(),
+            let host = url.host?.lowercased(),
+            !host.isEmpty,
+            let baseHost = baseURL.host?.lowercased(),
+            !baseHost.isEmpty,
+            host == baseHost,
+            effectivePort(for: url) == effectivePort(for: baseURL),
+            url.user == nil,
+            url.password == nil
+        else {
             return false
         }
         if scheme == "https" {
@@ -250,6 +268,15 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
             return host == "127.0.0.1" || host == "localhost" || host == "::1"
         }
         return false
+    }
+
+    private func effectivePort(for url: URL) -> Int? {
+        if let port = url.port { return port }
+        switch url.scheme?.lowercased() {
+        case "https": return 443
+        case "http": return 80
+        default: return nil
+        }
     }
 
     private func activeSession() -> URLSession {
@@ -330,17 +357,10 @@ final class PronunciationCdnClient: NSObject, URLSessionDataDelegate, @unchecked
         newRequest request: URLRequest,
         completionHandler: @escaping @Sendable (URLRequest?) -> Void
     ) {
-        guard let nextURL = request.url, isAllowedURL(nextURL) else {
-            recordFailure(PronunciationCdnError.insecureRedirect, for: task.taskIdentifier)
-            task.cancel()
-            completionHandler(nil)
-            return
-        }
-        var sanitized = request
-        sanitized.httpShouldHandleCookies = false
-        sanitized.setValue(nil, forHTTPHeaderField: "Authorization")
-        sanitized.setValue(nil, forHTTPHeaderField: "Cookie")
-        completionHandler(sanitized)
+        // Static CDN endpoints must never redirect (blocks cross-origin redirect tracking & SSRF).
+        recordFailure(PronunciationCdnError.insecureRedirect, for: task.taskIdentifier)
+        task.cancel()
+        completionHandler(nil)
     }
 
     func urlSession(

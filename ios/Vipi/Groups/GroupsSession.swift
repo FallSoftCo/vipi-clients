@@ -196,22 +196,20 @@ import VipiCore
             var resolvedGroups: [GroupSnapshot] = []
             for var group in result.groups {
                 if group.isCompactSummary {
+                    // Preserve compact GET /v1/groups summaries without eagerly firing N sequential api.detail()
+                    // calls on @MainActor; full details lazy-load on room entry or send.
                     if let cached = snapshot(group.id), !cached.isCompactSummary, cached.epoch == group.epoch {
                         group.members = cached.members
                         group.invitations = cached.invitations
                         group.join_requests = cached.join_requests
-                    } else if let fetched = try? await api.detail(group.id) {
-                        if let cached = snapshot(group.id), !cached.members.isEmpty {
-                            let departed = Set(cached.members.map(\.user_id))
-                                .subtracting(Set(fetched.members.map(\.user_id)))
-                            for uid in departed {
-                                try? v2.senderKeys.markRotationNeeded(groupID: fetched.id, removedUserID: uid)
-                            }
-                        }
-                        group = fetched
                     }
                 } else if let cached = snapshot(group.id), !cached.members.isEmpty {
                     let departed = Set(cached.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
+                    for uid in departed {
+                        try? v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
+                    }
+                } else if group.isV2, let approved = try? membership.current(group.id) {
+                    let departed = Set(approved.members.map(\.user_id)).subtracting(Set(group.members.map(\.user_id)))
                     for uid in departed {
                         try? v2.senderKeys.markRotationNeeded(groupID: group.id, removedUserID: uid)
                     }

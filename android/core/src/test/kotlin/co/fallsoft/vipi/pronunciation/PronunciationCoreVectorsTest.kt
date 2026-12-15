@@ -2,6 +2,9 @@ package co.fallsoft.vipi.pronunciation
 
 import co.fallsoft.vipi.chat.CollabJsonValue
 import java.io.File
+import java.nio.channels.FileChannel
+import java.nio.file.Files
+import java.nio.file.StandardOpenOption
 import java.security.MessageDigest
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
@@ -115,7 +118,7 @@ class PronunciationCoreVectorsTest {
     @Test
     fun tokenizationAndPunctuationPausesMatchAllGoldenVectors() {
         val cases = root.arr("tokenization_vectors")
-        assertTrue(cases.size >= 6)
+        assertTrue(cases.size >= 7)
         for (raw in cases) {
             val c = raw as CollabJsonValue.Obj
             val name = c.str("name")
@@ -163,6 +166,23 @@ class PronunciationCoreVectorsTest {
                 )
             }
         }
+
+        // Extra P2-4A edge guards: orphan combining marks cannot start tokens, and variation
+        // selectors (U+FE00..U+FE0F, U+E0100..U+E01EF) are never absorbed into word tokens.
+        val orphanMarkSpans = PronunciationTextNormalizer.tokenize("\u0301hola", "es")
+        assertEquals(1, orphanMarkSpans.size)
+        assertEquals("hola", orphanMarkSpans[0].token)
+        assertEquals(1, orphanMarkSpans[0].startUtf16)
+        assertEquals(5, orphanMarkSpans[0].endUtf16)
+
+        val trailingVsSpans = PronunciationTextNormalizer.tokenize("a\uFE0F b\uDB40\uDD00", "es")
+        assertEquals(2, trailingVsSpans.size)
+        assertEquals("a", trailingVsSpans[0].token)
+        assertEquals(0, trailingVsSpans[0].startUtf16)
+        assertEquals(1, trailingVsSpans[0].endUtf16)
+        assertEquals("b", trailingVsSpans[1].token)
+        assertEquals(3, trailingVsSpans[1].startUtf16)
+        assertEquals(4, trailingVsSpans[1].endUtf16)
     }
 
     @Test
@@ -226,6 +246,47 @@ class PronunciationCoreVectorsTest {
         // Re-building identically from the same keys MUST produce byte-identical VBF1 blob.
         val rebuilt = VpackBloomFilter.build(lang, presentKeys, filter.bitCount, filter.hashCount)
         assertArrayEquals(rawBlob, rebuilt.encode())
+
+        // Non-power-of-2 Bloom golden vectors (P0-5A: catches unsigned 64-bit wraparound bugs!).
+        val additional = section.arr("additional_vectors")
+        assertTrue("Expected non-power-of-2 Bloom vectors", additional.size >= 2)
+        for (rawExtra in additional) {
+            val extra = rawExtra as CollabJsonValue.Obj
+            val extraName = extra.str("name")
+            val extraLang = extra.str("language")
+            val extraBitCount = extra.long("bit_count").toInt()
+            val extraHashCount = extra.long("hash_count").toInt()
+            assertTrue(
+                "Expected non-power-of-2 bit_count for '$extraName'",
+                (extraBitCount and (extraBitCount - 1)) != 0,
+            )
+            val extraBlob = decodeHex(extra.str("blob_hex"))
+            val extraFilter = VpackBloomFilter.parse(extraBlob)
+            assertEquals("bitCount $extraName", extraBitCount, extraFilter.bitCount)
+            assertEquals("hashCount $extraName", extraHashCount, extraFilter.hashCount)
+
+            val extraPresent = extra.arr("present_keys").map { it.asStringOrNull()!! }
+            for (k in extraPresent) {
+                assertTrue(
+                    "Expected non-pow2 Bloom hit for '$k' ($extraName)",
+                    extraFilter.mightContain(extraLang, k),
+                )
+            }
+            val extraAbsent = extra.arr("absent_keys").map { it.asStringOrNull()!! }
+            for (k in extraAbsent) {
+                assertFalse(
+                    "Expected non-pow2 Bloom miss for '$k' ($extraName)",
+                    extraFilter.mightContain(extraLang, k),
+                )
+            }
+            val rebuiltExtra =
+                VpackBloomFilter.build(extraLang, extraPresent, extraBitCount, extraHashCount)
+            assertArrayEquals(
+                "Non-pow2 VBF1 bytes must match golden vector '$extraName' byte-for-byte",
+                extraBlob,
+                rebuiltExtra.encode(),
+            )
+        }
 
         for (rawBad in section.arr("invalid_blobs")) {
             val bad = rawBad as CollabJsonValue.Obj
@@ -446,5 +507,212 @@ class PronunciationCoreVectorsTest {
                 1000L,
             )
         )
+    }
+
+    private class TrackingByteSource(private val delegate: VpackByteSource) : VpackByteSource {
+        val touchedRanges = ArrayList<IntRange>()
+
+        override val size: Int
+            get() = delegate.size
+
+        private fun record(offset: Int, length: Int) {
+            if (length > 0) touchedRanges.add(offset until (offset + length))
+        }
+
+        fun anyTouchedIn(range: IntRange): Boolean = touchedRanges.any {
+            it.first <= range.last && it.last >= range.first
+        }
+
+        override fun getByte(offset: Int): Byte {
+            record(offset, 1)
+            return delegate.getByte(offset)
+        }
+
+        override fun readBytes(offset: Int, length: Int): ByteArray {
+            record(offset, length)
+            return delegate.readBytes(offset, length)
+        }
+
+        override fun readLeU16(offset: Int): Int {
+            record(offset, 2)
+            return delegate.readLeU16(offset)
+        }
+
+        override fun readLeI16(offset: Int): Int {
+            record(offset, 2)
+            return delegate.readLeI16(offset)
+        }
+
+        override fun readLeU32(offset: Int): Long {
+            record(offset, 4)
+            return delegate.readLeU32(offset)
+        }
+
+        override fun readLeU64(offset: Int): ULong {
+            record(offset, 8)
+            return delegate.readLeU64(offset)
+        }
+
+        override fun updateCrc32c(crcInit: Int, offset: Int, length: Int): Int {
+            record(offset, length)
+            return delegate.updateCrc32c(crcInit, offset, length)
+        }
+    }
+
+    @Test
+    fun openVerifiedMatchesParseZeroCopyAndRejectsCorruptedSlicesOnHit() {
+        val fixtures = root.arr("vpack_valid_fixtures")
+        assertEquals(2, fixtures.size)
+
+        for (raw in fixtures) {
+            val f = raw as CollabJsonValue.Obj
+            val name = f.str("name")
+            val bytes = decodeHex(f.str("vpack_hex"))
+
+            // 1. Compare parse() vs openVerified(ByteArraySource) vs
+            // openVerified(MappedByteBuffer).
+            val parsed = VpackReader.parse(bytes)
+            val tracking = TrackingByteSource(ByteArraySource(bytes))
+            val openedTracking = VpackReader.openVerified(tracking)
+
+            val h = openedTracking.header
+            assertEquals("header parity $name", parsed.header, h)
+            assertEquals("speakers parity $name", parsed.speakers, openedTracking.speakers)
+
+            // Prove openVerified touched ZERO bytes in term table, clip table, or audio blob!
+            val termRange = h.termOffset.toInt() until (h.termOffset.toInt() + h.termCount * 32)
+            val clipRange = h.clipOffset.toInt() until (h.clipOffset.toInt() + h.clipCount * 32)
+            val blobRange = h.blobOffset.toInt() until h.totalBytes.toInt()
+            assertFalse(
+                "openVerified must not scan term table ($name)",
+                tracking.anyTouchedIn(termRange),
+            )
+            assertFalse(
+                "openVerified must not scan clip table ($name)",
+                tracking.anyTouchedIn(clipRange),
+            )
+            assertFalse(
+                "openVerified must not touch audio blob ($name)",
+                tracking.anyTouchedIn(blobRange),
+            )
+
+            // Real FileChannel.map(READ_ONLY) MappedByteBuffer verification.
+            val tmpFile = Files.createTempFile("vpack-mmap-$name-", ".vpack")
+            try {
+                Files.write(tmpFile, bytes)
+                val mapped =
+                    FileChannel.open(tmpFile, StandardOpenOption.READ).use { ch ->
+                        ch.map(FileChannel.MapMode.READ_ONLY, 0L, bytes.size.toLong())
+                    }
+                val parsedFromMmap = VpackReader.parse(ByteBufferSource(mapped))
+                val openedFromMmap = VpackReader.openVerified(mapped)
+                assertEquals("mmap parse header $name", parsed.header, parsedFromMmap.header)
+                assertEquals("mmap open header $name", parsed.header, openedFromMmap.header)
+                assertEquals("mmap open speakers $name", parsed.speakers, openedFromMmap.speakers)
+
+                for (rawLookup in f.arr("expected_lookups")) {
+                    val key = (rawLookup as CollabJsonValue.Obj).str("canonical_key")
+                    val pTerm = parsed.lookup(key)!!
+                    val oTerm = openedTracking.lookup(key)!!
+                    val mTerm = openedFromMmap.lookup(key)!!
+                    assertEquals("term parity tracking $name:$key", pTerm, oTerm)
+                    assertEquals("term parity mmap $name:$key", pTerm, mTerm)
+                    for (i in pTerm.clips.indices) {
+                        val pClip = pTerm.clips[i]
+                        val oClip = oTerm.clips[i]
+                        val mClip = mTerm.clips[i]
+                        assertEquals(
+                            "speaker parity $name:$key[$i]",
+                            parsed.speakerFor(pClip),
+                            openedFromMmap.speakerFor(mClip),
+                        )
+                        assertArrayEquals(
+                            "audio parity tracking $name:$key[$i]",
+                            parsed.readClipAudio(pClip),
+                            openedTracking.readClipAudio(oClip),
+                        )
+                        assertArrayEquals(
+                            "audio parity mmap $name:$key[$i]",
+                            parsed.readClipAudio(pClip),
+                            openedFromMmap.readClipAudio(mClip),
+                        )
+                    }
+                }
+                for (rawMiss in f.arr("expected_misses")) {
+                    val missKey = rawMiss.asStringOrNull()!!
+                    assertNull("mmap miss $name:$missKey", openedFromMmap.lookup(missKey))
+                }
+            } finally {
+                Files.deleteIfExists(tmpFile)
+            }
+        }
+
+        // 2. Verify openVerified skips full-file CRC32C on unrelated audio bytes while still
+        // rejecting disallowed licenses at open time and bad-magic / out-of-bounds slices on hit!
+        val esBytes = decodeHex((fixtures[0] as CollabJsonValue.Obj).str("vpack_hex"))
+        val esParsed = VpackReader.parse(esBytes)
+        val cafeTerm = esParsed.lookup("cafetería")!!
+        val comoTerm = esParsed.lookup("cómo")!!
+        val cafeClip0 = cafeTerm.clips[0]
+
+        // 2a. Flipping a byte inside "cafetería" audio body (after OggS) breaks parse() CRC32C,
+        // while openVerified opens cleanly and still resolves untouched "cómo"!
+        val bodyFlipped = esBytes.copyOf()
+        bodyFlipped[cafeClip0.audioAbsoluteOffset + 12] =
+            (bodyFlipped[cafeClip0.audioAbsoluteOffset + 12].toInt() xor 0xFF).toByte()
+        try {
+            VpackReader.parse(bodyFlipped)
+            fail("parse() must reject flipped audio body via CRC32C")
+        } catch (ex: VpackParseException) {
+            assertEquals(VpackErrorCode.CHECKSUM_MISMATCH, ex.code)
+        }
+        val openedBodyFlipped = VpackReader.openVerified(bodyFlipped)
+        assertEquals(comoTerm, openedBodyFlipped.lookup("cómo"))
+
+        // 2b. Corrupting the OggS magic of "cafetería" clip 0 MUST be rejected on hit!
+        val badOgg = esBytes.copyOf()
+        badOgg[cafeClip0.audioAbsoluteOffset] = 'N'.code.toByte()
+        val openedBadOgg = VpackReader.openVerified(badOgg)
+        assertNull("lookup() must fail closed on bad OggS magic", openedBadOgg.lookup("cafetería"))
+        try {
+            openedBadOgg.lookupVerified("cafetería")
+            fail("lookupVerified() must throw INVALID_AUDIO_FORMAT on corrupted OggS")
+        } catch (ex: VpackParseException) {
+            assertEquals(VpackErrorCode.INVALID_AUDIO_FORMAT, ex.code)
+        }
+        try {
+            openedBadOgg.readClipAudio(cafeClip0)
+            fail("readClipAudio() must throw INVALID_AUDIO_FORMAT on corrupted OggS")
+        } catch (ex: VpackParseException) {
+            assertEquals(VpackErrorCode.INVALID_AUDIO_FORMAT, ex.code)
+        }
+
+        // 2c. Corrupting clip 0 audio_len out of blob bounds MUST be rejected on hit!
+        val badBounds = esBytes.copyOf()
+        val clip0RecOff =
+            esParsed.header.clipOffset.toInt() + cafeClip0.index * VpackReader.CLIP_RECORD_BYTES
+        writeLeU32(badBounds, clip0RecOff + 4, 60_000L)
+        val openedBadBounds = VpackReader.openVerified(badBounds)
+        assertNull(
+            "lookup() must fail closed on out-of-bounds clip",
+            openedBadBounds.lookup("cafetería"),
+        )
+        try {
+            openedBadBounds.lookupVerified("cafetería")
+            fail("lookupVerified() must throw INVALID_CLIP_BOUNDS on out-of-bounds clip")
+        } catch (ex: VpackParseException) {
+            assertEquals(VpackErrorCode.INVALID_CLIP_BOUNDS, ex.code)
+        }
+
+        // 2d. Corrupting speaker license_id to disallowed 7 MUST be rejected immediately at
+        // openVerified!
+        val badLicense = esBytes.copyOf()
+        badLicense[esParsed.header.speakerOffset.toInt() + 20] = 7.toByte()
+        try {
+            VpackReader.openVerified(badLicense)
+            fail("openVerified() must reject disallowed speaker license_id=7 at open time")
+        } catch (ex: VpackParseException) {
+            assertEquals(VpackErrorCode.DISALLOWED_LICENSE, ex.code)
+        }
     }
 }

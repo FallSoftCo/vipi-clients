@@ -15,16 +15,20 @@ from __future__ import annotations
 
 import argparse
 import json
+import os
 import sys
+from concurrent.futures import ProcessPoolExecutor
 from pathlib import Path
 
 from ops.pronunciation_ingest.audio_dsp import AudioQualityError, condition_candidate
+from ops.pronunciation_ingest.dsp_cache import raw_download_filename
 from ops.pronunciation_ingest.freq_ranker import SurfaceFrequencyRanker
 from ops.pronunciation_ingest.license_policy import LicenseVerifier
 from ops.pronunciation_ingest.models import AudioCandidate, ConditionedClip
 from ops.pronunciation_ingest.normalizer import canonical_lang_code
 from ops.pronunciation_ingest.selector import select_pack_terms
 from ops.pronunciation_ingest.sources import (
+    HttpCircuitBreakerOpenError,
     PoliteHttpClient,
     fetch_commons_prefix_audio,
     fetch_lingualibre_words,
@@ -64,6 +68,26 @@ DEFAULT_SMOKE_WORDS: dict[str, list[str]] = {
 }
 
 
+DEFAULT_WORKERS = min(4, os.cpu_count() or 1)
+
+
+def _condition_candidate_task(
+    task: tuple[AudioCandidate, int, Path, Path | None],
+) -> tuple[ConditionedClip | None, dict[str, str] | None]:
+    """Top-level picklable worker for parallel `ProcessPoolExecutor` DSP conditioning."""
+    cand, lic_id, audio_path, cache_dir = task
+    try:
+        clip = condition_candidate(
+            cand,
+            license_id=lic_id,
+            audio_path=audio_path,
+            cache_dir=cache_dir,
+        )
+        return clip, None
+    except (AudioQualityError, OSError) as exc:
+        return None, {"slug": cand.slug, "reason": str(exc)}
+
+
 def run_build_pipeline(
     *,
     lang: str,
@@ -72,6 +96,8 @@ def run_build_pipeline(
     frequency_files: list[Path] | None = None,
     ipa_index: dict[str, str] | None = None,
     download_dir: Path | None = None,
+    cache_dir: Path | None = None,
+    workers: int | None = None,
     http_client: PoliteHttpClient | None = None,
     max_core_terms: int = 5500,
     max_core_bytes: int = 15_500_000,
@@ -82,26 +108,31 @@ def run_build_pipeline(
     verifier: LicenseVerifier | None = None,
 ) -> dict[str, object]:
     """Execute end-to-end license verification -> DSP -> selection -> `.vpack` + buckets."""
+    effective_workers = DEFAULT_WORKERS if workers is None else workers
+    if effective_workers < 1:
+        raise ValueError(f"workers must be >= 1, got {effective_workers}")
+
     canon_lang = canonical_lang_code(lang)
     gate = verifier or LicenseVerifier()
     accepted = gate.filter_candidates([c for c in candidates if c.lang == canon_lang])
 
     dl_dir = download_dir or (output_dir / "_raw_downloads")
+    conditioned_cache_dir = cache_dir or (output_dir / "_conditioned_cache")
     client = http_client or PoliteHttpClient()
 
     conditioned: list[ConditionedClip] = []
     dsp_rejected: list[dict[str, str]] = []
+    ready_tasks: list[tuple[AudioCandidate, int, Path, Path | None]] = []
+
     for cand, lic_id in accepted:
         audio_path = cand.local_audio_path
         if audio_path is None and cand.audio_url:
-            ext = Path(cand.slug).suffix or ".audio"
-            safe_name = cand.slug.replace("/", "_").replace(" ", "_")
-            if not safe_name.endswith(ext):
-                safe_name = f"{safe_name}{ext}"
-            audio_path = dl_dir / safe_name
-            if not audio_path.exists():
+            audio_path = dl_dir / raw_download_filename(cand.source_id, cand.slug)
+            if not audio_path.exists() or audio_path.stat().st_size == 0:
                 try:
                     client.download_to_file(cand.audio_url, audio_path)
+                except HttpCircuitBreakerOpenError:
+                    raise
                 except RuntimeError as exc:
                     dsp_rejected.append(
                         {"slug": cand.slug, "reason": f"download_failed:{exc}"}
@@ -112,13 +143,20 @@ def run_build_pipeline(
             dsp_rejected.append({"slug": cand.slug, "reason": "missing_audio_file"})
             continue
 
-        try:
-            clip = condition_candidate(
-                cand, license_id=int(lic_id), audio_path=audio_path
-            )
+        ready_tasks.append((cand, int(lic_id), audio_path, conditioned_cache_dir))
+
+    if effective_workers > 1 and len(ready_tasks) > 1:
+        pool_workers = min(effective_workers, len(ready_tasks))
+        with ProcessPoolExecutor(max_workers=pool_workers) as executor:
+            task_results = list(executor.map(_condition_candidate_task, ready_tasks))
+    else:
+        task_results = [_condition_candidate_task(task) for task in ready_tasks]
+
+    for clip, rejection in task_results:
+        if clip is not None:
             conditioned.append(clip)
-        except (AudioQualityError, OSError) as exc:
-            dsp_rejected.append({"slug": cand.slug, "reason": str(exc)})
+        elif rejection is not None:
+            dsp_rejected.append(rejection)
 
     ranker = SurfaceFrequencyRanker(
         canon_lang,
@@ -197,6 +235,8 @@ def run_build_pipeline(
         "license_audit": gate.summary(),
         "dsp_conditioned": len(conditioned),
         "dsp_rejected": dsp_rejected,
+        "workers": effective_workers,
+        "conditioned_cache_dir": str(conditioned_cache_dir),
         "core_pack_path": str(core_path),
         "core_pack_stats": core_verifier.stats(),
         "core_notices_path": str(core_notices),
@@ -285,6 +325,8 @@ def _cmd_build(args: argparse.Namespace) -> int:
         output_dir=Path(args.output_dir),
         frequency_files=freq_files,
         ipa_index=ipa_index,
+        cache_dir=Path(args.cache_dir) if args.cache_dir else None,
+        workers=args.workers,
         max_core_terms=args.max_core_terms,
         max_core_bytes=args.max_core_bytes,
         target_k=args.target_k,
@@ -335,6 +377,7 @@ def _cmd_smoke_commons(args: argparse.Namespace) -> int:
         lang=lang,
         candidates=candidates,
         output_dir=output_dir,
+        workers=args.workers,
         max_core_terms=args.max_core_terms,
         target_k=args.target_k,
         min_buckets=args.min_buckets,
@@ -388,6 +431,16 @@ def build_parser() -> argparse.ArgumentParser:
     p_build.add_argument("--min-buckets", type=int, default=64)
     p_build.add_argument("--include-core-in-buckets", action="store_true")
     p_build.add_argument("--pack-rev", type=int, default=1)
+    p_build.add_argument(
+        "--cache-dir",
+        help="Disk cache directory for conditioned Opus clips (default: <output-dir>/_conditioned_cache)",
+    )
+    p_build.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help="Parallel ProcessPoolExecutor DSP workers (default: min(4, cpu_count))",
+    )
     p_build.set_defaults(func=_cmd_build)
 
     p_verify = sub.add_parser(
@@ -413,6 +466,12 @@ def build_parser() -> argparse.ArgumentParser:
     p_smoke.add_argument("--max-core-terms", type=int, default=50)
     p_smoke.add_argument("--target-k", type=int, default=100)
     p_smoke.add_argument("--min-buckets", type=int, default=64)
+    p_smoke.add_argument(
+        "--workers",
+        type=int,
+        default=DEFAULT_WORKERS,
+        help="Parallel ProcessPoolExecutor DSP workers (default: min(4, cpu_count))",
+    )
     p_smoke.set_defaults(func=_cmd_smoke_commons)
 
     return parser

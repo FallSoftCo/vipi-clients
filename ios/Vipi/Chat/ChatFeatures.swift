@@ -2,8 +2,8 @@ import Foundation
 import ImageIO
 
 /// Optional authenticated content shared by the app and notification extension.
-struct ChatFeatures: Codable, Equatable {
-    struct Reply: Codable, Equatable {
+struct ChatFeatures: Codable, Equatable, Sendable {
+    struct Reply: Codable, Equatable, Sendable {
         let message_id: UUID
         let sender_id: UUID
         let kind: String
@@ -12,7 +12,7 @@ struct ChatFeatures: Codable, Equatable {
             ["text", "photo", "video", "voice"].contains(kind) && !excerpt.isEmpty && excerpt.utf8.count <= 512
         }
     }
-    struct Preview: Codable, Equatable {
+    struct Preview: Codable, Equatable, Sendable {
         let url: String
         let title: String
         var thumbnail_jpeg: Data? = nil
@@ -59,7 +59,7 @@ struct ChatFeatures: Codable, Equatable {
             return result
         }
     }
-    struct Reaction: Codable, Equatable {
+    struct Reaction: Codable, Equatable, Sendable {
         let message_id: UUID
         let target_sender_id: UUID
         let sequence: Int64
@@ -132,7 +132,7 @@ struct ChatFeatures: Codable, Equatable {
     }
 }
 /// Decode independently, preserving message text if an optional field is malformed.
-struct WireChatFeatures: Codable {
+struct WireChatFeatures: Codable, Sendable {
     let value: ChatFeatures?
     init(_ features: ChatFeatures) { value = features }
     init(from decoder: Decoder) throws { value = try? ChatFeatures(from: decoder) }

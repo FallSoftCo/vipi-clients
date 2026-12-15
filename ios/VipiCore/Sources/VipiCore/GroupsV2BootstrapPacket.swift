@@ -160,7 +160,6 @@ public struct BootstrapRosterPacket: Sendable, Equatable, Hashable {
 
         let computedHash = GroupsV2RosterHash.compute(
             groupID: groupID,
-            epoch: epoch,
             revision: revision,
             members: members
         )

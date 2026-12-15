@@ -326,8 +326,8 @@ internal class GroupsSession(
                 targetMessage.delivery in setOf(GroupDelivery.ACCEPTED, GroupDelivery.RECEIVED)
         )
         val approved = membership.current(group.id)
-        if (!roster.isV2) require(approved != null && approved.matches(roster))
-        val rev = approved?.revision ?: 1
+        require(!hasMembershipConflict(group.id) && approved != null && approved.matches(roster))
+        val rev = approved.revision
         val event =
             store.vault.transaction {
                 val change =
@@ -372,9 +372,16 @@ internal class GroupsSession(
             notice = "Write a message up to 32 KB before sending."
             return false
         }
-        val approved = membership.current(group.id)
+        val effectiveGroup =
+            if (group.isV2 && (group.isCompactSummary || group.members.isEmpty())) {
+                runCatching { v2.ensureFullRoster(group).also(::put) }.getOrDefault(group)
+            } else group
+        val approved = membership.current(effectiveGroup.id)
         if (
-            !isActive(group.id) || (!group.isV2 && (approved == null || !approved.matches(group)))
+            !isActive(effectiveGroup.id) ||
+                hasMembershipConflict(effectiveGroup.id) ||
+                approved == null ||
+                !approved.matches(effectiveGroup)
         ) {
             notice =
                 "The people in this group haven’t been confirmed securely. Ask an existing admin to approve the change before sending."
@@ -385,9 +392,9 @@ internal class GroupsSession(
         val message =
             GroupMessage(
                 UUID.randomUUID(),
-                group.id,
-                group.epoch,
-                approved?.revision ?: 1,
+                effectiveGroup.id,
+                effectiveGroup.epoch,
+                approved.revision,
                 account,
                 text,
                 System.currentTimeMillis(),
@@ -395,8 +402,9 @@ internal class GroupsSession(
                 features = features,
                 silent = effectiveSilent,
                 attachments =
-                    if (group.isV2) attachments.take(GroupsV2Policy.MAX_ATTACHMENTS_PER_MESSAGE)
-                    else emptyList(),
+                    if (effectiveGroup.isV2) {
+                        attachments.take(GroupsV2Policy.MAX_ATTACHMENTS_PER_MESSAGE)
+                    } else emptyList(),
             )
         store.vault.transaction {
             store.saveMessageInTransaction(message)
@@ -428,9 +436,8 @@ internal class GroupsSession(
             }
             if (activeGroup.isV2) {
                 try {
-                    val synced = v2.syncRosterDelta(activeGroup).also(::put)
                     v2.sendBroadcastMessage(
-                        group = synced,
+                        group = activeGroup,
                         message = message,
                         blockedPeers = blockedPeersProvider(),
                         mentionUserIds = mentionUserIds,
@@ -674,6 +681,9 @@ internal class GroupsSession(
     fun confirmBootstrap(control: GroupPendingControl) = confirmBootstrapControl(control)
 
     fun approved(group: UUID, person: UUID) = membership.current(group)?.contains(person) == true
+
+    fun approvedMemberIds(group: UUID): Set<UUID> =
+        membership.current(group)?.members?.mapTo(HashSet()) { it.id } ?: emptySet()
 
     suspend fun approveJoin(group: GroupSnapshot, person: UUID) = approveGroupJoin(group, person)
 

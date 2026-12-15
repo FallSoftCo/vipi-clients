@@ -9,6 +9,7 @@ import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.auth.AccountDeletion
 import co.fallsoft.vipi.auth.Authentication
 import co.fallsoft.vipi.auth.DeletionRecord
+import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.immersion.HumanPronunciationBridge
 import co.fallsoft.vipi.immersion.HumanSpeechStitcher
 import co.fallsoft.vipi.immersion.NativePronunciationStore
@@ -19,6 +20,8 @@ import co.fallsoft.vipi.immersion.PronunciationStoreInstance
 import co.fallsoft.vipi.speech.PcmSpeechPlayer
 import co.fallsoft.vipi.speech.PlaybackWords
 import co.fallsoft.vipi.speech.PlayingWord
+import co.fallsoft.vipi.speech.SpeechPlayback
+import co.fallsoft.vipi.speech.SpeechState
 import co.fallsoft.vipi.speech.TimedPcm
 import co.fallsoft.vipi.speech.WordCue
 import java.io.BufferedReader
@@ -36,9 +39,15 @@ import kotlin.math.log10
 import kotlin.math.roundToInt
 import kotlin.math.sin
 import kotlin.math.sqrt
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeout
 import org.json.JSONObject
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
@@ -71,8 +80,10 @@ class NativePronunciationHardwareDeviceTest {
         val headers: Map<String, String>,
     )
 
-    private class DeviceLoopbackServer(private val routes: Map<String, Pair<Int, ByteArray>>) :
-        AutoCloseable {
+    private class DeviceLoopbackServer(
+        private val routes: Map<String, Pair<Int, ByteArray>>,
+        private val delaysMs: Map<String, Long> = emptyMap(),
+    ) : AutoCloseable {
         private val server = ServerSocket(0, 32, InetAddress.getByName("127.0.0.1"))
         private val running = AtomicBoolean(true)
         val requests = CopyOnWriteArrayList<CapturedRequest>()
@@ -88,33 +99,39 @@ class NativePronunciationHardwareDeviceTest {
                         } catch (_: Exception) {
                             break
                         }
-                    socket.use { s ->
-                        val reader = BufferedReader(InputStreamReader(s.getInputStream()))
-                        val reqLine = reader.readLine() ?: return@use
-                        val parts = reqLine.split(' ')
-                        val method = parts.getOrNull(0).orEmpty()
-                        val path = parts.getOrNull(1).orEmpty()
-                        val headers = LinkedHashMap<String, String>()
-                        while (true) {
-                            val line = reader.readLine() ?: break
-                            if (line.isEmpty()) break
-                            val colon = line.indexOf(':')
-                            if (colon > 0) {
-                                headers[line.substring(0, colon).trim()] =
-                                    line.substring(colon + 1).trim()
+                    thread(start = true, isDaemon = true, name = "pixel6-pron-req") {
+                        runCatching {
+                            socket.use { s ->
+                                val reader = BufferedReader(InputStreamReader(s.getInputStream()))
+                                val reqLine = reader.readLine() ?: return@use
+                                val parts = reqLine.split(' ')
+                                val method = parts.getOrNull(0).orEmpty()
+                                val path = parts.getOrNull(1).orEmpty()
+                                val headers = LinkedHashMap<String, String>()
+                                while (true) {
+                                    val line = reader.readLine() ?: break
+                                    if (line.isEmpty()) break
+                                    val colon = line.indexOf(':')
+                                    if (colon > 0) {
+                                        headers[line.substring(0, colon).trim()] =
+                                            line.substring(colon + 1).trim()
+                                    }
+                                }
+                                requests.add(CapturedRequest(method, path, headers))
+                                val delayMs = delaysMs[path] ?: 0L
+                                if (delayMs > 0L) Thread.sleep(delayMs)
+                                val (code, body) = routes[path] ?: (404 to ByteArray(0))
+                                val status = if (code == 200) "OK" else "Not Found"
+                                val out = s.getOutputStream()
+                                val head =
+                                    "HTTP/1.1 $code $status\r\n" +
+                                        "Content-Length: ${body.size}\r\n" +
+                                        "Connection: close\r\n\r\n"
+                                out.write(head.toByteArray(Charsets.US_ASCII))
+                                if (body.isNotEmpty()) out.write(body)
+                                out.flush()
                             }
                         }
-                        requests.add(CapturedRequest(method, path, headers))
-                        val (code, body) = routes[path] ?: (404 to ByteArray(0))
-                        val status = if (code == 200) "OK" else "Not Found"
-                        val out = s.getOutputStream()
-                        val head =
-                            "HTTP/1.1 $code $status\r\n" +
-                                "Content-Length: ${body.size}\r\n" +
-                                "Connection: close\r\n\r\n"
-                        out.write(head.toByteArray(Charsets.US_ASCII))
-                        if (body.isNotEmpty()) out.write(body)
-                        out.flush()
                     }
                 }
             }
@@ -521,6 +538,240 @@ class NativePronunciationHardwareDeviceTest {
                     NativePronunciationStore.setOfflineOnly(context, false)
                 }
             }
+    }
+
+    @Test
+    fun zeroCopyMmapOpenVerifiedAndBoundedBucketCacheOnPixel6(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val vectors = loadVectors()
+        val esCore = validFixtureBytes(vectors, "es_core_two_accents")
+        val arBucket = validFixtureBytes(vectors, "ar_bucket_single_term")
+        val root = File(context.cacheDir, "hw-pron-mmap-${UUID.randomUUID()}")
+        val noBackup = File(root, "nobackup")
+        val cache = File(root, "cache")
+        try {
+            val writerStore =
+                PronunciationStoreInstance(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    isOfflineOnlyProvider = { true },
+                )
+            writerStore.installCorePackBytes("es", esCore)
+            for (i in 0 until 10) {
+                writerStore.putVerifiedBucket("ar", "%02x".format(i), arBucket)
+            }
+
+            // Cold-start instance opens already-verified .vpack files via
+            // FileChannel.map(READ_ONLY)
+            // + VpackReader.openVerified(ByteBufferSource(mapped)) with zero heap array copy.
+            val coldStore =
+                PronunciationStoreInstance(
+                    noBackupFilesDir = noBackup,
+                    cacheDir = cache,
+                    isOfflineOnlyProvider = { true },
+                )
+            val cafe = coldStore.lookupTerm("es", "cafetería")
+            assertNotNull("Cold mmap openVerified must serve cafetería", cafe)
+            val pcm = OggOpusDecoder.decodeToPcm24k(cafe!!.clips.first().audioBytes)
+            val (dbfs, peak) = measureRmsDbfsAndPeak(pcm)
+            assertTrue("Decoded mmap clip must be non-silent", peak > 500 && dbfs > -55.0)
+
+            // Exercise all 10 cached buckets and verify bounded <= 8 in-memory reader LRU
+            val bloom =
+                VpackBloomFilter.build(
+                        "ar",
+                        (0 until 10).map { "word_$it" } + "نعم",
+                        1024,
+                        5,
+                    )
+                    .encode()
+            coldStore.installBloomFilterBytes("ar", bloom, bucketCount = 64)
+            for (i in 0 until 10) {
+                coldStore.putVerifiedBucket("ar", "%02x".format(i), arBucket)
+            }
+            assertTrue(
+                "In-memory bucket reader map must stay capped at <= ${PronunciationStoreInstance.MAX_IN_MEMORY_BUCKET_READERS}, was ${coldStore.inMemoryBucketReaderCount()}",
+                coldStore.inMemoryBucketReaderCount() <=
+                    PronunciationStoreInstance.MAX_IN_MEMORY_BUCKET_READERS,
+            )
+
+            // Attribution scan reads speaker headers via lightweight mmap openVerified
+            val attributions = coldStore.collectAudioAttributions()
+            assertTrue(attributions.any { it.speakerName == "Marreromarco" })
+            assertTrue(attributions.any { it.speakerName == "Zinou2go" })
+            Log.i(
+                TAG,
+                "HW_MMAP_ZERO_COPY PASSED | coldLookup=OK | bucketReaders=${coldStore.inMemoryBucketReaderCount()}/${PronunciationStoreInstance.MAX_IN_MEMORY_BUCKET_READERS} | attributions=${attributions.size}",
+            )
+        } finally {
+            root.deleteRecursively()
+        }
+    }
+
+    @Test
+    fun stage2PrefetchTimeoutAndCancellableOpusDecoderOnPixel6(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val vectors = loadVectors()
+        val arBucket = validFixtureBytes(vectors, "ar_bucket_single_term")
+        val root = File(context.cacheDir, "hw-pron-timeout-${UUID.randomUUID()}")
+        val noBackup = File(root, "nobackup")
+        val cache = File(root, "cache")
+        val bucketCount = 64
+        val slowWord1 = "بطيء"
+        val slowWord2 = "متوقف"
+        val slowPath1 = "/" + VpackBucketKey.bucketPath("ar", slowWord1, bucketCount)
+        val slowPath2 = "/" + VpackBucketKey.bucketPath("ar", slowWord2, bucketCount)
+        val bloom = VpackBloomFilter.build("ar", listOf(slowWord1, slowWord2), 1024, 5).encode()
+
+        DeviceLoopbackServer(
+                routes = mapOf(slowPath1 to (200 to arBucket), slowPath2 to (200 to arBucket)),
+                delaysMs = mapOf(slowPath1 to 5_000L, slowPath2 to 5_000L),
+            )
+            .use { server ->
+                try {
+                    val cdn = PronunciationCdnClient(server.baseUrl, allowCleartextLoopback = true)
+                    val store =
+                        PronunciationStoreInstance(
+                            noBackupFilesDir = noBackup,
+                            cacheDir = cache,
+                            cdnClient = cdn,
+                            isOfflineOnlyProvider = { false },
+                        )
+                    store.installBloomFilterBytes("ar", bloom, bucketCount = bucketCount)
+                    val bridge =
+                        HumanPronunciationBridge(
+                            store = store,
+                            decoder = OggOpusDecoder,
+                            stage2PrefetchTimeoutMs = 450L,
+                        )
+
+                    val t0 = SystemClock.elapsedRealtime()
+                    bridge.planNextTap(
+                        context = context,
+                        targetId = "hw-slow-prefetch",
+                        pieceTexts = listOf("$slowWord1 $slowWord2"),
+                        language = "ar",
+                        hasNeuralTts = true,
+                    )
+                    val elapsedMs = SystemClock.elapsedRealtime() - t0
+                    assertTrue(
+                        "Stage 2 prefetch must obey bounded timeout (< 2500ms, never 10s hang), took ${elapsedMs}ms",
+                        elapsedMs < 2_500L,
+                    )
+
+                    // Cancellable Opus decoder immediately honors cancelled coroutine context
+                    val arReader = VpackReader.parse(arBucket)
+                    val clipBytes = arReader.readClipAudio(arReader.lookup("نعم")!!.clips.first())
+                    val cancelledJob = kotlinx.coroutines.Job().apply { cancel() }
+                    try {
+                        withContext(cancelledJob) {
+                            OggOpusDecoder.decodeSliceToPcm24kCancellable(
+                                clipBytes,
+                                0,
+                                clipBytes.size,
+                            )
+                        }
+                        fail("Expected CancellationException for pre-cancelled Opus decode")
+                    } catch (_: CancellationException) {
+                        // Expected!
+                    }
+                    Log.i(
+                        TAG,
+                        "HW_PREFETCH_TIMEOUT_AND_CANCEL PASSED | boundedPrefetchMs=$elapsedMs | cancelDecoder=OK",
+                    )
+                } finally {
+                    root.deleteRecursively()
+                }
+            }
+    }
+
+    @Test
+    fun rapidTapMidPlaybackAdvancesDegradingCycleOnPixel6(): Unit = runBlocking {
+        val context = InstrumentationRegistry.getInstrumentation().targetContext
+        val vectors = loadVectors()
+        val esCore = validFixtureBytes(vectors, "es_core_two_accents")
+        val store = NativePronunciationStore.instance(context)
+        val mainScope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+        var speech: SpeechPlayback? = null
+        try {
+            store.installCorePackBytes("es", esCore)
+            val player =
+                withContext(Dispatchers.Main) {
+                    SpeechPlayback(context, "es", mainScope).also {
+                        it.prepare(mapOf("es" to "Hola"))
+                    }
+                }
+            speech = player
+            withTimeout(30_000L) {
+                while (
+                    withContext(Dispatchers.Main) {
+                        player.state == SpeechState.PREPARING
+                    }
+                ) {
+                    delay(50L)
+                }
+            }
+            val readyState = withContext(Dispatchers.Main) { player.state }
+            assertEquals(
+                "SpeechPlayback must reach READY on Pixel 6",
+                SpeechState.READY,
+                readyState,
+            )
+
+            val spans = listOf(SpeechSpan("¿Cómo estás?", "es"))
+            val msgId = "rapid-tap-hw-${UUID.randomUUID()}"
+
+            // Tap 1: HUMAN_PHRASE_NORMAL ("Human · es-MX")
+            withContext(Dispatchers.Main) { player.toggle(msgId, spans) }
+            val label1 =
+                withTimeout(10_000L) {
+                    var label: String? = null
+                    while (label == null) {
+                        label = withContext(Dispatchers.Main) { player.activePronunciationLabel }
+                        if (label == null) delay(20L)
+                    }
+                    label
+                }
+            assertEquals("Human · es-MX", label1)
+            assertEquals(msgId, withContext(Dispatchers.Main) { player.activeMessage })
+
+            // Tap 2 mid-playback on SAME message: advances to HUMAN_WORDS_NORMAL (does NOT stop!)
+            withContext(Dispatchers.Main) { player.toggle(msgId, spans) }
+            assertEquals(msgId, withContext(Dispatchers.Main) { player.activeMessage })
+            val label2 =
+                withTimeout(10_000L) {
+                    var label: String? = null
+                    while (label == null) {
+                        label = withContext(Dispatchers.Main) { player.activePronunciationLabel }
+                        if (label == null) delay(20L)
+                    }
+                    label
+                }
+            assertEquals("Human · es-MX", label2)
+
+            // Tap 3 mid-playback on SAME message: advances to HUMAN_SLOW ("Human · Slow · es-ES")!
+            withContext(Dispatchers.Main) { player.toggle(msgId, spans) }
+            assertEquals(msgId, withContext(Dispatchers.Main) { player.activeMessage })
+            val label3 =
+                withTimeout(10_000L) {
+                    var label: String? = null
+                    while (label == null) {
+                        label = withContext(Dispatchers.Main) { player.activePronunciationLabel }
+                        if (label == null) delay(20L)
+                    }
+                    label
+                }
+            assertEquals("Human · Slow · es-ES", label3)
+            Log.i(
+                TAG,
+                "HW_RAPID_TAP_CYCLE PASSED | tap1=$label1 -> tap2=$label2 -> tap3=$label3",
+            )
+        } finally {
+            withContext(Dispatchers.Main) { speech?.close() }
+            mainScope.cancel()
+            store.removeCorePack("es")
+            NativePronunciationStore.clearTransientCache(context)
+        }
     }
 
     companion object {

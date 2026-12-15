@@ -126,9 +126,13 @@ def test_lingualibre_filename_api_sparql_and_jsonl(tmp_path: Path) -> None:
         }
     }
     s_client, _ = _mock_client([(200, {}, json.dumps(sparql_resp).encode("utf-8"))])
-    s_cands = fetch_lingualibre_sparql("es", limit=5, client=s_client)
+    s_cands = fetch_lingualibre_sparql(
+        "es", limit=5, enrich_commons=False, client=s_client
+    )
     assert len(s_cands) == 1
     assert s_cands[0].region_tag == "es-MX"
+    # Never fabricate CC-BY-SA-4.0 when SPARQL omits license!
+    assert s_cands[0].raw_license == ""
 
     # 4. Offline JSONL ingestor.
     jsonl_path = tmp_path / "ll.jsonl"
@@ -147,6 +151,133 @@ def test_lingualibre_filename_api_sparql_and_jsonl(tmp_path: Path) -> None:
     assert len(loaded) == 1
     assert loaded[0].canonical_key == "mañana"
     assert loaded[0].speaker_name == "Marreromarco"
+
+
+def test_lingualibre_sparql_hard_rejects_missing_commons_extmetadata() -> None:
+    """[P2-3A] SPARQL rows without verified Commons extmetadata are NEVER defaulted to CC-BY-SA-4.0."""
+    sparql_resp = {
+        "results": {
+            "bindings": [
+                {
+                    "transcription": {"value": "hola"},
+                    "audio": {"value": "LL-Q1321 (spa)-Marreromarco-hola.wav"},
+                    "speakerLabel": {"value": "Marreromarco"},
+                    "regionLabel": {"value": "Mexico"},
+                },
+                {
+                    "transcription": {"value": "prohibido"},
+                    "audio": {"value": "LL-Q1321 (spa)-NcUser-prohibido.wav"},
+                    "speakerLabel": {"value": "NcUser"},
+                    "regionLabel": {"value": "Spain"},
+                },
+                {
+                    "transcription": {"value": "sinmeta"},
+                    "audio": {"value": "LL-Q1321 (spa)-NoMetaUser-sinmeta.wav"},
+                    "speakerLabel": {"value": "NoMetaUser"},
+                    "regionLabel": {"value": "Spain"},
+                },
+                {
+                    "transcription": {"value": "eliminado"},
+                    "audio": {"value": "LL-Q1321 (spa)-DeletedUser-eliminado.wav"},
+                    "speakerLabel": {"value": "DeletedUser"},
+                    "regionLabel": {"value": "Mexico"},
+                },
+            ]
+        }
+    }
+    commons_resp = {
+        "query": {
+            "normalized": [
+                {
+                    "from": "File:LL-Q1321_(spa)-Marreromarco-hola.wav",
+                    "to": "File:LL-Q1321 (spa)-Marreromarco-hola.wav",
+                },
+                {
+                    "from": "File:LL-Q1321_(spa)-NcUser-prohibido.wav",
+                    "to": "File:LL-Q1321 (spa)-NcUser-prohibido.wav",
+                },
+                {
+                    "from": "File:LL-Q1321_(spa)-NoMetaUser-sinmeta.wav",
+                    "to": "File:LL-Q1321 (spa)-NoMetaUser-sinmeta.wav",
+                },
+                {
+                    "from": "File:LL-Q1321_(spa)-DeletedUser-eliminado.wav",
+                    "to": "File:LL-Q1321 (spa)-DeletedUser-eliminado.wav",
+                },
+            ],
+            "pages": {
+                "1": {
+                    "title": "File:LL-Q1321 (spa)-Marreromarco-hola.wav",
+                    "imageinfo": [
+                        {
+                            "url": "https://upload.wikimedia.org/hola.wav",
+                            "descriptionurl": "https://commons.wikimedia.org/wiki/File:LL-Q1321_(spa)-Marreromarco-hola.wav",
+                            "user": "Marreromarco",
+                            "extmetadata": {
+                                "LicenseShortName": {"value": "CC BY-SA 4.0"},
+                            },
+                        }
+                    ],
+                },
+                "2": {
+                    "title": "File:LL-Q1321 (spa)-NcUser-prohibido.wav",
+                    "imageinfo": [
+                        {
+                            "url": "https://upload.wikimedia.org/prohibido.wav",
+                            "user": "NcUser",
+                            "extmetadata": {
+                                "LicenseShortName": {"value": "CC BY-NC 4.0"},
+                            },
+                        }
+                    ],
+                },
+                "3": {
+                    "title": "File:LL-Q1321 (spa)-NoMetaUser-sinmeta.wav",
+                    "imageinfo": [
+                        {
+                            "url": "https://upload.wikimedia.org/sinmeta.wav",
+                            "user": "NoMetaUser",
+                            "extmetadata": {},
+                        }
+                    ],
+                },
+                "-1": {
+                    "title": "File:LL-Q1321 (spa)-DeletedUser-eliminado.wav",
+                    "missing": "",
+                },
+            },
+        }
+    }
+    client, calls = _mock_client(
+        [
+            (200, {}, json.dumps(sparql_resp).encode("utf-8")),
+            (200, {}, json.dumps(commons_resp).encode("utf-8")),
+        ]
+    )
+    cands = fetch_lingualibre_sparql("es", limit=10, client=client)
+    assert len(calls) == 2
+    assert "commons.wikimedia.org/w/api.php" in calls[1][0]
+    assert len(cands) == 4
+
+    by_key = {c.canonical_key: c for c in cands}
+    assert by_key["hola"].raw_license == "CC BY-SA 4.0"
+    assert by_key["hola"].audio_url == "https://upload.wikimedia.org/hola.wav"
+    assert by_key["prohibido"].raw_license == "CC BY-NC 4.0"
+    # Rows lacking verified Commons extmetadata MUST stay blank, never fabricated!
+    assert by_key["sinmeta"].raw_license == ""
+    assert by_key["eliminado"].raw_license == ""
+
+    gate = LicenseVerifier()
+    accepted = gate.filter_candidates(cands)
+    assert len(accepted) == 1
+    assert accepted[0][0].canonical_key == "hola"
+    assert accepted[0][1] == LicenseId.CC_BY_SA_4_0
+    assert gate.rejected_count == 3
+    summary = gate.summary()
+    rejected_by_reason = summary["rejected_by_reason"]
+    assert isinstance(rejected_by_reason, dict)
+    assert rejected_by_reason["blank_or_missing_license"] == 2
+    assert rejected_by_reason["rejected_non_commercial"] == 1
 
 
 def test_wiktionary_commons_and_kaikki_extractor(tmp_path: Path) -> None:

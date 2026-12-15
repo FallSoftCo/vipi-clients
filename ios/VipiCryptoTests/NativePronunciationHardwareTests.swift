@@ -26,10 +26,18 @@ import XCTest
     }
 
     private final class LoopbackCdnServer: @unchecked Sendable {
+        private struct RouteResponse: Sendable {
+            let status: Int
+            let contentType: String
+            let body: Data
+            let headers: [String: String]
+            let delayMs: Int
+        }
+
         private let lock = NSLock()
         private let listener: NWListener
         private let queue = DispatchQueue(label: "co.fallsoft.vipi.test-pronunciation-cdn")
-        private var routes: [String: (status: Int, contentType: String, body: Data)] = [:]
+        private var routes: [String: RouteResponse] = [:]
         private var captured: [CapturedHTTPRequest] = []
         private var startContinuation: CheckedContinuation<UInt16, Error>?
         private(set) var port: UInt16 = 0
@@ -40,9 +48,17 @@ import XCTest
             listener = try NWListener(using: params)
         }
 
-        func setRoute(_ path: String, status: Int = 200, contentType: String = "application/octet-stream", body: Data) {
+        func setRoute(
+            _ path: String,
+            status: Int = 200,
+            contentType: String = "application/octet-stream",
+            body: Data,
+            headers: [String: String] = [:],
+            delayMs: Int = 0
+        ) {
             lock.lock()
-            routes[path] = (status, contentType, body)
+            routes[path] = RouteResponse(
+                status: status, contentType: contentType, body: body, headers: headers, delayMs: delayMs)
             lock.unlock()
         }
 
@@ -110,7 +126,7 @@ import XCTest
                 if let headerRange = accumulated.range(of: delimiter) {
                     let headerData = accumulated[..<headerRange.lowerBound]
                     let parsed = self.parseRequest(headerData)
-                    let route: (status: Int, contentType: String, body: Data)?
+                    let route: RouteResponse?
                     self.lock.lock()
                     if let parsed {
                         self.captured.append(parsed)
@@ -121,17 +137,25 @@ import XCTest
                     self.lock.unlock()
 
                     let responseData: Data
+                    let delayMs: Int
                     if let route {
-                        let statusText = route.status == 200 ? "OK" : "Error"
+                        delayMs = route.delayMs
+                        let statusText = route.status == 200 ? "OK" : (route.status == 302 ? "Found" : "Error")
+                        var extraHeaders = ""
+                        for (k, v) in route.headers {
+                            extraHeaders += "\(k): \(v)\r\n"
+                        }
                         let head =
                             "HTTP/1.1 \(route.status) \(statusText)\r\n"
                             + "Content-Type: \(route.contentType)\r\n"
                             + "Content-Length: \(route.body.count)\r\n"
+                            + extraHeaders
                             + "Connection: close\r\n\r\n"
                         var out = Data(head.utf8)
                         out.append(route.body)
                         responseData = out
                     } else {
+                        delayMs = 0
                         let body = Data("not found".utf8)
                         let head =
                             "HTTP/1.1 404 Not Found\r\n"
@@ -142,11 +166,19 @@ import XCTest
                         out.append(body)
                         responseData = out
                     }
-                    connection.send(
-                        content: responseData,
-                        completion: .contentProcessed { _ in
-                            connection.cancel()
-                        })
+                    let payloadToSend = responseData
+                    let sendResponse: @Sendable () -> Void = {
+                        connection.send(
+                            content: payloadToSend,
+                            completion: .contentProcessed { _ in
+                                connection.cancel()
+                            })
+                    }
+                    if delayMs > 0 {
+                        self.queue.asyncAfter(deadline: .now() + .milliseconds(delayMs), execute: sendResponse)
+                    } else {
+                        sendResponse()
+                    }
                 } else if isComplete || accumulated.count > 65_536 {
                     connection.cancel()
                 } else {
@@ -727,8 +759,10 @@ import XCTest
         XCTAssertTrue(FileManager.default.fileExists(atPath: bucketRoot.path))
         XCTAssertFalse(shared.storage.cachedBucketRelativePaths().isEmpty)
 
-        // 1. AccountDeletion.eraseLocal must unconditionally wipe Stage 2 LRU buckets & Bloom filters
-        //    while leaving Stage 1 offline Core Packs intact.
+        // 1. AccountDeletion.eraseLocal must unconditionally wipe Stage 2 LRU buckets, Bloom filters,
+        //    AND offlineOnly UserDefaults/in-memory state while leaving Stage 1 offline Core Packs intact.
+        shared.offlineOnly = true
+        XCTAssertTrue(UserDefaults.standard.bool(forKey: NativePronunciationStore.offlineOnlyDefaultsKey))
         let record = DeletionRecord(
             account: UUID(),
             userID: "user_pron_erase_\(UUID().uuidString)",
@@ -737,6 +771,11 @@ import XCTest
             phase: .requested
         )
         try await AccountDeletion.eraseLocal(record)
+        XCTAssertFalse(shared.offlineOnly, "AccountDeletion.eraseLocal must reset offlineOnly in memory")
+        XCTAssertNil(
+            UserDefaults.standard.object(forKey: NativePronunciationStore.offlineOnlyDefaultsKey),
+            "AccountDeletion.eraseLocal must remove offlineOnly key from UserDefaults.standard"
+        )
         XCTAssertFalse(
             FileManager.default.fileExists(atPath: bucketRoot.path),
             "AccountDeletion.eraseLocal must wipe Stage 2 PronunciationBuckets cache"
@@ -762,6 +801,176 @@ import XCTest
             "AuthenticationManager.signOutLocally must wipe Stage 2 PronunciationBuckets cache"
         )
         XCTAssertNil(shared.storage.loadBloomFilter(language: "ar"))
+    }
+
+    // MARK: - 6. Wave 4B Audit: Zero-Copy openVerified, PackKind Enforcement, Debounced LRU & Off-Main Attribution
+
+    func testZeroCopyOpenVerifiedPackKindEnforcementAndDebouncedTouchBucket() async throws {
+        let (store, root, suite) = try makeIsolatedStore()
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let (esCoreData, _) = try loadValidFixture(named: "es_core_two_accents")
+        let (arBucketData, _) = try loadValidFixture(named: "ar_bucket_single_term")
+
+        // Enforce packKind == .core on Core Pack install and .bucket on Bucket install.
+        XCTAssertThrowsError(try store.storage.installVerifiedCorePackData(arBucketData, language: "ar")) { err in
+            XCTAssertEqual(err as? VpackError, .invalidPackKind)
+        }
+        XCTAssertThrowsError(try store.storage.storeVerifiedBucket(esCoreData, language: "es", bucketHex: "01")) {
+            err in
+            XCTAssertEqual(err as? VpackError, .invalidPackKind)
+        }
+
+        // Valid installs + runtime zero-copy .mappedIfSafe openVerified loads.
+        try store.installCorePackData(esCoreData, language: "es")
+        let loadedCore = try XCTUnwrap(store.storage.loadCorePack(language: "es"))
+        XCTAssertEqual(loadedCore.reader.header.packKind, .core)
+        XCTAssertNotNil(loadedCore.reader.lookup("cafetería"))
+
+        let storedBucket = try store.storage.storeVerifiedBucket(arBucketData, language: "ar", bucketHex: "1b9")
+        XCTAssertEqual(storedBucket.header.packKind, .bucket)
+        let loadedBucket = try XCTUnwrap(store.storage.loadCachedBucket(language: "ar", bucketHex: "1b9"))
+        XCTAssertEqual(loadedBucket.header.packKind, .bucket)
+        let term = try XCTUnwrap(loadedBucket.lookup("نعم"))
+        let clip = try XCTUnwrap(term.clips.first)
+        XCTAssertGreaterThan(try loadedBucket.readClipAudioVerified(for: clip).count, 4)
+
+        // Debounced touchBucket updates in-memory LRU immediately without synchronous disk rewrite, then flushes off-Main.
+        let lruFile = try store.storage.bucketCacheDirectory().appendingPathComponent("lru-index.json")
+        let beforeFlushData = try Data(contentsOf: lruFile)
+        store.storage.touchBucket(language: "ar", bucketHex: "1b9", bytes: Int64(arBucketData.count))
+        let immediateAfterTouchData = try Data(contentsOf: lruFile)
+        XCTAssertEqual(
+            beforeFlushData, immediateAfterTouchData,
+            "touchBucket must debounce off-Main instead of rewriting lru-index.json synchronously")
+        try await Task.sleep(for: .milliseconds(700))
+        let flushedAfterDebounceData = try Data(contentsOf: lruFile)
+        XCTAssertNotEqual(
+            beforeFlushData, flushedAfterDebounceData,
+            "Debounced touchBucket must flush updated LRU sequence to disk asynchronously")
+
+        // Off-Main attribution collection via openVerified returns speakers from both Core & Bucket packs.
+        let credits = await store.loadAttributionEntries()
+        XCTAssertTrue(credits.contains { $0.speakerName == "Marreromarco" })
+        XCTAssertTrue(credits.contains { $0.speakerName == "Zinou2go" })
+    }
+
+    // MARK: - 7. Wave 4B Audit: Block All HTTP Redirects, Catalog Host Hijack, Byte Caps & NoticesView Scheme Allowlist
+
+    func testCdnBlocksAllRedirectsCatalogHostHijackEnforcesByteCapsAndNoticesSchemeAllowlist() async throws {
+        // 1. Aligned byte caps with Android.
+        XCTAssertEqual(PronunciationCdnClient.maxCorePackBytes, 25 * 1024 * 1024)
+        XCTAssertEqual(PronunciationCdnClient.maxBucketBytes, 2 * 1024 * 1024)
+
+        // 2. Catalog path traversal & host/query/fragment hijack rejection.
+        let prodClient = PronunciationCdnClient(
+            baseURL: URL(string: "https://voices.vipi.app")!, allowLoopbackHTTP: false)
+        for badPath in [
+            "https://evil.example/v1/es/core.vpack",
+            "http://evil.example/v1/es/core.vpack",
+            "//evil.example/v1/es/core.vpack",
+            "v1/es/core.vpack?uid=123",
+            "v1/es/core.vpack#frag",
+            "../secret.vpack",
+            "v1/es\\evil.vpack"
+        ] {
+            XCTAssertThrowsError(try prodClient.resolvedURL(relativePath: badPath), "Must reject \(badPath)") { err in
+                XCTAssertEqual(err as? PronunciationCdnError, .insecureURL)
+            }
+        }
+        XCTAssertFalse(prodClient.isAllowedURL(URL(string: "https://evil.example/v1/es/core.vpack")!))
+        XCTAssertFalse(prodClient.isAllowedURL(URL(string: "https://voices.vipi.app:8443/v1/es/core.vpack")!))
+        XCTAssertTrue(prodClient.isAllowedURL(URL(string: "https://voices.vipi.app/v1/es/core.vpack")!))
+        XCTAssertTrue(prodClient.isAllowedURL(URL(string: "https://voices.vipi.app:443/v1/es/core.vpack")!))
+
+        // 3. Live loopback HTTP server serving 302 redirect (both cross-origin AND same-origin) -> HARD REJECTED!
+        let server = try LoopbackCdnServer()
+        let baseURL = try await server.start()
+        defer { server.stop() }
+        let (arData, _) = try loadValidFixture(named: "ar_bucket_single_term")
+        server.setRoute(
+            "/v1/ar/b/01.vpack",
+            status: 302,
+            contentType: "text/plain",
+            body: Data(),
+            headers: ["Location": "https://evil.example/tracker.vpack"])
+        server.setRoute(
+            "/v1/ar/b/02.vpack",
+            status: 302,
+            contentType: "text/plain",
+            body: Data(),
+            headers: ["Location": "\(baseURL.absoluteString)/v1/ar/b/03.vpack"])
+        server.setRoute("/v1/ar/b/03.vpack", body: arData)
+
+        let loopbackClient = PronunciationCdnClient(baseURL: baseURL, allowLoopbackHTTP: true)
+        for hex in ["01", "02"] {
+            do {
+                _ = try await loopbackClient.fetchBucket(language: "ar", bucketHex: hex)
+                XCTFail("Redirect on bucket \(hex) must be hard-rejected")
+            } catch let error as PronunciationCdnError {
+                XCTAssertEqual(error, .insecureRedirect)
+            }
+        }
+        XCTAssertFalse(
+            server.recordedRequests().contains(where: { $0.path == "/v1/ar/b/03.vpack" }),
+            "Client must NEVER follow HTTP redirects")
+
+        // 4. NoticesView attribution URL scheme allowlist (`https`/`http` only).
+        XCTAssertNotNil(NoticesView.allowedAttributionURL("https://lingualibre.org/wiki/Q1"))
+        XCTAssertNotNil(NoticesView.allowedAttributionURL("http://example.org/license"))
+        XCTAssertNil(NoticesView.allowedAttributionURL("javascript:alert(1)"))
+        XCTAssertNil(NoticesView.allowedAttributionURL("tel:+15551234567"))
+        XCTAssertNil(NoticesView.allowedAttributionURL("sms:+15551234567"))
+        XCTAssertNil(NoticesView.allowedAttributionURL("file:///etc/passwd"))
+        XCTAssertNil(NoticesView.allowedAttributionURL("co.fallsoft.vipi://auth/callback"))
+        XCTAssertNil(NoticesView.allowedAttributionURL("data:text/html,<script>alert(1)</script>"))
+    }
+
+    // MARK: - 8. Wave 4B Audit: Genuinely Cancellable 1.8s Stage 2 Timeout & Rapid-Tap Cancellation
+
+    func testStage2PrefetchTimeoutAndRapidTapCancellationUnblockImmediately() async throws {
+        let server = try LoopbackCdnServer()
+        let baseURL = try await server.start()
+        defer { server.stop() }
+
+        let (arData, _) = try loadValidFixture(named: "ar_bucket_single_term")
+        let bucketCount = 512
+        let key = "نعم"
+        let hex = VpackBucketKey.bucketHex(language: "ar", canonicalKey: key, bucketCount: bucketCount)
+
+        // Simulate a stalled CDN route taking 10 seconds to respond.
+        server.setRoute("/v1/ar/b/\(hex).vpack", body: arData, delayMs: 10_000)
+
+        let (store, root, suite) = try makeIsolatedStore(baseURL: baseURL, allowLoopbackHTTP: true)
+        defer {
+            UserDefaults.standard.removePersistentDomain(forName: suite)
+            try? FileManager.default.removeItem(at: root)
+        }
+        let bloom = VpackBloomFilter.build(language: "ar", canonicalKeys: [key], bitCount: 2_048, hashCount: 7)
+        try store.installBloomFilterData(bloom.encode(), language: "ar", bucketCount: bucketCount)
+
+        // 1. Timeout cancellation (0.4s budget vs 10s stalled server) MUST return promptly (< 1.5s), never 10s-15s!
+        let timeoutStart = ProcessInfo.processInfo.systemUptime
+        await store.prefetchStage2Buckets(for: [("نَعَم", "ar")], timeoutSeconds: 0.4)
+        let timeoutElapsed = ProcessInfo.processInfo.systemUptime - timeoutStart
+        XCTAssertLessThan(
+            timeoutElapsed, 1.5,
+            "prefetchStage2Buckets must cancel in-flight fetch at timeout (took \(timeoutElapsed)s)")
+
+        // 2. Rapid-tap parent Task cancellation MUST unblock immediately (< 0.8s) even with a 5.0s timeout!
+        let cancelStart = ProcessInfo.processInfo.systemUptime
+        let prefetchTask = Task { @MainActor in
+            await store.prefetchStage2Buckets(for: [("نَعَم", "ar")], timeoutSeconds: 5.0)
+        }
+        try await Task.sleep(for: .milliseconds(120))
+        prefetchTask.cancel()
+        await prefetchTask.value
+        let cancelElapsed = ProcessInfo.processInfo.systemUptime - cancelStart
+        XCTAssertLessThan(
+            cancelElapsed, 0.8,
+            "Rapid-tap cancellation must unblock prefetchStage2Buckets immediately (took \(cancelElapsed)s)")
     }
 
     // MARK: - Helpers

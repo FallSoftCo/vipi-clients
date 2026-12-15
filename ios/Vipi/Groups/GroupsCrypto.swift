@@ -57,7 +57,7 @@ private struct GroupFanoutPaymentProfile: Codable {
     let fingerprint: String
     let wasNonEmpty: Bool
 }
-struct GroupIncoming: Codable {
+struct GroupIncoming: Codable, Sendable {
     let id: UUID
     let sender_id: UUID
     let sender_device_id: UUID

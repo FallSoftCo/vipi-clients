@@ -27,6 +27,8 @@ struct GroupInfoView: View {
     @State private var blockingMember: GroupMemberBlockTarget?
     @State private var blockBusy = false
     @State private var memberSearch = ""
+    @State private var cachedApprovedIDs: Set<UUID>? = nil
+    @State private var cachedReportableMessages: [GroupMessage] = []
     private var group: GroupSnapshot? { groups.snapshot(groupID) }
     private func filteredMembers(_ group: GroupSnapshot) -> [GroupMember] {
         let trimmed = memberSearch.trimmingCharacters(in: .whitespacesAndNewlines)
@@ -34,13 +36,6 @@ struct GroupInfoView: View {
         return group.members.filter {
             $0.display_name.localizedCaseInsensitiveContains(trimmed)
                 || $0.username.localizedCaseInsensitiveContains(trimmed)
-        }
-    }
-    private var reportableMessages: [GroupMessage] {
-        groups.messages(groupID).filter {
-            $0.sender != groups.account && $0.delivery == .received && $0.features?.reaction == nil
-                && !chat.blockedPeers.contains($0.sender)
-                && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
         }
     }
     private func memberDisplayName(_ id: UUID) -> String {
@@ -63,9 +58,9 @@ struct GroupInfoView: View {
                 }
             ) {
                 ReportMessagePicker(
-                    choices: reportableMessages.map { .init(id: $0.id.uuidString, original: $0.text) }
+                    choices: cachedReportableMessages.map { .init(id: $0.id.uuidString, original: $0.text) }
                 ) { id in
-                    chosenReportMessage = reportableMessages.first { $0.id.uuidString == id }
+                    chosenReportMessage = cachedReportableMessages.first { $0.id.uuidString == id }
                 }
             }
             .sheet(item: $reporting) { selection in
@@ -194,7 +189,7 @@ struct GroupInfoView: View {
                     }
                     Button("Message gestures", systemImage: "hand.tap") { showGesturesGuide = true }
                         .accessibilityIdentifier("conversation-gestures-guide")
-                    if !reportableMessages.isEmpty {
+                    if !cachedReportableMessages.isEmpty {
                         Button("Report a message", systemImage: "flag") { choosingReport = true }
                             .accessibilityIdentifier("group-report-message-picker")
                     }
@@ -288,8 +283,9 @@ struct GroupInfoView: View {
                                     .accessibilityIdentifier("group-member-block-" + member.id.uuidString.lowercased())
                                 }
                             }
-                            if !groups.approved(groupID, person: member.id) && groups.isActive(groupID)
-                                && group.canManage(groups.account) && member.id != groups.account
+                            if let approvedIDs = cachedApprovedIDs,
+                                !approvedIDs.contains(member.id) && groups.isActive(groupID)
+                                    && group.canManage(groups.account) && member.id != groups.account
                             {
                                 Text(
                                     "This person joined, and an existing admin still needs to approve their membership securely."
@@ -408,7 +404,42 @@ struct GroupInfoView: View {
         }.navigationTitle("Group info").toolbar {
             ToolbarItem(placement: .confirmationAction) { Button("Done") { dismiss() } }
         }
-        .task { name = group?.title ?? "" }
+        .task {
+            name = group?.title ?? ""
+            if group?.isCompactSummary == true {
+                await groups.syncGroupDelta(groupID)
+                name = group?.title ?? name
+            }
+        }
+        .task(id: groups.revision) {
+            let store = groups.store
+            let membership = groups.membership
+            let targetGroupID = groupID
+            let accountID = groups.account
+            let blocked = chat.blockedPeers
+            let loaded = await Task.detached(priority: .utility) {
+                let approvedSet = Set(((try? membership.current(targetGroupID))?.members ?? []).map(\.user_id))
+                let isBackfilled =
+                    (try? store.vault.readTransaction {
+                        try GroupsStore.isHistoryBackfillDoneInTransaction(store.vault, group: targetGroupID)
+                    }) == true
+                let recent: [GroupMessage]
+                if isBackfilled {
+                    recent = (try? store.historyPage(group: targetGroupID, before: nil, limit: 100)) ?? []
+                } else {
+                    recent = Array(((try? store.messages(targetGroupID)) ?? []).suffix(100).reversed())
+                }
+                let reportable = recent.filter {
+                    $0.sender != accountID && $0.delivery == .received && $0.features?.reaction == nil
+                        && !blocked.contains($0.sender)
+                        && !$0.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                }
+                return (approvedSet, reportable)
+            }.value
+            guard !Task.isCancelled else { return }
+            cachedApprovedIDs = loaded.0
+            cachedReportableMessages = loaded.1
+        }
         .sheet(isPresented: $adding) {
             if let group { NavigationStack { GroupInviteView(groups: groups, groupID: group.id, people: people) } }
         }

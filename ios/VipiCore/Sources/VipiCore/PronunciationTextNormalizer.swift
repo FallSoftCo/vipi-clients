@@ -167,13 +167,13 @@ public enum PronunciationTextNormalizer: Sendable {
         var rawRanges: [(Int, Int)] = []
         var i = 0
         while i < n {
-            if isWordScalar(scalars[i]) {
+            if isWordStartScalar(scalars[i]) {
                 let start = i
                 i += 1
                 while i < n {
-                    if isWordScalar(scalars[i]) {
+                    if isWordContinuationScalar(scalars[i]) {
                         i += 1
-                    } else if isInternalJoiner(scalars[i]), i + 1 < n, isWordScalar(scalars[i + 1]) {
+                    } else if isInternalJoiner(scalars[i]), i + 1 < n, isWordStartScalar(scalars[i + 1]) {
                         i += 1
                     } else {
                         break
@@ -195,7 +195,9 @@ public enum PronunciationTextNormalizer: Sendable {
             var punctScalars = String.UnicodeScalarView()
             for g in end..<nextStart {
                 let s = scalars[g]
-                if !isWhitespaceScalar(s) && !isWordScalar(s) && !openingPunct.contains(s) {
+                if !isWhitespaceScalar(s) && !isWordContinuationScalar(s) && !isVariationSelector(s)
+                    && !openingPunct.contains(s)
+                {
                     punctScalars.append(s)
                 }
             }
@@ -224,7 +226,7 @@ public enum PronunciationTextNormalizer: Sendable {
         for scalar in lowered.unicodeScalars {
             if isApostrophe(scalar) {
                 out.append("'")
-            } else if scalar == "-" || isWordScalar(scalar) {
+            } else if scalar == "-" || isWordContinuationScalar(scalar) {
                 out.append(scalar)
             }
         }
@@ -271,10 +273,26 @@ public enum PronunciationTextNormalizer: Sendable {
         return String(out).precomposedStringWithCanonicalMapping
     }
 
-    private static func isWordScalar(_ scalar: Unicode.Scalar) -> Bool {
+    private static func isVariationSelector(_ scalar: Unicode.Scalar) -> Bool {
+        let v = scalar.value
+        return (0xFE00...0xFE0F).contains(v) || (0xE0100...0xE01EF).contains(v)
+    }
+
+    private static func isWordStartScalar(_ scalar: Unicode.Scalar) -> Bool {
         switch scalar.properties.generalCategory {
         case .uppercaseLetter, .lowercaseLetter, .titlecaseLetter, .modifierLetter, .otherLetter,
-            .decimalNumber, .nonspacingMark, .spacingMark:
+            .decimalNumber:
+            return true
+        default:
+            return false
+        }
+    }
+
+    private static func isWordContinuationScalar(_ scalar: Unicode.Scalar) -> Bool {
+        if isVariationSelector(scalar) { return false }
+        if isWordStartScalar(scalar) { return true }
+        switch scalar.properties.generalCategory {
+        case .nonspacingMark, .spacingMark:
             return true
         default:
             return false

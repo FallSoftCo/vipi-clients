@@ -9,7 +9,8 @@ import VipiCore
 /// a single `MessageVault` transaction so chain state and metadata never diverge across crashes.
 /// Security: Enforces mandatory Sender Key rotation on `REMOVE` / departure / age >= 7d / count >= 2,000,
 /// binds canonical `distributionId == groupID` and `ProtocolAddress(userID.lowercased(), deviceId: 1)`
-/// matching Android byte-for-byte, and never leaks secrets into logs or errors.
+/// matching Android byte-for-byte, validates `SenderKeyMessage.distributionId` before `groupDecrypt`,
+/// and never leaks secrets into logs or errors.
 struct GroupSenderKeyMeta: Codable, Equatable, Sendable {
     let distribution_id: UUID
     var key_generation: Int
@@ -19,19 +20,18 @@ struct GroupSenderKeyMeta: Codable, Equatable, Sendable {
     var needs_rotation: Bool
 }
 
-struct GroupV2SKDMPayload: Codable, Equatable, Sendable {
-    static let wireVersion = 2
-    static let wireKind = "group-v2-skdm"
+struct GroupSKDMSkipState: Codable, Equatable, Sendable {
+    enum Reason: String, Codable, Equatable, Sendable {
+        case skippedBlocked = "skipped_blocked"
+        case staleDevice = "stale_device"
+        case queueFull = "queue_full"
+        case localError = "local_error"
+    }
 
-    let version: Int
-    let kind: String
-    let group_id: UUID
-    let sender: UUID
-    let sender_device_id: UUID
-    let epoch: Int
-    let key_generation: Int
-    let skdm: Data
-    var bootstrap_roster_zlib: Data? = nil
+    let device_id: UUID
+    let reason: Reason
+    var attempts: Int
+    var next_retry_at_ms: Int64
 }
 
 struct GroupV2QuarantinedBroadcast: Codable, Equatable, Sendable {
@@ -70,15 +70,17 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
     }
 
     static let metaKind = "group-sk-meta"
+    static let messageCountKind = "group-sk-count"
+    static let skipBackoffKind = "group-sk-skip"
     static let quarantineKind = "group-sk-quarantine"
     static let skdmReceiptKind = "group-skdm-envelope"
     static let maxQuarantinedPerGroup = 100
     static let senderKeyCipherType = 7
+    static let baseBackoffMs: Int64 = 60_000
+    static let maxBackoffMs: Int64 = 3_600_000
 
     let vault: MessageVault
     let core: MessagingCore
-    private let encoder = JSONEncoder()
-    private let decoder = JSONDecoder()
     private let context = NullContext()
 
     init(vault: MessageVault, core: MessagingCore) {
@@ -90,17 +92,35 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         try ProtocolAddress(name: userID.uuidString.lowercased(), deviceId: 1)
     }
 
+    static func nextBackoffDelayMs(attempts: Int) -> Int64 {
+        let shift = min(max(0, attempts - 1), 10)
+        return min(maxBackoffMs, baseBackoffMs << shift)
+    }
+
     private func localAddress() throws -> ProtocolAddress {
         try Self.senderAddress(for: vault.account)
     }
 
     private func key(_ id: UUID) -> String { id.uuidString.lowercased() }
 
+    private func skipKey(groupID: UUID, userID: UUID) -> String {
+        "\(key(groupID))/\(key(userID))"
+    }
+
     private func quarantineKey(groupID: UUID, messageID: UUID) -> String {
         "\(key(groupID))/\(key(messageID))"
     }
 
-    // MARK: - Metadata & Rotation Policy
+    // MARK: - Metadata, Message Counter & Rotation Policy
+
+    func messageCountInTransaction(for groupID: UUID, fallbackMeta: GroupSenderKeyMeta? = nil) throws -> Int {
+        if let raw = try vault.get(Self.messageCountKind, key(groupID)),
+            let parsed = Int(String(decoding: raw, as: UTF8.self)), parsed >= 0
+        {
+            return parsed
+        }
+        return fallbackMeta?.messages_sent ?? 0
+    }
 
     func meta(for groupID: UUID) throws -> GroupSenderKeyMeta? {
         try vault.readTransaction { try metaInTransaction(for: groupID) }
@@ -108,7 +128,9 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
 
     func metaInTransaction(for groupID: UUID) throws -> GroupSenderKeyMeta? {
         guard let bytes = try vault.get(Self.metaKind, key(groupID)) else { return nil }
-        return try decoder.decode(GroupSenderKeyMeta.self, from: bytes)
+        var decoded = try JSONDecoder().decode(GroupSenderKeyMeta.self, from: bytes)
+        decoded.messages_sent = try messageCountInTransaction(for: groupID, fallbackMeta: decoded)
+        return decoded
     }
 
     func evaluateRotationInTransaction(
@@ -142,9 +164,10 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             if let removedUserID {
                 existing.distributed_to_devices.removeValue(forKey: key(removedUserID))
             }
-            try vault.put(Self.metaKind, gKey, encoder.encode(existing))
+            try vault.put(Self.metaKind, gKey, JSONEncoder().encode(existing))
         }
         if let removedUserID {
+            try vault.remove(Self.skipBackoffKind, skipKey(groupID: groupID, userID: removedUserID))
             let remote = try Self.senderAddress(for: removedUserID)
             try core.store.removeSenderKey(from: remote, distributionId: groupID)
         }
@@ -179,7 +202,8 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             messages_sent: 0,
             distributed_to_devices: [:],
             needs_rotation: false)
-        try vault.put(Self.metaKind, key(groupID), encoder.encode(fresh))
+        try vault.put(Self.metaKind, key(groupID), JSONEncoder().encode(fresh))
+        try vault.put(Self.messageCountKind, key(groupID), Data("0".utf8))
         return (skdm, fresh)
     }
 
@@ -210,10 +234,66 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         }
     }
 
+    // MARK: - SKDM Skip / Backoff Persistence
+
+    func skipState(groupID: UUID, userID: UUID) throws -> GroupSKDMSkipState? {
+        try vault.readTransaction {
+            try skipStateInTransaction(groupID: groupID, userID: userID)
+        }
+    }
+
+    func skipStateInTransaction(groupID: UUID, userID: UUID) throws -> GroupSKDMSkipState? {
+        guard let raw = try vault.get(Self.skipBackoffKind, skipKey(groupID: groupID, userID: userID)) else {
+            return nil
+        }
+        return try? JSONDecoder().decode(GroupSKDMSkipState.self, from: raw)
+    }
+
+    func recordSkipBackoff(
+        groupID: UUID,
+        entries: [(userID: UUID, deviceID: UUID, reason: GroupSKDMSkipState.Reason)],
+        nowMs: Int64
+    ) throws {
+        guard !entries.isEmpty else { return }
+        try vault.transaction {
+            let encoder = JSONEncoder()
+            for entry in entries {
+                let rowKey = skipKey(groupID: groupID, userID: entry.userID)
+                let next: GroupSKDMSkipState
+                if entry.reason == .skippedBlocked {
+                    next = GroupSKDMSkipState(
+                        device_id: entry.deviceID,
+                        reason: .skippedBlocked,
+                        attempts: 1,
+                        next_retry_at_ms: Int64.max)
+                } else {
+                    let prior = try skipStateInTransaction(groupID: groupID, userID: entry.userID)
+                    let attempts =
+                        (prior?.device_id == entry.deviceID && prior?.reason != .skippedBlocked)
+                        ? min((prior?.attempts ?? 0) + 1, 20)
+                        : 1
+                    let delay = Self.nextBackoffDelayMs(attempts: attempts)
+                    let retryAt = nowMs <= Int64.max - delay ? nowMs + delay : Int64.max
+                    next = GroupSKDMSkipState(
+                        device_id: entry.deviceID,
+                        reason: entry.reason,
+                        attempts: attempts,
+                        next_retry_at_ms: retryAt)
+                }
+                try vault.put(Self.skipBackoffKind, rowKey, encoder.encode(next))
+            }
+        }
+    }
+
     // MARK: - Best-Effort Non-Blocking SKDM Distribution
 
     func recipientsNeedingDistribution(
-        groupID: UUID, activeMembers: [GroupMember], blockedPeers: Set<UUID>
+        groupID: UUID,
+        activeMembers: [GroupMember],
+        blockedPeers: Set<UUID>,
+        nowMs: Int64 = Int64(Date().timeIntervalSince1970 * 1000),
+        largeGroupAutoAccept: Bool = false,
+        bypassBackoff: Bool = false
     ) throws -> [GroupMember] {
         try vault.readTransaction {
             let distributed = try metaInTransaction(for: groupID)?.distributed_to_devices ?? [:]
@@ -224,33 +304,54 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
                 else { return false }
                 let peerKey = key(member.user_id)
                 if (try? vault.get("blocked", peerKey)) != nil { return false }
-                if (try? vault.get("identity-change", peerKey)) != nil { return false }
-                return distributed[peerKey] != key(deviceID)
+                if (try? vault.get("identity-change", peerKey)) != nil {
+                    let explicitlyVerified = (try? vault.get("identity-verification", peerKey)) != nil
+                    if !largeGroupAutoAccept || explicitlyVerified {
+                        return false
+                    }
+                }
+                if distributed[peerKey] == key(deviceID) {
+                    return false
+                }
+                if !bypassBackoff,
+                    let skip = try? skipStateInTransaction(groupID: groupID, userID: member.user_id),
+                    skip.device_id == deviceID
+                {
+                    if skip.reason == .skippedBlocked || nowMs < skip.next_retry_at_ms {
+                        return false
+                    }
+                }
+                return true
             }
         }
     }
 
     func invalidatePeerDevice(groupID: UUID, userID: UUID) throws {
         try vault.transaction {
+            try vault.remove(Self.skipBackoffKind, skipKey(groupID: groupID, userID: userID))
             guard var existing = try metaInTransaction(for: groupID) else { return }
             existing.distributed_to_devices.removeValue(forKey: key(userID))
-            try vault.put(Self.metaKind, key(groupID), encoder.encode(existing))
+            try vault.put(Self.metaKind, key(groupID), JSONEncoder().encode(existing))
         }
     }
 
-    /// Seals pairwise `SenderKeyDistributionMessage` envelopes for every recipient that has an
-    /// active pinned Signal session, skipping unready or identity-changed peers so one peer never
-    /// blocks a 250-member group.
+    /// Seals pairwise `SenderKeyDistributionMessage` envelopes using canonical `VipiCore.GroupV2SKDMPayload`
+    /// for every recipient that has an active pinned Signal session, skipping unready or identity-changed
+    /// peers so one peer never blocks a 250–500 member group.
     func sealSKDMEnvelopes(
         groupID: UUID,
-        epoch: Int,
+        epoch _: Int,
         skdm: SenderKeyDistributionMessage,
         keyGeneration: Int,
         recipients: [GroupMember],
         bootstrapPacketZlib: Data? = nil,
         bootstrapTargets: Set<UUID> = []
     ) throws -> (envelopes: [GroupV2SealedSKDMEnvelope], skippedPeers: [UUID]) {
-        let skdmBytes = skdm.serialize()
+        let skdmB64 = skdm.serialize().base64EncodedString()
+        let bootstrapB64 = bootstrapPacketZlib?.base64EncodedString()
+        let gid = key(groupID)
+        let selfID = key(vault.account)
+        let selfDeviceID = key(core.device.id)
         return try vault.transaction {
             let local = try localAddress()
             var envelopes: [GroupV2SealedSKDMEnvelope] = []
@@ -275,19 +376,17 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
                     continue
                 }
                 let includeBootstrap =
-                    bootstrapPacketZlib != nil
+                    bootstrapB64 != nil
                     && (bootstrapTargets.isEmpty || bootstrapTargets.contains(member.user_id))
                 let payload = GroupV2SKDMPayload(
-                    version: GroupV2SKDMPayload.wireVersion,
-                    kind: GroupV2SKDMPayload.wireKind,
-                    group_id: groupID,
-                    sender: vault.account,
-                    sender_device_id: core.device.id,
-                    epoch: epoch,
-                    key_generation: keyGeneration,
-                    skdm: skdmBytes,
-                    bootstrap_roster_zlib: includeBootstrap ? bootstrapPacketZlib : nil)
-                let clear = try encoder.encode(payload)
+                    groupID: gid,
+                    distributionID: gid,
+                    senderID: selfID,
+                    senderDeviceID: selfDeviceID,
+                    keyGeneration: keyGeneration,
+                    skdmB64: skdmB64,
+                    bootstrapRosterZlib: includeBootstrap ? bootstrapB64 : nil)
+                let clear = try payload.encode()
                 let cipher = try signalEncrypt(
                     message: clear, for: address, localAddress: local,
                     sessionStore: core.store, identityStore: core.store, context: context)
@@ -315,14 +414,16 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             guard var existing = try metaInTransaction(for: groupID) else { return }
             for (userID, deviceID) in delivered {
                 existing.distributed_to_devices[key(userID)] = key(deviceID)
+                try vault.remove(Self.skipBackoffKind, skipKey(groupID: groupID, userID: userID))
             }
-            try vault.put(Self.metaKind, key(groupID), encoder.encode(existing))
+            try vault.put(Self.metaKind, key(groupID), JSONEncoder().encode(existing))
         }
     }
 
     // MARK: - Single-Ciphertext Group Encrypt & Decrypt
 
     /// Encrypts 1 single Sender Key broadcast ciphertext (`cipher_type = 7`) for the group.
+    /// Increments only the tiny `"group-sk-count"` counter key instead of rewriting `"group-sk-meta"`.
     /// Fails closed with `.rotationRequired` if mandatory rotation has not been performed yet.
     func encryptBroadcast(
         _ plaintext: Data, groupID: UUID, nowMs: Int64, serverKeyGeneration: Int = 1
@@ -331,7 +432,7 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             guard !plaintext.isEmpty, plaintext.count <= 60_000 else { throw Failure.invalidPayload }
             let decision = try evaluateRotationInTransaction(
                 groupID: groupID, nowMs: nowMs, serverKeyGeneration: serverKeyGeneration)
-            guard !decision.mustRotate, var meta = try metaInTransaction(for: groupID) else {
+            guard !decision.mustRotate, let meta = try metaInTransaction(for: groupID) else {
                 throw Failure.rotationRequired
             }
             let local = try localAddress()
@@ -342,8 +443,8 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
             guard cipherType == Self.senderKeyCipherType, (32...65_536).contains(serialized.count) else {
                 throw Failure.invalidCiphertext
             }
-            meta.messages_sent += 1
-            try vault.put(Self.metaKind, key(groupID), encoder.encode(meta))
+            let nextCount = meta.messages_sent + 1
+            try vault.put(Self.messageCountKind, key(groupID), Data(String(nextCount).utf8))
             return (serialized, cipherType)
         }
     }
@@ -365,78 +466,81 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         try processSenderKeyDistributionMessage(skdm, from: remote, store: core.store, context: context)
     }
 
-    /// Decrypts a pairwise `group_kind == "skdm"` inbox envelope, verifies binding, processes the
-    /// Sender Key distribution message into `DurableSignalStore`, and returns the decoded payload
-    /// (including optional `bootstrap_roster_zlib`).
+    /// Decrypts a pairwise `group_kind == "skdm"` inbox envelope, verifies canonical `VipiCore.GroupV2SKDMPayload`
+    /// bindings, processes the Sender Key distribution message into `DurableSignalStore`, and returns the decoded payload.
     func receivePairwiseSKDMEnvelope(_ item: GroupIncoming, nowMs: Int64) throws -> GroupV2SKDMPayload? {
         try vault.transaction {
-            guard item.group_kind == "skdm", item.recipient_device_id == core.device.id,
-                item.sender_id != vault.account, item.group_epoch > 0,
-                [2, 3, 4].contains(item.cipher_type), (32...65_536).contains(item.ciphertext.count)
+            try receivePairwiseSKDMEnvelopeInTransaction(item, nowMs: nowMs)
+        }
+    }
+
+    func receivePairwiseSKDMEnvelopeInTransaction(_ item: GroupIncoming, nowMs: Int64) throws -> GroupV2SKDMPayload? {
+        guard item.group_kind == "skdm", item.recipient_device_id == core.device.id,
+            item.sender_id != vault.account, item.group_epoch > 0,
+            [2, 3, 4].contains(item.cipher_type), (32...65_536).contains(item.ciphertext.count)
+        else { throw Failure.invalidPayload }
+        let envKey = key(item.id)
+        let fp = Data(
+            SHA256.hash(
+                data: item.ciphertext
+                    + Data("skdm/\(item.group_id)/\(item.sender_id)/\(item.sender_device_id)".utf8)))
+        if let prior = try vault.get(Self.skdmReceiptKind, envKey) {
+            guard prior == fp else { throw MessageJournal.Failure.conflict }
+            try vault.put("group-receipt", envKey, Data([1]))
+            return nil
+        }
+        let senderKey = key(item.sender_id)
+        let senderDeviceData = Data(key(item.sender_device_id).utf8)
+        guard try vault.get("blocked", senderKey) == nil,
+            try vault.get("retired-peer-device", senderKey + "/" + key(item.sender_device_id)) == nil
+        else { throw Failure.identityNotPinned }
+        if let existingDev = try vault.get("peer-device", senderKey), existingDev != senderDeviceData {
+            throw DurableSignalStore.Failure.identityChanged
+        }
+        let remote = try Self.senderAddress(for: item.sender_id)
+        let local = try localAddress()
+        let clear: Data
+        if item.cipher_type == 4 {
+            let usmc = try UnidentifiedSenderMessageContent(
+                message: item.ciphertext, identityStore: core.store, context: context)
+            let cert = usmc.senderCertificate
+            guard cert.validate(trustRoots: VipiTrustRoot.defaultTrustRoots, time: UInt64(max(0, nowMs))),
+                UUID(uuidString: cert.senderUuid) == item.sender_id, cert.deviceId == 1
             else { throw Failure.invalidPayload }
-            let envKey = key(item.id)
-            let fp = Data(
-                SHA256.hash(
-                    data: item.ciphertext
-                        + Data("skdm/\(item.group_id)/\(item.sender_id)/\(item.sender_device_id)".utf8)))
-            if let prior = try vault.get(Self.skdmReceiptKind, envKey) {
-                guard prior == fp else { throw MessageJournal.Failure.conflict }
-                try vault.put("group-receipt", envKey, Data([1]))
-                return nil
-            }
-            let senderKey = key(item.sender_id)
-            let senderDeviceData = Data(key(item.sender_device_id).utf8)
-            guard try vault.get("blocked", senderKey) == nil,
-                try vault.get("retired-peer-device", senderKey + "/" + key(item.sender_device_id)) == nil
-            else { throw Failure.identityNotPinned }
-            if let existingDev = try vault.get("peer-device", senderKey), existingDev != senderDeviceData {
-                throw DurableSignalStore.Failure.identityChanged
-            }
-            let remote = try Self.senderAddress(for: item.sender_id)
-            let local = try localAddress()
-            let clear: Data
-            if item.cipher_type == 4 {
-                let usmc = try UnidentifiedSenderMessageContent(
-                    message: item.ciphertext, identityStore: core.store, context: context)
-                let cert = usmc.senderCertificate
-                guard cert.validate(trustRoots: VipiTrustRoot.defaultTrustRoots, time: UInt64(max(0, nowMs))),
-                    UUID(uuidString: cert.senderUuid) == item.sender_id, cert.deviceId == 1
-                else { throw Failure.invalidPayload }
-                if usmc.messageType == .preKey {
-                    clear = try signalDecryptPreKey(
-                        message: PreKeySignalMessage(bytes: usmc.contents), from: remote, localAddress: local,
-                        sessionStore: core.store, identityStore: core.store, preKeyStore: core.store,
-                        signedPreKeyStore: core.store, kyberPreKeyStore: core.store, context: context)
-                } else if usmc.messageType == .whisper {
-                    clear = try signalDecrypt(
-                        message: SignalMessage(bytes: usmc.contents), from: remote, to: local,
-                        sessionStore: core.store, identityStore: core.store, context: context)
-                } else {
-                    throw Failure.invalidPayload
-                }
-            } else if item.cipher_type == 3 {
+            if usmc.messageType == .preKey {
                 clear = try signalDecryptPreKey(
-                    message: PreKeySignalMessage(bytes: item.ciphertext), from: remote, localAddress: local,
+                    message: PreKeySignalMessage(bytes: usmc.contents), from: remote, localAddress: local,
                     sessionStore: core.store, identityStore: core.store, preKeyStore: core.store,
                     signedPreKeyStore: core.store, kyberPreKeyStore: core.store, context: context)
-            } else {
+            } else if usmc.messageType == .whisper {
                 clear = try signalDecrypt(
-                    message: SignalMessage(bytes: item.ciphertext), from: remote, to: local,
+                    message: SignalMessage(bytes: usmc.contents), from: remote, to: local,
                     sessionStore: core.store, identityStore: core.store, context: context)
+            } else {
+                throw Failure.invalidPayload
             }
-            let payload = try decoder.decode(GroupV2SKDMPayload.self, from: clear)
-            guard payload.version == GroupV2SKDMPayload.wireVersion,
-                payload.kind == GroupV2SKDMPayload.wireKind,
-                payload.group_id == item.group_id,
-                payload.sender == item.sender_id,
-                payload.sender_device_id == item.sender_device_id
-            else { throw Failure.invalidPayload }
-            try processIncomingSKDMInTransaction(payload.skdm, from: item.sender_id, groupID: item.group_id)
-            try vault.put("peer-device", senderKey, senderDeviceData)
-            try vault.put(Self.skdmReceiptKind, envKey, fp)
-            try vault.put("group-receipt", envKey, Data([1]))
-            return payload
+        } else if item.cipher_type == 3 {
+            clear = try signalDecryptPreKey(
+                message: PreKeySignalMessage(bytes: item.ciphertext), from: remote, localAddress: local,
+                sessionStore: core.store, identityStore: core.store, preKeyStore: core.store,
+                signedPreKeyStore: core.store, kyberPreKeyStore: core.store, context: context)
+        } else {
+            clear = try signalDecrypt(
+                message: SignalMessage(bytes: item.ciphertext), from: remote, to: local,
+                sessionStore: core.store, identityStore: core.store, context: context)
         }
+        let payload = try GroupV2SKDMPayload.decode(clear)
+        guard payload.groupID == key(item.group_id),
+            payload.distributionID == key(item.group_id),
+            payload.senderID == key(item.sender_id),
+            payload.senderDeviceID == key(item.sender_device_id)
+        else { throw Failure.invalidPayload }
+        let skdmBytes = try payload.skdmBytes()
+        try processIncomingSKDMInTransaction(skdmBytes, from: item.sender_id, groupID: item.group_id)
+        try vault.put("peer-device", senderKey, senderDeviceData)
+        try vault.put(Self.skdmReceiptKind, envKey, fp)
+        try vault.put("group-receipt", envKey, Data([1]))
+        return payload
     }
 
     func decryptBroadcast(_ ciphertext: Data, from senderID: UUID, groupID: UUID) throws -> Data {
@@ -447,6 +551,15 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
 
     func decryptBroadcastInTransaction(_ ciphertext: Data, from senderID: UUID, groupID: UUID) throws -> Data {
         guard (32...65_536).contains(ciphertext.count) else { throw Failure.invalidCiphertext }
+        let skm: SenderKeyMessage
+        do {
+            skm = try SenderKeyMessage(bytes: ciphertext)
+        } catch {
+            throw Failure.invalidCiphertext
+        }
+        guard skm.distributionId == groupID else {
+            throw Failure.distributionMismatch
+        }
         let remote = try Self.senderAddress(for: senderID)
         guard try core.store.loadSenderKey(from: remote, distributionId: groupID, context: context) != nil else {
             throw Failure.missingSenderKey
@@ -479,11 +592,12 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         try vault.put(
             Self.quarantineKind,
             quarantineKey(groupID: item.group_id, messageID: item.message_id),
-            encoder.encode(item))
+            JSONEncoder().encode(item))
     }
 
     func quarantinedBroadcasts(groupID: UUID, senderID: UUID? = nil) throws -> [GroupV2QuarantinedBroadcast] {
         let prefix = key(groupID) + "/"
+        let decoder = JSONDecoder()
         return try vault.readTransaction {
             var items: [GroupV2QuarantinedBroadcast] = []
             var cursor: String? = nil
@@ -509,5 +623,9 @@ final class GroupsV2SenderKeys: @unchecked Sendable {
         try vault.transaction {
             try vault.remove(Self.quarantineKind, quarantineKey(groupID: groupID, messageID: messageID))
         }
+    }
+
+    func removeQuarantinedBroadcastInTransaction(groupID: UUID, messageID: UUID) throws {
+        try vault.remove(Self.quarantineKind, quarantineKey(groupID: groupID, messageID: messageID))
     }
 }

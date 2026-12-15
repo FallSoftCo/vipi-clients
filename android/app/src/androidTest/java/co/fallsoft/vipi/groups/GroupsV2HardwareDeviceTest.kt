@@ -5,6 +5,7 @@ import androidx.test.ext.junit.runners.AndroidJUnit4
 import androidx.test.platform.app.InstrumentationRegistry
 import co.fallsoft.vipi.crypto.MessageVault
 import co.fallsoft.vipi.crypto.MessagingCore
+import co.fallsoft.vipi.crypto.RetiredPeerMessage
 import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
@@ -15,15 +16,20 @@ import java.util.Base64
 import java.util.Locale
 import java.util.UUID
 import java.util.concurrent.CopyOnWriteArrayList
+import java.util.concurrent.CopyOnWriteArraySet
 import java.util.concurrent.atomic.AtomicLong
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withContext
 import org.json.JSONArray
 import org.json.JSONObject
 import org.junit.Assert.assertArrayEquals
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
 import org.junit.Assert.assertNotNull
+import org.junit.Assert.assertNull
 import org.junit.Assert.assertTrue
+import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.signal.libsignal.protocol.IdentityKey
@@ -170,16 +176,18 @@ class GroupsV2HardwareDeviceTest {
                     )
 
                     val payloadBytes =
-                        JSONObject()
-                            .put("version", 2)
-                            .put("kind", "group-v2")
-                            .put("id", UUID.randomUUID().toString())
-                            .put("sender", aliceId.toString().lowercase(Locale.ROOT))
-                            .put("createdAt", now)
-                            .put("text", "Meeting at 7pm — café ☕ مرحباً (250-member group!)")
-                            .put("group_id", groupId.toString().lowercase(Locale.ROOT))
-                            .put("group_epoch", 2)
-                            .toString()
+                        GroupV2BroadcastPayload(
+                                messageId = UUID.randomUUID().toString().lowercase(Locale.ROOT),
+                                groupId = groupId.toString().lowercase(Locale.ROOT),
+                                senderId = aliceId.toString().lowercase(Locale.ROOT),
+                                senderDeviceId =
+                                    alice.core.device.id.toString().lowercase(Locale.ROOT),
+                                epoch = 2,
+                                membershipRevision = 2,
+                                createdAtMs = now,
+                                text = "Meeting at 7pm — café ☕ مرحباً (250-member group!)",
+                            )
+                            .encodeJson()
                             .toByteArray(Charsets.UTF_8)
 
                     // Warmup + measure 20 real Sender Key encryptions on arm64-v8a
@@ -226,7 +234,6 @@ class GroupsV2HardwareDeviceTest {
                     val hash249 =
                         GroupsV2RosterHash.compute(
                             groupId.toString().lowercase(Locale.ROOT),
-                            3,
                             3,
                             members249,
                         )
@@ -547,7 +554,6 @@ class GroupsV2HardwareDeviceTest {
                                     rosterHash =
                                         GroupsV2RosterHash.compute(
                                             gidLower,
-                                            snap.epoch,
                                             1,
                                             twoMembers,
                                         ),
@@ -556,10 +562,18 @@ class GroupsV2HardwareDeviceTest {
                                 .encodeZlib()
                         val bsPacket = BootstrapRosterPacket.decodeAndVerify(bs)
                         alice.vault.transaction {
-                            alice.membership.bootstrapFromPacketInTransaction(bsPacket)
+                            alice.membership.bootstrapFromPacketInTransaction(
+                                bsPacket,
+                                aliceId,
+                                snap,
+                            )
                         }
                         bob.vault.transaction {
-                            bob.membership.bootstrapFromPacketInTransaction(bsPacket)
+                            bob.membership.bootstrapFromPacketInTransaction(
+                                bsPacket,
+                                aliceId,
+                                snap,
+                            )
                         }
 
                         // Phase A (Out-of-order race): Alice sends M1 (both SKDM and M1 hit relay),
@@ -834,18 +848,796 @@ class GroupsV2HardwareDeviceTest {
     }
 
     /**
+     * 5. Real `GroupsSession.send()` v2 Transition Proof (P0-4B + P0-5B + P0-1A/2A):
+     *     - Proves `GroupsSession.send()` on a v2 group cleanly transitions `QUEUED (broadcastSeq =
+     *       null)` -> `ACCEPTED (broadcastSeq = 1)` without throwing or issuing a redundant
+     *       pre-send `GET /v1/groups/{id}`, and Bob decrypts canonical `GroupV2SKDMPayload` +
+     *       `GroupV2BroadcastPayload` cleanly.
+     */
+    @Test
+    fun groupsSessionSendV2TransitionsQueuedToAcceptedWithoutPreSendGet() {
+        runBlocking {
+            val aliceId = UUID.randomUUID()
+            val bobId = UUID.randomUUID()
+            val groupId = UUID.randomUUID()
+            try {
+                DeviceParty(MessageVault(context, aliceId)).use { alice ->
+                    DeviceParty(MessageVault(context, bobId)).use { bob ->
+                        val relay = LocalV2Relay(groupId, alice, bob)
+                        val snap = relay.snapshot()
+                        alice.store.save(snap)
+                        bob.store.save(snap)
+                        val twoMembers =
+                            listOf(
+                                    GroupsV2Member(
+                                        aliceId.toString().lowercase(Locale.ROOT),
+                                        GroupsV2Role.OWNER,
+                                    ),
+                                    GroupsV2Member(
+                                        bobId.toString().lowercase(Locale.ROOT),
+                                        GroupsV2Role.MEMBER,
+                                    ),
+                                )
+                                .sortedBy { it.canonicalUserId }
+                        val gidLower = groupId.toString().lowercase(Locale.ROOT)
+                        val bsPacket =
+                            BootstrapRosterPacket.decodeAndVerify(
+                                BootstrapRosterPacket(
+                                        groupId = gidLower,
+                                        epoch = snap.epoch,
+                                        revision = 1,
+                                        keyGeneration = 1,
+                                        maxMembers = 250,
+                                        rosterHash =
+                                            GroupsV2RosterHash.compute(gidLower, 1, twoMembers),
+                                        members = twoMembers,
+                                    )
+                                    .encodeZlib()
+                            )
+                        alice.vault.transaction {
+                            alice.membership.bootstrapFromPacketInTransaction(
+                                bsPacket,
+                                aliceId,
+                                snap,
+                            )
+                        }
+                        bob.vault.transaction {
+                            bob.membership.bootstrapFromPacketInTransaction(bsPacket, aliceId, snap)
+                        }
+
+                        val aliceSession =
+                            GroupsSession(
+                                account = aliceId,
+                                api = GroupsAPI(relay.transportFor(aliceId), alice.core.device),
+                                store = alice.store,
+                                crypto = GroupsCrypto(alice.vault, alice.core, alice.store),
+                                preparePeer = {},
+                                needsIdentityReview = { false },
+                            )
+                        val bobCoord =
+                            GroupsV2Coordinator(
+                                account = bobId,
+                                api = GroupsAPI(relay.transportFor(bobId), bob.core.device),
+                                store = bob.store,
+                                core = bob.core,
+                                membership = bob.membership,
+                                senderKeys = bob.senderKeys,
+                            )
+
+                        val sent =
+                            withContext(Dispatchers.Main) {
+                                aliceSession.send(snap, "Hello canonical v2 session!")
+                            }
+                        assertTrue("GroupsSession.send() on v2 must succeed", sent)
+                        assertTrue(
+                            "v2 send must NOT issue a redundant pre-send GET /v1/groups/{id}",
+                            relay.getGroupRequests.isEmpty(),
+                        )
+                        val stored = alice.store.messages(groupId).single()
+                        assertEquals(GroupDelivery.ACCEPTED, stored.delivery)
+                        assertEquals(1L, stored.broadcastSeq)
+                        assertEquals("Hello canonical v2 session!", stored.text)
+
+                        // Deliver canonical SKDM to Bob and sync broadcast
+                        relay.deliverPendingSkdmsTo(bobId, bobCoord, snap)
+                        val synced = bobCoord.syncGroupBroadcasts(snap)
+                        assertEquals(1, synced.size)
+                        assertEquals("Hello canonical v2 session!", synced.single().text)
+                        assertEquals(1L, synced.single().broadcastSeq)
+
+                        Log.i(
+                            "GroupsV2Benchmark",
+                            "GroupsSessionSendV2Proof PASSED | QUEUED->ACCEPTED(seq=1) | preSendGet=0 | BobDecrypted=OK",
+                        )
+                    }
+                }
+            } finally {
+                cleanupAccounts(listOf(aliceId, bobId))
+            }
+        }
+    }
+
+    /**
+     * 6. Cross-Group `SenderKeyMessage` Ratchet-Burn Defense & Atomic Inner-Mismatch Rollback
+     *    (P1-1A + P1-2A):
+     *     - Replaying Group 1's ciphertext into Group 2 is rejected BEFORE `GroupCipher.decrypt`
+     *       (Group 2's ratchet is untouched and decrypts Group 2's legitimate message).
+     *     - Forging an inner `GroupV2BroadcastPayload` with wrong `groupId` encrypted under Group
+     *       1's `distributionId` rolls back Bob's Group 1 Sender Key vault bytes atomically!
+     */
+    @Test
+    fun crossGroupSenderKeyReplayDoesNotBurnRatchetAndInnerMismatchRollsBack() {
+        val aliceId = UUID.randomUUID()
+        val bobId = UUID.randomUUID()
+        val group1 = UUID.randomUUID()
+        val group2 = UUID.randomUUID()
+        val now = System.currentTimeMillis()
+        try {
+            DeviceParty(MessageVault(context, aliceId)).use { alice ->
+                DeviceParty(MessageVault(context, bobId)).use { bob ->
+                    establishPairwise(alice, bob, now)
+
+                    val g1Key = alice.senderKeys.ensureLocalSenderKey(group1, now)
+                    val g2Key = alice.senderKeys.ensureLocalSenderKey(group2, now)
+                    sealAndDeliverSkdm(alice, bob, group1, 1, g1Key.skdmBytes, now = now)
+                    sealAndDeliverSkdm(alice, bob, group2, 1, g2Key.skdmBytes, now = now)
+
+                    // Cross-group replay: Group 1 ciphertext replayed into Group 2 must fail BEFORE
+                    // GroupCipher.decrypt
+                    val ctG1 =
+                        alice.senderKeys.encryptBroadcast(
+                            group1,
+                            "Group 1 secret".toByteArray(Charsets.UTF_8),
+                            now + 5,
+                        )
+                    val replay = bob.senderKeys.decryptBroadcast(group2, aliceId, ctG1)
+                    assertTrue(
+                        "Cross-group replay must be rejected as Invalid, got $replay",
+                        replay is BroadcastDecryptResult.Invalid,
+                    )
+                    // Group 2 iteration-0 Sender Key was NOT burned!
+                    val ctG2 =
+                        alice.senderKeys.encryptBroadcast(
+                            group2,
+                            "Group 2 intact".toByteArray(Charsets.UTF_8),
+                            now + 10,
+                        )
+                    val decG2 = bob.senderKeys.decryptBroadcast(group2, aliceId, ctG2)
+                    assertTrue(decG2 is BroadcastDecryptResult.Decrypted)
+                    assertEquals(
+                        "Group 2 intact",
+                        (decG2 as BroadcastDecryptResult.Decrypted)
+                            .plaintext
+                            .toString(Charsets.UTF_8),
+                    )
+
+                    // Inner payload groupId forgery encrypted under Group 1's real distributionId:
+                    // atomic vault transaction MUST roll back Bob's Group 1 Sender Key ratchet!
+                    val members =
+                        listOf(
+                            GroupMember(
+                                aliceId,
+                                "Alice",
+                                "alice",
+                                GroupRole.OWNER,
+                                1,
+                                alice.core.device.id,
+                            ),
+                            GroupMember(
+                                bobId,
+                                "Bob",
+                                "bob",
+                                GroupRole.MEMBER,
+                                1,
+                                bob.core.device.id,
+                            ),
+                        )
+                    val snap1 =
+                        GroupSnapshot(
+                            id = group1,
+                            title = "Group 1",
+                            epoch = 1,
+                            state = "active",
+                            members = members,
+                            invitations = emptyList(),
+                            protocolVersion = 2,
+                            maxMembers = 250,
+                            memberCount = 2,
+                        )
+                    bob.store.save(snap1)
+                    val v2Members =
+                        listOf(
+                                GroupsV2Member(
+                                    aliceId.toString().lowercase(Locale.ROOT),
+                                    GroupsV2Role.OWNER,
+                                ),
+                                GroupsV2Member(
+                                    bobId.toString().lowercase(Locale.ROOT),
+                                    GroupsV2Role.MEMBER,
+                                ),
+                            )
+                            .sortedBy { it.canonicalUserId }
+                    val g1Lower = group1.toString().lowercase(Locale.ROOT)
+                    val bsPacket =
+                        BootstrapRosterPacket.decodeAndVerify(
+                            BootstrapRosterPacket(
+                                    groupId = g1Lower,
+                                    epoch = 1,
+                                    revision = 1,
+                                    keyGeneration = 1,
+                                    maxMembers = 250,
+                                    rosterHash = GroupsV2RosterHash.compute(g1Lower, 1, v2Members),
+                                    members = v2Members,
+                                )
+                                .encodeZlib()
+                        )
+                    bob.vault.transaction {
+                        bob.membership.bootstrapFromPacketInTransaction(bsPacket, aliceId, snap1)
+                    }
+
+                    val skBefore =
+                        bob.vault.transaction {
+                            bob.core.store
+                                .loadSenderKey(GroupsV2SenderKeys.senderAddress(aliceId), group1)
+                                ?.serialize()
+                        }
+                    assertNotNull("Bob must hold Group 1 Sender Key", skBefore)
+
+                    val forgedMsgId = UUID.randomUUID()
+                    val forgedPayload =
+                        GroupV2BroadcastPayload(
+                                messageId = forgedMsgId.toString().lowercase(Locale.ROOT),
+                                groupId = group2.toString().lowercase(Locale.ROOT), // FORGED!
+                                senderId = aliceId.toString().lowercase(Locale.ROOT),
+                                senderDeviceId =
+                                    alice.core.device.id.toString().lowercase(Locale.ROOT),
+                                epoch = 1,
+                                membershipRevision = 1,
+                                createdAtMs = now + 20,
+                                text = "Forged cross-group inner payload",
+                            )
+                            .encodeJson()
+                            .toByteArray(Charsets.UTF_8)
+                    val forgedCt =
+                        alice.senderKeys.encryptBroadcast(group1, forgedPayload, now + 20)
+                    val forgedItem =
+                        BroadcastItem(
+                            seq = 2L,
+                            messageId = forgedMsgId,
+                            senderId = aliceId,
+                            senderDeviceId = alice.core.device.id,
+                            epoch = 1,
+                            kind = "message",
+                            cipherType = GroupsV2SenderKeys.SENDER_KEY_CIPHER_TYPE,
+                            ciphertextB64 = Base64.getEncoder().encodeToString(forgedCt),
+                            attachmentIds = emptyList(),
+                            silent = false,
+                            createdAtMs = now + 20,
+                            expiresAt = "",
+                        )
+                    val authState =
+                        GroupsV2BroadcastCodec.loadSyncAuthState(bob.store, bob.membership, group1)
+                    val forgedOutcome =
+                        GroupsV2BroadcastCodec.processIncomingBroadcast(
+                            account = bobId,
+                            store = bob.store,
+                            membership = bob.membership,
+                            senderKeys = bob.senderKeys,
+                            group = snap1,
+                            item = forgedItem,
+                            authState = authState,
+                            nowMs = now + 25,
+                        )
+                    assertTrue(
+                        "Forged inner groupId broadcast must be rejected, got $forgedOutcome",
+                        forgedOutcome is AtomicBroadcastOutcome.Ignored,
+                    )
+                    assertNull(bob.store.message(group1, forgedMsgId))
+                    val skAfter =
+                        bob.vault.transaction {
+                            bob.core.store
+                                .loadSenderKey(GroupsV2SenderKeys.senderAddress(aliceId), group1)
+                                ?.serialize()
+                        }
+                    assertArrayEquals(
+                        "Atomic rollback must leave Bob's Group 1 Sender Key byte-for-byte unchanged",
+                        skBefore,
+                        skAfter,
+                    )
+
+                    // Subsequent legitimate Group 1 message decrypts cleanly!
+                    val legitId = UUID.randomUUID()
+                    val legitPayload =
+                        GroupV2BroadcastPayload(
+                                messageId = legitId.toString().lowercase(Locale.ROOT),
+                                groupId = g1Lower,
+                                senderId = aliceId.toString().lowercase(Locale.ROOT),
+                                senderDeviceId =
+                                    alice.core.device.id.toString().lowercase(Locale.ROOT),
+                                epoch = 1,
+                                membershipRevision = 1,
+                                createdAtMs = now + 30,
+                                text = "Legit Group 1 message after rollback",
+                            )
+                            .encodeJson()
+                            .toByteArray(Charsets.UTF_8)
+                    val legitCt = alice.senderKeys.encryptBroadcast(group1, legitPayload, now + 30)
+                    val legitItem =
+                        BroadcastItem(
+                            seq = 3L,
+                            messageId = legitId,
+                            senderId = aliceId,
+                            senderDeviceId = alice.core.device.id,
+                            epoch = 1,
+                            kind = "message",
+                            cipherType = GroupsV2SenderKeys.SENDER_KEY_CIPHER_TYPE,
+                            ciphertextB64 = Base64.getEncoder().encodeToString(legitCt),
+                            attachmentIds = emptyList(),
+                            silent = false,
+                            createdAtMs = now + 30,
+                            expiresAt = "",
+                        )
+                    val legitOutcome =
+                        GroupsV2BroadcastCodec.processIncomingBroadcast(
+                            account = bobId,
+                            store = bob.store,
+                            membership = bob.membership,
+                            senderKeys = bob.senderKeys,
+                            group = snap1,
+                            item = legitItem,
+                            authState = authState,
+                            nowMs = now + 35,
+                        )
+                    assertTrue(
+                        "Legit message must decrypt cleanly, got $legitOutcome",
+                        legitOutcome is AtomicBroadcastOutcome.CommittedMessage,
+                    )
+                    assertEquals(
+                        "Legit Group 1 message after rollback",
+                        (legitOutcome as AtomicBroadcastOutcome.CommittedMessage).message.text,
+                    )
+
+                    Log.i(
+                        "GroupsV2Benchmark",
+                        "CrossGroupRatchetDefenseProof PASSED | CrossGroupReplay=REJECTED | InnerMismatch=ATOMIC_ROLLBACK | PostRollbackDecrypt=OK",
+                    )
+                }
+            }
+        } finally {
+            cleanupAccounts(listOf(aliceId, bobId))
+        }
+    }
+
+    /**
+     * 7. End-to-End Wave 4 Security & Scale Invariants on Pixel 6:
+     *     - Fail-closed unbootstrapped broadcast quarantine (P1-2A)
+     *     - Non-admin & repeat `bootstrap_roster_zlib` hijack rejection + `title_key` preservation
+     *       (P0-3A)
+     *     - `retired-peer-device` SKDM rejection (P2-5A)
+     *     - Split `group-sk-count` avoids rewriting `group-sk-meta` on broadcast encrypt (P2-2B)
+     *     - Non-silent `CompactGroupControl` rejection records audit rejection AND triggers
+     *       mandatory Sender Key rotation on `REMOVE` (P0-4A)
+     *     - Persisted SKDM `skipped_blocked` skip prevents repeated claims/deliveries (P1-4B)
+     */
+    @Test
+    fun securityHardeningBootstrapHijackFailClosedRetiredDeviceControlRejectionAndSkdmBackoff() {
+        runBlocking {
+            val aliceId = UUID.randomUUID()
+            val bobId = UUID.randomUUID()
+            val charlieId = UUID.randomUUID()
+            val groupId = UUID.randomUUID()
+            val now = System.currentTimeMillis()
+            try {
+                DeviceParty(MessageVault(context, aliceId)).use { alice ->
+                    DeviceParty(MessageVault(context, bobId)).use { bob ->
+                        DeviceParty(MessageVault(context, charlieId)).use { charlie ->
+                            val relay =
+                                LocalV2Relay(groupId, alice, bob, extraMembers = listOf(charlie))
+                            val aliceCoord =
+                                GroupsV2Coordinator(
+                                    account = aliceId,
+                                    api = GroupsAPI(relay.transportFor(aliceId), alice.core.device),
+                                    store = alice.store,
+                                    core = alice.core,
+                                    membership = alice.membership,
+                                    senderKeys = alice.senderKeys,
+                                )
+                            val bobCoord =
+                                GroupsV2Coordinator(
+                                    account = bobId,
+                                    api = GroupsAPI(relay.transportFor(bobId), bob.core.device),
+                                    store = bob.store,
+                                    core = bob.core,
+                                    membership = bob.membership,
+                                    senderKeys = bob.senderKeys,
+                                )
+                            val charlieCoord =
+                                GroupsV2Coordinator(
+                                    account = charlieId,
+                                    api =
+                                        GroupsAPI(
+                                            relay.transportFor(charlieId),
+                                            charlie.core.device,
+                                        ),
+                                    store = charlie.store,
+                                    core = charlie.core,
+                                    membership = charlie.membership,
+                                    senderKeys = charlie.senderKeys,
+                                )
+
+                            val snap = relay.snapshot()
+                            alice.store.save(snap)
+                            bob.store.save(snap)
+                            charlie.store.save(snap)
+
+                            val gidLower = groupId.toString().lowercase(Locale.ROOT)
+                            val threeMembers =
+                                listOf(
+                                        GroupsV2Member(
+                                            aliceId.toString().lowercase(Locale.ROOT),
+                                            GroupsV2Role.OWNER,
+                                        ),
+                                        GroupsV2Member(
+                                            bobId.toString().lowercase(Locale.ROOT),
+                                            GroupsV2Role.MEMBER,
+                                        ),
+                                        GroupsV2Member(
+                                            charlieId.toString().lowercase(Locale.ROOT),
+                                            GroupsV2Role.MEMBER,
+                                        ),
+                                    )
+                                    .sortedBy { it.canonicalUserId }
+                            val titleKey1 = ByteArray(32) { (it + 11).toByte() }
+                            val validBsZlib =
+                                BootstrapRosterPacket(
+                                        groupId = gidLower,
+                                        epoch = snap.epoch,
+                                        revision = 1,
+                                        keyGeneration = 1,
+                                        maxMembers = 250,
+                                        rosterHash =
+                                            GroupsV2RosterHash.compute(gidLower, 1, threeMembers),
+                                        members = threeMembers,
+                                        titleKeyB64 = Base64.getEncoder().encodeToString(titleKey1),
+                                    )
+                                    .encodeZlib()
+                            val validBsPacket = BootstrapRosterPacket.decodeAndVerify(validBsZlib)
+                            alice.vault.transaction {
+                                alice.membership.bootstrapFromPacketInTransaction(
+                                    validBsPacket,
+                                    aliceId,
+                                    snap,
+                                )
+                            }
+                            charlie.vault.transaction {
+                                charlie.membership.bootstrapFromPacketInTransaction(
+                                    validBsPacket,
+                                    aliceId,
+                                    snap,
+                                )
+                            }
+
+                            // A. Fail-closed unbootstrapped broadcast: Alice broadcasts M1 while
+                            // Bob has NO approved roster yet -> Bob MUST quarantine M1!
+                            val m1 =
+                                GroupMessage(
+                                    id = UUID.randomUUID(),
+                                    group = groupId,
+                                    epoch = snap.epoch,
+                                    membershipRevision = 1,
+                                    sender = aliceId,
+                                    text = "Fail-closed before bootstrap",
+                                    createdAt = now,
+                                    delivery = GroupDelivery.QUEUED,
+                                )
+                            aliceCoord.sendBroadcastMessage(snap, m1, nowMs = now)
+                            // Deliver Alice's SKDM (no bootstrap packet attached yet) to Bob so Bob
+                            // HAS Alice's Sender Key, proving Bob STILL fails closed without an
+                            // approved roster!
+                            relay.deliverPendingSkdmsTo(bobId, bobCoord, snap)
+                            assertNull(bob.membership.current(groupId))
+                            val unbootstrappedSync =
+                                bobCoord.syncGroupBroadcasts(snap, nowMs = now + 5)
+                            assertTrue(
+                                "Unbootstrapped Bob must fail closed and commit 0 messages",
+                                unbootstrappedSync.isEmpty(),
+                            )
+                            assertNull(bob.store.message(groupId, m1.id))
+                            assertEquals(
+                                1,
+                                bob.senderKeys.quarantinedForSender(groupId, aliceId).size,
+                            )
+
+                            // B. Non-admin Charlie attempts bootstrap_roster_zlib hijack -> MUST be
+                            // rejected; Bob remains unbootstrapped!
+                            establishPairwise(charlie, bob, now + 10)
+                            val charlieKey =
+                                charlie.senderKeys.ensureLocalSenderKey(groupId, now + 10)
+                            val charlieHijackEnv =
+                                charlie.senderKeys.sealSkdmEnvelope(
+                                    groupId = groupId,
+                                    epoch = snap.epoch,
+                                    recipientUserId = bobId,
+                                    recipientDeviceId = bob.core.device.id,
+                                    skdmBytes = charlieKey.skdmBytes,
+                                    bootstrapPacketZlib = validBsZlib,
+                                    nowMs = now + 10,
+                                )
+                            val charlieHijackWire =
+                                JSONObject(charlieHijackEnv.toString())
+                                    .put("sender_id", charlieId.toString())
+                                    .put("sender_device_id", charlie.core.device.id.toString())
+                                    .put("created_at", Instant.ofEpochMilli(now + 10).toString())
+                                    .put("group_id", groupId.toString())
+                                    .put("group_epoch", snap.epoch)
+                                    .put("group_message_id", UUID.randomUUID().toString())
+                                    .put("group_kind", "skdm")
+                            bobCoord.receiveSkdmEnvelope(
+                                GroupIncoming.parse(charlieHijackWire, bobId),
+                                snap,
+                            )
+                            assertNull(
+                                "Non-admin Charlie must NOT bootstrap Bob's approved roster",
+                                bob.membership.current(groupId),
+                            )
+
+                            // C. Owner Alice bootstraps Bob legitimately -> M1 auto-decrypts from
+                            // quarantine; then a SECOND bootstrap with different title_key is
+                            // unconditionally ignored!
+                            val aliceKey = alice.senderKeys.ensureLocalSenderKey(groupId, now + 15)
+                            val ownerBsEnv =
+                                alice.senderKeys.sealSkdmEnvelope(
+                                    groupId = groupId,
+                                    epoch = snap.epoch,
+                                    recipientUserId = bobId,
+                                    recipientDeviceId = bob.core.device.id,
+                                    skdmBytes = aliceKey.skdmBytes,
+                                    bootstrapPacketZlib = validBsZlib,
+                                    nowMs = now + 15,
+                                )
+                            val ownerBsWire =
+                                JSONObject(ownerBsEnv.toString())
+                                    .put("sender_id", aliceId.toString())
+                                    .put("sender_device_id", alice.core.device.id.toString())
+                                    .put("created_at", Instant.ofEpochMilli(now + 15).toString())
+                                    .put("group_id", groupId.toString())
+                                    .put("group_epoch", snap.epoch)
+                                    .put("group_message_id", UUID.randomUUID().toString())
+                                    .put("group_kind", "skdm")
+                            bobCoord.receiveSkdmEnvelope(
+                                GroupIncoming.parse(ownerBsWire, bobId),
+                                snap,
+                            )
+                            assertNotNull(bob.membership.current(groupId))
+                            assertEquals(
+                                "Fail-closed before bootstrap",
+                                bob.store.message(groupId, m1.id)?.text,
+                            )
+                            assertArrayEquals(
+                                titleKey1,
+                                bob.vault.transaction {
+                                    GroupTitleCrypto.loadRecordInTransaction(groupId, bob.vault)
+                                        ?.key
+                                },
+                            )
+
+                            val hijackTitleKey = ByteArray(32) { 0x55 }
+                            val secondBsZlib =
+                                BootstrapRosterPacket(
+                                        groupId = gidLower,
+                                        epoch = snap.epoch,
+                                        revision = 2,
+                                        keyGeneration = 1,
+                                        maxMembers = 250,
+                                        rosterHash =
+                                            GroupsV2RosterHash.compute(gidLower, 2, threeMembers),
+                                        members = threeMembers,
+                                        titleKeyB64 =
+                                            Base64.getEncoder().encodeToString(hijackTitleKey),
+                                    )
+                                    .encodeZlib()
+                            val repeatBsEnv =
+                                alice.senderKeys.sealSkdmEnvelope(
+                                    groupId = groupId,
+                                    epoch = snap.epoch,
+                                    recipientUserId = bobId,
+                                    recipientDeviceId = bob.core.device.id,
+                                    skdmBytes = aliceKey.skdmBytes,
+                                    bootstrapPacketZlib = secondBsZlib,
+                                    nowMs = now + 20,
+                                )
+                            val repeatBsWire =
+                                JSONObject(repeatBsEnv.toString())
+                                    .put("sender_id", aliceId.toString())
+                                    .put("sender_device_id", alice.core.device.id.toString())
+                                    .put("created_at", Instant.ofEpochMilli(now + 20).toString())
+                                    .put("group_id", groupId.toString())
+                                    .put("group_epoch", snap.epoch)
+                                    .put("group_message_id", UUID.randomUUID().toString())
+                                    .put("group_kind", "skdm")
+                            bobCoord.receiveSkdmEnvelope(
+                                GroupIncoming.parse(repeatBsWire, bobId),
+                                snap,
+                            )
+                            assertEquals(1, bob.membership.current(groupId)!!.revision)
+                            assertArrayEquals(
+                                "Repeat bootstrap_roster_zlib must NEVER overwrite existing title_key",
+                                titleKey1,
+                                bob.vault.transaction {
+                                    GroupTitleCrypto.loadRecordInTransaction(groupId, bob.vault)
+                                        ?.key
+                                },
+                            )
+
+                            // D. Split `group-sk-count`: encrypting a broadcast does NOT rewrite
+                            // `group-sk-meta` bytes while `group-sk-count` increments cleanly!
+                            val metaBefore =
+                                alice.vault.transaction {
+                                    alice.vault.get(
+                                        GroupsV2SenderKeys.KIND_SK_META,
+                                        groupId.toString(),
+                                    )
+                                }
+                            val countBefore = alice.senderKeys.meta(groupId)!!.messagesSent
+                            alice.senderKeys.encryptBroadcast(
+                                groupId,
+                                "split-count-check".toByteArray(),
+                                now + 25,
+                            )
+                            val metaAfter =
+                                alice.vault.transaction {
+                                    alice.vault.get(
+                                        GroupsV2SenderKeys.KIND_SK_META,
+                                        groupId.toString(),
+                                    )
+                                }
+                            assertArrayEquals(
+                                "group-sk-meta must NOT be rewritten on broadcast encrypt",
+                                metaBefore,
+                                metaAfter,
+                            )
+                            assertEquals(
+                                countBefore + 1,
+                                alice.senderKeys.meta(groupId)!!.messagesSent,
+                            )
+
+                            // E. Non-silent unauthorized CompactGroupControl (REMOVE by non-admin
+                            // Charlie): does NOT crash sync loop, records group-last-rejection, AND
+                            // still triggers local Sender Key rotation on Bob!
+                            val bobKey = bob.senderKeys.ensureLocalSenderKey(groupId, now + 30)
+                            assertFalse(bobKey.meta.needsRotation)
+                            val remainingTwo = threeMembers.filter {
+                                it.canonicalUserId != bobId.toString().lowercase(Locale.ROOT)
+                            }
+                            val badControl =
+                                CompactGroupControl(
+                                    groupId = gidLower,
+                                    action = CompactGroupControlAction.REMOVE,
+                                    epoch = snap.epoch + 1,
+                                    fromRevision = 1,
+                                    toRevision = 2,
+                                    prevRosterHash =
+                                        GroupsV2RosterHash.compute(gidLower, 1, threeMembers),
+                                    nextRosterHash =
+                                        GroupsV2RosterHash.compute(gidLower, 2, remainingTwo),
+                                    delta =
+                                        CompactGroupControlDelta(
+                                            removed =
+                                                listOf(bobId.toString().lowercase(Locale.ROOT))
+                                        ),
+                                    actorId = charlieId.toString().lowercase(Locale.ROOT),
+                                    rotateSenderKey = true,
+                                )
+                            charlieCoord.sendCompactControl(snap, badControl, nowMs = now + 35)
+                            relay.deliverPendingSkdmsTo(bobId, bobCoord, snap)
+                            bobCoord.syncGroupBroadcasts(snap, nowMs = now + 40)
+                            assertEquals(1, bob.membership.current(groupId)!!.revision)
+                            assertNotNull(
+                                "Unauthorized control must record group-last-rejection",
+                                bob.vault.transaction {
+                                    bob.vault.get("group-last-rejection", groupId.toString())
+                                },
+                            )
+                            assertTrue(
+                                "REMOVE control must still mark local Sender Key rotation even when control rejected",
+                                bob.senderKeys.meta(groupId)!!.needsRotation,
+                            )
+
+                            // F. `retired-peer-device` guard rejects incoming SKDM with
+                            // RetiredPeerMessage!
+                            bob.vault.transaction {
+                                bob.vault.put(
+                                    "retired-peer-device",
+                                    "$charlieId/${charlie.core.device.id}",
+                                    byteArrayOf(1),
+                                )
+                            }
+                            val retiredEnv =
+                                charlie.senderKeys.sealSkdmEnvelope(
+                                    groupId = groupId,
+                                    epoch = snap.epoch,
+                                    recipientUserId = bobId,
+                                    recipientDeviceId = bob.core.device.id,
+                                    skdmBytes = charlieKey.skdmBytes,
+                                    nowMs = now + 45,
+                                )
+                            val retiredWire =
+                                JSONObject(retiredEnv.toString())
+                                    .put("sender_id", charlieId.toString())
+                                    .put("sender_device_id", charlie.core.device.id.toString())
+                                    .put("created_at", Instant.ofEpochMilli(now + 45).toString())
+                                    .put("group_id", groupId.toString())
+                                    .put("group_epoch", snap.epoch)
+                                    .put("group_message_id", UUID.randomUUID().toString())
+                                    .put("group_kind", "skdm")
+                            try {
+                                bob.senderKeys.openIncomingSkdmEnvelope(
+                                    GroupIncoming.parse(retiredWire, bobId)
+                                )
+                                fail("Expected RetiredPeerMessage for retired peer device SKDM")
+                            } catch (_: RetiredPeerMessage) {
+                                // Expected!
+                            }
+
+                            // G. SKDM skip/backoff prevents repeated claims for blocked peer!
+                            alice.senderKeys.markRotationRequired(
+                                groupId,
+                                SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                            )
+                            relay.blockedRecipients.add(charlieId)
+                            relay.claimRequests.clear()
+                            relay.skdmPostRecipients.clear()
+                            val firstDist =
+                                aliceCoord.distributeMissingSkdms(snap, nowMs = now + 50)
+                            assertEquals(1, firstDist.skippedBlockedCount)
+                            assertTrue(
+                                alice.senderKeys.peerSkipState(groupId, charlieId)?.isBlocked ==
+                                    true
+                            )
+                            relay.claimRequests.clear()
+                            relay.skdmPostRecipients.clear()
+                            aliceCoord.distributeMissingSkdms(snap, nowMs = now + 55)
+                            assertFalse(
+                                "Blocked peer Charlie must NOT trigger repeat key-claim storm",
+                                relay.claimRequests.any { it.second == charlieId },
+                            )
+                            assertFalse(
+                                "Blocked peer Charlie must NOT trigger repeat SKDM POST storm",
+                                relay.skdmPostRecipients.any { it.second == charlieId },
+                            )
+
+                            Log.i(
+                                "GroupsV2Benchmark",
+                                "Wave4SecurityHardeningProof PASSED | FailClosed=OK | NonAdminBootstrap=REJECTED | RepeatBootstrap=IGNORED | SplitCount=OK | UnauthorizedControl=LOGGED+ROTATED | RetiredDevice=REJECTED | BlockedSkip=ZERO_STORM",
+                            )
+                        }
+                    }
+                }
+            } finally {
+                cleanupAccounts(listOf(aliceId, bobId, charlieId))
+            }
+        }
+    }
+
+    /**
      * Minimal stateful in-memory Groups v2 relay strictly matching backend `routes_v2.py` schemas.
      */
     private class LocalV2Relay(
         private val groupId: UUID,
         private val alice: DeviceParty,
         private val bob: DeviceParty,
+        private val extraMembers: List<DeviceParty> = emptyList(),
     ) {
-        private val parties = mapOf(alice.vault.account to alice, bob.vault.account to bob)
+        private val allParties = listOf(alice, bob) + extraMembers
+        private val parties = allParties.associateBy { it.vault.account }
         private val seqCounter = AtomicLong(0L)
         private val broadcasts = CopyOnWriteArrayList<JSONObject>()
         private val pendingSkdms = mutableMapOf<UUID, MutableList<JSONObject>>()
         val skdmRequests = CopyOnWriteArrayList<Pair<UUID, UUID>>()
+        val getGroupRequests = CopyOnWriteArrayList<UUID>()
+        val claimRequests = CopyOnWriteArrayList<Pair<UUID, UUID>>()
+        val skdmPostRecipients = CopyOnWriteArrayList<Pair<UUID, UUID>>()
+        val blockedRecipients = CopyOnWriteArraySet<UUID>()
 
         fun snapshot(): GroupSnapshot =
             GroupSnapshot(
@@ -871,11 +1663,21 @@ class GroupsV2HardwareDeviceTest {
                             1,
                             bob.core.device.id,
                         ),
-                    ),
+                    ) +
+                        extraMembers.mapIndexed { idx, party ->
+                            GroupMember(
+                                party.vault.account,
+                                "Extra$idx",
+                                "extra$idx",
+                                GroupRole.MEMBER,
+                                1,
+                                party.core.device.id,
+                            )
+                        },
                 invitations = emptyList(),
                 protocolVersion = 2,
                 maxMembers = 250,
-                memberCount = 2,
+                memberCount = allParties.size,
                 broadcastSeq = seqCounter.get(),
                 lastAckedSeq = 0L,
                 pushLevel = GroupPushLevel.ALL,
@@ -907,7 +1709,8 @@ class GroupsV2HardwareDeviceTest {
                     val nowIso = Instant.now().toString()
                     val expIso = Instant.now().plusSeconds(86_400L * 30).toString()
                     return when {
-                        method == "GET" && path == "/v1/groups/$groupId" ->
+                        method == "GET" && path == "/v1/groups/$groupId" -> {
+                            getGroupRequests.add(actorId)
                             JSONObject()
                                 .put("id", groupId.toString())
                                 .put("unchanged", true)
@@ -916,13 +1719,15 @@ class GroupsV2HardwareDeviceTest {
                                 .put("broadcast_seq", seqCounter.get())
                                 .put("last_acked_seq", 0L)
                                 .put("push_level", "all")
-                                .put("member_count", 2)
+                                .put("member_count", allParties.size)
+                        }
                         method == "POST" && path == "/v1/groups/$groupId/keys/claim" -> {
                             val claims = body!!.getJSONArray("claims")
                             val bundles = JSONArray()
                             for (i in 0 until claims.length()) {
                                 val entry = claims.getJSONObject(i)
                                 val targetId = UUID.fromString(entry.getString("user_id"))
+                                claimRequests.add(actorId to targetId)
                                 val reqId = entry.getString("request_id")
                                 val target = parties.getValue(targetId)
                                 val pub =
@@ -953,9 +1758,15 @@ class GroupsV2HardwareDeviceTest {
                             val envelopes = body!!.getJSONArray("envelopes")
                             val epoch = body.getInt("epoch")
                             val delivered = JSONArray()
+                            val skippedBlocked = JSONArray()
                             for (i in 0 until envelopes.length()) {
                                 val env = envelopes.getJSONObject(i)
                                 val recipientId = UUID.fromString(env.getString("recipient_id"))
+                                skdmPostRecipients.add(actorId to recipientId)
+                                if (recipientId in blockedRecipients) {
+                                    skippedBlocked.put(recipientId.toString())
+                                    continue
+                                }
                                 val wire =
                                     JSONObject(env.toString())
                                         .put("sender_id", actorId.toString())
@@ -974,7 +1785,7 @@ class GroupsV2HardwareDeviceTest {
                                 .put("group_id", groupId.toString())
                                 .put("epoch", epoch)
                                 .put("delivered", delivered)
-                                .put("skipped_blocked", JSONArray())
+                                .put("skipped_blocked", skippedBlocked)
                                 .put("skipped_stale_device", JSONArray())
                         }
                         method == "POST" && path == "/v1/groups/$groupId/broadcast" -> {

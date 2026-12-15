@@ -10,7 +10,16 @@ extension GroupsSession {
     ) async
         -> Bool
     {
-        guard isActive(group.id), let approved = try? membership.current(group.id), approved.matches(group) else {
+        var resolvedGroup = group
+        if resolvedGroup.isCompactSummary {
+            if let synced = try? await v2.syncRosterDelta(cached: resolvedGroup) {
+                try? put(synced)
+                resolvedGroup = snapshot(resolvedGroup.id) ?? synced
+            }
+        }
+        guard isActive(resolvedGroup.id), let approved = try? membership.current(resolvedGroup.id),
+            approved.matches(resolvedGroup)
+        else {
             notice = Self.explanation(GroupsFailure.unapprovedMembership)
             return false
         }
@@ -22,7 +31,7 @@ extension GroupsSession {
         let effectiveSilent = silent || validCollab?.op == .patch
         let hasAttachments = !(attachments ?? []).isEmpty
         var value = GroupMessage(
-            id: messageID, groupID: group.id, epoch: group.epoch, membershipRevision: approved.revision,
+            id: messageID, groupID: resolvedGroup.id, epoch: resolvedGroup.epoch, membershipRevision: approved.revision,
             sender: account, text: text,
             createdAt: Int64(Date().timeIntervalSince1970 * 1000), delivery: .queued, features: features,
             collabObj: validCollab, silent: effectiveSilent ? true : nil, attachments: attachments)
@@ -392,6 +401,10 @@ extension GroupsSession {
     func approved(_ group: UUID, person: UUID) -> Bool {
         _ = revision
         return (try? membership.current(group))?.contains(person) == true
+    }
+    func approvedMemberIDs(_ group: UUID) -> Set<UUID> {
+        _ = revision
+        return Set(((try? membership.current(group))?.members ?? []).map(\.user_id))
     }
     func receivedControl(_ item: GroupIncoming) throws {
         guard !closed else { throw CancellationError() }

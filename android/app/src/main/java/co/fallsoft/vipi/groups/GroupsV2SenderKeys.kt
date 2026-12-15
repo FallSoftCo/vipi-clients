@@ -3,6 +3,7 @@ package co.fallsoft.vipi.groups
 import co.fallsoft.vipi.crypto.DurableSignalStore
 import co.fallsoft.vipi.crypto.MessagingCore
 import co.fallsoft.vipi.crypto.PeerIdentityChanged
+import co.fallsoft.vipi.crypto.RetiredPeerMessage
 import co.fallsoft.vipi.crypto.VaultStore
 import java.util.Base64
 import java.util.Locale
@@ -21,6 +22,7 @@ import org.signal.libsignal.protocol.groups.GroupSessionBuilder
 import org.signal.libsignal.protocol.message.CiphertextMessage
 import org.signal.libsignal.protocol.message.PreKeySignalMessage
 import org.signal.libsignal.protocol.message.SenderKeyDistributionMessage
+import org.signal.libsignal.protocol.message.SenderKeyMessage
 import org.signal.libsignal.protocol.message.SignalMessage
 
 /*
@@ -112,6 +114,7 @@ internal sealed class BroadcastDecryptResult {
 internal data class OpenedSkdmPacket(
     val groupId: UUID,
     val epoch: Int,
+    val keyGeneration: Int,
     val senderId: UUID,
     val senderDeviceId: UUID,
     val distributionId: UUID,
@@ -188,17 +191,24 @@ internal class GroupsV2SenderKeys(
 
     fun meta(groupId: UUID): GroupSenderKeyMeta? = vault.transaction { metaInTransaction(groupId) }
 
-    fun metaInTransaction(groupId: UUID): GroupSenderKeyMeta? =
-        vault.get(KIND_SK_META, groupId.toString().lowercase(Locale.ROOT))?.let {
-            GroupSenderKeyMeta.parse(GroupsStore.json(it))
+    fun metaInTransaction(groupId: UUID): GroupSenderKeyMeta? {
+        val gid = groupId.toString().lowercase(Locale.ROOT)
+        val parsed =
+            vault.get(KIND_SK_META, gid)?.let { GroupSenderKeyMeta.parse(GroupsStore.json(it)) }
+                ?: return null
+        val splitCount =
+            vault.get(KIND_SK_COUNT, gid)?.toString(Charsets.UTF_8)?.toIntOrNull()?.coerceAtLeast(0)
+        return if (splitCount != null && splitCount != parsed.messagesSent) {
+            parsed.copy(messagesSent = maxOf(parsed.messagesSent, splitCount))
+        } else {
+            parsed
         }
+    }
 
     private fun saveMetaInTransaction(meta: GroupSenderKeyMeta) {
-        vault.put(
-            KIND_SK_META,
-            meta.groupId.toString().lowercase(Locale.ROOT),
-            GroupsStore.bytes(meta.json()),
-        )
+        val gid = meta.groupId.toString().lowercase(Locale.ROOT)
+        vault.put(KIND_SK_META, gid, GroupsStore.bytes(meta.json()))
+        vault.put(KIND_SK_COUNT, gid, meta.messagesSent.toString().toByteArray(Charsets.UTF_8))
     }
 
     /**
@@ -214,6 +224,7 @@ internal class GroupsV2SenderKeys(
         val prior = metaInTransaction(groupId) ?: GroupSenderKeyMeta(groupId = groupId)
         saveMetaInTransaction(
             prior.copy(
+                messagesSent = 0,
                 distributedToDevices = emptyMap(),
                 needsRotation = true,
                 hasLocalKey = false,
@@ -305,29 +316,71 @@ internal class GroupsV2SenderKeys(
     }
 
     /**
-     * Returns active roster peers (excluding self, blocked peers, and peers without active devices)
-     * whose current `device_id` has not yet received our active Sender Key.
+     * Returns active roster peers (excluding self, blocked peers, peers without active devices, and
+     * peers under persisted skip/backoff for their current `device_id`) whose current `device_id`
+     * has not yet received our active Sender Key.
      */
     fun missingDistributionTargets(
         groupId: UUID,
         rosterMembers: List<GroupMember>,
         blockedPeers: Set<UUID>,
         onlyTargets: Set<UUID>? = null,
+        nowMs: Long = System.currentTimeMillis(),
     ): List<GroupMember> = vault.transaction {
+        val gid = groupId.toString().lowercase(Locale.ROOT)
         val current = metaInTransaction(groupId)
         val delivered = current?.distributedToDevices.orEmpty()
         rosterMembers.filter { member ->
-            member.id != vault.account &&
-                member.device != null &&
-                member.id !in blockedPeers &&
-                vault.get("blocked", member.id.toString()) == null &&
-                (onlyTargets == null || member.id in onlyTargets) &&
-                delivered[member.id] != member.device
+            val deviceId = member.device
+            if (
+                member.id == vault.account ||
+                    deviceId == null ||
+                    member.id in blockedPeers ||
+                    vault.get("blocked", member.id.toString()) != null ||
+                    (onlyTargets != null && member.id !in onlyTargets) ||
+                    delivered[member.id] == deviceId
+            ) {
+                false
+            } else {
+                val skip = peerSkipStateInTransaction(gid, member.id)
+                skip == null || !skip.shouldSkip(deviceId, nowMs)
+            }
+        }
+    }
+
+    fun peerSkipState(groupId: UUID, peerId: UUID): SkdmPeerSkipState? = vault.transaction {
+        peerSkipStateInTransaction(groupId.toString().lowercase(Locale.ROOT), peerId)
+    }
+
+    private fun peerSkipStateInTransaction(gidLower: String, peerId: UUID): SkdmPeerSkipState? =
+        vault.get(KIND_SK_SKIP, "$gidLower/${peerId.toString().lowercase(Locale.ROOT)}")?.let {
+            runCatching { SkdmPeerSkipState.parse(GroupsStore.json(it)) }.getOrNull()
+        }
+
+    /** Persists per-`(groupId, userId, deviceId)` skip/backoff state preventing retry storms. */
+    fun recordPeerSkips(
+        groupId: UUID,
+        entries: List<Triple<UUID, UUID, String>>,
+        blocked: Boolean,
+        nowMs: Long,
+    ) = vault.transaction {
+        if (entries.isEmpty()) return@transaction
+        val gid = groupId.toString().lowercase(Locale.ROOT)
+        for ((peerId, deviceId, reason) in entries) {
+            val uid = peerId.toString().lowercase(Locale.ROOT)
+            val prev = peerSkipStateInTransaction(gid, peerId)
+            val next = SkdmPeerSkipState.nextState(prev, deviceId, reason, blocked, nowMs)
+            vault.put(KIND_SK_SKIP, "$gid/$uid", GroupsStore.bytes(next.json()))
         }
     }
 
     /** Marks a single requester peer as needing a fresh SKDM copy without rotating the key. */
     fun invalidateDistributedPeer(groupId: UUID, peerId: UUID) = vault.transaction {
+        val gid = groupId.toString().lowercase(Locale.ROOT)
+        val uid = peerId.toString().lowercase(Locale.ROOT)
+        if (vault.get("blocked", peerId.toString()) == null) {
+            vault.remove(KIND_SK_SKIP, "$gid/$uid")
+        }
         val current = metaInTransaction(groupId) ?: return@transaction
         if (peerId !in current.distributedToDevices) return@transaction
         saveMetaInTransaction(
@@ -338,6 +391,10 @@ internal class GroupsV2SenderKeys(
     /** Persists confirmed SKDM delivery for the exact `(userId -> deviceId)` pairs admitted. */
     fun recordDelivered(groupId: UUID, deliveredDevices: Map<UUID, UUID>) = vault.transaction {
         if (deliveredDevices.isEmpty()) return@transaction
+        val gid = groupId.toString().lowercase(Locale.ROOT)
+        for (peerId in deliveredDevices.keys) {
+            vault.remove(KIND_SK_SKIP, "$gid/${peerId.toString().lowercase(Locale.ROOT)}")
+        }
         val current = metaInTransaction(groupId) ?: return@transaction
         if (current.needsRotation || !current.hasLocalKey) return@transaction
         saveMetaInTransaction(
@@ -347,7 +404,7 @@ internal class GroupsV2SenderKeys(
 
     /**
      * Encrypts 1 single Sender Key ciphertext (`cipher_type = 7`) for [groupId] and increments
-     * `messages_sent` atomically inside a vault transaction.
+     * `group-sk-count` atomically inside a vault transaction without rewriting `group-sk-meta`.
      */
     fun encryptBroadcast(groupId: UUID, plaintext: ByteArray, nowMs: Long): ByteArray =
         vault.transaction {
@@ -369,7 +426,12 @@ internal class GroupsV2SenderKeys(
             require(serialized.size in 32..MAX_BROADCAST_CIPHERTEXT_BYTES) {
                 "Invalid Sender Key ciphertext size: ${serialized.size}"
             }
-            saveMetaInTransaction(current.copy(messagesSent = current.messagesSent + 1))
+            val gid = groupId.toString().lowercase(Locale.ROOT)
+            vault.put(
+                KIND_SK_COUNT,
+                gid,
+                (current.messagesSent + 1).toString().toByteArray(Charsets.UTF_8),
+            )
             serialized
         }
 
@@ -382,14 +444,39 @@ internal class GroupsV2SenderKeys(
         senderUserId: UUID,
         ciphertext: ByteArray,
     ): BroadcastDecryptResult = vault.transaction {
+        decryptBroadcastInTransaction(groupId, senderUserId, ciphertext)
+    }
+
+    /**
+     * In-transaction decrypt enforcing `SenderKeyMessage.distributionId == groupId` BEFORE invoking
+     * `GroupCipher.decrypt` so cross-group replays never burn or advance a peer's Sender Key chain.
+     */
+    fun decryptBroadcastInTransaction(
+        groupId: UUID,
+        senderUserId: UUID,
+        ciphertext: ByteArray,
+    ): BroadcastDecryptResult {
         if (ciphertext.size !in 32..MAX_BROADCAST_CIPHERTEXT_BYTES) {
-            return@transaction BroadcastDecryptResult.Invalid("Invalid ciphertext size")
+            return BroadcastDecryptResult.Invalid("Invalid ciphertext size")
+        }
+        val skm =
+            try {
+                SenderKeyMessage(ciphertext)
+            } catch (err: InvalidMessageException) {
+                return BroadcastDecryptResult.Invalid(err.message ?: "invalid_sender_key_message")
+            } catch (err: LegacyMessageException) {
+                return BroadcastDecryptResult.Invalid(err.message ?: "legacy_sender_key_message")
+            }
+        if (skm.distributionId != groupId) {
+            return BroadcastDecryptResult.Invalid(
+                "Cross-group SenderKeyMessage distribution_id ${skm.distributionId} != $groupId"
+            )
         }
         val senderAddr = senderAddress(senderUserId)
         if (store.loadSenderKey(senderAddr, groupId) == null) {
-            return@transaction BroadcastDecryptResult.MissingSenderKey(senderUserId)
+            return BroadcastDecryptResult.MissingSenderKey(senderUserId)
         }
-        try {
+        return try {
             val clear = GroupCipher(store, senderAddr).decrypt(ciphertext)
             BroadcastDecryptResult.Decrypted(clear)
         } catch (_: NoSessionException) {
@@ -404,8 +491,9 @@ internal class GroupsV2SenderKeys(
     }
 
     /**
-     * Seals a pairwise Signal `CipherInput` envelope carrying our current `SKDM` (and optional
-     * zlib-compressed [BootstrapRosterPacket] for new/reinstalled joiners) for one peer.
+     * Seals a pairwise Signal `CipherInput` envelope carrying `:core`'s canonical
+     * [GroupV2SKDMPayload] (matching iOS byte-for-byte) with optional zlib-compressed
+     * [BootstrapRosterPacket] for newly joining or reinstalled members.
      */
     fun sealSkdmEnvelope(
         groupId: UUID,
@@ -415,30 +503,28 @@ internal class GroupsV2SenderKeys(
         skdmBytes: ByteArray,
         bootstrapPacketZlib: ByteArray? = null,
         nowMs: Long = System.currentTimeMillis(),
+        keyGeneration: Int? = null,
     ): JSONObject = vault.transaction {
         val peerAddr = senderAddress(recipientUserId)
         require(store.containsSession(peerAddr)) {
             "Pairwise Signal session required before sealing SKDM for $recipientUserId"
         }
+        val effectiveGen =
+            (keyGeneration ?: metaInTransaction(groupId)?.keyGeneration ?: 1).coerceAtLeast(1)
         val envelopeId = UUID.randomUUID()
-        val inner =
-            JSONObject()
-                .put("version", 2)
-                .put("kind", SKDM_PAYLOAD_KIND)
-                .put("group_id", groupId.toString().lowercase(Locale.ROOT))
-                .put("epoch", epoch)
-                .put("sender_id", vault.account.toString().lowercase(Locale.ROOT))
-                .put("sender_device_id", core.device.id.toString().lowercase(Locale.ROOT))
-                .put("distribution_id", groupId.toString().lowercase(Locale.ROOT))
-                .put("skdm", Base64.getEncoder().encodeToString(skdmBytes))
-                .put("created_at", nowMs)
-        if (bootstrapPacketZlib != null) {
-            inner.put(
-                "bootstrap_roster_zlib",
-                Base64.getEncoder().encodeToString(bootstrapPacketZlib),
+        val canonicalGid = groupId.toString().lowercase(Locale.ROOT)
+        val innerPayload =
+            GroupV2SKDMPayload(
+                groupId = canonicalGid,
+                distributionId = canonicalGid,
+                senderId = vault.account.toString().lowercase(Locale.ROOT),
+                senderDeviceId = core.device.id.toString().lowercase(Locale.ROOT),
+                keyGeneration = effectiveGen,
+                skdmB64 = Base64.getEncoder().encodeToString(skdmBytes),
+                bootstrapRosterZlib =
+                    bootstrapPacketZlib?.let { Base64.getEncoder().encodeToString(it) },
             )
-        }
-        val cipher = SessionCipher(store, localAddress, peerAddr).encrypt(GroupsStore.bytes(inner))
+        val cipher = SessionCipher(store, localAddress, peerAddr).encrypt(innerPayload.encode())
         val raw = cipher.serialize()
         require(cipher.type in setOf(2, 3) && raw.size in 32..MAX_BROADCAST_CIPHERTEXT_BYTES)
         JSONObject()
@@ -509,6 +595,9 @@ internal class GroupsV2SenderKeys(
             vault.put("group-receipt", envKey, byteArrayOf(1))
             return@transaction null
         }
+        if (vault.get("retired-peer-device", "${env.sender}/${route.senderDevice}") != null) {
+            throw RetiredPeerMessage()
+        }
         val peerAddr = senderAddress(env.sender)
         val savedDevice = vault.get("peer-device", env.sender.toString())?.toString(Charsets.UTF_8)
         if (
@@ -538,16 +627,17 @@ internal class GroupsV2SenderKeys(
             } catch (_: UntrustedIdentityException) {
                 throw PeerIdentityChanged(env.sender)
             }
-        val payload = GroupsStore.json(clear)
+        val payload = GroupV2SKDMPayload.decode(clear)
+        val expectedGroupId = item.group.toString().lowercase(Locale.ROOT)
         require(
-            payload.strictInt("version") == 2 &&
-                payload.getString("kind") == SKDM_PAYLOAD_KIND &&
-                payload.uuid("group_id") == item.group &&
-                payload.uuid("distribution_id") == item.group &&
-                payload.uuid("sender_id") == env.sender &&
-                payload.uuid("sender_device_id") == route.senderDevice
-        )
-        val skdmBytes = Base64.getDecoder().decode(payload.getString("skdm"))
+            payload.groupId == expectedGroupId &&
+                payload.distributionId == expectedGroupId &&
+                UUID.fromString(payload.senderId) == env.sender &&
+                UUID.fromString(payload.senderDeviceId) == route.senderDevice
+        ) {
+            "SKDM payload binding mismatch"
+        }
+        val skdmBytes = payload.skdmBytes()
         processSenderKeyDistributionInTransaction(
             groupId = item.group,
             senderUserId = env.sender,
@@ -555,15 +645,11 @@ internal class GroupsV2SenderKeys(
             skdmBytes = skdmBytes,
         )
         val bootstrap =
-            payload
-                .optString("bootstrap_roster_zlib", "")
-                .takeIf { it.isNotEmpty() }
-                ?.let { b64 ->
-                    val decoded =
-                        BootstrapRosterPacket.decodeAndVerify(Base64.getDecoder().decode(b64))
-                    require(UUID.fromString(decoded.groupId) == item.group)
-                    decoded
-                }
+            payload.bootstrapRosterZlibBytes()?.let { rawZlib ->
+                val decoded = BootstrapRosterPacket.decodeAndVerify(rawZlib)
+                require(UUID.fromString(decoded.groupId) == item.group)
+                decoded
+            }
         vault.put(
             "peer-device",
             env.sender.toString(),
@@ -573,7 +659,8 @@ internal class GroupsV2SenderKeys(
         vault.put("group-receipt", envKey, byteArrayOf(1))
         OpenedSkdmPacket(
             groupId = item.group,
-            epoch = payload.optInt("epoch", item.epoch),
+            epoch = item.epoch,
+            keyGeneration = payload.keyGeneration,
             senderId = env.sender,
             senderDeviceId = route.senderDevice,
             distributionId = item.group,
@@ -581,8 +668,12 @@ internal class GroupsV2SenderKeys(
         )
     }
 
-    /** Quarantines an undecryptable broadcast message while awaiting a peer's `SKDM`. */
+    /** Quarantines an undecryptable or unbootstrapped broadcast while awaiting keys/bootstrap. */
     fun quarantineBroadcast(item: QuarantinedBroadcast) = vault.transaction {
+        quarantineBroadcastInTransaction(item)
+    }
+
+    fun quarantineBroadcastInTransaction(item: QuarantinedBroadcast) {
         val prefix = "${item.groupId.toString().lowercase(Locale.ROOT)}/"
         val existingKeys = vault.ids(KIND_V2_QUARANTINE).filter { it.startsWith(prefix) }
         val key = "$prefix${item.seq.toString().padStart(19, '0')}"
@@ -593,36 +684,30 @@ internal class GroupsV2SenderKeys(
         vault.put(KIND_V2_QUARANTINE, key, GroupsStore.bytes(item.json()))
     }
 
-    fun quarantinedForSender(groupId: UUID, senderId: UUID): List<QuarantinedBroadcast> =
-        vault.transaction {
-            val prefix = "${groupId.toString().lowercase(Locale.ROOT)}/"
-            vault
-                .ids(KIND_V2_QUARANTINE)
-                .filter { it.startsWith(prefix) }
-                .mapNotNull { key ->
-                    vault.get(KIND_V2_QUARANTINE, key)?.let {
-                        runCatching { QuarantinedBroadcast.parse(GroupsStore.json(it)) }.getOrNull()
-                    }
-                }
-                .filter { it.senderId == senderId }
-                .sortedBy { it.seq }
-        }
-
-    fun quarantinedSenders(groupId: UUID): Set<UUID> = vault.transaction {
+    fun allQuarantined(groupId: UUID): List<QuarantinedBroadcast> = vault.transaction {
         val prefix = "${groupId.toString().lowercase(Locale.ROOT)}/"
         vault
             .ids(KIND_V2_QUARANTINE)
             .filter { it.startsWith(prefix) }
             .mapNotNull { key ->
                 vault.get(KIND_V2_QUARANTINE, key)?.let {
-                    runCatching { QuarantinedBroadcast.parse(GroupsStore.json(it)).senderId }
-                        .getOrNull()
+                    runCatching { QuarantinedBroadcast.parse(GroupsStore.json(it)) }.getOrNull()
                 }
             }
-            .toSet()
+            .sortedBy { it.seq }
     }
 
+    fun quarantinedForSender(groupId: UUID, senderId: UUID): List<QuarantinedBroadcast> =
+        allQuarantined(groupId).filter { it.senderId == senderId }
+
+    fun quarantinedSenders(groupId: UUID): Set<UUID> =
+        allQuarantined(groupId).mapTo(LinkedHashSet()) { it.senderId }
+
     fun removeQuarantined(groupId: UUID, seq: Long) = vault.transaction {
+        removeQuarantinedInTransaction(groupId, seq)
+    }
+
+    fun removeQuarantinedInTransaction(groupId: UUID, seq: Long) {
         val key = "${groupId.toString().lowercase(Locale.ROOT)}/${seq.toString().padStart(19, '0')}"
         vault.remove(KIND_V2_QUARANTINE, key)
     }
@@ -658,9 +743,11 @@ internal class GroupsV2SenderKeys(
 
     companion object {
         const val SENDER_KEY_CIPHER_TYPE = CiphertextMessage.SENDERKEY_TYPE
-        const val SKDM_PAYLOAD_KIND = "group-skdm"
+        const val SKDM_PAYLOAD_KIND = GroupV2SKDMPayload.WIRE_KIND
         const val KIND_SK_META = "group-sk-meta"
+        const val KIND_SK_COUNT = "group-sk-count"
         const val KIND_SK_PEER = "group-sk-peer"
+        const val KIND_SK_SKIP = "group-sk-skip"
         const val KIND_SKDM_ENVELOPE = "group-skdm-envelope"
         const val KIND_V2_QUARANTINE = "group-broadcast-quarantine"
         const val MAX_BROADCAST_CIPHERTEXT_BYTES = 65_536
@@ -672,9 +759,11 @@ internal class GroupsV2SenderKeys(
         fun purgeGroupMetadataInTransaction(vault: VaultStore, groupId: UUID) {
             val gid = groupId.toString().lowercase(Locale.ROOT)
             vault.remove(GroupsStore.GROUP_V2_CURSOR_KIND, groupId.toString())
+            vault.remove(GroupsMembership.KIND_APPROVED_EPOCH, groupId.toString())
             vault.remove(KIND_SK_META, gid)
+            vault.remove(KIND_SK_COUNT, gid)
             val prefix = "$gid/"
-            for (kind in listOf(KIND_SK_PEER, KIND_V2_QUARANTINE)) {
+            for (kind in listOf(KIND_SK_PEER, KIND_SK_SKIP, KIND_V2_QUARANTINE)) {
                 vault.ids(kind).filter { it.startsWith(prefix) }.forEach { vault.remove(kind, it) }
             }
         }

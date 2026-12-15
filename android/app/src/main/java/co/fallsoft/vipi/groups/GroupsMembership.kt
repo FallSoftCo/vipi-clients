@@ -427,7 +427,15 @@ internal class GroupsMembership(private val vault: VaultStore) {
             requireNotNull(currentInTransaction(group)) {
                 "Authenticated group membership is missing."
             }
-        val currentV2 = current.toV2Roster(epoch = currentEpoch, maxMembers = maxMembers)
+        val storedEpoch =
+            vault
+                .get(KIND_APPROVED_EPOCH, group.toString())
+                ?.toString(Charsets.UTF_8)
+                ?.toIntOrNull()
+        val effectiveEpoch =
+            if (control.action == CompactGroupControlAction.RESYNC) currentEpoch
+            else storedEpoch?.let { minOf(it, currentEpoch) } ?: currentEpoch
+        val currentV2 = current.toV2Roster(epoch = effectiveEpoch, maxMembers = maxMembers)
         val nextV2 =
             GroupsV2ControlValidator.applyCompactControl(
                 currentRoster = currentV2,
@@ -452,6 +460,12 @@ internal class GroupsMembership(private val vault: VaultStore) {
                     },
             )
         putInTransaction(nextApproved)
+        val persistedEpoch = maxOf(storedEpoch ?: 0, control.epoch)
+        vault.put(
+            KIND_APPROVED_EPOCH,
+            group.toString(),
+            persistedEpoch.toString().toByteArray(Charsets.UTF_8),
+        )
         control.titleKeyB64?.let { b64 ->
             val key = java.util.Base64.getDecoder().decode(b64)
             GroupTitleCrypto.saveKeyInTransaction(
@@ -467,9 +481,42 @@ internal class GroupsMembership(private val vault: VaultStore) {
     /**
      * Bootstraps a newly joining or reinstalled member's locally verified roster from an
      * admin-delivered [BootstrapRosterPacket] already verified via [GroupsV2RosterHash].
+     *
+     * Security invariants:
+     * - Unconditionally rejected if `group-approved` already exists (ongoing updates MUST use
+     *   authorized hash-chained [CompactGroupControl] transitions).
+     * - Strictly requires a full verified [serverGroup] matching `packet.toRoster()` AND an `owner`
+     *   or `admin` [authenticatedSender].
+     * - Never overwrites an already-persisted `title_key`.
      */
-    fun bootstrapFromPacketInTransaction(packet: BootstrapRosterPacket): GroupApprovedRoster {
+    fun bootstrapFromPacketInTransaction(
+        packet: BootstrapRosterPacket,
+        authenticatedSender: UUID,
+        serverGroup: GroupSnapshot,
+    ): GroupApprovedRoster {
         val group = UUID.fromString(packet.groupId)
+        require(currentInTransaction(group) == null) {
+            "Bootstrap roster rejected: group is already bootstrapped; ongoing updates require CompactGroupControl"
+        }
+        require(
+            !serverGroup.isCompactSummary &&
+                serverGroup.members.isNotEmpty() &&
+                serverGroup.id == group
+        ) {
+            "Bootstrap roster requires a full verified server group snapshot"
+        }
+        val serverSenderRole = serverGroup.role(authenticatedSender)
+        require(serverSenderRole == GroupRole.OWNER || serverSenderRole == GroupRole.ADMIN) {
+            "Bootstrap roster rejected: sender is not an owner or admin"
+        }
+        val v2Roster = packet.toRoster()
+        require(v2Roster.matches(serverGroup)) {
+            "Bootstrap roster does not match verified server roster"
+        }
+        val packetSenderRole = v2Roster.roleOf(authenticatedSender.toString().lowercase())
+        require(packetSenderRole == GroupsV2Role.OWNER || packetSenderRole == GroupsV2Role.ADMIN) {
+            "Bootstrap roster rejected: sender is not an owner or admin in bootstrap packet"
+        }
         val roster =
             GroupApprovedRoster(
                 group = group,
@@ -490,21 +537,40 @@ internal class GroupsMembership(private val vault: VaultStore) {
         require(roster.contains(vault.account)) {
             "Bootstrap roster does not include local account"
         }
-        val existing = currentInTransaction(group)
-        if (existing == null || roster.revision >= existing.revision) {
-            putInTransaction(roster)
-        }
+        putInTransaction(roster)
+        vault.put(
+            KIND_APPROVED_EPOCH,
+            group.toString(),
+            packet.epoch.toString().toByteArray(Charsets.UTF_8),
+        )
         packet.titleKeyB64?.let { b64 ->
-            val key = java.util.Base64.getDecoder().decode(b64)
-            GroupTitleCrypto.saveKeyInTransaction(
-                key,
-                maxOf(packet.epoch, packet.revision),
-                group,
-                vault,
-            )
+            if (GroupTitleCrypto.loadRecordInTransaction(group, vault) == null) {
+                val key = java.util.Base64.getDecoder().decode(b64)
+                GroupTitleCrypto.saveKeyInTransaction(
+                    key,
+                    maxOf(packet.epoch, packet.revision),
+                    group,
+                    vault,
+                )
+            }
         }
         return roster
     }
+
+    companion object {
+        const val KIND_APPROVED_EPOCH = "group-approved-epoch"
+    }
+}
+
+internal fun GroupsV2Roster.matches(snapshot: GroupSnapshot): Boolean {
+    if (snapshot.isCompactSummary || snapshot.members.isEmpty()) return false
+    if (canonicalGroupId != snapshot.id.toString().lowercase()) return false
+    val serverSet =
+        snapshot.members.mapTo(HashSet(snapshot.members.size)) {
+            it.id.toString().lowercase() to it.role.wire
+        }
+    val rosterSet = members.mapTo(HashSet(members.size)) { it.canonicalUserId to it.role.wire }
+    return serverSet == rosterSet
 }
 
 internal fun JSONObject.strictInt(name: String): Int {

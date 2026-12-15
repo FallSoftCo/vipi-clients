@@ -1,5 +1,6 @@
 import CryptoKit
 import Foundation
+import VipiCore
 
 /// All group content, drafts and notification/read preferences live in the same
 /// account-bound encrypted vault as direct chats. Never UserDefaults/plain files.
@@ -80,6 +81,10 @@ final class GroupsStore: @unchecked Sendable {
         try value.validate()
         if let bytes = try vault.get("group-roster", key(value.id)) {
             let old = try decoder.decode(GroupSnapshot.self, from: bytes)
+            guard
+                GroupProtocolNegotiation.isValidTransition(
+                    from: old.effectiveProtocolVersion, to: value.effectiveProtocolVersion)
+            else { throw GroupsFailure.invalidResponse }
             guard value.epoch >= old.epoch else { throw GroupsFailure.membershipChanged }
         }
         try vault.put("group-roster", key(value.id), encoder.encode(value))
@@ -356,12 +361,12 @@ final class GroupsStore: @unchecked Sendable {
             }
             guard changed else { return }
             var oldestUnread: (createdAt: Int64, id: UUID)? = nil
-            for msg in try messagesInTransaction(group) {
+            func considerUnread(_ msg: GroupMessage) {
                 guard msg.features?.reaction == nil, msg.collabObj?.op != .patch,
                     msg.sender != vault.account, msg.delivery == .received,
                     !newlyReadIDs.contains(msg.id),
                     !prefs.isRead(id: msg.id, createdAt: msg.createdAt)
-                else { continue }
+                else { return }
                 if let current = oldestUnread {
                     if msg.createdAt < current.createdAt
                         || (msg.createdAt == current.createdAt
@@ -371,6 +376,53 @@ final class GroupsStore: @unchecked Sendable {
                     }
                 } else {
                     oldestUnread = (msg.createdAt, msg.id)
+                }
+            }
+            if !resolved.isEmpty {
+                let minResolved = resolved.min { a, b in
+                    a.createdAt != b.createdAt
+                        ? a.createdAt < b.createdAt
+                        : a.id.uuidString.lowercased() < b.id.uuidString.lowercased()
+                }
+                if try Self.isHistoryBackfillDoneInTransaction(vault, group: group) {
+                    for explicitID in prefs.explicitUnreadIDs where !newlyReadIDs.contains(explicitID) {
+                        if let msg = try messageInTransaction(group, id: explicitID) {
+                            considerUnread(msg)
+                        }
+                    }
+                    var cursor: String? = nil
+                    var done = false
+                    while !done {
+                        let page = try vault.pageIDs(
+                            Self.historyKind, prefix: groupKey + "/", before: cursor, limit: 32)
+                        if page.isEmpty { break }
+                        for hKey in page {
+                            guard let idBytes = try vault.get(Self.historyKind, hKey) else { continue }
+                            let msgKey = String(decoding: idBytes, as: UTF8.self)
+                            guard let raw = try vault.get("group-message", groupKey + "/" + msgKey),
+                                let msg = try? decoder.decode(GroupMessage.self, from: raw)
+                            else { continue }
+                            if prefs.isAtOrBeforeWatermark(id: msg.id, createdAt: msg.createdAt) {
+                                done = true
+                                break
+                            }
+                            considerUnread(msg)
+                            if let minR = minResolved, let oldest = oldestUnread,
+                                oldest.createdAt < minR.createdAt
+                                    || (oldest.createdAt == minR.createdAt
+                                        && oldest.id.uuidString.lowercased() <= minR.id.uuidString.lowercased())
+                            {
+                                done = true
+                                break
+                            }
+                        }
+                        if page.count < 32 { break }
+                        cursor = page.last
+                    }
+                } else {
+                    for msg in try messagesInTransaction(group) {
+                        considerUnread(msg)
+                    }
                 }
             }
             prefs.markRead(messages: resolved, unmatchedIDs: unmatched, oldestUnread: oldestUnread)
@@ -516,7 +568,8 @@ final class GroupsStore: @unchecked Sendable {
             "group-control-outgoing", "group-control-outgoing-change", "group-control-logical",
             "group-control-pending", "group-join-plan", "group-logical", "group-quarantine",
             "group-recovery-descriptor", "group-recovery-links", "group-recovery-receipt",
-            "group-recovery-archive", "group-recovery-archived-record", "group-sk-quarantine"
+            "group-recovery-archive", "group-recovery-archived-record", "group-sk-quarantine",
+            "group-sk-skip", "group-failed-control"
         ] {
             try removePrefixedKeysInTransaction(vault, kind: kind, prefix: prefix)
         }
@@ -565,6 +618,7 @@ final class GroupsStore: @unchecked Sendable {
         try vault.remove("group-invite-link", groupKey)
         try vault.remove("group-title-key", groupKey)
         try vault.remove("group-sk-meta", groupKey)
+        try vault.remove("group-sk-count", groupKey)
         try vault.remove("group-broadcast-cursor", groupKey)
         try PeerLearningStore.wipeGroupInTransaction(vault, group: group)
         let storageKey = ConversationRef.group(group).storageKey

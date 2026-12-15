@@ -1,0 +1,611 @@
+import Foundation
+import LibSignalClient
+import VipiCore
+
+/// Non-`@MainActor` cryptographic and SQLCipher execution engine for Groups v2 (`250–500` members).
+/// Runs PQXDH `establishGroupPeer()`, pairwise `signalEncrypt()`, single-ciphertext `groupEncrypt()`,
+/// `groupDecrypt()`, canonical `VipiCore` wire payload codecs, and batched `MessageVault` transactions
+/// completely off `@MainActor` so large rooms never drop UI frames.
+final class GroupsV2CryptoWorker: @unchecked Sendable {
+    static let cursorKind = "group-broadcast-cursor"
+    static let failedControlKind = "group-failed-control"
+
+    struct PreparedDistribution: Sendable {
+        let skdmBytes: Data
+        let keyGeneration: Int
+        let rotated: Bool
+        let missing: [GroupMember]
+        let needSession: [GroupMember]
+    }
+
+    struct BroadcastPageOutcome: Sendable {
+        let receivedMessages: [GroupMessage]
+        let appliedControls: Int
+        let missingSenders: Set<UUID>
+        let highestSeq: Int
+    }
+
+    private enum DecryptedItemOutcome {
+        case message(GroupMessage, inserted: Bool)
+        case controlApplied(GroupApprovedRoster)
+        case invalidOrQuarantinedControl(needsRotation: Bool)
+        case ignored
+    }
+
+    let account: UUID
+    let deviceID: UUID
+    let store: GroupsStore
+    let membership: GroupsMembership
+    let senderKeys: GroupsV2SenderKeys
+
+    init(
+        account: UUID,
+        deviceID: UUID,
+        store: GroupsStore,
+        membership: GroupsMembership,
+        senderKeys: GroupsV2SenderKeys
+    ) {
+        self.account = account
+        self.deviceID = deviceID
+        self.store = store
+        self.membership = membership
+        self.senderKeys = senderKeys
+    }
+
+    private func key(_ id: UUID) -> String { id.uuidString.lowercased() }
+
+    // MARK: - Cursor
+
+    func cursor(for groupID: UUID) throws -> GroupBroadcastCursor {
+        try store.vault.readTransaction { try cursorInTransaction(for: groupID) }
+    }
+
+    func cursorInTransaction(for groupID: UUID) throws -> GroupBroadcastCursor {
+        guard let bytes = try store.vault.get(Self.cursorKind, key(groupID)) else {
+            return GroupBroadcastCursor(last_seq: 0, last_acked_seq: 0)
+        }
+        return try JSONDecoder().decode(GroupBroadcastCursor.self, from: bytes)
+    }
+
+    func advanceCursor(groupID: UUID, lastSeq: Int, ackedSeq: Int? = nil) throws {
+        try store.vault.transaction {
+            var current = try cursorInTransaction(for: groupID)
+            current.last_seq = max(current.last_seq, lastSeq)
+            if let ackedSeq {
+                current.last_acked_seq = max(current.last_acked_seq, ackedSeq)
+            }
+            try store.vault.put(Self.cursorKind, key(groupID), JSONEncoder().encode(current))
+        }
+    }
+
+    // MARK: - SKDM Distribution Crypto Off MainActor
+
+    func prepareDistribution(
+        group: GroupSnapshot,
+        blocked: Set<UUID>,
+        targetSubset: Set<UUID>?,
+        nowMs: Int64,
+        bypassBackoff: Bool
+    ) throws -> PreparedDistribution {
+        let largeGroupAutoAccept = group.largeRoomBehavior.isLargeGroup
+        let ensured = try senderKeys.ensureLocalDistributionMessage(groupID: group.id, nowMs: nowMs)
+        var missing = try senderKeys.recipientsNeedingDistribution(
+            groupID: group.id,
+            activeMembers: group.members,
+            blockedPeers: blocked,
+            nowMs: nowMs,
+            largeGroupAutoAccept: largeGroupAutoAccept,
+            bypassBackoff: bypassBackoff)
+        if let targetSubset {
+            missing = missing.filter { targetSubset.contains($0.user_id) }
+        }
+        guard !missing.isEmpty else {
+            return PreparedDistribution(
+                skdmBytes: ensured.skdm.serialize(),
+                keyGeneration: ensured.meta.key_generation,
+                rotated: ensured.rotated,
+                missing: [],
+                needSession: [])
+        }
+        let needSession: [GroupMember] = try store.vault.readTransaction {
+            let ctx = NullContext()
+            return missing.filter { member in
+                guard let devID = member.device_id else { return false }
+                let peerKey = key(member.user_id)
+                let storedDev = try? store.vault.get("peer-device", peerKey)
+                let devMatches = storedDev == Data(key(devID).utf8)
+                let hasIdentityChange = (try? store.vault.get("identity-change", peerKey)) != nil
+                let sessionExists =
+                    (try? senderKeys.core.store.loadSession(
+                        for: GroupsV2SenderKeys.senderAddress(for: member.user_id), context: ctx)) != nil
+                return !(devMatches && sessionExists && !hasIdentityChange)
+            }
+        }
+        return PreparedDistribution(
+            skdmBytes: ensured.skdm.serialize(),
+            keyGeneration: ensured.meta.key_generation,
+            rotated: ensured.rotated,
+            missing: missing,
+            needSession: needSession)
+    }
+
+    func establishClaimedBundles(
+        groupID: UUID,
+        claimed: GroupKeyClaimResponse,
+        deviceByUser: [UUID: UUID],
+        largeGroupAutoAccept: Bool,
+        nowMs: Int64
+    ) -> [(userID: UUID, deviceID: UUID, reason: GroupSKDMSkipState.Reason)] {
+        var backoffEntries: [(userID: UUID, deviceID: UUID, reason: GroupSKDMSkipState.Reason)] = []
+        for bundle in claimed.bundles {
+            do {
+                _ = try senderKeys.core.keys.establishGroupPeer(
+                    peer: bundle.user_id,
+                    requestID: bundle.request_id,
+                    response: bundle,
+                    autoAcceptUnverifiedChange: largeGroupAutoAccept)
+            } catch SignalKeys.Failure.existingSession {
+                continue
+            } catch {
+                backoffEntries.append((bundle.user_id, bundle.device_id, .localError))
+            }
+        }
+        for skipped in claimed.skipped {
+            guard let devID = deviceByUser[skipped.user_id] else { continue }
+            let reason: GroupSKDMSkipState.Reason
+            switch skipped.reason.lowercased() {
+            case "blocked": reason = .skippedBlocked
+            case "queue_full": reason = .queueFull
+            case "stale_device": reason = .staleDevice
+            default: reason = .localError
+            }
+            backoffEntries.append((skipped.user_id, devID, reason))
+        }
+        if !backoffEntries.isEmpty {
+            try? senderKeys.recordSkipBackoff(groupID: groupID, entries: backoffEntries, nowMs: nowMs)
+        }
+        return backoffEntries
+    }
+
+    func sealSKDMs(
+        groupID: UUID,
+        epoch: Int,
+        skdmBytes: Data,
+        keyGeneration: Int,
+        recipients: [GroupMember],
+        bootstrapPacketZlib: Data?,
+        bootstrapTargets: Set<UUID>,
+        nowMs: Int64
+    ) throws -> (envelopes: [GroupV2SealedSKDMEnvelope], skippedPeers: [UUID]) {
+        let skdm = try SenderKeyDistributionMessage(bytes: skdmBytes)
+        let sealed = try senderKeys.sealSKDMEnvelopes(
+            groupID: groupID,
+            epoch: epoch,
+            skdm: skdm,
+            keyGeneration: keyGeneration,
+            recipients: recipients,
+            bootstrapPacketZlib: bootstrapPacketZlib,
+            bootstrapTargets: bootstrapTargets)
+        if !sealed.skippedPeers.isEmpty {
+            let deviceByUser = Dictionary(
+                uniqueKeysWithValues: recipients.compactMap { m in m.device_id.map { (m.user_id, $0) } })
+            let entries = sealed.skippedPeers.compactMap { uid -> (UUID, UUID, GroupSKDMSkipState.Reason)? in
+                deviceByUser[uid].map { (uid, $0, .localError) }
+            }
+            try? senderKeys.recordSkipBackoff(groupID: groupID, entries: entries, nowMs: nowMs)
+        }
+        return sealed
+    }
+
+    // MARK: - Canonical Broadcast Payload Encode & Encrypt
+
+    func encodeAndEncryptBroadcast(
+        message: GroupMessage,
+        roster: GroupSnapshot,
+        nowMs: Int64
+    ) throws -> (ciphertext: Data, cipherType: Int) {
+        let behavior = roster.largeRoomBehavior
+        let payloadBytes = try store.vault.readTransaction {
+            try GroupsV2BroadcastCodec.encodePayloadInTransaction(
+                message: message,
+                roster: roster,
+                account: account,
+                deviceID: deviceID,
+                behavior: behavior,
+                vault: store.vault,
+                nowMs: nowMs)
+        }
+        return try senderKeys.encryptBroadcast(payloadBytes, groupID: roster.id, nowMs: nowMs)
+    }
+
+    func commitAcceptedBroadcast(message: GroupMessage, rosterID: UUID, seq: Int) throws {
+        try store.vault.transaction {
+            var accepted = message
+            accepted.delivery = .accepted
+            accepted.broadcastSeq = seq
+            try store.saveMessageInTransaction(accepted)
+            if let reaction = accepted.features?.reaction {
+                let target = try store.messageInTransaction(accepted.groupID, id: reaction.message_id)
+                let known =
+                    target?.sender == reaction.target_sender_id && target?.features?.reaction == nil
+                    && (target?.delivery == .accepted || target?.delivery == .received)
+                try MessageReactions.apply(
+                    store.vault, scope: .group, conversation: accepted.groupID, actor: accepted.sender,
+                    device: deviceID, event: accepted.id, reaction: reaction, targetKnown: known)
+            } else {
+                try MessageReactions.resolve(
+                    store.vault,
+                    id: MessageReactions.key(.group, accepted.groupID, accepted.id, accepted.sender))
+                if accepted.sender == account {
+                    try? recordSuccessfulChatSend(
+                        store.vault,
+                        key: "group-message/\(key(accepted.groupID))/\(key(accepted.id))",
+                        authoredAt: accepted.createdAt)
+                }
+            }
+            var cur = try cursorInTransaction(for: rosterID)
+            cur.last_seq = max(cur.last_seq, seq)
+            cur.last_acked_seq = max(cur.last_acked_seq, seq)
+            try store.vault.put(Self.cursorKind, key(rosterID), JSONEncoder().encode(cur))
+        }
+    }
+
+    // MARK: - Compact Control & Bootstrap Helpers
+
+    func prepareCompactControlBootstrap(
+        control: CompactGroupControl,
+        roster: GroupSnapshot,
+        newJoiners: Set<UUID>
+    ) throws -> Data? {
+        if control.action == .remove || control.rotateSenderKey {
+            let removedIDs = control.delta.removed.compactMap(UUID.init(uuidString:))
+            try store.vault.transaction {
+                for removed in removedIDs {
+                    try senderKeys.markRotationNeededInTransaction(groupID: roster.id, removedUserID: removed)
+                }
+                if removedIDs.isEmpty {
+                    try senderKeys.markRotationNeededInTransaction(groupID: roster.id)
+                }
+            }
+        }
+        guard !newJoiners.isEmpty else { return nil }
+        let nextV2: GroupsV2Roster = try store.vault.readTransaction {
+            guard let previous = try membership.currentInTransaction(roster.id) else {
+                throw GroupsFailure.unapprovedMembership
+            }
+            let prevV2 = previous.toV2Roster(
+                epoch: previous.epoch ?? roster.epoch, maxMembers: roster.effectiveMaxMembers)
+            return try GroupsV2ControlValidator.applyCompactControl(
+                currentRoster: prevV2, control: control, authenticatedSender: account.uuidString.lowercased())
+        }
+        return try buildBootstrapPacketZlib(
+            for: nextV2, groupID: roster.id, titleKeyOverrideB64: control.titleKeyB64)
+    }
+
+    func commitCompactControlBroadcast(
+        control: CompactGroupControl,
+        roster: GroupSnapshot,
+        seq: Int
+    ) throws {
+        try store.vault.transaction {
+            _ = try membership.applyCompactControlInTransaction(
+                control, currentEpoch: roster.epoch, maxMembers: roster.effectiveMaxMembers,
+                authenticatedSender: account)
+            var cur = try cursorInTransaction(for: roster.id)
+            cur.last_seq = max(cur.last_seq, seq)
+            cur.last_acked_seq = max(cur.last_acked_seq, seq)
+            try store.vault.put(Self.cursorKind, key(roster.id), JSONEncoder().encode(cur))
+        }
+    }
+
+    func buildBootstrapPacketZlib(
+        for v2Roster: GroupsV2Roster, groupID: UUID, titleKeyOverrideB64: String? = nil
+    ) throws -> Data {
+        try store.vault.readTransaction {
+            let hash = GroupsV2RosterHash.compute(
+                groupID: v2Roster.canonicalGroupID,
+                revision: v2Roster.revision,
+                members: v2Roster.members)
+            let storedTitleKey = try GroupTitleCrypto.loadRecordInTransaction(for: groupID, in: store.vault)?
+                .key.base64EncodedString()
+            let keyGen = try senderKeys.metaInTransaction(for: groupID)?.key_generation ?? 1
+            let packet = BootstrapRosterPacket(
+                groupID: v2Roster.canonicalGroupID, epoch: v2Roster.epoch, revision: v2Roster.revision,
+                keyGeneration: keyGen, maxMembers: v2Roster.maxMembers, rosterHash: hash,
+                members: v2Roster.members, titleKeyB64: titleKeyOverrideB64 ?? storedTitleKey)
+            return try packet.encodeZlib()
+        }
+    }
+
+    func buildBootstrapPacketZlib(for roster: GroupSnapshot) throws -> Data? {
+        guard let approved = try membership.current(roster.id) else { return nil }
+        let v2Roster = approved.toV2Roster(
+            epoch: approved.epoch ?? roster.epoch, maxMembers: roster.effectiveMaxMembers)
+        return try buildBootstrapPacketZlib(for: v2Roster, groupID: roster.id)
+    }
+
+    // MARK: - Batched Broadcast Page Decryption & Atomic Validation (Off MainActor)
+
+    func processBroadcastPage(
+        items: [GroupBroadcastItem],
+        group: GroupSnapshot,
+        blockedSnapshot: Set<UUID>,
+        nowMs: Int64
+    ) throws -> BroadcastPageOutcome {
+        var receivedMessages: [GroupMessage] = []
+        var appliedControls = 0
+        var missingSenders = Set<UUID>()
+        var highestSeq = 0
+
+        // Cache group-approved + membership conflict ONCE per page (not per message!).
+        let initialState: (hasConflict: Bool, approved: GroupApprovedRoster?) = try store.vault.readTransaction {
+            let conflict = try store.vault.get("group-membership-conflict", key(group.id)) != nil
+            let approved = try membership.currentInTransaction(group.id)
+            return (conflict, approved)
+        }
+        let hasConflict = initialState.hasConflict
+        var approvedIDs: Set<UUID>? = initialState.approved.map { Set($0.members.map(\.user_id)) }
+        var vaultBlockedCache: [UUID: Bool] = [:]
+
+        for item in items {
+            if Task.isCancelled { throw CancellationError() }
+            highestSeq = max(highestSeq, item.seq)
+            guard item.sender_id != account,
+                !blockedSnapshot.contains(item.sender_id),
+                item.cipher_type == GroupsV2SenderKeys.senderKeyCipherType
+            else { continue }
+
+            let isBlockedInVault: Bool
+            if let cached = vaultBlockedCache[item.sender_id] {
+                isBlockedInVault = cached
+            } else {
+                let checked =
+                    (try? store.vault.readTransaction {
+                        try store.vault.get("blocked", key(item.sender_id)) != nil
+                    }) == true
+                vaultBlockedCache[item.sender_id] = checked
+                isBlockedInVault = checked
+            }
+            guard !isBlockedInVault else { continue }
+
+            let senderApproved =
+                !hasConflict
+                && (approvedIDs?.contains(item.sender_id) == true)
+                && (approvedIDs?.contains(account) == true)
+            guard senderApproved else {
+                try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+                missingSenders.insert(item.sender_id)
+                continue
+            }
+
+            let outcome = processSingleAuthorizedItem(item, group: group, nowMs: nowMs)
+            switch outcome {
+            case .message(let msg, let inserted):
+                if inserted { receivedMessages.append(msg) }
+            case .controlApplied(let updatedRoster):
+                appliedControls += 1
+                approvedIDs = Set(updatedRoster.members.map(\.user_id))
+            case .quarantinedMissingKey(let senderID):
+                missingSenders.insert(senderID)
+            case .ignored:
+                break
+            }
+        }
+
+        return BroadcastPageOutcome(
+            receivedMessages: receivedMessages,
+            appliedControls: appliedControls,
+            missingSenders: missingSenders,
+            highestSeq: highestSeq)
+    }
+
+    private enum SingleItemResult {
+        case message(GroupMessage, inserted: Bool)
+        case controlApplied(GroupApprovedRoster)
+        case quarantinedMissingKey(UUID)
+        case ignored
+    }
+
+    /// Decrypts and applies ONE authorized broadcast item atomically inside a single `vault.transaction`.
+    /// Any cross-group mismatch or invalid payload rolls back the Sender Key ratchet cleanly.
+    /// Failed `CompactGroupControl` transitions are quarantined without aborting `syncBroadcasts`,
+    /// while conservatively triggering `markRotationNeededInTransaction` if `.remove`/`rotateSenderKey`.
+    private func processSingleAuthorizedItem(
+        _ item: GroupBroadcastItem,
+        group: GroupSnapshot,
+        nowMs: Int64
+    ) -> SingleItemResult {
+        var decryptedControlIfFailed: CompactGroupControl? = nil
+        do {
+            let outcome: DecryptedItemOutcome = try store.vault.transaction {
+                let clear = try senderKeys.decryptBroadcastInTransaction(
+                    item.ciphertext, from: item.sender_id, groupID: group.id)
+                if item.kind == "control" {
+                    guard let obj = try? JSONSerialization.jsonObject(with: clear) as? [String: Any],
+                        let control = try? CompactGroupControl.fromJSON(obj),
+                        control.groupID.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() == key(group.id)
+                    else {
+                        throw GroupsFailure.invalidMessage
+                    }
+                    decryptedControlIfFailed = control
+                    let updated = try membership.applyCompactControlInTransaction(
+                        control, currentEpoch: group.epoch, maxMembers: group.effectiveMaxMembers,
+                        authenticatedSender: item.sender_id)
+                    if control.action == .remove || control.rotateSenderKey {
+                        let removed = control.delta.removed.compactMap(UUID.init(uuidString:))
+                        for uid in removed {
+                            try senderKeys.markRotationNeededInTransaction(groupID: group.id, removedUserID: uid)
+                        }
+                        if removed.isEmpty {
+                            try senderKeys.markRotationNeededInTransaction(groupID: group.id)
+                        }
+                    }
+                    return .controlApplied(updated)
+                }
+
+                let (message, inserted) = try GroupsV2BroadcastCodec.applyMessagePlaintextInTransaction(
+                    clear, item: item, group: group, store: store, nowMs: nowMs)
+                return .message(message, inserted: inserted)
+            }
+            switch outcome {
+            case .message(let msg, let inserted):
+                return .message(msg, inserted: inserted)
+            case .controlApplied(let updated):
+                return .controlApplied(updated)
+            case .invalidOrQuarantinedControl, .ignored:
+                return .ignored
+            }
+        } catch GroupsV2SenderKeys.Failure.missingSenderKey {
+            try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+            return .quarantinedMissingKey(item.sender_id)
+        } catch GroupsV2SenderKeys.Failure.distributionMismatch, GroupsV2SenderKeys.Failure.invalidCiphertext {
+            // Cross-group replay or corrupt SenderKeyMessage: reject without burning ratchets or spamming skdm-request.
+            return .ignored
+        } catch let signalErr as SignalError {
+            _ = signalErr
+            try? senderKeys.quarantineBroadcast(makeQuarantined(item, groupID: group.id, nowMs: nowMs))
+            return .quarantinedMissingKey(item.sender_id)
+        } catch {
+            // Non-aborting control quarantine: record failed control & conservatively rotate on REMOVE/rotateSenderKey!
+            if item.kind == "control", let failedControl = decryptedControlIfFailed {
+                try? store.vault.transaction {
+                    let rowKey = "\(key(group.id))/\(key(item.message_id))"
+                    try store.vault.put(Self.failedControlKind, rowKey, Data(failedControl.toCanonicalJSON().utf8))
+                    if failedControl.action == .remove || failedControl.rotateSenderKey {
+                        try senderKeys.markRotationNeededInTransaction(groupID: group.id, removedUserID: nil)
+                    }
+                }
+            }
+            return .ignored
+        }
+    }
+
+    private func makeQuarantined(_ item: GroupBroadcastItem, groupID: UUID, nowMs: Int64) -> GroupV2QuarantinedBroadcast
+    {
+        GroupV2QuarantinedBroadcast(
+            group_id: groupID, seq: item.seq, message_id: item.message_id, sender_id: item.sender_id,
+            sender_device_id: item.sender_device_id, epoch: item.epoch, kind: item.kind,
+            cipher_type: item.cipher_type, ciphertext: item.ciphertext, attachment_ids: item.attachment_ids,
+            silent: item.silent, created_at: item.created_at, expires_at: item.expires_at,
+            quarantined_at_ms: nowMs)
+    }
+
+    // MARK: - Incoming SKDM & Re-Validated Quarantine Replay
+
+    func receiveIncomingSKDM(
+        _ item: GroupIncoming,
+        group: GroupSnapshot?,
+        blockedSnapshot: Set<UUID>,
+        nowMs: Int64
+    ) throws -> [GroupMessage] {
+        let processed: Bool = try store.vault.transaction {
+            guard let payload = try senderKeys.receivePairwiseSKDMEnvelopeInTransaction(item, nowMs: nowMs) else {
+                return false
+            }
+            if let bootstrapBytes = try payload.bootstrapRosterZlibBytes() {
+                // Unconditionally ignore bootstrap_roster_zlib whenever local approved membership already exists!
+                if try membership.currentInTransaction(item.group_id) == nil {
+                    let packet = try BootstrapRosterPacket.decodeAndVerify(bootstrapBytes)
+                    guard packet.groupID == key(item.group_id) else {
+                        throw GroupsFailure.invalidResponse
+                    }
+                    _ = try membership.bootstrapFromPacketInTransaction(
+                        packet, authenticatedSender: item.sender_id, serverGroup: group)
+                }
+            }
+            return true
+        }
+        guard processed, let group else { return [] }
+        return try replayQuarantined(
+            group: group, senderID: item.sender_id, blockedSnapshot: blockedSnapshot, nowMs: nowMs)
+    }
+
+    func replayQuarantined(
+        group: GroupSnapshot,
+        senderID: UUID?,
+        blockedSnapshot: Set<UUID>,
+        nowMs: Int64
+    ) throws -> [GroupMessage] {
+        let waiting = try senderKeys.quarantinedBroadcasts(groupID: group.id, senderID: senderID)
+        guard !waiting.isEmpty else { return [] }
+
+        let initialState: (hasConflict: Bool, approved: GroupApprovedRoster?) = try store.vault.readTransaction {
+            let conflict = try store.vault.get("group-membership-conflict", key(group.id)) != nil
+            let approved = try membership.currentInTransaction(group.id)
+            return (conflict, approved)
+        }
+        guard !initialState.hasConflict else { return [] }
+        var approvedIDs: Set<UUID>? = initialState.approved.map { Set($0.members.map(\.user_id)) }
+        var recovered: [GroupMessage] = []
+
+        for entry in waiting {
+            guard entry.sender_id != account,
+                entry.cipher_type == GroupsV2SenderKeys.senderKeyCipherType
+            else {
+                try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                continue
+            }
+            let blockedInVault =
+                (try? store.vault.readTransaction {
+                    try store.vault.get("blocked", key(entry.sender_id)) != nil
+                }) == true
+            if blockedSnapshot.contains(entry.sender_id) || blockedInVault {
+                try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                continue
+            }
+            guard approvedIDs?.contains(entry.sender_id) == true,
+                approvedIDs?.contains(account) == true
+            else {
+                // Sender is NOT currently approved -> never decrypt or commit!
+                continue
+            }
+            let item = GroupBroadcastItem(
+                seq: entry.seq, message_id: entry.message_id, sender_id: entry.sender_id,
+                sender_device_id: entry.sender_device_id, epoch: entry.epoch, kind: entry.kind,
+                cipher_type: entry.cipher_type, ciphertext: entry.ciphertext,
+                attachment_ids: entry.attachment_ids, silent: entry.silent,
+                created_at: entry.created_at, expires_at: entry.expires_at)
+
+            switch processSingleAuthorizedItem(item, group: group, nowMs: nowMs) {
+            case .message(let msg, let inserted):
+                try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+                if inserted { recovered.append(msg) }
+            case .controlApplied(let updated):
+                approvedIDs = Set(updated.members.map(\.user_id))
+                try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+            case .quarantinedMissingKey:
+                // Keep waiting in quarantine until this sender's SKDM arrives.
+                continue
+            case .ignored:
+                try? senderKeys.removeQuarantinedBroadcast(groupID: group.id, messageID: entry.message_id)
+            }
+        }
+        return recovered
+    }
+
+    // MARK: - Roster Delta Departure Detection
+
+    func detectDeparturesAndMarkRotation(cached: GroupSnapshot, fresh: GroupSnapshot) throws {
+        guard fresh.isV2, !fresh.isCompactSummary else { return }
+        let newIDs = Set(fresh.members.map(\.user_id))
+        try store.vault.transaction {
+            let oldIDs: Set<UUID>?
+            if !cached.isCompactSummary && !cached.members.isEmpty {
+                oldIDs = Set(cached.members.map(\.user_id))
+            } else if let approved = try membership.currentInTransaction(fresh.id) {
+                oldIDs = Set(approved.members.map(\.user_id))
+            } else {
+                oldIDs = nil
+            }
+            guard let oldIDs else {
+                // Transitioning from an unknown compact prior roster: conservatively rotate local Sender Key.
+                try senderKeys.markRotationNeededInTransaction(groupID: fresh.id)
+                return
+            }
+            let departed = oldIDs.subtracting(newIDs)
+            for uid in departed {
+                try senderKeys.markRotationNeededInTransaction(groupID: fresh.id, removedUserID: uid)
+            }
+        }
+    }
+}

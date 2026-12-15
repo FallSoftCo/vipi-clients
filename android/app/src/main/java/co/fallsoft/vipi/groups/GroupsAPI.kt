@@ -114,7 +114,7 @@ internal class GroupsAPI(
             transport.request(
                 "POST",
                 "/v1/groups/${group.id}/recover-leave",
-                JSONObject().put("request_id", request).put("expected_epoch", group.epoch),
+                JSONObject().put("request_id", request.toString()),
                 device,
             )
         require(response.optBoolean("left", true))

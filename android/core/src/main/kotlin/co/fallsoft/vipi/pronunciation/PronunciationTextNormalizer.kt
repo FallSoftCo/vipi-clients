@@ -163,18 +163,18 @@ object PronunciationTextNormalizer {
         while (i < n) {
             val cp = text.codePointAt(i)
             val cpLen = Character.charCount(cp)
-            if (isWordCodePoint(cp)) {
+            if (isWordStartCodePoint(cp)) {
                 val start = i
                 i += cpLen
                 while (i < n) {
                     val nextCp = text.codePointAt(i)
                     val nextLen = Character.charCount(nextCp)
-                    if (isWordCodePoint(nextCp)) {
+                    if (isWordContinuationCodePoint(nextCp)) {
                         i += nextLen
                     } else if (
                         isInternalJoiner(nextCp) &&
                             i + nextLen < n &&
-                            isWordCodePoint(text.codePointAt(i + nextLen))
+                            isWordStartCodePoint(text.codePointAt(i + nextLen))
                     ) {
                         i += nextLen
                     } else {
@@ -199,7 +199,12 @@ object PronunciationTextNormalizer {
             while (g < nextStart) {
                 val gCp = text.codePointAt(g)
                 val gLen = Character.charCount(gCp)
-                if (!isWhitespaceCodePoint(gCp) && !isWordCodePoint(gCp) && !isOpeningPunct(gCp)) {
+                if (
+                    !isWhitespaceCodePoint(gCp) &&
+                        !isWordContinuationCodePoint(gCp) &&
+                        !isVariationSelector(gCp) &&
+                        !isOpeningPunct(gCp)
+                ) {
                     punctBuilder.appendCodePoint(gCp)
                 }
                 g += gLen
@@ -232,7 +237,7 @@ object PronunciationTextNormalizer {
             val len = Character.charCount(cp)
             when {
                 isApostrophe(cp) -> sb.append('\'')
-                cp == '-'.code || isWordCodePoint(cp) -> sb.appendCodePoint(cp)
+                cp == '-'.code || isWordContinuationCodePoint(cp) -> sb.appendCodePoint(cp)
             }
             i += len
         }
@@ -270,18 +275,29 @@ object PronunciationTextNormalizer {
         return Normalizer.normalize(sb.toString(), Normalizer.Form.NFC)
     }
 
-    private fun isWordCodePoint(cp: Int): Boolean =
+    private fun isVariationSelector(cp: Int): Boolean =
+        cp in 0xFE00..0xFE0F || cp in 0xE0100..0xE01EF
+
+    private fun isWordStartCodePoint(cp: Int): Boolean =
         when (Character.getType(cp).toByte()) {
             Character.UPPERCASE_LETTER,
             Character.LOWERCASE_LETTER,
             Character.TITLECASE_LETTER,
             Character.MODIFIER_LETTER,
             Character.OTHER_LETTER,
-            Character.DECIMAL_DIGIT_NUMBER,
+            Character.DECIMAL_DIGIT_NUMBER -> true
+            else -> false
+        }
+
+    private fun isWordContinuationCodePoint(cp: Int): Boolean {
+        if (isVariationSelector(cp)) return false
+        if (isWordStartCodePoint(cp)) return true
+        return when (Character.getType(cp).toByte()) {
             Character.NON_SPACING_MARK,
             Character.COMBINING_SPACING_MARK -> true
             else -> false
         }
+    }
 
     private fun isWhitespaceCodePoint(cp: Int): Boolean {
         if (

@@ -473,7 +473,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                 var renderedAny = false, textOffset = 0
                 if activeDecision.mode.isHuman,
                     let humanSpans = try await self.renderHumanAudioSpans(
-                        spans, decision: activeDecision, allowNetwork: !autoplay)
+                        spans, decision: activeDecision, allowNetwork: false)
                 {
                     guard !Task.isCancelled, request == self.epoch else { return }
                     var spanCursor = 0

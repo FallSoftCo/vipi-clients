@@ -85,7 +85,7 @@ final class PronunciationCoreVectorsTests: XCTestCase {
     func testTokenizationAndPunctuationPausesMatchAllGoldenVectors() throws {
         let root = try Self.loadVectors()
         let cases = try XCTUnwrap(root["tokenization_vectors"] as? [[String: Any]])
-        XCTAssertGreaterThanOrEqual(cases.count, 6)
+        XCTAssertGreaterThanOrEqual(cases.count, 7)
         for entry in cases {
             let name = try XCTUnwrap(entry["name"] as? String)
             let lang = try XCTUnwrap(entry["language"] as? String)
@@ -115,6 +115,23 @@ final class PronunciationCoreVectorsTests: XCTestCase {
                 )
             }
         }
+
+        // Extra P2-4A edge guards: orphan combining marks cannot start tokens, and variation
+        // selectors (U+FE00..U+FE0F, U+E0100..U+E01EF) are never absorbed into word tokens.
+        let orphanMarkSpans = PronunciationTextNormalizer.tokenize("\u{0301}hola", language: "es")
+        XCTAssertEqual(orphanMarkSpans.count, 1)
+        XCTAssertEqual(orphanMarkSpans[0].token, "hola")
+        XCTAssertEqual(orphanMarkSpans[0].startUTF16, 1)
+        XCTAssertEqual(orphanMarkSpans[0].endUTF16, 5)
+
+        let trailingVsSpans = PronunciationTextNormalizer.tokenize("a\u{FE0F} b\u{E0100}", language: "es")
+        XCTAssertEqual(trailingVsSpans.count, 2)
+        XCTAssertEqual(trailingVsSpans[0].token, "a")
+        XCTAssertEqual(trailingVsSpans[0].startUTF16, 0)
+        XCTAssertEqual(trailingVsSpans[0].endUTF16, 1)
+        XCTAssertEqual(trailingVsSpans[1].token, "b")
+        XCTAssertEqual(trailingVsSpans[1].startUTF16, 3)
+        XCTAssertEqual(trailingVsSpans[1].endUTF16, 4)
     }
 
     func testBucketCountAndKeyHashingMatchAllGoldenVectors() throws {
@@ -177,6 +194,44 @@ final class PronunciationCoreVectorsTests: XCTestCase {
             hashCount: filter.hashCount
         )
         XCTAssertEqual(rebuilt.encode(), rawBlob)
+
+        // Non-power-of-2 Bloom golden vectors (P0-5A: catches unsigned 64-bit wraparound bugs!).
+        let additional = try XCTUnwrap(section["additional_vectors"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(additional.count, 2)
+        for extra in additional {
+            let extraName = try XCTUnwrap(extra["name"] as? String)
+            let extraLang = try XCTUnwrap(extra["language"] as? String)
+            let extraBitCount = try XCTUnwrap((extra["bit_count"] as? NSNumber)?.intValue)
+            let extraHashCount = try XCTUnwrap((extra["hash_count"] as? NSNumber)?.intValue)
+            XCTAssertNotEqual(extraBitCount & (extraBitCount - 1), 0, "Expected non-pow2 bit_count for \(extraName)")
+
+            let extraBlob = Self.hexToData(try XCTUnwrap(extra["blob_hex"] as? String))
+            let extraFilter = try VpackBloomFilter.parse(extraBlob)
+            XCTAssertEqual(extraFilter.bitCount, extraBitCount, extraName)
+            XCTAssertEqual(extraFilter.hashCount, extraHashCount, extraName)
+
+            let extraPresent = try XCTUnwrap(extra["present_keys"] as? [String])
+            for key in extraPresent {
+                XCTAssertTrue(
+                    extraFilter.mightContain(language: extraLang, canonicalKey: key),
+                    "Expected non-pow2 Bloom hit for \(key) (\(extraName))"
+                )
+            }
+            let extraAbsent = try XCTUnwrap(extra["absent_keys"] as? [String])
+            for key in extraAbsent {
+                XCTAssertFalse(
+                    extraFilter.mightContain(language: extraLang, canonicalKey: key),
+                    "Expected non-pow2 Bloom miss for \(key) (\(extraName))"
+                )
+            }
+            let rebuiltExtra = VpackBloomFilter.build(
+                language: extraLang,
+                canonicalKeys: extraPresent,
+                bitCount: extraBitCount,
+                hashCount: extraHashCount
+            )
+            XCTAssertEqual(rebuiltExtra.encode(), extraBlob, "Non-pow2 VBF1 bytes mismatch for \(extraName)")
+        }
 
         let invalidBlobs = try XCTUnwrap(section["invalid_blobs"] as? [[String: Any]])
         for bad in invalidBlobs {
@@ -346,5 +401,108 @@ final class PronunciationCoreVectorsTests: XCTestCase {
                 nowMs: 1000
             )
         )
+    }
+
+    func testOpenVerifiedMatchesParseZeroCopyAndRejectsCorruptedSlicesOnHit() throws {
+        let root = try Self.loadVectors()
+        let fixtures = try XCTUnwrap(root["vpack_valid_fixtures"] as? [[String: Any]])
+        XCTAssertEqual(fixtures.count, 2)
+
+        for fixture in fixtures {
+            let name = try XCTUnwrap(fixture["name"] as? String)
+            let bytes = Self.hexToData(try XCTUnwrap(fixture["vpack_hex"] as? String))
+
+            // Test with real .mappedIfSafe mmap file AND non-zero startIndex Data slice!
+            let tmpURL = FileManager.default.temporaryDirectory
+                .appendingPathComponent("vpack-mmap-\(name)-\(UUID().uuidString).vpack")
+            try bytes.write(to: tmpURL)
+            defer { try? FileManager.default.removeItem(at: tmpURL) }
+
+            let mappedData = try Data(contentsOf: tmpURL, options: .mappedIfSafe)
+            let padded = Data([0xAA, 0xBB, 0xCC]) + bytes + Data([0xDD])
+            let slicedData = padded[3..<(3 + bytes.count)]
+
+            let parsed = try VpackReader.parse(bytes)
+            let openedMapped = try VpackReader.openVerified(mappedData: mappedData)
+            let openedSlice = try VpackReader.openVerified(mappedData: slicedData)
+
+            XCTAssertEqual(openedMapped.header, parsed.header, name)
+            XCTAssertEqual(openedMapped.speakers, parsed.speakers, name)
+            XCTAssertEqual(openedSlice.header, parsed.header, "slice \(name)")
+            XCTAssertEqual(openedSlice.speakers, parsed.speakers, "slice \(name)")
+
+            let lookups = try XCTUnwrap(fixture["expected_lookups"] as? [[String: Any]])
+            for lk in lookups {
+                let key = try XCTUnwrap(lk["canonical_key"] as? String)
+                let pTerm = try XCTUnwrap(parsed.lookup(key))
+                let mTerm = try XCTUnwrap(openedMapped.lookup(key))
+                let sTerm = try XCTUnwrap(openedSlice.lookup(key))
+                XCTAssertEqual(mTerm, pTerm, "mapped term parity \(name):\(key)")
+                XCTAssertEqual(sTerm, pTerm, "slice term parity \(name):\(key)")
+                for i in pTerm.clips.indices {
+                    let pClip = pTerm.clips[i]
+                    let mClip = mTerm.clips[i]
+                    let sClip = sTerm.clips[i]
+                    XCTAssertEqual(openedMapped.speaker(for: mClip), parsed.speaker(for: pClip))
+                    XCTAssertEqual(openedMapped.readClipAudio(for: mClip), parsed.readClipAudio(for: pClip))
+                    XCTAssertEqual(try openedMapped.readClipAudioVerified(for: mClip), parsed.readClipAudio(for: pClip))
+                    XCTAssertEqual(openedSlice.readClipAudio(for: sClip), parsed.readClipAudio(for: pClip))
+                }
+            }
+            let misses = try XCTUnwrap(fixture["expected_misses"] as? [String])
+            for miss in misses {
+                XCTAssertNil(openedMapped.lookup(miss), "mapped miss \(name):\(miss)")
+            }
+        }
+
+        // Verify openVerified skips full-file CRC32C while rejecting disallowed licenses at open time
+        // and corrupted OggS / out-of-bounds slices on hit!
+        let esBytes = Self.hexToData(try XCTUnwrap(fixtures[0]["vpack_hex"] as? String))
+        let esParsed = try VpackReader.parse(esBytes)
+        let cafeTerm = try XCTUnwrap(esParsed.lookup("cafetería"))
+        let comoTerm = try XCTUnwrap(esParsed.lookup("cómo"))
+        let cafeClip0 = cafeTerm.clips[0]
+
+        // 1. Flipping a byte inside "cafetería" audio body (after OggS) fails parse() CRC32C,
+        //    while openVerified opens cleanly and resolves untouched "cómo".
+        var bodyFlipped = esBytes
+        bodyFlipped[cafeClip0.audioAbsoluteOffset + 12] ^= 0xFF
+        XCTAssertThrowsError(try VpackReader.parse(bodyFlipped)) { err in
+            XCTAssertEqual(err as? VpackError, .checksumMismatch)
+        }
+        let openedBodyFlipped = try VpackReader.openVerified(mappedData: bodyFlipped)
+        XCTAssertEqual(openedBodyFlipped.lookup("cómo"), comoTerm)
+
+        // 2. Corrupting OggS magic on "cafetería" clip 0 MUST be rejected on hit!
+        var badOgg = esBytes
+        badOgg[cafeClip0.audioAbsoluteOffset] = 0x4E  // 'N'
+        let openedBadOgg = try VpackReader.openVerified(mappedData: badOgg)
+        XCTAssertNil(openedBadOgg.lookup("cafetería"))
+        XCTAssertThrowsError(try openedBadOgg.lookupVerified("cafetería")) { err in
+            XCTAssertEqual(err as? VpackError, .invalidAudioFormat)
+        }
+        XCTAssertThrowsError(try openedBadOgg.readClipAudioVerified(for: cafeClip0)) { err in
+            XCTAssertEqual(err as? VpackError, .invalidAudioFormat)
+        }
+
+        // 3. Corrupting clip 0 audio_len out of blob bounds MUST be rejected on hit!
+        var badBounds = esBytes
+        let clip0RecOff = Int(esParsed.header.clipOffset) + cafeClip0.index * VpackReader.clipRecordBytes
+        badBounds[clip0RecOff + 4] = 0x60
+        badBounds[clip0RecOff + 5] = 0xEA
+        badBounds[clip0RecOff + 6] = 0x00
+        badBounds[clip0RecOff + 7] = 0x00
+        let openedBadBounds = try VpackReader.openVerified(mappedData: badBounds)
+        XCTAssertNil(openedBadBounds.lookup("cafetería"))
+        XCTAssertThrowsError(try openedBadBounds.lookupVerified("cafetería")) { err in
+            XCTAssertEqual(err as? VpackError, .invalidClipBounds)
+        }
+
+        // 4. Disallowed speaker license_id=7 MUST be rejected immediately at openVerified!
+        var badLicense = esBytes
+        badLicense[Int(esParsed.header.speakerOffset) + 20] = 7
+        XCTAssertThrowsError(try VpackReader.openVerified(mappedData: badLicense)) { err in
+            XCTAssertEqual(err as? VpackError, .disallowedLicense)
+        }
     }
 }

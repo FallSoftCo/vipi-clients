@@ -1,28 +1,23 @@
 package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.app.LaunchFeedback
-import co.fallsoft.vipi.chat.ChatFeatures
-import co.fallsoft.vipi.chat.CollabJsonValue
-import co.fallsoft.vipi.chat.PeerLearningContextStore
-import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.crypto.MessagingCore
-import co.fallsoft.vipi.immersion.ConversationRef
 import co.fallsoft.vipi.media.AttachmentManifest
-import co.fallsoft.vipi.media.MessageAttachments
 import co.fallsoft.vipi.transport.ServiceFailure
-import java.util.Base64
-import java.util.Locale
 import java.util.UUID
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 /*
  * GroupsV2Coordinator — Universal Groups v2 (250-500 members) broadcast send/sync, non-blocking
- * SKDM fanout, self-healing skdm-request, hash-chained compact controls, delta roster sync,
- * v1->v2 upgrade, push-level sync, and batch join-request approvals.
+ * SKDM fanout with persisted skip/backoff, self-healing skdm-request, epoch-free hash-chained
+ * compact controls, delta roster sync, v1->v2 upgrade, push-level sync, and batch join approvals.
  *
- * Ownership: Coordinates GroupsV2Api, GroupsV2SenderKeys, GroupsMembership, and GroupsStore
- * while keeping legacy protocol_version == 1 pairwise groups 100% backwards-compatible.
+ * Threading: Runs all PQXDH key establishments, SessionCipher/GroupCipher crypto, and SQLCipher
+ * vault transactions on [workDispatcher] (default `Dispatchers.Default`), never blocking Main.
  */
 internal data class SkdmDistributionSummary(
     val rotated: Boolean,
@@ -39,6 +34,7 @@ internal class GroupsV2Coordinator(
     private val core: MessagingCore,
     private val membership: GroupsMembership,
     val senderKeys: GroupsV2SenderKeys = GroupsV2SenderKeys(store.vault, core.store, core),
+    private val workDispatcher: CoroutineDispatcher = Dispatchers.Default,
 ) {
     private val v2Api: GroupsV2Api
         get() = api.v2
@@ -61,14 +57,16 @@ internal class GroupsV2Coordinator(
                         pushLevel = delta.pushLevel,
                         memberCount = delta.memberCount,
                     )
-                store.save(merged)
+                withContext(workDispatcher) { store.save(merged) }
                 merged
             }
             is GroupDetailDeltaResult.Full -> {
-                detectDepartureAndMarkRotation(cached, delta.snapshot)
-                val resolved = resolveTitle(delta.snapshot, cached.title)
-                store.save(resolved)
-                resolved
+                withContext(workDispatcher) {
+                    detectDepartureAndMarkRotation(cached, delta.snapshot)
+                    val resolved = resolveTitle(delta.snapshot, cached.title)
+                    store.save(resolved)
+                    resolved
+                }
             }
         }
     }
@@ -79,16 +77,46 @@ internal class GroupsV2Coordinator(
         else syncRosterDelta(group.copy(isCompactSummary = true))
 
     internal fun detectDepartureAndMarkRotation(previous: GroupSnapshot?, next: GroupSnapshot) {
-        if (!next.isV2 || next.isCompactSummary) return
-        val nextIds = next.members.mapTo(HashSet()) { it.id }
-        val prevIds =
-            when {
-                previous != null && !previous.isCompactSummary && previous.members.isNotEmpty() ->
-                    previous.members.mapTo(HashSet()) { it.id }
-                else -> membership.current(next.id)?.members?.mapTo(HashSet()) { it.id } ?: return
+        if (!next.isV2) return
+        if (next.isCompactSummary) {
+            val priorCount =
+                previous?.effectiveMemberCount ?: membership.current(next.id)?.members?.size
+            val epochAdvanced = previous != null && next.epoch > previous.epoch
+            val countShrank = priorCount != null && next.effectiveMemberCount < priorCount
+            if (countShrank || epochAdvanced) {
+                senderKeys.markRotationRequired(
+                    next.id,
+                    SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                )
             }
-        val removed = prevIds - nextIds
-        if (removed.isNotEmpty()) {
+            return
+        }
+        val nextIds = next.members.mapTo(HashSet()) { it.id }
+        val prevFullIds =
+            previous
+                ?.takeIf { !it.isCompactSummary && it.members.isNotEmpty() }
+                ?.members
+                ?.mapTo(HashSet()) { it.id }
+        val approvedIds = membership.current(next.id)?.members?.mapTo(HashSet()) { it.id }
+        val knownPrevIds =
+            when {
+                prevFullIds != null && approvedIds != null -> prevFullIds + approvedIds
+                prevFullIds != null -> prevFullIds
+                approvedIds != null -> approvedIds
+                else -> null
+            }
+        if (knownPrevIds == null) {
+            if (
+                previous?.isCompactSummary == true || senderKeys.meta(next.id)?.hasLocalKey == true
+            ) {
+                senderKeys.markRotationRequired(
+                    next.id,
+                    SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                )
+            }
+            return
+        }
+        if ((knownPrevIds - nextIds).isNotEmpty()) {
             senderKeys.markRotationRequired(next.id, SenderKeyRotationReason.MEMBER_REMOVED.wire)
         }
     }
@@ -97,9 +125,8 @@ internal class GroupsV2Coordinator(
      * Best-effort, non-blocking SKDM distribution to every active roster member whose current
      * `device_id` has not yet received our active Sender Key.
      *
-     * Batch-claims missing pairwise prekeys (`50`/batch) via `POST /v1/groups/{id}/keys/claim`
-     * (supporting `last_resort_kem` fallback) and uploads pairwise SKDMs (`<= 100`/batch) via `POST
-     * /v1/groups/{id}/skdm`. Never stalls the group if one peer is blocked or stale.
+     * Persists per-`(groupId, userId, deviceId)` skip/backoff metadata so blocked or offline peers
+     * never trigger repeated key-claim or re-encrypt storms. All crypto runs on [workDispatcher].
      */
     suspend fun distributeMissingSkdms(
         group: GroupSnapshot,
@@ -111,36 +138,51 @@ internal class GroupsV2Coordinator(
         nowMs: Long = System.currentTimeMillis(),
     ): SkdmDistributionSummary {
         val full = ensureFullRoster(group)
-        val prepared =
-            senderKeys.ensureLocalSenderKey(
-                groupId = full.id,
-                nowMs = nowMs,
-                forceRotate = forceRotate,
-                forceReason = forceReason,
-            )
-        val missing =
-            senderKeys.missingDistributionTargets(
-                groupId = full.id,
-                rosterMembers = full.members,
-                blockedPeers = blockedPeers,
-                onlyTargets = onlyTargets,
-            )
+        val (prepared, missing, needKeyClaim) =
+            withContext(workDispatcher) {
+                val prep =
+                    senderKeys.ensureLocalSenderKey(
+                        groupId = full.id,
+                        nowMs = nowMs,
+                        forceRotate = forceRotate,
+                        forceReason = forceReason,
+                    )
+                val targets =
+                    senderKeys.missingDistributionTargets(
+                        groupId = full.id,
+                        rosterMembers = full.members,
+                        blockedPeers = blockedPeers,
+                        onlyTargets = onlyTargets,
+                        nowMs = nowMs,
+                    )
+                val claimsNeeded =
+                    if (targets.isEmpty()) {
+                        emptyList()
+                    } else {
+                        store.vault.transaction {
+                            targets.filter { member ->
+                                val targetDevice = member.device?.toString()
+                                !core.store.containsSession(
+                                    GroupsV2SenderKeys.senderAddress(member.id)
+                                ) ||
+                                    store.vault
+                                        .get("peer-device", member.id.toString())
+                                        ?.toString(Charsets.UTF_8) != targetDevice
+                            }
+                        }
+                    }
+                Triple(prep, targets, claimsNeeded)
+            }
         if (missing.isEmpty()) {
             return SkdmDistributionSummary(prepared.rotated, 0, 0, 0, 0)
         }
 
         val largeGroupAutoAccept = full.largeRoomBehavior.isLargeGroup
-        val needKeyClaim = missing.filter { member ->
-            val targetDevice = member.device?.toString()
-            !core.hasSession(member.id) ||
-                store.vault.transaction {
-                    store.vault
-                        .get("peer-device", member.id.toString())
-                        ?.toString(Charsets.UTF_8) != targetDevice
-                }
-        }
-
+        val deviceByMember = full.members.mapNotNull { m -> m.device?.let { m.id to it } }.toMap()
         var localFailures = 0
+        val blockedSkips = mutableListOf<Triple<UUID, UUID, String>>()
+        val backoffSkips = mutableListOf<Triple<UUID, UUID, String>>()
+
         for (chunk in needKeyClaim.chunked(GroupsV2Api.MAX_KEY_CLAIM_BATCH)) {
             val claims = chunk.map { it.id to UUID.randomUUID() }
             val claimed =
@@ -150,60 +192,93 @@ internal class GroupsV2Coordinator(
                     throw cancel
                 } catch (_: Exception) {
                     localFailures += chunk.size
+                    chunk.forEach { m ->
+                        m.device?.let { backoffSkips += Triple(m.id, it, "key_claim_error") }
+                    }
                     continue
                 }
             val requestByUser = claims.toMap()
-            for (bundle in claimed.bundles) {
-                val peerId = runCatching { bundle.uuid("user_id") }.getOrNull() ?: continue
-                val reqId = requestByUser[peerId] ?: continue
-                runCatching {
-                    core.keys.establishGroupPeer(
-                        peer = peerId,
-                        requestID = reqId,
-                        response = bundle,
-                        autoAcceptUnverifiedChange = largeGroupAutoAccept,
-                    )
+            val chunkFailures =
+                withContext(workDispatcher) {
+                    var failed = 0
+                    for (bundle in claimed.bundles) {
+                        val peerId = runCatching { bundle.uuid("user_id") }.getOrNull() ?: continue
+                        val reqId = requestByUser[peerId] ?: continue
+                        runCatching {
+                            core.keys.establishGroupPeer(
+                                peer = peerId,
+                                requestID = reqId,
+                                response = bundle,
+                                autoAcceptUnverifiedChange = largeGroupAutoAccept,
+                            )
+                        }
+                            .onFailure {
+                                failed++
+                                deviceByMember[peerId]?.let { dev ->
+                                    backoffSkips +=
+                                        Triple(peerId, dev, SkdmPeerSkipState.REASON_LOCAL_ERROR)
+                                }
+                            }
+                    }
+                    failed
                 }
-                    .onFailure { localFailures++ }
+            localFailures += chunkFailures
+            for (skipped in claimed.skipped) {
+                localFailures++
+                val dev = deviceByMember[skipped.userId] ?: continue
+                if (skipped.reason == SkdmPeerSkipState.REASON_BLOCKED) {
+                    blockedSkips += Triple(skipped.userId, dev, SkdmPeerSkipState.REASON_BLOCKED)
+                } else {
+                    backoffSkips += Triple(skipped.userId, dev, skipped.reason)
+                }
             }
-            localFailures += claimed.skipped.size
         }
 
-        val bootstrapZlib: ByteArray? =
-            if (bootstrapTargets.isNotEmpty()) buildBootstrapZlib(full, prepared.meta.keyGeneration)
-            else null
-
-        val sealedPairs = ArrayList<Pair<GroupMember, JSONObject>>(missing.size)
-        for (member in missing) {
-            val deviceId = member.device ?: continue
-            if (!core.hasSession(member.id)) {
-                localFailures++
-                continue
+        val (sealedPairs, sealFailures) =
+            withContext(workDispatcher) {
+                val bootstrapZlib: ByteArray? =
+                    if (bootstrapTargets.isNotEmpty()) {
+                        buildBootstrapZlib(full, prepared.meta.keyGeneration)
+                    } else null
+                val sealed = ArrayList<Pair<GroupMember, JSONObject>>(missing.size)
+                var failed = 0
+                for (member in missing) {
+                    val deviceId = member.device ?: continue
+                    if (!core.hasSession(member.id)) {
+                        failed++
+                        backoffSkips +=
+                            Triple(member.id, deviceId, SkdmPeerSkipState.REASON_LOCAL_ERROR)
+                        continue
+                    }
+                    val env = runCatching {
+                        senderKeys.sealSkdmEnvelope(
+                            groupId = full.id,
+                            epoch = full.epoch,
+                            recipientUserId = member.id,
+                            recipientDeviceId = deviceId,
+                            skdmBytes = prepared.skdmBytes,
+                            bootstrapPacketZlib =
+                                if (member.id in bootstrapTargets) bootstrapZlib else null,
+                            nowMs = nowMs,
+                            keyGeneration = prepared.meta.keyGeneration,
+                        )
+                    }
+                        .getOrNull()
+                    if (env != null) {
+                        sealed += member to env
+                    } else {
+                        failed++
+                        backoffSkips +=
+                            Triple(member.id, deviceId, SkdmPeerSkipState.REASON_LOCAL_ERROR)
+                    }
+                }
+                sealed to failed
             }
-            val sealed = runCatching {
-                senderKeys.sealSkdmEnvelope(
-                    groupId = full.id,
-                    epoch = full.epoch,
-                    recipientUserId = member.id,
-                    recipientDeviceId = deviceId,
-                    skdmBytes = prepared.skdmBytes,
-                    bootstrapPacketZlib =
-                        if (member.id in bootstrapTargets) bootstrapZlib else null,
-                    nowMs = nowMs,
-                )
-            }
-                .getOrNull()
-            if (sealed != null) {
-                sealedPairs += member to sealed
-            } else {
-                localFailures++
-            }
-        }
+        localFailures += sealFailures
 
         var deliveredCount = 0
         var skippedBlockedCount = 0
         var skippedStaleCount = 0
-        val deviceByMember = full.members.mapNotNull { m -> m.device?.let { m.id to it } }.toMap()
         for (batch in sealedPairs.chunked(GroupsV2Api.MAX_SKDM_BATCH)) {
             val result =
                 try {
@@ -217,6 +292,9 @@ internal class GroupsV2Coordinator(
                     throw cancel
                 } catch (_: Exception) {
                     localFailures += batch.size
+                    batch.forEach { (m, _) ->
+                        m.device?.let { backoffSkips += Triple(m.id, it, "skdm_upload_error") }
+                    }
                     continue
                 }
             val deliveredMap = LinkedHashMap<UUID, UUID>(result.delivered.size)
@@ -224,10 +302,27 @@ internal class GroupsV2Coordinator(
                 val dev = deviceByMember[uid] ?: continue
                 deliveredMap[uid] = dev
             }
-            senderKeys.recordDelivered(full.id, deliveredMap)
+            for (uid in result.skippedBlocked) {
+                deviceByMember[uid]?.let {
+                    blockedSkips += Triple(uid, it, SkdmPeerSkipState.REASON_BLOCKED)
+                }
+            }
+            for (uid in result.skippedStaleDevice) {
+                deviceByMember[uid]?.let {
+                    backoffSkips += Triple(uid, it, SkdmPeerSkipState.REASON_STALE_DEVICE)
+                }
+            }
+            withContext(workDispatcher) { senderKeys.recordDelivered(full.id, deliveredMap) }
             deliveredCount += result.delivered.size
             skippedBlockedCount += result.skippedBlocked.size
             skippedStaleCount += result.skippedStaleDevice.size
+        }
+
+        if (blockedSkips.isNotEmpty() || backoffSkips.isNotEmpty()) {
+            withContext(workDispatcher) {
+                senderKeys.recordPeerSkips(full.id, blockedSkips, blocked = true, nowMs = nowMs)
+                senderKeys.recordPeerSkips(full.id, backoffSkips, blocked = false, nowMs = nowMs)
+            }
         }
 
         return SkdmDistributionSummary(
@@ -241,8 +336,7 @@ internal class GroupsV2Coordinator(
 
     /**
      * Encrypts and posts 1 single Sender Key broadcast ciphertext (`POST
-     * /v1/groups/{id}/broadcast`) for [message], handling optional media upload
-     * (`GroupMediaGrant`), non-blocking SKDM distribution, and up to 10 mention wakeups.
+     * /v1/groups/{id}/broadcast`) using `:core`'s canonical [GroupV2BroadcastPayload].
      */
     suspend fun sendBroadcastMessage(
         group: GroupSnapshot,
@@ -261,16 +355,19 @@ internal class GroupsV2Coordinator(
         }
         distributeMissingSkdms(current, blockedPeers = blockedPeers, nowMs = nowMs)
 
-        val approvedRevision =
-            membership.current(current.id)?.revision ?: message.membershipRevision
-        val payload =
-            buildBroadcastPayload(
-                group = current,
-                message = message,
-                approvedRevision = approvedRevision,
-                nowMs = nowMs,
-            )
-        val ciphertext = senderKeys.encryptBroadcast(current.id, GroupsStore.bytes(payload), nowMs)
+        val ciphertext =
+            withContext(workDispatcher) {
+                val approvedRevision =
+                    membership.current(current.id)?.revision ?: message.membershipRevision
+                val payload =
+                    buildBroadcastPayload(
+                        group = current,
+                        message = message,
+                        approvedRevision = approvedRevision,
+                        nowMs = nowMs,
+                    )
+                senderKeys.encryptBroadcast(current.id, payload.encode(), nowMs)
+            }
         val attachmentIds =
             message.attachments
                 .take(GroupsV2Policy.MAX_ATTACHMENTS_PER_MESSAGE)
@@ -297,14 +394,20 @@ internal class GroupsV2Coordinator(
                     createdAtMs = message.createdAt,
                 ),
             )
-        store.vault.transaction {
-            if (!message.features.isNonTimelineEvent) {
-                LaunchFeedback.groupAccepted(store.vault, message.id.toString(), message.createdAt)
+        withContext(workDispatcher) {
+            store.vault.transaction {
+                if (!message.features.isNonTimelineEvent) {
+                    LaunchFeedback.groupAccepted(
+                        store.vault,
+                        message.id.toString(),
+                        message.createdAt,
+                    )
+                }
+                store.saveMessageInTransaction(
+                    message.copy(delivery = GroupDelivery.ACCEPTED, broadcastSeq = receipt.seq)
+                )
+                senderKeys.saveBroadcastCursorInTransaction(current.id, receipt.seq)
             }
-            store.saveMessageInTransaction(
-                message.copy(delivery = GroupDelivery.ACCEPTED, broadcastSeq = receipt.seq)
-            )
-            senderKeys.saveBroadcastCursorInTransaction(current.id, receipt.seq)
         }
         return receipt
     }
@@ -325,7 +428,12 @@ internal class GroupsV2Coordinator(
         val mustRotate =
             control.action == CompactGroupControlAction.REMOVE || control.rotateSenderKey
         if (mustRotate) {
-            senderKeys.markRotationRequired(group.id, SenderKeyRotationReason.MEMBER_REMOVED.wire)
+            withContext(workDispatcher) {
+                senderKeys.markRotationRequired(
+                    group.id,
+                    SenderKeyRotationReason.MEMBER_REMOVED.wire,
+                )
+            }
         }
         distributeMissingSkdms(
             group = group,
@@ -335,8 +443,11 @@ internal class GroupsV2Coordinator(
             forceReason = if (mustRotate) SenderKeyRotationReason.MEMBER_REMOVED.wire else null,
             nowMs = nowMs,
         )
-        val clear = control.toCanonicalJson().toByteArray(Charsets.UTF_8)
-        val ciphertext = senderKeys.encryptBroadcast(group.id, clear, nowMs)
+        val ciphertext =
+            withContext(workDispatcher) {
+                val clear = control.toCanonicalJson().toByteArray(Charsets.UTF_8)
+                senderKeys.encryptBroadcast(group.id, clear, nowMs)
+            }
         return v2Api.sendBroadcast(
             group.id,
             BroadcastSendRequest(
@@ -351,9 +462,9 @@ internal class GroupsV2Coordinator(
     }
 
     /**
-     * Pulls ordered v2 broadcast ciphertexts above the local cursor, decrypts each via
-     * `GroupCipher`, applies verified `CompactGroupControl` hash chains, quarantines missing-key
-     * messages + invokes `POST /v1/groups/{id}/skdm-request`, and ACKs the advanced cursor.
+     * Pulls ordered v2 broadcast ciphertexts above the local cursor, caches `group-approved` once
+     * per batch, fails closed when unbootstrapped or conflicted, verifies every inner field inside
+     * one atomic vault transaction on [workDispatcher], and ACKs the advanced cursor.
      */
     suspend fun syncGroupBroadcasts(
         group: GroupSnapshot,
@@ -363,7 +474,11 @@ internal class GroupsV2Coordinator(
     ): List<GroupMessage> {
         if (!group.isV2) return emptyList()
         var current = group
-        var cursor = maxOf(senderKeys.broadcastCursor(current.id), current.lastAckedSeq)
+        var cursor =
+            withContext(workDispatcher) {
+                maxOf(senderKeys.broadcastCursor(current.id), current.lastAckedSeq)
+            }
+        var authState = withContext(workDispatcher) { loadSyncAuthState(current.id) }
         val newlyReceived = mutableListOf<GroupMessage>()
         val missingKeySenders = LinkedHashSet<UUID>()
 
@@ -374,31 +489,57 @@ internal class GroupsV2Coordinator(
                     afterSeq = cursor,
                     limit = GroupsV2Api.DEFAULT_BROADCAST_PAGE_LIMIT,
                 )
-            for (item in page.messages) {
-                cursor = maxOf(cursor, item.seq)
-                if (item.senderId == account || item.senderId in blockedPeers) continue
-                if (item.epoch > current.epoch) {
-                    runCatching { syncRosterDelta(current) }.onSuccess { current = it }
-                }
-                val delivered =
-                    processBroadcastItem(
-                        group = current,
-                        item = item,
-                        nowMs = nowMs,
-                        missingKeySenders = missingKeySenders,
-                    )
-                if (delivered != null) {
-                    newlyReceived += delivered
-                    if (!delivered.features.isNonTimelineEvent) {
-                        onCommitted(delivered)
+            val maxPageEpoch =
+                page.messages
+                    .asSequence()
+                    .filter { it.senderId != account && it.senderId !in blockedPeers }
+                    .maxOfOrNull { it.epoch } ?: current.epoch
+            if (maxPageEpoch > current.epoch) {
+                runCatching { syncRosterDelta(current) }.onSuccess { current = it }
+            }
+            val pageDelivered =
+                withContext(workDispatcher) {
+                    val committedPage = mutableListOf<GroupMessage>()
+                    for (item in page.messages) {
+                        cursor = maxOf(cursor, item.seq)
+                        if (item.senderId == account || item.senderId in blockedPeers) continue
+                        val outcome =
+                            processBroadcastItem(
+                                group = current,
+                                item = item,
+                                authState = authState,
+                                nowMs = nowMs,
+                            )
+                        when (outcome) {
+                            is AtomicBroadcastOutcome.CommittedMessage ->
+                                committedPage += outcome.message
+                            is AtomicBroadcastOutcome.ControlHandled ->
+                                authState = loadSyncAuthState(current.id)
+                            is AtomicBroadcastOutcome.MissingKey ->
+                                missingKeySenders += outcome.senderId
+                            is AtomicBroadcastOutcome.Duplicate,
+                            is AtomicBroadcastOutcome.Ignored -> Unit
+                        }
                     }
+                    committedPage
+                }
+            for (delivered in pageDelivered) {
+                newlyReceived += delivered
+                if (!delivered.features.isNonTimelineEvent) {
+                    onCommitted(delivered)
                 }
             }
             if (!page.hasMore || page.messages.isEmpty()) break
         }
 
-        if (cursor > senderKeys.broadcastCursor(current.id)) {
-            senderKeys.saveBroadcastCursor(current.id, cursor)
+        val shouldAck =
+            withContext(workDispatcher) {
+                if (cursor > senderKeys.broadcastCursor(current.id)) {
+                    senderKeys.saveBroadcastCursor(current.id, cursor)
+                    true
+                } else false
+            }
+        if (shouldAck) {
             runCatching { v2Api.ackBroadcast(current.id, cursor) }
         }
 
@@ -411,144 +552,30 @@ internal class GroupsV2Coordinator(
         return newlyReceived
     }
 
+    private fun loadSyncAuthState(groupId: UUID): BroadcastSyncAuthState =
+        GroupsV2BroadcastCodec.loadSyncAuthState(store, membership, groupId)
+
     private fun processBroadcastItem(
         group: GroupSnapshot,
         item: BroadcastItem,
+        authState: BroadcastSyncAuthState,
         nowMs: Long,
-        missingKeySenders: MutableSet<UUID>,
-    ): GroupMessage? {
-        val ciphertext = runCatching { item.ciphertextBytes() }.getOrNull() ?: return null
-        val approved = membership.current(group.id)
-        val senderAuthorized =
-            if (approved != null) approved.contains(item.senderId)
-            else group.members.any { it.id == item.senderId }
-        if (!senderAuthorized) return null
-
-        return when (
-            val result = senderKeys.decryptBroadcast(group.id, item.senderId, ciphertext)
-        ) {
-            is BroadcastDecryptResult.Decrypted -> {
-                handleDecryptedBroadcast(group, item, result.plaintext, nowMs)
-            }
-            is BroadcastDecryptResult.MissingSenderKey -> {
-                senderKeys.quarantineBroadcast(
-                    QuarantinedBroadcast(
-                        groupId = group.id,
-                        seq = item.seq,
-                        messageId = item.messageId,
-                        senderId = item.senderId,
-                        senderDeviceId = item.senderDeviceId,
-                        epoch = item.epoch,
-                        kind = item.kind,
-                        cipherType = item.cipherType,
-                        ciphertextB64 = item.ciphertextB64,
-                        attachmentIds = item.attachmentIds,
-                        silent = item.silent,
-                        createdAtMs = item.createdAtMs,
-                        quarantinedAtMs = nowMs,
-                    )
-                )
-                missingKeySenders += result.senderId
-                null
-            }
-            is BroadcastDecryptResult.Duplicate,
-            is BroadcastDecryptResult.Invalid -> null
-        }
-    }
-
-    private fun handleDecryptedBroadcast(
-        group: GroupSnapshot,
-        item: BroadcastItem,
-        plaintext: ByteArray,
-        nowMs: Long,
-    ): GroupMessage? {
-        if (item.kind == "control") {
-            val rawJson = plaintext.toString(Charsets.UTF_8)
-            val obj = CollabJsonValue.parse(rawJson) as? CollabJsonValue.Obj ?: return null
-            val control =
-                runCatching { CompactGroupControl.fromJsonObject(obj) }.getOrNull() ?: return null
-            store.vault.transaction {
-                runCatching {
-                    membership.applyCompactControlInTransaction(
-                        control = control,
-                        group = group.id,
-                        currentEpoch = group.epoch,
-                        authenticatedSender = item.senderId,
-                        maxMembers = group.maxMembers,
-                    )
-                }
-                if (control.action == CompactGroupControlAction.REMOVE || control.rotateSenderKey) {
-                    senderKeys.markRotationRequiredInTransaction(
-                        group.id,
-                        SenderKeyRotationReason.MEMBER_REMOVED.wire,
-                    )
-                }
-            }
-            return null
-        }
-
-        val payload = runCatching { GroupsStore.json(plaintext) }.getOrNull() ?: return null
-        if (
-            payload.optString("group_id").lowercase(Locale.ROOT) !=
-                group.id.toString().lowercase(Locale.ROOT)
-        ) {
-            return null
-        }
-        val text = payload.optString("text", "")
-        val attachments =
-            if (payload.has("attachments") && !payload.isNull("attachments")) {
-                runCatching { MessageAttachments.parse(payload) }.getOrDefault(emptyList())
-            } else emptyList()
-        if (text.isBlank() && attachments.isEmpty()) return null
-        val revision =
-            payload
-                .optInt("group_revision", membership.current(group.id)?.revision ?: 1)
-                .coerceAtLeast(1)
-        val features = ChatFeatures.parse(payload, text)
-        val saved =
-            GroupMessage(
-                id = item.messageId,
-                group = group.id,
-                epoch = item.epoch,
-                membershipRevision = revision,
-                sender = item.senderId,
-                text = text,
-                createdAt = item.createdAtMs,
-                delivery = GroupDelivery.RECEIVED,
-                features = features,
-                actionDevice = item.senderDeviceId.takeIf { features.reaction != null },
-                silent = item.silent,
-                attachments = attachments,
-                broadcastSeq = item.seq,
-            )
-        store.vault.transaction {
-            if (store.messageInTransaction(group.id, saved.id) == null) {
-                store.saveMessageInTransaction(saved)
-                payload.opt("learning_context")?.let { rawCtx ->
-                    PeerLearningContextStore.receivePeerInTransaction(
-                        vault = store.vault,
-                        ref = ConversationRef.Group(group.id),
-                        peer = item.senderId,
-                        raw = rawCtx,
-                    )
-                }
-                Wave6BChatHooks.onGroupReceiveInTransaction(
-                    vault = store.vault,
-                    groupId = group.id,
-                    sender = item.senderId,
-                    payload = payload,
-                    features = features,
-                    nowMs = nowMs,
-                )
-            }
-        }
-        return saved
-    }
+    ): AtomicBroadcastOutcome =
+        GroupsV2BroadcastCodec.processIncomingBroadcast(
+            account = account,
+            store = store,
+            membership = membership,
+            senderKeys = senderKeys,
+            group = group,
+            item = item,
+            authState = authState,
+            nowMs = nowMs,
+        )
 
     /**
      * Receives an incoming pairwise `group_kind == "skdm"` envelope, installs the sender's Sender
-     * Key, applies any attached [BootstrapRosterPacket], and replays quarantined broadcasts from
-     * that sender!
+     * Key, strictly validates any initial-only [BootstrapRosterPacket] against the verified server
+     * roster + admin/owner role, and replays eligible quarantined broadcasts atomically.
      */
     fun receiveSkdmEnvelope(
         item: GroupIncoming,
@@ -562,46 +589,61 @@ internal class GroupsV2Coordinator(
                 autoAcceptUnverifiedLargeGroup = group?.largeRoomBehavior?.isLargeGroup == true,
             ) ?: return emptyList()
 
+        val activeGroup =
+            group?.takeIf { !it.isCompactSummary && it.members.isNotEmpty() }
+                ?: store.snapshots().firstOrNull { it.id == item.group }
+                ?: group
+
+        var bootstrappedNow = false
         opened.bootstrapPacket?.let { packet ->
-            store.vault.transaction { membership.bootstrapFromPacketInTransaction(packet) }
+            store.vault.transaction {
+                // Unconditionally ignore bootstrap_roster_zlib whenever group is already
+                // bootstrapped! Ongoing updates MUST come only via authorized CompactGroupControl.
+                if (membership.currentInTransaction(item.group) == null && activeGroup != null) {
+                    runCatching {
+                        membership.bootstrapFromPacketInTransaction(
+                            packet = packet,
+                            authenticatedSender = opened.senderId,
+                            serverGroup = activeGroup,
+                        )
+                        bootstrappedNow = true
+                    }
+                }
+            }
         }
 
-        val activeGroup =
-            group ?: store.snapshots().firstOrNull { it.id == item.group } ?: return emptyList()
-        val quarantined = senderKeys.quarantinedForSender(item.group, opened.senderId)
+        if (activeGroup == null) return emptyList()
+        var authState = loadSyncAuthState(item.group)
+        if (
+            authState.hasConflict || authState.approved == null || account !in authState.approvedIds
+        ) {
+            return emptyList()
+        }
+        val quarantined =
+            if (bootstrappedNow) senderKeys.allQuarantined(item.group)
+            else senderKeys.quarantinedForSender(item.group, opened.senderId)
         val recovered = mutableListOf<GroupMessage>()
         for (q in quarantined) {
-            val rawBytes =
-                runCatching { Base64.getDecoder().decode(q.ciphertextB64) }.getOrNull() ?: continue
-            when (val res = senderKeys.decryptBroadcast(q.groupId, q.senderId, rawBytes)) {
-                is BroadcastDecryptResult.Decrypted -> {
-                    val broadcastItem =
-                        BroadcastItem(
-                            seq = q.seq,
-                            messageId = q.messageId,
-                            senderId = q.senderId,
-                            senderDeviceId = q.senderDeviceId,
-                            epoch = q.epoch,
-                            kind = q.kind,
-                            cipherType = q.cipherType,
-                            ciphertextB64 = q.ciphertextB64,
-                            attachmentIds = q.attachmentIds,
-                            silent = q.silent,
-                            createdAtMs = q.createdAtMs,
-                            expiresAt = "",
-                        )
-                    handleDecryptedBroadcast(activeGroup, broadcastItem, res.plaintext, nowMs)
-                        ?.let {
-                            recovered += it
-                            if (!it.features.isNonTimelineEvent) onCommitted(it)
-                        }
+            if (q.senderId !in authState.approvedIds) continue
+            val broadcastItem = GroupsV2BroadcastCodec.toBroadcastItem(q)
+            when (
+                val outcome = processBroadcastItem(activeGroup, broadcastItem, authState, nowMs)
+            ) {
+                is AtomicBroadcastOutcome.CommittedMessage -> {
+                    recovered += outcome.message
+                    if (!outcome.message.features.isNonTimelineEvent) onCommitted(outcome.message)
                     senderKeys.removeQuarantined(q.groupId, q.seq)
                 }
-                is BroadcastDecryptResult.Duplicate -> {
+                is AtomicBroadcastOutcome.ControlHandled -> {
+                    senderKeys.removeQuarantined(q.groupId, q.seq)
+                    authState = loadSyncAuthState(item.group)
+                    if (authState.hasConflict) break
+                }
+                is AtomicBroadcastOutcome.Duplicate -> {
                     senderKeys.removeQuarantined(q.groupId, q.seq)
                 }
-                is BroadcastDecryptResult.MissingSenderKey,
-                is BroadcastDecryptResult.Invalid -> Unit
+                is AtomicBroadcastOutcome.MissingKey,
+                is AtomicBroadcastOutcome.Ignored -> Unit
             }
         }
         return recovered
@@ -614,20 +656,19 @@ internal class GroupsV2Coordinator(
         blockedPeers: Set<UUID> = emptySet(),
     ) {
         if (!group.isV2 || requesterId == account || requesterId in blockedPeers) return
-        senderKeys.invalidateDistributedPeer(group.id, requesterId)
+        withContext(workDispatcher) { senderKeys.invalidateDistributedPeer(group.id, requesterId) }
         val refreshed = runCatching { syncRosterDelta(group) }.getOrDefault(group)
         distributeMissingSkdms(
             group = refreshed,
             blockedPeers = blockedPeers,
             onlyTargets = setOf(requesterId),
-            bootstrapTargets = setOf(requesterId),
+            bootstrapTargets = if (refreshed.manages(account)) setOf(requesterId) else emptySet(),
         )
     }
 
     /**
      * Evaluates one-way `1 -> 2` protocol negotiation and triggers `POST
-     * /v1/groups/{id}/upgrade-v2` when all active devices support v2. Returns upgraded snapshot or
-     * null if still v1.
+     * /v1/groups/{id}/upgrade-v2` when all active devices support v2.
      */
     suspend fun maybeUpgradeToV2(
         group: GroupSnapshot,
@@ -645,9 +686,11 @@ internal class GroupsV2Coordinator(
         }
         return try {
             val upgraded = v2Api.upgradeToV2(group.id)
-            val resolved = resolveTitle(upgraded, group.title)
-            store.save(resolved)
-            resolved
+            withContext(workDispatcher) {
+                val resolved = resolveTitle(upgraded, group.title)
+                store.save(resolved)
+                resolved
+            }
         } catch (cancel: CancellationException) {
             throw cancel
         } catch (failure: ServiceFailure) {
@@ -659,15 +702,17 @@ internal class GroupsV2Coordinator(
     /** Persists notification push tier (`all` / `mentions` / `muted`) on server and locally. */
     suspend fun setPushLevel(group: GroupSnapshot, level: GroupPushLevel): GroupSnapshot {
         val persisted = v2Api.setPushLevel(group.id, level)
-        store.preferences(group.id) { it.copy(muted = persisted == GroupPushLevel.MUTED) }
         val updated = group.copy(pushLevel = persisted)
-        store.save(updated)
+        withContext(workDispatcher) {
+            store.preferences(group.id) { it.copy(muted = persisted == GroupPushLevel.MUTED) }
+            store.save(updated)
+        }
         return updated
     }
 
     /**
      * Batch-approves up to 50 pending invite-link join requests in 1 atomic epoch bump, then
-     * broadcasts 1 compact `ADD` control + sends `SKDM` + `BootstrapRosterPacket` to the joiners.
+     * broadcasts 1 epoch-free compact `ADD` control + sends `SKDM` + `BootstrapRosterPacket`.
      */
     suspend fun approveJoinRequests(
         group: GroupSnapshot,
@@ -687,63 +732,22 @@ internal class GroupsV2Coordinator(
                 expectedEpoch = full.epoch,
                 joinRequestIds = batch,
             )
-        val resolved = resolveTitle(updated, full.title)
-        store.save(resolved)
-
-        val currentApproved = membership.current(full.id)
-        if (resolved.isV2 && currentApproved != null && approvedIds.isNotEmpty()) {
-            val newMembers =
-                approvedIds
-                    .filter { !currentApproved.contains(it) }
-                    .map {
-                        GroupsV2Member(it.toString().lowercase(Locale.ROOT), GroupsV2Role.MEMBER)
-                    }
-            if (newMembers.isNotEmpty()) {
-                val prevV2 = currentApproved.toV2Roster(full.epoch, resolved.maxMembers)
-                val nextMembers = (prevV2.members + newMembers).sortedBy { it.canonicalUserId }
-                val nextRev = prevV2.revision + 1
-                val titleKeyB64 =
-                    GroupTitleCrypto.loadRecord(full.id, store.vault)?.key?.let {
-                        Base64.getEncoder().encodeToString(it)
-                    }
-                val control =
-                    CompactGroupControl(
-                        groupId = full.id.toString().lowercase(Locale.ROOT),
-                        action = CompactGroupControlAction.ADD,
-                        epoch = resolved.epoch,
-                        fromRevision = prevV2.revision,
-                        toRevision = nextRev,
-                        prevRosterHash = GroupsV2RosterHash.compute(prevV2),
-                        nextRosterHash =
-                            GroupsV2RosterHash.compute(
-                                full.id.toString().lowercase(Locale.ROOT),
-                                resolved.epoch,
-                                nextRev,
-                                nextMembers,
-                            ),
-                        delta = CompactGroupControlDelta(added = newMembers),
-                        actorId = account.toString().lowercase(Locale.ROOT),
-                        titleKeyB64 = titleKeyB64,
-                        rotateSenderKey = false,
+        val (resolved, control) =
+            withContext(workDispatcher) {
+                val res = resolveTitle(updated, full.title).also { store.save(it) }
+                res to
+                    GroupsV2BroadcastCodec.buildAndApplyJoinApproveControl(
+                        account,
+                        store,
+                        membership,
+                        full,
+                        res,
+                        approvedIds,
                     )
-                store.vault.transaction {
-                    membership.applyCompactControlInTransaction(
-                        control = control,
-                        group = full.id,
-                        currentEpoch = full.epoch,
-                        authenticatedSender = account,
-                        maxMembers = resolved.maxMembers,
-                    )
-                }
-                runCatching {
-                    sendCompactControl(
-                        group = resolved,
-                        control = control,
-                        blockedPeers = blockedPeers,
-                        newJoinersForBootstrap = approvedIds,
-                        nowMs = nowMs,
-                    )
-                }
+            }
+        if (control != null) {
+            runCatching {
+                sendCompactControl(resolved, control, blockedPeers, approvedIds, nowMs)
             }
         }
         return resolved
@@ -751,18 +755,13 @@ internal class GroupsV2Coordinator(
 
     suspend fun declineJoinRequest(group: GroupSnapshot, joinRequestId: UUID): GroupSnapshot {
         val nextEpoch =
-            v2Api.declineJoinRequest(
-                groupId = group.id,
-                joinRequestId = joinRequestId,
-                requestId = UUID.randomUUID(),
-                expectedEpoch = group.epoch,
-            )
+            v2Api.declineJoinRequest(group.id, joinRequestId, UUID.randomUUID(), group.epoch)
         val updated =
             group.copy(
                 epoch = maxOf(group.epoch, nextEpoch),
                 joinRequests = group.joinRequests.filter { it.id != joinRequestId },
             )
-        store.save(updated)
+        withContext(workDispatcher) { store.save(updated) }
         return updated
     }
 
@@ -774,15 +773,15 @@ internal class GroupsV2Coordinator(
         message: GroupMessage,
         approvedRevision: Int,
         nowMs: Long,
-    ): JSONObject =
+    ): GroupV2BroadcastPayload =
         GroupsV2BroadcastCodec.buildBroadcastPayload(
-            account = account,
-            deviceId = core.device.id,
-            store = store,
-            group = group,
-            message = message,
-            approvedRevision = approvedRevision,
-            nowMs = nowMs,
+            account,
+            core.device.id,
+            store,
+            group,
+            message,
+            approvedRevision,
+            nowMs,
         )
 
     private fun resolveTitle(raw: GroupSnapshot, fallbackTitle: String): GroupSnapshot =

@@ -1,6 +1,7 @@
 package co.fallsoft.vipi.groups
 
 import co.fallsoft.vipi.TestVaultStore
+import co.fallsoft.vipi.chat.ChatFeatures
 import co.fallsoft.vipi.chat.CollabHlc
 import co.fallsoft.vipi.chat.CollabJsonValue
 import co.fallsoft.vipi.chat.CollabKind
@@ -10,10 +11,14 @@ import co.fallsoft.vipi.chat.CollabWireObject
 import co.fallsoft.vipi.chat.VipiCollabStore
 import co.fallsoft.vipi.crypto.SignalKeys
 import co.fallsoft.vipi.immersion.ConversationRef
+import co.fallsoft.vipi.media.AttachmentKind
+import co.fallsoft.vipi.media.AttachmentManifest
+import co.fallsoft.vipi.media.MediaPart
 import co.fallsoft.vipi.transport.ChatTransport
 import co.fallsoft.vipi.transport.DeviceCredential
 import co.fallsoft.vipi.transport.GroupInboxProtocol
 import co.fallsoft.vipi.transport.ServiceFailure
+import java.io.File
 import java.time.Instant
 import java.util.Base64
 import java.util.Locale
@@ -643,7 +648,17 @@ class GroupsV2UnitTest {
                     })
                 .sortedBy { it.canonicalUserId }
         val hash250 =
-            GroupsV2RosterHash.compute(groupId.toString().lowercase(Locale.ROOT), 10, 5, all250)
+            GroupsV2RosterHash.compute(groupId.toString().lowercase(Locale.ROOT), 5, all250)
+        val serverSnap250 =
+            snapshot(
+                id = groupId,
+                members =
+                    listOf(member(id = ownerId, role = GroupRole.OWNER)) +
+                        otherIds.map { member(id = it, role = GroupRole.MEMBER) },
+                epoch = 10,
+                protocolVersion = 2,
+                maxMembers = 250,
+            )
         val packet =
             BootstrapRosterPacket(
                 groupId = groupId.toString().lowercase(Locale.ROOT),
@@ -666,33 +681,29 @@ class GroupsV2UnitTest {
         val outsiderVault = TestVaultStore(account = UUID.randomUUID())
         assertThrows(IllegalArgumentException::class.java) {
             outsiderVault.transaction {
-                GroupsMembership(outsiderVault).bootstrapFromPacketInTransaction(decodedPacket)
+                GroupsMembership(outsiderVault)
+                    .bootstrapFromPacketInTransaction(decodedPacket, ownerId, serverSnap250)
             }
         }
         val bootstrapped = vault.transaction {
-            membership.bootstrapFromPacketInTransaction(decodedPacket)
+            membership.bootstrapFromPacketInTransaction(decodedPacket, ownerId, serverSnap250)
         }
         assertEquals(250, bootstrapped.members.size)
         assertEquals(5, bootstrapped.revision)
         assertNotNull(GroupTitleCrypto.loadRecord(groupId, vault))
 
-        // Apply compact REMOVE control on the 250-member roster
+        // Apply compact REMOVE control on the 250-member roster even across server epoch bumps
         val removedUser = otherIds.first()
         val remaining249 = all250.filter {
             it.canonicalUserId != removedUser.toString().lowercase(Locale.ROOT)
         }
         val nextHash =
-            GroupsV2RosterHash.compute(
-                groupId.toString().lowercase(Locale.ROOT),
-                11,
-                6,
-                remaining249,
-            )
+            GroupsV2RosterHash.compute(groupId.toString().lowercase(Locale.ROOT), 6, remaining249)
         val removeControl =
             CompactGroupControl(
                 groupId = groupId.toString().lowercase(Locale.ROOT),
                 action = CompactGroupControlAction.REMOVE,
-                epoch = 11,
+                epoch = 14,
                 fromRevision = 5,
                 toRevision = 6,
                 prevRosterHash = hash250,
@@ -714,7 +725,7 @@ class GroupsV2UnitTest {
             membership.applyCompactControlInTransaction(
                 control = removeControl,
                 group = groupId,
-                currentEpoch = 10,
+                currentEpoch = 14,
                 authenticatedSender = ownerId,
                 maxMembers = 250,
             )
@@ -760,8 +771,11 @@ class GroupsV2UnitTest {
         for (kind in
             listOf(
                 GroupsStore.GROUP_V2_CURSOR_KIND,
+                GroupsMembership.KIND_APPROVED_EPOCH,
                 GroupsV2SenderKeys.KIND_SK_META,
+                GroupsV2SenderKeys.KIND_SK_COUNT,
                 GroupsV2SenderKeys.KIND_SK_PEER,
+                GroupsV2SenderKeys.KIND_SK_SKIP,
                 GroupsV2SenderKeys.KIND_SKDM_ENVELOPE,
                 GroupsV2SenderKeys.KIND_V2_QUARANTINE,
             )) {
@@ -819,6 +833,535 @@ class GroupsV2UnitTest {
         val result = runCatching { v2.upgradeToV2(groupId) }
         assertTrue(result.isFailure)
         assertEquals("group_upgrade_not_ready", (result.exceptionOrNull() as ServiceFailure).code)
+    }
+
+    private fun loadGroupsV2Vectors(): JSONObject {
+        val candidates =
+            listOf(
+                File("../../qa/protocol/groups-v2-vectors-v1.json"),
+                File("../qa/protocol/groups-v2-vectors-v1.json"),
+                File("qa/protocol/groups-v2-vectors-v1.json"),
+            )
+        val file =
+            candidates.firstOrNull { it.isFile }
+                ?: error("Could not locate qa/protocol/groups-v2-vectors-v1.json")
+        return JSONObject(file.readText(Charsets.UTF_8))
+    }
+
+    @Test
+    fun canonicalSkdmAndBroadcastPayloadsMatchGoldenVectorsByteForByte() {
+        val vectors = loadGroupsV2Vectors()
+
+        // 1. SKDM wire vectors (P0-1A)
+        val skdmVectors = vectors.getJSONObject("skdm_payload_vectors")
+        assertEquals(GroupV2SKDMPayload.WIRE_KIND, GroupsV2SenderKeys.SKDM_PAYLOAD_KIND)
+        assertEquals(skdmVectors.getString("wire_kind"), GroupsV2SenderKeys.SKDM_PAYLOAD_KIND)
+        val validSkdms = skdmVectors.getJSONArray("valid_payloads")
+        for (i in 0 until validSkdms.length()) {
+            val vec = validSkdms.getJSONObject(i)
+            val canonicalJson = vec.getString("canonical_json")
+            val decoded = GroupV2SKDMPayload.decode(canonicalJson.toByteArray(Charsets.UTF_8))
+            assertEquals(
+                "SKDM vector '${vec.getString("name")}'",
+                canonicalJson,
+                decoded.encodeJson(),
+            )
+        }
+
+        // 2. Broadcast wire vectors (P0-2A & P1-2A)
+        val broadcastVectors = vectors.getJSONObject("broadcast_payload_vectors")
+        assertEquals(broadcastVectors.getString("wire_kind"), GroupV2BroadcastPayload.WIRE_KIND)
+        val validBroadcasts = broadcastVectors.getJSONArray("valid_payloads")
+        val nowMs = 1_765_670_490_000L
+        for (i in 0 until validBroadcasts.length()) {
+            val vec = validBroadcasts.getJSONObject(i)
+            val name = vec.getString("name")
+            val canonicalJson = vec.getString("canonical_json")
+            val expected = vec.getJSONObject("expected")
+            val wire = GroupV2BroadcastPayload.decode(canonicalJson.toByteArray(Charsets.UTF_8))
+            assertEquals("Broadcast vector '$name'", canonicalJson, wire.encodeJson())
+
+            val groupId = UUID.fromString(expected.getString("group_id"))
+            val senderId = UUID.fromString(expected.getString("sender_id"))
+            val senderDeviceId = UUID.fromString(expected.getString("sender_device_id"))
+            val messageId = UUID.fromString(expected.getString("message_id"))
+            val epoch = expected.getInt("epoch")
+            val createdAtMs = expected.getLong("created_at_ms")
+            val snap =
+                snapshot(
+                    id = groupId,
+                    members =
+                        listOf(
+                            member(id = senderId, role = GroupRole.OWNER, device = senderDeviceId)
+                        ),
+                    epoch = epoch,
+                )
+            val outerItem =
+                BroadcastItem(
+                    seq = (i + 1).toLong(),
+                    messageId = messageId,
+                    senderId = senderId,
+                    senderDeviceId = senderDeviceId,
+                    epoch = epoch,
+                    kind = "message",
+                    cipherType = GroupsV2SenderKeys.SENDER_KEY_CIPHER_TYPE,
+                    ciphertextB64 = "",
+                    attachmentIds = emptyList(),
+                    silent = false,
+                    createdAtMs = createdAtMs,
+                    expiresAt = "",
+                )
+            // Golden text vector round-trips byte-for-byte through app-level
+            // GroupsV2BroadcastCodec.
+            if (name == "minimal_text_message") {
+                val decoded =
+                    GroupsV2BroadcastCodec.decodeAndVerifyBroadcast(
+                        group = snap,
+                        item = outerItem,
+                        plaintext = canonicalJson.toByteArray(Charsets.UTF_8),
+                        nowMs = nowMs,
+                    )
+                assertEquals(messageId, decoded.message.id)
+                assertEquals(expected.getString("text"), decoded.message.text)
+                assertEquals(
+                    expected.getInt("membership_revision"),
+                    decoded.message.membershipRevision,
+                )
+                assertEquals(createdAtMs, decoded.message.createdAt)
+
+                val store = GroupsStore(TestVaultStore(account = senderId))
+                val rebuilt =
+                    GroupsV2BroadcastCodec.buildBroadcastPayload(
+                        account = senderId,
+                        deviceId = senderDeviceId,
+                        store = store,
+                        group = snap,
+                        message = decoded.message,
+                        approvedRevision = expected.getInt("membership_revision"),
+                        nowMs = nowMs,
+                    )
+                assertEquals(
+                    "Rebuilt '$name' must match golden vector",
+                    canonicalJson,
+                    rebuilt.encodeJson(),
+                )
+            }
+
+            // Inner field binding rejection checks (P1-2A):
+            if (name == "minimal_text_message") {
+                assertThrows(IllegalArgumentException::class.java) {
+                    GroupsV2BroadcastCodec.decodeAndVerifyBroadcast(
+                        group = snap,
+                        item = outerItem.copy(senderId = UUID.randomUUID()),
+                        plaintext = canonicalJson.toByteArray(Charsets.UTF_8),
+                        nowMs = nowMs,
+                    )
+                }
+                assertThrows(IllegalArgumentException::class.java) {
+                    GroupsV2BroadcastCodec.decodeAndVerifyBroadcast(
+                        group = snap,
+                        item = outerItem.copy(senderDeviceId = UUID.randomUUID()),
+                        plaintext = canonicalJson.toByteArray(Charsets.UTF_8),
+                        nowMs = nowMs,
+                    )
+                }
+                assertThrows(IllegalArgumentException::class.java) {
+                    GroupsV2BroadcastCodec.decodeAndVerifyBroadcast(
+                        group = snap,
+                        item = outerItem.copy(messageId = UUID.randomUUID()),
+                        plaintext = canonicalJson.toByteArray(Charsets.UTF_8),
+                        nowMs = nowMs,
+                    )
+                }
+                assertThrows(IllegalArgumentException::class.java) {
+                    GroupsV2BroadcastCodec.decodeAndVerifyBroadcast(
+                        group = snap,
+                        item = outerItem.copy(epoch = epoch + 1),
+                        plaintext = canonicalJson.toByteArray(Charsets.UTF_8),
+                        nowMs = nowMs,
+                    )
+                }
+                assertThrows(IllegalArgumentException::class.java) {
+                    GroupsV2BroadcastCodec.decodeAndVerifyBroadcast(
+                        group = snap,
+                        item = outerItem,
+                        plaintext = canonicalJson.toByteArray(Charsets.UTF_8),
+                        nowMs = createdAtMs - 600_000L, // > 5 min in future
+                    )
+                }
+            }
+        }
+
+        // 3. Invalid broadcast payload golden vectors must all fail GroupV2BroadcastPayload.decode
+        val invalidBroadcasts = broadcastVectors.getJSONArray("invalid_payloads")
+        for (i in 0 until invalidBroadcasts.length()) {
+            val vec = invalidBroadcasts.getJSONObject(i)
+            val rawJson = vec.getString("raw_json")
+            assertThrows(IllegalArgumentException::class.java) {
+                GroupV2BroadcastPayload.decode(rawJson.toByteArray(Charsets.UTF_8))
+            }
+        }
+
+        // 4. Production AttachmentManifest single-object & multi-attachment array round-trip
+        val attSender = UUID.randomUUID()
+        val attDevice = UUID.randomUUID()
+        val attGroup = UUID.randomUUID()
+        val attSnap =
+            snapshot(
+                id = attGroup,
+                members =
+                    listOf(member(id = attSender, role = GroupRole.OWNER, device = attDevice)),
+                epoch = 4,
+            )
+        val attStore = GroupsStore(TestVaultStore(account = attSender))
+        val att1 =
+            AttachmentManifest(
+                id = UUID.randomUUID(),
+                kind = AttachmentKind.PHOTO,
+                key = ByteArray(32) { it.toByte() },
+                original = MediaPart(UUID.randomUUID(), "original", 1000L, 1028L, "a".repeat(64)),
+                thumbnail = null,
+                filename = "photo1.jpg",
+                contentType = "image/jpeg",
+                width = 800,
+                height = 600,
+                durationMillis = null,
+            )
+        val att2 =
+            AttachmentManifest(
+                id = UUID.randomUUID(),
+                kind = AttachmentKind.PHOTO,
+                key = ByteArray(32) { (it + 1).toByte() },
+                original = MediaPart(UUID.randomUUID(), "original", 2000L, 2028L, "b".repeat(64)),
+                thumbnail = null,
+                filename = "photo2.jpg",
+                contentType = "image/jpeg",
+                width = 1200,
+                height = 900,
+                durationMillis = null,
+            )
+        for (attList in listOf(listOf(att1), listOf(att1, att2))) {
+            val msgId = UUID.randomUUID()
+            val msg =
+                GroupMessage(
+                    id = msgId,
+                    group = attGroup,
+                    epoch = 4,
+                    membershipRevision = 2,
+                    sender = attSender,
+                    text = "",
+                    createdAt = nowMs,
+                    delivery = GroupDelivery.QUEUED,
+                    attachments = attList,
+                )
+            val wire =
+                GroupsV2BroadcastCodec.buildBroadcastPayload(
+                    account = attSender,
+                    deviceId = attDevice,
+                    store = attStore,
+                    group = attSnap,
+                    message = msg,
+                    approvedRevision = 2,
+                    nowMs = nowMs,
+                )
+            val wireJson = wire.encodeJson()
+            val expectedChar = if (attList.size == 1) '{' else '['
+            assertEquals(expectedChar, wire.attachmentJson!!.trim().first())
+            val decoded =
+                GroupsV2BroadcastCodec.decodeAndVerifyBroadcast(
+                    group = attSnap,
+                    item =
+                        BroadcastItem(
+                            seq = 1L,
+                            messageId = msgId,
+                            senderId = attSender,
+                            senderDeviceId = attDevice,
+                            epoch = 4,
+                            kind = "message",
+                            cipherType = GroupsV2SenderKeys.SENDER_KEY_CIPHER_TYPE,
+                            ciphertextB64 = "",
+                            attachmentIds = attList.flatMap { it.blobIds },
+                            silent = false,
+                            createdAtMs = nowMs,
+                            expiresAt = "",
+                        ),
+                    plaintext = wireJson.toByteArray(Charsets.UTF_8),
+                    nowMs = nowMs,
+                )
+            assertEquals(attList, decoded.message.attachments)
+        }
+    }
+
+    @Test
+    fun nonAdminAndRepeatBootstrapPacketHijackRejectedAndTitleKeyNeverOverwritten() {
+        val groupId = UUID.randomUUID()
+        val ownerId = UUID.randomUUID()
+        val regularMemberId = UUID.randomUUID()
+        val victimId = UUID.randomUUID()
+        val vault = TestVaultStore(account = victimId)
+        val membership = GroupsMembership(vault)
+        val members =
+            listOf(
+                    GroupsV2Member(ownerId.toString().lowercase(Locale.ROOT), GroupsV2Role.OWNER),
+                    GroupsV2Member(
+                        regularMemberId.toString().lowercase(Locale.ROOT),
+                        GroupsV2Role.MEMBER,
+                    ),
+                    GroupsV2Member(victimId.toString().lowercase(Locale.ROOT), GroupsV2Role.MEMBER),
+                )
+                .sortedBy { it.canonicalUserId }
+        val serverSnap =
+            snapshot(
+                id = groupId,
+                members =
+                    listOf(
+                        member(id = ownerId, role = GroupRole.OWNER),
+                        member(id = regularMemberId, role = GroupRole.MEMBER),
+                        member(id = victimId, role = GroupRole.MEMBER),
+                    ),
+                epoch = 3,
+                protocolVersion = 2,
+            )
+        val existingTitleKey = ByteArray(32) { 0x42 }
+        vault.transaction {
+            GroupTitleCrypto.saveKeyInTransaction(existingTitleKey, 1, groupId, vault)
+        }
+
+        val packet =
+            BootstrapRosterPacket(
+                groupId = groupId.toString().lowercase(Locale.ROOT),
+                epoch = 3,
+                revision = 2,
+                keyGeneration = 1,
+                maxMembers = 250,
+                rosterHash =
+                    GroupsV2RosterHash.compute(
+                        groupId.toString().lowercase(Locale.ROOT),
+                        2,
+                        members,
+                    ),
+                members = members,
+                titleKeyB64 = Base64.getEncoder().encodeToString(ByteArray(32) { 0x77 }),
+            )
+
+        // 1. Regular non-admin member CANNOT bootstrap the group!
+        assertThrows(IllegalArgumentException::class.java) {
+            vault.transaction {
+                membership.bootstrapFromPacketInTransaction(packet, regularMemberId, serverSnap)
+            }
+        }
+        assertNull(membership.current(groupId))
+
+        // 2. Packet mismatched against server roster MUST be rejected even from owner!
+        val mismatchedSnap = serverSnap.copy(members = serverSnap.members.dropLast(1))
+        assertThrows(IllegalArgumentException::class.java) {
+            vault.transaction {
+                membership.bootstrapFromPacketInTransaction(packet, ownerId, mismatchedSnap)
+            }
+        }
+        assertNull(membership.current(groupId))
+
+        // 3. Legitimate initial bootstrap from owner succeeds WITHOUT overwriting existing
+        // title_key!
+        val approved = vault.transaction {
+            membership.bootstrapFromPacketInTransaction(packet, ownerId, serverSnap)
+        }
+        assertEquals(2, approved.revision)
+        assertTrue(
+            "Existing title_key must NEVER be overwritten by bootstrap packet",
+            existingTitleKey.contentEquals(GroupTitleCrypto.loadRecord(groupId, vault)!!.key),
+        )
+
+        // 4. Subsequent bootstrap packet MUST be rejected once group is already bootstrapped!
+        val hijackPacket =
+            packet.copy(
+                revision = 99,
+                rosterHash =
+                    GroupsV2RosterHash.compute(
+                        groupId.toString().lowercase(Locale.ROOT),
+                        99,
+                        members,
+                    ),
+            )
+        assertThrows(IllegalArgumentException::class.java) {
+            vault.transaction {
+                membership.bootstrapFromPacketInTransaction(hijackPacket, ownerId, serverSnap)
+            }
+        }
+        assertEquals(2, membership.current(groupId)!!.revision)
+    }
+
+    @Test
+    fun groupsStoreAllowsQueuedToAcceptedBroadcastSeqAndBlocksV2ToV1Downgrade() {
+        val account = UUID.randomUUID()
+        val vault = TestVaultStore(account = account)
+        val store = GroupsStore(vault)
+        val groupId = UUID.randomUUID()
+        val owner = member(id = account, role = GroupRole.OWNER)
+
+        // 1. 1 -> 2 upgrade allowed; 2 -> 1 downgrade strictly rejected (P1-3A)!
+        val v1Snap = snapshot(id = groupId, members = listOf(owner), epoch = 1, protocolVersion = 1)
+        store.save(v1Snap)
+        val v2Snap = v1Snap.copy(epoch = 2, protocolVersion = 2)
+        store.save(v2Snap)
+        assertThrows(IllegalArgumentException::class.java) {
+            store.save(v2Snap.copy(epoch = 3, protocolVersion = 1))
+        }
+        assertEquals(2, store.snapshots().single().protocolVersion)
+
+        // 2. QUEUED (broadcastSeq=null) -> ACCEPTED (broadcastSeq=42) succeeds cleanly (P0-4B)!
+        val msgId = UUID.randomUUID()
+        val queued =
+            GroupMessage(
+                id = msgId,
+                group = groupId,
+                epoch = 2,
+                membershipRevision = 1,
+                sender = account,
+                text = "Hello v2!",
+                createdAt = 1_765_670_400_000L,
+                delivery = GroupDelivery.QUEUED,
+                features = ChatFeatures.EMPTY,
+                broadcastSeq = null,
+            )
+        store.saveMessage(queued)
+        val accepted = queued.copy(delivery = GroupDelivery.ACCEPTED, broadcastSeq = 42L)
+        store.saveMessage(accepted)
+        val saved = store.message(groupId, msgId)
+        assertEquals(GroupDelivery.ACCEPTED, saved?.delivery)
+        assertEquals(42L, saved?.broadcastSeq)
+
+        // Mutating an already-assigned broadcastSeq to a different seq must still fail!
+        assertThrows(IllegalArgumentException::class.java) {
+            store.saveMessage(accepted.copy(broadcastSeq = 99L))
+        }
+    }
+
+    @Test
+    fun recoverLeaveBodyOmitsExpectedEpoch() = runBlocking {
+        val groupId = UUID.randomUUID()
+        val reqId = UUID.randomUUID()
+        val device = testDevice()
+        val transport = RecordingTransport { JSONObject().put("left", true) }
+        val api = GroupsAPI(transport, device)
+        val snap =
+            snapshot(id = groupId, members = listOf(member(role = GroupRole.OWNER)), epoch = 7)
+        api.recoverLeave(snap, reqId)
+        val call = transport.calls.single()
+        assertEquals("POST", call.method)
+        assertEquals("/v1/groups/$groupId/recover-leave", call.path)
+        assertNotNull(call.body)
+        val body = call.body!!
+        assertEquals(reqId.toString(), body.getString("request_id"))
+        assertFalse(
+            "recover-leave body must NOT send expected_epoch",
+            body.has("expected_epoch"),
+        )
+    }
+
+    @Test
+    fun collabStore501stVoterCapsCleanlyAt500WithoutWipingPoll() {
+        val localAccount = UUID.randomUUID()
+        val vault = TestVaultStore(account = localAccount)
+        val ref = ConversationRef.Group(UUID.randomUUID())
+        val pollId = UUID.randomUUID().toString()
+        val baseMs = 1_765_670_400_000L
+        val actors = LinkedHashMap<String, Map<String, CollabLwwRegister>>(500)
+        repeat(500) { idx ->
+            val voterId = UUID(0L, idx.toLong() + 1L).toString()
+            val hlc = CollabHlc(epochMs = baseMs + idx, seq = 1, actor8 = "dev00001")
+            actors[voterId] =
+                mapOf("vote" to CollabLwwRegister(CollabJsonValue.Str("opt_${idx % 3}"), hlc))
+        }
+        val initial500 =
+            CollabWireObject(
+                    version = CollabWireObject.VERSION,
+                    id = pollId,
+                    kind = CollabKind.DECISION,
+                    op = CollabOp.CREATE,
+                    hlc = CollabHlc(epochMs = baseMs, seq = 1, actor8 = "dev00001"),
+                    title = "500-member poll",
+                    actorState = actors,
+                )
+                .withComputedDigest()
+        VipiCollabStore.applyLocal(vault, ref, initial500)
+        assertEquals(500, VipiCollabStore.get(vault, ref, pollId)!!.actorState.size)
+
+        // 501st voter arrives after member churn! Must NOT brick or wipe the poll!
+        val voter501 = UUID.randomUUID()
+        val patch501 =
+            CollabWireObject(
+                    version = CollabWireObject.VERSION,
+                    id = pollId,
+                    kind = CollabKind.DECISION,
+                    op = CollabOp.PATCH,
+                    hlc = CollabHlc(epochMs = baseMs + 10_000L, seq = 1, actor8 = "dev00501"),
+                    title = "",
+                    actorState =
+                        mapOf(
+                            voter501.toString() to
+                                mapOf(
+                                    "vote" to
+                                        CollabLwwRegister(
+                                            CollabJsonValue.Str("opt_2"),
+                                            CollabHlc(baseMs + 10_000L, 1, "dev00501"),
+                                        )
+                                )
+                        ),
+                )
+                .withComputedDigest()
+        val merged = vault.transaction {
+            VipiCollabStore.receiveInTransaction(vault, ref, voter501, patch501)
+        }
+        assertNotNull("501st voter merge must succeed", merged)
+        assertEquals(500, merged!!.actorState.size)
+        assertTrue(voter501.toString() in merged.actorState)
+
+        // Re-reading from vault MUST succeed (poll NOT wiped!) with valid digest
+        val reloaded = VipiCollabStore.get(vault, ref, pollId)
+        assertNotNull("Poll must remain readable after 501st voter", reloaded)
+        assertEquals(500, reloaded!!.actorState.size)
+        assertTrue(voter501.toString() in reloaded.actorState)
+    }
+
+    @Test
+    fun skdmSkipBackoffScheduleAndDeviceChangeInvalidation() {
+        val dev1 = UUID.randomUUID()
+        val dev2 = UUID.randomUUID()
+        val now = 1_765_670_400_000L
+
+        // Exponential backoff 60s -> 120s -> 240s -> ... -> 3600s cap
+        assertEquals(60_000L, SkdmPeerSkipState.backoffMsForAttempt(1))
+        assertEquals(120_000L, SkdmPeerSkipState.backoffMsForAttempt(2))
+        assertEquals(240_000L, SkdmPeerSkipState.backoffMsForAttempt(3))
+        assertEquals(3_600_000L, SkdmPeerSkipState.backoffMsForAttempt(7))
+        assertEquals(3_600_000L, SkdmPeerSkipState.backoffMsForAttempt(20))
+
+        // Blocked peer stays skipped indefinitely for same device, invalidated on new device
+        val blocked =
+            SkdmPeerSkipState.nextState(null, dev1, SkdmPeerSkipState.REASON_BLOCKED, true, now)
+        assertTrue(blocked.isBlocked)
+        assertTrue(blocked.shouldSkip(dev1, now + 86_400_000L))
+        assertFalse(blocked.shouldSkip(dev2, now + 1_000L))
+
+        // Transient failure backs off for 60s, then 120s on second failure, and retries after
+        // expiry
+        val fail1 =
+            SkdmPeerSkipState.nextState(null, dev1, SkdmPeerSkipState.REASON_QUEUE_FULL, false, now)
+        assertTrue(fail1.shouldSkip(dev1, now + 59_000L))
+        assertFalse(fail1.shouldSkip(dev1, now + 60_000L))
+        val fail2 =
+            SkdmPeerSkipState.nextState(
+                fail1,
+                dev1,
+                SkdmPeerSkipState.REASON_QUEUE_FULL,
+                false,
+                now + 60_000L,
+            )
+        assertEquals(2, fail2.attempts)
+        assertTrue(fail2.shouldSkip(dev1, now + 179_000L))
+        assertFalse(fail2.shouldSkip(dev1, now + 180_000L))
+        assertEquals(fail2, SkdmPeerSkipState.parse(fail2.json()))
     }
 
     private fun groupSnapshotJson(

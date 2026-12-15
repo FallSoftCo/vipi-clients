@@ -354,7 +354,7 @@ struct GroupConversationView: View {
                 immersion: immersion, speech: speech,
                 foreground: autoplay.sceneActive && UIApplication.shared.applicationState == .active)
         }
-        if group?.isV2 == true {
+        if group?.isV2 == true || group?.isCompactSummary == true {
             await groups.syncGroupDelta(groupID)
         } else {
             await groups.refresh()
