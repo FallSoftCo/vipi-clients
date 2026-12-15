@@ -22,6 +22,9 @@ private struct DependencyNotice: Decodable, Identifiable {
 }
 struct NoticesView: View {
     private let entries = DependencyNotice.all
+    private let pronunciationStore: NativePronunciationStore = .shared
+    @State private var pronunciationCredits: [PronunciationAttributionEntry] = []
+
     var body: some View {
         List {
             Section {
@@ -32,14 +35,43 @@ struct NoticesView: View {
                     Text("Vipi source code")
                 }.accessibilityIdentifier("vipi-source-releases")
             }
+            if !pronunciationCredits.isEmpty {
+                Section("Human pronunciation packs") {
+                    ForEach(pronunciationCredits) { credit in
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text("\(credit.speakerName) · \(credit.source)")
+                                .font(.body)
+                            Text("\(credit.language.uppercased()) · \(credit.licenseSPDX)")
+                                .font(.caption)
+                                .foregroundStyle(VipiDesign.secondary)
+                            if let url = URL(string: credit.baseURL), !credit.baseURL.isEmpty {
+                                Link(credit.baseURL, destination: url)
+                                    .font(.caption2)
+                            }
+                        }
+                        .padding(.vertical, 2)
+                    }
+                }
+            }
             if entries.isEmpty { Text("Notices could not be opened. Please reopen Vipi.") }
             ForEach(entries) { entry in
                 NavigationLink(entry.title) {
                     NoticeTextView(text: entry.text).navigationTitle(entry.title).navigationBarTitleDisplayMode(.inline)
                 }
             }
-        }.scrollContentBackground(.hidden).background(VipiDesign.canvas).navigationTitle("Licenses and notices")
-            .navigationBarTitleDisplayMode(.inline)
+        }
+        .scrollContentBackground(.hidden)
+        .background(VipiDesign.canvas)
+        .navigationTitle("Licenses and notices")
+        .navigationBarTitleDisplayMode(.inline)
+        .task(id: pronunciationStore.revision) {
+            let storage = pronunciationStore.storage
+            let credits = await Task.detached(priority: .utility) {
+                storage.collectAllAttributionEntries()
+            }.value
+            guard !Task.isCancelled else { return }
+            pronunciationCredits = credits
+        }
     }
 }
 private struct NoticeTextView: UIViewRepresentable {

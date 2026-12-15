@@ -1,0 +1,251 @@
+package co.fallsoft.vipi.pronunciation
+
+/**
+ * Founder's 1-tap degrading human-first playback modes.
+ *
+ * Every tap cycles cleanly through available modes in degrading order (skipping unavailable or
+ * duplicate modes so every tap advances meaningfully) and wraps back to the first available mode.
+ */
+enum class PronunciationPlaybackMode(
+    val wire: String,
+    val badgeKey: String,
+    val playbackRate: Double,
+) {
+    HUMAN_PHRASE_NORMAL("human_phrase_normal", "human_phrase", 1.0),
+    HUMAN_WORDS_NORMAL("human_words_normal", "human_words", 1.0),
+    HUMAN_SLOW("human_slow", "human_slow", 0.78),
+    NEURAL_TTS_NORMAL("neural_tts_normal", "neural_normal", 1.0),
+    NEURAL_TTS_SLOW("neural_tts_slow", "neural_slow", 0.78);
+
+    companion object {
+        fun fromWire(value: String): PronunciationPlaybackMode? = entries.firstOrNull {
+            it.wire == value
+        }
+    }
+}
+
+/** Availability summary of human recordings and local neural TTS for one utterance/message. */
+data class PronunciationCapabilities(
+    val hasHumanPhrase: Boolean = false,
+    val humanPhraseAccent: String? = null,
+    val humanPhraseSpeaker: String? = null,
+    val alternatePhraseAccent: String? = null,
+    val alternatePhraseSpeaker: String? = null,
+    val totalWordCount: Int = 0,
+    val matchedHumanWordCount: Int = 0,
+    val anchorWordAccent: String? = null,
+    val anchorWordSpeaker: String? = null,
+    val alternateWordAccent: String? = null,
+    val alternateWordSpeaker: String? = null,
+    val hasNeuralTts: Boolean = true,
+)
+
+/** Resolved playback decision returned on every 1-tap audio button press. */
+data class PronunciationCycleDecision(
+    val mode: PronunciationPlaybackMode,
+    val stepIndex: Int,
+    val totalSteps: Int,
+    val playbackRate: Double,
+    val usesWholePhraseClip: Boolean,
+    val preferAlternateAccent: Boolean,
+    val badgeKey: String,
+    val accentLabel: String?,
+    val speakerLabel: String?,
+)
+
+/**
+ * Pure deterministic 1-tap playback cycle state machine shared across received message bubbles and
+ * `LiveComposerLens` `🔊`.
+ *
+ * - Tapping the same [targetId] while playing or within [idleResetWindowMs] (`12_000 ms`) after
+ *   playback ends advances to the next available mode, wrapping cleanly after the final mode.
+ * - Tapping a different [targetId] or tapping after [idleResetWindowMs] has elapsed resets cleanly
+ *   to step 0 (highest-humanity available mode).
+ */
+class PronunciationPlaybackCyclePolicy(
+    private val idleResetWindowMs: Long = DEFAULT_IDLE_RESET_WINDOW_MS
+) {
+    private var activeTargetId: String? = null
+    private var currentIndex: Int = -1
+    private var isPlaying: Boolean = false
+    private var lastEndedAtMs: Long? = null
+
+    fun nextDecision(
+        targetId: String,
+        capabilities: PronunciationCapabilities,
+        nowMs: Long,
+    ): PronunciationCycleDecision? {
+        val steps = availableDecisions(capabilities)
+        if (steps.isEmpty()) {
+            reset()
+            return null
+        }
+
+        val sameTarget = activeTargetId == targetId && currentIndex >= 0
+        val withinIdleWindow =
+            lastEndedAtMs?.let { endedAt ->
+                nowMs >= endedAt && (nowMs - endedAt) <= idleResetWindowMs
+            } == true
+        val nextIndex =
+            if (sameTarget && (isPlaying || withinIdleWindow)) {
+                (currentIndex + 1) % steps.size
+            } else {
+                0
+            }
+
+        activeTargetId = targetId
+        currentIndex = nextIndex
+        isPlaying = true
+        lastEndedAtMs = null
+        return steps[nextIndex]
+    }
+
+    fun onPlaybackEnded(targetId: String, nowMs: Long) {
+        if (activeTargetId == targetId) {
+            isPlaying = false
+            lastEndedAtMs = nowMs
+        }
+    }
+
+    fun reset() {
+        activeTargetId = null
+        currentIndex = -1
+        isPlaying = false
+        lastEndedAtMs = null
+    }
+
+    companion object {
+        const val DEFAULT_IDLE_RESET_WINDOW_MS = 12_000L
+        const val NORMAL_RATE = 1.0
+        const val SLOW_RATE = 0.78
+
+        /**
+         * Computes the ordered, deduplicated list of available playback steps for [capabilities].
+         */
+        fun availableDecisions(
+            capabilities: PronunciationCapabilities
+        ): List<PronunciationCycleDecision> {
+            val rawSteps = ArrayList<RawStep>(5)
+
+            if (capabilities.hasHumanPhrase) {
+                rawSteps.add(
+                    RawStep(
+                        mode = PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
+                        usesWholePhraseClip = true,
+                        preferAlternateAccent = false,
+                        accentLabel = capabilities.humanPhraseAccent?.takeIf { it.isNotBlank() },
+                        speakerLabel = capabilities.humanPhraseSpeaker?.takeIf { it.isNotBlank() },
+                    )
+                )
+            }
+
+            // Enable stitched human words whenever >= 1 word has a human clip (even if
+            // partial/stilted!),
+            // skipping only when a single-word whole phrase clip already played the exact same
+            // clip.
+            val skipDuplicateSingleWord =
+                capabilities.hasHumanPhrase && capabilities.totalWordCount <= 1
+            if (capabilities.matchedHumanWordCount >= 1 && !skipDuplicateSingleWord) {
+                rawSteps.add(
+                    RawStep(
+                        mode = PronunciationPlaybackMode.HUMAN_WORDS_NORMAL,
+                        usesWholePhraseClip = false,
+                        preferAlternateAccent = false,
+                        accentLabel = capabilities.anchorWordAccent?.takeIf { it.isNotBlank() },
+                        speakerLabel = capabilities.anchorWordSpeaker?.takeIf { it.isNotBlank() },
+                    )
+                )
+            }
+
+            if (capabilities.hasHumanPhrase) {
+                val primaryAccent = capabilities.humanPhraseAccent?.takeIf { it.isNotBlank() }
+                val altAccent =
+                    capabilities.alternatePhraseAccent?.takeIf {
+                        it.isNotBlank() && !it.equals(primaryAccent, ignoreCase = true)
+                    }
+                val useAlt = altAccent != null
+                rawSteps.add(
+                    RawStep(
+                        mode = PronunciationPlaybackMode.HUMAN_SLOW,
+                        usesWholePhraseClip = true,
+                        preferAlternateAccent = useAlt,
+                        accentLabel = if (useAlt) altAccent else primaryAccent,
+                        speakerLabel =
+                            if (useAlt) {
+                                capabilities.alternatePhraseSpeaker?.takeIf { it.isNotBlank() }
+                                    ?: capabilities.humanPhraseSpeaker?.takeIf { it.isNotBlank() }
+                            } else {
+                                capabilities.humanPhraseSpeaker?.takeIf { it.isNotBlank() }
+                            },
+                    )
+                )
+            } else if (capabilities.matchedHumanWordCount >= 1) {
+                val primaryAccent = capabilities.anchorWordAccent?.takeIf { it.isNotBlank() }
+                val altAccent =
+                    capabilities.alternateWordAccent?.takeIf {
+                        it.isNotBlank() && !it.equals(primaryAccent, ignoreCase = true)
+                    }
+                val useAlt = altAccent != null
+                rawSteps.add(
+                    RawStep(
+                        mode = PronunciationPlaybackMode.HUMAN_SLOW,
+                        usesWholePhraseClip = false,
+                        preferAlternateAccent = useAlt,
+                        accentLabel = if (useAlt) altAccent else primaryAccent,
+                        speakerLabel =
+                            if (useAlt) {
+                                capabilities.alternateWordSpeaker?.takeIf { it.isNotBlank() }
+                                    ?: capabilities.anchorWordSpeaker?.takeIf { it.isNotBlank() }
+                            } else {
+                                capabilities.anchorWordSpeaker?.takeIf { it.isNotBlank() }
+                            },
+                    )
+                )
+            }
+
+            if (capabilities.hasNeuralTts) {
+                rawSteps.add(
+                    RawStep(
+                        mode = PronunciationPlaybackMode.NEURAL_TTS_NORMAL,
+                        usesWholePhraseClip = false,
+                        preferAlternateAccent = false,
+                        accentLabel = null,
+                        speakerLabel = null,
+                    )
+                )
+                rawSteps.add(
+                    RawStep(
+                        mode = PronunciationPlaybackMode.NEURAL_TTS_SLOW,
+                        usesWholePhraseClip = false,
+                        preferAlternateAccent = false,
+                        accentLabel = null,
+                        speakerLabel = null,
+                    )
+                )
+            }
+
+            val total = rawSteps.size
+            return rawSteps.mapIndexed { idx, step ->
+                PronunciationCycleDecision(
+                    mode = step.mode,
+                    stepIndex = idx,
+                    totalSteps = total,
+                    playbackRate = step.mode.playbackRate,
+                    usesWholePhraseClip = step.usesWholePhraseClip,
+                    preferAlternateAccent = step.preferAlternateAccent,
+                    badgeKey = step.mode.badgeKey,
+                    accentLabel = step.accentLabel,
+                    speakerLabel = step.speakerLabel,
+                )
+            }
+        }
+
+        private data class RawStep(
+            val mode: PronunciationPlaybackMode,
+            val usesWholePhraseClip: Boolean,
+            val preferAlternateAccent: Boolean,
+            val accentLabel: String?,
+            val speakerLabel: String?,
+        )
+    }
+}

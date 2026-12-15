@@ -109,6 +109,7 @@ internal fun LanguageDownloadsContent(
         if (voices.missingVoice(target))
             Text(stringResource(R.string.voice_download_needed, languageName(target)))
         PairDownloadControls(DownloadPair(source, target), downloads)
+        HumanPronunciationSettingsCard(target)
         NeuralVoiceSettingsCard(target)
         PhotoVisionSettingsCard()
     }

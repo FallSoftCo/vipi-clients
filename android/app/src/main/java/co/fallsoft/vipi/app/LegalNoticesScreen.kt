@@ -18,13 +18,18 @@ import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import co.fallsoft.vipi.R
+import co.fallsoft.vipi.immersion.NativePronunciationStore
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
 import org.json.JSONObject
 
 private const val CLIENT_SOURCE_URL = "https://github.com/FallSoftCo/vipi-clients/releases"
 
-private data class LicenseEntry(val title: String, val assets: List<String>)
+private data class LicenseEntry(
+    val title: String,
+    val assets: List<String>,
+    val inlineParagraphs: List<String>? = null,
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -40,12 +45,25 @@ internal fun LegalNoticesScreen(back: () -> Unit) {
             value =
                 withContext(Dispatchers.IO) {
                     runCatching {
+                        val audioAttributions =
+                            NativePronunciationStore.collectAudioAttributions(context)
+                        val audioNoticesEntry =
+                            LicenseEntry(
+                                title =
+                                    context.getString(R.string.pronunciation_audio_notices_title),
+                                assets = emptyList(),
+                                inlineParagraphs =
+                                    NativePronunciationStore.formatAudioAttributionNotice(
+                                        audioAttributions
+                                    ),
+                            )
                         val result =
                             mutableListOf(
                                 LicenseEntry(
                                     "Vipi client · AGPL-3.0-only",
                                     listOf("licenses/vipi/NOTICE", "licenses/vipi/LICENSE"),
-                                )
+                                ),
+                                audioNoticesEntry,
                             )
                         val upstream =
                             JSONObject(
@@ -96,22 +114,23 @@ internal fun LegalNoticesScreen(back: () -> Unit) {
     val paragraphs by
         produceState<List<String>?>(null, selected) {
             value = selected?.let { entry ->
-                withContext(Dispatchers.IO) {
-                    runCatching {
-                        entry.assets.flatMap { asset ->
-                            require(
-                                asset.startsWith("legal/") || asset.startsWith("licenses/vipi/")
-                            )
-                            context.assets
-                                .open(asset)
-                                .bufferedReader()
-                                .use { it.readText() }
-                                .split("\n\n")
-                                .flatMap { it.chunked(4000) }
+                entry.inlineParagraphs
+                    ?: withContext(Dispatchers.IO) {
+                        runCatching {
+                            entry.assets.flatMap { asset ->
+                                require(
+                                    asset.startsWith("legal/") || asset.startsWith("licenses/vipi/")
+                                )
+                                context.assets
+                                    .open(asset)
+                                    .bufferedReader()
+                                    .use { it.readText() }
+                                    .split("\n\n")
+                                    .flatMap { it.chunked(4000) }
+                            }
                         }
+                            .getOrElse { listOf(context.getString(R.string.licenses_open_failed)) }
                     }
-                        .getOrElse { listOf(context.getString(R.string.licenses_open_failed)) }
-                }
             }
         }
     fun goBack() {

@@ -736,6 +736,7 @@ internal constructor(
         appContextOrNull?.let {
             PushDelivery.clearPosted(it)
             PrivateSpeechCache.erase(it)
+            co.fallsoft.vipi.immersion.NativePronunciationStore.clearTransientCache(it)
         }
         VoiceCallController.onAccountSignedOutIfInitialized()
         onKeepAliveChanged(false)

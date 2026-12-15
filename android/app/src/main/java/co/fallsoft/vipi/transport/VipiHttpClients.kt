@@ -6,6 +6,7 @@ import java.time.ZonedDateTime
 import java.time.format.DateTimeFormatter
 import java.util.concurrent.TimeUnit
 import okhttp3.ConnectionPool
+import okhttp3.CookieJar
 import okhttp3.Dns
 import okhttp3.OkHttpClient
 
@@ -81,6 +82,47 @@ internal object VipiHttpClients {
             .proxy(Proxy.NO_PROXY)
             .dns(dns)
             .callTimeout(8, TimeUnit.SECONDS)
+            .build()
+
+    /**
+     * Strictly unauthenticated CDN client for public human pronunciation packs and anonymous `k ~=
+     * 100` buckets. Enforces `CookieJar.NO_COOKIES`, strips any auth/Vipi device headers on the
+     * wire, disables redirects, and requires TLS HTTPS (with an explicit loopback-only escape hatch
+     * for local test servers).
+     */
+    fun pronunciationCdnClient(allowCleartextLoopback: Boolean = false): OkHttpClient =
+        sharedBase
+            .newBuilder()
+            .cookieJar(CookieJar.NO_COOKIES)
+            .followRedirects(false)
+            .followSslRedirects(false)
+            .connectTimeout(10, TimeUnit.SECONDS)
+            .readTimeout(25, TimeUnit.SECONDS)
+            .callTimeout(45, TimeUnit.SECONDS)
+            .addNetworkInterceptor { chain ->
+                val original = chain.request()
+                val url = original.url
+                val isLoopback =
+                    url.host == "127.0.0.1" || url.host == "localhost" || url.host == "::1"
+                if (!original.isHttps && !(allowCleartextLoopback && isLoopback)) {
+                    throw IOException("Refusing non-HTTPS pronunciation CDN request")
+                }
+                val scrubbed =
+                    original
+                        .newBuilder()
+                        .apply {
+                            removeHeader("Authorization")
+                            removeHeader("Cookie")
+                            removeHeader("Proxy-Authorization")
+                            for (name in original.headers.names()) {
+                                if (name.startsWith("X-Vipi-", ignoreCase = true)) {
+                                    removeHeader(name)
+                                }
+                            }
+                        }
+                        .build()
+                chain.proceed(scrubbed)
+            }
             .build()
 
     fun cancelByTag(client: OkHttpClient, tag: Any) {

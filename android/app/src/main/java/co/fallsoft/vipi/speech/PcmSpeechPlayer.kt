@@ -96,14 +96,35 @@ internal class PcmSpeechPlayer(
     }
 
     suspend fun finish() {
+        val spokenFrames = frames
+        if (
+            started &&
+                !closed.get() &&
+                (playbackSpeed != SpeechCadencePolicy.NORMAL_RATE ||
+                    spokenFrames * 1000L / rate.coerceAtLeast(1) < 250L)
+        ) {
+            // Android AudioFlinger's WSOLA time-stretcher (PlaybackParams speed != 1.0) and
+            // MODE_STREAM HAL buffers hold ~120-200 ms of lookahead before emitting frames.
+            // Feed a 240 ms zero-amplitude drain pad (not counted in spokenFrames) so short
+            // single-word clips flush cleanly to the speaker instead of stalling at head == 0.
+            val drainBytes = ByteArray(((rate * 240L) / 1000L).toInt() * channels * 2)
+            var drainOffset = 0
+            while (drainOffset < drainBytes.size && !closed.get()) {
+                currentCoroutineContext().ensureActive()
+                val chunk = minOf(minimum, drainBytes.size - drainOffset)
+                val written = track.write(drainBytes, drainOffset, chunk, AudioTrack.WRITE_BLOCKING)
+                if (written <= 0) break
+                drainOffset += written
+            }
+        }
         val effectiveRate = if (playbackParamsApplied) playbackSpeed.coerceIn(0.5f, 2.0f) else 1.0f
-        val expectedMs = ((frames * 1000L) / rate.coerceAtLeast(1) / effectiveRate).toLong()
+        val expectedMs = ((spokenFrames * 1000L) / rate.coerceAtLeast(1) / effectiveRate).toLong()
         val timeoutMs = maxOf(10_000L, expectedMs + 5_000L)
         withTimeout(timeoutMs) {
             val startedAt = System.nanoTime()
             var lastHead = -1L
             var stalledSinceNs = startedAt
-            while ((track.playbackHeadPosition.toLong() and 0xffffffffL) < frames) {
+            while ((track.playbackHeadPosition.toLong() and 0xffffffffL) < spokenFrames) {
                 currentCoroutineContext().ensureActive()
                 check(!closed.get())
                 val head = track.playbackHeadPosition.toLong() and 0xffffffffL

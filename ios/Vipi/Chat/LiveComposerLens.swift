@@ -154,7 +154,7 @@ import VipiCore
     func toggleSpeech() {
         guard canSpeak, let preview, let speech else { return }
         let spans = preview.spokenSpans.map { ($0.text, $0.language) }
-        speech.toggle(
+        speech.cycleTap(
             message: composerSpeechID,
             spans: spans,
             pauseBetweenSpans: preview.pauseBetweenSpans
@@ -448,6 +448,16 @@ struct LiveComposerLensInput: View {
         .overlay(alignment: .bottomTrailing) {
             if showSpeaker {
                 speakerButton
+                    .overlay(alignment: .topTrailing) {
+                        if speech?.transientModeMessageID == controller.composerSpeechID,
+                            let modeLabel = speech?.transientModeLabel
+                        {
+                            PronunciationModeBadge(label: modeLabel)
+                                .fixedSize()
+                                .offset(x: -4, y: -22)
+                                .transition(.opacity)
+                        }
+                    }
                     .padding(.trailing, 2)
                     .padding(.bottom, 1)
                     .transition(.opacity)
@@ -577,8 +587,11 @@ struct LiveComposerLensInput: View {
         .buttonStyle(VipiPressStyle())
         .accessibilityLabel(
             speaking
-                ? String(localized: "Stop translation preview")
+                ? String(localized: "Next pronunciation mode")
                 : String(localized: "Listen to translation preview")
+        )
+        .accessibilityValue(
+            speech?.transientModeMessageID == controller.composerSpeechID ? (speech?.transientModeLabel ?? "") : ""
         )
         .accessibilityIdentifier("composer-lens-speak")
     }

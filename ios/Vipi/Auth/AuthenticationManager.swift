@@ -570,6 +570,7 @@ import WorkOS
     func signOutLocally() {
         PushNotifications.shared.clearOutsidePreviews()
         SessionKeepAlive.shared.cancel()
+        NativePronunciationStore.shared.clearTransientCache()
         sessionGeneration = UUID()
         refreshID = UUID()
         refreshTask?.cancel()

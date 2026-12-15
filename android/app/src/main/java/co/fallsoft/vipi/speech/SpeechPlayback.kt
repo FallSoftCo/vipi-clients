@@ -18,6 +18,9 @@ import co.fallsoft.vipi.R
 import co.fallsoft.vipi.core.SpeechSpan
 import co.fallsoft.vipi.debug.MessageAudioQualification
 import co.fallsoft.vipi.immersion.FullMessageTranslation
+import co.fallsoft.vipi.immersion.HumanPronunciationBridge
+import co.fallsoft.vipi.immersion.HumanSpeechStitcher
+import co.fallsoft.vipi.immersion.OggOpusDecoder
 import co.fallsoft.vipi.immersion.languageName
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
@@ -59,6 +62,9 @@ internal interface ConversationSpeech {
     val activeMessage: String?
     val interruption: Long
     val playingWord: PlayingWord?
+        get() = null
+
+    val activePronunciationLabel: String?
         get() = null
 
     fun toggle(message: String, spans: List<SpeechSpan>)
@@ -166,7 +172,11 @@ internal class SpeechPlayback(
     override var activeMessage by mutableStateOf<String?>(null)
         private set
 
-    private val cadence = SpeechCadencePolicy()
+    override var activePronunciationLabel by mutableStateOf<String?>(null)
+        private set
+
+    private val pronunciationBridge = HumanPronunciationBridge(this.context)
+    private var activeCycleTargetId: String? = null
     private var activeRate: Float = SpeechCadencePolicy.NORMAL_RATE
     private var audioTrackSupportsSpeed = true
     internal val currentRate: Float
@@ -346,32 +356,58 @@ internal class SpeechPlayback(
         )
         if (closed || !ready) return
         if (activeMessage == message) {
-            val prevRate = activeRate
+            val endedCycleTarget = activeCycleTargetId
             stopInternal(resetCadence = false)
-            cadence.onPlaybackEnded(message, prevRate)
+            endedCycleTarget?.let { pronunciationBridge.onPlaybackEnded(it) }
             return
         }
         if (BuildConfig.DEBUG) qualificationInput?.invoke(message, spans)
         val priorPrewarm = prewarmJob
         stopInternal(resetCadence = false)
-        val playbackRate = cadence.nextRateForStart(message)
-        activeRate = playbackRate
-        val trackSpeed =
-            if (audioTrackSupportsSpeed) playbackRate else SpeechCadencePolicy.NORMAL_RATE
-        val synthesisRate =
-            if (playbackRate == SpeechCadencePolicy.NORMAL_RATE || audioTrackSupportsSpeed) {
-                SpeechCadencePolicy.NORMAL_RATE
-            } else {
-                playbackRate
-            }
+        val chunks =
+            if (value != null && value.words?.isEmpty() != true) MessageSpeech.pieces(value)
+            else
+                SpeechChunks.plan(spans).map { chunk ->
+                    SpeechPiece(chunk.joinToString("") { it.text }, 0)
+                }
+        val cycleTargetId = "$message\u0000${chunks.joinToString(" ") { it.text }.trim()}"
         val request = epoch
         activeMessage = message
+        activeCycleTargetId = cycleTargetId
+        activePronunciationLabel = null
         state = SpeechState.RENDERING
         error = null
         rendering =
             scope.launch(Dispatchers.Main.immediate) {
                 try {
                     priorPrewarm?.join()
+                    val planned =
+                        withContext(Dispatchers.IO) {
+                            pronunciationBridge.planNextTap(
+                                context = context,
+                                targetId = cycleTargetId,
+                                pieceTexts = chunks.map { it.text },
+                                language = target,
+                                hasNeuralTts = true,
+                            )
+                        }
+                    if (closed || request != epoch) throw CancellationException("Playback stopped")
+                    val playbackRate =
+                        planned?.decision?.playbackRate ?: SpeechCadencePolicy.NORMAL_RATE
+                    activeRate = playbackRate
+                    activePronunciationLabel = planned?.decision?.label
+                    val trackSpeed =
+                        if (audioTrackSupportsSpeed) playbackRate
+                        else SpeechCadencePolicy.NORMAL_RATE
+                    val synthesisRate =
+                        if (
+                            playbackRate == SpeechCadencePolicy.NORMAL_RATE ||
+                                audioTrackSupportsSpeed
+                        ) {
+                            SpeechCadencePolicy.NORMAL_RATE
+                        } else {
+                            playbackRate
+                        }
                     coroutineScope {
                         val queue = Channel<TimedPcm>(capacity = 2)
                         val projectionJob = value?.let {
@@ -379,7 +415,7 @@ internal class SpeechPlayback(
                         }
                         launch(Dispatchers.IO) {
                             try {
-                                val renderer =
+                                val neuralRenderer =
                                     TimedSpeech(
                                         pair,
                                         target,
@@ -400,14 +436,97 @@ internal class SpeechPlayback(
                                         projectionProvider =
                                             projectionJob?.let { job -> suspend { job.await() } },
                                     )
-                                val chunks =
-                                    if (value != null && value.words?.isEmpty() != true)
-                                        MessageSpeech.pieces(value)
-                                    else
-                                        SpeechChunks.plan(spans).map { chunk ->
-                                            SpeechPiece(chunk.joinToString("") { it.text }, 0)
+                                if (planned != null && planned.decision.isHumanMode) {
+                                    var emittedHuman = false
+                                    var planCursor = 0
+                                    val activeProjection = projectionJob?.await()
+                                    for (chunk in chunks) {
+                                        if (chunk.text.isBlank()) continue
+                                        val piecePlan = planned.piecePlans.getOrNull(planCursor++)
+                                        val human =
+                                            if (piecePlan != null) {
+                                                pronunciationBridge.synthesizePiece(
+                                                    plan = piecePlan,
+                                                    decision = planned.decision,
+                                                    renderNeuralFallbackWave = { wordText, lang ->
+                                                        runCatching {
+                                                            pair
+                                                                .renderWave(
+                                                                    listOf(
+                                                                        SpeechSpan(wordText, lang)
+                                                                    ),
+                                                                    SpeechCadencePolicy.NORMAL_RATE,
+                                                                )
+                                                                .wave
+                                                        }
+                                                            .getOrNull()
+                                                    },
+                                                )
+                                            } else {
+                                                null
+                                            }
+                                        if (human != null) {
+                                            if (chunk.pauseBefore) {
+                                                val gapSamples =
+                                                    HumanSpeechStitcher.generateFilteredRoomTone(
+                                                        HumanSpeechStitcher.msToSamples(
+                                                            MessageSpeech.GAP_MS
+                                                        )
+                                                    )
+                                                queue.send(
+                                                    TimedPcm(
+                                                        PcmWave(
+                                                            HumanSpeechStitcher.SAMPLE_RATE,
+                                                            1,
+                                                            OggOpusDecoder.pcm16ShortsToBytes(
+                                                                gapSamples
+                                                            ),
+                                                        ),
+                                                        emptyList(),
+                                                    )
+                                                )
+                                            }
+                                            val cues =
+                                                if (activeProjection == null) emptyList()
+                                                else
+                                                    buildList {
+                                                        for (tw in human.timedWords) {
+                                                            if (tw.endUtf16 <= tw.startUtf16) {
+                                                                continue
+                                                            }
+                                                            val range =
+                                                                (chunk.start + tw.startUtf16) until
+                                                                    (chunk.start + tw.endUtf16)
+                                                            add(
+                                                                WordCue(
+                                                                    tw.startFrame,
+                                                                    activeProjection.word(range),
+                                                                )
+                                                            )
+                                                            add(WordCue(tw.endFrame, null))
+                                                        }
+                                                    }
+                                            queue.send(TimedPcm(human.wave, cues))
+                                            emittedHuman = true
+                                        } else {
+                                            neuralRenderer.enqueue(chunk, queue)
                                         }
-                                for (chunk in chunks) renderer.enqueue(chunk, queue)
+                                    }
+                                    if (!emittedHuman) {
+                                        withContext(Dispatchers.Main.immediate) {
+                                            if (request == epoch) {
+                                                activePronunciationLabel =
+                                                    context.getString(
+                                                        if (playbackRate < 0.99f)
+                                                            R.string.pronunciation_mode_neural_slow
+                                                        else R.string.pronunciation_mode_neural
+                                                    )
+                                            }
+                                        }
+                                    }
+                                } else {
+                                    for (chunk in chunks) neuralRenderer.enqueue(chunk, queue)
+                                }
                             } finally {
                                 queue.close()
                             }
@@ -473,7 +592,7 @@ internal class SpeechPlayback(
                     if (request == epoch) {
                         MessageAudioQualification.emit("pcm_completed", message)
                         stopInternal(resetCadence = false)
-                        cadence.onPlaybackEnded(message, playbackRate)
+                        pronunciationBridge.onPlaybackEnded(cycleTargetId)
                     }
                 } catch (_: TimeoutCancellationException) {
                     if (request == epoch) {
@@ -499,13 +618,14 @@ internal class SpeechPlayback(
 
     override fun stopFromMessageTap(message: String) {
         val matches = activeMessage == message
-        val prevRate = activeRate
+        val endedTarget = activeCycleTargetId
         stopInternal(resetCadence = !matches)
-        if (matches) cadence.onPlaybackEnded(message, prevRate)
+        if (matches && endedTarget != null) pronunciationBridge.onPlaybackEnded(endedTarget)
     }
 
     override fun resetCadence() {
-        cadence.reset()
+        pronunciationBridge.reset()
+        activeCycleTargetId = null
         activeRate = SpeechCadencePolicy.NORMAL_RATE
     }
 
@@ -529,6 +649,8 @@ internal class SpeechPlayback(
         }
         playingWord = null
         activeMessage = null
+        activePronunciationLabel = null
+        activeCycleTargetId = null
         if (resetCadence) resetCadence() else activeRate = SpeechCadencePolicy.NORMAL_RATE
         if (ready) state = SpeechState.READY
     }

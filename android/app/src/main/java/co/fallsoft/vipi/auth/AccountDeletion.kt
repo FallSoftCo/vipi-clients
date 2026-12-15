@@ -12,6 +12,7 @@ import co.fallsoft.vipi.chat.DrawerThumbnailCache
 import co.fallsoft.vipi.chat.VoiceCallController
 import co.fallsoft.vipi.chat.Wave6BChatHooks
 import co.fallsoft.vipi.crypto.PrivateRecords
+import co.fallsoft.vipi.immersion.NativePronunciationStore
 import co.fallsoft.vipi.immersion.PhotoVisionCache
 import co.fallsoft.vipi.media.VoiceCaptionOptInPrefs
 import co.fallsoft.vipi.notifications.MessageReminderWorker
@@ -291,6 +292,7 @@ internal class AccountDeletion(
                 .getSharedPreferences("preferences", Context.MODE_PRIVATE)
                 .edit()
                 .remove("photo_vision_labels_enabled")
+                .remove(NativePronunciationStore.PREF_OFFLINE_ONLY)
                 .remove("pendingNotificationPreviews")
                 .remove("invitationUsername")
                 .apply()
@@ -298,6 +300,7 @@ internal class AccountDeletion(
             MessageReminderWorker.cancelAll(context)
             PushDelivery.clearPosted(context)
             PrivateSpeechCache.erase(context)
+            NativePronunciationStore.clearTransientCache(context)
             HistoryTransferFiles.erase(context, record.account)
             deleteLocalMediaDirectories(context.noBackupFilesDir, context.cacheDir, record.account)
             KeyStore.getInstance("AndroidKeyStore").apply {

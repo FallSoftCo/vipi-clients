@@ -71,6 +71,7 @@ struct LanguageDownloadView: View {
                 }
             }
             NeuralVoiceSettingsSection(target: pair.target)
+            HumanPronunciationSettingsSection(target: pair.target)
             Section {
                 if preparation.provider == .mlKit {
                     if preparation.availability == .installed {

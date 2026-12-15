@@ -1088,4 +1088,22 @@
     <string name="plans_quick_list" formatted="false">List</string>
     <string name="plans_quick_time" formatted="false">Find a time</string>
     <string name="plans_quick_split" formatted="false">Split</string>
+
+    <!-- Native Human Pronunciation Engine -->
+    <string name="pronunciation_mode_human" formatted="false">Human</string>
+    <string name="pronunciation_mode_human_accent">Human · %1$s</string>
+    <string name="pronunciation_mode_human_slow" formatted="false">Human · Slow</string>
+    <string name="pronunciation_mode_human_slow_accent">Human · Slow · %1$s</string>
+    <string name="pronunciation_mode_neural" formatted="false">Neural</string>
+    <string name="pronunciation_mode_neural_slow" formatted="false">Neural · Slow</string>
+    <string name="pronunciation_pack_title" formatted="false">Human pronunciation pack</string>
+    <string name="pronunciation_pack_downloading">Downloading human %1$s pack… %2$d%%</string>
+    <string name="pronunciation_pack_ready">Offline human recordings ready for %1$s (%2$s).</string>
+    <string name="pronunciation_pack_prompt">Download offline human %1$s recordings (~%2$d MB) for authentic word and phrase pronunciation.</string>
+    <string name="pronunciation_pack_download_action">Download human %1$s pack (~%2$d MB)</string>
+    <string name="pronunciation_pack_retry_action">Retry human %1$s pack download</string>
+    <string name="pronunciation_pack_remove_action" formatted="false">Remove human pronunciation pack</string>
+    <string name="pronunciation_offline_only_title" formatted="false">Offline pronunciations only</string>
+    <string name="pronunciation_offline_only_summary" formatted="false">Never fetch anonymous pronunciation buckets over the network.</string>
+    <string name="pronunciation_audio_notices_title" formatted="false">Third-Party Audio Notices</string>
 </resources>

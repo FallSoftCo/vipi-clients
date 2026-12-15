@@ -75,7 +75,7 @@ struct ImmersionBubble: View {
         if start {
             speech.start(message: messageID, spans: span, pauseBetweenSpans: incremental, face: transitionFace)
         } else {
-            speech.toggle(message: messageID, spans: span, pauseBetweenSpans: incremental, face: transitionFace)
+            speech.cycleTap(message: messageID, spans: span, pauseBetweenSpans: incremental, face: transitionFace)
         }
         return true
     }
@@ -140,7 +140,7 @@ struct ImmersionBubble: View {
                 let audio = DisplayedPracticeAudio(
                     face: transitionFace, spans: [(word.translated, targetLanguage)], incremental: true, wordID: id)
                 controls.activateWord(binding, audio: audio) {
-                    speech?.toggle(message: messageID, spans: audio.spans, face: transitionFace, wordID: id)
+                    speech?.cycleTap(message: messageID, spans: audio.spans, face: transitionFace, wordID: id)
                 }
             })
         view.transitionFace = transitionFace
@@ -257,6 +257,14 @@ struct ImmersionBubble: View {
                     RoundedRectangle(cornerRadius: 18)
                         .fill(VipiDesign.focus.opacity(pressOverlayOpacity))
                         .allowsHitTesting(false)
+                }
+            }
+            .overlay(alignment: outgoingMessage ? .topLeading : .topTrailing) {
+                if speech?.transientModeMessageID == messageID, let modeLabel = speech?.transientModeLabel {
+                    PronunciationModeBadge(label: modeLabel)
+                        .fixedSize()
+                        .offset(x: outgoingMessage ? 8 : -8, y: -12)
+                        .transition(.opacity)
                 }
             }
             .animation(reduceMotion || voiceOver ? nil : VipiMotion.inkCrossfade, value: transitionFace)

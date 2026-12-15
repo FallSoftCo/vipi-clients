@@ -104,7 +104,9 @@ import VipiCore
         let sameAutomatic =
             currentAutomaticID == identity.messageID && pendingManualID == nil
             && (speech.activeMessage == nil || speech.activeMessage == identity.messageID)
-        if speech.activeMessage == identity.messageID || pendingManualID == identity.messageID || sameAutomatic {
+        let sameManualPendingTranslation =
+            pendingManualID == identity.messageID && speech.activeMessage != identity.messageID
+        if sameAutomatic || sameManualPendingTranslation {
             stop(speech: speech)
             return
         }
@@ -113,13 +115,16 @@ import VipiCore
             queue.removeAll { $0.id == currentAutomaticID }
             self.currentAutomaticID = nil
         }
+        let cyclingSameMessage = speech.activeMessage == identity.messageID && !speech.autoplayOwned
         pendingManualID = identity.messageID
         consumed.insert(identity.messageID)
         queue.removeAll { $0.id == identity.messageID }
         manualEpoch = UUID()
         let selected = manualEpoch, active = epoch
         manualTask?.cancel()
-        speech.stop()
+        if !cyclingSameMessage {
+            speech.stop()
+        }
         manualTask = Task { @MainActor [weak self, weak immersion, weak speech] in
             guard let self, let immersion, let speech else { return }
             defer {
@@ -162,7 +167,7 @@ import VipiCore
             guard !Task.isCancelled, active == epoch, selected == manualEpoch,
                 identity == immersion.identity(messageID: identity.messageID, text: identity.text)
             else { return }
-            speech.start(
+            speech.cycleTap(
                 message: identity.messageID, spans: audio.spans, pauseBetweenSpans: audio.incremental, face: audio.face,
                 wordID: audio.wordID)
             let serial = speech.playbackSerial

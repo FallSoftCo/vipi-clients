@@ -19,12 +19,15 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         var prewarmTask: Task<Void, Never>?
         var wordTracking: Task<Void, Never>?
         var autoDownloadTask: Task<Void, Never>?
+        var modeLabelFadeTask: Task<Void, Never>?
         var player: AVAudioPlayerNode?
         var engine: AVAudioEngine?
 
         func teardown() {
             wordTracking?.cancel()
             wordTracking = nil
+            modeLabelFadeTask?.cancel()
+            modeLabelFadeTask = nil
             prewarmTask?.cancel()
             prewarmTask = nil
             rendering?.cancel()
@@ -45,10 +48,13 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     }
 
     @ObservationIgnored private let cleanup = CleanupBox()
+    let pronunciationStore: NativePronunciationStore
     private var pair: (any PreparedSpeechPair)?
+    var activeSpeechPair: (any PreparedSpeechPair)? { pair }
     private let pairFactory: (String, String, URL) throws -> any PreparedSpeechPair
     private let autoDownloadNeuralVoice: Bool
     private var clock: @MainActor () -> TimeInterval
+    func clockValue() -> TimeInterval { clock() }
     private var autoDownloadTask: Task<Void, Never>? {
         get { cleanup.autoDownloadTask }
         set { cleanup.autoDownloadTask = newValue }
@@ -56,11 +62,13 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     private var autoDownloadRequestedLanguages: Set<String> = []
     init(
         autoDownloadNeuralVoice: Bool = false,
+        pronunciationStore: NativePronunciationStore = .shared,
         pairFactory: @escaping (String, String, URL) throws -> any PreparedSpeechPair = {
             try LocalSpeechPair(source: $0, target: $1, root: $2)
         }
     ) {
         self.autoDownloadNeuralVoice = autoDownloadNeuralVoice
+        self.pronunciationStore = pronunciationStore
         self.clock = { ProcessInfo.processInfo.systemUptime }
         self.pairFactory = pairFactory
         super.init()
@@ -71,13 +79,15 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     }
 
     convenience init(
-        autoDownloadNeuralVoice: Bool = false,
+        autoDownloadNeuralVoice: Bool = false, pronunciationStore: NativePronunciationStore = .shared,
         clock: @escaping @MainActor () -> TimeInterval,
         pairFactory: @escaping (String, String, URL) throws -> any PreparedSpeechPair = {
             try LocalSpeechPair(source: $0, target: $1, root: $2)
         }
     ) {
-        self.init(autoDownloadNeuralVoice: autoDownloadNeuralVoice, pairFactory: pairFactory)
+        self.init(
+            autoDownloadNeuralVoice: autoDownloadNeuralVoice, pronunciationStore: pronunciationStore,
+            pairFactory: pairFactory)
         self.clock = clock
     }
     private var player: AVAudioPlayerNode? {
@@ -90,8 +100,25 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         set { cleanup.engine = newValue }
     }
     private var engineFormat: AVAudioFormat?
-    private var cadencePolicy = SpeechCadencePolicy()
-    private(set) var activeRate: Double = SpeechCadencePolicy.normalRate
+    private var cyclePolicy = PronunciationPlaybackCyclePolicy()
+    private(set) var activePronunciationDecision: PronunciationCycleDecision?
+    private(set) var transientModeLabel: String?
+    private(set) var transientModeMessageID: String?
+    private(set) var activeRate: Double = PronunciationPlaybackCyclePolicy.normalRate
+    func resetCyclePolicy() { cyclePolicy.reset() }
+    func nextCycleDecision(
+        targetID: String, capabilities: PronunciationCapabilities, nowMs: Int64
+    ) -> PronunciationCycleDecision? {
+        cyclePolicy.nextDecision(targetID: targetID, capabilities: capabilities, nowMs: nowMs)
+    }
+    func updateTransientMode(label: String?, messageID: String?) {
+        transientModeLabel = label
+        transientModeMessageID = messageID
+    }
+    func replaceModeLabelFadeTask(_ task: Task<Void, Never>?) {
+        cleanup.modeLabelFadeTask?.cancel()
+        cleanup.modeLabelFadeTask = task
+    }
     var activeTimePitchRate: Float? { timePitch?.rate }
     var activeTimePitchCents: Float? { timePitch?.pitch }
     static func utteranceRate(for cadenceRate: Double) -> Float {
@@ -130,18 +157,18 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         let text: String
     }
     private(set) var activeWord: ActiveWord?
-    private struct TimedWord {
+    struct TimedWord {
         let range: NSRange
         let text: String
         let start: Int64
         var end: Int64
     }
-    private var timedWords: [TimedWord] = []
+    var timedWords: [TimedWord] = []
     private var wordTracking: Task<Void, Never>? {
         get { cleanup.wordTracking }
         set { cleanup.wordTracking = newValue }
     }
-    private var scheduledFrames: Int64 = 0
+    var scheduledFrames: Int64 = 0
     private func trackWords(request: Int) {
         guard wordTracking == nil else { return }
         wordTracking = Task { @MainActor [weak self] in
@@ -193,7 +220,7 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
     private(set) var lastCompletion: Completion?
     private func completed(_ message: String, succeeded: Bool) {
         if succeeded {
-            cadencePolicy.refreshWindow(for: message, at: clock())
+            cyclePolicy.onPlaybackEnded(targetID: message, nowMs: currentClockMs())
         }
         lastCompletion = .init(serial: playbackSerial, message: message, succeeded: succeeded)
         stop()
@@ -211,6 +238,10 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         #endif
         let next = try pairFactory(source, target, MessageSpeechCache.directory)
         pair = next
+        await pronunciationStore.warmLanguage(source)
+        if target != source {
+            await pronunciationStore.warmLanguage(target)
+        }
         try await next.prepare(warmups: warmups)
     }
 
@@ -364,6 +395,16 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             pauseBetweenSpans: pauseBetweenSpans, face: face, wordID: wordID)
     }
 
+    /// One-tap degrading human-first playback cycle (advances even mid-playback, wraps cleanly).
+    func cycleTap(
+        message: String, spans: [(text: String, language: String)],
+        pauseBetweenSpans: Bool = false, face: ImmersionTextFace? = nil, wordID: Int? = nil
+    ) {
+        beginPlayback(
+            message: message, spans: spans, autoplay: false,
+            pauseBetweenSpans: pauseBetweenSpans, face: face, wordID: wordID)
+    }
+
     func toggle(
         message: String, spans: [(text: String, language: String)], pauseBetweenSpans: Bool = false,
         face: ImmersionTextFace? = nil, wordID: Int? = nil
@@ -386,27 +427,23 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         let previous = rendering
         let priorPrewarm = prewarmTask
         stop()
-        let selectedRate: Double
-        if autoplay {
-            cadencePolicy.reset()
-            selectedRate = SpeechCadencePolicy.normalRate
-        } else {
-            selectedRate = cadencePolicy.nextRate(for: message, at: clock())
-        }
+        let initialDecision = resolveNextPlaybackDecision(message: message, spans: spans, autoplay: autoplay)
         let request = epoch
         playbackSerial &+= 1
         activeMessage = message
         activeFace = face
         activePracticeWordID = wordID
-        activeRate = selectedRate
+        activePronunciationDecision = initialDecision
+        activeRate = initialDecision.playbackRate
         autoplayOwned = autoplay
         state = .rendering
         error = nil
+        if !autoplay {
+            presentTransientMode(decision: initialDecision, messageID: message)
+        }
         rendering = Task { [weak self] in
             defer {
-                if let self, request == self.epoch {
-                    self.rendering = nil
-                }
+                if let self, request == self.epoch { self.rendering = nil }
             }
             // Await cancellation cleanup before reusing AVSpeechSynthesizer.
             await priorPrewarm?.value
@@ -416,20 +453,16 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                 guard spans.reduce(0, { $0 + $1.text.utf8.count }) <= FullMessageBudget.recordBytes else {
                     throw LocalSpeechError.unavailable
                 }
-                let chunks: [[(text: String, language: String)]]
-                if pauseBetweenSpans {
-                    chunks = try spans.flatMap {
-                        try SpeechChunks.plan([$0], checkCancellation: { try Task.checkCancellation() })
-                    }
-                } else {
-                    try Task.checkCancellation()
-                    chunks = SpeechChunks.sentencePlan(spans)
+                let activeDecision = await self.resolveStage2UpgradeIfAvailable(
+                    initialDecision: initialDecision, spans: spans, autoplay: autoplay)
+                guard !Task.isCancelled, request == self.epoch else { return }
+                if activeDecision != initialDecision {
+                    self.activePronunciationDecision = activeDecision
+                    self.activeRate = activeDecision.playbackRate
+                    self.presentTransientMode(decision: activeDecision, messageID: message)
                 }
-                try Task.checkCancellation()
-                guard !chunks.isEmpty else { throw LocalSpeechError.unavailable }
                 self.schedulingFinished = false
                 self.outputUnderruns = 0
-                var renderedAny = false, textOffset = 0
                 let spokenText = spans.map(\.text).joined() as NSString
                 var boundary = 0
                 let pauseOffsets = Set(
@@ -437,123 +470,54 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
                         boundary += span.text.utf16.count
                         return boundary
                     })
-                for chunk in chunks {
-                    // A punctuation-only native utterance can return zero PCM.
-                    // Treat it as silence; do not abort later pronounceable text.
-                    guard chunk.contains(where: { SpeechChunks.hasSpokenContent($0.text) }) else {
-                        textOffset += chunk.reduce(0) { $0 + $1.text.utf16.count }
-                        continue
-                    }
-                    renderedAny = true
-                    while self.scheduled.count >= 3 { try await Task.sleep(for: .milliseconds(20)) }
-                    let audio = try await pair.render(chunk)
-                    try Task.checkCancellation()
-                    guard request == self.epoch else { return }
-                    let buffer = audio.pcm?.makePCMBuffer()
-                    let file = buffer == nil ? try AVAudioFile(forReading: audio.file) : nil
-                    let format = buffer?.format ?? file!.processingFormat
-                    let frameLength = buffer.map { Int64($0.frameLength) } ?? file!.length
-                    let bytesPerFrame = max(1, Int(format.streamDescription.pointee.mBytesPerFrame))
-                    let session = AVAudioSession.sharedInstance()
-                    if Self.sessionOwner !== self {
-                        Self.sessionOwner?.stop()
-                        try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
-                        try session.setActive(true)
-                        Self.sessionOwner = self
-                    }
-                    if self.engine == nil || self.player == nil || self.timePitch == nil || self.engineFormat != format
-                    {
-                        self.player?.stop()
-                        self.engine?.stop()
-                        let engine = AVAudioEngine()
-                        let node = AVAudioPlayerNode()
-                        let pitchUnit = AVAudioUnitTimePitch()
-                        pitchUnit.pitch = 0
-                        pitchUnit.rate = Float(selectedRate)
-                        engine.attach(node)
-                        engine.attach(pitchUnit)
-                        engine.connect(node, to: pitchUnit, format: format)
-                        engine.connect(pitchUnit, to: engine.mainMixerNode, format: format)
-                        self.engine = engine
-                        self.player = node
-                        self.timePitch = pitchUnit
-                        self.engineFormat = format
-                        engine.prepare()
-                    }
-                    self.timePitch?.pitch = 0
-                    self.timePitch?.rate = Float(selectedRate)
-                    if let engine = self.engine, !engine.isRunning {
-                        try engine.start()
-                    }
-                    guard let node = self.player else { throw LocalSpeechError.unavailable }
-                    if pauseBetweenSpans, pauseOffsets.contains(textOffset),
-                        let silence = AVAudioPCMBuffer(
-                            pcmFormat: format,
-                            frameCapacity: AVAudioFrameCount(format.sampleRate * 0.16))
-                    {
-                        silence.frameLength = silence.frameCapacity
-                        for buf in UnsafeMutableAudioBufferListPointer(silence.mutableAudioBufferList) {
-                            if let bytes = buf.mData { memset(bytes, 0, Int(buf.mDataByteSize)) }
+                var renderedAny = false, textOffset = 0
+                if activeDecision.mode.isHuman,
+                    let humanSpans = try await self.renderHumanAudioSpans(
+                        spans, decision: activeDecision, allowNetwork: !autoplay)
+                {
+                    guard !Task.isCancelled, request == self.epoch else { return }
+                    var spanCursor = 0
+                    for entry in humanSpans {
+                        while spanCursor < spans.count && !SpeechChunks.hasSpokenContent(spans[spanCursor].text) {
+                            textOffset += spans[spanCursor].text.utf16.count
+                            spanCursor += 1
                         }
-                        Self.scheduleWithoutWaiting(silence, on: node)
-                        self.scheduledFrames += Int64(silence.frameLength)
+                        let chunkLength = entry.span.text.utf16.count
+                        try self.scheduleAudioChunk(
+                            audio: entry.audio, chunkLength: chunkLength, textOffset: textOffset,
+                            spokenText: spokenText, pauseBetweenSpans: pauseBetweenSpans,
+                            pauseOffsets: pauseOffsets, selectedRate: activeDecision.playbackRate,
+                            message: message, request: request)
+                        renderedAny = true
+                        textOffset += chunkLength
+                        spanCursor += 1
                     }
-                    let ordered = audio.marks.sorted { $0.byteSampleOffset < $1.byteSampleOffset }
-                    let chunkLength = chunk.reduce(0) { $0 + $1.text.utf16.count }
-                    for (index, mark) in ordered.enumerated() {
-                        guard mark.start >= 0, mark.start <= chunkLength, mark.length > 0,
-                            mark.length <= chunkLength - mark.start
-                        else { continue }
-                        let range = NSRange(location: textOffset + mark.start, length: mark.length)
-                        guard range.location >= 0, range.length > 0, NSMaxRange(range) <= spokenText.length else {
+                }
+                if !renderedAny {
+                    let chunks: [[(text: String, language: String)]] =
+                        pauseBetweenSpans
+                        ? try spans.flatMap {
+                            try SpeechChunks.plan([$0], checkCancellation: { try Task.checkCancellation() })
+                        } : SpeechChunks.sentencePlan(spans)
+                    try Task.checkCancellation()
+                    guard !chunks.isEmpty else { throw LocalSpeechError.unavailable }
+                    for chunk in chunks {
+                        guard chunk.contains(where: { SpeechChunks.hasSpokenContent($0.text) }) else {
+                            textOffset += chunk.reduce(0) { $0 + $1.text.utf16.count }
                             continue
                         }
-                        let start = self.scheduledFrames + Int64(mark.byteSampleOffset / bytesPerFrame)
-                        let nextFrame =
-                            index + 1 < ordered.count
-                            ? Int64(ordered[index + 1].byteSampleOffset / bytesPerFrame) : frameLength
-                        let end =
-                            self.scheduledFrames
-                            + min(nextFrame, mark.endByteSampleOffset.map { Int64($0 / bytesPerFrame) } ?? nextFrame)
-                        guard end > start else { continue }
-                        self.timedWords.append(
-                            .init(range: range, text: spokenText.substring(with: range), start: start, end: end))
-                    }
-                    textOffset += chunk.reduce(0) { $0 + $1.text.utf16.count }
-                    self.scheduledFrames += frameLength
-                    let id = UUID()
-                    self.scheduled.insert(id)
-                    LiveImmersionQualification.recordSpeechFileScheduled(
-                        messageID: message, fileName: audio.file.lastPathComponent,
-                        frames: frameLength, sampleRate: format.sampleRate)
-                    let finishChunk: @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void = { [weak self] _ in
-                        Task { @MainActor [weak self] in
-                            guard let self, request == self.epoch else { return }
-                            LiveImmersionQualification.recordSpeechFilePlayedBack(
-                                messageID: message, fileName: audio.file.lastPathComponent,
-                                frames: frameLength, sampleRate: format.sampleRate,
-                                player: self.player, engineRunning: self.engine?.isRunning == true)
-                            self.scheduled.remove(id)
-                            if self.scheduled.isEmpty {
-                                if self.schedulingFinished {
-                                    self.completed(message, succeeded: true)
-                                } else {
-                                    self.outputUnderruns += 1
-                                }
-                            }
-                        }
-                    }
-                    if let buffer {
-                        node.scheduleBuffer(
-                            buffer, completionCallbackType: .dataPlayedBack, completionHandler: finishChunk)
-                    } else if let file {
-                        node.scheduleFile(
-                            file, at: nil, completionCallbackType: .dataPlayedBack, completionHandler: finishChunk)
-                    }
-                    if !node.isPlaying {
-                        node.play()
-                        self.state = .playing
-                        self.trackWords(request: request)
+                        renderedAny = true
+                        while self.scheduled.count >= 3 { try await Task.sleep(for: .milliseconds(20)) }
+                        let audio = try await pair.render(chunk)
+                        try Task.checkCancellation()
+                        guard request == self.epoch else { return }
+                        let chunkLength = chunk.reduce(0) { $0 + $1.text.utf16.count }
+                        try self.scheduleAudioChunk(
+                            audio: audio, chunkLength: chunkLength, textOffset: textOffset,
+                            spokenText: spokenText, pauseBetweenSpans: pauseBetweenSpans,
+                            pauseOffsets: pauseOffsets, selectedRate: activeDecision.playbackRate,
+                            message: message, request: request)
+                        textOffset += chunkLength
                     }
                 }
                 guard renderedAny else { throw LocalSpeechError.invalidAudio }
@@ -569,7 +533,98 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
             }
         }
     }
+
+    private func scheduleAudioChunk(
+        audio: RenderedSpeech, chunkLength: Int, textOffset: Int, spokenText: NSString,
+        pauseBetweenSpans: Bool, pauseOffsets: Set<Int>, selectedRate: Double,
+        message: String, request: Int
+    ) throws {
+        let buffer = audio.pcm?.makePCMBuffer()
+        let file = buffer == nil ? try AVAudioFile(forReading: audio.file) : nil
+        let format = buffer?.format ?? file!.processingFormat
+        let frameLength = buffer.map { Int64($0.frameLength) } ?? file!.length
+        let bytesPerFrame = max(1, Int(format.streamDescription.pointee.mBytesPerFrame))
+        let session = AVAudioSession.sharedInstance()
+        if Self.sessionOwner !== self {
+            Self.sessionOwner?.stop()
+            try session.setCategory(.playback, mode: .spokenAudio, options: .duckOthers)
+            try session.setActive(true)
+            Self.sessionOwner = self
+        }
+        if engine == nil || player == nil || timePitch == nil || engineFormat != format {
+            player?.stop()
+            engine?.stop()
+            let engine = AVAudioEngine()
+            let node = AVAudioPlayerNode()
+            let pitchUnit = AVAudioUnitTimePitch()
+            pitchUnit.pitch = 0
+            pitchUnit.rate = Float(selectedRate)
+            engine.attach(node)
+            engine.attach(pitchUnit)
+            engine.connect(node, to: pitchUnit, format: format)
+            engine.connect(pitchUnit, to: engine.mainMixerNode, format: format)
+            self.engine = engine
+            self.player = node
+            self.timePitch = pitchUnit
+            self.engineFormat = format
+            engine.prepare()
+        }
+        timePitch?.pitch = 0
+        timePitch?.rate = Float(selectedRate)
+        if let engine, !engine.isRunning { try engine.start() }
+        guard let node = player else { throw LocalSpeechError.unavailable }
+        if pauseBetweenSpans, pauseOffsets.contains(textOffset),
+            let silence = AVAudioPCMBuffer(
+                pcmFormat: format, frameCapacity: AVAudioFrameCount(format.sampleRate * 0.16))
+        {
+            silence.frameLength = silence.frameCapacity
+            for buf in UnsafeMutableAudioBufferListPointer(silence.mutableAudioBufferList) {
+                if let bytes = buf.mData { memset(bytes, 0, Int(buf.mDataByteSize)) }
+            }
+            Self.scheduleWithoutWaiting(silence, on: node)
+            scheduledFrames += Int64(silence.frameLength)
+        }
+        registerTimedWords(
+            marks: audio.marks, chunkLength: chunkLength, textOffset: textOffset,
+            spokenText: spokenText, bytesPerFrame: bytesPerFrame, frameLength: frameLength)
+        scheduledFrames += frameLength
+        let id = UUID()
+        scheduled.insert(id)
+        LiveImmersionQualification.recordSpeechFileScheduled(
+            messageID: message, fileName: audio.file.lastPathComponent,
+            frames: frameLength, sampleRate: format.sampleRate)
+        let finishChunk: @Sendable (AVAudioPlayerNodeCompletionCallbackType) -> Void = { [weak self] _ in
+            Task { @MainActor [weak self] in
+                guard let self, request == self.epoch else { return }
+                LiveImmersionQualification.recordSpeechFilePlayedBack(
+                    messageID: message, fileName: audio.file.lastPathComponent,
+                    frames: frameLength, sampleRate: format.sampleRate,
+                    player: self.player, engineRunning: self.engine?.isRunning == true)
+                self.scheduled.remove(id)
+                if self.scheduled.isEmpty {
+                    if self.schedulingFinished {
+                        self.completed(message, succeeded: true)
+                    } else {
+                        self.outputUnderruns += 1
+                    }
+                }
+            }
+        }
+        if let buffer {
+            node.scheduleBuffer(buffer, completionCallbackType: .dataPlayedBack, completionHandler: finishChunk)
+        } else if let file {
+            node.scheduleFile(file, at: nil, completionCallbackType: .dataPlayedBack, completionHandler: finishChunk)
+        }
+        if !node.isPlaying {
+            node.play()
+            state = .playing
+            trackWords(request: request)
+        }
+    }
     func stop() {
+        if let previousMessage = activeMessage {
+            cyclePolicy.onPlaybackEnded(targetID: previousMessage, nowMs: currentClockMs())
+        }
         epoch += 1
         wordTracking?.cancel()
         wordTracking = nil
@@ -591,13 +646,18 @@ enum SpeechState { case preparing, ready, rendering, playing, unavailable }
         activeMessage = nil
         activeFace = nil
         activePracticeWordID = nil
-        activeRate = SpeechCadencePolicy.normalRate
+        activePronunciationDecision = nil
+        activeRate = PronunciationPlaybackCyclePolicy.normalRate
         autoplayOwned = false
         if ready { state = .ready }
     }
     func close() {
         stop()
-        cadencePolicy.reset()
+        cyclePolicy.reset()
+        cleanup.modeLabelFadeTask?.cancel()
+        cleanup.modeLabelFadeTask = nil
+        transientModeLabel = nil
+        transientModeMessageID = nil
         player?.stop()
         engine?.stop()
         player = nil

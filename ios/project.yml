@@ -299,6 +299,8 @@ targets:
         buildPhase: resources
       - path: ../qa/protocol/wire-vectors-v1.json
         buildPhase: resources
+      - path: ../qa/protocol/pronunciation-vectors-v1.json
+        buildPhase: resources
     dependencies:
       - target: Vipi
     settings:

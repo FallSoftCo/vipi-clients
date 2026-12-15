@@ -202,6 +202,7 @@ android {
         }
     }
     sourceSets.getByName("androidTest").assets.srcDir("../../qa/backup")
+    sourceSets.getByName("androidTest").assets.srcDir("../../qa/protocol")
     if (enabledBergamotPackPaths.isNotEmpty()) {
         assetPacks += enabledBergamotPackPaths
     }

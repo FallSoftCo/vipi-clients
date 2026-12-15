@@ -175,6 +175,7 @@ private final class NoDeletionRedirects: NSObject, URLSessionTaskDelegate, Senda
         // Rendered message audio contains the same private conversation content
         // as the vault. Public downloaded voices and language packs are separate.
         try MessageSpeechCache.erase()
+        NativePronunciationStore.shared.clearTransientCache()
         let invitationFolder = URL.applicationSupportDirectory.appendingPathComponent("Invitation", isDirectory: true)
         if FileManager.default.fileExists(atPath: invitationFolder.path) {
             try FileManager.default.removeItem(at: invitationFolder)

@@ -1,0 +1,2614 @@
+{
+  "schema_version": 1,
+  "constants": {
+    "max_group_members_default": 250,
+    "max_group_members_hard_cap": 500,
+    "large_group_ux_threshold": 25,
+    "max_mentions_per_message": 10,
+    "max_tab_split_participants": 32,
+    "max_poll_or_rsvp_actors": 500,
+    "sender_key_max_age_ms": 604800000,
+    "sender_key_max_messages": 2000,
+    "protocol_v1": 1,
+    "protocol_v2": 2
+  },
+  "roster_hash_vectors": [
+    {
+      "name": "two_member_unsorted_uppercase",
+      "group_id": "10000000-0000-4000-8000-000000000001",
+      "epoch": 1,
+      "revision": 1,
+      "members": [
+        {
+          "user_id": "BBBBBBBB-0000-4000-8000-000000000002",
+          "role": "member"
+        },
+        {
+          "user_id": "AAAAAAAA-0000-4000-8000-000000000001",
+          "role": "owner"
+        }
+      ],
+      "expected_hash_b64": "jNlTTA80dTH4wnNy+R/1mGrDXWMLqSRLrGdhwsMtep8=",
+      "expected_hash_hex": "8cd9534c0f347531f8c27372f91ff5986ac35d630ba9244bac6761c2c32d7a9f"
+    },
+    {
+      "name": "twenty_five_member_roster",
+      "group_id": "20000000-0000-4000-8000-000000000025",
+      "epoch": 7,
+      "revision": 12,
+      "members": [
+        {
+          "user_id": "25000000-0000-4000-8000-000000000001",
+          "role": "owner"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000002",
+          "role": "admin"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000003",
+          "role": "admin"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000004",
+          "role": "admin"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000005",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000006",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000007",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000008",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000009",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-00000000000a",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-00000000000b",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-00000000000c",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-00000000000d",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-00000000000e",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-00000000000f",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000010",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000011",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000012",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000013",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000014",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000015",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000016",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000017",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000018",
+          "role": "member"
+        },
+        {
+          "user_id": "25000000-0000-4000-8000-000000000019",
+          "role": "member"
+        }
+      ],
+      "expected_hash_b64": "zOCc4igHN5tb09h41b33nePo2EcOr5mhDCaV0qZAe3w=",
+      "expected_hash_hex": "cce09ce22807379b5bd3d878d5bdf79de3e8d8470eaf99a10c2695d2a6407b7c"
+    },
+    {
+      "name": "two_hundred_fifty_member_roster",
+      "group_id": "30000000-0000-4000-8000-000000000250",
+      "epoch": 42,
+      "revision": 99,
+      "members": [
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000001",
+          "role": "owner"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000002",
+          "role": "admin"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000003",
+          "role": "admin"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000004",
+          "role": "admin"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000005",
+          "role": "admin"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000006",
+          "role": "admin"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000007",
+          "role": "admin"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000008",
+          "role": "admin"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000009",
+          "role": "admin"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000000a",
+          "role": "admin"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000000b",
+          "role": "admin"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000000c",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000000d",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000000e",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000000f",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000010",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000011",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000012",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000013",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000014",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000015",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000016",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000017",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000018",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000019",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000001a",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000001b",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000001c",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000001d",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000001e",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000001f",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000020",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000021",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000022",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000023",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000024",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000025",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000026",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000027",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000028",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000029",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000002a",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000002b",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000002c",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000002d",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000002e",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000002f",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000030",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000031",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000032",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000033",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000034",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000035",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000036",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000037",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000038",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000039",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000003a",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000003b",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000003c",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000003d",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000003e",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000003f",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000040",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000041",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000042",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000043",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000044",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000045",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000046",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000047",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000048",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000049",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000004a",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000004b",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000004c",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000004d",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000004e",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000004f",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000050",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000051",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000052",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000053",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000054",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000055",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000056",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000057",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000058",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000059",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000005a",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000005b",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000005c",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000005d",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000005e",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000005f",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000060",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000061",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000062",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000063",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000064",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000065",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000066",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000067",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000068",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000069",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000006a",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000006b",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000006c",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000006d",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000006e",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000006f",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000070",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000071",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000072",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000073",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000074",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000075",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000076",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000077",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000078",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000079",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000007a",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000007b",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000007c",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000007d",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000007e",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000007f",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000080",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000081",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000082",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000083",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000084",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000085",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000086",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000087",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000088",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000089",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000008a",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000008b",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000008c",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000008d",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000008e",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000008f",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000090",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000091",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000092",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000093",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000094",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000095",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000096",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000097",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000098",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-000000000099",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000009a",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000009b",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000009c",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000009d",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000009e",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-00000000009f",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000a0",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000a1",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000a2",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000a3",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000a4",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000a5",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000a6",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000a7",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000a8",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000a9",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000aa",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ab",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ac",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ad",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ae",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000af",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000b0",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000b1",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000b2",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000b3",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000b4",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000b5",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000b6",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000b7",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000b8",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000b9",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ba",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000bb",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000bc",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000bd",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000be",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000bf",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000c0",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000c1",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000c2",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000c3",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000c4",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000c5",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000c6",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000c7",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000c8",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000c9",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ca",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000cb",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000cc",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000cd",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ce",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000cf",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000d0",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000d1",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000d2",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000d3",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000d4",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000d5",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000d6",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000d7",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000d8",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000d9",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000da",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000db",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000dc",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000dd",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000de",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000df",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000e0",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000e1",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000e2",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000e3",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000e4",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000e5",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000e6",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000e7",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000e8",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000e9",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ea",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000eb",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ec",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ed",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ee",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000ef",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000f0",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000f1",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000f2",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000f3",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000f4",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000f5",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000f6",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000f7",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000f8",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000f9",
+          "role": "member"
+        },
+        {
+          "user_id": "fa000000-0000-4000-8000-0000000000fa",
+          "role": "member"
+        }
+      ],
+      "expected_hash_b64": "KJNZ75QH5WQjr2OH9CrRlfzbhxEfmID8mSPOztU3X3U=",
+      "expected_hash_hex": "289359ef9407e56423af6387f42ad195fcdb87111f9880fc9923ceced5375f75"
+    }
+  ],
+  "compact_control_valid_vectors": [
+    {
+      "name": "add_single_member_by_admin",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "add",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "4jKQTqnanCgi9nWYVUkq2jAYZCFcixilyawtFOITcTo=",
+        "delta": {
+          "added": [
+            {
+              "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+              "role": "member"
+            }
+          ],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      },
+      "expected_next_epoch": 6,
+      "expected_next_revision": 11,
+      "expected_next_hash_b64": "4jKQTqnanCgi9nWYVUkq2jAYZCFcixilyawtFOITcTo=",
+      "expected_member_count": 5,
+      "expected_members": [
+        {
+          "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "role": "owner"
+        },
+        {
+          "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+          "role": "admin"
+        },
+        {
+          "user_id": "cccccccc-0000-4000-8000-000000000003",
+          "role": "member"
+        },
+        {
+          "user_id": "dddddddd-0000-4000-8000-000000000004",
+          "role": "member"
+        },
+        {
+          "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+          "role": "member"
+        }
+      ]
+    },
+    {
+      "name": "add_batch_members_by_owner",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "aaaaaaaa-0000-4000-8000-000000000001",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "add",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "/0MBnk5Dr4VmDQ+RXBxB+udaCneVU8GGBiT7mxa0UQo=",
+        "delta": {
+          "added": [
+            {
+              "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+              "role": "member"
+            },
+            {
+              "user_id": "ffffffff-0000-4000-8000-000000000006",
+              "role": "member"
+            },
+            {
+              "user_id": "11111111-0000-4000-8000-000000000007",
+              "role": "admin"
+            }
+          ],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      },
+      "expected_next_epoch": 6,
+      "expected_next_revision": 11,
+      "expected_next_hash_b64": "/0MBnk5Dr4VmDQ+RXBxB+udaCneVU8GGBiT7mxa0UQo=",
+      "expected_member_count": 7,
+      "expected_members": [
+        {
+          "user_id": "11111111-0000-4000-8000-000000000007",
+          "role": "admin"
+        },
+        {
+          "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "role": "owner"
+        },
+        {
+          "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+          "role": "admin"
+        },
+        {
+          "user_id": "cccccccc-0000-4000-8000-000000000003",
+          "role": "member"
+        },
+        {
+          "user_id": "dddddddd-0000-4000-8000-000000000004",
+          "role": "member"
+        },
+        {
+          "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+          "role": "member"
+        },
+        {
+          "user_id": "ffffffff-0000-4000-8000-000000000006",
+          "role": "member"
+        }
+      ]
+    },
+    {
+      "name": "remove_member_by_admin_with_mandatory_rotate",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "remove",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "RANXPH5r5IM8MVzMvEUGd+QQYoUPfMI6UeCTjP/3LMk=",
+        "delta": {
+          "added": [],
+          "removed": [
+            "dddddddd-0000-4000-8000-000000000004"
+          ],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": null,
+        "rotate_sender_key": true
+      },
+      "expected_next_epoch": 6,
+      "expected_next_revision": 11,
+      "expected_next_hash_b64": "RANXPH5r5IM8MVzMvEUGd+QQYoUPfMI6UeCTjP/3LMk=",
+      "expected_member_count": 3,
+      "expected_members": [
+        {
+          "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "role": "owner"
+        },
+        {
+          "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+          "role": "admin"
+        },
+        {
+          "user_id": "cccccccc-0000-4000-8000-000000000003",
+          "role": "member"
+        }
+      ]
+    },
+    {
+      "name": "self_leave_by_member_with_rotate",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "cccccccc-0000-4000-8000-000000000003",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "remove",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "Ir3vElfIIENaVl9n7qm4djDHNdT4tZrB0lm8t5e8trY=",
+        "delta": {
+          "added": [],
+          "removed": [
+            "cccccccc-0000-4000-8000-000000000003"
+          ],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "cccccccc-0000-4000-8000-000000000003",
+        "title_key_b64": null,
+        "rotate_sender_key": true
+      },
+      "expected_next_epoch": 6,
+      "expected_next_revision": 11,
+      "expected_next_hash_b64": "Ir3vElfIIENaVl9n7qm4djDHNdT4tZrB0lm8t5e8trY=",
+      "expected_member_count": 3,
+      "expected_members": [
+        {
+          "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "role": "owner"
+        },
+        {
+          "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+          "role": "admin"
+        },
+        {
+          "user_id": "dddddddd-0000-4000-8000-000000000004",
+          "role": "member"
+        }
+      ]
+    },
+    {
+      "name": "promote_member_to_admin_by_owner",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "aaaaaaaa-0000-4000-8000-000000000001",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "role_changed",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "4fE2+NfzMEpO9cgrvtmoUiOHoydbYr1EKE0SFG8lunY=",
+        "delta": {
+          "added": [],
+          "removed": [],
+          "role_changed": [
+            {
+              "user_id": "cccccccc-0000-4000-8000-000000000003",
+              "role": "admin"
+            }
+          ],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      },
+      "expected_next_epoch": 6,
+      "expected_next_revision": 11,
+      "expected_next_hash_b64": "4fE2+NfzMEpO9cgrvtmoUiOHoydbYr1EKE0SFG8lunY=",
+      "expected_member_count": 4,
+      "expected_members": [
+        {
+          "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "role": "owner"
+        },
+        {
+          "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+          "role": "admin"
+        },
+        {
+          "user_id": "cccccccc-0000-4000-8000-000000000003",
+          "role": "admin"
+        },
+        {
+          "user_id": "dddddddd-0000-4000-8000-000000000004",
+          "role": "member"
+        }
+      ]
+    },
+    {
+      "name": "transfer_ownership_by_owner",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "aaaaaaaa-0000-4000-8000-000000000001",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "role_changed",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "jUzXfOX4wdpH0PtueBiAkULSgM5SxFalUBFCpp/o+y4=",
+        "delta": {
+          "added": [],
+          "removed": [],
+          "role_changed": [
+            {
+              "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+              "role": "admin"
+            },
+            {
+              "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+              "role": "owner"
+            }
+          ],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      },
+      "expected_next_epoch": 6,
+      "expected_next_revision": 11,
+      "expected_next_hash_b64": "jUzXfOX4wdpH0PtueBiAkULSgM5SxFalUBFCpp/o+y4=",
+      "expected_member_count": 4,
+      "expected_members": [
+        {
+          "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "role": "admin"
+        },
+        {
+          "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+          "role": "owner"
+        },
+        {
+          "user_id": "cccccccc-0000-4000-8000-000000000003",
+          "role": "member"
+        },
+        {
+          "user_id": "dddddddd-0000-4000-8000-000000000004",
+          "role": "member"
+        }
+      ]
+    },
+    {
+      "name": "title_rotated_by_admin",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "title_rotated",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "WyCUX9EGsCXSLFjZYH1hojTx/Pn0MbKGrVXTMQz8ssM=",
+        "delta": {
+          "added": [],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": true,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=",
+        "rotate_sender_key": false
+      },
+      "expected_next_epoch": 6,
+      "expected_next_revision": 11,
+      "expected_next_hash_b64": "WyCUX9EGsCXSLFjZYH1hojTx/Pn0MbKGrVXTMQz8ssM=",
+      "expected_member_count": 4,
+      "expected_members": [
+        {
+          "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "role": "owner"
+        },
+        {
+          "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+          "role": "admin"
+        },
+        {
+          "user_id": "cccccccc-0000-4000-8000-000000000003",
+          "role": "member"
+        },
+        {
+          "user_id": "dddddddd-0000-4000-8000-000000000004",
+          "role": "member"
+        }
+      ]
+    },
+    {
+      "name": "resync_by_owner",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "aaaaaaaa-0000-4000-8000-000000000001",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "resync",
+        "epoch": 5,
+        "from_revision": 10,
+        "to_revision": 10,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "delta": {
+          "added": [],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": true
+        },
+        "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      },
+      "expected_next_epoch": 5,
+      "expected_next_revision": 10,
+      "expected_next_hash_b64": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+      "expected_member_count": 4,
+      "expected_members": [
+        {
+          "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+          "role": "owner"
+        },
+        {
+          "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+          "role": "admin"
+        },
+        {
+          "user_id": "cccccccc-0000-4000-8000-000000000003",
+          "role": "member"
+        },
+        {
+          "user_id": "dddddddd-0000-4000-8000-000000000004",
+          "role": "member"
+        }
+      ]
+    }
+  ],
+  "compact_control_invalid_vectors": [
+    {
+      "name": "wrong_prev_roster_hash",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "expected_error": "prev_roster_hash_mismatch",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "add",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "AAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAAA=",
+        "next_roster_hash": "4jKQTqnanCgi9nWYVUkq2jAYZCFcixilyawtFOITcTo=",
+        "delta": {
+          "added": [
+            {
+              "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+              "role": "member"
+            }
+          ],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      }
+    },
+    {
+      "name": "tampered_next_roster_hash",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "expected_error": "next_roster_hash_mismatch",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "add",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "//////////////////////////////////////////8=",
+        "delta": {
+          "added": [
+            {
+              "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+              "role": "member"
+            }
+          ],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      }
+    },
+    {
+      "name": "unauthorized_non_admin_remove",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "cccccccc-0000-4000-8000-000000000003",
+      "expected_error": "unauthorized_action",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "remove",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "RANXPH5r5IM8MVzMvEUGd+QQYoUPfMI6UeCTjP/3LMk=",
+        "delta": {
+          "added": [],
+          "removed": [
+            "dddddddd-0000-4000-8000-000000000004"
+          ],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "cccccccc-0000-4000-8000-000000000003",
+        "title_key_b64": null,
+        "rotate_sender_key": true
+      }
+    },
+    {
+      "name": "admin_cannot_remove_owner",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "expected_error": "unauthorized_action",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "remove",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "UZfnrOJwciPMeJyU2UqdXFukk30nZGVn4mm45kVkYcs=",
+        "delta": {
+          "added": [],
+          "removed": [
+            "aaaaaaaa-0000-4000-8000-000000000001"
+          ],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": null,
+        "rotate_sender_key": true
+      }
+    },
+    {
+      "name": "remove_missing_mandatory_rotate_sender_key",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "expected_error": "missing_mandatory_sender_key_rotation",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "remove",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "RANXPH5r5IM8MVzMvEUGd+QQYoUPfMI6UeCTjP/3LMk=",
+        "delta": {
+          "added": [],
+          "removed": [
+            "dddddddd-0000-4000-8000-000000000004"
+          ],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      }
+    },
+    {
+      "name": "non_monotonic_revision_skip",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "expected_error": "invalid_revision_step",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "add",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 12,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "JVmE5c0tpWDF2t0HJziOAvEdQ8TtOiP1qVNWYdRsCpc=",
+        "delta": {
+          "added": [
+            {
+              "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+              "role": "member"
+            }
+          ],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      }
+    },
+    {
+      "name": "actor_sender_spoof",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "cccccccc-0000-4000-8000-000000000003",
+      "expected_error": "actor_sender_mismatch",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "add",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "4jKQTqnanCgi9nWYVUkq2jAYZCFcixilyawtFOITcTo=",
+        "delta": {
+          "added": [
+            {
+              "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+              "role": "member"
+            }
+          ],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      }
+    },
+    {
+      "name": "epoch_regression",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "expected_error": "epoch_regression",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "add",
+        "epoch": 4,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "u1wv9FHNqcYobGDRfmDCdaWxORkuKV3oc7QnTaT0cgA=",
+        "delta": {
+          "added": [
+            {
+              "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+              "role": "member"
+            }
+          ],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      }
+    },
+    {
+      "name": "invalid_title_key_16_bytes",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 250,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "bbbbbbbb-0000-4000-8000-000000000002",
+      "expected_error": "invalid_title_key",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "title_rotated",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "WyCUX9EGsCXSLFjZYH1hojTx/Pn0MbKGrVXTMQz8ssM=",
+        "delta": {
+          "added": [],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": true,
+          "resync": false
+        },
+        "actor_id": "bbbbbbbb-0000-4000-8000-000000000002",
+        "title_key_b64": "AAECAwQFBgcICQoLDA0ODw==",
+        "rotate_sender_key": false
+      }
+    },
+    {
+      "name": "capacity_exceeded",
+      "current_roster": {
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "epoch": 5,
+        "revision": 10,
+        "max_members": 4,
+        "members": [
+          {
+            "user_id": "aaaaaaaa-0000-4000-8000-000000000001",
+            "role": "owner"
+          },
+          {
+            "user_id": "bbbbbbbb-0000-4000-8000-000000000002",
+            "role": "admin"
+          },
+          {
+            "user_id": "cccccccc-0000-4000-8000-000000000003",
+            "role": "member"
+          },
+          {
+            "user_id": "dddddddd-0000-4000-8000-000000000004",
+            "role": "member"
+          }
+        ]
+      },
+      "authenticated_sender": "aaaaaaaa-0000-4000-8000-000000000001",
+      "expected_error": "group_capacity_exceeded",
+      "control": {
+        "version": 2,
+        "group_id": "10000000-0000-4000-8000-000000000001",
+        "action": "add",
+        "epoch": 6,
+        "from_revision": 10,
+        "to_revision": 11,
+        "prev_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "next_roster_hash": "4jKQTqnanCgi9nWYVUkq2jAYZCFcixilyawtFOITcTo=",
+        "delta": {
+          "added": [
+            {
+              "user_id": "eeeeeeee-0000-4000-8000-000000000005",
+              "role": "member"
+            }
+          ],
+          "removed": [],
+          "role_changed": [],
+          "title_rotated": false,
+          "resync": false
+        },
+        "actor_id": "aaaaaaaa-0000-4000-8000-000000000001",
+        "title_key_b64": null,
+        "rotate_sender_key": false
+      }
+    }
+  ],
+  "bootstrap_roster_packet_vectors": {
+    "valid_packets": [
+      {
+        "name": "four_member_raw_and_zlib",
+        "raw_json": "{\"epoch\":5,\"group_id\":\"10000000-0000-4000-8000-000000000001\",\"key_generation\":3,\"max_members\":250,\"members\":[{\"role\":\"owner\",\"user_id\":\"aaaaaaaa-0000-4000-8000-000000000001\"},{\"role\":\"admin\",\"user_id\":\"bbbbbbbb-0000-4000-8000-000000000002\"},{\"role\":\"member\",\"user_id\":\"cccccccc-0000-4000-8000-000000000003\"},{\"role\":\"member\",\"user_id\":\"dddddddd-0000-4000-8000-000000000004\"}],\"revision\":10,\"roster_hash\":\"ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=\",\"title_key_b64\":\"AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8=\",\"version\":2}",
+        "zlib_hex": "789c8591dd6a83401085df65ae2df89710845e6cd4d882c51828a62945565d54a26eb2abd1127cf7aed194e6c69e8b811938df0c73ae404e34cec058489032da9cc23c01031479d4d3ade84359dddb490a487024df614a2ac2709dd30a0c4d8212776149ca88300e86ba90c5e4de7d5e81d182083c6d8547f81b4ed8b8104f9a5dd84bbf049c9479f5408826cd10d4bf84f1ac07443c6906a1fd834826cd2074e8bf2460e492f3dbd314f12346792d1019e6220a38381df1ce9c2f0313d5dad9778b43d2e49a4b3c5d2d038d6ff75690d20e6f91fd2cb6d7795d9070c8225aeac28e906da2d6dfacd3f8d5f4a96b21d9b33ab4b3b3b7f7cdee63efac8fd8e9dae4255b0df68b08e77688daff00ac0d986e",
+        "expected_group_id": "10000000-0000-4000-8000-000000000001",
+        "expected_epoch": 5,
+        "expected_revision": 10,
+        "expected_key_generation": 3,
+        "expected_member_count": 4,
+        "expected_roster_hash": "ZGxeOqss6WCAt3qQLlZdui3LeO42mW3sPXDWgoxaPAE=",
+        "expected_title_key_b64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      },
+      {
+        "name": "two_hundred_fifty_member_zlib",
+        "raw_json": null,
+        "zlib_hex": "789ca5dc4b4b1b4100c0f1efb2e71492794fa087f8b62f1b8bd4b694304f936a8c6ca24915bf7b5783a5b722ff390cccb2f39f3d2cbfe33c34e56691a6cd50895e73d12e6e6f26b3dc0c1bd9df8e37cf937a9adccbf27908dd6f7acd65f93db928d7a50dabd9e2ba19fa5e330f9bc9bccc636997cdb07bab7bf2b2faf1d0b48babd2e517eb6e4fb7ff7659daed8135fce7c07e7fd03cf6fe16429ecfae5f5b10b8207141e182c605830b16171c2e785c08b810ff2d6c7ff4d726124f649e283c517162d0e789014f089e903ca17842f384e109cb138e273c4f049ee05e0cb81703eec5807b31e05e08ee85e05e08ee85e05e08ee85e05e08ee85e05e08ee85e05e08ee85e05e08ee85e05e08ee85e05e48ee85e45e48ee85e45e48ee85e45e48ee85e45e48ee85e45e48ee85e45e48ee85e45e48ee85e45e28ee85e25e28ee85e25e28ee85e25e28ee85e25e28ee85e25e28ee85e25e28ee85e25e28ee85e25e68ee85e65e68ee85e65e68ee85e65e68ee85e65e68ee85e65e68ee85e65e68ee85e65e68ee85e65e18ee85e15e18ee85e15e18ee85e15e18ee85e15e18ee85e15e18ee85e15e18ee85e15e18ee85e15e58ee85e55e58ee85e55e58ee85e55e58ee85e55e58ee85e55e58ee85e55e58ee85e55e58ee85e55e38ee85e35e38ee85e35e38ee85e35e38ee85e35e38ee85e35e38ee85e35e38ee85e35e38ee85e35e78ee85e75e78ee85e75e78ee85e75e78ee85e75e78ee85e75e78ee85e75e78ee85e75e78ee85e75e04ee45e05e04ee45e05e04ee45e05e04ee45e05e04ee45e05e04ee45e05e04ee45e05e04ee45e05e44ee45e45e44ee45e45e44ee45e45e44ee45e45e44ee45e45e44ee45e45e44ee45e45e44ee45e45e24ee45e25e24ee45e25e24ee45e25e24ee45e25e24ee45e25e24ee45e25e24ee45e25e24ee45e25e64ee45e65e64ee45e65e64ee45e65e64ee45e65e64ee45e65e64ee45e65e64ee45e65e64ee45e65e14ee45e15e14ee45e15e14ee45e15e14ee45e15e14ee45e15e14ee45e15e14ee45e15e14ee45e15e54ee45e55e54ee45e55e54ee45e55e54ee45e55e54ee45e55ed4ce8b9fbda62d77b3e5f63606dfad16cb55979886e5b48bbc7ff7e9bbd5e323fd75fcab1527477eb73dbdaaf771bad9aff3e33d37fff2f9e47e7526cfe5d9dbeef4d56c7555264f973c44a3baeda3d1feee683d3ed8b948c7bbe3c587bd51ff646f333add9f7e3c3b38fd767eb873190e37eb7c34754fdbef4abbfd10f1f8073004200d",
+        "expected_group_id": "30000000-0000-4000-8000-000000000250",
+        "expected_epoch": 42,
+        "expected_revision": 99,
+        "expected_key_generation": 9,
+        "expected_member_count": 250,
+        "expected_roster_hash": "KJNZ75QH5WQjr2OH9CrRlfzbhxEfmID8mSPOztU3X3U=",
+        "expected_title_key_b64": "AAECAwQFBgcICQoLDA0ODxAREhMUFRYXGBkaGxwdHh8="
+      }
+    ],
+    "invalid_packets": [
+      {
+        "name": "tampered_roster_hash",
+        "payload_hex": "7b2265706f6368223a352c2267726f75705f6964223a2231303030303030302d303030302d343030302d383030302d303030303030303030303031222c226b65795f67656e65726174696f6e223a332c226d61785f6d656d62657273223a3235302c226d656d62657273223a5b7b22726f6c65223a226f776e6572222c22757365725f6964223a2261616161616161612d303030302d343030302d383030302d303030303030303030303031227d2c7b22726f6c65223a2261646d696e222c22757365725f6964223a2262626262626262622d303030302d343030302d383030302d303030303030303030303032227d2c7b22726f6c65223a226d656d626572222c22757365725f6964223a2263636363636363632d303030302d343030302d383030302d303030303030303030303033227d2c7b22726f6c65223a226d656d626572222c22757365725f6964223a2264646464646464642d303030302d343030302d383030302d303030303030303030303034227d5d2c227265766973696f6e223a31302c22726f737465725f68617368223a22455245524552455245524552455245524552455245524552455245524552455245524552455245524552453d222c227469746c655f6b65795f623634223a2241414543417751464267634943516f4c4441304f4478415245684d554652595847426b61477877644868383d222c2276657273696f6e223a327d",
+        "expected_error": "roster_hash_mismatch"
+      },
+      {
+        "name": "corrupted_zlib",
+        "payload_hex": "789cffff0001",
+        "expected_error": "invalid_compression"
+      },
+      {
+        "name": "bad_title_key_size",
+        "payload_hex": "7b2265706f6368223a352c2267726f75705f6964223a2231303030303030302d303030302d343030302d383030302d303030303030303030303031222c226b65795f67656e65726174696f6e223a332c226d61785f6d656d62657273223a3235302c226d656d62657273223a5b7b22726f6c65223a226f776e6572222c22757365725f6964223a2261616161616161612d303030302d343030302d383030302d303030303030303030303031227d2c7b22726f6c65223a2261646d696e222c22757365725f6964223a2262626262626262622d303030302d343030302d383030302d303030303030303030303032227d2c7b22726f6c65223a226d656d626572222c22757365725f6964223a2263636363636363632d303030302d343030302d383030302d303030303030303030303033227d2c7b22726f6c65223a226d656d626572222c22757365725f6964223a2264646464646464642d303030302d343030302d383030302d303030303030303030303034227d5d2c227265766973696f6e223a31302c22726f737465725f68617368223a225a4778654f71737336574341743371514c6c5a647569334c654f34326d57337350584457676f78615041453d222c227469746c655f6b65795f623634223a2241414543417751464267634943516f4c4441304f44773d3d222c2276657273696f6e223a327d",
+        "expected_error": "invalid_title_key"
+      }
+    ]
+  },
+  "policy_threshold_vectors": [
+    {
+      "member_count": 2,
+      "is_large_group": false,
+      "per_member_read_receipts_enabled": true,
+      "per_member_delivery_receipts_enabled": true,
+      "typing_indicators_enabled": true,
+      "default_push_level": "all",
+      "require_thumbnail_first_media": false,
+      "max_mentions_per_message": 10,
+      "max_tab_split_participants": 2,
+      "max_poll_or_rsvp_actors": 500,
+      "continuous_tts_autoplay_allowed": true,
+      "ring_all_on_voice_call": true,
+      "broadcast_payment_profile": true
+    },
+    {
+      "member_count": 16,
+      "is_large_group": false,
+      "per_member_read_receipts_enabled": true,
+      "per_member_delivery_receipts_enabled": true,
+      "typing_indicators_enabled": true,
+      "default_push_level": "all",
+      "require_thumbnail_first_media": false,
+      "max_mentions_per_message": 10,
+      "max_tab_split_participants": 16,
+      "max_poll_or_rsvp_actors": 500,
+      "continuous_tts_autoplay_allowed": true,
+      "ring_all_on_voice_call": true,
+      "broadcast_payment_profile": true
+    },
+    {
+      "member_count": 17,
+      "is_large_group": false,
+      "per_member_read_receipts_enabled": true,
+      "per_member_delivery_receipts_enabled": true,
+      "typing_indicators_enabled": true,
+      "default_push_level": "all",
+      "require_thumbnail_first_media": false,
+      "max_mentions_per_message": 10,
+      "max_tab_split_participants": 17,
+      "max_poll_or_rsvp_actors": 500,
+      "continuous_tts_autoplay_allowed": false,
+      "ring_all_on_voice_call": false,
+      "broadcast_payment_profile": false
+    },
+    {
+      "member_count": 25,
+      "is_large_group": false,
+      "per_member_read_receipts_enabled": true,
+      "per_member_delivery_receipts_enabled": true,
+      "typing_indicators_enabled": true,
+      "default_push_level": "all",
+      "require_thumbnail_first_media": false,
+      "max_mentions_per_message": 10,
+      "max_tab_split_participants": 25,
+      "max_poll_or_rsvp_actors": 500,
+      "continuous_tts_autoplay_allowed": false,
+      "ring_all_on_voice_call": false,
+      "broadcast_payment_profile": false
+    },
+    {
+      "member_count": 26,
+      "is_large_group": true,
+      "per_member_read_receipts_enabled": false,
+      "per_member_delivery_receipts_enabled": false,
+      "typing_indicators_enabled": false,
+      "default_push_level": "mentions",
+      "require_thumbnail_first_media": true,
+      "max_mentions_per_message": 10,
+      "max_tab_split_participants": 26,
+      "max_poll_or_rsvp_actors": 500,
+      "continuous_tts_autoplay_allowed": false,
+      "ring_all_on_voice_call": false,
+      "broadcast_payment_profile": false
+    },
+    {
+      "member_count": 100,
+      "is_large_group": true,
+      "per_member_read_receipts_enabled": false,
+      "per_member_delivery_receipts_enabled": false,
+      "typing_indicators_enabled": false,
+      "default_push_level": "mentions",
+      "require_thumbnail_first_media": true,
+      "max_mentions_per_message": 10,
+      "max_tab_split_participants": 32,
+      "max_poll_or_rsvp_actors": 500,
+      "continuous_tts_autoplay_allowed": false,
+      "ring_all_on_voice_call": false,
+      "broadcast_payment_profile": false
+    },
+    {
+      "member_count": 250,
+      "is_large_group": true,
+      "per_member_read_receipts_enabled": false,
+      "per_member_delivery_receipts_enabled": false,
+      "typing_indicators_enabled": false,
+      "default_push_level": "mentions",
+      "require_thumbnail_first_media": true,
+      "max_mentions_per_message": 10,
+      "max_tab_split_participants": 32,
+      "max_poll_or_rsvp_actors": 500,
+      "continuous_tts_autoplay_allowed": false,
+      "ring_all_on_voice_call": false,
+      "broadcast_payment_profile": false
+    },
+    {
+      "member_count": 500,
+      "is_large_group": true,
+      "per_member_read_receipts_enabled": false,
+      "per_member_delivery_receipts_enabled": false,
+      "typing_indicators_enabled": false,
+      "default_push_level": "mentions",
+      "require_thumbnail_first_media": true,
+      "max_mentions_per_message": 10,
+      "max_tab_split_participants": 32,
+      "max_poll_or_rsvp_actors": 500,
+      "continuous_tts_autoplay_allowed": false,
+      "ring_all_on_voice_call": false,
+      "broadcast_payment_profile": false
+    }
+  ],
+  "sender_key_rotation_vectors": [
+    {
+      "name": "fresh_key_no_rotation",
+      "state": {
+        "key_generation": 3,
+        "server_key_generation": 3,
+        "created_at_ms": 1765000000000,
+        "messages_sent": 1999,
+        "member_removed_since_last_send": false,
+        "device_replaced": false
+      },
+      "now_ms": 1765604799999,
+      "expected_must_rotate": false,
+      "expected_reasons": []
+    },
+    {
+      "name": "member_removed_triggers_rotation",
+      "state": {
+        "key_generation": 3,
+        "server_key_generation": 3,
+        "created_at_ms": 1765000000000,
+        "messages_sent": 10,
+        "member_removed_since_last_send": true,
+        "device_replaced": false
+      },
+      "now_ms": 1765000001000,
+      "expected_must_rotate": true,
+      "expected_reasons": [
+        "member_removed"
+      ]
+    },
+    {
+      "name": "server_key_generation_advanced",
+      "state": {
+        "key_generation": 3,
+        "server_key_generation": 4,
+        "created_at_ms": 1765000000000,
+        "messages_sent": 5,
+        "member_removed_since_last_send": false,
+        "device_replaced": false
+      },
+      "now_ms": 1765000001000,
+      "expected_must_rotate": true,
+      "expected_reasons": [
+        "key_generation_advanced"
+      ]
+    },
+    {
+      "name": "message_limit_2000_reached",
+      "state": {
+        "key_generation": 3,
+        "server_key_generation": 3,
+        "created_at_ms": 1765000000000,
+        "messages_sent": 2000,
+        "member_removed_since_last_send": false,
+        "device_replaced": false
+      },
+      "now_ms": 1765000001000,
+      "expected_must_rotate": true,
+      "expected_reasons": [
+        "message_limit_reached"
+      ]
+    },
+    {
+      "name": "age_7_days_expired",
+      "state": {
+        "key_generation": 3,
+        "server_key_generation": 3,
+        "created_at_ms": 1765000000000,
+        "messages_sent": 1,
+        "member_removed_since_last_send": false,
+        "device_replaced": false
+      },
+      "now_ms": 1765604800000,
+      "expected_must_rotate": true,
+      "expected_reasons": [
+        "key_age_expired"
+      ]
+    },
+    {
+      "name": "device_replaced_and_removed",
+      "state": {
+        "key_generation": 1,
+        "server_key_generation": 2,
+        "created_at_ms": 1765000000000,
+        "messages_sent": 2500,
+        "member_removed_since_last_send": true,
+        "device_replaced": true
+      },
+      "now_ms": 1765604800500,
+      "expected_must_rotate": true,
+      "expected_reasons": [
+        "device_replaced",
+        "member_removed",
+        "key_generation_advanced",
+        "message_limit_reached",
+        "key_age_expired"
+      ]
+    }
+  ],
+  "protocol_negotiation_vectors": [
+    {
+      "name": "v1_all_devices_v2_upgrades",
+      "current_version": 1,
+      "active_device_versions": [
+        2,
+        2,
+        2
+      ],
+      "expected_eligible": true,
+      "expected_target_version": 2,
+      "expected_blocking_count": 0
+    },
+    {
+      "name": "v1_mixed_v2_and_v3_upgrades",
+      "current_version": 1,
+      "active_device_versions": [
+        2,
+        3,
+        2
+      ],
+      "expected_eligible": true,
+      "expected_target_version": 2,
+      "expected_blocking_count": 0
+    },
+    {
+      "name": "v1_one_legacy_device_blocks",
+      "current_version": 1,
+      "active_device_versions": [
+        2,
+        1,
+        2
+      ],
+      "expected_eligible": false,
+      "expected_target_version": 1,
+      "expected_blocking_count": 1
+    },
+    {
+      "name": "v1_empty_roster_no_upgrade",
+      "current_version": 1,
+      "active_device_versions": [],
+      "expected_eligible": false,
+      "expected_target_version": 1,
+      "expected_blocking_count": 0
+    },
+    {
+      "name": "v2_never_downgrades",
+      "current_version": 2,
+      "active_device_versions": [
+        2,
+        1,
+        1
+      ],
+      "expected_eligible": false,
+      "expected_target_version": 2,
+      "expected_blocking_count": 0
+    }
+  ]
+}
