@@ -20,6 +20,7 @@ from ops.pronunciation_ingest.normalizer import canonical_lang_code
 from ops.pronunciation_ingest.selector import (
     KNOWN_PROLIFIC_ANCHORS,
     PIPER_VOICE_AFFINITY,
+    is_synthetic_bulk_speaker,
 )
 from ops.pronunciation_ingest.sources.http_client import PoliteHttpClient
 from ops.pronunciation_ingest.sources.lang_catalog import VIPI_TO_FREQWORDS_CODE
@@ -278,24 +279,51 @@ def preselect_candidates(
         by_term.setdefault(ck, []).append((cand, lic, spk_key))
         consensus_terms.append(ck)
 
-    # 2. Rank ALL unique terms using FrequencyWords + wordfreq + multi-speaker consensus.
+    # 2. Rank ALL unique terms (single words prioritized first for core pool!).
     ranker = SurfaceFrequencyRanker(
         canon_lang,
         frequency_files=frequency_files,
         corpus_terms=consensus_terms,
     )
-    ranked_terms = ranker.rank_terms(list(by_term.keys()))
+    ranked_raw = ranker.rank_terms(list(by_term.keys()))
+    single_ranked = [
+        item
+        for item in ranked_raw
+        if len(item[0].split()) == 1
+        and not any(c.is_phrase for c, _, _ in by_term[item[0]])
+    ]
+    phrase_ranked = [
+        item
+        for item in ranked_raw
+        if len(item[0].split()) > 1 or any(c.is_phrase for c, _, _ in by_term[item[0]])
+    ]
     core_limit = max(0, int(math.ceil(max_core_terms * max(1.0, core_headroom_ratio))))
     stage2_limit = max(
         0, int(math.ceil(max_stage2_terms * max(1.0, stage2_headroom_ratio)))
     )
-    top_core_vocab = {term for term, _, _ in ranked_terms[:core_limit]}
+    high_phrases = [item for item in phrase_ranked if item[1] >= 4.0]
+    other_phrases = [item for item in phrase_ranked if item[1] < 4.0]
+    phrase_core_cap = max(0, int(core_limit * 0.10))
+    single_core_cut = max(0, core_limit - min(len(high_phrases), phrase_core_cap))
+    ranked_terms = (
+        single_ranked[:single_core_cut]
+        + high_phrases[:phrase_core_cap]
+        + single_ranked[single_core_cut:]
+        + high_phrases[phrase_core_cap:]
+        + other_phrases
+    )
+    top_core_vocab = (
+        {term for term, _, _ in single_ranked[:core_limit]}
+        if single_ranked
+        else {term for term, _, _ in ranked_terms[:core_limit]}
+    )
 
-    # 3. Compute metadata-only speaker coverage over top core terms to lock provisional anchor.
+    # 3. Compute metadata-only speaker coverage over top single-word core terms to lock anchor.
+    # Never let synthetic FLEURS / Common Voice profiles hijack real human anchors!
     piper_affinity = PIPER_VOICE_AFFINITY.get(canon_lang)
     known_anchors = KNOWN_PROLIFIC_ANCHORS.get(canon_lang, set())
     speaker_scores: dict[str, float] = {}
-    speaker_meta: dict[str, tuple[str, str, bool]] = {}
+    speaker_meta: dict[str, tuple[str, str, str, bool]] = {}
     for ck in top_core_vocab:
         term_weight = ranker.score(ck)
         for cand, _lic, spk_key in by_term[ck]:
@@ -304,13 +332,14 @@ def preselect_candidates(
             )
             if spk_key not in speaker_meta:
                 speaker_meta[spk_key] = (
+                    cand.source_id,
                     cand.speaker_name.strip().lower(),
                     cand.region_tag.lower(),
                     cand.is_studio,
                 )
 
     for spk_key in list(speaker_scores):
-        spk_name_low, reg_low, is_studio = speaker_meta[spk_key]
+        _src_id, spk_name_low, reg_low, is_studio = speaker_meta[spk_key]
         bonus = 1.0
         if piper_affinity and (
             reg_low == piper_affinity[0].lower() or reg_low == canon_lang
@@ -322,9 +351,15 @@ def preselect_candidates(
             bonus *= 1.08
         speaker_scores[spk_key] *= bonus
 
+    real_speaker_scores = {
+        k: v
+        for k, v in speaker_scores.items()
+        if not is_synthetic_bulk_speaker(speaker_meta[k][0], speaker_meta[k][1])
+    }
+    anchor_pool = real_speaker_scores or speaker_scores
     provisional_anchor: str | None = (
-        max(speaker_scores.items(), key=lambda kv: (kv[1], kv[0]))[0]
-        if speaker_scores
+        max(anchor_pool.items(), key=lambda kv: (kv[1], kv[0]))[0]
+        if anchor_pool
         else None
     )
 

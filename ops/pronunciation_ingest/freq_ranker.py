@@ -122,6 +122,14 @@ _CONVERSATIONAL_SEEDS: dict[str, tuple[str, ...]] = {
         "yes",
         "no",
         "please",
+        "good",
+        "morning",
+        "water",
+        "house",
+        "friend",
+        "coffee",
+        "today",
+        "tomorrow",
         "went",
         "going",
         "want",
@@ -130,12 +138,6 @@ _CONVERSATIONAL_SEEDS: dict[str, tuple[str, ...]] = {
         "talking",
         "bought",
         "children",
-        "today",
-        "tomorrow",
-        "coffee",
-        "water",
-        "good",
-        "friend",
     ),
     "pt": (
         "olá",
@@ -180,15 +182,47 @@ _CONVERSATIONAL_SEEDS: dict[str, tuple[str, ...]] = {
         "ndiyo",
         "hapana",
         "karibu",
+        "pole",
+        "tafadhali",
+        "jambo",
+        "sawa",
+        "nzuri",
+        "vizuri",
         "kitabu",
         "vitabu",
         "kula",
         "kwenda",
+        "kuja",
+        "kusema",
+        "kufanya",
+        "kusoma",
+        "kuona",
+        "kujua",
+        "kupenda",
         "rafiki",
         "maji",
         "nyumba",
+        "chakula",
+        "kahawa",
+        "chai",
+        "mtu",
+        "watu",
+        "mtoto",
+        "mama",
+        "baba",
+        "siku",
         "leo",
         "kesho",
+        "jana",
+        "sasa",
+        "hapa",
+        "pale",
+        "mimi",
+        "wewe",
+        "yeye",
+        "sisi",
+        "ninyi",
+        "wao",
     ),
     "ar": (
         "مرحبا",
@@ -241,6 +275,117 @@ _CONVERSATIONAL_SEEDS: dict[str, tuple[str, ...]] = {
         "我们",
         "没有",
         "水",
+    ),
+    # Conversational single-word seeds for languages absent from hermitdave/FrequencyWords.
+    "az": (
+        "salam",
+        "sağ",
+        "bəli",
+        "xeyr",
+        "su",
+        "ev",
+        "dost",
+        "yaxşı",
+        "bu",
+        "gün",
+        "sabah",
+    ),
+    "be": (
+        "прывітанне",
+        "дзякуй",
+        "так",
+        "не",
+        "вада",
+        "дом",
+        "сябар",
+        "добра",
+        "сёння",
+        "заўтра",
+    ),
+    "cy": (
+        "helo",
+        "diolch",
+        "ie",
+        "na",
+        "dŵr",
+        "tŷ",
+        "ffrind",
+        "da",
+        "heddiw",
+        "yfory",
+    ),
+    "ga": (
+        "dia",
+        "go",
+        "tá",
+        "níl",
+        "uisce",
+        "teach",
+        "cara",
+        "maith",
+        "inniu",
+        "amárach",
+    ),
+    "gu": ("નમસ્તે", "આભાર", "હા", "ના", "પાણી", "ઘર", "મિત્ર", "સારું", "આજે", "કાલે"),
+    "ht": (
+        "bonjou",
+        "mèsi",
+        "wi",
+        "non",
+        "dlo",
+        "kay",
+        "zanmi",
+        "bon",
+        "jodi",
+        "demen",
+    ),
+    "kn": (
+        "ನಮಸ್ಕಾರ",
+        "ಧನ್ಯವಾದ",
+        "ಹೌದು",
+        "ಇಲ್ಲ",
+        "ನೀರು",
+        "ಮನೆ",
+        "ಸ್ನೇಹಿತ",
+        "ಒಳ್ಳೆಯ",
+        "ಇಂದು",
+        "ನಾಳೆ",
+    ),
+    "mr": (
+        "नमस्कार",
+        "धन्यवाद",
+        "हो",
+        "नाही",
+        "पाणी",
+        "घर",
+        "मित्र",
+        "चांगले",
+        "आज",
+        "उद्या",
+    ),
+    "mt": (
+        "bonġu",
+        "grazzi",
+        "iva",
+        "le",
+        "ilma",
+        "dar",
+        "ħabib",
+        "tajjeb",
+        "illum",
+        "għada",
+    ),
+    "ug": (
+        "ياخشىمۇسىز",
+        "رەھمەت",
+        "ھەئە",
+        "ياق",
+        "سۇ",
+        "ئۆي",
+        "دوست",
+        "ياخشى",
+        "بۈگۈن",
+        "ئەتە",
     ),
 }
 
@@ -318,19 +463,21 @@ class SurfaceFrequencyRanker:
             for key, score in loaded.items():
                 self._table[key] = max(self._table.get(key, 0.0), score)
 
-        # Blend optional corpus surface-form counts (Common Voice / Tatoeba phrases).
+        # Mild single-word multi-speaker consensus tie-breaker ONLY (<= 0.35).
+        # Never boost multi-word phrases so repeated Common Voice / FLEURS sentences
+        # can NEVER outscore real single words (audit P0-6).
         if corpus_terms:
             counts: Counter[str] = Counter()
             for term in corpus_terms:
                 key = normalize_term(term, self.lang)
-                if key:
+                if key and len(key.split()) == 1:
                     counts[key] += 1
             if counts:
                 max_c = max(counts.values())
+                denom = max(1.0, math.log1p(max_c))
                 for key, cnt in counts.items():
-                    self._corpus_boost[key] = 1.5 * (
-                        math.log1p(cnt) / max(1.0, math.log1p(max_c))
-                    )
+                    if cnt >= 2:
+                        self._corpus_boost[key] = 0.35 * (math.log1p(cnt) / denom)
 
     def score(self, canonical_key: str) -> float:
         """Return positive conversational importance weight (higher = more frequent)."""
@@ -338,6 +485,7 @@ class SurfaceFrequencyRanker:
         if not key:
             return 0.0
 
+        word_count = len(key.split())
         zipf = self._table.get(key, 0.0)
         if self.use_wordfreq and _wordfreq is not None:
             try:
@@ -346,16 +494,19 @@ class SurfaceFrequencyRanker:
             except (LookupError, ValueError):
                 pass
 
-        # Fallback heuristic for unranked terms: shorter single words rank above long rare words.
+        # Fallback heuristic for unranked terms: EVERY single word (>= 2.20) strictly
+        # outscores unranked multi-word phrases (<= 1.45), even on languages missing
+        # hermitdave/FrequencyWords (sw, az, ga, gu, ht, kn, mr, mt, ug, etc.).
         if zipf <= 0.0:
-            word_count = len(key.split())
             char_len = len(key)
             if word_count == 1:
-                zipf = max(1.0, 3.2 - 0.08 * max(0, char_len - 4))
+                zipf = max(2.20, 3.60 - 0.06 * max(0, char_len - 4))
             else:
-                zipf = max(0.8, 2.6 - 0.20 * (word_count - 1))
+                zipf = max(0.40, 1.80 - 0.35 * (word_count - 1))
 
-        return zipf + self._corpus_boost.get(key, 0.0)
+        if word_count == 1:
+            return zipf + self._corpus_boost.get(key, 0.0)
+        return zipf
 
     def rank_terms(self, canonical_keys: list[str]) -> list[tuple[str, float, int]]:
         """Sort unique canonical keys by descending frequency and assign 8-bit rank buckets.

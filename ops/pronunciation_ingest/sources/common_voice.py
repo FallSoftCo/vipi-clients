@@ -6,6 +6,7 @@ import csv
 import hashlib
 import json
 import tarfile
+import zlib
 from pathlib import Path
 
 from ops.pronunciation_ingest.models import AudioCandidate
@@ -14,10 +15,10 @@ from ops.pronunciation_ingest.normalizer import (
     normalize_region_tag,
     normalize_term,
 )
-from ops.pronunciation_ingest.sources.fleurs import _extract_selected_tar_members
+from ops.pronunciation_ingest.sources.fleurs import _download_and_extract_tar_with_retry
 from ops.pronunciation_ingest.sources.http_client import PoliteHttpClient
 from ops.pronunciation_ingest.sources.lang_catalog import (
-    SPARSE_SINGLE_WORD_LANGS,
+    ULTRA_SPARSE_LANGS,
     VIPI_TO_CV_LOCALE,
 )
 
@@ -119,7 +120,7 @@ def load_common_voice_tsv(
     durations_tsv: Path | None = None,
     min_up_votes: int = 2,
     max_down_votes: int = 0,
-    max_words: int = 6,
+    max_words: int = 3,
     max_duration_ms: int = 4500,
 ) -> list[AudioCandidate]:
     """Ingest Mozilla Common Voice (`CC0-1.0`) TSV extracting high-vote words & short phrases."""
@@ -232,12 +233,14 @@ def fetch_common_voice_hf(
     if not cv_locale:
         return []
 
-    is_sparse = canon_lang in SPARSE_SINGLE_WORD_LANGS
-    eff_max_words = max_words if max_words is not None else (8 if is_sparse else 6)
+    is_ultra_sparse = canon_lang in ULTRA_SPARSE_LANGS
+    eff_max_words = (
+        max_words if max_words is not None else (3 if is_ultra_sparse else 2)
+    )
     eff_max_dur = (
         max_duration_ms
         if max_duration_ms is not None
-        else (6000 if is_sparse else 4500)
+        else (4000 if is_ultra_sparse else 3000)
     )
 
     http = client or PoliteHttpClient()
@@ -315,16 +318,16 @@ def fetch_common_voice_hf(
                 tar_name = Path(remote_rel).name
                 local_tar = cv_dir / tar_name
                 try:
-                    if not local_tar.is_file() or local_tar.stat().st_size == 0:
-                        http.download_to_file_streaming(
-                            f"{COMMON_VOICE_HF_RESOLVE}/{remote_rel}", local_tar
-                        )
                     extracted.update(
-                        _extract_selected_tar_members(
-                            local_tar, split_audio_dir, wanted_files - set(extracted)
+                        _download_and_extract_tar_with_retry(
+                            http,
+                            f"{COMMON_VOICE_HF_RESOLVE}/{remote_rel}",
+                            local_tar,
+                            split_audio_dir,
+                            wanted_files - set(extracted),
                         )
                     )
-                except (RuntimeError, OSError, tarfile.TarError):
+                except (RuntimeError, OSError, EOFError, tarfile.TarError, zlib.error):
                     continue
 
             for c in cands:

@@ -7,6 +7,7 @@ import os
 import secrets
 import shutil
 import tarfile
+import zlib
 from pathlib import Path
 
 from ops.pronunciation_ingest.models import AudioCandidate
@@ -17,7 +18,7 @@ from ops.pronunciation_ingest.normalizer import (
 )
 from ops.pronunciation_ingest.sources.http_client import PoliteHttpClient
 from ops.pronunciation_ingest.sources.lang_catalog import (
-    SPARSE_SINGLE_WORD_LANGS,
+    ULTRA_SPARSE_LANGS,
     VIPI_TO_FLEURS_LOCALE,
 )
 
@@ -67,8 +68,8 @@ def load_fleurs_tsv(
     *,
     fleurs_locale: str,
     audio_dir: Path | None = None,
-    max_words: int = 8,
-    max_duration_ms: int = 6000,
+    max_words: int = 3,
+    max_duration_ms: int = 4500,
 ) -> list[AudioCandidate]:
     """Ingest a Google FLEURS (`CC-BY-4.0`) split TSV manifest.
 
@@ -206,6 +207,26 @@ def _extract_selected_tar_members(
     return extracted_paths
 
 
+def _download_and_extract_tar_with_retry(
+    http: PoliteHttpClient,
+    tar_url: str,
+    tar_path: Path,
+    dest_dir: Path,
+    wanted_names: set[str],
+) -> dict[str, Path]:
+    """Extract `wanted_names` from `tar_path`, deleting & retrying once on truncated archives."""
+    for attempt in range(2):
+        if not tar_path.is_file() or tar_path.stat().st_size == 0:
+            http.download_to_file_streaming(tar_url, tar_path)
+        try:
+            return _extract_selected_tar_members(tar_path, dest_dir, wanted_names)
+        except (EOFError, tarfile.ReadError, tarfile.TarError, zlib.error):
+            tar_path.unlink(missing_ok=True)
+            if attempt == 1:
+                raise
+    return {}
+
+
 def fetch_fleurs_split(
     lang: str,
     cache_dir: Path,
@@ -218,21 +239,23 @@ def fetch_fleurs_split(
 ) -> list[AudioCandidate]:
     """Fetch & selectively extract Google FLEURS (`CC-BY-4.0`) short utterances from HuggingFace.
 
-    Downloads the lightweight `{split}.tsv` first, filters for clean short utterances
-    (`1..6` words / `<= 4.5s`, or `<= 8` words / `<= 6.0s` for sparse single-word languages),
-    and skips downloading `{split}.tar.gz` entirely when zero rows match!
+    Defaults to `<= 2` words on normal languages (capturing single words & 2-word greetings while
+    rejecting long Wikipedia sentences) and `<= 3` words ONLY on `ULTRA_SPARSE_LANGS`.
+    Automatically recovers from truncated cached `.tar.gz` archives by unlinking & retrying once.
     """
     canon_lang = canonical_lang_code(lang)
     locale = VIPI_TO_FLEURS_LOCALE.get(canon_lang)
     if not locale:
         return []
 
-    is_sparse = canon_lang in SPARSE_SINGLE_WORD_LANGS
-    eff_max_words = max_words if max_words is not None else (8 if is_sparse else 6)
+    is_ultra_sparse = canon_lang in ULTRA_SPARSE_LANGS
+    eff_max_words = (
+        max_words if max_words is not None else (3 if is_ultra_sparse else 2)
+    )
     eff_max_dur = (
         max_duration_ms
         if max_duration_ms is not None
-        else (6000 if is_sparse else 4500)
+        else (4000 if is_ultra_sparse else 3000)
     )
 
     http = client or PoliteHttpClient()
@@ -275,16 +298,14 @@ def fetch_fleurs_split(
             tar_path = locale_dir / f"{split}.tar.gz"
             tar_url = f"{FLEURS_RESOLVE_BASE}/{locale}/audio/{split}.tar.gz"
             try:
-                if not tar_path.is_file() or tar_path.stat().st_size == 0:
-                    http.download_to_file_streaming(tar_url, tar_path)
-                extracted = _extract_selected_tar_members(
-                    tar_path, split_audio_dir, wanted_files
+                extracted = _download_and_extract_tar_with_retry(
+                    http, tar_url, tar_path, split_audio_dir, wanted_files
                 )
                 for c in cands:
                     fn = c.extra.get("file_name", "")
                     if c.local_audio_path is None and fn in extracted:
                         c.local_audio_path = extracted[fn]
-            except (RuntimeError, OSError, tarfile.TarError):
+            except (RuntimeError, OSError, EOFError, tarfile.TarError, zlib.error):
                 continue
 
         for c in cands:

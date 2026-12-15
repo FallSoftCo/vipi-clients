@@ -59,6 +59,52 @@ KNOWN_PROLIFIC_ANCHORS: dict[str, set[str]] = {
 }
 
 
+# Synthetic aggregate / crowdsourced bulk sources that must NEVER hijack anchor-speaker
+# selection when real human single-word speakers exist (audit P0-6).
+_SYNTHETIC_ANCHOR_SOURCES: frozenset[str] = frozenset({"fleurs", "common_voice"})
+_NO_SPACE_LANGS: frozenset[str] = frozenset({"zh", "ja", "th"})
+_CORE_SINGLE_MIN_BYTE_RATIO = 0.85
+_CORE_PHRASE_MAX_BYTE_RATIO = 0.15
+_CORE_MAX_PHRASE_WORDS = 3
+_CORE_HIGH_FREQ_PHRASE_SCORE = 4.0
+
+
+def is_synthetic_bulk_speaker(source_id: str, speaker_name: str) -> bool:
+    """Return True for synthetic/aggregate bulk profiles (FLEURS / Common Voice)."""
+    low_name = speaker_name.strip().lower()
+    return source_id in _SYNTHETIC_ANCHOR_SOURCES or low_name.startswith(
+        ("google fleurs", "mozilla common voice", "commonvoice_")
+    )
+
+
+def _is_core_eligible_phrase(canonical_key: str, canon_lang: str) -> bool:
+    """Core Pack only admits short `<= 3`-word phrases; long sentences go to Stage 2."""
+    if canon_lang in _NO_SPACE_LANGS:
+        compact = "".join(canonical_key.split())
+        return bool(compact) and len(compact) <= _CORE_MAX_PHRASE_WORDS * 4
+    words = canonical_key.split()
+    return 1 < len(words) <= _CORE_MAX_PHRASE_WORDS
+
+
+def _estimate_entry_vpack_bytes(
+    entry: TermEntry,
+    seen_speakers: set[tuple[str, str, int, str]],
+) -> int:
+    """Accurate serialized `.vpack` byte delta including UTF-8 strings & speaker table."""
+    meta = f"{entry.display_text}\x1f{entry.ipa}\x1f{entry.lemma}"
+    total = 34 + len(entry.canonical_key.encode()) + len(meta.encode())
+    local_new: set[tuple[str, str, int, str]] = set()
+    for clip in entry.clips:
+        slug_len = min(255, len(clip.slug.encode()))
+        total += 33 + slug_len + ((len(clip.opus_bytes) + 3) & ~3)
+        spk_key = (clip.speaker_name, clip.source_id, clip.license_id, clip.base_url)
+        if spk_key not in seen_speakers and spk_key not in local_new:
+            local_new.add(spk_key)
+            spk_str = f"{clip.speaker_name}\0{clip.source_id}\0{clip.base_url}\0"
+            total += 24 + len(spk_str.encode())
+    return total
+
+
 @dataclass(slots=True)
 class SelectionResult:
     """Output of anchor-speaker solving and Stage 1 Core vs Stage 2 Long-Tail split."""
@@ -264,19 +310,42 @@ def select_pack_terms(
         by_term.setdefault(clip.canonical_key, []).append(clip)
 
     ranked = ranker.rank_terms(list(by_term.keys()))
-    top_vocab = {term for term, _, _ in ranked[:max_core_terms]}
+    ranked_single: list[tuple[str, float, int]] = []
+    ranked_phrases: list[tuple[str, float, int]] = []
+    for item in ranked:
+        ck = item[0]
+        is_phr = len(ck.split()) > 1 or any(c.is_phrase for c in by_term[ck])
+        if is_phr:
+            ranked_phrases.append(item)
+        else:
+            ranked_single.append(item)
 
+    # Anchor speaker is solved strictly over top single-word vocabulary first (when available),
+    # and synthetic FLEURS / Common Voice aggregate profiles NEVER hijack real human anchors!
+    top_vocab = (
+        {term for term, _, _ in ranked_single[:max_core_terms]}
+        if ranked_single
+        else {term for term, _, _ in ranked[:max_core_terms]}
+    )
+    all_lang_clips = [c for cs in by_term.values() for c in cs]
     profiles = build_speaker_profiles(
         canon_lang,
-        [c for cs in by_term.values() for c in cs],
+        all_lang_clips,
         ranker,
         top_vocab=top_vocab,
     )
 
     anchor_key: str | None = None
     if profiles:
+        real_profiles = [
+            p
+            for p in profiles.values()
+            if not is_synthetic_bulk_speaker(p.source_id, p.speaker_name)
+            and p.clip_count > 0
+        ]
+        candidate_profiles = real_profiles or list(profiles.values())
         anchor_profile = max(
-            profiles.values(),
+            candidate_profiles,
             key=lambda p: (
                 p.weighted_coverage,
                 p.clip_count,
@@ -290,14 +359,15 @@ def select_pack_terms(
     anchor = profiles[anchor_key] if anchor_key else None
     ipa_lookup = ipa_index or {}
 
-    core_terms: list[TermEntry] = []
-    long_tail_terms: list[TermEntry] = []
-    estimated_core_bytes = 64 + 4096  # Header + baseline pool overhead.
-
-    for rank_idx, (canon_key, _score, freq_bucket) in enumerate(ranked):
+    def _build_entry(
+        canon_key: str,
+        freq_bucket: int,
+        *,
+        for_core: bool,
+        core_rank_idx: int,
+        remaining_core_bytes: int,
+    ) -> TermEntry:
         term_clips = by_term[canon_key]
-
-        # Select primary clip: anchor speaker first, else closest vocal distance to anchor.
         if anchor is not None:
             ordered = sorted(
                 term_clips,
@@ -318,18 +388,11 @@ def select_pack_terms(
         if anchor_key is not None and speaker_key_for_clip(primary) == anchor_key:
             primary.clip_flags |= ClipFlags.ANCHOR
 
-        in_core_budget = (
-            len(core_terms) < max_core_terms
-            and estimated_core_bytes + len(primary.opus_bytes) + 128 <= max_core_bytes
-        )
-
-        # Pick secondary distinct regional accents (for top N core terms or long-tail).
         max_extra = (
             max_secondary_accents_core
-            if (in_core_budget and rank_idx < secondary_accent_top_n)
-            else (0 if in_core_budget else max_secondary_accents_tail)
+            if (for_core and core_rank_idx < secondary_accent_top_n)
+            else (0 if for_core else max_secondary_accents_tail)
         )
-
         chosen_clips = [primary]
         used_regions = {primary.region_tag.lower()}
         used_speakers = {speaker_key_for_clip(primary)}
@@ -339,34 +402,29 @@ def select_pack_terms(
                     break
                 reg = cand.region_tag.lower()
                 spk = speaker_key_for_clip(cand)
-                # Prefer genuinely distinct regional dialect (e.g. es-MX vs es-ES).
                 if reg not in used_regions and spk not in used_speakers:
-                    if in_core_budget and (
-                        estimated_core_bytes
-                        + sum(len(c.opus_bytes) + 64 for c in chosen_clips)
+                    if for_core and (
+                        sum(len(c.opus_bytes) + 96 for c in chosen_clips)
                         + len(cand.opus_bytes)
-                        + 64
-                        > max_core_bytes
+                        + 96
+                        > remaining_core_bytes
                     ):
                         continue
                     chosen_clips.append(cand)
                     used_regions.add(reg)
                     used_speakers.add(spk)
 
-        # Pick best display text (prefer voweled Arabic / primary speaker display form) & IPA.
-        display_text = primary.display_text
         ipa = (
             primary.ipa
             or next((c.ipa for c in chosen_clips if c.ipa), "")
             or ipa_lookup.get(canon_key, "")
         )
         lemma = primary.lemma or next((c.lemma for c in chosen_clips if c.lemma), "")
-        is_phrase = any(c.is_phrase for c in chosen_clips)
-
-        entry = TermEntry(
+        is_phrase = len(canon_key.split()) > 1 or any(c.is_phrase for c in chosen_clips)
+        return TermEntry(
             lang=canon_lang,
             canonical_key=canon_key,
-            display_text=display_text,
+            display_text=primary.display_text,
             clips=chosen_clips,
             ipa=ipa,
             lemma=lemma,
@@ -374,12 +432,157 @@ def select_pack_terms(
             is_phrase=is_phrase,
         )
 
-        entry_est_bytes = 96 + sum(len(c.opus_bytes) + 96 for c in chosen_clips)
-        if in_core_budget and estimated_core_bytes + entry_est_bytes <= max_core_bytes:
-            core_terms.append(entry)
-            estimated_core_bytes += entry_est_bytes
+    # Hard Single-Word First Core Quota (audit P0-6):
+    # 1. Single words pack FIRST up to >= 85% of max_core_bytes (100% if no high-freq phrases).
+    # 2. Eligible <= 3-word phrases are capped at <= 15% of max_core_bytes (unless single words
+    #    consume < 85%, in which case eligible phrases may fill remaining core space cleanly).
+    # 3. Any slack left after high-freq phrases is filled with remaining single words.
+    eligible_phrases = [
+        item for item in ranked_phrases if _is_core_eligible_phrase(item[0], canon_lang)
+    ]
+    ineligible_phrases = [
+        item
+        for item in ranked_phrases
+        if not _is_core_eligible_phrase(item[0], canon_lang)
+    ]
+    has_high_freq_phrases = any(
+        sc >= _CORE_HIGH_FREQ_PHRASE_SCORE for _, sc, _ in eligible_phrases
+    )
+
+    core_terms: list[TermEntry] = []
+    long_tail_terms: list[TermEntry] = []
+    seen_core_speakers: set[tuple[str, str, int, str]] = set()
+    estimated_core_bytes = 64 + 256  # Header + alignment padding baseline.
+    single_core_bytes = 0
+    phrase_core_bytes = 0
+
+    phrase_byte_cap = int(max_core_bytes * _CORE_PHRASE_MAX_BYTE_RATIO)
+    single_floor_bytes = max_core_bytes - phrase_byte_cap
+    single_pass1_byte_cap = (
+        single_floor_bytes if has_high_freq_phrases else max_core_bytes
+    )
+    high_phrase_term_reserve = (
+        min(
+            sum(
+                1 for _, sc, _ in eligible_phrases if sc >= _CORE_HIGH_FREQ_PHRASE_SCORE
+            ),
+            max(0, int(max_core_terms * 0.10)),
+        )
+        if has_high_freq_phrases
+        else 0
+    )
+    single_pass1_term_cap = max(0, max_core_terms - high_phrase_term_reserve)
+
+    def _commit(entry: TermEntry, byte_limit: int) -> TermEntry | None:
+        nonlocal estimated_core_bytes
+        delta = _estimate_entry_vpack_bytes(entry, seen_core_speakers)
+        if estimated_core_bytes + delta > byte_limit:
+            return None
+        core_terms.append(entry)
+        estimated_core_bytes += delta
+        for c in entry.clips:
+            seen_core_speakers.add(
+                (c.speaker_name, c.source_id, c.license_id, c.base_url)
+            )
+        return entry
+
+    def _try_admit_core(
+        canon_key: str, freq_bucket: int, *, byte_limit: int, term_limit: int
+    ) -> TermEntry | None:
+        rem = byte_limit - estimated_core_bytes
+        if len(core_terms) >= term_limit or rem <= 64:
+            return None
+        entry = _build_entry(
+            canon_key,
+            freq_bucket,
+            for_core=True,
+            core_rank_idx=len(core_terms),
+            remaining_core_bytes=rem,
+        )
+        committed = _commit(entry, byte_limit)
+        if committed is not None or len(entry.clips) <= 1:
+            return committed
+        trimmed = TermEntry(
+            lang=entry.lang,
+            canonical_key=entry.canonical_key,
+            display_text=entry.display_text,
+            clips=[entry.clips[0]],
+            ipa=entry.ipa,
+            lemma=entry.lemma,
+            freq_rank_bucket=entry.freq_rank_bucket,
+            is_phrase=entry.is_phrase,
+        )
+        return _commit(trimmed, byte_limit)
+
+    def _append_tail(canon_key: str, freq_bucket: int) -> None:
+        long_tail_terms.append(
+            _build_entry(
+                canon_key,
+                freq_bucket,
+                for_core=False,
+                core_rank_idx=0,
+                remaining_core_bytes=0,
+            )
+        )
+
+    # Pass 1: Pack single words FIRST up to >= 85% of max_core_bytes.
+    overflow_singles: list[tuple[str, float, int]] = []
+    for ck, sc, bkt in ranked_single:
+        before = estimated_core_bytes
+        if (
+            _try_admit_core(
+                ck,
+                bkt,
+                byte_limit=single_pass1_byte_cap,
+                term_limit=single_pass1_term_cap,
+            )
+            is not None
+        ):
+            single_core_bytes += estimated_core_bytes - before
         else:
-            long_tail_terms.append(entry)
+            overflow_singles.append((ck, sc, bkt))
+
+    # Pass 2: Pack eligible <= 3-word phrases up to <= 15% of max_core_bytes
+    # (or fill remaining core space cleanly if ALL single words consumed < 85%!).
+    eff_phrase_byte_cap = (
+        max_core_bytes
+        if (not overflow_singles and single_core_bytes < single_floor_bytes)
+        else phrase_byte_cap
+    )
+    for ck, sc, bkt in eligible_phrases:
+        if overflow_singles and sc < _CORE_HIGH_FREQ_PHRASE_SCORE:
+            _append_tail(ck, bkt)
+            continue
+        cap_for_entry = min(
+            max_core_bytes,
+            estimated_core_bytes + (eff_phrase_byte_cap - phrase_core_bytes),
+        )
+        before = estimated_core_bytes
+        if (
+            _try_admit_core(
+                ck, bkt, byte_limit=cap_for_entry, term_limit=max_core_terms
+            )
+            is not None
+        ):
+            phrase_core_bytes += estimated_core_bytes - before
+        else:
+            _append_tail(ck, bkt)
+
+    # Pass 3: Fill any unused core budget with remaining single words; rest go to Stage 2.
+    for ck, _sc, bkt in overflow_singles:
+        before = estimated_core_bytes
+        if (
+            _try_admit_core(
+                ck, bkt, byte_limit=max_core_bytes, term_limit=max_core_terms
+            )
+            is not None
+        ):
+            single_core_bytes += estimated_core_bytes - before
+        else:
+            _append_tail(ck, bkt)
+
+    for ck, _sc, bkt in ineligible_phrases:
+        _append_tail(ck, bkt)
 
     return SelectionResult(
         lang=canon_lang,

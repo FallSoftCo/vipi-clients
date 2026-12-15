@@ -113,6 +113,46 @@ class PronunciationCoreVectorsTest {
                 PronunciationTextNormalizer.lookupCandidates(input, lang),
             )
         }
+
+        // Explicit P0-2 pedagogy guards: never degrade meaning-changing diacritics/prefixes.
+        assertEquals(listOf("año"), PronunciationTextNormalizer.lookupCandidates("año", "es"))
+        assertFalse("ano" in PronunciationTextNormalizer.lookupCandidates("año", "es"))
+        assertEquals(listOf("habló"), PronunciationTextNormalizer.lookupCandidates("habló", "es"))
+        assertFalse("hablo" in PronunciationTextNormalizer.lookupCandidates("habló", "es"))
+        assertEquals(listOf("papá"), PronunciationTextNormalizer.lookupCandidates("papá", "es"))
+        assertFalse("papa" in PronunciationTextNormalizer.lookupCandidates("papá", "es"))
+        assertEquals(listOf("schön"), PronunciationTextNormalizer.lookupCandidates("schön", "de"))
+        assertFalse("schon" in PronunciationTextNormalizer.lookupCandidates("schön", "de"))
+        assertEquals(
+            listOf("ninakula"),
+            PronunciationTextNormalizer.lookupCandidates("ninakula", "sw"),
+        )
+        assertFalse("kula" in PronunciationTextNormalizer.lookupCandidates("ninakula", "sw"))
+        assertEquals(
+            listOf("الكتاب"),
+            PronunciationTextNormalizer.lookupCandidates("الكتاب", "ar"),
+        )
+        assertFalse("كتاب" in PronunciationTextNormalizer.lookupCandidates("الكتاب", "ar"))
+        assertEquals(listOf("كتاب"), PronunciationTextNormalizer.lookupCandidates("كِتَاب", "ar"))
+    }
+
+    @Test
+    fun compoundFallbackVectorsMatchAllGoldenCases() {
+        val cases = root.arr("compound_fallback_vectors")
+        assertTrue(cases.size >= 10)
+        for (raw in cases) {
+            val c = raw as CollabJsonValue.Obj
+            val name = c.str("name")
+            val expectedParts = c.arr("expected_parts").map { it.asStringOrNull()!! }
+            assertEquals(
+                "splitCompoundFallback case=$name",
+                expectedParts,
+                PronunciationTextNormalizer.splitCompoundFallback(
+                    c.str("token"),
+                    c.str("language"),
+                ),
+            )
+        }
     }
 
     @Test
@@ -506,6 +546,48 @@ class PronunciationCoreVectorsTest {
                 ),
                 1000L,
             )
+        )
+
+        // P0-3 boundary guards: 65% threshold for >= 3 words, 100% for 1-2 words, and whole-phrase
+        // kept while skipping low-coverage stitched words.
+        assertFalse(
+            PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(
+                PronunciationCapabilities(totalWordCount = 2, matchedHumanWordCount = 1)
+            )
+        )
+        assertTrue(
+            PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(
+                PronunciationCapabilities(totalWordCount = 2, matchedHumanWordCount = 2)
+            )
+        )
+        assertFalse(
+            PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(
+                PronunciationCapabilities(totalWordCount = 20, matchedHumanWordCount = 12)
+            )
+        )
+        assertTrue(
+            PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(
+                PronunciationCapabilities(totalWordCount = 20, matchedHumanWordCount = 13)
+            )
+        )
+        val phraseWithLowWords =
+            PronunciationPlaybackCyclePolicy.availableDecisions(
+                PronunciationCapabilities(
+                    hasHumanPhrase = true,
+                    humanPhraseAccent = "es-MX",
+                    totalWordCount = 4,
+                    matchedHumanWordCount = 1,
+                    hasNeuralTts = true,
+                )
+            )
+        assertEquals(
+            listOf(
+                PronunciationPlaybackMode.HUMAN_PHRASE_NORMAL,
+                PronunciationPlaybackMode.HUMAN_SLOW,
+                PronunciationPlaybackMode.NEURAL_TTS_NORMAL,
+                PronunciationPlaybackMode.NEURAL_TTS_SLOW,
+            ),
+            phraseWithLowWords.map { it.mode },
         )
     }
 

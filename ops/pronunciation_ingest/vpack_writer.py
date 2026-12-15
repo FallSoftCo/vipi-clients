@@ -66,6 +66,7 @@ __all__ = [
     "VpackVerifier",
     "build_core_pack",
     "build_privacy_buckets",
+    "fit_core_pack_terms",
     "serialize_vpack",
     "sha256_file",
     "write_catalog_manifest",
@@ -389,6 +390,42 @@ def sha256_file(path: Path) -> str:
     return h.hexdigest()
 
 
+def fit_core_pack_terms(
+    *,
+    lang: str,
+    terms: list[TermEntry],
+    max_bytes: int = 15_500_000,
+    pack_rev: int = 1,
+) -> tuple[list[TermEntry], list[TermEntry], bytes]:
+    """Serialize Core Pack, auto-spilling lowest-ranked trailing terms until `<= max_bytes`.
+
+    Permanently eliminates `+17 KB` `VpackFormatError: [limit_exceeded]` crashes caused by
+    long UTF-8 Cyrillic/Indic/Arabic strings or speaker-table overhead.
+    """
+    canon_lang = canonical_lang_code(lang)
+    active = list(terms)
+    spilled_rev: list[TermEntry] = []
+
+    while True:
+        pack_bytes = serialize_vpack(
+            lang=canon_lang, terms=active, flags=PackFlags.CORE, pack_rev=pack_rev
+        )
+        if len(pack_bytes) <= max_bytes:
+            spilled_rev.reverse()
+            return active, spilled_rev, pack_bytes
+        if len(active) <= 1:
+            raise VpackFormatError(
+                VpackErrorCode.LIMIT_EXCEEDED,
+                f"Core pack {canon_lang} size {len(pack_bytes)} exceeds cap {max_bytes}",
+            )
+        overflow = len(pack_bytes) - max_bytes
+        trimmed = 0
+        while len(active) > 1 and trimmed < overflow:
+            dropped = active.pop()
+            spilled_rev.append(dropped)
+            trimmed += 96 + sum(len(c.opus_bytes) + 64 for c in dropped.clips)
+
+
 def build_core_pack(
     output_dir: Path,
     *,
@@ -396,27 +433,22 @@ def build_core_pack(
     terms: list[TermEntry],
     pack_rev: int = 1,
     max_bytes: int = 15_500_000,
+    spill_to: list[TermEntry] | None = None,
 ) -> tuple[Path, Path, VpackVerifier]:
     """Write and round-trip verify Stage 1 `{lang}-core-v1.vpack` + notices ledger."""
     canon_lang = canonical_lang_code(lang)
-    pack_bytes = serialize_vpack(
-        lang=canon_lang,
-        terms=terms,
-        flags=PackFlags.CORE,
-        pack_rev=pack_rev,
+    kept_terms, spilled_terms, pack_bytes = fit_core_pack_terms(
+        lang=canon_lang, terms=terms, max_bytes=max_bytes, pack_rev=pack_rev
     )
-    if len(pack_bytes) > max_bytes:
-        raise VpackFormatError(
-            VpackErrorCode.LIMIT_EXCEEDED,
-            f"Core pack {canon_lang} size {len(pack_bytes)} exceeds cap {max_bytes}",
-        )
+    if spill_to is not None and spilled_terms:
+        spill_to.extend(spilled_terms)
 
     output_dir.mkdir(parents=True, exist_ok=True)
     pack_path = output_dir / f"{canon_lang}-core-v1.vpack"
     pack_path.write_bytes(pack_bytes)
 
     verifier = VpackVerifier.from_file(pack_path)
-    all_clips = [clip for entry in terms for clip in entry.clips]
+    all_clips = [clip for entry in kept_terms for clip in entry.clips]
     notices_path = output_dir / f"{canon_lang}-core-v1.THIRD_PARTY_AUDIO_NOTICES.json"
     write_third_party_audio_notices(
         notices_path,

@@ -22,6 +22,7 @@ from ops.pronunciation_ingest.downloader import (
 )
 
 from ops.pronunciation_ingest.dsp_cache import atomic_write_text
+from ops.pronunciation_ingest.freq_ranker import SurfaceFrequencyRanker
 from ops.pronunciation_ingest.license_policy import LicenseVerifier, classify_license
 from ops.pronunciation_ingest.models import AudioCandidate
 from ops.pronunciation_ingest.normalizer import (
@@ -36,15 +37,12 @@ from ops.pronunciation_ingest.preselector import (
     save_candidates_jsonl,
 )
 from ops.pronunciation_ingest.sources import (
-    VIPI_TO_COMMONS_CATEGORIES,
-    VIPI_TO_COMMONS_PREFIXES,
     PoliteHttpClient,
     fetch_common_voice_hf,
-    fetch_commons_category_audio,
-    fetch_commons_prefix_audio,
+    fetch_commons_az,
     fetch_fleurs_split,
     fetch_kaikki_jsonl,
-    fetch_lingualibre_category,
+    fetch_lingualibre_category_az,
     fetch_shtooka_packs,
     fetch_tatoeba_audio,
     load_common_voice_tsv,
@@ -183,14 +181,15 @@ def _load_or_crawl_cached_meta(
     refresh: bool,
     crawl_fn,
 ) -> list[AudioCandidate]:
-    """Load cached Commons metadata JSONL if sufficient for `requested_limit`, else crawl."""
+    """Load cached A–Z Commons metadata JSONL if sufficient for `requested_limit`, else crawl."""
     state_path = cache_path.with_suffix(".state.json")
     if not refresh and cache_path.is_file() and state_path.is_file():
         try:
             state = json.loads(state_path.read_text(encoding="utf-8"))
             cached_limit = int(state.get("limit", 0))
             exhausted = bool(state.get("exhausted", False))
-            if exhausted or cached_limit >= requested_limit:
+            az_ranked = bool(state.get("az_ranked", False))
+            if az_ranked and (exhausted or cached_limit >= requested_limit):
                 cached = load_candidates_jsonl(cache_path, lang_filter=lang)
                 return (
                     cached[:requested_limit]
@@ -210,6 +209,7 @@ def _load_or_crawl_cached_meta(
                 "limit": requested_limit,
                 "count": len(crawled),
                 "exhausted": len(crawled) < requested_limit,
+                "az_ranked": True,
             },
             sort_keys=True,
         )
@@ -267,65 +267,51 @@ def collect_and_preselect_language(
             )
             ipa_index.update(kres.ipa_by_key)
 
+    az_ranker = SurfaceFrequencyRanker(canon_lang, frequency_files=freq_paths)
+    enrich_limit = min(
+        max_meta_records,
+        max(300, (max_core_terms + max_stage2_terms) * 2 + 200),
+    )
+
     raw_candidates: list[AudioCandidate] = []
     source_counts: dict[str, int] = {}
 
-    # 1. Wikimedia Commons Lingua Libre (metadata-only 50/batch, 63/65 languages!).
+    # 1. Wikimedia Commons Lingua Libre (2-phase full A–Z title scan -> RAM rank -> imageinfo).
     if "lingualibre" in enabled:
         ll_cands = _load_or_crawl_cached_meta(
             meta_cache_dir / f"{canon_lang}-ll.jsonl",
             lang=canon_lang,
-            requested_limit=max_meta_records,
+            requested_limit=enrich_limit,
             refresh=refresh_meta,
-            crawl_fn=lambda: fetch_lingualibre_category(
-                canon_lang, limit=max_meta_records, client=client
+            crawl_fn=lambda: fetch_lingualibre_category_az(
+                canon_lang,
+                ranker=az_ranker,
+                limit=enrich_limit,
+                core_term_window=max_core_terms,
+                titles_cache_path=meta_cache_dir / f"{canon_lang}-ll-titles.txt",
+                refresh_titles=refresh_meta,
+                client=client,
             ),
         )
         raw_candidates.extend(ll_cands)
         source_counts["lingualibre"] = len(ll_cands)
 
-    # 2. Wikimedia Commons Wiktionary/Studio categories + studio prefixes (e.g. Sw-ke-*, De-*).
+    # 2. Wikimedia Commons Wiktionary/Studio categories + prefixes (2-phase A–Z ranked).
     if "commons" in enabled:
-        commons_budget = max_meta_records
-
-        def _crawl_commons() -> list[AudioCandidate]:
-            found: list[AudioCandidate] = []
-            seen_slugs: set[str] = set()
-            sources_spec = (
-                (
-                    fetch_commons_prefix_audio,
-                    VIPI_TO_COMMONS_PREFIXES.get(canon_lang, ()),
-                ),
-                (
-                    fetch_commons_category_audio,
-                    VIPI_TO_COMMONS_CATEGORIES.get(canon_lang, ()),
-                ),
-            )
-            for fetch_fn, keys in sources_spec:
-                for key in keys:
-                    if len(found) >= commons_budget:
-                        return found
-                    try:
-                        batch = fetch_fn(
-                            key,
-                            limit=commons_budget - len(found),
-                            lang_filter=canon_lang,
-                            client=client,
-                        )
-                    except RuntimeError:
-                        continue
-                    for c in batch:
-                        if c.slug not in seen_slugs:
-                            seen_slugs.add(c.slug)
-                            found.append(c)
-            return found
-
         commons_cands = _load_or_crawl_cached_meta(
             meta_cache_dir / f"{canon_lang}-commons.jsonl",
             lang=canon_lang,
-            requested_limit=commons_budget,
+            requested_limit=enrich_limit,
             refresh=refresh_meta,
-            crawl_fn=_crawl_commons,
+            crawl_fn=lambda: fetch_commons_az(
+                canon_lang,
+                ranker=az_ranker,
+                limit=enrich_limit,
+                core_term_window=max_core_terms,
+                titles_cache_path=meta_cache_dir / f"{canon_lang}-commons-titles.txt",
+                refresh_titles=refresh_meta,
+                client=client,
+            ),
         )
         raw_candidates.extend(commons_cands)
         source_counts["commons"] = len(commons_cands)
@@ -351,20 +337,24 @@ def collect_and_preselect_language(
         raw_candidates.extend(tatoeba_cands)
         source_counts["tatoeba"] = len(tatoeba_cands)
 
-    # Check how many license-allowlisted unique terms we already have from single-word sources.
+    # Pull bulk corpora (FLEURS / Common Voice, strictly <= 2 words on normal langs, <= 3 on
+    # ultra-sparse langs) ONLY when single-word Wikimedia + Shtooka + Tatoeba < max_core_terms
+    # (or when caller explicitly passed --bulk-always).
     target_unique_terms = max_core_terms + max_stage2_terms
-    current_unique = len(
+    current_single_words = len(
         {
             c.canonical_key
             for c in raw_candidates
-            if c.lang == canon_lang and classify_license(c.raw_license).allowed
+            if c.lang == canon_lang
+            and not c.is_phrase
+            and classify_license(c.raw_license).allowed
         }
     )
-    need_bulk = (not bulk_fallback_only) or (current_unique < target_unique_terms)
+    need_bulk = (not bulk_fallback_only) or (current_single_words < max_core_terms)
 
-    # 5. Google FLEURS (CC-BY-4.0, 60/65 languages) — essential for bs, hr, el, sw, etc.
+    # 5. Google FLEURS (CC-BY-4.0, 60/65 languages, <= 2 words normal / <= 3 ultra-sparse).
     if "fleurs" in enabled and need_bulk:
-        fleurs_budget = max(100, target_unique_terms - current_unique)
+        fleurs_budget = max(100, target_unique_terms - current_single_words)
         eff_splits = (
             ("dev", "test", "train")
             if canon_lang in ("bs", "hr", "lt", "sl")
@@ -380,18 +370,20 @@ def collect_and_preselect_language(
         )
         raw_candidates.extend(fleurs_cands)
         source_counts["fleurs"] = len(fleurs_cands)
-        current_unique = len(
+        current_single_words = len(
             {
                 c.canonical_key
                 for c in raw_candidates
-                if c.lang == canon_lang and classify_license(c.raw_license).allowed
+                if c.lang == canon_lang
+                and not c.is_phrase
+                and classify_license(c.raw_license).allowed
             }
         )
 
-    # 6. Mozilla Common Voice 22.0 (CC0-1.0, 58/65 languages) — essential for ug, eo, ht, sq, el!
-    need_cv = (not bulk_fallback_only) or (current_unique < target_unique_terms)
+    # 6. Mozilla Common Voice 22.0 (CC0-1.0, 58/65 languages, <= 2 words / <= 3 ultra-sparse).
+    need_cv = (not bulk_fallback_only) or (current_single_words < max_core_terms)
     if "common_voice" in enabled and need_cv:
-        cv_budget = max(100, target_unique_terms - current_unique)
+        cv_budget = max(100, target_unique_terms - current_single_words)
         cv_cands = fetch_common_voice_hf(
             canon_lang,
             cache_dir,

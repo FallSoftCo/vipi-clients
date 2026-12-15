@@ -574,7 +574,10 @@ VIPI_TO_FREQWORDS_CODE: dict[str, str] = {
 }
 
 # Languages with sparse single-word Wikimedia recordings where short-sentence corpora
-# (FLEURS / Common Voice / Tatoeba) should relax utterance length caps up to 8 words / 6s.
+# (FLEURS / Common Voice / Tatoeba) supplement single words.
 SPARSE_SINGLE_WORD_LANGS: frozenset[str] = frozenset(
     "bs da el et fi ga gl gu hr ht is lt mt sk sl sq sr sw th ug ur".split()
 )
+
+# Ultra-sparse languages allowed up to 3 words from Common Voice / FLEURS (normal langs <= 2).
+ULTRA_SPARSE_LANGS: frozenset[str] = frozenset("bs ug hr ht mt gu lt sr sl lv".split())

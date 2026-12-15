@@ -80,6 +80,38 @@ final class PronunciationCoreVectorsTests: XCTestCase {
                 "lookupCandidates case=\(name)"
             )
         }
+
+        // Explicit P0-2 pedagogy guards: never degrade meaning-changing diacritics/prefixes.
+        XCTAssertEqual(PronunciationTextNormalizer.lookupCandidates("año", language: "es"), ["año"])
+        XCTAssertFalse(PronunciationTextNormalizer.lookupCandidates("año", language: "es").contains("ano"))
+        XCTAssertEqual(PronunciationTextNormalizer.lookupCandidates("habló", language: "es"), ["habló"])
+        XCTAssertFalse(PronunciationTextNormalizer.lookupCandidates("habló", language: "es").contains("hablo"))
+        XCTAssertEqual(PronunciationTextNormalizer.lookupCandidates("papá", language: "es"), ["papá"])
+        XCTAssertFalse(PronunciationTextNormalizer.lookupCandidates("papá", language: "es").contains("papa"))
+        XCTAssertEqual(PronunciationTextNormalizer.lookupCandidates("schön", language: "de"), ["schön"])
+        XCTAssertFalse(PronunciationTextNormalizer.lookupCandidates("schön", language: "de").contains("schon"))
+        XCTAssertEqual(PronunciationTextNormalizer.lookupCandidates("ninakula", language: "sw"), ["ninakula"])
+        XCTAssertFalse(PronunciationTextNormalizer.lookupCandidates("ninakula", language: "sw").contains("kula"))
+        XCTAssertEqual(PronunciationTextNormalizer.lookupCandidates("الكتاب", language: "ar"), ["الكتاب"])
+        XCTAssertFalse(PronunciationTextNormalizer.lookupCandidates("الكتاب", language: "ar").contains("كتاب"))
+        XCTAssertEqual(PronunciationTextNormalizer.lookupCandidates("كِتَاب", language: "ar"), ["كتاب"])
+    }
+
+    func testCompoundFallbackVectorsMatchAllGoldenCases() throws {
+        let root = try Self.loadVectors()
+        let cases = try XCTUnwrap(root["compound_fallback_vectors"] as? [[String: Any]])
+        XCTAssertGreaterThanOrEqual(cases.count, 10)
+        for entry in cases {
+            let name = try XCTUnwrap(entry["name"] as? String)
+            let token = try XCTUnwrap(entry["token"] as? String)
+            let lang = try XCTUnwrap(entry["language"] as? String)
+            let expectedParts = try XCTUnwrap(entry["expected_parts"] as? [String])
+            XCTAssertEqual(
+                PronunciationTextNormalizer.splitCompoundFallback(token, language: lang),
+                expectedParts,
+                "splitCompoundFallback case=\(name)"
+            )
+        }
     }
 
     func testTokenizationAndPunctuationPausesMatchAllGoldenVectors() throws {
@@ -400,6 +432,42 @@ final class PronunciationCoreVectorsTests: XCTestCase {
                 ),
                 nowMs: 1000
             )
+        )
+
+        // P0-3 boundary guards: 65% threshold for >= 3 words, 100% for 1-2 words, and whole-phrase
+        // kept while skipping low-coverage stitched words.
+        XCTAssertFalse(
+            PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(
+                for: PronunciationCapabilities(totalWordCount: 2, matchedHumanWordCount: 1)
+            )
+        )
+        XCTAssertTrue(
+            PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(
+                for: PronunciationCapabilities(totalWordCount: 2, matchedHumanWordCount: 2)
+            )
+        )
+        XCTAssertFalse(
+            PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(
+                for: PronunciationCapabilities(totalWordCount: 20, matchedHumanWordCount: 12)
+            )
+        )
+        XCTAssertTrue(
+            PronunciationPlaybackCyclePolicy.meetsHumanWordCoverageThreshold(
+                for: PronunciationCapabilities(totalWordCount: 20, matchedHumanWordCount: 13)
+            )
+        )
+        let phraseWithLowWords = PronunciationPlaybackCyclePolicy.availableDecisions(
+            for: PronunciationCapabilities(
+                hasHumanPhrase: true,
+                humanPhraseAccent: "es-MX",
+                totalWordCount: 4,
+                matchedHumanWordCount: 1,
+                hasNeuralTts: true
+            )
+        )
+        XCTAssertEqual(
+            phraseWithLowWords.map(\.mode),
+            [.humanPhraseNormal, .humanSlow, .neuralTtsNormal, .neuralTtsSlow]
         )
     }
 

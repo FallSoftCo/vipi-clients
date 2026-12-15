@@ -100,8 +100,17 @@
       "input": "مـَـدْرَسَـة",
       "expected_canonical": "مدرسة",
       "expected_candidates": [
-        "مدرسة",
-        "مدرسه"
+        "مدرسة"
+      ]
+    },
+    {
+      "name": "ar_tashkeel_kitab",
+      "language": "ar",
+      "canonical_language": "ar",
+      "input": "كِتَاب",
+      "expected_canonical": "كتاب",
+      "expected_candidates": [
+        "كتاب"
       ]
     },
     {
@@ -111,8 +120,7 @@
       "input": "الْكِتَاب",
       "expected_canonical": "الكتاب",
       "expected_candidates": [
-        "الكتاب",
-        "كتاب"
+        "الكتاب"
       ]
     },
     {
@@ -122,12 +130,7 @@
       "input": "وَالْمَدْرَسَة",
       "expected_canonical": "والمدرسة",
       "expected_candidates": [
-        "والمدرسة",
-        "والمدرسه",
-        "المدرسة",
-        "المدرسه",
-        "مدرسة",
-        "مدرسه"
+        "والمدرسة"
       ]
     },
     {
@@ -137,8 +140,7 @@
       "input": "بِسَلَام",
       "expected_canonical": "بسلام",
       "expected_candidates": [
-        "بسلام",
-        "سلام"
+        "بسلام"
       ]
     },
     {
@@ -148,8 +150,7 @@
       "input": "لِصَدِيق",
       "expected_canonical": "لصديق",
       "expected_candidates": [
-        "لصديق",
-        "صديق"
+        "لصديق"
       ]
     },
     {
@@ -159,8 +160,7 @@
       "input": "فَقَال",
       "expected_canonical": "فقال",
       "expected_candidates": [
-        "فقال",
-        "قال"
+        "فقال"
       ]
     },
     {
@@ -170,9 +170,17 @@
       "input": "كَالْقَمَر",
       "expected_canonical": "كالقمر",
       "expected_candidates": [
-        "كالقمر",
-        "القمر",
-        "قمر"
+        "كالقمر"
+      ]
+    },
+    {
+      "name": "ar_quranic_annotation_strip",
+      "language": "ar",
+      "canonical_language": "ar",
+      "input": "كِتَاب\u0610\u06D6",
+      "expected_canonical": "كتاب",
+      "expected_candidates": [
+        "كتاب"
       ]
     },
     {
@@ -182,8 +190,7 @@
       "input": "ninakula",
       "expected_canonical": "ninakula",
       "expected_candidates": [
-        "ninakula",
-        "kula"
+        "ninakula"
       ]
     },
     {
@@ -193,8 +200,7 @@
       "input": "alikwenda",
       "expected_canonical": "alikwenda",
       "expected_candidates": [
-        "alikwenda",
-        "kwenda"
+        "alikwenda"
       ]
     },
     {
@@ -204,9 +210,7 @@
       "input": "tunazungumza",
       "expected_canonical": "tunazungumza",
       "expected_candidates": [
-        "tunazungumza",
-        "zungumza",
-        "kuzungumza"
+        "tunazungumza"
       ]
     },
     {
@@ -216,9 +220,7 @@
       "input": "wamesoma",
       "expected_canonical": "wamesoma",
       "expected_candidates": [
-        "wamesoma",
-        "soma",
-        "kusoma"
+        "wamesoma"
       ]
     },
     {
@@ -228,9 +230,7 @@
       "input": "utapika",
       "expected_canonical": "utapika",
       "expected_candidates": [
-        "utapika",
-        "pika",
-        "kupika"
+        "utapika"
       ]
     },
     {
@@ -240,9 +240,7 @@
       "input": "mlifanya",
       "expected_canonical": "mlifanya",
       "expected_candidates": [
-        "mlifanya",
-        "fanya",
-        "kufanya"
+        "mlifanya"
       ]
     },
     {
@@ -272,8 +270,7 @@
       "input": "Cafetería",
       "expected_canonical": "cafetería",
       "expected_candidates": [
-        "cafetería",
-        "cafeteria"
+        "cafetería"
       ]
     },
     {
@@ -283,8 +280,7 @@
       "input": "¿Cómo estás?",
       "expected_canonical": "cómo estás",
       "expected_candidates": [
-        "cómo estás",
-        "como estas"
+        "cómo estás"
       ]
     },
     {
@@ -294,8 +290,37 @@
       "input": "mañana",
       "expected_canonical": "mañana",
       "expected_candidates": [
-        "mañana",
-        "manana"
+        "mañana"
+      ]
+    },
+    {
+      "name": "es_pedagogy_guard_ano",
+      "language": "es",
+      "canonical_language": "es",
+      "input": "año",
+      "expected_canonical": "año",
+      "expected_candidates": [
+        "año"
+      ]
+    },
+    {
+      "name": "es_pedagogy_guard_hablo",
+      "language": "es",
+      "canonical_language": "es",
+      "input": "habló",
+      "expected_canonical": "habló",
+      "expected_candidates": [
+        "habló"
+      ]
+    },
+    {
+      "name": "es_pedagogy_guard_papa",
+      "language": "es",
+      "canonical_language": "es",
+      "input": "papá",
+      "expected_canonical": "papá",
+      "expected_candidates": [
+        "papá"
       ]
     },
     {
@@ -305,8 +330,17 @@
       "input": "L’été",
       "expected_canonical": "l'été",
       "expected_candidates": [
-        "l'été",
-        "l'ete"
+        "l'été"
+      ]
+    },
+    {
+      "name": "fr_left_curly_apostrophe_and_nb_hyphen",
+      "language": "fr",
+      "canonical_language": "fr",
+      "input": "L‘eau rendez\u2011vous",
+      "expected_canonical": "l'eau rendez-vous",
+      "expected_candidates": [
+        "l'eau rendez-vous"
       ]
     },
     {
@@ -316,8 +350,27 @@
       "input": "Garçon",
       "expected_canonical": "garçon",
       "expected_candidates": [
-        "garçon",
-        "garcon"
+        "garçon"
+      ]
+    },
+    {
+      "name": "fr_pedagogy_guard_ou",
+      "language": "fr",
+      "canonical_language": "fr",
+      "input": "où",
+      "expected_canonical": "où",
+      "expected_candidates": [
+        "où"
+      ]
+    },
+    {
+      "name": "fr_pedagogy_guard_peche",
+      "language": "fr",
+      "canonical_language": "fr",
+      "input": "péché",
+      "expected_canonical": "péché",
+      "expected_candidates": [
+        "péché"
       ]
     },
     {
@@ -337,8 +390,17 @@
       "input": "Über",
       "expected_canonical": "über",
       "expected_candidates": [
-        "über",
-        "uber"
+        "über"
+      ]
+    },
+    {
+      "name": "de_pedagogy_guard_schon",
+      "language": "de",
+      "canonical_language": "de",
+      "input": "schön",
+      "expected_canonical": "schön",
+      "expected_candidates": [
+        "schön"
       ]
     },
     {
@@ -358,8 +420,7 @@
       "input": "Perchè",
       "expected_canonical": "perchè",
       "expected_candidates": [
-        "perchè",
-        "perche"
+        "perchè"
       ]
     },
     {
@@ -379,8 +440,7 @@
       "input": "coração",
       "expected_canonical": "coração",
       "expected_candidates": [
-        "coração",
-        "coracao"
+        "coração"
       ]
     },
     {
@@ -390,8 +450,7 @@
       "input": "Café",
       "expected_canonical": "café",
       "expected_candidates": [
-        "café",
-        "cafe"
+        "café"
       ]
     },
     {
@@ -471,6 +530,125 @@
       "input": "   ...?!   ",
       "expected_canonical": "",
       "expected_candidates": []
+    }
+  ],
+  "compound_fallback_vectors": [
+    {
+      "name": "fr_elision_leau",
+      "language": "fr",
+      "token": "l'eau",
+      "expected_parts": [
+        "le",
+        "eau"
+      ]
+    },
+    {
+      "name": "fr_elision_daccord",
+      "language": "fr-FR",
+      "token": "D’accord",
+      "expected_parts": [
+        "de",
+        "accord"
+      ]
+    },
+    {
+      "name": "fr_elision_cest",
+      "language": "fr",
+      "token": "c'est",
+      "expected_parts": [
+        "ce",
+        "est"
+      ]
+    },
+    {
+      "name": "fr_elision_quil",
+      "language": "fr",
+      "token": "qu'il",
+      "expected_parts": [
+        "que",
+        "il"
+      ]
+    },
+    {
+      "name": "fr_elision_sil",
+      "language": "fr",
+      "token": "s'il",
+      "expected_parts": [
+        "si",
+        "il"
+      ]
+    },
+    {
+      "name": "fr_elision_sappelle",
+      "language": "fr",
+      "token": "s'appelle",
+      "expected_parts": [
+        "se",
+        "appelle"
+      ]
+    },
+    {
+      "name": "fr_non_elision_aujourdhui",
+      "language": "fr",
+      "token": "aujourd'hui",
+      "expected_parts": []
+    },
+    {
+      "name": "fr_hyphen_rendez_vous",
+      "language": "fr",
+      "token": "rendez-vous",
+      "expected_parts": [
+        "rendez",
+        "vous"
+      ]
+    },
+    {
+      "name": "it_elision_lacqua",
+      "language": "it",
+      "token": "l'acqua",
+      "expected_parts": [
+        "la",
+        "acqua"
+      ]
+    },
+    {
+      "name": "it_elision_daccordo",
+      "language": "it",
+      "token": "d'accordo",
+      "expected_parts": [
+        "di",
+        "accordo"
+      ]
+    },
+    {
+      "name": "ca_elision_laigua",
+      "language": "ca",
+      "token": "l'aigua",
+      "expected_parts": [
+        "el",
+        "aigua"
+      ]
+    },
+    {
+      "name": "en_contraction_not_split",
+      "language": "en",
+      "token": "don't",
+      "expected_parts": []
+    },
+    {
+      "name": "sw_apostrophe_not_split",
+      "language": "sw",
+      "token": "ng'ombe",
+      "expected_parts": []
+    },
+    {
+      "name": "en_hyphen_compound",
+      "language": "en",
+      "token": "well-known",
+      "expected_parts": [
+        "well",
+        "known"
+      ]
     }
   ],
   "tokenization_vectors": [
@@ -1238,7 +1416,7 @@
       ]
     },
     {
-      "name": "partial_human_words_only_stilted_before_tts",
+      "name": "high_coverage_human_words_only",
       "idle_reset_window_ms": 12000,
       "capabilities": {
         "has_human_phrase": false,
@@ -1247,7 +1425,7 @@
         "alternate_phrase_accent": null,
         "alternate_phrase_speaker": null,
         "total_word_count": 4,
-        "matched_human_word_count": 1,
+        "matched_human_word_count": 3,
         "anchor_word_accent": "fr-FR",
         "anchor_word_speaker": "WikiLucas00",
         "alternate_word_accent": "fr-CA",
@@ -1333,6 +1511,194 @@
             "badge_key": "human_words",
             "accent": "fr-FR",
             "speaker": "WikiLucas00"
+          }
+        }
+      ]
+    },
+    {
+      "name": "low_coverage_four_words_skips_frankenstein_stitching",
+      "idle_reset_window_ms": 12000,
+      "capabilities": {
+        "has_human_phrase": false,
+        "human_phrase_accent": null,
+        "human_phrase_speaker": null,
+        "alternate_phrase_accent": null,
+        "alternate_phrase_speaker": null,
+        "total_word_count": 4,
+        "matched_human_word_count": 2,
+        "anchor_word_accent": "fr-FR",
+        "anchor_word_speaker": "WikiLucas00",
+        "alternate_word_accent": "fr-CA",
+        "alternate_word_speaker": "DenisG",
+        "has_neural_tts": true
+      },
+      "events": [
+        {
+          "op": "tap",
+          "target_id": "msg-low4",
+          "now_ms": 1000,
+          "expected": {
+            "mode": "neural_tts_normal",
+            "step_index": 0,
+            "total_steps": 2,
+            "rate": 1.0,
+            "uses_whole_phrase": false,
+            "prefer_alternate_accent": false,
+            "badge_key": "neural_normal",
+            "accent": null,
+            "speaker": null
+          }
+        },
+        {
+          "op": "tap",
+          "target_id": "msg-low4",
+          "now_ms": 1500,
+          "expected": {
+            "mode": "neural_tts_slow",
+            "step_index": 1,
+            "total_steps": 2,
+            "rate": 0.78,
+            "uses_whole_phrase": false,
+            "prefer_alternate_accent": false,
+            "badge_key": "neural_slow",
+            "accent": null,
+            "speaker": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "two_word_partial_match_requires_100_percent",
+      "idle_reset_window_ms": 12000,
+      "capabilities": {
+        "has_human_phrase": false,
+        "human_phrase_accent": null,
+        "human_phrase_speaker": null,
+        "alternate_phrase_accent": null,
+        "alternate_phrase_speaker": null,
+        "total_word_count": 2,
+        "matched_human_word_count": 1,
+        "anchor_word_accent": "es-MX",
+        "anchor_word_speaker": "Marreromarco",
+        "alternate_word_accent": null,
+        "alternate_word_speaker": null,
+        "has_neural_tts": true
+      },
+      "events": [
+        {
+          "op": "tap",
+          "target_id": "msg-two1",
+          "now_ms": 1000,
+          "expected": {
+            "mode": "neural_tts_normal",
+            "step_index": 0,
+            "total_steps": 2,
+            "rate": 1.0,
+            "uses_whole_phrase": false,
+            "prefer_alternate_accent": false,
+            "badge_key": "neural_normal",
+            "accent": null,
+            "speaker": null
+          }
+        },
+        {
+          "op": "tap",
+          "target_id": "msg-two1",
+          "now_ms": 1500,
+          "expected": {
+            "mode": "neural_tts_slow",
+            "step_index": 1,
+            "total_steps": 2,
+            "rate": 0.78,
+            "uses_whole_phrase": false,
+            "prefer_alternate_accent": false,
+            "badge_key": "neural_slow",
+            "accent": null,
+            "speaker": null
+          }
+        }
+      ]
+    },
+    {
+      "name": "three_word_two_matched_passes_65_percent_threshold",
+      "idle_reset_window_ms": 12000,
+      "capabilities": {
+        "has_human_phrase": false,
+        "human_phrase_accent": null,
+        "human_phrase_speaker": null,
+        "alternate_phrase_accent": null,
+        "alternate_phrase_speaker": null,
+        "total_word_count": 3,
+        "matched_human_word_count": 2,
+        "anchor_word_accent": "es-MX",
+        "anchor_word_speaker": "Marreromarco",
+        "alternate_word_accent": "es-ES",
+        "alternate_word_speaker": "Carmen_ES",
+        "has_neural_tts": true
+      },
+      "events": [
+        {
+          "op": "tap",
+          "target_id": "msg-three2",
+          "now_ms": 1000,
+          "expected": {
+            "mode": "human_words_normal",
+            "step_index": 0,
+            "total_steps": 4,
+            "rate": 1.0,
+            "uses_whole_phrase": false,
+            "prefer_alternate_accent": false,
+            "badge_key": "human_words",
+            "accent": "es-MX",
+            "speaker": "Marreromarco"
+          }
+        },
+        {
+          "op": "tap",
+          "target_id": "msg-three2",
+          "now_ms": 1500,
+          "expected": {
+            "mode": "human_slow",
+            "step_index": 1,
+            "total_steps": 4,
+            "rate": 0.78,
+            "uses_whole_phrase": false,
+            "prefer_alternate_accent": true,
+            "badge_key": "human_slow",
+            "accent": "es-ES",
+            "speaker": "Carmen_ES"
+          }
+        },
+        {
+          "op": "tap",
+          "target_id": "msg-three2",
+          "now_ms": 2000,
+          "expected": {
+            "mode": "neural_tts_normal",
+            "step_index": 2,
+            "total_steps": 4,
+            "rate": 1.0,
+            "uses_whole_phrase": false,
+            "prefer_alternate_accent": false,
+            "badge_key": "neural_normal",
+            "accent": null,
+            "speaker": null
+          }
+        },
+        {
+          "op": "tap",
+          "target_id": "msg-three2",
+          "now_ms": 2500,
+          "expected": {
+            "mode": "neural_tts_slow",
+            "step_index": 3,
+            "total_steps": 4,
+            "rate": 0.78,
+            "uses_whole_phrase": false,
+            "prefer_alternate_accent": false,
+            "badge_key": "neural_slow",
+            "accent": null,
+            "speaker": null
           }
         }
       ]

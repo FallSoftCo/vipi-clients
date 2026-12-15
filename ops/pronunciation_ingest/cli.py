@@ -174,13 +174,22 @@ def run_build_pipeline(
     audit_path = output_dir / f"{canon_lang}-license-audit.json"
     gate.write_audit_log(audit_path)
 
+    spilled_terms = []
     core_path, core_notices, core_verifier = build_core_pack(
         output_dir,
         lang=canon_lang,
         terms=selection.core_terms,
         pack_rev=pack_rev,
         max_bytes=max_core_bytes,
+        spill_to=spilled_terms,
     )
+    spilled_keys = {t.canonical_key for t in spilled_terms}
+    kept_core = (
+        [t for t in selection.core_terms if t.canonical_key not in spilled_keys]
+        if spilled_keys
+        else list(selection.core_terms)
+    )
+    long_tail = [*spilled_terms, *selection.long_tail_terms]
 
     # Mirror verified Stage 1 Core Pack into exact CDN tree path `v1/{lang}/{lang}-core-v1.vpack`.
     cdn_lang_dir = output_dir / "v1" / canon_lang
@@ -188,12 +197,8 @@ def run_build_pipeline(
     cdn_core_path = cdn_lang_dir / core_path.name
     shutil.copy2(core_path, cdn_core_path)
 
-    bucket_terms = (
-        list(selection.core_terms) + list(selection.long_tail_terms)
-        if include_core_in_buckets
-        else list(selection.long_tail_terms)
-    )
-    core_clips_all = [c for t in selection.core_terms for c in t.clips]
+    bucket_terms = [*kept_core, *long_tail] if include_core_in_buckets else long_tail
+    core_clips_all = [c for t in kept_core for c in t.clips]
     bucket_report = build_privacy_buckets(
         output_dir,
         lang=canon_lang,
@@ -444,88 +449,51 @@ def build_parser() -> argparse.ArgumentParser:
     sub = parser.add_subparsers(dest="command", required=True)
 
     p_build = sub.add_parser("build", help="Build Core Pack + Stage 2 k~=100 buckets")
-    p_build.add_argument(
-        "--lang", required=True, help="Canonical language code (e.g. es, de, sw)"
-    )
+    p_build.add_argument("--lang", required=True, help="Canonical language code")
     p_build.add_argument("--output-dir", required=True, help="Output directory")
     p_build.add_argument("--lingualibre-jsonl", help="Offline Lingua Libre JSONL dump")
     p_build.add_argument("--kaikki-jsonl", help="Kaikki wiktextract JSONL dump")
     p_build.add_argument("--fetch-commons-meta", action="store_true")
     p_build.add_argument("--shtooka-dir", help="Local Shtooka SWAC pack directory")
-    p_build.add_argument(
-        "--common-voice-tsv", help="Mozilla Common Voice validated.tsv"
-    )
+    p_build.add_argument("--common-voice-tsv", help="Mozilla Common Voice TSV")
     p_build.add_argument("--common-voice-clips", help="Common Voice clips directory")
-    p_build.add_argument(
-        "--common-voice-durations", help="Common Voice clip_durations.tsv"
-    )
+    p_build.add_argument("--common-voice-durations", help="Common Voice durations TSV")
     p_build.add_argument("--tatoeba-audio-csv", help="Tatoeba sentences_with_audio.csv")
     p_build.add_argument("--tatoeba-sentences-csv", help="Tatoeba sentences.csv")
     p_build.add_argument("--tatoeba-audio-dir", help="Local Tatoeba audio directory")
     p_build.add_argument("--fleurs-tsv", help="Google FLEURS split TSV")
-    p_build.add_argument(
-        "--fleurs-locale", help="FLEURS locale code (e.g. sw_ke, ar_eg)"
-    )
+    p_build.add_argument("--fleurs-locale", help="FLEURS locale code")
     p_build.add_argument("--fleurs-audio-dir", help="FLEURS audio directory")
-    p_build.add_argument(
-        "--audio-root", help="Optional local root dir for LL/Commons audio"
-    )
-    p_build.add_argument(
-        "--freq-file", action="append", help="FrequencyWords or TSV file(s)"
-    )
+    p_build.add_argument("--audio-root", help="Optional local root dir for audio")
+    p_build.add_argument("--freq-file", action="append", help="Frequency TSV file(s)")
     p_build.add_argument("--max-core-terms", type=int, default=5500)
     p_build.add_argument("--max-core-bytes", type=int, default=15_500_000)
     p_build.add_argument("--target-k", type=int, default=100)
     p_build.add_argument("--min-buckets", type=int, default=64)
     p_build.add_argument("--include-core-in-buckets", action="store_true")
     p_build.add_argument("--pack-rev", type=int, default=1)
+    p_build.add_argument("--cache-dir", help="Conditioned Opus disk cache dir")
+    p_build.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     p_build.add_argument(
-        "--cache-dir",
-        help="Disk cache directory for conditioned Opus clips (default: <output-dir>/_conditioned_cache)",
-    )
-    p_build.add_argument(
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        help="Parallel ProcessPoolExecutor DSP workers (default: min(4, cpu_count))",
-    )
-    p_build.add_argument(
-        "--download-workers",
-        type=int,
-        default=DEFAULT_DOWNLOAD_WORKERS,
-        help="Concurrent polite HTTP download workers (default: 6, clamped 1..12)",
+        "--download-workers", type=int, default=DEFAULT_DOWNLOAD_WORKERS
     )
     p_build.set_defaults(func=_cmd_build)
 
-    p_verify = sub.add_parser(
-        "verify", help="Verify .vpack binary integrity & licenses"
-    )
-    p_verify.add_argument(
-        "path", help="Path to a .vpack file or directory of .vpack files"
-    )
+    p_verify = sub.add_parser("verify", help="Verify .vpack integrity & licenses")
+    p_verify.add_argument("path", help="Path to a .vpack file or directory")
     p_verify.set_defaults(func=_cmd_verify)
 
-    p_smoke = sub.add_parser(
-        "smoke-commons",
-        help="Live smoke build fetching real open-licensed audio from Wikimedia Commons",
-    )
+    p_smoke = sub.add_parser("smoke-commons", help="Live Wikimedia Commons smoke build")
     p_smoke.add_argument("--lang", default="es")
     p_smoke.add_argument("--output-dir", required=True)
     p_smoke.add_argument("--words", help="Comma-separated target words to fetch")
     p_smoke.add_argument("--per-word-limit", type=int, default=2)
-    p_smoke.add_argument(
-        "--commons-prefix", help="Optional Commons prefix (e.g. Sw-ke-)"
-    )
+    p_smoke.add_argument("--commons-prefix", help="Optional Commons prefix")
     p_smoke.add_argument("--prefix-limit", type=int, default=5)
     p_smoke.add_argument("--max-core-terms", type=int, default=50)
     p_smoke.add_argument("--target-k", type=int, default=100)
     p_smoke.add_argument("--min-buckets", type=int, default=64)
-    p_smoke.add_argument(
-        "--workers",
-        type=int,
-        default=DEFAULT_WORKERS,
-        help="Parallel ProcessPoolExecutor DSP workers (default: min(4, cpu_count))",
-    )
+    p_smoke.add_argument("--workers", type=int, default=DEFAULT_WORKERS)
     p_smoke.set_defaults(func=_cmd_smoke_commons)
 
     p_ing = sub.add_parser(

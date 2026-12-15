@@ -118,6 +118,28 @@ class PronunciationPlaybackCyclePolicy(
         const val DEFAULT_IDLE_RESET_WINDOW_MS = 12_000L
         const val NORMAL_RATE = 1.0
         const val SLOW_RATE = 0.78
+        const val MIN_STITCHED_HUMAN_COVERAGE_PERCENT = 65
+
+        /**
+         * Returns true when [capabilities] has enough real human word recordings to justify
+         * word-stitched human playback (`HUMAN_WORDS_NORMAL` / `HUMAN_SLOW`) instead of smooth
+         * full-sentence Neural TTS:
+         * - 1–2 word utterances (`totalWordCount <= 2`) require 100% real human word match.
+         * - 3+ word sentences (`totalWordCount >= 3`) require at least 65% real human word match
+         *   (`matchedHumanWordCount * 100 >= totalWordCount * 65`).
+         */
+        fun meetsHumanWordCoverageThreshold(capabilities: PronunciationCapabilities): Boolean {
+            val total = capabilities.totalWordCount
+            val matched = capabilities.matchedHumanWordCount
+            if (total <= 0 || matched <= 0) return false
+            val clampedMatched = minOf(matched, total)
+            return if (total <= 2) {
+                clampedMatched == total
+            } else {
+                clampedMatched.toLong() * 100L >=
+                    total.toLong() * MIN_STITCHED_HUMAN_COVERAGE_PERCENT.toLong()
+            }
+        }
 
         /**
          * Computes the ordered, deduplicated list of available playback steps for [capabilities].
@@ -126,6 +148,7 @@ class PronunciationPlaybackCyclePolicy(
             capabilities: PronunciationCapabilities
         ): List<PronunciationCycleDecision> {
             val rawSteps = ArrayList<RawStep>(5)
+            val hasStitchedHumanWords = meetsHumanWordCoverageThreshold(capabilities)
 
             if (capabilities.hasHumanPhrase) {
                 rawSteps.add(
@@ -139,13 +162,12 @@ class PronunciationPlaybackCyclePolicy(
                 )
             }
 
-            // Enable stitched human words whenever >= 1 word has a human clip (even if
-            // partial/stilted!),
-            // skipping only when a single-word whole phrase clip already played the exact same
-            // clip.
+            // Enable stitched human words ONLY when the utterance satisfies the minimum human word
+            // coverage ratio (100% for 1-2 words, >= 65% for 3+ words), skipping when a single-word
+            // whole phrase clip already played the exact same recording.
             val skipDuplicateSingleWord =
                 capabilities.hasHumanPhrase && capabilities.totalWordCount <= 1
-            if (capabilities.matchedHumanWordCount >= 1 && !skipDuplicateSingleWord) {
+            if (hasStitchedHumanWords && !skipDuplicateSingleWord) {
                 rawSteps.add(
                     RawStep(
                         mode = PronunciationPlaybackMode.HUMAN_WORDS_NORMAL,
@@ -179,7 +201,7 @@ class PronunciationPlaybackCyclePolicy(
                             },
                     )
                 )
-            } else if (capabilities.matchedHumanWordCount >= 1) {
+            } else if (hasStitchedHumanWords) {
                 val primaryAccent = capabilities.anchorWordAccent?.takeIf { it.isNotBlank() }
                 val altAccent =
                     capabilities.alternateWordAccent?.takeIf {

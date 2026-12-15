@@ -33,12 +33,6 @@ object PronunciationTextNormalizer {
     const val SENTENCE_PAUSE_NORMAL_MS = 260
     const val SENTENCE_PAUSE_SLOW_MS = 380
 
-    private val LATIN_ACCENT_LANGUAGES = setOf("es", "fr", "de", "it", "pt", "en")
-    private val ARABIC_SINGLE_PROCLITICS =
-        charArrayOf('\u0648', '\u0628', '\u0644', '\u0641', '\u0643')
-    private val SWAHILI_SUBJECT_PREFIXES = listOf("ni", "tu", "wa", "u", "a", "m")
-    private val SWAHILI_TAM_MARKERS = listOf("na", "li", "ta", "me")
-
     private const val CLAUSE_PUNCT = ",;:،؛、，：；"
     private const val SENTENCE_END_PUNCT = ".?!؟。？！…"
     private const val OPENING_PUNCT = "([{¿¡«“‘「『【"
@@ -80,74 +74,91 @@ object PronunciationTextNormalizer {
     }
 
     /**
-     * Returns ordered, deduplicated canonical lookup candidates (exact canonical key first,
-     * followed by language-specific fallback candidates).
+     * Returns ordered, phonetically faithful canonical lookup candidates.
+     *
+     * Never performs meaning- or pronunciation-changing degradation (never strips Latin diacritics,
+     * Swahili verbal prefixes, or Arabic `"ال"` / proclitics). Only orthographically invariant
+     * normalization (NFKC/NFC, case folding, punctuation/variation-selector trimming, curly
+     * apostrophe/hyphen unification, and optional Arabic `tashkeel`/tatweel removal) is applied so
+     * Vipi never pronounces a different word (e.g. `"año"` never falls back to `"ano"`).
      */
     fun lookupCandidates(text: String, language: String): List<String> {
         val baseLang = canonicalizeLanguage(language)
         val primary = normalize(text, baseLang)
         if (primary.isEmpty()) return emptyList()
+        return listOf(primary)
+    }
 
-        val result = ArrayList<String>(4)
-        fun addUnique(candidate: String) {
-            if (candidate.isNotEmpty() && candidate !in result) {
-                result.add(candidate)
-            }
+    /**
+     * Safe sequential fallback splitter for word-stitching when an exact compound/elided token
+     * misses the pack.
+     *
+     * Callers MUST always try the exact token first (e.g. `"l'eau"`, `"d'accord"`, `"c'est"`,
+     * `"rendez-vous"`). Only on exact miss may they fall back to these ordered spoken parts:
+     * - Hyphenated compounds (`"rendez-vous"` -> `["rendez", "vous"]`) across any language.
+     * - Explicit French/Italian/Catalan apostrophe elisions (`l'`, `d'`, `j'`, `n'`, `s'`, `t'`,
+     *   `c'`, `m'`, `qu'`) expanded into their ordered spoken clitic + stem (NEVER dropping the
+     *   prefix!).
+     *
+     * Returns an empty list if [token] is not a supported compound/elision (e.g. English `"don't"`,
+     * Swahili `"ng'ombe"`, French `"aujourd'hui"`).
+     */
+    fun splitCompoundFallback(token: String, language: String): List<String> {
+        val baseLang = canonicalizeLanguage(language)
+        val canonical = normalize(token, baseLang)
+        if (canonical.isEmpty() || ' ' in canonical) return emptyList()
+
+        if ('-' in canonical) {
+            val parts = canonical.split('-').filter { it.isNotEmpty() }
+            return if (parts.size >= 2) parts else emptyList()
         }
 
-        addUnique(primary)
-        when {
-            baseLang == "ar" -> {
-                fun addWithTaMarbuta(value: String) {
-                    addUnique(value)
-                    if ('\u0629' in value) {
-                        addUnique(value.replace('\u0629', '\u0647'))
+        if (baseLang != "fr" && baseLang != "it" && baseLang != "ca") return emptyList()
+        val aposIdx = canonical.indexOf('\'')
+        if (aposIdx <= 0 || aposIdx + 1 >= canonical.length) return emptyList()
+        val rest = canonical.substring(aposIdx + 1)
+        if ('\'' in rest) return emptyList()
+
+        val prefix = canonical.substring(0, aposIdx + 1)
+        val expanded =
+            when (baseLang) {
+                "fr" ->
+                    when (prefix) {
+                        "l'" -> "le"
+                        "d'" -> "de"
+                        "j'" -> "je"
+                        "n'" -> "ne"
+                        "s'" -> if (rest == "il" || rest == "ils") "si" else "se"
+                        "t'" -> "te"
+                        "c'" -> "ce"
+                        "m'" -> "me"
+                        "qu'" -> "que"
+                        else -> null
                     }
-                }
-                addWithTaMarbuta(primary)
-                if (' ' !in primary) {
-                    if (primary.startsWith("ال") && primary.length >= 4) {
-                        addWithTaMarbuta(primary.substring(2))
+                "it" ->
+                    when (prefix) {
+                        "l'" -> "la"
+                        "d'" -> "di"
+                        "c'" -> "ci"
+                        "s'" -> "si"
+                        "t'" -> "ti"
+                        "m'" -> "mi"
+                        "n'" -> "ne"
+                        else -> null
                     }
-                    for (proclitic in ARABIC_SINGLE_PROCLITICS) {
-                        if (primary[0] == proclitic && primary.length >= 4) {
-                            val rest = primary.substring(1)
-                            addWithTaMarbuta(rest)
-                            if (rest.startsWith("ال") && rest.length >= 4) {
-                                addWithTaMarbuta(rest.substring(2))
-                            }
-                            break
-                        }
+                "ca" ->
+                    when (prefix) {
+                        "l'" -> "el"
+                        "d'" -> "de"
+                        "m'" -> "me"
+                        "t'" -> "te"
+                        "s'" -> "se"
+                        "n'" -> "ne"
+                        else -> null
                     }
-                }
-            }
-            baseLang == "sw" -> {
-                if (' ' !in primary && primary.length >= 5) {
-                    for (subject in SWAHILI_SUBJECT_PREFIXES) {
-                        if (primary.startsWith(subject)) {
-                            val afterSubject = primary.substring(subject.length)
-                            for (tam in SWAHILI_TAM_MARKERS) {
-                                if (afterSubject.startsWith(tam)) {
-                                    val stem = afterSubject.substring(tam.length)
-                                    if (stem.length >= 2) {
-                                        addUnique(stem)
-                                        if (!stem.startsWith("ku") && !stem.startsWith("kw")) {
-                                            addUnique("ku$stem")
-                                        }
-                                    }
-                                    break
-                                }
-                            }
-                            break
-                        }
-                    }
-                }
-            }
-            baseLang in LATIN_ACCENT_LANGUAGES -> {
-                addUnique(stripLatinAccents(primary))
-            }
-        }
-        return result
+                else -> null
+            } ?: return emptyList()
+        return listOf(expanded, rest)
     }
 
     /**
@@ -237,19 +248,27 @@ object PronunciationTextNormalizer {
             val len = Character.charCount(cp)
             when {
                 isApostrophe(cp) -> sb.append('\'')
-                cp == '-'.code || isWordContinuationCodePoint(cp) -> sb.appendCodePoint(cp)
+                isHyphen(cp) -> sb.append('-')
+                isWordContinuationCodePoint(cp) -> sb.appendCodePoint(cp)
             }
             i += len
         }
         val trimmed = sb.toString().trim('\'', '-')
-        return if (baseLang == "ar") normalizeArabicCore(trimmed) else trimmed
+        val normalized = if (baseLang == "ar") normalizeArabicCore(trimmed) else trimmed
+        return Normalizer.normalize(normalized, Normalizer.Form.NFC)
     }
 
     private fun normalizeArabicCore(text: String): String {
         val sb = StringBuilder(text.length)
         for (ch in text) {
             val code = ch.code
-            if (code in 0x064B..0x065F || code == 0x0670 || code == 0x0640) {
+            if (
+                code in 0x0610..0x061A ||
+                    code in 0x064B..0x065F ||
+                    code in 0x06D6..0x06ED ||
+                    code == 0x0670 ||
+                    code == 0x0640
+            ) {
                 continue
             }
             when (ch) {
@@ -261,18 +280,6 @@ object PronunciationTextNormalizer {
             }
         }
         return sb.toString()
-    }
-
-    private fun stripLatinAccents(text: String): String {
-        val nfd = Normalizer.normalize(text, Normalizer.Form.NFD)
-        val sb = StringBuilder(nfd.length)
-        for (ch in nfd) {
-            val code = ch.code
-            if (code !in 0x0300..0x036F) {
-                sb.append(ch)
-            }
-        }
-        return Normalizer.normalize(sb.toString(), Normalizer.Form.NFC)
     }
 
     private fun isVariationSelector(cp: Int): Boolean =
@@ -318,9 +325,17 @@ object PronunciationTextNormalizer {
         }
     }
 
-    private fun isApostrophe(cp: Int): Boolean = cp == '\''.code || cp == 0x2019 || cp == 0x02BC
+    private fun isApostrophe(cp: Int): Boolean =
+        cp == '\''.code ||
+            cp == 0x2019 ||
+            cp == 0x02BC ||
+            cp == 0x2018 ||
+            cp == 0x02B9 ||
+            cp == '`'.code
 
-    private fun isInternalJoiner(cp: Int): Boolean = isApostrophe(cp) || cp == '-'.code
+    private fun isHyphen(cp: Int): Boolean = cp == '-'.code || cp == 0x2010 || cp == 0x2011
+
+    private fun isInternalJoiner(cp: Int): Boolean = isApostrophe(cp) || isHyphen(cp)
 
     private fun isOpeningPunct(cp: Int): Boolean =
         cp <= 0xFFFF && OPENING_PUNCT.indexOf(cp.toChar()) >= 0

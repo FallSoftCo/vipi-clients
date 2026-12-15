@@ -303,38 +303,39 @@ class PoliteHttpClient:
                 )
 
     def _throttle(self, url: str = "") -> int:
-        with self._lock:
-            if self._circuit_open:
-                raise HttpCircuitBreakerOpenError(
-                    f"HTTP circuit breaker is open after {self._consecutive_rate_limits} "
-                    f"consecutive rate-limit/unavailable responses; refusing {url}"
-                )
-            now = self.monotonic_fn()
-            target_ts = now
-            if self.min_interval_sec > 0 and self._last_request_ts > 0:
-                target_ts = max(
-                    target_ts, self._last_request_ts + self.min_interval_sec
-                )
-            if self._cooldown_until > 0:
-                target_ts = max(target_ts, self._cooldown_until)
-                if (
-                    now >= self._cooldown_until
-                    or self.monotonic_fn is not time.monotonic
-                ):
-                    self._cooldown_until = 0.0
-            wait = max(0.0, target_ts - now)
-            self._last_request_ts = target_ts
-            wave_id = self._rate_limit_wave_id
+        real_clock = self.monotonic_fn is time.monotonic
+        while True:
+            with self._lock:
+                if self._circuit_open:
+                    raise HttpCircuitBreakerOpenError(
+                        f"HTTP circuit breaker is open after {self._consecutive_rate_limits} "
+                        f"consecutive rate-limit/unavailable responses; refusing {url}"
+                    )
+                now = self.monotonic_fn()
+                target_ts = now
+                if self.min_interval_sec > 0 and self._last_request_ts > 0:
+                    target_ts = max(
+                        target_ts, self._last_request_ts + self.min_interval_sec
+                    )
+                if self._cooldown_until > 0:
+                    target_ts = max(target_ts, self._cooldown_until)
+                    if now >= self._cooldown_until or not real_clock:
+                        self._cooldown_until = 0.0
+                wait = max(0.0, target_ts - now)
+                self._last_request_ts = target_ts
+                wave_id = self._rate_limit_wave_id
 
-        if wait > 0:
+            if wait <= 0:
+                return wave_id
             self.sleep_fn(wait)
-        with self._lock:
-            if self._circuit_open:
-                raise HttpCircuitBreakerOpenError(
-                    f"HTTP circuit breaker is open after {self._consecutive_rate_limits} "
-                    f"consecutive rate-limit/unavailable responses; refusing {url}"
-                )
-            return max(wave_id, self._rate_limit_wave_id)
+            with self._lock:
+                if self._circuit_open:
+                    raise HttpCircuitBreakerOpenError(
+                        f"HTTP circuit breaker is open after {self._consecutive_rate_limits} "
+                        f"consecutive rate-limit/unavailable responses; refusing {url}"
+                    )
+                if not real_clock or self._cooldown_until <= self.monotonic_fn():
+                    return max(wave_id, self._rate_limit_wave_id)
 
     def _record_success(self) -> None:
         with self._lock:

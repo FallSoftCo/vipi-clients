@@ -289,25 +289,37 @@ ISO_IMPLIED_REGION: dict[str, str] = {
 # Arabic tashkeel (vowel diacritics), dagger alef, annotation signs, and tatweel.
 _ARABIC_STRIP_RE = re.compile(r"[\u0610-\u061A\u0640\u064B-\u065F\u0670\u06D6-\u06ED]")
 
-# Curly/modifier apostrophes normalized to ASCII straight apostrophe.
-_APOSTROPHE_TRANS = str.maketrans(
-    {
-        "\u2018": "'",
-        "\u2019": "'",
-        "\u02bc": "'",
-        "\u02b9": "'",
-        "`": "'",
-        "\u2010": "-",
-        "\u2011": "-",
-        "\u2013": "-",
-        "\u2014": "-",
-    }
-)
-
-_WHITESPACE_RE = re.compile(r"\s+")
-
-# Edge punctuation stripped from leading/trailing boundaries of a term.
-_EDGE_PUNCT_CHARS = " \t\r\n.,;:!?\"'()[]{}<>«»„“”¡¿。、？！「」『』（）【】—–-_/\\|·•…"
+# Explicit Romance apostrophe elision maps matching Kotlin :core & Swift VipiCore.
+_ELISION_MAP: dict[str, dict[str, str]] = {
+    "fr": {
+        "l'": "le",
+        "d'": "de",
+        "j'": "je",
+        "n'": "ne",
+        "s'": "se",
+        "t'": "te",
+        "c'": "ce",
+        "m'": "me",
+        "qu'": "que",
+    },
+    "it": {
+        "l'": "la",
+        "d'": "di",
+        "c'": "ci",
+        "s'": "si",
+        "t'": "ti",
+        "m'": "mi",
+        "n'": "ne",
+    },
+    "ca": {
+        "l'": "el",
+        "d'": "de",
+        "m'": "me",
+        "t'": "te",
+        "s'": "se",
+        "n'": "ne",
+    },
+}
 
 
 def canonical_lang_code(raw_code: str) -> str:
@@ -398,7 +410,18 @@ def strip_latin_diacritics(text: str) -> str:
     )
 
 
+def _is_variation_selector(ch: str) -> bool:
+    cp = ord(ch)
+    return 0xFE00 <= cp <= 0xFE0F or 0xE0100 <= cp <= 0xE01EF
+
+
+def _is_word_start_char(ch: str) -> bool:
+    return unicodedata.category(ch) in ("Lu", "Ll", "Lt", "Lm", "Lo", "Nd")
+
+
 def _is_word_char(ch: str) -> bool:
+    if _is_variation_selector(ch):
+        return False
     cat = unicodedata.category(ch)
     return cat in ("Lu", "Ll", "Lt", "Lm", "Lo", "Nd", "Mn", "Mc")
 
@@ -407,13 +430,19 @@ def _is_apostrophe(ch: str) -> bool:
     return ch in ("'", "\u2019", "\u02bc", "\u2018", "\u02b9", "`")
 
 
+def _is_hyphen(ch: str) -> bool:
+    return ch in ("-", "\u2010", "\u2011")
+
+
 def _normalize_single_token(token: str, canon_lang: str) -> str:
     nfkc = unicodedata.normalize("NFKC", token).lower()
     out: list[str] = []
     for ch in nfkc:
         if _is_apostrophe(ch):
             out.append("'")
-        elif ch == "-" or _is_word_char(ch):
+        elif _is_hyphen(ch):
+            out.append("-")
+        elif _is_word_char(ch):
             out.append(ch)
     trimmed = "".join(out).strip("'-")
     if canon_lang == "ar":
@@ -433,7 +462,7 @@ def normalize_term(text: str, lang: str) -> str:
     i = 0
     while i < n:
         ch = text[i]
-        if _is_word_char(ch):
+        if _is_word_start_char(ch):
             start = i
             i += 1
             while i < n:
@@ -441,9 +470,9 @@ def normalize_term(text: str, lang: str) -> str:
                 if _is_word_char(nxt):
                     i += 1
                 elif (
-                    (_is_apostrophe(nxt) or nxt in ("-", "\u2010", "\u2011"))
+                    (_is_apostrophe(nxt) or _is_hyphen(nxt))
                     and i + 1 < n
-                    and _is_word_char(text[i + 1])
+                    and _is_word_start_char(text[i + 1])
                 ):
                     i += 1
                 else:
@@ -454,6 +483,40 @@ def normalize_term(text: str, lang: str) -> str:
         else:
             i += 1
     return " ".join(tokens)
+
+
+def lookup_candidates(text: str, lang: str) -> list[str]:
+    """Return phonetically faithful lookup candidates (identical to Kotlin `:core` & Swift `VipiCore`).
+
+    Never strips Latin diacritics, Swahili verbal prefixes, or Arabic `"ال"` / proclitics.
+    """
+    primary = normalize_term(text, lang)
+    return [primary] if primary else []
+
+
+def split_compound_fallback(token: str, lang: str) -> list[str]:
+    """Safe sequential compound/elision fallback splitter (identical to `:core` & `VipiCore`)."""
+    canon_lang = canonical_lang_code(lang)
+    canonical = normalize_term(token, canon_lang)
+    if not canonical or " " in canonical:
+        return []
+    if "-" in canonical:
+        parts = [p for p in canonical.split("-") if p]
+        return parts if len(parts) >= 2 else []
+    elision_table = _ELISION_MAP.get(canon_lang)
+    if not elision_table or "'" not in canonical:
+        return []
+    apos_idx = canonical.find("'")
+    if apos_idx <= 0 or apos_idx + 1 >= len(canonical):
+        return []
+    rest = canonical[apos_idx + 1 :]
+    if "'" in rest:
+        return []
+    prefix = canonical[: apos_idx + 1]
+    if canon_lang == "fr" and prefix == "s'" and rest in ("il", "ils"):
+        return ["si", rest]
+    expanded = elision_table.get(prefix)
+    return [expanded, rest] if expanded else []
 
 
 def compute_key_hash64(lang: str, canonical_key: str) -> int:

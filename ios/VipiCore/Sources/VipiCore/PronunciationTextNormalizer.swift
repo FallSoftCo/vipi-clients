@@ -42,13 +42,6 @@ public enum PronunciationTextNormalizer: Sendable {
     public static let sentencePauseNormalMs = 260
     public static let sentencePauseSlowMs = 380
 
-    private static let latinAccentLanguages: Set<String> = ["es", "fr", "de", "it", "pt", "en"]
-    private static let arabicSingleProclitics: [Unicode.Scalar] = [
-        "\u{0648}", "\u{0628}", "\u{0644}", "\u{0641}", "\u{0643}"
-    ]
-    private static let swahiliSubjectPrefixes: [String] = ["ni", "tu", "wa", "u", "a", "m"]
-    private static let swahiliTamMarkers: [String] = ["na", "li", "ta", "me"]
-
     private static let clausePunct: Set<Unicode.Scalar> = Set(",;:،؛、，：；".unicodeScalars)
     private static let sentenceEndPunct: Set<Unicode.Scalar> = Set(".?!؟。？！…".unicodeScalars)
     private static let openingPunct: Set<Unicode.Scalar> = Set("([{¿¡«“‘「『【".unicodeScalars)
@@ -87,65 +80,91 @@ public enum PronunciationTextNormalizer: Sendable {
         return parts.joined(separator: " ")
     }
 
-    /// Returns ordered, deduplicated canonical lookup candidates (exact canonical key first,
-    /// followed by language-specific fallback candidates).
+    /// Returns ordered, phonetically faithful canonical lookup candidates.
+    ///
+    /// Never performs meaning- or pronunciation-changing degradation (never strips Latin diacritics,
+    /// Swahili verbal prefixes, or Arabic `"ال"` / proclitics). Only orthographically invariant
+    /// normalization (NFKC/NFC, case folding, punctuation/variation-selector trimming, curly
+    /// apostrophe/hyphen unification, and optional Arabic `tashkeel`/tatweel removal) is applied so
+    /// Vipi never pronounces a different word (e.g. `"año"` never falls back to `"ano"`).
     public static func lookupCandidates(_ text: String, language: String) -> [String] {
         let baseLang = canonicalizeLanguage(language)
         let primary = normalize(text, language: baseLang)
         guard !primary.isEmpty else { return [] }
+        return [primary]
+    }
 
-        var result: [String] = []
-        result.reserveCapacity(4)
-        func addUnique(_ candidate: String) {
-            if !candidate.isEmpty && !result.contains(candidate) {
-                result.append(candidate)
-            }
+    /// Safe sequential fallback splitter for word-stitching when an exact compound/elided token
+    /// misses the pack.
+    ///
+    /// Callers MUST always try the exact token first (e.g. `"l'eau"`, `"d'accord"`, `"c'est"`,
+    /// `"rendez-vous"`). Only on exact miss may they fall back to these ordered spoken parts:
+    /// - Hyphenated compounds (`"rendez-vous"` -> `["rendez", "vous"]`) across any language.
+    /// - Explicit French/Italian/Catalan apostrophe elisions (`l'`, `d'`, `j'`, `n'`, `s'`, `t'`,
+    ///   `c'`, `m'`, `qu'`) expanded into their ordered spoken clitic + stem (NEVER dropping the
+    ///   prefix!).
+    ///
+    /// Returns `[]` if `token` is not a supported compound/elision (e.g. English `"don't"`,
+    /// Swahili `"ng'ombe"`, French `"aujourd'hui"`).
+    public static func splitCompoundFallback(_ token: String, language: String) -> [String] {
+        let baseLang = canonicalizeLanguage(language)
+        let canonical = normalize(token, language: baseLang)
+        guard !canonical.isEmpty, !canonical.contains(" ") else { return [] }
+
+        if canonical.contains("-") {
+            let parts = canonical.split(separator: "-", omittingEmptySubsequences: true).map(String.init)
+            return parts.count >= 2 ? parts : []
         }
 
-        addUnique(primary)
-        if baseLang == "ar" {
-            func addWithTaMarbuta(_ value: String) {
-                addUnique(value)
-                if value.contains("\u{0629}") {
-                    addUnique(value.replacingOccurrences(of: "\u{0629}", with: "\u{0647}"))
-                }
+        guard baseLang == "fr" || baseLang == "it" || baseLang == "ca" else { return [] }
+        guard let aposIdx = canonical.firstIndex(of: "'") else { return [] }
+        let afterApos = canonical.index(after: aposIdx)
+        guard aposIdx > canonical.startIndex, afterApos < canonical.endIndex else { return [] }
+        let rest = String(canonical[afterApos...])
+        guard !rest.contains("'") else { return [] }
+
+        let prefix = String(canonical[...aposIdx])
+        let expanded: String?
+        switch baseLang {
+        case "fr":
+            switch prefix {
+            case "l'": expanded = "le"
+            case "d'": expanded = "de"
+            case "j'": expanded = "je"
+            case "n'": expanded = "ne"
+            case "s'": expanded = (rest == "il" || rest == "ils") ? "si" : "se"
+            case "t'": expanded = "te"
+            case "c'": expanded = "ce"
+            case "m'": expanded = "me"
+            case "qu'": expanded = "que"
+            default: expanded = nil
             }
-            addWithTaMarbuta(primary)
-            if !primary.contains(" ") {
-                let scalars = Array(primary.unicodeScalars)
-                if primary.hasPrefix("ال"), scalars.count >= 4 {
-                    addWithTaMarbuta(String(String.UnicodeScalarView(scalars.dropFirst(2))))
-                }
-                if let first = scalars.first, scalars.count >= 4, arabicSingleProclitics.contains(first) {
-                    let restScalars = Array(scalars.dropFirst(1))
-                    let rest = String(String.UnicodeScalarView(restScalars))
-                    addWithTaMarbuta(rest)
-                    if rest.hasPrefix("ال"), restScalars.count >= 4 {
-                        addWithTaMarbuta(String(String.UnicodeScalarView(restScalars.dropFirst(2))))
-                    }
-                }
+        case "it":
+            switch prefix {
+            case "l'": expanded = "la"
+            case "d'": expanded = "di"
+            case "c'": expanded = "ci"
+            case "s'": expanded = "si"
+            case "t'": expanded = "ti"
+            case "m'": expanded = "mi"
+            case "n'": expanded = "ne"
+            default: expanded = nil
             }
-        } else if baseLang == "sw" {
-            if !primary.contains(" "), primary.count >= 5 {
-                for subject in swahiliSubjectPrefixes where primary.hasPrefix(subject) {
-                    let afterSubject = String(primary.dropFirst(subject.count))
-                    for tam in swahiliTamMarkers where afterSubject.hasPrefix(tam) {
-                        let stem = String(afterSubject.dropFirst(tam.count))
-                        if stem.count >= 2 {
-                            addUnique(stem)
-                            if !stem.hasPrefix("ku") && !stem.hasPrefix("kw") {
-                                addUnique("ku" + stem)
-                            }
-                        }
-                        break
-                    }
-                    break
-                }
+        case "ca":
+            switch prefix {
+            case "l'": expanded = "el"
+            case "d'": expanded = "de"
+            case "m'": expanded = "me"
+            case "t'": expanded = "te"
+            case "s'": expanded = "se"
+            case "n'": expanded = "ne"
+            default: expanded = nil
             }
-        } else if latinAccentLanguages.contains(baseLang) {
-            addUnique(stripLatinAccents(primary))
+        default:
+            expanded = nil
         }
-        return result
+        guard let expanded else { return [] }
+        return [expanded, rest]
     }
 
     /// Tokenizes `text` into exact UTF-16 word spans with canonical keys, trailing punctuation,
@@ -226,12 +245,15 @@ public enum PronunciationTextNormalizer: Sendable {
         for scalar in lowered.unicodeScalars {
             if isApostrophe(scalar) {
                 out.append("'")
-            } else if scalar == "-" || isWordContinuationScalar(scalar) {
+            } else if isHyphen(scalar) {
+                out.append("-")
+            } else if isWordContinuationScalar(scalar) {
                 out.append(scalar)
             }
         }
         let trimmed = trimJoiners(String(out))
-        return baseLang == "ar" ? normalizeArabicCore(trimmed) : trimmed
+        let normalized = baseLang == "ar" ? normalizeArabicCore(trimmed) : trimmed
+        return normalized.precomposedStringWithCanonicalMapping
     }
 
     private static func trimJoiners(_ text: String) -> String {
@@ -251,7 +273,12 @@ public enum PronunciationTextNormalizer: Sendable {
         var out = String.UnicodeScalarView()
         for scalar in text.unicodeScalars {
             let v = scalar.value
-            if (0x064B...0x065F).contains(v) || v == 0x0670 || v == 0x0640 {
+            if (0x0610...0x061A).contains(v)
+                || (0x064B...0x065F).contains(v)
+                || (0x06D6...0x06ED).contains(v)
+                || v == 0x0670
+                || v == 0x0640
+            {
                 continue
             }
             switch v {
@@ -262,15 +289,6 @@ public enum PronunciationTextNormalizer: Sendable {
             }
         }
         return String(out)
-    }
-
-    private static func stripLatinAccents(_ text: String) -> String {
-        let nfd = text.decomposedStringWithCanonicalMapping
-        var out = String.UnicodeScalarView()
-        for scalar in nfd.unicodeScalars where !(0x0300...0x036F).contains(scalar.value) {
-            out.append(scalar)
-        }
-        return String(out).precomposedStringWithCanonicalMapping
     }
 
     private static func isVariationSelector(_ scalar: Unicode.Scalar) -> Bool {
@@ -313,10 +331,16 @@ public enum PronunciationTextNormalizer: Sendable {
     }
 
     private static func isApostrophe(_ scalar: Unicode.Scalar) -> Bool {
-        scalar.value == 0x27 || scalar.value == 0x2019 || scalar.value == 0x02BC
+        let v = scalar.value
+        return v == 0x27 || v == 0x2019 || v == 0x02BC || v == 0x2018 || v == 0x02B9 || v == 0x60
+    }
+
+    private static func isHyphen(_ scalar: Unicode.Scalar) -> Bool {
+        let v = scalar.value
+        return v == 0x2D || v == 0x2010 || v == 0x2011
     }
 
     private static func isInternalJoiner(_ scalar: Unicode.Scalar) -> Bool {
-        isApostrophe(scalar) || scalar.value == 0x2D
+        isApostrophe(scalar) || isHyphen(scalar)
     }
 }

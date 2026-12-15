@@ -20,7 +20,9 @@ from ops.pronunciation_ingest.normalizer import (
     bucket_id_for_hash,
     canonical_lang_code,
     compute_key_hash64,
+    lookup_candidates,
     normalize_term,
+    split_compound_fallback,
 )
 from ops.pronunciation_ingest.vpack_writer import (
     VpackFormatError,
@@ -53,6 +55,16 @@ def test_golden_normalization_vectors() -> None:
         ]
         assert (
             normalize_term(vec["input"], vec["language"]) == vec["expected_canonical"]
+        ), vec["name"]
+        assert (
+            lookup_candidates(vec["input"], vec["language"])
+            == vec["expected_candidates"]
+        ), vec["name"]
+
+    for vec in data["compound_fallback_vectors"]:
+        assert (
+            split_compound_fallback(vec["token"], vec["language"])
+            == vec["expected_parts"]
         ), vec["name"]
 
 

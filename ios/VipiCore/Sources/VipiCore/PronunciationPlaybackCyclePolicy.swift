@@ -114,6 +114,7 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
     public static let defaultIdleResetWindowMs: Int64 = 12_000
     public static let normalRate: Double = 1.0
     public static let slowRate: Double = 0.78
+    public static let minStitchedHumanCoveragePercent: Int = 65
 
     public let idleResetWindowMs: Int64
     private var activeTargetID: String?
@@ -166,6 +167,23 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
         lastEndedAtMs = nil
     }
 
+    /// Returns true when `capabilities` has enough real human word recordings to justify
+    /// word-stitched human playback (`humanWordsNormal` / `humanSlow`) instead of smooth
+    /// full-sentence Neural TTS:
+    /// - 1–2 word utterances (`totalWordCount <= 2`) require 100% real human word match.
+    /// - 3+ word sentences (`totalWordCount >= 3`) require at least 65% real human word match
+    ///   (`matchedHumanWordCount * 100 >= totalWordCount * 65`).
+    public static func meetsHumanWordCoverageThreshold(for capabilities: PronunciationCapabilities) -> Bool {
+        let total = capabilities.totalWordCount
+        let matched = capabilities.matchedHumanWordCount
+        guard total > 0, matched > 0 else { return false }
+        let clampedMatched = min(matched, total)
+        if total <= 2 {
+            return clampedMatched == total
+        }
+        return Int64(clampedMatched) * 100 >= Int64(total) * Int64(minStitchedHumanCoveragePercent)
+    }
+
     /// Computes the ordered, deduplicated list of available playback steps for `capabilities`.
     public static func availableDecisions(for capabilities: PronunciationCapabilities) -> [PronunciationCycleDecision] {
         struct RawStep {
@@ -178,6 +196,7 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
 
         var rawSteps: [RawStep] = []
         rawSteps.reserveCapacity(5)
+        let hasStitchedHumanWords = meetsHumanWordCoverageThreshold(for: capabilities)
 
         if capabilities.hasHumanPhrase {
             rawSteps.append(
@@ -192,7 +211,7 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
         }
 
         let skipDuplicateSingleWord = capabilities.hasHumanPhrase && capabilities.totalWordCount <= 1
-        if capabilities.matchedHumanWordCount >= 1 && !skipDuplicateSingleWord {
+        if hasStitchedHumanWords && !skipDuplicateSingleWord {
             rawSteps.append(
                 RawStep(
                     mode: .humanWordsNormal,
@@ -219,7 +238,7 @@ public struct PronunciationPlaybackCyclePolicy: Sendable, Equatable {
                         : nonBlank(capabilities.humanPhraseSpeaker)
                 )
             )
-        } else if capabilities.matchedHumanWordCount >= 1 {
+        } else if hasStitchedHumanWords {
             let primaryAccent = nonBlank(capabilities.anchorWordAccent)
             let altAccent = distinctAlternate(capabilities.alternateWordAccent, from: primaryAccent)
             let useAlt = altAccent != nil

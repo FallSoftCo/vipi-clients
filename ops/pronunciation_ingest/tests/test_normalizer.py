@@ -14,8 +14,10 @@ from ops.pronunciation_ingest.normalizer import (
     bucket_id_for_hash,
     canonical_lang_code,
     compute_key_hash64,
+    lookup_candidates,
     normalize_region_tag,
     normalize_term,
+    split_compound_fallback,
 )
 
 
@@ -100,3 +102,36 @@ def test_key_hash64_and_bucket_routing_exact_spec() -> None:
     bid_512 = bucket_id_for_hash(h, 512)
     assert 0 <= bid_512 < 512
     assert len(bucket_hex(bid_512, 512)) == 3
+
+
+def test_p02_pedagogy_guards_and_p12_compound_split() -> None:
+    # Never degrade meaning-changing diacritics, Swahili verbal prefixes, or Arabic ال.
+    assert lookup_candidates("año", "es") == ["año"]
+    assert "ano" not in lookup_candidates("año", "es")
+    assert lookup_candidates("habló", "es") == ["habló"]
+    assert "hablo" not in lookup_candidates("habló", "es")
+    assert lookup_candidates("papá", "es") == ["papá"]
+    assert "papa" not in lookup_candidates("papá", "es")
+    assert lookup_candidates("schön", "de") == ["schön"]
+    assert "schon" not in lookup_candidates("schön", "de")
+    assert lookup_candidates("où", "fr") == ["où"]
+    assert "ou" not in lookup_candidates("où", "fr")
+    assert lookup_candidates("ninakula", "sw") == ["ninakula"]
+    assert "kula" not in lookup_candidates("ninakula", "sw")
+    assert lookup_candidates("الكتاب", "ar") == ["الكتاب"]
+    assert "كتاب" not in lookup_candidates("الكتاب", "ar")
+    assert lookup_candidates("كِتَاب", "ar") == ["كتاب"]
+
+    # P2-2 orthographic parity: variation selectors, orphan combining marks, NB-hyphens.
+    assert normalize_term("❤️ hola", "es") == "hola"
+    assert normalize_term("\u0301hola", "es") == "hola"
+    assert normalize_term("L‘eau rendez\u2011vous", "fr") == "l'eau rendez-vous"
+
+    # P1-2 compound fallback preserves sequential parts and never drops prefixes.
+    assert split_compound_fallback("l'eau", "fr") == ["le", "eau"]
+    assert split_compound_fallback("d'accord", "fr") == ["de", "accord"]
+    assert split_compound_fallback("s'il", "fr") == ["si", "il"]
+    assert split_compound_fallback("rendez-vous", "fr") == ["rendez", "vous"]
+    assert split_compound_fallback("aujourd'hui", "fr") == []
+    assert split_compound_fallback("don't", "en") == []
+    assert split_compound_fallback("ng'ombe", "sw") == []
