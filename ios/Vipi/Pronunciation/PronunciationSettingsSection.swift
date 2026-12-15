@@ -4,20 +4,30 @@ import VipiCore
 /// Formats a `PronunciationCycleDecision` into a quiet transient visual badge and a clear VoiceOver
 /// announcement without adding buttons or cluttering the conversation layout.
 enum PronunciationModeFormatter: Sendable {
+    private static func regionalAccent(_ accentLabel: String?) -> String? {
+        guard let raw = accentLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty else {
+            return nil
+        }
+        return (raw.contains("-") || raw.contains("_")) ? raw : nil
+    }
+
     static func badgeText(for decision: PronunciationCycleDecision) -> String {
         switch decision.mode {
         case .humanPhraseNormal:
-            if let accent = decision.accentLabel, !accent.isEmpty {
+            if let accent = regionalAccent(decision.accentLabel) {
                 return "Human · \(accent)"
             }
             return String(localized: "Human")
         case .humanWordsNormal:
-            if let accent = decision.accentLabel, !accent.isEmpty {
+            if let accent = regionalAccent(decision.accentLabel) {
                 return "Human · \(accent)"
+            }
+            if let raw = decision.accentLabel?.trimmingCharacters(in: .whitespacesAndNewlines), !raw.isEmpty {
+                return String(localized: "Human")
             }
             return String(localized: "Human · Words")
         case .humanSlow:
-            if decision.preferAlternateAccent, let accent = decision.accentLabel, !accent.isEmpty {
+            if decision.preferAlternateAccent, let accent = regionalAccent(decision.accentLabel) {
                 return "Human · \(accent) · Slow"
             }
             return String(localized: "Human · Slow")
@@ -31,17 +41,17 @@ enum PronunciationModeFormatter: Sendable {
     static func voiceOverAnnouncement(for decision: PronunciationCycleDecision) -> String {
         switch decision.mode {
         case .humanPhraseNormal:
-            if let accent = decision.accentLabel, !accent.isEmpty {
+            if let accent = regionalAccent(decision.accentLabel) {
                 return String(localized: "Human pronunciation, \(accent)")
             }
             return String(localized: "Human pronunciation")
         case .humanWordsNormal:
-            if let accent = decision.accentLabel, !accent.isEmpty {
+            if let accent = regionalAccent(decision.accentLabel) {
                 return String(localized: "Word-by-word human pronunciation, \(accent)")
             }
             return String(localized: "Word-by-word human pronunciation")
         case .humanSlow:
-            if decision.preferAlternateAccent, let accent = decision.accentLabel, !accent.isEmpty {
+            if decision.preferAlternateAccent, let accent = regionalAccent(decision.accentLabel) {
                 return String(localized: "Slow human pronunciation, \(accent)")
             }
             return String(localized: "Slow human pronunciation")
@@ -60,12 +70,13 @@ struct PronunciationModeBadge: View {
 
     var body: some View {
         Text(label)
-            .font(.caption2.weight(.medium))
-            .foregroundStyle(VipiDesign.secondary)
-            .padding(.horizontal, 7)
-            .padding(.vertical, 3)
-            .background(.ultraThinMaterial, in: Capsule())
-            .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder.opacity(0.7), lineWidth: 0.5))
+            .font(.caption2.weight(.semibold))
+            .foregroundStyle(VipiDesign.ink)
+            .padding(.horizontal, 8)
+            .padding(.vertical, 2.5)
+            .background(VipiDesign.surface, in: Capsule())
+            .overlay(Capsule().strokeBorder(VipiDesign.outline.opacity(0.45), lineWidth: 0.75))
+            .shadow(color: .black.opacity(0.12), radius: 4, y: 1.5)
             .allowsHitTesting(false)
             .accessibilityHidden(true)
             .accessibilityIdentifier("pronunciation-mode-badge")
@@ -85,6 +96,8 @@ struct HumanPronunciationSettingsSection: View {
         let code = PronunciationTextNormalizer.canonicalizeLanguage(target)
         let state = store.corePackState(for: code)
         let name = VipiLanguage.named(code).localizedName
+        let catalogBytes = store.catalogCorePackBytes(for: code)
+        let idleSizeLabel = catalogBytes.map { Self.formattedSize($0) } ?? "~6–20 MB"
 
         Section("Human pronunciation") {
             HStack(alignment: .top, spacing: 12) {
@@ -92,7 +105,7 @@ struct HumanPronunciationSettingsSection: View {
                     .foregroundStyle(state == .unavailable ? VipiDesign.secondary : VipiDesign.highlight)
                     .accessibilityHidden(true)
                 VStack(alignment: .leading, spacing: 6) {
-                    Text(Self.summaryText(for: state, name: name))
+                    Text(Self.summaryText(for: state, name: name, catalogBytes: catalogBytes))
                         .font(.body)
                         .fixedSize(horizontal: false, vertical: true)
                         .accessibilityIdentifier("human-pronunciation-status")
@@ -101,7 +114,7 @@ struct HumanPronunciationSettingsSection: View {
                     }
                 }
             }
-            .padding(.vertical, 5)
+            .padding(.vertical, 3)
 
             switch state {
             case .downloading:
@@ -109,15 +122,15 @@ struct HumanPronunciationSettingsSection: View {
                     store.cancelCorePackDownload(language: code)
                 }
                 .foregroundStyle(VipiDesign.secondary)
-                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                .frame(maxWidth: .infinity, alignment: .leading)
                 .accessibilityIdentifier("human-pronunciation-cancel")
             case .installed:
                 Button(role: .destructive) {
                     confirmRemoval = true
                 } label: {
-                    Text("Remove human pronunciation pack")
-                        .foregroundStyle(VipiDesign.destructive)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    Label("Remove human pronunciation pack", systemImage: "trash")
+                        .foregroundStyle(VipiDesign.destructiveText)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .disabled(removing)
                 .accessibilityIdentifier("human-pronunciation-remove")
@@ -130,30 +143,32 @@ struct HumanPronunciationSettingsSection: View {
                     Text(
                         state == .failed
                             ? String(localized: "Retry human pronunciation pack download")
-                            : String(localized: "Download human pronunciation pack (~15 MB)")
+                            : String(localized: "Download human pronunciation pack (\(idleSizeLabel))")
                     )
-                    .foregroundStyle(state == .failed ? VipiDesign.destructive : VipiDesign.highlight)
+                    .foregroundStyle(state == .failed ? VipiDesign.destructiveText : VipiDesign.highlight)
                     .fixedSize(horizontal: false, vertical: true)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                 }
                 .accessibilityIdentifier("human-pronunciation-download")
             }
 
-            Toggle(
-                "Offline pronunciations only",
-                isOn: Binding(
-                    get: { store.offlineOnly },
-                    set: { store.offlineOnly = $0 }
+            if state != .unavailable {
+                Toggle(
+                    "Offline pronunciations only",
+                    isOn: Binding(
+                        get: { store.offlineOnly },
+                        set: { store.offlineOnly = $0 }
+                    )
                 )
-            )
-            .accessibilityIdentifier("pronunciation-offline-only-toggle")
+                .accessibilityIdentifier("pronunciation-offline-only-toggle")
 
-            Text(
-                "When enabled, Vipi only uses downloaded offline packs and local neural voices without fetching rare-word bundles."
-            )
-            .font(.footnote)
-            .foregroundStyle(VipiDesign.secondary)
-            .fixedSize(horizontal: false, vertical: true)
+                Text(
+                    "When enabled, Vipi only uses downloaded offline packs and local neural voices without fetching rare-word bundles."
+                )
+                .font(.footnote)
+                .foregroundStyle(VipiDesign.secondary)
+                .fixedSize(horizontal: false, vertical: true)
+            }
         }
         .task(id: "\(code)-\(store.offlineOnly)") {
             await store.refreshCatalogAvailability(for: code)
@@ -193,7 +208,7 @@ struct HumanPronunciationSettingsSection: View {
         return "~\(mb) MB"
     }
 
-    static func summaryText(for state: PronunciationPackState, name: String) -> String {
+    static func summaryText(for state: PronunciationPackState, name: String, catalogBytes: Int64? = nil) -> String {
         switch state {
         case .downloading(let progress):
             let pct = min(max(Int((progress * 100).rounded()), 0), 100)
@@ -213,9 +228,10 @@ struct HumanPronunciationSettingsSection: View {
                     "The human pronunciation pack for \(name) couldn’t finish downloading. Check your connection and try again."
             )
         case .idle:
+            let size = catalogBytes.map { formattedSize($0) } ?? "~6–20 MB"
             return String(
                 localized:
-                    "Download offline native speaker recordings for \(name) (~15 MB). Tap any message to cycle through human and neural playback."
+                    "Download offline native speaker recordings for \(name) (\(size)). Tap any message to cycle through human and neural playback."
             )
         }
     }

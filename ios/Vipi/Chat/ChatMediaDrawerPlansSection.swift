@@ -114,11 +114,17 @@ private struct DrawerPlanCard: View {
                             .foregroundStyle(VipiDesign.ink)
                             .lineLimit(1)
                         Spacer(minLength: 4)
-                        Text(item.badge)
+                        let badgeText =
+                            item.kind == .trip
+                            ? TripDateRangeFormatter.formatDateRangeString(item.badge)
+                            : item.badge
+                        Text(badgeText)
                             .font(.caption2.weight(.semibold))
                             .foregroundStyle(VipiDesign.accent)
-                            .padding(.horizontal, 7)
-                            .padding(.vertical, 2)
+                            .lineLimit(1)
+                            .fixedSize(horizontal: true, vertical: false)
+                            .padding(.horizontal, 8)
+                            .padding(.vertical, 3)
                             .background(VipiDesign.subdued, in: Capsule())
                     }
                     Text(item.subtitle)

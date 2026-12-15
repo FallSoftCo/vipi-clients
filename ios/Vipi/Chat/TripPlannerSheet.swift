@@ -190,9 +190,10 @@ struct TripPlannerSheet: View {
                         .font(.subheadline.weight(.semibold))
                         .foregroundStyle(VipiDesign.ink)
                 }
+                let readableDates = TripDateRangeFormatter.format(startISO: vm.startDate, endISO: vm.endDate)
                 HStack(spacing: 6) {
-                    if !vm.dateRangeText.isEmpty {
-                        Text(vm.dateRangeText)
+                    if !readableDates.isEmpty {
+                        Text(readableDates)
                     }
                     Text("·")
                     Text(vm.stops.count == 1 ? "1 stop" : "\(vm.stops.count) stops")

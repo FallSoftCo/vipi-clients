@@ -60,7 +60,8 @@ extension GroupConversationView {
                         .foregroundStyle(VipiDesign.accent)
                         .accessibilityLabel("Saved")
                 }
-                Text(status(message)).font(.caption).foregroundStyle(VipiDesign.secondary)
+                Text(status(message)).font(.caption).foregroundStyle(
+                    VipiDesign.messageSecondary(message.sender == groups.account))
             }
         }
     }
@@ -160,11 +161,95 @@ extension GroupConversationView {
         let canReport =
             !outgoing && message.delivery == .received
             && !message.text.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
-        return VStack(alignment: .leading, spacing: 4) {
-            HStack(spacing: 8) {
-                Text(sender(message)).font(.headline).accessibilityAddTraits(.isHeader)
+        let bubbleShape = VipiMessageBubbleShape(outgoing: outgoing)
+        return HStack {
+            if outgoing { Spacer(minLength: 42) }
+            Group {
+                if message.delivery == .withheld {
+                    VStack(alignment: .leading, spacing: 6) {
+                        Text(sender(message))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(VipiDesign.messageInk(outgoing))
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.horizontal, 12)
+                            .padding(.top, 10)
+                        if message.withheldReason == "changed" {
+                            Text(
+                                "The people in this group changed before this message arrived. Ask \(sender(message)) to send it again."
+                            ).font(.body).padding(.horizontal, 12)
+                            Button("Ask sender to resend") {
+                                text = "\(sender(message)), could you send your last message again?"
+                                groups.saveDraft(groupID, text)
+                            }.padding(.horizontal, 12).padding(.bottom, 10)
+                        } else {
+                            Text(
+                                "An admin needs to confirm who’s in this group before this message can open. It is saved securely on this device."
+                            ).font(.body).padding(.horizontal, 12)
+                            Button("Review group approval") { showInfo = true }
+                                .padding(.horizontal, 12).padding(.bottom, 10)
+                        }
+                    }
+                } else {
+                    BubbleFooterColumnLayout(outgoing: outgoing, spacing: 2) {
+                        Text(sender(message))
+                            .font(.subheadline.weight(.semibold))
+                            .foregroundStyle(VipiDesign.messageInk(outgoing))
+                            .lineLimit(1)
+                            .accessibilityAddTraits(.isHeader)
+                            .padding(.leading, 12)
+                            .padding(.trailing, canReport ? 44 : 12)
+                            .padding(.top, 10)
+                        if let reply = message.features?.reply {
+                            replyDecoration(message, reply: reply, proxy: proxy)
+                                .layoutValue(key: BubbleStretchesWidthKey.self, value: true)
+                        }
+                        VStack(alignment: .leading, spacing: 6) {
+                            linkDecoration(message)
+                            if message.collabObj != nil {
+                                groupCollabAttachmentCard(message)
+                            } else {
+                                ConversationImmersionText(
+                                    text: message.text, id: message.renderID, immersion: immersion, speech: speech,
+                                    paused: scenePhase != .active, metadata: nil,
+                                    onVoiceHelp: { voiceHelp = true },
+                                    onTranslationSetup: { pair in
+                                        downloadCoordinator.onCompleted = {
+                                            Task { await immersion.refreshAvailability() }
+                                        }
+                                        downloadCoordinator.request(pairs: [pair])
+                                    },
+                                    onReport: canReport
+                                        ? {
+                                            reporting = HumanReportSelection(
+                                                peer: message.sender, peerName: sender(message), groupMessage: message)
+                                        } : nil,
+                                    playback: autoplay,
+                                    accessibilityMessageContext: sender(message) + ". " + status(message)
+                                )
+                                .environment(\.vipiOutgoingMessage, outgoing)
+                            }
+                            if message.sender == groups.account && [.queued, .failed].contains(message.delivery) {
+                                Button("Retry sending to everyone") { Task { await groups.retry(message) } }
+                                    .font(.body).disabled(groups.busy)
+                                    .padding(.horizontal, 12).padding(.bottom, 4)
+                            }
+                            if [.membershipChanged, .identityChanged].contains(message.delivery) {
+                                Text(
+                                    "This message wasn’t sent. Review Group info, then copy it into a new message when you’re ready."
+                                ).font(.body).padding(.horizontal, 12)
+                                Button("Copy to draft") {
+                                    text = message.text
+                                    groups.saveDraft(groupID, text)
+                                }.padding(.horizontal, 12).padding(.bottom, 4)
+                            }
+                        }
+                        actionMetadata(message)
+                            .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
+                    }
+                }
+            }
+            .overlay(alignment: .topTrailing) {
                 if canReport {
-                    Spacer(minLength: 4)
                     GroupMessageOptionsMenu(
                         messageID: message.id, senderName: sender(message),
                         onReportMessage: {
@@ -177,157 +262,92 @@ extension GroupConversationView {
                         },
                         onBlock: {
                             blockingMember = GroupMemberBlockTarget(id: message.sender, name: sender(message))
+                        }
+                    )
+                    .padding(.top, 2)
+                    .padding(.trailing, 2)
+                }
+            }
+            .modifier(MessageBubbleSurface(outgoing: outgoing))
+            .overlay {
+                let highlighted = highlightedMessage == message.id
+                ZStack {
+                    bubbleShape.fill(
+                        VipiDesign.focus.opacity(
+                            highlighted ? 0.12 : (isPressed ? (outgoing ? 0.08 : 0.06) : 0)
+                        )
+                    )
+                    bubbleShape.strokeBorder(VipiDesign.focus.opacity(highlighted ? 0.42 : 0), lineWidth: 1.5)
+                    ReactionCornerBubbleGlow(shape: bubbleShape, outgoing: outgoing, isArming: isCornerArming)
+                }
+                .allowsHitTesting(false)
+                .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: highlighted)
+                .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isPressed)
+            }
+            .modifier(
+                TopOuterReactionOverlay(
+                    outgoing: outgoing,
+                    badge: hasReactions
+                        ? AnyView(
+                            AppliedReactionsBadge(
+                                targetID: message.id, account: groups.account,
+                                entries: reactionEntries, allowReaction: allowReaction, name: authorName,
+                                onOpenBar: { selectedActions = message.id })) : nil,
+                    pronunciationBadge: speech.transientModeMessageID == message.renderID
+                        ? speech.transientModeLabel : nil,
+                    showRestingCornerHint: showRestingCornerHint && !isActionTarget,
+                    isCornerArming: isCornerArming && !isActionTarget)
+            )
+            .padding(.top, 10)
+            .scaleEffect(
+                reduceMotion ? 1.0 : (isActionTarget ? 1.02 : (isCornerArming ? 1.01 : (isPressed ? 0.985 : 1.0))),
+                anchor: isCornerArming ? (outgoing ? .topLeading : .topTrailing) : .center
+            )
+            .shadow(
+                color: isActionTarget
+                    ? .black.opacity(0.24)
+                    : (isCornerArming ? VipiDesign.highlight.opacity(0.14) : .clear),
+                radius: isActionTarget ? 14 : (isCornerArming ? 6 : 0),
+                y: isActionTarget ? 4 : (isCornerArming ? 2 : 0)
+            )
+            .animation(
+                reduceMotion ? nil : (isActionTarget ? VipiMotion.snappy : VipiMotion.exitFast),
+                value: isActionTarget
+            )
+            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isPressed)
+            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isCornerArming)
+            .modifier(
+                MessageSwipeActions(
+                    outgoing: outgoing,
+                    reply: { startReply(message) },
+                    actions: { if message.delivery != .withheld { selectedActions = message.id } })
+            )
+            .onChange(of: message.delivery == .withheld) { _, withheld in
+                state.chatReading.setBubbleActionAllowed(message.id, allowed: !withheld)
+            }
+            .onGeometryChange(for: CGRect.self) {
+                $0.frame(in: .global)
+            } action: { frame in
+                state.chatReading.setBubbleFrame(frame, for: message.renderID)
+                if message.delivery != .withheld {
+                    state.chatReading.registerBubbleAction(
+                        .init(id: message.id, frame: frame, outgoing: outgoing, allowReaction: true) {
+                            selectedActions = message.id
                         })
                 }
             }
-            .padding(.leading, 12)
-            .padding(.trailing, canReport ? 4 : 12)
-            .padding(.top, canReport ? 2 : 10)
-            if message.delivery == .withheld {
-                if message.withheldReason == "changed" {
-                    Text(
-                        "The people in this group changed before this message arrived. Ask \(sender(message)) to send it again."
-                    ).font(.body).padding(.horizontal, 12)
-                    Button("Ask sender to resend") {
-                        text = "\(sender(message)), could you send your last message again?"
-                        groups.saveDraft(groupID, text)
-                    }.padding(.horizontal, 12).padding(.bottom, 10)
-                } else {
-                    Text(
-                        "An admin needs to confirm who’s in this group before this message can open. It is saved securely on this device."
-                    ).font(.body).padding(.horizontal, 12)
-                    Button("Review group approval") { showInfo = true }
-                        .padding(.horizontal, 12).padding(.bottom, 10)
-                }
-            } else {
-                BubbleFooterColumnLayout(outgoing: outgoing, spacing: 2) {
-                    if let reply = message.features?.reply {
-                        replyDecoration(message, reply: reply, proxy: proxy)
-                            .layoutValue(key: BubbleStretchesWidthKey.self, value: true)
-                    }
-                    VStack(alignment: .leading, spacing: 6) {
-                        linkDecoration(message)
-                        if message.collabObj != nil {
-                            groupCollabAttachmentCard(message)
-                        } else {
-                            ConversationImmersionText(
-                                text: message.text, id: message.renderID, immersion: immersion, speech: speech,
-                                paused: scenePhase != .active, metadata: nil,
-                                onVoiceHelp: { voiceHelp = true },
-                                onTranslationSetup: { pair in
-                                    downloadCoordinator.onCompleted = { Task { await immersion.refreshAvailability() } }
-                                    downloadCoordinator.request(pairs: [pair])
-                                },
-                                onReport: canReport
-                                    ? {
-                                        reporting = HumanReportSelection(
-                                            peer: message.sender, peerName: sender(message), groupMessage: message)
-                                    } : nil,
-                                playback: autoplay,
-                                accessibilityMessageContext: sender(message) + ". " + status(message)
-                            )
-                            .environment(\.vipiOutgoingMessage, outgoing)
-                        }
-                    }
-                    actionMetadata(message)
-                        .padding(.leading, 12).padding(.trailing, 10).padding(.bottom, 6)
-                }
+            .id(message.id)
+            .onScrollVisibilityChange(threshold: 0.5) { visible in
+                if visible { visibleMessages.insert(message.id) } else { visibleMessages.remove(message.id) }
+                if visible && scenePhase == .active { groups.markRead(groupID, visible: [message.id]) }
             }
-            if message.sender == groups.account && [.queued, .failed].contains(message.delivery) {
-                Button("Retry sending to everyone") { Task { await groups.retry(message) } }.font(.body).disabled(
-                    groups.busy
-                ).padding(.horizontal, 12).padding(.bottom, 8)
+            .onDisappear {
+                state.chatReading.removeBubbleAction(message.id)
+                state.chatReading.removeBubbleFrame(for: message.renderID)
+                state.chatReading.removeQuoteFrame(for: message.renderID)
+                overlayRegistry.items.removeValue(forKey: message.id)
             }
-            if [.membershipChanged, .identityChanged].contains(message.delivery) {
-                Text("This message wasn’t sent. Review Group info, then copy it into a new message when you’re ready.")
-                    .font(.body).padding(.horizontal, 12)
-                Button("Copy to draft") {
-                    text = message.text
-                    groups.saveDraft(groupID, text)
-                }.padding(.horizontal, 12).padding(.bottom, 8)
-            }
-        }
-        .frame(maxWidth: 600, alignment: .leading)
-        .background(
-            outgoing ? VipiDesign.outgoing : VipiDesign.surface,
-            in: RoundedRectangle(cornerRadius: 18)
-        )
-        .overlay {
-            let highlighted = highlightedMessage == message.id
-            let shape = RoundedRectangle(cornerRadius: 18)
-            ZStack {
-                shape.fill(
-                    VipiDesign.focus.opacity(
-                        highlighted ? 0.12 : (isPressed ? (outgoing ? 0.08 : 0.06) : 0)
-                    )
-                )
-                shape.strokeBorder(VipiDesign.focus.opacity(highlighted ? 0.42 : 0), lineWidth: 1.5)
-                ReactionCornerBubbleGlow(shape: shape, outgoing: outgoing, isArming: isCornerArming)
-            }
-            .allowsHitTesting(false)
-            .animation(reduceMotion ? nil : .easeInOut(duration: 0.25), value: highlighted)
-            .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isPressed)
-        }
-        .modifier(
-            TopOuterReactionOverlay(
-                outgoing: outgoing,
-                badge: hasReactions
-                    ? AnyView(
-                        AppliedReactionsBadge(
-                            targetID: message.id, account: groups.account,
-                            entries: reactionEntries, allowReaction: allowReaction, name: authorName,
-                            onOpenBar: { selectedActions = message.id })) : nil,
-                showRestingCornerHint: showRestingCornerHint && !isActionTarget,
-                isCornerArming: isCornerArming && !isActionTarget)
-        )
-        .padding(.top, 4)
-        .scaleEffect(
-            reduceMotion ? 1.0 : (isActionTarget ? 1.02 : (isCornerArming ? 1.01 : (isPressed ? 0.985 : 1.0))),
-            anchor: isCornerArming ? (outgoing ? .topLeading : .topTrailing) : .center
-        )
-        .shadow(
-            color: isActionTarget
-                ? .black.opacity(0.24)
-                : (isCornerArming ? VipiDesign.highlight.opacity(0.14) : .clear),
-            radius: isActionTarget ? 14 : (isCornerArming ? 6 : 0),
-            y: isActionTarget ? 4 : (isCornerArming ? 2 : 0)
-        )
-        .animation(
-            reduceMotion ? nil : (isActionTarget ? VipiMotion.snappy : VipiMotion.exitFast),
-            value: isActionTarget
-        )
-        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isPressed)
-        .animation(reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy, value: isCornerArming)
-        .modifier(
-            MessageSwipeActions(
-                outgoing: outgoing,
-                reply: { startReply(message) },
-                actions: { if message.delivery != .withheld { selectedActions = message.id } })
-        )
-        .onChange(of: message.delivery == .withheld) { _, withheld in
-            state.chatReading.setBubbleActionAllowed(message.id, allowed: !withheld)
-        }
-        .onGeometryChange(for: CGRect.self) {
-            $0.frame(in: .global)
-        } action: { frame in
-            state.chatReading.setBubbleFrame(frame, for: message.renderID)
-            if message.delivery != .withheld {
-                state.chatReading.registerBubbleAction(
-                    .init(id: message.id, frame: frame, outgoing: outgoing, allowReaction: true) {
-                        selectedActions = message.id
-                    })
-            }
-        }
-        .id(message.id)
-        .onScrollVisibilityChange(threshold: 0.5) { visible in
-            if visible { visibleMessages.insert(message.id) } else { visibleMessages.remove(message.id) }
-            if visible && scenePhase == .active { groups.markRead(groupID, visible: [message.id]) }
-        }
-        .onDisappear {
-            state.chatReading.removeBubbleAction(message.id)
-            state.chatReading.removeBubbleFrame(for: message.renderID)
-            state.chatReading.removeQuoteFrame(for: message.renderID)
-            overlayRegistry.items.removeValue(forKey: message.id)
+            if !outgoing { Spacer(minLength: 42) }
         }
     }
 

@@ -79,13 +79,16 @@ struct ConversationHeaderActions<Identity: View, CallAction: View, Options: View
             ViewThatFits(in: .horizontal) {
                 row(actionTitles: true, shortLanguage: false, showsAvatar: true)
                 row(actionTitles: false, shortLanguage: false, showsAvatar: true)
-                row(actionTitles: false, shortLanguage: false, showsAvatar: false, identityWidth: 68)
+                row(actionTitles: false, shortLanguage: true, showsAvatar: true)
                 row(
-                    actionTitles: false, shortLanguage: false, showsAvatar: false, identityWidth: 44,
-                    leadingPadding: 8, actionSpacing: 0)
+                    actionTitles: false, shortLanguage: true, showsAvatar: false, identityWidth: 112,
+                    leadingPadding: 8, actionSpacing: compactPhone ? 0 : 2)
+                row(
+                    actionTitles: false, shortLanguage: true, showsAvatar: false, identityWidth: 72,
+                    leadingPadding: 8, actionSpacing: compactPhone ? 0 : 2)
                 row(
                     actionTitles: false, shortLanguage: true, showsAvatar: false, identityWidth: 44,
-                    leadingPadding: 8, actionSpacing: compactPhone ? 0 : 2)
+                    leadingPadding: 6, actionSpacing: 0)
             }
             callAction()
             options()

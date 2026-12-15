@@ -374,6 +374,8 @@ struct CallScreenView: View {
                             call.clipPlaybackRate < 0.9 ? VipiDesign.highlight : VipiDesign.highlight.opacity(0.14),
                             in: Capsule()
                         )
+                        .frame(minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityIdentifier("call-clips-speed-toggle")
@@ -419,10 +421,10 @@ struct CallScreenView: View {
                 Text(call.isRecordingClip ? "Release to send clip" : "Hold to speak")
                     .font(.subheadline.weight(.semibold))
             }
-            .foregroundStyle(VipiDesign.onHighlight)
+            .foregroundStyle(call.isRecordingClip ? .white : VipiDesign.onHighlight)
             .frame(maxWidth: .infinity, minHeight: 52)
             .background(
-                call.isRecordingClip ? VipiDesign.destructive : VipiDesign.highlight,
+                call.isRecordingClip ? VipiDesign.callEndBackground : VipiDesign.highlight,
                 in: RoundedRectangle(cornerRadius: 16, style: .continuous)
             )
             .contentShape(Rectangle())
@@ -472,7 +474,7 @@ struct CallScreenView: View {
                 callDockButton(
                     title: String(localized: "Decline"),
                     symbol: "phone.down.fill",
-                    background: VipiDesign.destructive,
+                    background: VipiDesign.callEndBackground,
                     foreground: .white,
                     id: "call-decline-button"
                 ) {
@@ -528,7 +530,7 @@ struct CallScreenView: View {
                 callDockButton(
                     title: String(localized: "End"),
                     symbol: "phone.down.fill",
-                    background: VipiDesign.destructive,
+                    background: VipiDesign.callEndBackground,
                     foreground: .white,
                     id: "call-end-button"
                 ) {

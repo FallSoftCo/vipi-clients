@@ -118,16 +118,17 @@ struct ChatRevealCue: View {
                     }.buttonStyle(.plain).accessibilityLabel("Dismiss hint")
                 }
                 .foregroundStyle(VipiDesign.ink)
-                .padding(.leading, 12).padding(.trailing, 4).padding(.vertical, 2)
+                .padding(.leading, 12).padding(.trailing, 4)
                 .background(.regularMaterial, in: Capsule())
                 .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
                 .shadow(color: .black.opacity(0.08), radius: 6, y: 2)
+                .padding(.top, 4)
+                .padding(.bottom, 2)
                 .opacity(visit.visible && eligible ? 1 : 0)
                 .accessibilityHidden(!visit.visible || !eligible)
                 .allowsHitTesting(visit.visible && eligible)
             }
         }
-        .padding(.top, 6)
         .frame(maxWidth: .infinity)
         .onGeometryChange(for: CGRect.self) {
             $0.frame(in: .global)

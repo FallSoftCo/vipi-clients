@@ -50,12 +50,73 @@ struct CollabPlanTimelineCard: View {
     }
 }
 
+enum TripDateRangeFormatter {
+    static func format(startISO: String, endISO: String, locale: Locale = .current) -> String {
+        let start = startISO.trimmingCharacters(in: .whitespacesAndNewlines)
+        let end = endISO.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard let startDate = parseISO(start) else {
+            if !start.isEmpty && !end.isEmpty { return start == end ? start : "\(start) – \(end)" }
+            return !start.isEmpty ? start : end
+        }
+        guard let endDate = parseISO(end), !end.isEmpty else {
+            return formatSingle(startDate, includeYear: false, locale: locale)
+        }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        if cal.isDate(startDate, inSameDayAs: endDate) {
+            return formatSingle(startDate, includeYear: false, locale: locale)
+        }
+        let crossYear = cal.component(.year, from: startDate) != cal.component(.year, from: endDate)
+        let left = formatSingle(startDate, includeYear: crossYear, locale: locale)
+        let right = formatSingle(endDate, includeYear: crossYear, locale: locale)
+        return "\(left) – \(right)"
+    }
+
+    static func formatDateRangeString(_ raw: String, locale: Locale = .current) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return "" }
+        let separators = [" – ", " - ", "–", " to "]
+        for sep in separators {
+            let parts = trimmed.components(separatedBy: sep)
+            if parts.count == 2, parseISO(parts[0].trimmingCharacters(in: .whitespaces)) != nil {
+                return format(startISO: parts[0], endISO: parts[1], locale: locale)
+            }
+        }
+        if parseISO(trimmed) != nil {
+            return format(startISO: trimmed, endISO: "", locale: locale)
+        }
+        return trimmed
+    }
+
+    private static func parseISO(_ value: String) -> Date? {
+        let parts = value.split(separator: "-")
+        guard parts.count == 3,
+            let year = Int(parts[0]), parts[0].count == 4,
+            let month = Int(parts[1]), (1...12).contains(month),
+            let day = Int(parts[2]), (1...31).contains(day)
+        else { return nil }
+        var cal = Calendar(identifier: .gregorian)
+        cal.timeZone = TimeZone(secondsFromGMT: 0)!
+        return cal.date(from: DateComponents(year: year, month: month, day: day, hour: 12))
+    }
+
+    private static func formatSingle(_ date: Date, includeYear: Bool, locale: Locale) -> String {
+        let formatter = DateFormatter()
+        formatter.calendar = Calendar(identifier: .gregorian)
+        formatter.timeZone = TimeZone(secondsFromGMT: 0)
+        formatter.locale = locale
+        formatter.setLocalizedDateFormatFromTemplate(includeYear ? "yMMMd" : "MMMd")
+        return formatter.string(from: date)
+    }
+}
+
 /// Compact inline timeline card for a live Trip / Itinerary (`kind = "trip"`).
 struct TripSummaryCard: View {
     let vm: TripViewModel
     let onOpen: () -> Void
 
     var body: some View {
+        let readableDates = TripDateRangeFormatter.format(startISO: vm.startDate, endISO: vm.endDate)
         VStack(alignment: .leading, spacing: 10) {
             HStack(alignment: .top, spacing: 8) {
                 Image(systemName: "map.fill")
@@ -75,10 +136,11 @@ struct TripSummaryCard: View {
                 Spacer(minLength: 4)
             }
 
-            if !vm.dateRangeText.isEmpty {
-                Label(vm.dateRangeText, systemImage: "calendar")
+            if !readableDates.isEmpty {
+                Label(readableDates, systemImage: "calendar")
                     .font(.caption2.weight(.medium))
                     .foregroundStyle(VipiDesign.secondary)
+                    .lineLimit(1)
             }
 
             if !vm.stops.isEmpty {

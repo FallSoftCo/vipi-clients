@@ -354,8 +354,10 @@ struct HomeView: View {
                             Button {
                                 showingSettings = true
                             } label: {
-                                Image(systemName: "person.crop.circle").frame(width: 44, height: 44)
-                            }.accessibilityLabel("Your profile and settings")
+                                Image(systemName: "person.crop.circle")
+                                    .frame(minWidth: 44, minHeight: 44)
+                                    .contentShape(Rectangle())
+                            }.fixedSize().accessibilityLabel("Your profile and settings")
                         }.font(.title3).foregroundStyle(VipiDesign.highlight)
                         if languageFitsToolbar, !narrowPadToolbar { languageButton }
                     }

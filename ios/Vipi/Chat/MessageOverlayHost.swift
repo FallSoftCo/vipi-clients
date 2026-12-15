@@ -150,8 +150,9 @@ struct WhatsAppMessageOverlayHost: View {
     @State private var input = ""
     @State private var busy = false
     @State private var error: String?
-    @State private var pillSize = CGSize(width: 280, height: 52)
-    @State private var actionsSize = CGSize(width: 210, height: 48)
+    @State private var pillSize = CGSize(width: 332, height: 56)
+    @State private var previewSize = CGSize(width: 240, height: 54)
+    @State private var actionsSize = CGSize(width: 220, height: 140)
     private let choices = ["👍", "❤️", "😂", "😮", "😢", "🙏"]
 
     var body: some View {
@@ -171,32 +172,39 @@ struct WhatsAppMessageOverlayHost: View {
                     let localLeft = bubble.minX - screenFrame.minX
                     let localRight = bubble.maxX - screenFrame.minX
                     let localTop = bubble.minY - screenFrame.minY
-                    let localBottom = bubble.maxY - screenFrame.minY
                     let width = max(screenFrame.width, 1)
                     let height = max(screenFrame.height, 1)
                     let margin: CGFloat = 12
-                    let gap: CGFloat = 8
+                    let gap: CGFloat = 10
+
+                    let previewText: String = {
+                        let raw = entry.copyText?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+                        return raw.isEmpty ? entry.target.quote.excerpt : raw
+                    }()
+                    let showsActions = entry.hasSecondaryActions && !more
+                    let pillPartH: CGFloat = entry.allowReaction ? (pillSize.height + gap) : 0
+                    let actionsPartH: CGFloat = showsActions ? (gap + actionsSize.height) : 0
+                    let totalStackH = pillPartH + previewSize.height + actionsPartH
+                    let idealStackTop = localTop - pillPartH
+                    let stackTop = max(margin, min(idealStackTop, height - totalStackH - margin))
 
                     let pillX =
                         entry.outgoing
                         ? max(margin, min(localRight - pillSize.width, width - pillSize.width - margin))
                         : max(margin, min(localLeft, width - pillSize.width - margin))
-                    let desiredAboveY = localTop - pillSize.height - gap
-                    let fallbackBelowY = min(localBottom + gap, height - pillSize.height - margin)
-                    let pillY = desiredAboveY >= margin ? desiredAboveY : max(margin, fallbackBelowY)
-
+                    let previewMaxW = min(max(bubble.width, 140), width - margin * 2 - 36)
+                    let previewX =
+                        entry.outgoing
+                        ? max(margin, min(localRight - previewSize.width, width - previewSize.width - margin))
+                        : max(margin, min(localLeft, width - previewSize.width - margin))
                     let actionsX =
                         entry.outgoing
                         ? max(margin, min(localRight - actionsSize.width, width - actionsSize.width - margin))
                         : max(margin, min(localLeft, width - actionsSize.width - margin))
-                    let desiredActionsBelowY = localBottom + gap
-                    let fallbackActionsAboveY = max(margin, localTop - actionsSize.height - gap)
-                    let actionsY =
-                        desiredActionsBelowY + actionsSize.height <= height - margin
-                        ? desiredActionsBelowY
-                        : (entry.allowReaction
-                            ? max(margin, pillY - actionsSize.height - gap)
-                            : fallbackActionsAboveY)
+
+                    let pillY = stackTop
+                    let previewY = stackTop + pillPartH
+                    let actionsY = previewY + previewSize.height + gap
 
                     ZStack {
                         Rectangle().fill(.ultraThinMaterial)
@@ -214,6 +222,36 @@ struct WhatsAppMessageOverlayHost: View {
                             OverlayOutsideTapDismiss(reading: reading) { dismiss() }
                         }
 
+                    if !previewText.isEmpty {
+                        Text(previewText)
+                            .font(.body)
+                            .multilineTextAlignment(.leading)
+                            .lineLimit(5)
+                            .padding(.horizontal, 14)
+                            .padding(.vertical, 10)
+                            .frame(maxWidth: previewMaxW, alignment: .leading)
+                            .modifier(MessageBubbleSurface(outgoing: entry.outgoing))
+                            .shadow(
+                                color: .black.opacity(colorScheme == .dark ? 0.44 : 0.20),
+                                radius: 14,
+                                y: 5
+                            )
+                            .onGeometryChange(for: CGSize.self) {
+                                $0.size
+                            } action: { newSize in
+                                if abs(previewSize.width - newSize.width) > 0.5
+                                    || abs(previewSize.height - newSize.height) > 0.5
+                                {
+                                    previewSize = newSize
+                                }
+                            }
+                            .padding(.leading, previewX)
+                            .padding(.top, previewY)
+                            .allowsHitTesting(false)
+                            .accessibilityIdentifier("message-overlay-lifted-bubble")
+                            .transition(.opacity)
+                    }
+
                     if entry.allowReaction {
                         VStack(alignment: entry.outgoing ? .trailing : .leading, spacing: 8) {
                             HStack(spacing: 2) {
@@ -223,10 +261,12 @@ struct WhatsAppMessageOverlayHost: View {
                                     } label: {
                                         Text(emoji)
                                             .font(.title2)
-                                            .frame(width: 40, height: 40)
+                                            .frame(width: 44, height: 44)
                                             .background(
                                                 emoji == entry.mine ? Color.primary.opacity(0.14) : .clear,
-                                                in: Circle())
+                                                in: Circle()
+                                            )
+                                            .contentShape(Circle())
                                     }
                                     .buttonStyle(VipiPressStyle())
                                     .scaleEffect(emojiScale(index: index, emoji: emoji))
@@ -246,12 +286,14 @@ struct WhatsAppMessageOverlayHost: View {
                                         .rotationEffect(.degrees(more && !reduceMotion ? 45 : 0))
                                         .frame(width: 34, height: 34)
                                         .background(Color.primary.opacity(0.08), in: Circle())
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Circle())
                                 }
                                 .buttonStyle(VipiPressStyle())
                                 .accessibilityLabel("More reactions")
                             }
-                            .padding(.horizontal, 8)
-                            .padding(.vertical, 6)
+                            .padding(.horizontal, 6)
+                            .padding(.vertical, 4)
                             .background(.regularMaterial, in: Capsule())
                             .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
                             .shadow(color: .black.opacity(0.14), radius: 12, y: 4)

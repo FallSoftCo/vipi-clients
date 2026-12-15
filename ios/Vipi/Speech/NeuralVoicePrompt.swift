@@ -206,7 +206,7 @@ struct NeuralVoiceSettingsSection: View {
                         }
                     }
                 }
-                .padding(.vertical, 5)
+                .padding(.vertical, 3)
 
                 switch state {
                 case .downloading:
@@ -214,7 +214,7 @@ struct NeuralVoiceSettingsSection: View {
                         store.cancelDownload(language: code)
                     }
                     .foregroundStyle(VipiDesign.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .frame(maxWidth: .infinity, alignment: .leading)
                     .accessibilityIdentifier("neural-voice-cancel")
                 case .installed:
                     Button(role: .destructive) {
@@ -224,9 +224,9 @@ struct NeuralVoiceSettingsSection: View {
                             await store.remove(language: code)
                         }
                     } label: {
-                        Text("Remove downloaded voice")
-                            .foregroundStyle(VipiDesign.destructive)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        Label("Remove downloaded voice", systemImage: "trash")
+                            .foregroundStyle(VipiDesign.destructiveText)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .disabled(removing)
                     .accessibilityIdentifier("neural-voice-remove")
@@ -241,9 +241,9 @@ struct NeuralVoiceSettingsSection: View {
                                     localized:
                                         "Download natural \(name) voice (~\(spec.approximateMegabytes) MB)")
                         )
-                        .foregroundStyle(state == .failed ? VipiDesign.destructive : VipiDesign.highlight)
+                        .foregroundStyle(state == .failed ? VipiDesign.destructiveText : VipiDesign.highlight)
                         .fixedSize(horizontal: false, vertical: true)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .accessibilityIdentifier("neural-voice-download")
                 }

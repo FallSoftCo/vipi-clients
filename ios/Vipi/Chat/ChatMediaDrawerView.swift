@@ -485,15 +485,17 @@ struct ChatMediaDrawerView: View {
                     }
                 }
 
-                filterChip(
-                    title: String(localized: "Plans"),
-                    symbol: "calendar.badge.checkmark",
-                    count: model.planItems.count,
-                    selected: model.showingPlans,
-                    id: "plans"
-                ) {
-                    withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
-                        model.selectPlans()
+                if showsCloseButton {
+                    filterChip(
+                        title: String(localized: "Plans"),
+                        symbol: "calendar.badge.checkmark",
+                        count: model.planItems.count,
+                        selected: model.showingPlans,
+                        id: "plans"
+                    ) {
+                        withVipiAnimation(VipiMotion.snappy, reduceMotion: reduceMotion) {
+                            model.selectPlans()
+                        }
                     }
                 }
 
@@ -555,10 +557,9 @@ struct ChatMediaDrawerView: View {
             .padding(.horizontal, 12)
             .frame(minHeight: 36)
             .background(selected ? VipiDesign.accent : VipiDesign.surface, in: Capsule())
-            .overlay(
-                Capsule().strokeBorder(selected ? Color.clear : VipiDesign.bubbleBorder, lineWidth: 0.75)
-            )
-            .contentShape(Capsule())
+            .overlay(Capsule().strokeBorder(selected ? Color.clear : VipiDesign.bubbleBorder, lineWidth: 0.75))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityAddTraits(selected ? [.isSelected] : [])

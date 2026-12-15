@@ -109,6 +109,54 @@ extension GroupConversationView {
             .vipiBannerTransition()
         }
     }
+
+    private var hasVisibleGroupDecisionPin: Bool {
+        groupCollabContext != nil
+            && groupActiveDecisionsSnapshot.contains { !collab.dismissedDecisionIDs.contains($0.decisionID) }
+    }
+
+    @ViewBuilder var groupTopBannerStack: some View {
+        let decisionPinActive = hasVisibleGroupDecisionPin
+        VStack(spacing: 4) {
+            if let notice = groups.notice {
+                VStack(alignment: .leading, spacing: 10) {
+                    Text(notice).font(.body)
+                    Button("Refresh group") { Task { await groups.refresh() } }
+                }
+                .padding()
+                .frame(maxWidth: .infinity, alignment: .leading)
+                .background(VipiDesign.surface)
+                .vipiBannerTransition()
+            } else {
+                LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
+                    .padding(.horizontal, 18)
+                if let toast = qolToast {
+                    ConversationQoLToastBanner(
+                        message: toast.message,
+                        showOpenSettings: toast.showOpenSettings,
+                        onDismiss: { qolToast = nil }
+                    )
+                    .vipiBannerTransition()
+                } else if decisionPinActive {
+                    groupDecisionPinStrip
+                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: composing)
+                } else {
+                    ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
+                        .padding(.horizontal, 18)
+                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: composing)
+                    ChatGesturesFloatingBanner(
+                        reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
+                        onOpenGuide: { showGesturesGuide = true },
+                        onDismiss: {
+                            gesturesGuideDismissed = true
+                            ChatGesturesGuideStore.dismiss(groups.store.vault)
+                        })
+                }
+            }
+        }
+        .vipiBannerAnimation(isPresented: groups.notice != nil, value: groups.notice)
+        .frame(maxWidth: .infinity)
+    }
     func sendGroupTabSplitConfirmPaid(splitID: String, debtorID: String) {
         guard let group else { return }
         let lastHlc = VipiCollabStore.load(groups.store.vault, ref: .group(groupID), objectID: splitID)?.hlc

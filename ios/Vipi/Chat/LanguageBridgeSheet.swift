@@ -39,16 +39,17 @@ enum PeerLearningCopy {
     }
 
     static func groupHeaderSubtitle(memberCount: Int, languageCount: Int, compact: Bool = false) -> String? {
-        guard memberCount > 0, languageCount > 0 else { return nil }
+        guard memberCount > 0 else { return nil }
+        let peopleText =
+            memberCount == 1
+            ? String(localized: "1 person")
+            : String(localized: "\(memberCount) people")
+        guard languageCount > 0 else { return peopleText }
         if compact {
             return languageCount == 1
                 ? String(localized: "1 language")
                 : String(localized: "\(languageCount) languages")
         }
-        let peopleText =
-            memberCount == 1
-            ? String(localized: "1 person")
-            : String(localized: "\(memberCount) people")
         let languagesText =
             languageCount == 1
             ? String(localized: "1 language")

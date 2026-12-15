@@ -17,10 +17,11 @@ struct ScrollToLatestPill: View {
                 Image(systemName: "chevron.down")
                     .font(.subheadline.weight(.semibold))
                     .foregroundStyle(VipiDesign.ink)
-                    .frame(width: 40, height: 40)
-                    .background(.regularMaterial, in: Circle())
-                    .overlay(Circle().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
-                    .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
+                    .frame(width: 44, height: 44)
+                    .background(VipiDesign.surface, in: Circle())
+                    .overlay(Circle().strokeBorder(VipiDesign.outline.opacity(0.55), lineWidth: 0.75))
+                    .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+                    .contentShape(Circle())
             } else {
                 HStack(spacing: 6) {
                     Image(systemName: "chevron.down")
@@ -34,9 +35,10 @@ struct ScrollToLatestPill: View {
                 }
                 .foregroundStyle(VipiDesign.onHighlight)
                 .padding(.horizontal, 14)
-                .frame(minHeight: 40)
+                .frame(minHeight: 44)
                 .background(VipiDesign.highlight, in: Capsule())
-                .shadow(color: .black.opacity(0.14), radius: 6, y: 2)
+                .shadow(color: .black.opacity(0.18), radius: 8, y: 3)
+                .contentShape(Capsule())
             }
         }
         .buttonStyle(VipiPressStyle())
@@ -69,8 +71,8 @@ struct ScrollToLatestOverlay: View {
                         )
                 }
             }
-            .padding(.trailing, 14)
-            .padding(.bottom, 12)
+            .padding(.trailing, 12)
+            .padding(.bottom, 24)
         }
         .animation(
             reduceMotion

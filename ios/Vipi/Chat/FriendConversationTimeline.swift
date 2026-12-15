@@ -2,81 +2,113 @@ import SwiftUI
 import VipiCore
 
 extension FriendConversationView {
-    var topStatusBanner: some View {
-        VStack(spacing: 6) {
-            if hasTopStatusItems {
-                HStack(spacing: 12) {
-                    if immersion.availability == .downloadable {
-                        Button {
-                            downloadCoordinator.request(
-                                languages: [state.knownLanguage, languageSelection.target],
-                                source: state.knownLanguage, target: languageSelection.target,
-                                sampleTexts: messages.map(\.text))
-                        } label: {
-                            statusLabel("Translation downloads", symbol: "arrow.down.circle")
-                        }
-                        .disabled(downloadCoordinator.busy)
-                        .accessibilityIdentifier("conversation-language-download")
-                    }
-                    if chat.changedIdentities.contains(peer) {
-                        Button("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark") {
-                            showSecurityNumber = true
-                        }
-                        .accessibilityIdentifier("peer-identity-review")
-                    }
-                    if let notice = messageNotice {
-                        Button {
-                            showMessageStatus = true
-                        } label: {
-                            statusLabel("Message status", symbol: "exclamationmark.circle")
-                        }.accessibilityHint(notice).accessibilityIdentifier("conversation-notice")
-                    }
-                    if speech.state != .unavailable, let notice = speech.error {
-                        Button {
-                            showVoiceHelp = true
-                        } label: {
-                            statusLabel("Audio", symbol: "speaker.badge.exclamationmark")
-                        }.accessibilityHint(notice)
-                    }
-                }
-                .font(.subheadline)
-                .padding(.horizontal, 12).padding(.vertical, 6)
-                .background(.regularMaterial, in: Capsule())
-                .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
-                .padding(.horizontal, 18)
-                .padding(.vertical, 6)
-                .vipiBannerTransition()
-            }
-            LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
-                .padding(.horizontal, 18)
-            ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
-                .padding(.horizontal, 18)
-            directCallMeStickyBanner
-            directDecisionPinStrip
-        }
-        .vipiBannerAnimation(isPresented: hasTopStatusItems, value: hasTopStatusItems)
-        .frame(maxWidth: .infinity)
+    private var hasActiveCallMeBanner: Bool {
+        !blocked && !isMessageRequest
+            && (activeCallMeSnapshot != nil || chat.voiceCalls?.missedCallFollowUpPeer == peer)
     }
 
-    var floatingGestureBanner: some View {
-        VStack(spacing: 6) {
-            if let toast = qolToast {
-                ConversationQoLToastBanner(
-                    message: toast.message,
-                    showOpenSettings: toast.showOpenSettings,
-                    onDismiss: { qolToast = nil }
-                )
-                .vipiBannerTransition()
+    private var hasVisibleDecisionPin: Bool {
+        directCollabContext != nil
+            && activeDecisionsSnapshot.contains { !collab.dismissedDecisionIDs.contains($0.decisionID) }
+    }
+
+    @ViewBuilder private var compactTopStatusPill: some View {
+        if hasTopStatusItems {
+            HStack(spacing: 12) {
+                if immersion.availability == .downloadable {
+                    Button {
+                        downloadCoordinator.request(
+                            languages: [state.knownLanguage, languageSelection.target],
+                            source: state.knownLanguage, target: languageSelection.target,
+                            sampleTexts: messages.map(\.text))
+                    } label: {
+                        statusLabel("Translation downloads", symbol: "arrow.down.circle")
+                    }
+                    .disabled(downloadCoordinator.busy)
+                    .accessibilityIdentifier("conversation-language-download")
+                }
+                if chat.changedIdentities.contains(peer) {
+                    Button("Review changed keys", systemImage: "lock.trianglebadge.exclamationmark") {
+                        showSecurityNumber = true
+                    }
+                    .accessibilityIdentifier("peer-identity-review")
+                }
+                if let notice = messageNotice {
+                    Button {
+                        showMessageStatus = true
+                    } label: {
+                        statusLabel("Message status", symbol: "exclamationmark.circle")
+                    }.accessibilityHint(notice).accessibilityIdentifier("conversation-notice")
+                }
+                if speech.state != .unavailable, let notice = speech.error {
+                    Button {
+                        showVoiceHelp = true
+                    } label: {
+                        statusLabel("Audio", symbol: "speaker.badge.exclamationmark")
+                    }.accessibilityHint(notice)
+                }
             }
-            ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: composing)
-            ChatGesturesFloatingBanner(
-                reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
-                onOpenGuide: { showGesturesGuide = true },
-                onDismiss: {
-                    gesturesGuideDismissed = true
-                    ChatGesturesGuideStore.dismiss(chat.feedbackVault)
-                })
+            .font(.subheadline)
+            .padding(.horizontal, 12).padding(.vertical, 2)
+            .background(.regularMaterial, in: Capsule())
+            .overlay(Capsule().strokeBorder(VipiDesign.bubbleBorder, lineWidth: 0.75))
+            .padding(.horizontal, 18)
+            .padding(.top, 4)
+            .vipiBannerTransition()
         }
+    }
+
+    var topStatusBanner: some View {
+        let callMeActive = hasActiveCallMeBanner
+        let decisionPinActive = hasVisibleDecisionPin
+        return VStack(spacing: 4) {
+            if callMeActive {
+                directCallMeStickyBanner
+                if let toast = qolToast {
+                    ConversationQoLToastBanner(
+                        message: toast.message,
+                        showOpenSettings: toast.showOpenSettings,
+                        onDismiss: { qolToast = nil }
+                    )
+                    .vipiBannerTransition()
+                } else {
+                    compactTopStatusPill
+                }
+            } else {
+                compactTopStatusPill
+                LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
+                    .padding(.horizontal, 18)
+                if let toast = qolToast {
+                    ConversationQoLToastBanner(
+                        message: toast.message,
+                        showOpenSettings: toast.showOpenSettings,
+                        onDismiss: { qolToast = nil }
+                    )
+                    .vipiBannerTransition()
+                } else if decisionPinActive {
+                    directDecisionPinStrip
+                    if !isMessageRequest && !blocked {
+                        ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: composing)
+                    }
+                } else {
+                    if !isMessageRequest && !hasTopStatusItems {
+                        ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
+                            .padding(.horizontal, 18)
+                    }
+                    if !isMessageRequest && !blocked {
+                        ChatRevealCue(reading: state.chatReading, vault: chat.feedbackVault, composing: composing)
+                        ChatGesturesFloatingBanner(
+                            reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
+                            onOpenGuide: { showGesturesGuide = true },
+                            onDismiss: {
+                                gesturesGuideDismissed = true
+                                ChatGesturesGuideStore.dismiss(chat.feedbackVault)
+                            })
+                    }
+                }
+            }
+        }
+        .vipiBannerAnimation(isPresented: hasTopStatusItems, value: hasTopStatusItems)
         .frame(maxWidth: .infinity)
     }
 
@@ -148,7 +180,8 @@ extension FriendConversationView {
                             isActionTarget: isActionTarget,
                             isPressed: state.chatReading.pressedMessageID == item.id.uuidString,
                             isCornerArming: state.chatReading.cornerArmingMessageID == item.id,
-                            showRestingCornerHint: item.id == restingHintID,
+                            showRestingCornerHint: item.id == restingHintID
+                                && speech.transientModeMessageID != item.id.uuidString,
                             onBubbleFrame: { frame in
                                 state.chatReading.setBubbleFrame(frame, for: item.id.uuidString)
                                 if !isMessageRequest {
@@ -165,7 +198,9 @@ extension FriendConversationView {
                                         targetID: item.id, account: chat.profile?.id ?? UUID(),
                                         entries: reactionEntries, allowReaction: !isMessageRequest && allowReaction,
                                         name: authorName,
-                                        onOpenBar: { if !isMessageRequest { selectedActions = item.id } })) : nil
+                                        onOpenBar: { if !isMessageRequest { selectedActions = item.id } })) : nil,
+                            pronunciationBadge: speech.transientModeMessageID == item.id.uuidString
+                                ? speech.transientModeLabel : nil
                         ) {
                             BubbleFooterColumnLayout(outgoing: item.outgoing, spacing: 2) {
                                 if let reply = item.features?.reply {
@@ -337,7 +372,7 @@ extension FriendConversationView {
                 Color.clear.frame(height: 8).id(Self.bottomScrollID)
             }.scrollTargetLayout(
                 isEnabled: followingLatest || pageRestore != nil || textSizeRestore != nil || quoteJump != nil
-            ).padding(.top, 60).frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
+            ).padding(.top, 10).frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
         }.contentMargins(.horizontal, 18, for: .scrollContent)
             .clipped()
             .scrollDismissesKeyboard(.interactively)

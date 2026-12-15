@@ -109,8 +109,8 @@ struct ConversationFloatingNavigationOverlay: View {
                 }
                 .frame(maxWidth: .infinity, alignment: .trailing)
             }
-            .padding(.horizontal, 14)
-            .padding(.bottom, 12)
+            .padding(.horizontal, 12)
+            .padding(.bottom, 24)
         }
         .animation(
             reduceMotion

@@ -191,8 +191,7 @@ struct ConversationInlinePlansView: View {
                 )
             }
             .padding(.horizontal, 14)
-            .padding(.top, 10)
-            .padding(.bottom, 6)
+            .padding(.vertical, 2)
         }
     }
 
@@ -211,6 +210,8 @@ struct ConversationInlinePlansView: View {
             .padding(.vertical, 7)
             .background(VipiDesign.highlight.opacity(0.12), in: Capsule())
             .overlay(Capsule().strokeBorder(VipiDesign.highlight.opacity(0.28), lineWidth: 0.75))
+            .frame(minHeight: 44)
+            .contentShape(Rectangle())
         }
         .buttonStyle(.plain)
         .accessibilityIdentifier(id)
@@ -292,20 +293,17 @@ extension FriendConversationView {
             pagingEnabled: showDirectFooterModeBar,
             allowArtifactPages: canOpenMediaDrawer
         ) {
-            ZStack(alignment: .top) {
-                timeline
-                floatingGestureBanner
-            }
-            .overlay {
-                ConversationFloatingNavigationOverlay(
-                    showJumpToLatest: !followingLatest && !messages.isEmpty,
-                    unreadCount: unseenIncoming.count,
-                    jumpBackAnchor: jumpBack.current,
-                    onJumpToLatest: jumpToLatestFromOverlay,
-                    onJumpBack: returnFromJumpBack,
-                    onDismissJumpBack: { jumpBack.dismiss() }
-                )
-            }
+            timeline
+                .overlay {
+                    ConversationFloatingNavigationOverlay(
+                        showJumpToLatest: !followingLatest && !messages.isEmpty,
+                        unreadCount: unseenIncoming.count,
+                        jumpBackAnchor: jumpBack.current,
+                        onJumpToLatest: jumpToLatestFromOverlay,
+                        onJumpBack: returnFromJumpBack,
+                        onDismissJumpBack: { jumpBack.dismiss() }
+                    )
+                }
         } plansPage: {
             if let vault = chat.vault {
                 ConversationInlinePlansView(
@@ -409,43 +407,23 @@ extension GroupConversationView {
             pagingEnabled: showGroupFooterModeBar,
             allowArtifactPages: isActiveMember
         ) {
-            ZStack(alignment: .top) {
-                conversationScroll
-                VStack(spacing: 6) {
-                    if let toast = qolToast {
-                        ConversationQoLToastBanner(
-                            message: toast.message,
-                            showOpenSettings: toast.showOpenSettings,
-                            onDismiss: { qolToast = nil }
-                        )
-                        .vipiBannerTransition()
-                    }
-                    ChatRevealCue(reading: state.chatReading, vault: groups.store.vault, composing: composing)
-                    ChatGesturesFloatingBanner(
-                        reading: state.chatReading, composing: composing, dismissed: gesturesGuideDismissed,
-                        onOpenGuide: { showGesturesGuide = true },
-                        onDismiss: {
-                            gesturesGuideDismissed = true
-                            ChatGesturesGuideStore.dismiss(groups.store.vault)
-                        })
+            conversationScroll
+                .overlay {
+                    ConversationFloatingNavigationOverlay(
+                        showJumpToLatest: !followingLatest && !messages.isEmpty,
+                        unreadCount: unseenIncoming.count,
+                        jumpBackAnchor: jumpBack.current,
+                        onJumpToLatest: {
+                            jumpBack.dismiss()
+                            followingLatest = true
+                            unseenIncoming.removeAll()
+                            groups.markRead(groupID, visible: visibleMessages.union(unseenIncoming))
+                            scrollToLatestRevision += 1
+                        },
+                        onJumpBack: returnFromGroupJumpBack,
+                        onDismissJumpBack: { jumpBack.dismiss() }
+                    )
                 }
-            }
-            .overlay {
-                ConversationFloatingNavigationOverlay(
-                    showJumpToLatest: !followingLatest && !messages.isEmpty,
-                    unreadCount: unseenIncoming.count,
-                    jumpBackAnchor: jumpBack.current,
-                    onJumpToLatest: {
-                        jumpBack.dismiss()
-                        followingLatest = true
-                        unseenIncoming.removeAll()
-                        groups.markRead(groupID, visible: visibleMessages.union(unseenIncoming))
-                        scrollToLatestRevision += 1
-                    },
-                    onJumpBack: returnFromGroupJumpBack,
-                    onDismissJumpBack: { jumpBack.dismiss() }
-                )
-            }
         } plansPage: {
             ConversationInlinePlansView(
                 vault: groups.store.vault,

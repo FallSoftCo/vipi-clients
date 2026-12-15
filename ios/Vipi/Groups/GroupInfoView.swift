@@ -235,112 +235,192 @@ struct GroupInfoView: View {
                     }
                 }
                 GroupPendingJoinRequestsSection(groups: groups, group: group, people: people)
-                Section("People · \(group.effectiveMemberCount) of \(group.effectiveMaxMembers)") {
+                let visibleMembers = filteredMembers(group)
+                let isFilteringMembers = !memberSearch.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty
+                let peopleHeader =
+                    isFilteringMembers
+                    ? String(localized: "People · \(visibleMembers.count) of \(group.effectiveMemberCount)")
+                    : String(localized: "People · \(group.effectiveMemberCount) of \(group.effectiveMaxMembers)")
+                Section(peopleHeader) {
                     if group.members.count > 20 {
-                        TextField("Search members", text: $memberSearch)
-                            .textInputAutocapitalization(.never)
-                            .autocorrectionDisabled()
-                            .font(.body)
-                            .accessibilityIdentifier("group-info-member-search")
+                        HStack(spacing: 8) {
+                            Image(systemName: "magnifyingglass")
+                                .font(.footnote.weight(.medium))
+                                .foregroundStyle(VipiDesign.secondary)
+                                .accessibilityHidden(true)
+                            TextField("Search members", text: $memberSearch)
+                                .textInputAutocapitalization(.never)
+                                .autocorrectionDisabled()
+                                .font(.body)
+                                .accessibilityIdentifier("group-info-member-search")
+                            if !memberSearch.isEmpty {
+                                Button {
+                                    memberSearch = ""
+                                } label: {
+                                    Image(systemName: "xmark.circle.fill")
+                                        .font(.body)
+                                        .foregroundStyle(VipiDesign.secondary)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Rectangle())
+                                }
+                                .buttonStyle(.plain)
+                                .accessibilityLabel("Clear search")
+                                .accessibilityIdentifier("group-info-member-search-clear")
+                            }
+                        }
                     }
-                    ForEach(filteredMembers(group)) { member in
-                        VStack(alignment: .leading, spacing: 6) {
-                            Text(member.display_name + (member.id == groups.account ? " (you)" : "")).font(.headline)
-                            Text("@\(member.username) · \(member.role.rawValue.capitalized)").font(.body)
-                            let memberContext =
-                                member.id == groups.account
-                                ? (languageSummary.hasSharedLanguages ? languageSummary.selfContext : nil)
-                                : languageSummary.peerContexts[member.id]
-                            if let languageTag = PeerLearningCopy.memberPracticingTag(memberContext) {
-                                Text(verbatim: languageTag)
+                    ForEach(visibleMembers) { member in
+                        let isSelf = member.id == groups.account
+                        let needsApproval: Bool = {
+                            guard let approvedIDs = cachedApprovedIDs else { return false }
+                            return !approvedIDs.contains(member.id) && groups.isActive(groupID)
+                                && group.canManage(groups.account) && !isSelf
+                        }()
+                        let memberContext =
+                            isSelf
+                            ? (languageSummary.hasSharedLanguages ? languageSummary.selfContext : nil)
+                            : languageSummary.peerContexts[member.id]
+                        let languageTag = PeerLearningCopy.memberPracticingTag(memberContext)
+                        HStack(spacing: 12) {
+                            ContactAvatar(
+                                peer: member.id,
+                                name: member.display_name,
+                                size: 36,
+                                jpeg: chat.avatar(member.id)
+                            )
+                            VStack(alignment: .leading, spacing: 2) {
+                                HStack(spacing: 6) {
+                                    Text(member.display_name + (isSelf ? " (you)" : ""))
+                                        .font(.subheadline.weight(.semibold))
+                                        .foregroundStyle(VipiDesign.ink)
+                                        .lineLimit(1)
+                                    if member.role != .member {
+                                        Text(member.role.rawValue.capitalized)
+                                            .font(.caption2.weight(.semibold))
+                                            .foregroundStyle(VipiDesign.highlight)
+                                            .padding(.horizontal, 6)
+                                            .padding(.vertical, 2)
+                                            .background(VipiDesign.highlight.opacity(0.12), in: Capsule())
+                                    }
+                                }
+                                Text("@\(member.username)")
                                     .font(.caption)
                                     .foregroundStyle(VipiDesign.secondary)
-                                    .accessibilityIdentifier(
-                                        "group-member-language-" + member.id.uuidString.lowercased())
-                            }
-                            if member.id != groups.account {
-                                Button("Encryption details") { reviewIdentity(member.id) }
-                                    .font(.body)
-                                    .frame(minHeight: 44, alignment: .leading)
-                                    .buttonStyle(.borderless)
-                                Button("Report", systemImage: "flag") {
-                                    reporting = HumanReportSelection(
-                                        peer: member.id, peerName: member.display_name, groupMessage: nil)
+                                    .lineLimit(1)
+                                if let languageTag {
+                                    Text(verbatim: languageTag)
+                                        .font(.caption2)
+                                        .foregroundStyle(VipiDesign.secondary)
+                                        .lineLimit(1)
+                                        .accessibilityIdentifier(
+                                            "group-member-language-" + member.id.uuidString.lowercased())
                                 }
-                                .font(.body)
-                                .frame(minHeight: 44, alignment: .leading)
-                                .buttonStyle(.borderless)
-                                .accessibilityIdentifier("group-member-report-" + member.id.uuidString.lowercased())
-                                if !chat.blockedPeers.contains(member.id) {
-                                    Button("Block", systemImage: "nosign", role: .destructive) {
-                                        blockingMember = GroupMemberBlockTarget(
-                                            id: member.id, name: member.display_name)
+                                if needsApproval {
+                                    Text("Needs admin approval")
+                                        .font(.caption2.weight(.medium))
+                                        .foregroundStyle(VipiDesign.highlight)
+                                }
+                            }
+                            .frame(maxWidth: .infinity, alignment: .leading)
+
+                            if !isSelf {
+                                Menu {
+                                    Button {
+                                        reviewIdentity(member.id)
+                                    } label: {
+                                        Label("Encryption details", systemImage: "lock.shield")
                                     }
-                                    .font(.body)
-                                    .frame(minHeight: 44, alignment: .leading)
-                                    .buttonStyle(.borderless)
-                                    .disabled(blockBusy)
-                                    .accessibilityIdentifier("group-member-block-" + member.id.uuidString.lowercased())
+                                    if needsApproval {
+                                        Button {
+                                            confirmation = .init(
+                                                title: "Approve \(member.display_name) for this group?",
+                                                detail:
+                                                    "Confirm their encryption details first. Your approval will let everyone send them future group messages.",
+                                                action: "Approve membership",
+                                                suffix: "/approve/\(member.id.uuidString.lowercased())",
+                                                method: "POST",
+                                                fields: [:])
+                                        } label: {
+                                            Label("Approve this person", systemImage: "checkmark.shield")
+                                        }
+                                    }
+                                    if groups.isActive(groupID) && group.role(for: groups.account) == .owner {
+                                        Button {
+                                            confirmation = .init(
+                                                title: member.role == .admin
+                                                    ? "Remove admin role?"
+                                                    : "Make \(member.display_name) an admin?",
+                                                detail:
+                                                    "Admins can invite people, rename the group and remove members.",
+                                                action: "Confirm role change",
+                                                suffix: "/members/\(member.id.uuidString.lowercased())",
+                                                method: "PATCH",
+                                                fields: ["role": member.role == .admin ? "member" : "admin"])
+                                        } label: {
+                                            Label(
+                                                member.role == .admin ? "Remove admin role" : "Make admin",
+                                                systemImage: member.role == .admin
+                                                    ? "person.badge.minus" : "person.badge.shield.checkmark"
+                                            )
+                                        }
+                                        Button {
+                                            confirmation = .init(
+                                                title: "Make \(member.display_name) the owner?",
+                                                detail:
+                                                    "They’ll manage admin roles and ownership. You’ll become an admin.",
+                                                action: "Transfer ownership",
+                                                suffix: "/members/\(member.id.uuidString.lowercased())",
+                                                method: "PATCH",
+                                                fields: ["role": "owner"])
+                                        } label: {
+                                            Label("Transfer ownership", systemImage: "crown")
+                                        }
+                                    }
+                                    Divider()
+                                    Button {
+                                        reporting = HumanReportSelection(
+                                            peer: member.id, peerName: member.display_name, groupMessage: nil)
+                                    } label: {
+                                        Label("Report", systemImage: "flag")
+                                    }
+                                    .accessibilityIdentifier("group-member-report-" + member.id.uuidString.lowercased())
+                                    if !chat.blockedPeers.contains(member.id) {
+                                        Button(role: .destructive) {
+                                            blockingMember = GroupMemberBlockTarget(
+                                                id: member.id, name: member.display_name)
+                                        } label: {
+                                            Label("Block", systemImage: "nosign")
+                                        }
+                                        .disabled(blockBusy)
+                                        .accessibilityIdentifier(
+                                            "group-member-block-" + member.id.uuidString.lowercased())
+                                    }
+                                    if groups.isActive(groupID) && group.canRemove(groups.account, member.id) {
+                                        Button(role: .destructive) {
+                                            confirmation = .init(
+                                                title: "Remove \(member.display_name)?",
+                                                detail:
+                                                    "They won’t receive future messages. Messages already delivered stay on their device.",
+                                                action: "Remove person",
+                                                suffix: "/members/\(member.id.uuidString.lowercased())",
+                                                method: "DELETE",
+                                                fields: [:])
+                                        } label: {
+                                            Label("Remove from group", systemImage: "person.fill.xmark")
+                                        }
+                                    }
+                                } label: {
+                                    Image(systemName: "ellipsis")
+                                        .font(.body.weight(.semibold))
+                                        .foregroundStyle(VipiDesign.secondary)
+                                        .frame(width: 44, height: 44)
+                                        .contentShape(Rectangle())
                                 }
+                                .accessibilityLabel("Actions for \(member.display_name)")
+                                .accessibilityIdentifier("group-member-actions-" + member.id.uuidString.lowercased())
                             }
-                            if let approvedIDs = cachedApprovedIDs,
-                                !approvedIDs.contains(member.id) && groups.isActive(groupID)
-                                    && group.canManage(groups.account) && member.id != groups.account
-                            {
-                                Text(
-                                    "This person joined, and an existing admin still needs to approve their membership securely."
-                                ).font(.body)
-                                Button("Approve this person") {
-                                    confirmation = .init(
-                                        title: "Approve \(member.display_name) for this group?",
-                                        detail:
-                                            "Confirm their encryption details first. Your approval will let everyone send them future group messages.",
-                                        action: "Approve membership",
-                                        suffix: "/approve/\(member.id.uuidString.lowercased())", method: "POST",
-                                        fields: [:])
-                                }
-                                .frame(minHeight: 44, alignment: .leading)
-                                .buttonStyle(.borderless)
-                            }
-                            if groups.isActive(groupID) && group.role(for: groups.account) == .owner
-                                && member.id != groups.account
-                            {
-                                Button(member.role == .admin ? "Remove admin role" : "Make admin") {
-                                    confirmation = .init(
-                                        title: member.role == .admin
-                                            ? "Remove admin role?" : "Make \(member.display_name) an admin?",
-                                        detail: "Admins can invite people, rename the group and remove members.",
-                                        action: "Confirm role change",
-                                        suffix: "/members/\(member.id.uuidString.lowercased())", method: "PATCH",
-                                        fields: ["role": member.role == .admin ? "member" : "admin"])
-                                }
-                                .frame(minHeight: 44, alignment: .leading)
-                                .buttonStyle(.borderless)
-                                Button("Transfer ownership") {
-                                    confirmation = .init(
-                                        title: "Make \(member.display_name) the owner?",
-                                        detail: "They’ll manage admin roles and ownership. You’ll become an admin.",
-                                        action: "Transfer ownership",
-                                        suffix: "/members/\(member.id.uuidString.lowercased())", method: "PATCH",
-                                        fields: ["role": "owner"])
-                                }
-                                .frame(minHeight: 44, alignment: .leading)
-                                .buttonStyle(.borderless)
-                            }
-                            if groups.isActive(groupID) && group.canRemove(groups.account, member.id) {
-                                Button("Remove from group", role: .destructive) {
-                                    confirmation = .init(
-                                        title: "Remove \(member.display_name)?",
-                                        detail:
-                                            "They won’t receive future messages. Messages already delivered stay on their device.",
-                                        action: "Remove person",
-                                        suffix: "/members/\(member.id.uuidString.lowercased())", method: "DELETE",
-                                        fields: [:])
-                                }
-                                .frame(minHeight: 44, alignment: .leading)
-                                .buttonStyle(.borderless)
-                            }
-                        }.padding(.vertical, 8)
+                        }
+                        .padding(.vertical, 2)
                     }
                     if groups.isActive(groupID) && group.canManage(groups.account) {
                         Button("Invite people") { adding = true }

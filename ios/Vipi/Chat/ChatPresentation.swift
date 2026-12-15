@@ -383,63 +383,83 @@ struct BubbleQuoteCardLayout: Layout {
 struct TopOuterReactionOverlay: ViewModifier {
     let outgoing: Bool
     let badge: AnyView?
+    var pronunciationBadge: String? = nil
     var showRestingCornerHint: Bool = false
     var isCornerArming: Bool = false
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.layoutDirection) private var layoutDirection
     @State private var badgeHeight: CGFloat = 22
+    @State private var pronunciationBadgeHeight: CGFloat = 20
 
     private var inwardOffsetX: CGFloat {
         (outgoing ? 8 : -8) * (layoutDirection == .rightToLeft ? -1 : 1)
     }
 
     func body(content: Content) -> some View {
-        content.overlay(alignment: outgoing ? .topLeading : .topTrailing) {
-            ZStack {
-                if let badge {
-                    badge
+        content
+            .overlay(alignment: outgoing ? .topLeading : .topTrailing) {
+                ZStack {
+                    if let badge {
+                        badge
+                            .onGeometryChange(for: CGFloat.self) {
+                                $0.size.height
+                            } action: {
+                                if $0 > 0 { badgeHeight = $0 }
+                            }
+                            .offset(x: inwardOffsetX, y: -max(0, badgeHeight - 4))
+                            .transition(
+                                reduceMotion
+                                    ? .opacity
+                                    : .scale(scale: 0.65, anchor: outgoing ? .bottomLeading : .bottomTrailing)
+                                        .combined(with: .opacity)
+                            )
+                    } else if isCornerArming {
+                        ReactionCornerArmingCue(outgoing: outgoing)
+                            .offset(x: inwardOffsetX, y: -12)
+                            .transition(
+                                reduceMotion
+                                    ? .opacity
+                                    : .scale(scale: 0.72, anchor: outgoing ? .bottomLeading : .bottomTrailing)
+                                        .combined(with: .opacity)
+                            )
+                    } else if showRestingCornerHint {
+                        ReactionCornerRestingMark(outgoing: outgoing)
+                            .offset(x: inwardOffsetX, y: -10)
+                            .transition(.opacity)
+                    }
+                }
+                .animation(
+                    reduceMotion
+                        ? VipiMotion.reducedFade
+                        : ((badge != nil || isCornerArming) ? VipiMotion.bouncyMicro : VipiMotion.exitFast),
+                    value: badge != nil
+                )
+                .animation(
+                    reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy,
+                    value: isCornerArming
+                )
+                .animation(
+                    reduceMotion ? VipiMotion.reducedFade : VipiMotion.exitFast,
+                    value: showRestingCornerHint
+                )
+            }
+            .overlay(alignment: outgoing ? .topTrailing : .topLeading) {
+                if let pronunciationBadge {
+                    PronunciationModeBadge(label: pronunciationBadge)
+                        .fixedSize()
                         .onGeometryChange(for: CGFloat.self) {
                             $0.size.height
                         } action: {
-                            if $0 > 0 { badgeHeight = $0 }
+                            if $0 > 0 { pronunciationBadgeHeight = $0 }
                         }
-                        .offset(x: inwardOffsetX, y: -max(0, badgeHeight - 4))
-                        .transition(
-                            reduceMotion
-                                ? .opacity
-                                : .scale(scale: 0.65, anchor: outgoing ? .bottomLeading : .bottomTrailing)
-                                    .combined(with: .opacity)
-                        )
-                } else if isCornerArming {
-                    ReactionCornerArmingCue(outgoing: outgoing)
-                        .offset(x: inwardOffsetX, y: -12)
-                        .transition(
-                            reduceMotion
-                                ? .opacity
-                                : .scale(scale: 0.72, anchor: outgoing ? .bottomLeading : .bottomTrailing)
-                                    .combined(with: .opacity)
-                        )
-                } else if showRestingCornerHint {
-                    ReactionCornerRestingMark(outgoing: outgoing)
-                        .offset(x: inwardOffsetX, y: -10)
+                        .offset(x: -inwardOffsetX, y: -(pronunciationBadgeHeight + 3))
                         .transition(.opacity)
                 }
             }
             .animation(
-                reduceMotion
-                    ? VipiMotion.reducedFade
-                    : ((badge != nil || isCornerArming) ? VipiMotion.bouncyMicro : VipiMotion.exitFast),
-                value: badge != nil
+                reduceMotion ? VipiMotion.reducedFade : VipiMotion.inkCrossfade,
+                value: pronunciationBadge
             )
-            .animation(
-                reduceMotion ? VipiMotion.reducedFade : VipiMotion.snappy,
-                value: isCornerArming
-            )
-            .animation(
-                reduceMotion ? VipiMotion.reducedFade : VipiMotion.exitFast,
-                value: showRestingCornerHint
-            )
-        }
     }
 }
 
@@ -455,6 +475,7 @@ struct MessageBubbleRow<Content: View>: View {
     var showRestingCornerHint: Bool = false
     var onBubbleFrame: ((CGRect) -> Void)? = nil
     var topOuterBadge: AnyView? = nil
+    var pronunciationBadge: String? = nil
     let content: Content
     @Environment(\.accessibilityReduceMotion) private var reduceMotion
     @Environment(\.colorScheme) private var colorScheme
@@ -463,6 +484,7 @@ struct MessageBubbleRow<Content: View>: View {
         isPressed: Bool = false, isCornerArming: Bool = false, showRestingCornerHint: Bool = false,
         onBubbleFrame: ((CGRect) -> Void)? = nil,
         topOuterBadge: AnyView? = nil,
+        pronunciationBadge: String? = nil,
         @ViewBuilder content: () -> Content
     ) {
         self.outgoing = outgoing
@@ -473,6 +495,7 @@ struct MessageBubbleRow<Content: View>: View {
         self.showRestingCornerHint = showRestingCornerHint
         self.onBubbleFrame = onBubbleFrame
         self.topOuterBadge = topOuterBadge
+        self.pronunciationBadge = pronunciationBadge
         self.content = content()
     }
     private var rowScale: CGFloat {
@@ -511,6 +534,7 @@ struct MessageBubbleRow<Content: View>: View {
                     TopOuterReactionOverlay(
                         outgoing: outgoing,
                         badge: topOuterBadge,
+                        pronunciationBadge: pronunciationBadge,
                         showRestingCornerHint: showRestingCornerHint && !isActionTarget,
                         isCornerArming: isCornerArming && !isActionTarget
                     )

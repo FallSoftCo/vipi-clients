@@ -94,6 +94,13 @@ import VipiCore
 
     var hasCachedCatalog: Bool { cachedCatalog != nil }
 
+    /// Returns the published Core Pack byte size from the cached signed catalog when available.
+    func catalogCorePackBytes(for language: String) -> Int64? {
+        let code = PronunciationTextNormalizer.canonicalizeLanguage(language)
+        guard !code.isEmpty else { return nil }
+        return cachedCatalog?.manifest.entry(for: code)?.corePack.bytes
+    }
+
     init(
         storage: NativePronunciationStorage = NativePronunciationStorage(),
         cdnClient: PronunciationCdnClient = PronunciationCdnClient(),
@@ -251,8 +258,10 @@ import VipiCore
                 corePackStates[code] = .unavailable
                 revision += 1
             }
-        } else if corePackStates[code] == .unavailable {
-            corePackStates[code] = .idle
+        } else {
+            if corePackStates[code] == .unavailable {
+                corePackStates[code] = .idle
+            }
             revision += 1
         }
     }

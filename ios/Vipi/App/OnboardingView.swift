@@ -126,24 +126,34 @@ struct OnboardingView: View {
                 Spacer(minLength: 16)
                 PrimaryButton(title: "Sign in") { accountSheet = true }
                     .accessibilityIdentifier("mambo-invitation-sign-in")
-                Button("See how Vipi works") { advance() }
-                    .frame(maxWidth: .infinity, minHeight: 44)
-                    .accessibilityIdentifier("mambo-continue")
+                Button {
+                    advance()
+                } label: {
+                    Text("See how Vipi works")
+                        .frame(maxWidth: .infinity, minHeight: 44)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("mambo-continue")
             } else {
                 Spacer(minLength: 36)
                 PrimaryButton(title: "Continue") { advance() }
                     .accessibilityIdentifier("mambo-continue")
                 if authentication.session?.userID == nil {
-                    Button("Sign in") { accountSheet = true }
-                        .frame(maxWidth: .infinity, minHeight: 44)
-                        .accessibilityIdentifier("mambo-sign-in")
+                    Button {
+                        accountSheet = true
+                    } label: {
+                        Text("Sign in")
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .contentShape(Rectangle())
+                    }
+                    .accessibilityIdentifier("mambo-sign-in")
                 }
             }
         }
     }
 
     private var languagesPage: some View {
-        fullPage {
+        pinnedFullPage {
             onboardingCopy(
                 "Your languages",
                 "Choose what you speak and what you want to learn. Vipi will download your languages for chat.",
@@ -157,7 +167,7 @@ struct OnboardingView: View {
                 }
             }
             downloadStatus
-            Spacer(minLength: 20)
+        } footer: {
             PrimaryButton(title: "Continue") {
                 beginLanguageDownload()
                 advance()
@@ -184,7 +194,7 @@ struct OnboardingView: View {
             BundledImmersionPreview(pair: pair, mode: previewMode)
                 .id(previewMode)
             downloadStatus
-            Spacer(minLength: 20)
+        } footer: {
             PrimaryButton(title: "Continue") { advance() }
                 .accessibilityIdentifier("mambo-continue")
         }
@@ -215,7 +225,13 @@ struct OnboardingView: View {
                     Text(message).font(.callout).foregroundStyle(VipiDesign.secondary)
                         .fixedSize(horizontal: false, vertical: true)
                     if preparation.availability == .downloadable {
-                        Button("Try again") { preparation.prepare() }.frame(minHeight: 44)
+                        Button {
+                            preparation.prepare()
+                        } label: {
+                            Text("Try again")
+                                .frame(minHeight: 44, alignment: .leading)
+                                .contentShape(Rectangle())
+                        }
                     }
                 }
             }
@@ -351,10 +367,15 @@ struct OnboardingView: View {
                     openNotificationSettings(using: openURL)
                 }
                 .accessibilityIdentifier("mambo-notification-settings")
-                Button("Not now") { finishNotifications(skipped: true) }
-                    .font(.body.weight(.medium)).foregroundStyle(VipiDesign.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .accessibilityIdentifier("mambo-start")
+                Button {
+                    finishNotifications(skipped: true)
+                } label: {
+                    Text("Not now")
+                        .font(.body.weight(.medium)).foregroundStyle(VipiDesign.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("mambo-start")
             } else {
                 Button {
                     state.pendingNotificationPreviews = showNotificationPreviews
@@ -374,10 +395,15 @@ struct OnboardingView: View {
                 .buttonStyle(VipiPressStyle(scale: NavigationMotionMath.primaryPressScale))
                 .disabled(notifications.busy)
                 .accessibilityIdentifier("mambo-enable-notifications")
-                Button("Not now") { finishNotifications(skipped: true) }
-                    .font(.body.weight(.medium)).foregroundStyle(VipiDesign.secondary)
-                    .frame(maxWidth: .infinity, minHeight: 48)
-                    .accessibilityIdentifier("mambo-start")
+                Button {
+                    finishNotifications(skipped: true)
+                } label: {
+                    Text("Not now")
+                        .font(.body.weight(.medium)).foregroundStyle(VipiDesign.secondary)
+                        .frame(maxWidth: .infinity, minHeight: 48)
+                        .contentShape(Rectangle())
+                }
+                .accessibilityIdentifier("mambo-start")
             }
         }
         .task { await notifications.refresh() }
@@ -426,18 +452,59 @@ struct OnboardingView: View {
         }
     }
 
+    private func pinnedFullPage<Content: View, Footer: View>(
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder footer: @escaping () -> Footer
+    ) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 24) { content() }
+                .padding(.horizontal, 24).padding(.top, 12).padding(.bottom, 20)
+                .frame(maxWidth: 560).frame(maxWidth: .infinity)
+        }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            pinnedFooter(maxWidth: 560, horizontalPadding: 24, content: footer)
+        }
+    }
+
     /// Chat examples share the production timeline's 18pt gutters and 644pt
     /// reading width so their bubbles align with real conversations.
-    private func chatPage<Content: View>(@ViewBuilder content: @escaping () -> Content) -> some View {
-        GeometryReader { proxy in
-            ScrollView {
-                VStack(alignment: .leading, spacing: 24) { content() }
-                    .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 20)
-                    .frame(minHeight: proxy.size.height, alignment: .top)
-                    .frame(maxWidth: 644).frame(maxWidth: .infinity)
-            }
-            .scrollDismissesKeyboard(.interactively)
+    private func chatPage<Content: View, Footer: View>(
+        @ViewBuilder content: @escaping () -> Content,
+        @ViewBuilder footer: @escaping () -> Footer
+    ) -> some View {
+        ScrollView {
+            VStack(alignment: .leading, spacing: 20) { content() }
+                .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 20)
+                .frame(maxWidth: 644).frame(maxWidth: .infinity)
         }
+        .scrollBounceBehavior(.basedOnSize)
+        .scrollDismissesKeyboard(.interactively)
+        .safeAreaInset(edge: .bottom, spacing: 0) {
+            pinnedFooter(maxWidth: 644, horizontalPadding: 18, content: footer)
+        }
+    }
+
+    private func pinnedFooter<Footer: View>(
+        maxWidth: CGFloat,
+        horizontalPadding: CGFloat,
+        @ViewBuilder content: () -> Footer
+    ) -> some View {
+        content()
+            .padding(.horizontal, horizontalPadding)
+            .padding(.top, 10)
+            .padding(.bottom, 16)
+            .frame(maxWidth: maxWidth)
+            .frame(maxWidth: .infinity)
+            .background(
+                LinearGradient(
+                    colors: [VipiDesign.canvas.opacity(0), VipiDesign.canvas.opacity(0.92), VipiDesign.canvas],
+                    startPoint: .top,
+                    endPoint: .bottom
+                )
+                .ignoresSafeArea(edges: .bottom)
+            )
     }
 
     private func onboardingCopy(
@@ -461,9 +528,12 @@ struct OnboardingView: View {
         VStack(alignment: .leading, spacing: 6) {
             Text(label).font(.subheadline.weight(.medium)).foregroundStyle(VipiDesign.secondary)
             Button(action: choose) {
+                let language = VipiLanguage.named(code)
                 HStack(spacing: 12) {
-                    Text(VipiLanguage.named(code).localizedName).foregroundStyle(VipiDesign.ink)
-                    Text(verbatim: VipiLanguage.named(code).localName).foregroundStyle(VipiDesign.secondary)
+                    Text(language.localizedName).foregroundStyle(VipiDesign.ink)
+                    if language.localName.caseInsensitiveCompare(language.localizedName) != .orderedSame {
+                        Text(verbatim: language.localName).foregroundStyle(VipiDesign.secondary)
+                    }
                     Spacer(minLength: 8)
                     Image(systemName: "chevron.down").font(.body.weight(.semibold)).foregroundStyle(
                         VipiDesign.secondary)

@@ -6,6 +6,82 @@ import VipiCore
 private extension NSAttributedString.Key {
     static let vipiOriginalRange = NSAttributedString.Key("co.fallsoft.vipi.original-range")
     static let vipiWordID = NSAttributedString.Key("co.fallsoft.vipi.word-id")
+    static let vipiSpokenHighlight = NSAttributedString.Key("co.fallsoft.vipi.spoken-highlight")
+}
+
+enum ImmersionHighlightRange {
+    private static let edgeTrimCharacters: CharacterSet = CharacterSet.punctuationCharacters
+        .union(.whitespacesAndNewlines)
+        .union(.symbols)
+
+    /// Trims leading and trailing punctuation/whitespace so karaoke highlights wrap only the spoken word
+    /// (e.g. `"¡Sí,"` -> `"Sí"`), never bleeding onto adjacent `¡`, `¿`, `,`, `.`, `?`, or `!`.
+    static func trimmedWordRange(_ range: NSRange, in text: NSString) -> NSRange {
+        guard range.location >= 0, range.length > 0, NSMaxRange(range) <= text.length else {
+            return NSRange(location: NSNotFound, length: 0)
+        }
+        var start = range.location
+        var end = NSMaxRange(range)
+        while start < end {
+            let seq = text.rangeOfComposedCharacterSequence(at: start)
+            if text.substring(with: seq).unicodeScalars.allSatisfy({ edgeTrimCharacters.contains($0) }) {
+                start = NSMaxRange(seq)
+            } else {
+                break
+            }
+        }
+        while end > start {
+            let seq = text.rangeOfComposedCharacterSequence(at: end - 1)
+            if text.substring(with: seq).unicodeScalars.allSatisfy({ edgeTrimCharacters.contains($0) }) {
+                end = seq.location
+            } else {
+                break
+            }
+        }
+        return end > start ? NSRange(location: start, length: end - start) : NSRange(location: NSNotFound, length: 0)
+    }
+}
+
+private final class ImmersionHighlightLayoutManager: NSLayoutManager {
+    override func drawBackground(forGlyphRange glyphsToShow: NSRange, at origin: CGPoint) {
+        super.drawBackground(forGlyphRange: glyphsToShow, at: origin)
+        guard let storage = textStorage, let container = textContainers.first,
+            let ctx = UIGraphicsGetCurrentContext()
+        else { return }
+        let full = storage.string as NSString
+        let charRange = characterRange(forGlyphRange: glyphsToShow, actualGlyphRange: nil)
+        storage.enumerateAttribute(.vipiSpokenHighlight, in: charRange, options: []) { value, range, _ in
+            guard let fill = value as? UIColor else { return }
+            let leadPad: CGFloat = {
+                guard range.location > 0 else { return 2.0 }
+                let prev = full.substring(with: full.rangeOfComposedCharacterSequence(at: range.location - 1))
+                return prev.unicodeScalars.allSatisfy({ CharacterSet.whitespacesAndNewlines.contains($0) }) ? 2.0 : 0.5
+            }()
+            let trailPad: CGFloat = {
+                let after = NSMaxRange(range)
+                guard after < full.length else { return 2.0 }
+                let next = full.substring(with: full.rangeOfComposedCharacterSequence(at: after))
+                return next.unicodeScalars.allSatisfy({ CharacterSet.whitespacesAndNewlines.contains($0) }) ? 2.0 : 0.5
+            }()
+            let highlightGlyphs = glyphRange(forCharacterRange: range, actualCharacterRange: nil)
+            enumerateEnclosingRects(
+                forGlyphRange: highlightGlyphs,
+                withinSelectedGlyphRange: NSRange(location: NSNotFound, length: 0),
+                in: container
+            ) { rect, _ in
+                let pill = CGRect(
+                    x: rect.minX + origin.x - leadPad,
+                    y: rect.minY + origin.y - 1.0,
+                    width: rect.width + leadPad + trailPad,
+                    height: rect.height + 2.0
+                )
+                ctx.saveGState()
+                fill.setFill()
+                UIBezierPath(roundedRect: pill, cornerRadius: 5).fill()
+                ctx.restoreGState()
+            }
+        }
+    }
 }
 
 /// A native inline attachment reserves the same geometry for every word face.
@@ -81,12 +157,18 @@ final class ImmersionWordAttachment: NSTextAttachment {
     {
         guard bounds.width > 0, bounds.height > 0 else { return nil }
         return UIGraphicsImageRenderer(size: bounds.size).image { _ in
-            fill.setFill()
-            UIBezierPath(roundedRect: CGRect(origin: .zero, size: bounds.size), cornerRadius: 2.5).fill()
-            let text = NSMutableAttributedString(string: displayed, attributes: attributes)
-            if let range = playingRange, range.location >= 0, range.length > 0, NSMaxRange(range) <= text.length {
-                text.addAttributes([.backgroundColor: spokenFill, .foregroundColor: spokenInk], range: range)
+            let trimmed: NSRange? = playingRange.flatMap { raw in
+                let t = ImmersionHighlightRange.trimmedWordRange(raw, in: displayed as NSString)
+                return t.location != NSNotFound && t.length > 0 ? t : nil
             }
+            let pillActive = trimmed != nil
+            (pillActive ? spokenFill : fill).setFill()
+            UIBezierPath(roundedRect: CGRect(origin: .zero, size: bounds.size), cornerRadius: 6).fill()
+            var drawAttributes = attributes
+            if pillActive {
+                drawAttributes[.foregroundColor] = spokenInk
+            }
+            let text = NSAttributedString(string: displayed, attributes: drawAttributes)
             text.draw(
                 with: CGRect(x: 4, y: 2, width: max(1, bounds.width - 8), height: bounds.height - 4),
                 options: [.usesLineFragmentOrigin, .usesFontLeading], context: nil)
@@ -269,7 +351,7 @@ struct ImmersionTextFace: Equatable {
 
 @MainActor final class ImmersionTextContainer: UIView {
     let textView: ImmersionNativeTextView = {
-        let storage = NSTextStorage(), layout = NSLayoutManager()
+        let storage = NSTextStorage(), layout = ImmersionHighlightLayoutManager()
         storage.addLayoutManager(layout)
         let container = NSTextContainer(size: CGSize(width: 0, height: CGFloat.greatestFiniteMagnitude))
         layout.addTextContainer(container)
@@ -401,8 +483,12 @@ struct StableImmersionText: UIViewRepresentable {
                 attributedString: render(
                     revealed: revealed, script: script, font: font, color: color, bodyInk: bodyInk,
                     practiceFill: practiceFill, spokenFill: spokenFill, spokenInk: spokenInk))
-            if let range = playingRange, range.location >= 0, range.length > 0, NSMaxRange(range) <= current.length {
-                current.addAttributes([.backgroundColor: spokenFill, .foregroundColor: spokenInk], range: range)
+            if let raw = playingRange {
+                let trimmed = ImmersionHighlightRange.trimmedWordRange(raw, in: current.string as NSString)
+                if trimmed.location != NSNotFound, trimmed.length > 0 {
+                    current.addAttributes(
+                        [.vipiSpokenHighlight: spokenFill, .foregroundColor: spokenInk], range: trimmed)
+                }
             }
             let previous = view.lastModeFace
             let sameMessage =

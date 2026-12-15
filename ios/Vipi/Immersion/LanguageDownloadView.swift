@@ -30,7 +30,7 @@ struct LanguageDownloadView: View {
                     }.accessibilityIdentifier("language-target-picker")
                 }
             }
-            Section {
+            Section("On-device translation") {
                 HStack(alignment: .top, spacing: 12) {
                     Image(systemName: preparation.availability == .installed ? "checkmark.circle" : "arrow.down.circle")
                         .foregroundStyle(VipiDesign.highlight)
@@ -42,7 +42,7 @@ struct LanguageDownloadView: View {
                         Spacer()
                         ProgressView().accessibilityLabel(preparation.statusText)
                     }
-                }.padding(.vertical, 5)
+                }.padding(.vertical, 3)
                 PracticeLanguageNotice(target: pair.target, availableVoices: availableVoices)
                 if preparation.availability == .downloadable && !preparation.busy {
                     Button {
@@ -54,7 +54,7 @@ struct LanguageDownloadView: View {
                         }
                     } label: {
                         Text("Download languages").foregroundStyle(VipiDesign.highlight)
-                            .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                            .frame(maxWidth: .infinity, alignment: .leading)
                     }.accessibilityIdentifier("language-download-start")
                 }
                 if let message = preparation.message {
@@ -70,22 +70,23 @@ struct LanguageDownloadView: View {
                                 preparation.availability == .unsupported ? "Check again" : "Check downloads")
                         )
                         .foregroundStyle(VipiDesign.highlight)
-                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .frame(maxWidth: .infinity, alignment: .leading)
                     }
                     .accessibilityIdentifier("language-download-check")
                 }
             }
-            NeuralVoiceSettingsSection(target: pair.target)
             HumanPronunciationSettingsSection(target: pair.target)
+            NeuralVoiceSettingsSection(target: pair.target)
             Section {
                 if preparation.provider == .mlKit {
                     if preparation.availability == .installed {
                         Button(role: .destructive) {
                             confirmRemoval = true
                         } label: {
-                            Text("Remove these translation downloads").foregroundStyle(VipiDesign.destructive)
+                            Label("Remove these translation downloads", systemImage: "trash")
+                                .foregroundStyle(VipiDesign.destructiveText)
                                 .fixedSize(horizontal: false, vertical: true)
-                                .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                                .frame(maxWidth: .infinity, alignment: .leading)
                         }.disabled(preparation.busy).accessibilityIdentifier("language-download-remove")
                     }
                     Text("Removing a language frees storage. You can download it again.")

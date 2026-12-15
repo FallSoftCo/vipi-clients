@@ -253,10 +253,12 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
                             .lineLimit(1)
                     }
                     if let timestamp {
-                        Text(timestamp.formatted(date: .abbreviated, time: .shortened))
+                        Text(Self.compactTimestamp(timestamp))
                             .font(.caption)
                             .foregroundStyle(.white.opacity(0.75))
                             .lineLimit(1)
+                            .minimumScaleFactor(0.85)
+                            .allowsTightening(true)
                     }
                 }
                 .frame(minWidth: 0, alignment: .leading)
@@ -311,6 +313,14 @@ struct FullScreenPhotoViewer<HeaderAction: View, ViewportOverlay: View>: View {
             }
         }
         .allowsHitTesting(false)
+    }
+
+    private static func compactTimestamp(_ date: Date) -> String {
+        let formatter = DateFormatter()
+        formatter.locale = .current
+        let sameYear = Calendar.current.isDate(date, equalTo: Date(), toGranularity: .year)
+        formatter.dateFormat = sameYear ? "MMM d, h:mm a" : "MMM d, y, h:mm a"
+        return formatter.string(from: date)
     }
 
     private func syncGeometry(size: CGSize, safeAreaInsets: EdgeInsets) {

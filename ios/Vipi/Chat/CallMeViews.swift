@@ -89,45 +89,64 @@ struct CallMeStickyBanner: View {
                     } label: {
                         Label("Never mind, sorted", systemImage: "xmark.circle")
                             .font(.footnote.weight(.semibold))
-                            .frame(minHeight: 36)
-                            .padding(.horizontal, 12)
+                            .lineLimit(1)
+                            .frame(minHeight: 44)
+                            .padding(.horizontal, 14)
+                            .foregroundStyle(VipiDesign.highlight)
+                            .background(VipiDesign.highlight.opacity(0.12), in: Capsule())
+                            .overlay(Capsule().strokeBorder(VipiDesign.highlight.opacity(0.28), lineWidth: 0.75))
+                            .contentShape(Capsule())
                     }
-                    .buttonStyle(.bordered)
-                    .tint(VipiDesign.highlight)
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("callme-banner-cancel")
                 }
             } else {
-                HStack(spacing: 8) {
+                VStack(spacing: 8) {
                     Button {
                         onCallBack()
                     } label: {
                         Label("Call back", systemImage: "phone.fill")
-                            .font(.footnote.weight(.semibold))
-                            .frame(minHeight: 36)
-                            .padding(.horizontal, 12)
+                            .font(.subheadline.weight(.semibold))
+                            .lineLimit(1)
+                            .frame(maxWidth: .infinity, minHeight: 44)
+                            .foregroundStyle(VipiDesign.onHighlight)
+                            .background(VipiDesign.highlight, in: Capsule())
+                            .contentShape(Capsule())
                     }
-                    .buttonStyle(.borderedProminent)
-                    .tint(VipiDesign.highlight)
-                    .foregroundStyle(VipiDesign.onHighlight)
+                    .buttonStyle(.plain)
                     .accessibilityIdentifier("callme-banner-callback")
 
-                    Button("Snooze 30m") {
-                        onSnooze30m()
-                    }
-                    .font(.footnote.weight(.medium))
-                    .frame(minHeight: 36)
-                    .buttonStyle(.bordered)
-                    .tint(VipiDesign.secondary)
-                    .accessibilityIdentifier("callme-banner-snooze")
+                    HStack(spacing: 8) {
+                        Button {
+                            onSnooze30m()
+                        } label: {
+                            Text("Snooze 30m")
+                                .font(.footnote.weight(.medium))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.9)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .foregroundStyle(VipiDesign.ink)
+                                .background(VipiDesign.subdued, in: Capsule())
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("callme-banner-snooze")
 
-                    Button("Can’t today") {
-                        onCantToday()
+                        Button {
+                            onCantToday()
+                        } label: {
+                            Text("Can’t today")
+                                .font(.footnote.weight(.medium))
+                                .lineLimit(1)
+                                .minimumScaleFactor(0.9)
+                                .frame(maxWidth: .infinity, minHeight: 44)
+                                .foregroundStyle(VipiDesign.ink)
+                                .background(VipiDesign.subdued, in: Capsule())
+                                .contentShape(Capsule())
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityIdentifier("callme-banner-ack")
                     }
-                    .font(.footnote.weight(.medium))
-                    .frame(minHeight: 36)
-                    .buttonStyle(.bordered)
-                    .tint(VipiDesign.secondary)
-                    .accessibilityIdentifier("callme-banner-ack")
                 }
             }
         }

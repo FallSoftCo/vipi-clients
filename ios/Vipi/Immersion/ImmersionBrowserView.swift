@@ -204,7 +204,8 @@ struct ImmersionBrowserView: View {
                     } label: {
                         Image(systemName: "chevron.backward")
                             .font(.body.weight(.semibold))
-                            .frame(minWidth: 36, minHeight: 44)
+                            .frame(minWidth: 44, minHeight: 44)
+                            .contentShape(Rectangle())
                     }
                     .foregroundStyle(VipiDesign.ink)
                     .accessibilityLabel("Back")
@@ -288,11 +289,9 @@ struct ImmersionBrowserView: View {
                             .lineLimit(1)
                     }
                     .foregroundStyle(selected ? VipiDesign.onHighlight : VipiDesign.ink)
-                    .frame(maxWidth: .infinity, minHeight: 32)
-                    .background(
-                        selected ? VipiDesign.accent : Color.clear,
-                        in: Capsule()
-                    )
+                    .frame(maxWidth: .infinity, minHeight: 38)
+                    .background(selected ? VipiDesign.accent : Color.clear, in: Capsule())
+                    .frame(minHeight: 44)
                     .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
@@ -342,7 +341,8 @@ struct ImmersionBrowserView: View {
                     Image(systemName: "xmark")
                         .font(.caption2.weight(.semibold))
                         .foregroundStyle(VipiDesign.secondary)
-                        .frame(minWidth: 28, minHeight: 28)
+                        .frame(minWidth: 44, minHeight: 44)
+                        .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
                 .accessibilityLabel("Dismiss hint")

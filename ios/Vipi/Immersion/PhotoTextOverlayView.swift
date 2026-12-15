@@ -45,7 +45,7 @@ struct PhotoTextReadToggleButton: View {
                 }
             }
             .foregroundStyle(isActive ? .white : .white.opacity(canRunOcr ? 0.80 : 0.56))
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 10)
             .frame(minHeight: 44)
             .background {
                 ZStack {
@@ -225,9 +225,9 @@ struct PhotoTextOverlayView: View {
                     PhotoTextInlineCardView(
                         item: item,
                         fontSize: fontSize,
-                        minWidth: cardWidth,
-                        maxWidth: min(maxAvailWidth, max(cardWidth * 1.15, cardWidth)),
-                        minHeight: cardHeight,
+                        minWidth: cardWidth + 10,
+                        maxWidth: min(max(maxAvailWidth, cardWidth + 10), max(cardWidth * 1.15, cardWidth + 10)),
+                        minHeight: cardHeight + 8,
                         isRevealing: isRevealing,
                         isSelected: isPeeking || isSpeaking,
                         showingReading: showingReading,
@@ -402,7 +402,11 @@ private struct PhotoTextInlineCardView: View {
 
     var body: some View {
         let corner: CGFloat = item.appearance.style == .inPlaceMatchedCard ? 6 : 10
-        let backdrop = PhotoTextStyle.color(argb: item.appearance.backdropArgb)
+        let rawArgb = item.appearance.backdropArgb
+        let backdrop =
+            item.appearance.style == .inPlaceMatchedCard
+            ? PhotoTextStyle.color(argb: 0xFF00_0000 | (rawArgb & 0x00FF_FFFF))
+            : PhotoTextStyle.color(argb: rawArgb)
         let ink = PhotoTextStyle.color(argb: item.appearance.inkArgb)
 
         Text(verbatim: displayedText)

@@ -20,6 +20,8 @@ struct ConversationPhotoButton<HeaderAction: View, ViewportOverlay: View>: View 
             showing = true
         } label: {
             Label("Open photo", systemImage: "photo")
+                .frame(minHeight: 44)
+                .contentShape(Rectangle())
         }
         .buttonStyle(VipiPressStyle())
         .vipiMatchedPhotoSource(id: zoomSourceID, in: zoomNamespace)

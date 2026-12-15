@@ -80,7 +80,7 @@ struct GroupConversationView: View {
     }
     @State private var headerViewport: CGFloat = 0
     private var conversationRef: ConversationRef { .group(groupID) }
-    private var languageSelection: ConversationLanguageSelection {
+    var languageSelection: ConversationLanguageSelection {
         .init(
             source: state.knownLanguage,
             target: chat.targetLanguage(conversationRef),
@@ -103,23 +103,10 @@ struct GroupConversationView: View {
     private var conversationBody: some View {
         VStack(spacing: 0) {
             if footerMode == .chat {
-                VStack(spacing: 6) {
-                    LanguageSwitchDownloadHost(coordinator: downloadCoordinator)
-                        .padding(.horizontal, 18)
-                    ConversationNeuralVoiceBanner(target: languageSelection.target, speech: speech)
-                        .padding(.horizontal, 18)
-                    if let notice = groups.notice {
-                        VStack(alignment: .leading, spacing: 10) {
-                            Text(notice).font(.body)
-                            Button("Refresh group") { Task { await groups.refresh() } }
-                        }.padding().frame(maxWidth: .infinity, alignment: .leading).background(VipiDesign.surface)
-                            .vipiBannerTransition()
-                    }
-                    groupDecisionPinStrip
-                }
-                .vipiBannerAnimation(isPresented: groups.notice != nil, value: groups.notice)
+                groupTopBannerStack
             }
             groupMainContent
+                .clipped()
             VStack(spacing: 0) { conversationFooter }
                 .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
                 .animation(
@@ -432,7 +419,10 @@ struct GroupConversationView: View {
                                     targetLanguage: languageSelection.target,
                                     showingMeaning: state.chatReading.showingMeaning)
                             }
-                            messageRow(message, proxy: proxy, showRestingCornerHint: message.id == restingCornerHintID)
+                            messageRow(
+                                message, proxy: proxy,
+                                showRestingCornerHint: message.id == restingCornerHintID
+                                    && speech.transientModeMessageID != message.renderID)
                         }
                         .zIndex(isActionTarget ? 10 : 0)
                         .vipiMessageInsertionTransition(
@@ -440,13 +430,13 @@ struct GroupConversationView: View {
                             outgoing: message.sender == groups.account
                         )
                     }
-                    Color.clear.frame(height: 1).id("group-bottom")
+                    Color.clear.frame(height: 8).id("group-bottom")
                 }
                 .animation(
                     animateMessageInsertions ? (reduceMotion ? VipiMotion.reducedFade : VipiMotion.smooth) : nil,
                     value: messages.map(\.id)
                 )
-                .padding(.horizontal, 18).padding(.top, 52).padding(.bottom, 18)
+                .padding(.horizontal, 18).padding(.top, 10).padding(.bottom, 26)
                 .frame(maxWidth: VipiDesign.conversationWidth).frame(maxWidth: .infinity)
             }
             .defaultScrollAnchor(.bottom, for: .initialOffset)

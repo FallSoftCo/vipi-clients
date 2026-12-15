@@ -288,11 +288,11 @@ struct ImmersionBubble: View {
                         .allowsHitTesting(false)
                 }
             }
-            .overlay(alignment: outgoingMessage ? .topLeading : .topTrailing) {
-                if speech?.transientModeMessageID == messageID, let modeLabel = speech?.transientModeLabel {
+            .overlay(alignment: outgoingMessage ? .topTrailing : .topLeading) {
+                if !embedded, speech?.transientModeMessageID == messageID, let modeLabel = speech?.transientModeLabel {
                     PronunciationModeBadge(label: modeLabel)
                         .fixedSize()
-                        .offset(x: outgoingMessage ? 8 : -8, y: -12)
+                        .offset(x: outgoingMessage ? -8 : 8, y: -23)
                         .transition(.opacity)
                 }
             }

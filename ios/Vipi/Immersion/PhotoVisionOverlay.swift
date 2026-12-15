@@ -28,6 +28,11 @@ struct ImmersionPhotoButton: View {
     @State private var textController: PhotoTextOverlayController?
     @State private var pendingReceiptForSplit: ReceiptParseResult?
 
+    private var displayedLabelCount: Int {
+        guard labelsVisible, let tags = model?.tags, !tags.isEmpty else { return 0 }
+        return tags.count
+    }
+
     private var scriptCanRunOcr: Bool {
         if let textController { return textController.scriptSupport.canRunOcr }
         return PhotoTextOverlayLayout.assessScriptSupport(
@@ -58,7 +63,7 @@ struct ImmersionPhotoButton: View {
             },
             load: load
         ) {
-            HStack(spacing: 8) {
+            HStack(spacing: 6) {
                 PhotoTextReadToggleButton(
                     isActive: textReadingActive,
                     isLoading: textController?.isLoading ?? false,
@@ -71,7 +76,7 @@ struct ImmersionPhotoButton: View {
                 PhotoVisionLabelsToggleButton(
                     labelsVisible: $labelsVisible,
                     isAnalyzing: model?.isAnalyzing ?? false,
-                    tagCount: labelsVisible ? (model?.tags.count ?? 0) : 0)
+                    tagCount: displayedLabelCount)
             }
         } viewportOverlay: { image, viewport in
             PhotoVisionOverlayHost(
@@ -135,7 +140,7 @@ struct PhotoVisionLabelsToggleButton: View {
                 }
             }
             .foregroundStyle(labelsVisible ? .white : .white.opacity(0.76))
-            .padding(.horizontal, 12)
+            .padding(.horizontal, 10)
             .frame(minHeight: 44)
             .background {
                 ZStack {
@@ -197,6 +202,15 @@ private struct PhotoVisionOverlayHost: View {
 
     var body: some View {
         ZStack {
+            if let activeText = textController {
+                PhotoTextOverlayView(
+                    image: image,
+                    viewport: viewport,
+                    controller: activeText
+                )
+                .background { ConversationTranslationTask(immersion: activeText.textImmersion) }
+            }
+
             if let activeModel = model {
                 PhotoVisionOverlay(
                     image: image,
@@ -206,15 +220,6 @@ private struct PhotoVisionOverlayHost: View {
                     textController: textController
                 )
                 .background { ConversationTranslationTask(immersion: activeModel.photoImmersion) }
-            }
-
-            if let activeText = textController {
-                PhotoTextOverlayView(
-                    image: image,
-                    viewport: viewport,
-                    controller: activeText
-                )
-                .background { ConversationTranslationTask(immersion: activeText.textImmersion) }
             }
 
             if let receipt = detectedReceipt, let onRequestSplitReceipt, viewport.chromeVisible {
@@ -329,9 +334,13 @@ struct PhotoVisionOverlay: View {
         return PhotoVisionRect(x: horizontalMargin, y: topMargin, width: width, height: height)
     }
 
-    private var activeLayout: (tags: [PhotoVisionTag], placements: [PhotoVisionPinPlacement]) {
+    private var activeLayout:
+        (
+            tags: [PhotoVisionTag], placements: [PhotoVisionPinPlacement], stripTags: [PhotoVisionTag]
+        )
+    {
         guard labelsVisible, !model.tags.isEmpty, containerSize.width > 0, containerSize.height > 0 else {
-            return ([], [])
+            return ([], [], [])
         }
         let maxPillWidth = max(120.0, min(220.0, containerSize.width - 48.0))
         func pillSize(for tag: PhotoVisionTag) -> PhotoVisionSize {
@@ -347,7 +356,7 @@ struct PhotoVisionOverlay: View {
 
         if let tc = textController, tc.isActive, !tc.resolvedBlocks.isEmpty {
             let objectTags = model.tags.filter { $0.kind == .object }
-            guard !objectTags.isEmpty else { return ([], []) }
+            guard !objectTags.isEmpty else { return ([], [], model.tags) }
             let sizes = Dictionary(uniqueKeysWithValues: objectTags.map { ($0.id, pillSize(for: $0)) })
             let plan = tc.coexistencePlan(
                 objectTags: objectTags,
@@ -356,7 +365,9 @@ struct PhotoVisionOverlay: View {
                 transform: transform,
                 safeBounds: safeBounds,
                 pillSizesByID: sizes)
-            return (plan.keptObjects, plan.resolvedPins)
+            let shownIDs = Set(plan.keptObjects.map(\.id))
+            let remaining = model.tags.filter { !shownIDs.contains($0.id) }
+            return (plan.keptObjects, plan.resolvedPins, remaining)
         }
 
         let inputs: [PhotoVisionPinInput] = model.tags.enumerated().map { idx, tag in
@@ -365,7 +376,7 @@ struct PhotoVisionOverlay: View {
             return PhotoVisionPinInput(
                 id: tag.id, anchor: anchorPt, pillSize: pillSize(for: tag), priority: model.tags.count - idx)
         }
-        return (model.tags, PhotoVisionLayout.resolvePinLayout(pins: inputs, safeBounds: safeBounds, spacing: 8.0))
+        return (model.tags, PhotoVisionLayout.resolvePinLayout(pins: inputs, safeBounds: safeBounds, spacing: 8.0), [])
     }
 
     private func highlightedTag(in tags: [PhotoVisionTag]) -> PhotoVisionTag? {
@@ -381,6 +392,7 @@ struct PhotoVisionOverlay: View {
     var body: some View {
         let layout = activeLayout
         let visibleTags = layout.tags
+        let stripTags = layout.stripTags
         let resolvedPlacements = layout.placements
         let placementByID = Dictionary(uniqueKeysWithValues: resolvedPlacements.map { ($0.id, $0) })
         let tagIndexByID = Dictionary(uniqueKeysWithValues: visibleTags.enumerated().map { ($1.id, $0) })
@@ -445,6 +457,50 @@ struct PhotoVisionOverlay: View {
                     }
                 }
                 .allowsHitTesting(!viewport.isInteracting)
+
+                if !stripTags.isEmpty {
+                    VStack(spacing: 0) {
+                        let calmNoticeOffset: CGFloat =
+                            (textController?.isActive == true && !(textController?.calmNotice ?? "").isEmpty) ? 68 : 0
+                        ScrollView(.horizontal, showsIndicators: false) {
+                            HStack(spacing: 8) {
+                                ForEach(Array(stripTags.enumerated()), id: \.element.id) { index, tag in
+                                    let resolved = model.resolved(for: tag)
+                                    let showingReading = model.romanizedTagIDs.contains(tag.id)
+                                    let speaking = model.isSpeaking(tag.id)
+                                    let active =
+                                        model.activeTagID == tag.id || model.peekingTagID == tag.id || speaking
+                                    PhotoTagPillView(
+                                        resolved: resolved,
+                                        showingReading: showingReading,
+                                        isActive: active,
+                                        isSpeaking: speaking,
+                                        staggerIndex: index,
+                                        onMeasureVisualSize: { _ in },
+                                        onTap: {
+                                            UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                                            model.handleTap(tag)
+                                        },
+                                        onDoubleTap: {
+                                            VipiHaptics.scriptSwitchDoubleTap()
+                                            model.handleDoubleTap(tag)
+                                        },
+                                        onPeekChanged: { peeking in
+                                            if peeking { VipiHaptics.immersionRevealHold() }
+                                            model.setPeeking(tag, active: peeking)
+                                        },
+                                        onToggleAccessiblePeek: { model.toggleAccessiblePeek(tag) }
+                                    )
+                                }
+                            }
+                            .padding(.horizontal, 16)
+                        }
+                        .padding(.top, CGFloat(safeBounds.minY) + 2 + calmNoticeOffset)
+                        Spacer(minLength: 0)
+                    }
+                    .allowsHitTesting(!viewport.isInteracting)
+                    .accessibilityIdentifier("photo-vision-coexistence-strip")
+                }
 
                 if let peekingID = model.peekingTagID,
                     let tag = visibleTags.first(where: { $0.id == peekingID }),

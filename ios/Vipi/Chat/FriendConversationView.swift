@@ -258,6 +258,7 @@ struct FriendConversationView: View {
         VStack(spacing: 0) {
             if footerMode == .chat { topStatusBanner }
             directMainContent
+                .clipped()
         }
         .background {
             ConversationWaterScene(mode: state.immersionMode, motionEnabled: state.animateConversationBackground)

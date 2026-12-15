@@ -16,6 +16,7 @@ struct SharedChecklistSheet: View {
     @State private var draftItems: [String] = []
     @State private var newItemText = ""
     @State private var busy = false
+    @State private var pendingDeleteItem: ChecklistItem?
 
     private var liveObject: VipiCollabObject? {
         guard let checklistID else { return nil }
@@ -219,20 +220,36 @@ struct SharedChecklistSheet: View {
             .background(VipiDesign.canvas)
         }
         .background(VipiDesign.canvas)
+        .alert(
+            "Remove item?",
+            isPresented: Binding(
+                get: { pendingDeleteItem != nil },
+                set: { if !$0 { pendingDeleteItem = nil } }
+            ),
+            presenting: pendingDeleteItem
+        ) { item in
+            Button("Remove", role: .destructive) {
+                deleteItem(item: item, in: rawObj)
+                pendingDeleteItem = nil
+            }
+            Button("Cancel", role: .cancel) { pendingDeleteItem = nil }
+        } message: { item in
+            Text("Remove “\(item.text)” from this shared list?")
+        }
     }
 
     private func checklistRow(item: ChecklistItem, claimable: Bool, rawObj: VipiCollabObject) -> some View {
         let claimedByMe = item.isClaimed(by: selfKey)
 
         return VStack(alignment: .leading, spacing: 8) {
-            HStack(alignment: .center, spacing: 10) {
+            HStack(alignment: .center, spacing: 6) {
                 Button {
                     toggleDone(item: item, in: rawObj)
                 } label: {
                     Image(systemName: item.done ? "checkmark.circle.fill" : "circle")
                         .font(.title3)
                         .foregroundStyle(item.done ? VipiDesign.highlight : VipiDesign.secondary)
-                        .frame(width: 30, height: 30)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(VipiPressStyle())
@@ -246,12 +263,12 @@ struct SharedChecklistSheet: View {
                     .frame(maxWidth: .infinity, alignment: .leading)
 
                 Button {
-                    deleteItem(item: item, in: rawObj)
+                    pendingDeleteItem = item
                 } label: {
                     Image(systemName: "trash")
                         .font(.caption.weight(.semibold))
                         .foregroundStyle(VipiDesign.secondary)
-                        .frame(width: 32, height: 32)
+                        .frame(width: 44, height: 44)
                         .contentShape(Rectangle())
                 }
                 .buttonStyle(.plain)
